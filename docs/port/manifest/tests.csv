@@ -292,10 +292,10 @@ src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,todo,
 src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,todo,
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
-src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7
+src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7; delta b0b481b9d..f55bc8614: the created events asserted
 src/app/api/dimensions/__tests__/route.test.ts,test,ledger,4,136,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 4/4
 src/app/api/dimensions/__tests__/rules.test.ts,test,ledger,13,292,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
-src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,11,228,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 10/10
+src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,11,228,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11; delta b0b481b9d..f55bc8614: events asserted through a patched event_bus.emit; plus the uuid path guard case
 src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 7/7
 src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,10,269,delta,delta b0b481b9d..f55bc8614: +80/-4; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 9/9
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,14,375,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 12/12
@@ -2947,7 +2947,7 @@ src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,to
 src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,delta,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 9/9
 src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,todo,
-src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,todo,
+src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
 src/lib/docs/__tests__/nav.test.ts,test,public_api,5,71,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
 src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,todo,

@@ -853,16 +853,16 @@ src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,api,55,channels,
 src/app/api/digital-mailboxes/cron/route.ts,route,api,53,channels,channels.api.05,todo,
 src/app/api/digital-mailboxes/route.ts,route,api,39,channels,channels.api.05,todo,
 src/app/api/dimensions/[id]/route.ts,route,api,59,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
-src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,85,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id})
+src/app/api/dimensions/[id]/values/[valueId]/route.ts,route,api,85,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/{dimension_id}/values/{value_id}); delta b0b481b9d..f55bc8614: PATCH delegates to registry_service.update_dimension_value (rules and dimension_value.* events), uuid path guard on PATCH and DELETE (VALUE_ID_PARAMS)"
 src/app/api/dimensions/[id]/values/route.ts,route,api,40,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/{dimension_id}/values); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 src/app/api/dimensions/__tests__/create-dimension.test.ts,test,api,166,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,api,197,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
-src/app/api/dimensions/__tests__/import-existing.test.ts,test,api,198,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py
+src/app/api/dimensions/__tests__/import-existing.test.ts,test,api,198,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; delta b0b481b9d..f55bc8614: the created events asserted
 src/app/api/dimensions/__tests__/route.test.ts,test,api,136,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
 src/app/api/dimensions/__tests__/rules.test.ts,test,api,292,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
-src/app/api/dimensions/__tests__/value-id.test.ts,test,api,228,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py
+src/app/api/dimensions/__tests__/value-id.test.ts,test,api,228,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; delta b0b481b9d..f55bc8614: events asserted through a patched event_bus.emit; plus the uuid path guard case
 src/app/api/dimensions/__tests__/values.test.ts,test,api,175,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py
-src/app/api/dimensions/import-existing/route.ts,route,api,34,ledger,ledger.api.01,delta,delta b0b481b9d..f55bc8614: +2/-5; services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing)
+src/app/api/dimensions/import-existing/route.ts,route,api,34,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (POST /dimensions/import-existing); delta b0b481b9d..f55bc8614: the acting user reaches the lib (_op_ctx carries user_id) for the created events
 src/app/api/dimensions/route.ts,route,api,58,ledger,ledger.api.01,done,services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions); delta b0b481b9d..f55bc8614: ensureInitialized dropped and comments only; no Fortknox counterpart
 src/app/api/dimensions/rules/[id]/route.ts,route,api,48,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (PATCH/DELETE /dimensions/rules/{rule_id}); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 src/app/api/dimensions/rules/route.ts,route,api,59,ledger,ledger.api.01,done,"services/api/src/api/dimensions/endpoints.py (GET/POST /dimensions/rules); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
@@ -7197,15 +7197,15 @@ src/lib/digital-mailboxes/sweep.ts,lib,api,181,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/types.ts,lib,api,192,channels,channels.api.06,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,api,214,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py
 src/lib/dimensions/__tests__/retag-lock.test.ts,test,api,172,ledger,ledger.api.09,todo,
-src/lib/dimensions/__tests__/value-events.test.ts,test,api,113,ledger,ledger.api.09,todo,
-src/lib/dimensions/import-existing.ts,lib,api,186,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +22/-9; services/api/src/api/dimensions/import_existing.py; ported early by ledger.api.01
-src/lib/dimensions/registry-service.ts,lib,api,512,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +107/-23; services/api/src/api/dimensions/registry_service.py; ported early by ledger.api.01
+src/lib/dimensions/__tests__/value-events.test.ts,test,api,113,ledger,ledger.api.09,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
+src/lib/dimensions/import-existing.ts,lib,api,186,ledger,ledger.api.08,done,services/api/src/api/dimensions/import_existing.py; ported early by ledger.api.01; delta b0b481b9d..f55bc8614: dimension_value.created per registered code; ported early by ledger.delta.01
+src/lib/dimensions/registry-service.ts,lib,api,512,ledger,ledger.api.08,done,services/api/src/api/dimensions/registry_service.py; ported early by ledger.api.01; delta b0b481b9d..f55bc8614: update_dimension_value and the create/update events (value_events); ported early by ledger.delta.01
 src/lib/dimensions/retag-lock.ts,lib,api,105,ledger,ledger.api.09,todo,
 src/lib/dimensions/retag-log.ts,lib,api,74,ledger,ledger.api.08,done,services/api/src/api/dimensions/retag_log.py
 src/lib/dimensions/retag-service.ts,lib,api,508,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +331/-58; services/api/src/api/dimensions/retag_service.py (with the retag_line_dimensions RPC); ported early by ledger.api.01
 src/lib/dimensions/rule-value.ts,lib,api,18,ledger,ledger.api.08,done,services/api/src/api/dimensions/rule_value.py; ported early by ledger.api.01
 src/lib/dimensions/rules-service.ts,lib,api,338,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +6/-12; services/api/src/api/dimensions/rules_service.py; ported early by ledger.api.01
-src/lib/dimensions/value-events.ts,lib,api,115,ledger,ledger.api.09,todo,
+src/lib/dimensions/value-events.ts,lib,api,115,ledger,ledger.api.09,done,services/api/src/api/dimensions/value_events.py; ported early by ledger.delta.01 (the bulk door emits one value at a time: the handlers share the request session)
 src/lib/docs/__tests__/nav.test.ts,test,api,71,public_api,public_api.api.13,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,api,110,public_api,public_api.api.13,todo,
 src/lib/docs/content/anslut-claude.ts,lib,api,161,public_api,public_api.api.12,todo,

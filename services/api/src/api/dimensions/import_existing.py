@@ -18,6 +18,7 @@ from sqlalchemy import text
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, failure
 from api.common.error_messages import get_error_message
 from api.dimensions.ensure import ensure_company_dimensions
+from api.dimensions.value_events import dimension_value_snapshot, emit_dimension_values_created
 
 _SANITIZE = re.compile(r'["{}]')
 
@@ -89,8 +90,10 @@ async def import_existing_dimension_codes(ctx: LedgerOperationContext) -> Operat
         return OperationOutcome(ok=True, data={"created": 0})
 
       # 2. Registry state: dim_no -> dimension_id, plus the existing value codes.
-      dims = (await session.execute(text("SELECT id, sie_dim_no FROM dimensions WHERE company_id = :c"), {"c": company_id})).all()
+      dims = (await session.execute(text("SELECT id, sie_dim_no, name FROM dimensions WHERE company_id = :c"), {"c": company_id})).all()
       dim_id_by_no: dict[int, Any] = {d.sie_dim_no: d.id for d in dims}
+      # For the events of the values created below.
+      dim_by_id: dict[Any, dict[str, Any]] = {d.id: {"sie_dim_no": d.sie_dim_no, "name": d.name} for d in dims}
 
       # 3. Registry rows for the numbers seen on lines but missing from the registry. A concurrent creator must not
       #    abort the batch: the survivor's row wins (ON CONFLICT DO NOTHING, and its row is not returned).
@@ -102,12 +105,13 @@ async def import_existing_dimension_codes(ctx: LedgerOperationContext) -> Operat
               INSERT INTO dimensions (company_id, sie_dim_no, name, is_system)
               SELECT :c, n, 'Dimension ' || n, false FROM unnest(CAST(:nos AS integer[])) WITH ORDINALITY AS t(n, ord) ORDER BY ord
               ON CONFLICT (company_id, sie_dim_no) DO NOTHING
-              RETURNING id, sie_dim_no
+              RETURNING id, sie_dim_no, name
             """),
             {"c": company_id, "nos": missing_dim_nos},
           )
         ).all()
         for d in created_dims:
+          dim_by_id[d.id] = {"sie_dim_no": d.sie_dim_no, "name": d.name}
           dim_id_by_no[d.sie_dim_no] = d.id
 
       existing_values = (await session.execute(text("SELECT dimension_id, code FROM dimension_values WHERE company_id = :c"), {"c": company_id})).all()
@@ -127,19 +131,27 @@ async def import_existing_dimension_codes(ctx: LedgerOperationContext) -> Operat
 
       # A duplicate (raced insert, or a code the snapshot missed) is skipped instead of aborting the batch;
       # `created` counts the rows actually inserted.
-      created = 0
+      inserted_rows: list[dict[str, Any]] = []
       for row in inserts:
         result = await session.execute(
           text("""
             INSERT INTO dimension_values (company_id, dimension_id, code, name, is_active)
             VALUES (:c, :d, :code, :code, false)
             ON CONFLICT (company_id, dimension_id, code) DO NOTHING
-            RETURNING id
+            RETURNING id, dimension_id, code, name, is_active, start_date, end_date
           """),
           row,
         )
-        created += len(result.all())
+        inserted_rows.extend(dict(r) for r in result.mappings().all())
+      created = len(inserted_rows)
 
+    # Announce each registered code (dimension_value.created, archived).
+    await emit_dimension_values_created(
+      session,
+      company_id=company_id,
+      user_id=str(ctx.user_id),
+      values=[dimension_value_snapshot(r, dim_by_id[r["dimension_id"]]) for r in inserted_rows if r["dimension_id"] in dim_by_id],
+    )
     return OperationOutcome(ok=True, data={"created": created})
   except Exception as err:
     log.error("dimension import-existing failed", error=str(err))  # noqa: TRY400 (the TS's log.error)

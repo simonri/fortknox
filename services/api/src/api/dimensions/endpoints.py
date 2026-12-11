@@ -58,6 +58,10 @@ from api.invoices import service as invoices
 router = APIRouter(tags=["dimensions"])
 
 
+# Route path ids are uuids: anything else is answered 404 before a read (withRouteContext uuidParams).
+VALUE_ID_PARAMS = {"dimension_id": "DIMENSION_VALUE_NOT_FOUND", "value_id": "DIMENSION_VALUE_NOT_FOUND"}
+
+
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data), status_code=status_code)
 
@@ -154,54 +158,27 @@ async def create_dimension_value(request: Request, ctx: RouteContext, dimension_
 
 
 @router.patch("/dimensions/{dimension_id}/values/{value_id}", summary="Update a dimension value", response_model=None)
-@with_route_context("dimension.value.update", require_write=True)
+@with_route_context("dimension.value.update", require_write=True, uuid_params=VALUE_ID_PARAMS)
 async def update_dimension_value(request: Request, ctx: RouteContext, dimension_id: str, value_id: str) -> Response:
   """name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line
-  tagged with it."""
+  tagged with it. Rules and events: registry.update_dimension_value."""
   op_log = ctx.log.bind(dimensionId=dimension_id, valueId=value_id)
   try:
     body = zod_output(await validate_body(request, UpdateDimensionValueSchema, log=op_log, operation="dimension.value.update"))
   except ValidationFailed as failed:
     return failed.response
 
-  # Value dates only make sense on accumulating dimensions (projekt-style ranges). When the request carries an actual
-  # date (an explicit null clears, always allowed), the parent's resets_annually decides.
-  if body.get("start_date") is not None or body.get("end_date") is not None:
-    dim = await attempt(ctx.session, "SELECT id, resets_annually FROM dimensions WHERE id = :id AND company_id = :c", {"id": dimension_id, "c": ctx.company_id})
-    if dim.error is not None:
-      op_log.error("dimension fetch failed", error=str(dim.error))
-      return error_response(dim.error, op_log, request_id=ctx.request_id)
-    if not dim.first:
-      return error_response_from_code("DIMENSION_NOT_FOUND", op_log, request_id=ctx.request_id)
-    if dim.first["resets_annually"]:
-      return error_response_from_code("DIMENSION_VALUE_DATES_NOT_ALLOWED", op_log, request_id=ctx.request_id)
-
-  # Sparse update: only the fields the caller sent.
-  update_data = {key: body[key] for key in ("name", "is_active", "start_date", "end_date") if key in body}
-  for key in ("start_date", "end_date"):
-    if update_data.get(key) is not None:
-      update_data[key] = date.fromisoformat(update_data[key])
-  assignments = ", ".join(f"{key} = :{key}" for key in update_data) or "id = id"
-  updated = await attempt(
-    ctx.session,
-    f"""
-      UPDATE dimension_values SET {assignments}
-      WHERE id = :value_id AND dimension_id = :id AND company_id = :c
-      RETURNING id, dimension_id, code, name, is_active, start_date, end_date
-    """,
-    {**update_data, "value_id": value_id, "id": dimension_id, "c": ctx.company_id},
-  )
-  if updated.error is not None:
-    op_log.error("dimension value update failed", error=str(updated.error))
-    return error_response_from_code("DIMENSION_VALUE_UPDATE_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(updated.error)})
-  # Zero rows (PostgREST's PGRST116 on .single()).
-  if not updated.first:
-    return error_response_from_code("DIMENSION_VALUE_NOT_FOUND", op_log, request_id=ctx.request_id)
-  return _json({"data": updated.first})
+  # The rules and the events live in update_dimension_value, shared with v1.
+  outcome = await registry.update_dimension_value(_op_ctx(ctx, op_log), dimension_id, value_id, body)
+  if not outcome.ok:
+    return _failure(outcome, op_log, ctx)
+  if outcome.dry_run:
+    return _json({"data": outcome.preview})
+  return _json({"data": outcome.data})
 
 
 @router.delete("/dimensions/{dimension_id}/values/{value_id}", summary="Delete an unreferenced dimension value", response_model=None)
-@with_route_context("dimension.value.delete", require_write=True)
+@with_route_context("dimension.value.delete", require_write=True, uuid_params=VALUE_ID_PARAMS)
 async def delete_dimension_value(ctx: RouteContext, dimension_id: str, value_id: str) -> Response:
   """A value referenced by posted or reversed lines is refused by the retention trigger
   (enforce_dimension_value_retention, BFL's 7-year philosophy); its Swedish message is surfaced verbatim as 409
