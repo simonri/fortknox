@@ -10,6 +10,7 @@ public.stockholm_today().
 import math
 import re
 from datetime import UTC, datetime, timedelta
+from importlib import resources
 from zoneinfo import ZoneInfo
 
 from api.common.invariants.iso_date import is_iso_date_shaped
@@ -17,7 +18,10 @@ from api.common.js_json import js_to_number
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 
-_STOCKHOLM = ZoneInfo("Europe/Stockholm")
+# The bundled IANA data, not the host's: distro builds differ on pre-1980 Stockholm (backzone vs the Berlin link
+# that ICU, and so the TS, uses).
+with resources.files("tzdata.zoneinfo").joinpath("Europe/Stockholm").open("rb") as _tzfile:
+  _STOCKHOLM = ZoneInfo.from_file(_tzfile, key="Europe/Stockholm")
 # ECMAScript's date-time string format, date part only: YYYY, ±YYYYYY (not -000000), then optional -MM and -DD.
 _ISO_DATE = re.compile(r"([0-9]{4}|[+-][0-9]{6})(?:-([0-9]{2})(?:-([0-9]{2}))?)?")
 # |time value| <= 8.64e15 ms, i.e. 1e8 days either side of the epoch.
