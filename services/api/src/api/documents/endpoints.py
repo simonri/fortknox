@@ -61,6 +61,7 @@ from api.documents.classify.set_type import set_document_type_by_person
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
 from api.documents.js_number import js_parse_int
+from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, link_document_to_voucher
 from api.documents.read import image
 from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, PipelineQuery, SearchQuery
 from api.documents.upload_types import declared_document_type
@@ -806,9 +807,12 @@ _ALREADY_LINKED = re.compile(r"already linked", re.IGNORECASE)
 @router.post("/documents/{id}/link", summary="Link a document to a journal entry", response_model=None)
 @with_route_context("document.link", require_write=True)
 async def link(request: Request, ctx: RouteContext, id: str) -> Response:
-  """Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with
-  the verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction
-  when it has no pin yet. Both are best effort after the legally relevant link."""
+  """Link a document to a journal entry. The rules are api.documents.link_document, shared with v1 and the MCP tools:
+  ownership, the line belonging to the verifikat, a set link never moving, the period lock, and the stamp of every
+  inbox item that carries the document (with or without `inbox_item_id`, which no longer decides the stamp). With
+  `copy` a document another verifikat holds gets a byte-identical copy on this one instead of the 409; the response's
+  copy_of_document_id names the original. With `transaction_id` the linked row is pinned to the transaction when it
+  has no pin yet. The stamp and the pin are best effort after the legally relevant link."""
   op_log = ctx.log.bind(documentId=id)
   try:
     raw: Any = await request.json()
@@ -826,24 +830,35 @@ async def link(request: Request, ctx: RouteContext, id: str) -> Response:
   body = parsed.data
 
   try:
-    document = await bookkeeping.link_to_journal_entry(ctx.session, ctx.company_id, id, body.journal_entry_id, body.journal_entry_line_id)
-
-    if body.inbox_item_id:
-      stamped = await repository.fetch(
-        ctx.session,
-        """
-          UPDATE invoice_inbox_items SET created_journal_entry_id = CAST(CAST(:je AS text) AS uuid)
-          WHERE id = CAST(CAST(:item AS text) AS uuid) AND company_id = :c AND document_id = CAST(CAST(:d AS text) AS uuid)
-          RETURNING id
-        """,
-        {"je": body.journal_entry_id, "item": body.inbox_item_id, "c": ctx.company_id, "d": id},
-      )
-      if stamped.error is not None:
-        # Non-fatal: the verifikat <-> underlag link already succeeded.
-        op_log.warning("inbox item stamp after link failed", inboxItemId=body.inbox_item_id, reason=_message(stamped.error))
-      elif not stamped.rows:
-        # The inbox_item_id / document_id pairing did not match: an observable warning, not a silent skip.
-        op_log.warning("inbox item stamp matched no rows (cross-resource mismatch)", inboxItemId=body.inbox_item_id)
+    outcome = await link_document_to_voucher(
+      ctx.session,
+      ctx.company_id,
+      LinkDocumentInput(
+        document_id=id,
+        journal_entry_id=body.journal_entry_id,
+        journal_entry_line_id=body.journal_entry_line_id,
+        inbox_item_id=body.inbox_item_id,
+        copy=bool(body.copy_),
+      ),
+      user_id=ctx.user.id,
+    )
+    if isinstance(outcome, LinkDocumentRefusal):
+      if outcome.code == "NOT_FOUND" and outcome.details.get("resource") == "journal_entry":
+        return error_response_from_code("DOC_LINK_ENTRY_NOT_FOUND", op_log, request_id=ctx.request_id)
+      if outcome.code == "DOC_LINK_ALREADY_LINKED":
+        return error_response_from_code(
+          "DOC_LINK_ALREADY_LINKED",
+          op_log,
+          request_id=ctx.request_id,
+          details={"current_journal_entry_id": outcome.details["current_journal_entry_id"]},
+        )
+      # The answer every door gives a document on a locked or closed year, with the way forward.
+      if outcome.code == "PERIOD_LOCKED":
+        return error_response_from_code("DOC_UPLOAD_PERIOD_LOCKED", op_log, request_id=ctx.request_id)
+      return error_response_from_code("NOT_FOUND", op_log, request_id=ctx.request_id, details=outcome.details)
+    if outcome.dry_run or outcome.document is None:
+      raise RuntimeError("document link: unexpected dry-run outcome")
+    document = outcome.document
 
     if body.transaction_id:
       # Never swap an existing pin: "first linked doc wins", and the BFL immutability trigger is never tripped.
@@ -853,17 +868,18 @@ async def link(request: Request, ctx: RouteContext, id: str) -> Response:
           UPDATE transactions SET document_id = CAST(CAST(:d AS text) AS uuid)
           WHERE id = CAST(CAST(:t AS text) AS uuid) AND company_id = :c AND document_id IS NULL
         """,
-        {"d": id, "t": body.transaction_id, "c": ctx.company_id},
+        {"d": str(document["id"]), "t": body.transaction_id, "c": ctx.company_id},
       )
       if pinned.error is not None:
         op_log.warning("transaction pin after link failed", transactionId=body.transaction_id, reason=_message(pinned.error))
 
-    return _json({"data": document})
+    return _json({"data": document, "copy_of_document_id": outcome.copy_of_document_id})
   except Exception as err:
+    # The enforce_period_lock_documents trigger refuses a link into a period locked after the check above.
+    if is_period_lock_refusal(err):
+      return error_response(err, op_log, request_id=ctx.request_id)
     op_log.error("document link failed", error=repr(err), journalEntryId=body.journal_entry_id)
     message = str(err)
-    if _PERIOD_LOCKED.search(message):
-      return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
     if _ENTRY_NOT_FOUND.search(message):
       return error_response_from_code("DOC_LINK_ENTRY_NOT_FOUND", op_log, request_id=ctx.request_id)
     if _ALREADY_LINKED.search(message):

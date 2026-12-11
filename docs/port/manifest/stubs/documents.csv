@@ -75,3 +75,4 @@ api.bookkeeping.service.document_storage_path_candidates_of_company,bookkeeping,
 api.bookkeeping.service.download_document_object_of_company,bookkeeping,documents.delta.01,src/lib/core/documents/storage-key.ts:downloadDocumentObject (behaving stub; the owner folds it into download_document_object with bookkeeping.delta.28)
 api.bookkeeping.service.sign_document_object,bookkeeping,documents.delta.01,src/lib/core/documents/storage-key.ts:signDocumentObject (behaving stub over sign_documents_bucket_url)
 api.bookkeeping.service.read_uploaded_file,bookkeeping,documents.delta.01,src/lib/core/documents/staged-upload.ts:readUploadedFile (behaving stub over the documents bucket)
+api.transactions.service.stamp_inbox_items_for_linked_document,banking,documents.delta.01,src/lib/transactions/inbox-underlag.ts:stampInboxItemsForLinkedDocument (behaving stub)

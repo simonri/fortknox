@@ -1,9 +1,10 @@
-"""Ports of the tests of POST /documents/{id}/link (12), /documents/{id}/versions (4), GET /documents/counts (14),
+"""Ports of the tests of POST /documents/{id}/link (20), /documents/{id}/versions (4), GET /documents/counts (14),
 /documents/inbox-available (4) and /documents/search (4).
 
-The routes run against the migrated database. bookkeeping's linkToJournalEntry, createNewVersion and
+The routes run against the migrated database. bookkeeping's createNewVersion and
 getInvoiceReferencesForJournalEntries are stubs until bookkeeping lands; the cases replace them as the TS mocked the
-Supabase reads behind them. A failed PostgREST read (the TS's queued `{ error }`) is a failed repository.fetch.
+Supabase reads behind them. The link runs its shared rules and bookkeeping's link_to_journal_entry for real.
+A failed PostgREST read (the TS's queued `{ error }`) is a failed repository.fetch.
 """
 
 from datetime import date
@@ -16,7 +17,7 @@ from api.bookkeeping import document_service
 from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.documents_bucket import StoredBlob
 from api.common.structured_errors import get_error_entry
-from api.documents import repository
+from api.documents import endpoints, link_document, repository
 from api.tests.documents.conftest import anonymous, insert_doc, insert_page, make_viewer, row, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_transaction
 from fastapi import FastAPI
@@ -30,12 +31,16 @@ INBOX_ID = "33333333-3333-4333-8333-333333333333"
 # Route path ids are uuids: the routes answer their 404 to anything else before they read.
 DOC_1 = "07d97135-5e40-5982-b76e-60a9095f9139"
 TX_ID = "44444444-4444-4444-8444-444444444444"
+COPY_ID = "66666666-6666-4666-8666-666666666666"
 
 
 class Linker:
-  def __init__(self) -> None:
+  """bookkeeping.link_to_journal_entry answering one call itself: the write's own refusal, after the checks passed."""
+
+  def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
     self.calls: list[tuple[Any, ...]] = []
     self.error: Exception | None = None
+    monkeypatch.setattr(bookkeeping, "link_to_journal_entry", self)
 
   async def __call__(self, session: Any, company_id: Any, document_id: str, journal_entry_id: str, journal_entry_line_id: str | None = None) -> dict[str, Any]:
     self.calls.append((company_id, document_id, journal_entry_id, journal_entry_line_id))
@@ -44,11 +49,8 @@ class Linker:
     return {"id": document_id, "journal_entry_id": journal_entry_id, "file_name": "x.pdf"}
 
 
-@pytest.fixture
-def linker(monkeypatch: pytest.MonkeyPatch) -> Linker:
-  fake = Linker()
-  monkeypatch.setattr(bookkeeping, "link_to_journal_entry", fake)
-  return fake
+async def scalar_of(session: AsyncSession, sql: str, **params: Any) -> Any:
+  return (await session.execute(text(sql), params)).scalar_one()
 
 
 class FailingFetch:
@@ -82,99 +84,230 @@ async def inbox_item(session: AsyncSession, tenant: Seeded, document_id: UUID | 
 
 
 class TestLink:
+  """The shared rules (api.documents.link_document) run against the database; a case answers one call itself only
+  where the TS did (a copy reads and archives file bytes) or where the write's refusal raced the checks."""
+
+  async def _entry(self, session: AsyncSession, tenant: Seeded, number: int = 1, **kwargs: Any) -> UUID:
+    return await insert_posted_journal_entry(session, tenant, voucher_number=number, **kwargs)
+
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, tenant: Seeded) -> None:
     assert (await anonymous(app, "POST", f"/documents/{uuid4()}/link", json={"journal_entry_id": JE_ID})).status_code == 401
 
-  async def test_returns_403_when_caller_has_read_only_role(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker) -> None:
+  async def test_returns_403_when_caller_has_read_only_role(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     await make_viewer(session, tenant)
     assert (await client.post(f"/documents/{uuid4()}/link", json={"journal_entry_id": JE_ID})).status_code == 403
 
-  async def test_rejects_a_missing_journal_entry_id(self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker) -> None:
+  async def test_rejects_a_missing_journal_entry_id(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
     res = await client.post(f"/documents/{uuid4()}/link", json={})
     assert res.json()["error"]["code"] == "VALIDATION_ERROR"
 
-  async def test_rejects_a_non_uuid_journal_entry_id(self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker) -> None:
+  async def test_rejects_a_non_uuid_journal_entry_id(self, client: httpx.AsyncClient, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    linker = Linker(monkeypatch)
     res = await client.post(f"/documents/{uuid4()}/link", json={"journal_entry_id": "not-a-uuid"})
     assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
     assert res.json()["error"]["details"]["issues"][0]["field"] == "journal_entry_id"
     assert linker.calls == []
 
-  async def test_links_the_document_and_stamps_the_inbox_item_when_inbox_item_id_is_given(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
+  async def test_links_the_document_and_stamps_the_inbox_item_that_carries_it_not_the_one_inbox_item_id_names(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
-    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    entry = await self._entry(session, tenant)
     doc = await insert_doc(session, tenant)
-    item = await inbox_item(session, tenant, doc)
-    unrelated = await inbox_item(session, tenant, await insert_doc(session, tenant, file_name="annan.pdf"))
-    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "inbox_item_id": str(item)})
+    carrying = await inbox_item(session, tenant, doc)
+    named = await inbox_item(session, tenant, await insert_doc(session, tenant, file_name="annan.pdf"))
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "inbox_item_id": str(named)})
     assert (res.status_code, res.json()["data"]["id"]) == (200, str(doc))
-    assert linker.calls == [(tenant.company_id, str(doc), str(entry), None)]
-    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": entry}
-    # A mismatched pairing (the item does not own this document) is a no-op, not a mis-marked item.
-    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "inbox_item_id": str(unrelated)})
-    assert res.status_code == 200
-    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=unrelated) == {"created_journal_entry_id": None}
+    assert await row(session, "SELECT journal_entry_id FROM document_attachments WHERE id = :d", d=doc) == {"journal_entry_id": entry}
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=carrying) == {"created_journal_entry_id": entry}
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=named) == {"created_journal_entry_id": None}
 
-  async def test_does_not_touch_the_inbox_when_no_inbox_item_id_is_given(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
+  async def test_stamps_the_inbox_item_carrying_the_document_without_inbox_item_id_too(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
-    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    """One inbox rule on every door."""
+    entry = await self._entry(session, tenant)
     doc = await insert_doc(session, tenant)
     item = await inbox_item(session, tenant, doc)
     assert (await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})).status_code == 200
-    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": None}
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": entry}
 
   async def test_pins_the_document_to_the_transaction_when_transaction_id_is_given(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
+    entry = await self._entry(session, tenant)
     doc = await insert_doc(session, tenant)
     tx = await insert_transaction(session, tenant.company_id, tenant.user_id)
-    assert (await client.post(f"/documents/{doc}/link", json={"journal_entry_id": JE_ID, "transaction_id": str(tx)})).status_code == 200
+    assert (await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "transaction_id": str(tx)})).status_code == 200
     assert await row(session, "SELECT document_id FROM transactions WHERE id = :t", t=tx) == {"document_id": doc}
     # First linked doc wins: an existing pin is never swapped.
     other = await insert_doc(session, tenant, file_name="andra.pdf")
-    assert (await client.post(f"/documents/{other}/link", json={"journal_entry_id": JE_ID, "transaction_id": str(tx)})).status_code == 200
+    assert (await client.post(f"/documents/{other}/link", json={"journal_entry_id": str(entry), "transaction_id": str(tx)})).status_code == 200
     assert await row(session, "SELECT document_id FROM transactions WHERE id = :t", t=tx) == {"document_id": doc}
 
-  async def test_does_not_touch_transactions_when_no_transaction_id_is_given(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
-  ) -> None:
+  async def test_does_not_touch_transactions_when_no_transaction_id_is_given(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
+    entry = await self._entry(session, tenant)
     doc = await insert_doc(session, tenant)
     tx = await insert_transaction(session, tenant.company_id, tenant.user_id)
-    assert (await client.post(f"/documents/{doc}/link", json={"journal_entry_id": JE_ID})).status_code == 200
+    assert (await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})).status_code == 200
     assert await row(session, "SELECT document_id FROM transactions WHERE id = :t", t=tx) == {"document_id": None}
 
   async def test_tolerates_a_failing_transaction_pin(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    failing = FailingFetch(monkeypatch, "UPDATE transactions")
+    """The JE link is the primary effect; the pin is row-level UX."""
+    entry = await self._entry(session, tenant)
     doc = await insert_doc(session, tenant)
-    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": JE_ID, "transaction_id": TX_ID})
+    failing = FailingFetch(monkeypatch, "UPDATE transactions")
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "transaction_id": TX_ID})
     assert (res.status_code, res.json()["data"]["id"], failing.hits) == (200, str(doc), 1)
 
-  async def test_maps_a_period_lock_trigger_error_to_period_locked(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker, monkeypatch: pytest.MonkeyPatch
+  async def test_maps_the_document_period_lock_trigger_to_doc_upload_period_locked_with_its_way_forward(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    stamps = FailingFetch(monkeypatch, "UPDATE invoice_inbox_items")
-    linker.error = RuntimeError("new row violates ... locked/closed fiscal period")
-    res = await client.post(f"/documents/{uuid4()}/link", json={"journal_entry_id": JE_ID, "inbox_item_id": INBOX_ID})
-    assert res.json()["error"]["code"] == "PERIOD_LOCKED"
+    """A lock taken after the checks: the trigger refuses the write."""
+    entry = await self._entry(session, tenant)
+    doc = await insert_doc(session, tenant)
+    item = await inbox_item(session, tenant, doc)
+    linker = Linker(monkeypatch)
+    linker.error = RuntimeError("Failed to link document: Cannot attach documents to entries in a locked/closed fiscal period")
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "inbox_item_id": str(item)})
+    assert res.status_code == 400
+    assert (res.json()["error"]["code"], res.json()["error"]["message"]) == (
+      "DOC_UPLOAD_PERIOD_LOCKED",
+      get_error_entry("DOC_UPLOAD_PERIOD_LOCKED").message_sv,  # type: ignore[union-attr]
+    )
     # The inbox stamp must not run when the link itself failed.
-    assert stamps.hits == 0
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": None}
 
-  async def test_maps_an_already_linked_error_to_doc_link_already_linked(self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker) -> None:
-    linker.error = RuntimeError("document already linked to another entry")
-    res = await client.post(f"/documents/{uuid4()}/link", json={"journal_entry_id": JE_ID})
+  async def test_refuses_a_verifikat_in_a_locked_period_with_doc_upload_period_locked_before_the_write(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry = await self._entry(session, tenant, fiscal_period_id=tenant.fiscal_period_id)
+    doc = await insert_doc(session, tenant)
+    await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :p"), {"p": tenant.fiscal_period_id})
+    linker = Linker(monkeypatch)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
+    assert res.status_code == 400
+    assert (res.json()["error"]["code"], res.json()["error"]["message"]) == (
+      "DOC_UPLOAD_PERIOD_LOCKED",
+      get_error_entry("DOC_UPLOAD_PERIOD_LOCKED").message_sv,  # type: ignore[union-attr]
+    )
+    assert linker.calls == []
+
+  async def test_maps_an_already_linked_error_to_doc_link_already_linked(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry = await self._entry(session, tenant)
+    doc = await insert_doc(session, tenant)
+    Linker(monkeypatch).error = RuntimeError("document already linked to another entry")
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
     assert res.json()["error"]["code"] == "DOC_LINK_ALREADY_LINKED"
 
-  async def test_rejects_a_journal_entry_outside_the_active_company_with_doc_link_entry_not_found(
-    self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker, monkeypatch: pytest.MonkeyPatch
+  @pytest.mark.needs_stub("api.bookkeeping.service.link_to_journal_entry")
+  async def test_answers_409_doc_link_already_linked_not_a_500_when_the_immutability_trigger_refuses_a_raced_write(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    stamps = FailingFetch(monkeypatch, "UPDATE invoice_inbox_items")
-    linker.error = RuntimeError("Journal entry not found")
-    res = await client.post(f"/documents/{uuid4()}/link", json={"journal_entry_id": JE_ID, "inbox_item_id": INBOX_ID})
+    """linkToJournalEntry types the immutability refusal as DocumentAlreadyLinkedError at f55bc8614 (bookkeeping's
+    delta of document-service.ts); Fortknox's link_to_journal_entry still raises the raw text."""
+    entry = await self._entry(session, tenant)
+    other = await self._entry(session, tenant, 2)
+    doc = await insert_doc(session, tenant)
+    await session.execute(text("UPDATE document_attachments SET journal_entry_id = :je WHERE id = :d"), {"je": other, "d": doc})
+
+    async def no_check(*_: Any, **__: Any) -> Any:
+      return link_document.LinkDocumentTarget(document={"id": str(doc)}, entry={"id": str(entry)})
+
+    monkeypatch.setattr(link_document, "check_document_link", no_check)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "DOC_LINK_ALREADY_LINKED")
+
+  async def test_refuses_a_document_held_by_another_verifikat_before_the_write_naming_the_holder(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
+  ) -> None:
+    entry = await self._entry(session, tenant)
+    holder = await self._entry(session, tenant, 2)
+    doc = await insert_doc(session, tenant)
+    await session.execute(text("UPDATE document_attachments SET journal_entry_id = :je WHERE id = :d"), {"je": holder, "d": doc})
+    item = await inbox_item(session, tenant, doc)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "DOC_LINK_ALREADY_LINKED")
+    assert res.json()["error"]["details"] == {"current_journal_entry_id": str(holder)}
+    assert await row(session, "SELECT journal_entry_id FROM document_attachments WHERE id = :d", d=doc) == {"journal_entry_id": holder}
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": None}
+
+  async def test_refuses_a_line_of_another_verifikat_with_404_not_found_writing_nothing(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
+  ) -> None:
+    entry = await self._entry(session, tenant)
+    other = await self._entry(session, tenant, 2)
+    other_line = await scalar_of(session, "SELECT id FROM journal_entry_lines WHERE journal_entry_id = :je LIMIT 1", je=other)
+    doc = await insert_doc(session, tenant)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "journal_entry_line_id": str(other_line)})
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")
+    assert await row(session, "SELECT journal_entry_id FROM document_attachments WHERE id = :d", d=doc) == {"journal_entry_id": None}
+
+  async def test_rejects_a_journal_entry_outside_the_active_company_with_doc_link_entry_not_found(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
+  ) -> None:
+    """Same answer whether the id is bogus or another tenant's; the document is never updated."""
+    stranger = await seed(session, name="Annat AB")
+    foreign = await insert_posted_journal_entry(session, stranger, voucher_number=1)
+    doc = await insert_doc(session, tenant)
+    item = await inbox_item(session, tenant, doc)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(foreign), "inbox_item_id": str(item)})
     assert res.json()["error"]["code"] == "DOC_LINK_ENTRY_NOT_FOUND"
-    assert stamps.hits == 0
+    assert await row(session, "SELECT journal_entry_id FROM document_attachments WHERE id = :d", d=doc) == {"journal_entry_id": None}
+    assert await row(session, "SELECT created_journal_entry_id FROM invoice_inbox_items WHERE id = :i", i=item) == {"created_journal_entry_id": None}
+
+
+class TestLinkCopy:
+  """copy: true, one underlag on several verifikat (crm#1171 item 9)."""
+
+  @pytest.fixture
+  def copied(self, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    calls: list[Any] = []
+
+    async def link(session: Any, company_id: Any, input_: link_document.LinkDocumentInput, **options: Any) -> Any:
+      calls.append((company_id, input_, options))
+      return link_document.LinkDocumentResult(
+        target=link_document.LinkDocumentTarget(document={"id": input_.document_id}, entry={"id": input_.journal_entry_id}),
+        dry_run=False,
+        document={"id": COPY_ID, "file_name": "kontoutdrag.pdf", "journal_entry_id": input_.journal_entry_id},
+        copy_of_document_id=input_.document_id,
+      )
+
+    monkeypatch.setattr(endpoints, "link_document_to_voucher", link)
+    return calls
+
+  async def test_passes_copy_and_the_signed_in_user_to_the_shared_rules_and_answers_with_the_copy_and_its_source(
+    self, client: httpx.AsyncClient, tenant: Seeded, copied: list[Any]
+  ) -> None:
+    res = await client.post(f"/documents/{DOC_1}/link", json={"journal_entry_id": JE_ID, "copy": True})
+    assert res.status_code == 200
+    assert (res.json()["data"]["id"], res.json()["copy_of_document_id"]) == (COPY_ID, DOC_1)
+    [(company_id, input_, options)] = copied
+    assert (company_id, input_.document_id, input_.journal_entry_id, input_.copy) == (tenant.company_id, DOC_1, JE_ID, True)
+    assert options == {"user_id": tenant.user_id}
+
+  async def test_pins_the_copy_the_row_on_this_verifikat_to_the_transaction(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, copied: list[Any]
+  ) -> None:
+    tx = await insert_transaction(session, tenant.company_id, tenant.user_id)
+    copy = await insert_doc(session, tenant, id=UUID(COPY_ID), file_name="kontoutdrag.pdf")
+    res = await client.post(f"/documents/{DOC_1}/link", json={"journal_entry_id": JE_ID, "copy": True, "transaction_id": str(tx)})
+    assert res.status_code == 200
+    assert await row(session, "SELECT document_id FROM transactions WHERE id = :t", t=tx) == {"document_id": copy}
+
+  async def test_answers_a_plain_link_with_copy_of_document_id_null(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
+    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    doc = await insert_doc(session, tenant)
+    res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry), "copy": True})
+    assert res.status_code == 200
+    assert (res.json()["data"]["id"], res.json()["copy_of_document_id"]) == (str(doc), None)
+
+  async def test_rejects_a_copy_flag_that_is_not_a_boolean(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
+    res = await client.post(f"/documents/{DOC_1}/link", json={"journal_entry_id": JE_ID, "copy": "yes"})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
 
 
 # ── versions ────────────────────────────────────────────────────────────────────────────────────────────────────
