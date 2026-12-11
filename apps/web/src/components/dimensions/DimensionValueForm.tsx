@@ -6,7 +6,6 @@ import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
 import { Switch } from "@fortknox/ui/components/switch";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
@@ -16,6 +15,7 @@ import {
   type DimensionDto,
   type DimensionValueDto,
 } from "@/components/dimensions/types";
+import { TrashIcon } from "@/components/icons";
 
 export interface DimensionValueFormInput {
   code: string;
@@ -206,14 +206,14 @@ export default function DimensionValueForm({
             disabled={isSaving}
             onClick={() => setConfirmDeleteOpen(true)}
           >
-            <Trash2 className="mr-2 h-4 w-4" />
+            <TrashIcon className="h-4 w-4" />
             {t("form_delete")}
           </Button>
         ) : (
           <span />
         )}
         <Button type="submit" loading={isSaving}>
-          {isEditing ? t("form_save") : t("form_create")}
+          {isEditing ? t("form_save") : t("form_create_value")}
         </Button>
       </div>
 

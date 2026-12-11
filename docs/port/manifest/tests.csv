@@ -991,7 +991,7 @@ src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
 src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,done,apps/web/src/components/english-ui-chrome.test.ts; cases 3/3 (every surface waits for its component's owner)
 src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,done,apps/web/src/components/fetched-api-routes-exist.test.ts; cases 2/2
-src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,todo,
+src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,done,apps/web/src/components/accounts/__tests__/accounts-overview-layout.test.ts; cases 5/5 (the reconciliation case skipIf until reconciliation.delta.01 closes)
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153,todo,
 src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,todo,
@@ -2418,7 +2418,7 @@ src/lib/bookkeeping/__tests__/bank-booking-context.test.ts,test,bookkeeping,15,1
 src/lib/bookkeeping/__tests__/bank-leg-net.test.ts,test,bookkeeping,9,72,todo,
 src/lib/bookkeeping/__tests__/bank-row-vat.test.ts,test,bookkeeping,8,116,todo,
 src/lib/bookkeeping/__tests__/bas-account-numbers.test.ts,test,bookkeeping,2,17,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/bas-account-numbers.ts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,bookkeeping,10,185,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/bas-catalog-client.ts (ledger, not on master): the test's subject is ledger's (chunk ledger.web.01); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,bookkeeping,10,185,done,apps/web/src/lib/bookkeeping/bas-catalog-client.test.ts (ported early by ledger.delta.01 with its subject; apiFetch mocked where the TS stubbed fetch); cases 10/10
 src/lib/bookkeeping/__tests__/bas-ef-equity-accounts.test.ts,test,bookkeeping,6,57,todo,"blocked by open stub api.accounts.service.get_bas_reference (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/bas-reference.test.ts,test,bookkeeping,40,349,todo,"blocked by open stub api.accounts.service.get_bas_reference (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/book-direct-prefill.test.ts,test,bookkeeping,40,833,delta,delta b0b481b9d..f55bc8614: +158/-4; apps/web/src/lib/bookkeeping/book-direct-prefill.test.ts (vitest); cases 28/28
