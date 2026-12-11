@@ -11,6 +11,7 @@ and the schedule completion keep the TS's compare-and-set filters.
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
 import json
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -29,6 +30,7 @@ from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, Accru
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.common.dates import today_iso_utc
+from api.common.db import DBContext, set_session_context
 from api.dimensions import service as dimensions
 from api.money import round_ore, sum_ore
 
@@ -41,6 +43,8 @@ class PostDueResult:
   failed: int = 0
   skipped: int = 0
   errors: list[dict[str, str]] = field(default_factory=list)
+  # Due months not started because the caller's deadline came first; the next run posts them.
+  deferred: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +70,10 @@ def installment_due_date(schedule: dict[str, Any], period_month: str) -> str:
 
 def post_due_result_json(result: PostDueResult) -> dict[str, Any]:
   """The PostDueResult object as the routes answer it."""
-  return {"posted": result.posted, "failed": result.failed, "skipped": result.skipped, "errors": result.errors}
+  out: dict[str, Any] = {"posted": result.posted, "failed": result.failed, "skipped": result.skipped, "errors": result.errors}
+  if result.deferred is not None:
+    out["deferred"] = result.deferred
+  return out
 
 
 def _message(error: BaseException) -> str:
@@ -143,12 +150,137 @@ async def _complete_schedule_if_done(session: AsyncSession, company_id: UUID | s
   )
 
 
+def now_ms() -> float:
+  """Date.now(): the clock the posting run's deadline is read against."""
+  return time.time() * 1000
+
+
+# An accrual draft is committed (or cancelled) within the call that made it, so one that is still a draft half an
+# hour later was left by a run that was killed between the two. It has no voucher number and no door will post it; it
+# is cancelled so it does not sit in the drafts list looking like a month someone should book by hand.
+ABANDONED_DRAFT_MIN_AGE_MS = 30 * 60 * 1000
+# How long a draft whose cancel keeps failing is tried again (once a day), and then left alone.
+ABANDONED_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+# A problem with a draft is reported only while the draft is younger than this: the windows [30 min, 24.5 h) of two
+# daily runs 24 hours apart do not overlap, so the one daily run whose window a draft falls in reports it and the runs
+# after it are quiet. Nothing can be written on a draft behind a lock, so its age is the only memory there is.
+ABANDONED_DRAFT_REPORT_AGE_MS = 24.5 * 60 * 60 * 1000
+ABANDONED_DRAFT_BATCH = 200
+
+_ABANDONED_DRAFTS = """
+  SELECT je.id, je.company_id, je.user_id, je.created_at, fp.is_closed, fp.locked_at
+    FROM journal_entries je
+    JOIN fiscal_periods fp ON fp.id = je.fiscal_period_id
+   WHERE je.source_type = 'accrual' AND je.status = 'draft'
+     AND je.created_at >= :since AND je.created_at < :older_than
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class AbandonedDraftsResult:
+  cancelled: int = 0
+  failed: int = 0
+  locked: int = 0
+
+
+async def cancel_abandoned_accrual_drafts(session: AsyncSession, *, now: datetime | None = None) -> AbandonedDraftsResult:
+  """cancelAbandonedAccrualDrafts (ported early by bookkeeping.delta.02, the cron's sweep): cancel the accrual drafts
+  killed runs left behind, in every company, whether or not a month is due today; the daily cron calls this once per
+  run. Only this service drafts with source_type 'accrual', so the query is the whole set: drafts between half an hour
+  and a week old in a fiscal year that is open, oldest first, at most ABANDONED_DRAFT_BATCH, the year's lock filtered
+  in the query so drafts that cannot be cancelled never take the place of ones that can.
+
+  A draft whose year was closed or locked after the killed run drafted it cannot be cancelled (enforce_period_lock
+  refuses the write) and cannot be posted either: it is never tried; the daily run whose window it falls in reports it
+  once as an error. A cancel that fails for another reason is reported once the same way and tried again quietly each
+  day for a week. Each cancel runs as its company (set_session_context) in its own savepoint."""
+  now_ts = (now or datetime.now(UTC)).timestamp() * 1000
+  older_than = datetime.fromtimestamp((now_ts - ABANDONED_DRAFT_MIN_AGE_MS) / 1000, UTC)
+
+  def reportable(row: dict[str, Any]) -> bool:
+    return now_ts - row["created_at"].timestamp() * 1000 < ABANDONED_DRAFT_REPORT_AGE_MS
+
+  try:
+    async with session.begin_nested():
+      drafts = (
+        (
+          await session.execute(
+            text(_ABANDONED_DRAFTS + " AND fp.is_closed = false AND fp.locked_at IS NULL ORDER BY je.created_at ASC LIMIT :n"),
+            {"since": datetime.fromtimestamp((now_ts - ABANDONED_DRAFT_MAX_AGE_MS) / 1000, UTC), "older_than": older_than, "n": ABANDONED_DRAFT_BATCH},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to look for abandoned accrual drafts: {pg_error_message(e)}") from e
+
+  cancelled = 0
+  failed = 0
+  for draft in drafts:
+    company_id, draft_id = str(draft["company_id"]), str(draft["id"])
+    try:
+      await set_session_context(session, DBContext(company_id=UUID(company_id), actor_type="cron"))
+      async with session.begin_nested():
+        await engine.cancel_draft_entry(session, company_id, str(draft["user_id"]), draft_id)
+      cancelled += 1
+      log.info("cancelled an accrual draft a killed run left behind", companyId=company_id, draftId=draft_id)
+    except Exception as cancel_error:
+      failed += 1
+      context = {"companyId": company_id, "draftId": draft_id, "createdAt": draft["created_at"].isoformat()}
+      if reportable(dict(draft)):
+        log.error(
+          "an abandoned accrual draft could not be cancelled; it has no voucher number and is tried again daily for a week",
+          error=_message(cancel_error),
+          **context,
+        )
+      else:
+        log.info("abandoned accrual draft still not cancelled", message=_message(cancel_error), **context)
+
+  # The drafts the query above leaves out because their year is closed or locked: reported once, by the run whose
+  # window they fall in.
+  try:
+    async with session.begin_nested():
+      recent = (
+        (
+          await session.execute(
+            text(_ABANDONED_DRAFTS + " ORDER BY je.created_at ASC LIMIT :n"),
+            {"since": datetime.fromtimestamp((now_ts - ABANDONED_DRAFT_REPORT_AGE_MS) / 1000, UTC), "older_than": older_than, "n": ABANDONED_DRAFT_BATCH},
+          )
+        )
+        .mappings()
+        .all()
+      )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to look for abandoned accrual drafts in closed years: {pg_error_message(e)}") from e
+  locked = 0
+  for draft in recent:
+    if not draft["is_closed"] and not draft["locked_at"]:
+      continue
+    locked += 1
+    log.error(
+      "an abandoned accrual draft sits in a closed or locked fiscal year: it cannot be cancelled or posted and is left as an unnumbered draft",
+      error="abandoned accrual draft behind a period lock",
+      companyId=str(draft["company_id"]),
+      draftId=str(draft["id"]),
+      createdAt=draft["created_at"].isoformat(),
+    )
+  return AbandonedDraftsResult(cancelled=cancelled, failed=failed, locked=locked)
+
+
 async def post_due_installments(
-  session: AsyncSession, company_id: UUID | str, *, user_id: UUID | str | None = None, schedule_id: str | None = None, today: str | None = None
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  user_id: UUID | str | None = None,
+  schedule_id: str | None = None,
+  today: str | None = None,
+  deadline: float | None = None,
 ) -> PostDueResult:
   """postDueInstallments: post every pending installment whose calendar month has begun, one verifikat each, CAS
   claimed pending→posted so a concurrent runner never double-books; one failure never blocks the rest. Cron runs fall
-  back to each schedule's creator as the acting user."""
+  back to each schedule's creator as the acting user. `deadline` (epoch ms, the cron's time budget; ported early by
+  bookkeeping.delta.02) stops it starting further months: those stay pending, counted in `deferred`."""
   today = today or today_iso_utc()
   result = PostDueResult()
 
@@ -183,7 +315,11 @@ async def post_due_installments(
   lock_floor = await _fetch_lock_date_floor(session, company_id)
   touched: list[str] = []
 
-  for installment in due:
+  for index, installment in enumerate(due):
+    # A month not started stays pending, untouched: the next run takes it.
+    if deadline is not None and now_ms() >= deadline:
+      result.deferred = len(due) - index
+      break
     schedule = installment["schedule"]
     acting_user = str(user_id) if user_id is not None else schedule["user_id"]
     try:

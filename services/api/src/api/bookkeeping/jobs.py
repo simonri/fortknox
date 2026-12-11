@@ -10,9 +10,17 @@ next run.
 Idempotency: posting flips the installment pending→posted with a CAS claim, so a retry (or a concurrent manual
 "Bokför förfallna") can never double-book a month.
 
+Time: the run stops starting months RUN_BUDGET_MS in, well inside the route's 300 s limit (Accounted's maxDuration),
+since one month is a handful of database calls. Months not reached stay pending and are posted by the next run; the
+count is logged as an error so a run that keeps falling behind is seen.
+
+First, the drafts killed runs left behind (no voucher number, older than half an hour) are cancelled, in every company
+whether or not it has a month due today (cancel_abandoned_accrual_drafts). A failure there is logged and the posting
+goes on.
+
 The route answered 500 `{success: false, error}` when the due-installment read failed; the actor raises instead, so
-the worker records the failed run. Its summary (`total, succeeded, failed, failures, results`) is the actor's return
-value and its last log line.
+the worker records the failed run. Its summary (`total, succeeded, failed, not_reached, months_deferred,
+abandoned_drafts_cancelled, failures, results`) is the actor's return value and its last log line.
 """
 
 from dataclasses import dataclass, field
@@ -25,7 +33,7 @@ from sqlalchemy import text
 from api.bookkeeping import accruals_service, document_service
 from api.bookkeeping.accruals_compute import first_of_month
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm
 from api.common.db import DBContext, db_context, set_session_context
 from api.common.logger import create_logger
 from api.worker import AsyncSessionMaker, CronTrigger, TaskPriority, actor
@@ -38,6 +46,12 @@ class AccrualPostingSummary:
   failed: int
   failures: list[CronFailure]
   results: list[dict[str, Any]] = field(default_factory=list)
+  not_reached: int = 0
+  months_deferred: int = 0
+  abandoned_drafts_cancelled: int = 0
+
+
+RUN_BUDGET_MS = 240_000
 
 
 async def due_company_ids(today_iso: str) -> list[UUID]:
@@ -55,7 +69,16 @@ async def due_company_ids(today_iso: str) -> list[UUID]:
 
 @with_cron_context("cron.accrual_postings")
 async def post_due_accruals(ctx: CronContext) -> AccrualPostingSummary:
-  today_iso = today_iso_utc()
+  today_iso = today_iso_stockholm()
+
+  abandoned = accruals_service.AbandonedDraftsResult()
+  try:
+    async with AsyncSessionMaker() as session:
+      abandoned = await accruals_service.cancel_abandoned_accrual_drafts(session)
+      await session.commit()
+  except Exception as error:
+    ctx.log.error("abandoned accrual drafts not looked for; the posting goes on", error=repr(error))  # noqa: TRY400 - the TS log.error
+
   try:
     company_ids = await due_company_ids(today_iso)
   except Exception:
@@ -65,17 +88,34 @@ async def post_due_accruals(ctx: CronContext) -> AccrualPostingSummary:
   ctx.log.info("accrual posting cron starting", companyCount=len(company_ids), todayIso=today_iso)
 
   results: list[dict[str, Any]] = []
+  deadline = ctx.started_at + RUN_BUDGET_MS
+  not_reached = 0
+  months_deferred = 0
 
   async def run(company_id: UUID, item_ctx: CronItemContext) -> None:
+    nonlocal not_reached, months_deferred
+    if accruals_service.now_ms() >= deadline:
+      not_reached += 1
+      return
     async with AsyncSessionMaker() as session:
       await set_session_context(session, DBContext(company_id=company_id, actor_type="cron"))
-      result = await accruals_service.post_due_installments(session, company_id)
+      result = await accruals_service.post_due_installments(session, company_id, deadline=deadline)
       await session.commit()
+    months_deferred += result.deferred or 0
     results.append({"companyId": str(company_id), "posted": result.posted, "failed": result.failed, "skipped": result.skipped})
     if result.failed > 0:
       item_ctx.log.warning("some accrual installments failed to post", companyId=str(company_id), failed=result.failed)
 
   summary = await ctx.for_each("company", company_ids, run)
+
+  if not_reached > 0 or months_deferred > 0:
+    ctx.log.error(
+      "accrual posting stopped at its time budget; the months left stay pending for the next run",
+      error="accrual posting run out of time",
+      companiesNotReached=not_reached,
+      monthsDeferred=months_deferred,
+      companyCount=len(company_ids),
+    )
 
   ctx.log.info(
     "accrual posting cron summary",
@@ -84,7 +124,16 @@ async def post_due_accruals(ctx: CronContext) -> AccrualPostingSummary:
     failed=summary.failed,
     posted=sum(r["posted"] for r in results),
   )
-  return AccrualPostingSummary(total=summary.total, succeeded=summary.succeeded, failed=summary.failed, failures=summary.failures, results=results)
+  return AccrualPostingSummary(
+    total=summary.total,
+    succeeded=summary.succeeded - not_reached,
+    failed=summary.failed,
+    failures=summary.failures,
+    results=results,
+    not_reached=not_reached,
+    months_deferred=months_deferred,
+    abandoned_drafts_cancelled=abandoned.cancelled,
+  )
 
 
 @actor(

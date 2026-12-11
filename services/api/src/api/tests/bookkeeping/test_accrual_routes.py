@@ -3,7 +3,7 @@
 - src/app/api/bookkeeping/accruals/__tests__/list.test.ts (2)
 - src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts (6)
 - src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts (2)
-- src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts (5), against the bookkeeping.accruals_post_due
+- src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts (9), against the bookkeeping.accruals_post_due
   actor
 
 The list reads real schedule rows. The dissolve cases replace dissolve_schedule_now as the TS mocked
@@ -11,6 +11,7 @@ dissolveScheduleNow; the cron cases replace post_due_installments and the due-in
 service and the Supabase chain.
 """
 
+import time
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -213,6 +214,12 @@ class Cron:
     self.due: list[UUID] | Exception = []
     self.outcomes: list[accruals_service.PostDueResult | Exception] = []
     self.called: list[UUID] = []
+    self.kwargs: list[dict[str, Any]] = []
+    self.order: list[str] = []
+    self.sweep: accruals_service.AbandonedDraftsResult | Exception = accruals_service.AbandonedDraftsResult()
+    self.sweeps = 0
+    # Run while a company posts (the TS's mockImplementationOnce), before its outcome is popped.
+    self.on_post: Any = None
 
 
 @pytest.fixture
@@ -233,10 +240,21 @@ def cron(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Cron:
 
   async def post(post_session: AsyncSession, company_id: UUID, **kwargs: Any) -> accruals_service.PostDueResult:
     state.called.append(company_id)
+    state.kwargs.append(kwargs)
+    state.order.append("post")
+    if state.on_post is not None:
+      state.on_post(kwargs)
     outcome = state.outcomes.pop(0)
     if isinstance(outcome, Exception):
       raise outcome
     return outcome
+
+  async def sweep(sweep_session: AsyncSession) -> accruals_service.AbandonedDraftsResult:
+    state.sweeps += 1
+    state.order.append("sweep")
+    if isinstance(state.sweep, Exception):
+      raise state.sweep
+    return state.sweep
 
   async def commit() -> None:
     return None
@@ -244,6 +262,7 @@ def cron(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Cron:
   monkeypatch.setattr(bookkeeping_jobs, "AsyncSessionMaker", SessionContext)
   monkeypatch.setattr(bookkeeping_jobs, "due_company_ids", due)
   monkeypatch.setattr(bookkeeping_jobs.accruals_service, "post_due_installments", post)
+  monkeypatch.setattr(bookkeeping_jobs.accruals_service, "cancel_abandoned_accrual_drafts", sweep)
   monkeypatch.setattr(session, "commit", commit)
   return state
 
@@ -262,6 +281,7 @@ class TestAccrualPostingCron:
     summary = await bookkeeping_jobs.post_due_accruals()
     assert cron.called == [C1, C2]
     assert (summary.total, summary.succeeded) == (2, 2)
+    assert summary.not_reached == 0
     assert summary.results == [
       {"companyId": str(C1), "posted": 2, "failed": 0, "skipped": 0},
       {"companyId": str(C2), "posted": 1, "failed": 0, "skipped": 0},
@@ -317,6 +337,50 @@ class TestAccrualPostingCron:
     assert (summary.succeeded, summary.failed) == (1, 1)
     assert summary.failures == [{"index": 0, "error": "database exploded"}]
     assert cron.called == [C1, C2]
+
+  async def test_hands_each_company_the_run_deadline_240_s_after_the_run_began(self, cron: Cron) -> None:
+    cron.due = [C1]
+    cron.outcomes = [ok(1)]
+    before = time.time() * 1000
+    await bookkeeping_jobs.post_due_accruals()
+    deadline = cron.kwargs[0]["deadline"]
+    assert deadline >= round(before) - 1 + 240_000
+    assert deadline <= time.time() * 1000 + 240_000
+
+  async def test_stops_starting_companies_at_the_deadline_and_reports_what_is_left(self, cron: Cron, monkeypatch: pytest.MonkeyPatch) -> None:
+    cron.due = [C1, C2, UUID("00000000-0000-4000-8000-000000000003")]
+    # The first company uses up the budget and leaves two of its own months.
+    clock = {"now": None}
+    monkeypatch.setattr(accruals_service, "now_ms", lambda: clock["now"] if clock["now"] is not None else time.time() * 1000)
+
+    def use_up_the_budget(kwargs: dict[str, Any]) -> None:
+      clock["now"] = kwargs["deadline"] + 1
+
+    cron.on_post = use_up_the_budget
+    cron.outcomes = [accruals_service.PostDueResult(posted=3, deferred=2)]
+    summary = await bookkeeping_jobs.post_due_accruals()
+    # Not started, so not posted and not marked as anything: still pending for the next run.
+    assert cron.called == [C1]
+    assert (summary.total, summary.succeeded, summary.failed, summary.not_reached, summary.months_deferred) == (3, 1, 0, 2, 2)
+    assert summary.results == [{"companyId": str(C1), "posted": 3, "failed": 0, "skipped": 0}]
+
+  async def test_first_cancels_the_drafts_killed_runs_left_in_every_company_before_posting(self, cron: Cron) -> None:
+    cron.due = [C1]
+    cron.outcomes = [ok(1)]
+    cron.sweep = accruals_service.AbandonedDraftsResult(cancelled=2)
+    summary = await bookkeeping_jobs.post_due_accruals()
+    assert cron.order == ["sweep", "post"]
+    # Called once for the run, not per company: it covers companies with no month due today.
+    assert cron.sweeps == 1
+    assert summary.abandoned_drafts_cancelled == 2
+
+  async def test_posts_the_months_when_the_look_for_abandoned_drafts_fails(self, cron: Cron) -> None:
+    cron.due = [C1]
+    cron.outcomes = [ok(1)]
+    cron.sweep = RuntimeError("statement timeout")
+    summary = await bookkeeping_jobs.post_due_accruals()
+    assert cron.called == [C1]
+    assert (summary.succeeded, summary.abandoned_drafts_cancelled) == (1, 0)
 
   async def test_fails_the_run_when_the_due_query_fails(self, cron: Cron) -> None:
     # The route's 500: the actor raises, so the worker records the failed run.
