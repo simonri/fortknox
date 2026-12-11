@@ -75,9 +75,11 @@ async def support_reset_company_for_migration(
   raise PortStub("function:support_reset_company_for_migration")
 
 
-async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str) -> list[dict[str, Any]]:
-  """The `compute_prior_opening_balances(p_company_id, p_period_start)` RPC (db_objects: import_export,
-  python_service): the opening balance lines derived from the periods before `period_start`. Raises on failure."""
+async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str, dimensions: dict[str, str] | None = None) -> list[dict[str, Any]]:
+  """The `compute_prior_opening_balances(p_company_id, p_period_start, p_dimensions)` RPC (db_objects: import_export,
+  python_service): the opening balance lines {account_number, debit, credit} derived from the periods before
+  `period_start`, for the lines carrying every given dimension (company level, with the untransferred result, when
+  none is given). Raises on failure."""
   raise PortStub("function:compute_prior_opening_balances")
 
 

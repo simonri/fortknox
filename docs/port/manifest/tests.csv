@@ -5156,7 +5156,7 @@ tests/pg/company-skattekonto-account.pg.test.ts,pg_test,tax,11,312,todo,
 tests/pg/company-skills.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_skills.py; cases 1/1 (2 run, 3 strict xfail (scope move, frozen text, forged review: role-gated trigger); RLS parts dropped)"
 tests/pg/company-suggestions.pg.test.ts,pg_test,tenancy,11,232,todo,
 tests/pg/complete-invoice-rows-rpc.pg.test.ts,pg_test,invoicing,10,362,done,ported early by invoicing.api.04: cases 10/10 (test_complete_invoice_rows.py)
-tests/pg/contract-revenue.pg.test.ts,pg_test,platform,19,686,todo,
+tests/pg/contract-revenue.pg.test.ts,pg_test,platform,19,686,done,"services/api/src/api/tests/integrity/test_pg_contract_revenue.py; cases 19/19 (23 tests), 14 needs_stub (bookkeeping), the invoicer's writes behind_pin (tenancy.delta.08), its read half dropped (no RLS; route allowlist)"
 tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,done,services/api/src/api/tests/integrity/test_pg_corporate_meetings.py; cases 15/15
 tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,todo,
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,banking,4,408,todo,
@@ -5192,10 +5192,10 @@ tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13
 tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,todo,
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,todo,
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
-tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,todo,
+tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
-tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,todo,
+tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 7 needs_stub (closing)"
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
 tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,todo,
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,delta,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
