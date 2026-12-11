@@ -19,10 +19,6 @@ from api.money import from_double, to_double
 from api.tests.port_manifest import behind_pin, pending_repin
 from pydantic import BaseModel
 
-# The fixtures were recorded at the previous pin (b0b481b9d); tenancy.delta.07 brought ENTITY_TYPES, CompanyRole and
-# UpdateSettingsSchema to the f55bc8614 pin. platform re-records them at its delta (FOLLOWUPS).
-STALE_PIN = "platform fixtures recorded at b0b481b9d; tenancy is at the f55bc8614 pin until platform re-records them"
-
 _MODULES = [importlib.import_module(f"api.common.api_schemas.{m.name}") for m in pkgutil.iter_modules(api_schemas.__path__)]
 
 # Bodies whose validation reaches another module's PortStub (a transform or refinement of a body that passes its
@@ -326,7 +322,6 @@ def test_owner_constant_matches_the_ts(name: str, parity_fixture) -> None:
   assert _owner_constants()[name] == expected[name]
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_safe_parse_matches_zod_issue_for_issue(parity_fixture) -> None:
   fixture = parity_fixture("platform/schema_issues.expected.json.gz")
   assert len(fixture.cases) == 5_010

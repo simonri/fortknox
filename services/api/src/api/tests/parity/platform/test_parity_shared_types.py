@@ -23,10 +23,6 @@ OWNER_BEHIND_PIN: dict[tuple[str, str], str] = {
   ("CreditNote", "vat_treatment_override"): "src/lib/invoices/invoice-vat-override.ts",
 }
 
-# The fixture was recorded at the previous pin (b0b481b9d); tenancy.delta.07 brought CompanyRole (invoicer) and
-# CompanyMember to the f55bc8614 pin. platform re-records it at its delta (FOLLOWUPS).
-STALE_PIN = "platform fixture recorded at b0b481b9d; tenancy is at the f55bc8614 pin until platform re-records it"
-
 
 def _flatten(tp: Any) -> list[Any]:
   if isinstance(tp, TypeAliasType):

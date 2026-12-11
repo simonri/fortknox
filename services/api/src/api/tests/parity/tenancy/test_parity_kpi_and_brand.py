@@ -56,10 +56,8 @@ def test_merge_monthly_series(parity_fixture, assert_parity) -> None:
 
 
 def _four_digit_stockholm_year(today: datetime) -> bool:
-  try:
-    return 1000 <= int(today_iso_stockholm(today)[:4]) <= 9999
-  except OverflowError:
-    return False
+  year = today_iso_stockholm(today).split("-")[0]
+  return len(year) == 4 and 1000 <= int(year) <= 9999
 
 
 def test_resolve_period_preset(parity_fixture, assert_parity) -> None:
