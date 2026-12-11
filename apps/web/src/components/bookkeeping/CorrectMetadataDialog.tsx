@@ -23,6 +23,13 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCorrected: () => void;
+  /** The filed momsperiod the verifikat is dated in, when its date is open and the record has one. */
+  filedVat?: {
+    tax_period: string;
+    filed_on: string;
+    period_start: string;
+    period_end: string;
+  } | null;
 }
 
 /**
