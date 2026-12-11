@@ -5083,7 +5083,7 @@ tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,platform,6,137,done,
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,platform,12,336,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,platform,11,237,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
 tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,"services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5, all needs_stub (reports.api.10); anon grant case dropped (PLAN 4.1 step 4)"
-tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,todo,
+tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25, 10 needs_stub (reports.api.10, bookkeeping, ledger)"
 tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,todo,
 tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,todo,
