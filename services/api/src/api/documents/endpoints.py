@@ -59,6 +59,7 @@ from api.documents.classify.classify import record_human_classification
 from api.documents.classify.set_type import set_document_type_by_person
 from api.documents.classify.taxonomy import is_doc_type
 from api.documents.extraction_status import derive_extraction_status
+from api.documents.inbox_available import read_available_inbox_docs
 from api.documents.js_number import js_parse_int
 from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, link_document_to_voucher
 from api.documents.read import image
@@ -206,9 +207,10 @@ async def list_documents(request: Request, ctx: RouteContext) -> Response:
 @router.get("/documents/counts", summary="Underlag counts per journal entry", response_model=None)
 @with_route_context("document.counts")
 async def document_counts(request: Request, ctx: RouteContext) -> Response:
-  """Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored
-  documents of supplier invoices that reference the entry (BFL 5 kap 7 §: underlag via hänvisning), each document
-  once per entry; `invoice_references` counts the customer invoices that point at it."""
+  """Underlag counts per journal entry id (max 50, each a UUID): `data` is the underlag document count per entry,
+  `invoice_references` the customer invoices referencing it and `no_doc_required` the "Inget underlag krävs" marks
+  (underlag-counts.ts says what counts). The verifikat list gets them with its rows and calls this only when that
+  part of its response is missing."""
   ids_param = request.query_params.get("journal_entry_ids")
   if not ids_param:
     return _error("journal_entry_ids is required", 400)
@@ -222,142 +224,23 @@ async def document_counts(request: Request, ctx: RouteContext) -> Response:
   if any(not _UUID_RE.match(i) for i in ids):
     return _error("journal_entry_ids must be UUIDs", 400)
 
-  values = {"c": ctx.company_id, "ids": ids}
-  direct, si, sip = (
-    await repository.fetch(
-      ctx.session,
-      """
-        SELECT id, journal_entry_id FROM document_attachments
-        WHERE company_id = :c AND is_current_version = true AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
-      """,
-      values,
-    ),
-    await repository.fetch(
-      ctx.session,
-      """
-        SELECT si.document_id, si.registration_journal_entry_id, si.payment_journal_entry_id, d.journal_entry_id AS document_journal_entry_id
-        FROM supplier_invoices si
-        LEFT JOIN document_attachments d ON d.id = si.document_id
-        WHERE si.company_id = :c AND si.document_id IS NOT NULL
-          AND (si.registration_journal_entry_id = ANY(CAST(:ids AS uuid[])) OR si.payment_journal_entry_id = ANY(CAST(:ids AS uuid[])))
-      """,
-      values,
-    ),
-    await repository.fetch(
-      ctx.session,
-      """
-        SELECT p.journal_entry_id, si.document_id, d.journal_entry_id AS document_journal_entry_id
-        FROM supplier_invoice_payments p
-        LEFT JOIN supplier_invoices si ON si.id = p.supplier_invoice_id
-        LEFT JOIN document_attachments d ON d.id = si.document_id
-        WHERE p.company_id = :c AND p.journal_entry_id = ANY(CAST(:ids AS uuid[]))
-      """,
-      values,
-    ),
-  )
-  for res in (direct, si, sip):
-    if res.error is not None:
-      return _error(_message(res.error), 500)
-
-  # Distinct doc ids per entry: a supplier invoice's document referenced from both FK paths, or already directly
-  # linked, must not double count.
-  docs_by_entry: dict[str, set[str]] = {}
-
-  def add(journal_entry_id: Any, document_id: Any) -> None:
-    if not journal_entry_id or not document_id:
-      return
-    docs_by_entry.setdefault(str(journal_entry_id), set()).add(str(document_id))
-
-  for row in direct.rows:
-    add(row["journal_entry_id"], row["id"])
-  for row in si.rows:
-    if not row["document_journal_entry_id"]:
-      continue  # unanchored: not underlag
-    add(row["registration_journal_entry_id"], row["document_id"])
-    add(row["payment_journal_entry_id"], row["document_id"])
-  for row in sip.rows:
-    if not row["document_journal_entry_id"]:
-      continue  # unanchored
-    add(row["journal_entry_id"], row["document_id"])
-
   try:
-    invoice_refs = await bookkeeping.get_invoice_references_for_journal_entries(ctx.session, ctx.company_id, ids)
+    counted = await bookkeeping.count_underlag_for_journal_entries(ctx.session, ctx.company_id, ids)
   except Exception as err:
     return _error(_message(err), 500)
-
-  # Referenced entries outside the requested set must not leak into the response.
-  requested = set(ids)
-  counts = {entry: len(docs) for entry, docs in docs_by_entry.items() if entry in requested}
-  invoice_references = {entry: len(invoice_ids) for entry, invoice_ids in invoice_refs.items() if entry in requested}
-  return _json({"data": counts, "invoice_references": invoice_references})
+  return _json({"data": counted["counts"], "invoice_references": counted["invoice_references"], "no_doc_required": counted["no_doc_required"]})
 
 
 @router.get("/documents/inbox-available", summary="Inbox documents available as underlag", response_model=None)
 @with_route_context("document.inbox_available")
 async def inbox_available(request: Request, ctx: RouteContext) -> Response:
-  """Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched
-  transaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap)."""
-  inbox = await repository.fetch(
-    ctx.session,
-    """
-      SELECT id, document_id, source, created_at, extracted_data FROM invoice_inbox_items
-      WHERE company_id = :c AND document_id IS NOT NULL AND created_supplier_invoice_id IS NULL
-        AND created_journal_entry_id IS NULL AND matched_transaction_id IS NULL AND routed_to_arkiv_at IS NULL
-      ORDER BY created_at DESC
-      LIMIT 100
-    """,
-    {"c": ctx.company_id},
-  )
-  if inbox.error is not None:
-    ctx.log.error("inbox-available item query failed", error=inbox.error)
-    return error_response(inbox.error, ctx.log, request_id=ctx.request_id)
-  doc_ids = [str(r["document_id"]) for r in inbox.rows if r["document_id"]]
-  if not doc_ids:
-    return _json({"data": []})
-  docs = await repository.fetch(
-    ctx.session,
-    """
-      SELECT id, file_name, mime_type, file_size_bytes, journal_entry_id, is_current_version FROM document_attachments
-      WHERE company_id = :c AND id = ANY(CAST(:ids AS uuid[])) AND journal_entry_id IS NULL AND is_current_version = true
-    """,
-    {"c": ctx.company_id, "ids": doc_ids},
-  )
-  if docs.error is not None:
-    ctx.log.error("inbox-available document query failed", error=docs.error)
-    return error_response(docs.error, ctx.log, request_id=ctx.request_id)
-  doc_by_id = {str(d["id"]): d for d in docs.rows}
-
-  def dig(value: Any, *keys: str) -> Any:
-    for key in keys:
-      if not isinstance(value, dict):
-        return None
-      value = value.get(key)
-    return value
-
-  data: list[dict[str, Any]] = []
-  # Preserve the inbox ordering (newest first); drop items whose document is gone, consumed, or superseded.
-  for row in inbox.rows:
-    doc = doc_by_id.get(str(row["document_id"])) if row["document_id"] else None
-    if doc is None:
-      continue
-    ex = row["extracted_data"]
-    currency = dig(ex, "invoice", "currency")
-    data.append(
-      {
-        "inbox_item_id": row["id"],
-        "document_id": doc["id"],
-        "file_name": doc["file_name"],
-        "mime_type": doc["mime_type"],
-        "file_size_bytes": doc["file_size_bytes"],
-        "source": row["source"],
-        "created_at": row["created_at"],
-        "supplier_name": dig(ex, "supplier", "name"),
-        "amount": dig(ex, "totals", "total"),
-        "currency": currency if currency is not None else "SEK",
-        "invoice_date": dig(ex, "invoice", "invoiceDate"),
-      }
-    )
-  return _json({"data": data})
+  """Unconsumed invoice-inbox items with an attachable file. The read is api.documents.inbox_available
+  (inbox-available.ts), which the booking screen shares for the receipt found for a bank row."""
+  read = await read_available_inbox_docs(ctx.session, ctx.company_id)
+  if read.error is not None:
+    ctx.log.error(f"inbox-available {read.stage} query failed", error=read.error)
+    return error_response(read.error, ctx.log, request_id=ctx.request_id)
+  return _json({"data": read.data})
 
 
 # ── /documents/{id} ──────────────────────────────────────────────────────────────────────────────────────────────

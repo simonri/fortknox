@@ -840,6 +840,97 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
+# underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.
+UNDERLAG_COUNTS_CHUNK = 50
+
+
+async def _underlag_rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  """One read of countUnderlagForJournalEntries; a failed read raises (the TS threw the first read error)."""
+  from sqlalchemy import text
+
+  async with session.begin_nested():
+    return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
+
+
+async def count_underlag_for_journal_entries(session: AsyncSession, company_id: UUID | str, journal_entry_ids: list[str]) -> dict[str, dict[str, Any]]:
+  """src/lib/core/documents/underlag-counts.ts countUnderlagForJournalEntries (behaving stub until bookkeeping.api.17):
+  per requested entry, `counts` (distinct underlag documents: direct attachments plus the ANCHORED documents of
+  supplier invoices that reference the entry, BFL 5 kap 7 §), `invoice_references` (customer invoices pointing at it)
+  and `no_doc_required` (the "Inget underlag krävs" reason). Entries with none are absent. The ids must already be
+  validated UUIDs."""
+  out: dict[str, dict[str, Any]] = {"counts": {}, "invoice_references": {}, "no_doc_required": {}}
+  for start in range(0, len(journal_entry_ids), UNDERLAG_COUNTS_CHUNK):
+    ids = list(journal_entry_ids[start : start + UNDERLAG_COUNTS_CHUNK])
+    values = {"c": str(company_id), "ids": ids}
+    direct = await _underlag_rows(
+      session,
+      """
+        SELECT id, journal_entry_id FROM document_attachments
+        WHERE company_id = CAST(:c AS uuid) AND is_current_version = true AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    si = await _underlag_rows(
+      session,
+      """
+        SELECT si.document_id, si.registration_journal_entry_id, si.payment_journal_entry_id, d.journal_entry_id AS document_journal_entry_id
+        FROM supplier_invoices si
+        LEFT JOIN document_attachments d ON d.id = si.document_id
+        WHERE si.company_id = CAST(:c AS uuid) AND si.document_id IS NOT NULL
+          AND (si.registration_journal_entry_id = ANY(CAST(:ids AS uuid[])) OR si.payment_journal_entry_id = ANY(CAST(:ids AS uuid[])))
+      """,
+      values,
+    )
+    sip = await _underlag_rows(
+      session,
+      """
+        SELECT p.journal_entry_id, si.document_id, d.journal_entry_id AS document_journal_entry_id
+        FROM supplier_invoice_payments p
+        LEFT JOIN supplier_invoices si ON si.id = p.supplier_invoice_id
+        LEFT JOIN document_attachments d ON d.id = si.document_id
+        WHERE p.company_id = CAST(:c AS uuid) AND p.journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    exempt = await _underlag_rows(
+      session,
+      """
+        SELECT journal_entry_id, reason FROM journal_entry_no_doc_required
+        WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    invoice_refs = await get_invoice_references_for_journal_entries(session, company_id, ids)
+
+    # Distinct doc ids per entry: a supplier invoice's document referenced from both FK paths, or already directly
+    # linked, must not double count.
+    docs_by_entry: dict[str, set[str]] = {}
+
+    def add(journal_entry_id: Any, document_id: Any, docs: dict[str, set[str]] = docs_by_entry) -> None:
+      if journal_entry_id and document_id:
+        docs.setdefault(str(journal_entry_id), set()).add(str(document_id))
+
+    for row in direct:
+      add(row["journal_entry_id"], row["id"])
+    for row in si:
+      if not row["document_journal_entry_id"]:
+        continue  # unanchored: not underlag
+      add(row["registration_journal_entry_id"], row["document_id"])
+      add(row["payment_journal_entry_id"], row["document_id"])
+    for row in sip:
+      if not row["document_journal_entry_id"]:
+        continue  # unanchored
+      add(row["journal_entry_id"], row["document_id"])
+
+    # Referenced entries outside the requested set (an SI FK can point at an entry the caller didn't ask about) must
+    # not leak into the response.
+    requested = set(ids)
+    out["counts"].update({entry: len(docs) for entry, docs in docs_by_entry.items() if entry in requested})
+    out["invoice_references"].update({entry: len(refs) for entry, refs in invoice_refs.items() if entry in requested})
+    out["no_doc_required"].update({str(r["journal_entry_id"]): r["reason"] for r in exempt if str(r["journal_entry_id"]) in requested})
+  return out
+
+
 async def verifikat_without_documents(
   session: AsyncSession, company_id: Any, since: Any = None, min_amount: Any = 0, limit: int | None = 20, offset: int | None = 0
 ) -> Any:

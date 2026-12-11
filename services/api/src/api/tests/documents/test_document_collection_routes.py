@@ -575,7 +575,27 @@ class TestCounts:
   async def test_returns_500_when_a_lookup_fails(
     self, client: httpx.AsyncClient, tenant: Seeded, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    FailingFetch(monkeypatch, "FROM document_attachments")
+    real = bookkeeping._underlag_rows
+
+    async def failing(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+      if "FROM document_attachments" in sql:
+        raise RuntimeError("boom")
+      return await real(session, sql, params)
+
+    monkeypatch.setattr(bookkeeping, "_underlag_rows", failing)
+    assert (await client.get(counts_url([JE_ID]))).status_code == 500
+
+  async def test_returns_500_when_the_inget_underlag_kravs_read_fails(
+    self, client: httpx.AsyncClient, tenant: Seeded, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    real = bookkeeping._underlag_rows
+
+    async def failing(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+      if "FROM journal_entry_no_doc_required" in sql:
+        raise RuntimeError("boom")
+      return await real(session, sql, params)
+
+    monkeypatch.setattr(bookkeeping, "_underlag_rows", failing)
     assert (await client.get(counts_url([JE_ID]))).status_code == 500
 
   async def test_reports_customer_invoices_pointing_at_an_entry_apart_from_document_counts(
@@ -585,6 +605,18 @@ class TestCounts:
     invoice_refs.answer = {a: ["inv-1", "inv-2"], b: ["inv-3"]}
     body = (await client.get(counts_url([a, b, c]))).json()
     assert (body["data"], body["invoice_references"]) == ({}, {a: 2, b: 1})
+
+  async def test_returns_the_asked_rows_inget_underlag_kravs_marks_with_their_reason(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, invoice_refs: InvoiceRefs
+  ) -> None:
+    a, b, c = await entries(session, tenant, 3)
+    for entry, reason in ((a, "Bankavgift"), (b, None), (c, "Ej frågad")):
+      await session.execute(
+        text("INSERT INTO journal_entry_no_doc_required (journal_entry_id, company_id, user_id, reason) VALUES (:e, :c, :u, :r)"),
+        {"e": entry, "c": tenant.company_id, "u": tenant.user_id, "r": reason},
+      )
+    res = await client.get(counts_url([a, b]))
+    assert (res.status_code, res.json()["no_doc_required"]) == (200, {str(a): "Bankavgift", str(b): None})
 
   async def test_never_returns_invoice_references_for_entries_the_caller_did_not_ask_about(
     self, client: httpx.AsyncClient, tenant: Seeded, invoice_refs: InvoiceRefs

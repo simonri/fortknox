@@ -3579,9 +3579,10 @@ export const documentCountsQueryKey = (options?: Options<DocumentCountsData>) =>
 /**
  * Underlag counts per journal entry
  *
- * Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored
- * documents of supplier invoices that reference the entry (BFL 5 kap 7 §: underlag via hänvisning), each document
- * once per entry; `invoice_references` counts the customer invoices that point at it.
+ * Underlag counts per journal entry id (max 50, each a UUID): `data` is the underlag document count per entry,
+ * `invoice_references` the customer invoices referencing it and `no_doc_required` the "Inget underlag krävs" marks
+ * (underlag-counts.ts says what counts). The verifikat list gets them with its rows and calls this only when that
+ * part of its response is missing.
  */
 export const documentCountsOptions = (options?: Options<DocumentCountsData>) =>
   queryOptions<
@@ -3608,8 +3609,8 @@ export const inboxAvailableQueryKey = (options?: Options<InboxAvailableData>) =>
 /**
  * Inbox documents available as underlag
  *
- * Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched
- * transaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).
+ * Unconsumed invoice-inbox items with an attachable file. The read is api.documents.inbox_available
+ * (inbox-available.ts), which the booking screen shares for the receipt found for a bank row.
  */
 export const inboxAvailableOptions = (options?: Options<InboxAvailableData>) =>
   queryOptions<

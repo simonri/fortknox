@@ -901,10 +901,10 @@ src/app/api/documents/[id]/versions/route.ts,route,api,100,documents,documents.a
 src/app/api/documents/__tests__/route.test.ts,test,api,296,documents,documents.api.01,delta,"delta b0b481b9d..f55bc8614: +127/-1; services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/15; blocked: the 6 new cases (dedupe_by_content, staged upload_id) test POST /documents' delta, which is part 2 of documents.delta.01 (src/app/api/documents/route.ts), not yet ported: that part ports them with its route"
 src/app/api/documents/classify/cron/__tests__/route.test.ts,test,api,96,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 4/5; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
 src/app/api/documents/classify/cron/route.ts,route,api,80,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): Dramatiq actor documents.classify, 2-59/5 * * * * UTC (services/api/src/api/documents/jobs.py run_classify: the 200 s time budget from the run's start, deferredCompanies, with_ai_deadline 270 s)"
-src/app/api/documents/counts/__tests__/route.test.ts,test,api,257,documents,documents.api.01,delta,"delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/15; blocked: the no_doc_required case and the extra queued read test GET /documents/counts' delta, part 2 of documents.delta.01 (src/app/api/documents/counts/route.ts), not yet ported: that part ports them with its route"
-src/app/api/documents/counts/route.ts,route,api,61,documents,documents.api.01,delta,delta b0b481b9d..f55bc8614: +13/-109; services/api/src/api/documents/endpoints.py (GET /documents/counts)
+src/app/api/documents/counts/__tests__/route.test.ts,test,api,257,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 15/15 (plus a failing no_doc_required read); the failing lookups fail bookkeeping._underlag_rows, the stub's read"
+src/app/api/documents/counts/route.ts,route,api,61,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (GET /documents/counts over api.bookkeeping.service.count_underlag_for_journal_entries, a behaving stub of underlag-counts.ts until bookkeeping.api.17; adds no_doc_required)"
 src/app/api/documents/inbox-available/__tests__/route.test.ts,test,api,127,documents,documents.api.01,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
-src/app/api/documents/inbox-available/route.ts,route,api,30,documents,documents.api.01,delta,delta b0b481b9d..f55bc8614: +8/-93; services/api/src/api/documents/endpoints.py (GET /documents/inbox-available)
+src/app/api/documents/inbox-available/route.ts,route,api,30,documents,documents.api.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (GET /documents/inbox-available over api.documents.inbox_available.read_available_inbox_docs)
 src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,api,69,documents,documents.api.01,delta,delta b0b481b9d..f55bc8614: +30/-6; services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
 src/app/api/documents/jobs/cron/route.ts,route,api,62,documents,documents.api.01,delta,"delta b0b481b9d..f55bc8614: +36/-14; Dramatiq actor documents.jobs, * * * * * UTC (services/api/src/api/documents/jobs.py)"
 src/app/api/documents/read/cron/__tests__/route.test.ts,test,api,92,documents,documents.api.01,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
@@ -7237,7 +7237,7 @@ src/lib/documents/__tests__/direct-upload.test.ts,test,api,237,documents,documen
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,api,179,documents,documents.api.02,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/html-markup.test.ts,test,api,79,documents,documents.api.04,todo,
 src/lib/documents/__tests__/inbox-address.test.ts,test,api,97,documents,documents.api.04,todo,
-src/lib/documents/__tests__/inbox-available.test.ts,test,api,71,documents,documents.api.04,todo,
+src/lib/documents/__tests__/inbox-available.test.ts,test,api,71,documents,documents.api.04,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inbox_available.py; cases 6/6 (real rows; the filters the TS asserted are asserted by the rows they leave out)
 src/lib/documents/__tests__/inbox-bank-match.test.ts,test,api,366,documents,documents.api.04,todo,
 src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,api,81,documents,documents.delta.01,todo,
 src/lib/documents/__tests__/inbox-delete-several.test.ts,test,api,123,documents,documents.delta.01,todo,
@@ -7315,7 +7315,7 @@ src/lib/documents/extract/store.ts,lib,api,252,documents,documents.api.02,delta,
 src/lib/documents/filename-voucher-ref.ts,lib,api,178,documents,documents.api.02,done,ported early by documents.api.01: services/api/src/api/documents/filename_voucher_ref.py; parity: services/api/src/api/tests/parity/documents/voucher_ref_from_file_name
 src/lib/documents/html-markup.ts,lib,api,86,documents,documents.api.04,todo,
 src/lib/documents/inbox-address.ts,lib,api,80,documents,documents.api.04,todo,
-src/lib/documents/inbox-available.ts,lib,api,133,documents,documents.api.04,todo,
+src/lib/documents/inbox-available.ts,lib,api,133,documents,documents.api.04,done,ported early by documents.delta.01: services/api/src/api/documents/inbox_available.py (read_available_inbox_docs; whereInboxItemOpen inlined as its four IS NULL filters)
 src/lib/documents/inbox-bank-match.ts,lib,api,536,documents,documents.api.04,todo,
 src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,api,111,documents,documents.api.04,todo,
 src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,api,134,documents,documents.api.04,todo,
