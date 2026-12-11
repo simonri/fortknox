@@ -123,7 +123,7 @@ class TestListTransactions:
     await session.execute(text("ALTER TABLE transactions RENAME COLUMN reference TO reference_gone"))
     res = await client.get("/transactions")
     assert res.status_code == 500
-    assert res.json()["error"] == "Något gick fel. Försök igen."
+    assert res.json()["error"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   async def test_refuses_a_currency_with_a_trailing_newline_as_the_ts_regex_does(self, client: httpx.AsyncClient, company: UUID) -> None:
     # Port review: JS /^[A-Z]{3}$/.test('SEK\n') is false; Python's `$` matches before a final newline, so the guard

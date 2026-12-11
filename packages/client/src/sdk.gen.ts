@@ -750,8 +750,6 @@ import type {
   ListAttachmentsData,
   ListAttachmentsErrors,
   ListAttachmentsResponses,
-  ListAuditTrailData,
-  ListAuditTrailResponses,
   ListBankConnectionsData,
   ListBankConnectionsResponses,
   ListBenefitsData,
@@ -1512,22 +1510,6 @@ export const version = <ThrowOnError extends boolean = false>(
 ): RequestResult<VersionResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<VersionResponses, unknown, ThrowOnError>({
     url: "/version",
-    ...options,
-  });
-
-/**
- * Audit trail
- */
-export const listAuditTrail = <ThrowOnError extends boolean = false>(
-  options?: Options<ListAuditTrailData, ThrowOnError>,
-): RequestResult<ListAuditTrailResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListAuditTrailResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/audit-trail",
     ...options,
   });
 

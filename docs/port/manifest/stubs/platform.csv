@@ -157,3 +157,335 @@ api.auth.service.report_cron_success,auth,auth.api.01,src/lib/auth/cron.ts:repor
 api.auth.service.reset_cron_reporting_state,auth,auth.api.01,src/lib/auth/cron.ts:resetCronReportingState
 api.notifications.service.join_byra_teams_on_confirmed_email,channels,platform.schema.04,"function:join_byra_teams_on_confirmed_email (triggers on auth.users, supabase/migrations/20261103231023_allowlist_team_role_auto_join.sql; db_objects python_service)"
 api.migration_providers.service.support_reset_company_for_migration,import_export,platform.schema.05,"function:support_reset_company_for_migration (service-role operator function, supabase/migrations/20261126202906_migration_reset_window_90_days.sql; its body calls the python_service reset_company_for_migration)"
+api.workspace.service.is_ai_switched_off,workspace,platform.delta.01,"src/lib/legal/data-choices-store.ts:isAiSwitchedOff (api.ai.meter reads the company AI switch; it is the default switch of every with_metering service, so outside FORTKNOX_ENV=testing every company-labelled AI call raises PortStub: document_read, arkiv_classify, inbox_extract, expense_template_suggest and mail_intelligence are down until workspace.api.02 lands; the TS answers a failed read as off)"
+api.documents.service.classify_extraction_error,documents,platform.delta.01,src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError (call-limit.test.ts assertions)
+api.reports.service.report_to_workbook,reports,platform.delta.01,src/lib/reports/xlsx-export.ts:reportToWorkbook (heavy-libraries-on-demand.test.ts)
+api.bookkeeping.service.storage_token_from_authorization,bookkeeping,platform.delta.01,"src/lib/core/documents/storage-proxy.ts:storageTokenFromAuthorization (the storage route's header token; until bookkeeping.delta.28 every /storage GET, HEAD and PUT raises PortStub, and MCP upload and signed download are down: the MCP tools' ?token= URLs are refused as token_in_url at the pin even once it lands)"
+api.bookkeeping.service.resolve_upstream_storage_url_with_token,bookkeeping,platform.delta.01,"src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl (three-argument form at the pin: token_in_url, api_key_as_token); bookkeeping.delta.28 folds it into resolve_upstream_storage_url and updates services/api/src/api/storage/endpoints.py's import"
+web:apps/web/src/lib/browser/stale-deploy.ts,web_shell,platform.delta.01,"src/lib/browser/stale-deploy.ts:installStaleDeployListener (no-op, returns a no-op uninstall: the stale-deploy reload prompt is absent until web_shell.api.02)"
+api.auth.invoicer_role.invoicer_route_access,auth,platform.delta.02,src/lib/auth/invoicer-role.ts:invoicerRouteAccess
+api.auth.company_scoped_client.create_company_scoped_session,auth,platform.delta.02,src/lib/auth/company-scoped-client.ts:createCompanyScopedClient
+api.companies.package_gate.package_start_refusal,tenancy,platform.delta.02,src/lib/modules/package-gate.ts:packageStartRefusal
+api.companies.package_gate.package_off_refusal,tenancy,platform.delta.02,src/lib/modules/package-gate.ts:packageOffRefusal
+api.companies.permission_shadow.insert_shadow_row,tenancy,platform.delta.02,src/lib/permissions/shadow-writer.ts:insertShadowRow
+api.companies.permission_shadow.reset_permission_shadow_for_tests,tenancy,platform.delta.02,src/lib/permissions/shadow.ts:resetPermissionShadowForTests
+api.events.run_ledger.start_cron_run,events,platform.delta.02,"src/lib/cron/run-ledger.ts:startCronRun (answers None, the TS's no-ledger answer, rather than raising: with_cron_context calls it on every run; crons run unrecorded until events.api.03)"
+api.events.run_ledger.finish_cron_run,events,platform.delta.02,"src/lib/cron/run-ledger.ts:finishCronRun (returns at once for a None run as the TS does, so it never raises while start_cron_run answers None)"
+api.events.schedule.scheduled_job_for,events,platform.delta.02,"src/lib/cron/schedule.ts:scheduledJobFor (answers None, a job the schedule does not list, rather than raising: with_cron_context calls it on every run)"
+api.companies.permission_shadow.session_shadow,tenancy,platform.delta.03,"src/lib/permissions/shadow.ts:sessionShadow (answers the no-op recorder, the TS's answer when the shadow is off or its check fails, rather than raising: with_route_context calls it on every request)"
+api.companies.package_doors.start_package_for_session_request,tenancy,platform.delta.03,"src/lib/modules/package-doors.ts:startPackageForSessionRequest (answers None, no start door, rather than raising: with_route_context calls it on every request, so the package gate is not asked until tenancy.api.07)"
+api.companies.tab_guard.should_refuse_for_tab_company,tenancy,platform.delta.03,"src/lib/company/tab-guard.ts:shouldRefuseForTabCompany with TAB_COMPANY_HEADER, ACTIVE_COMPANY_HEADER, COMPANY_SWITCH_PATH (the TS body, pure; tenancy owns it)"
+api.companies.active_company.ActiveCompanyFacts,tenancy,platform.delta.03,"src/lib/company/active-company.ts:ActiveCompanyFacts and getActiveCompanyId's facts parameter (accepted, nothing reported yet: the role arrives with tenancy's active-company.ts delta)"
+api.auth.invoicer_role.is_invoicer_role,auth,platform.delta.03,"src/lib/auth/invoicer-role.ts:isInvoicerRole with INVOICER_ROLE (the TS body, a comparison, so an invoicer reaches the raising invoicer_route_access and fails closed)"
+api.bookkeeping.line_balance.line_balance,bookkeeping,platform.delta.03,src/lib/bookkeeping/line-balance.ts:lineBalance (engine.pg.test.ts balance-trigger cases)
+api.bookkeeping.line_balance.stored_line_amount,bookkeeping,platform.delta.03,src/lib/bookkeeping/line-balance.ts:storedLineAmount (engine.pg.test.ts balance-trigger cases)
+api.invoices.overdue.is_invoice_overdue,invoicing,platform.delta.03,src/lib/invoices/overdue.ts:isInvoiceOverdue (past-due-doors.test.ts)
+api.invoices.customer_loss.customer_loss_menu_visible,invoicing,platform.delta.03,src/lib/customer-loss/eligibility.ts:customerLossMenuVisible (past-due-doors.test.ts)
+api.tax.calendar.is_deadline_overdue,tax,platform.delta.03,src/lib/calendar/utils.ts:isDeadlineOverdue (past-due-doors.test.ts)
+api.reports.ledgers.generate_ar_ledger,reports,platform.delta.03,src/lib/reports/ar-ledger.ts:generateARLedger (past-due-doors.test.ts)
+api.reports.ledgers.generate_supplier_ledger,reports,platform.delta.03,src/lib/reports/supplier-ledger.ts:generateSupplierLedger (past-due-doors.test.ts)
+api.bookkeeping.accruals_accounts.past_period_deferral_suggestion,bookkeeping,platform.delta.03,"src/lib/bookkeeping/accruals/account-suggestions.ts:pastPeriodDeferralSuggestion with isAccruedCostAccount, periodEndsBeforeInvoiceMonth (TS bodies)"
+api.bookkeeping.accruals_compute.invoice_month_only_accrual_rows,bookkeeping,platform.delta.03,src/lib/bookkeeping/accruals/compute.ts:invoiceMonthOnlyAccrualRows with accrualCoversOnlyInvoiceMonth (TS bodies)
+api.bookkeeping.payout_fee_lines.is_payout_fee_account,bookkeeping,platform.delta.03,"src/lib/bookkeeping/payout-fee-lines.ts:isPayoutFeeAccount, payoutFeeTotal, payoutFeesWithinInvoices, MAX_PAYOUT_FEES, PAYOUT_FEE_DESCRIPTION_MAX (TS bodies, doubles)"
+api.bookkeeping.supplier_debt_lines.is_supplier_debt_account,bookkeeping,platform.delta.03,"src/lib/bookkeeping/supplier-debt-lines.ts:isSupplierDebtAccount, SUPPLIER_DEBT_DESCRIPTION_MAX"
+api.bookkeeping.customer_receivable_lines.is_customer_receivable_account,bookkeeping,platform.delta.03,"src/lib/bookkeeping/customer-receivable-lines.ts:isCustomerReceivableAccount, CUSTOMER_RECEIVABLE_DESCRIPTION_MAX"
+api.bookkeeping.overpayment.CUSTOMER_ADVANCE_ACCOUNT,bookkeeping,platform.delta.03,src/lib/bookkeeping/overpayment.ts:CUSTOMER_ADVANCE_ACCOUNT
+api.bookkeeping.payment_fee.PAYMENT_FEE_ACCOUNT,bookkeeping,platform.delta.03,src/lib/bookkeeping/payment-fee.ts:PAYMENT_FEE_ACCOUNT
+api.bookkeeping.voucher_plausibility.VOUCHER_WARNING_CODES,bookkeeping,platform.delta.03,src/lib/bookkeeping/voucher-plausibility.ts:VOUCHER_WARNING_CODES
+api.bookkeeping.voucher_line_vat_code.VOUCHER_LINE_VAT_KINDS,bookkeeping,platform.delta.03,"src/lib/bookkeeping/voucher-line-vat-code.ts:VOUCHER_LINE_VAT_KINDS, VOUCHER_LINE_VAT_RATES"
+api.bookkeeping.gross_split.net_vat,bookkeeping,platform.delta.03,"src/lib/bookkeeping/gross-split.ts:netVat (TS body, doubles)"
+api.bookkeeping.bank_leg.is_cash_ledger,bookkeeping,platform.delta.03,src/lib/bookkeeping/bank-leg.ts:isCashLedger (TS body)
+api.bookkeeping.result_account_ranges.is_bas_interest_income_account,bookkeeping,platform.delta.03,src/lib/bookkeeping/result-account-ranges.ts:isBasInterestIncomeAccount (TS body)
+api.cash_accounts.card_ledger.CARD_LEDGER_PATTERN,banking,platform.delta.03,"src/lib/cash-accounts/card-ledger.ts:CARD_LEDGER_PATTERN, CASH_OR_CARD_LEDGER_PATTERN, CARD_LEDGER_RANGE_TEXT"
+api.cash_accounts.swedbank.normalize_swedbank_id,banking,platform.delta.03,"src/lib/payments/swedbank.ts:normalizeSwedbankId with the SignerID, Corporate Pay and ISO 1.0 patterns"
+api.cash_accounts.nordea.NORDEA_SIGNER_ID_PATTERN,banking,platform.delta.03,"src/lib/payments/nordea.ts:NORDEA_SIGNER_ID_PATTERN, NORDEA_AGREEMENT_ID_PATTERN"
+api.reconciliation.limits.MAX_BANK_ROW_SPLIT,reconciliation,platform.delta.03,src/lib/reconciliation/limits.ts:MAX_BANK_ROW_SPLIT
+api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,agent,platform.delta.03,"src/lib/pending-operations/rejection-categories.ts:PERSON_REJECTION_CATEGORIES; shared-acknowledgment.ts:BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS"
+api.documents.remove_items.MAX_INBOX_ITEMS_PER_REMOVAL,documents,platform.delta.03,src/lib/inkorg/remove-items.ts:MAX_INBOX_ITEMS_PER_REMOVAL
+api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,reports,platform.delta.03,src/lib/reports/vat-declaration-checks.ts:VAT_DECLARATION_CHECK_CODES
+api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,reports,platform.delta.03,src/lib/reports/behandlingshistorik-types.ts:BEHANDLINGSHISTORIK_CATEGORIES
+api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,import_export,platform.delta.03,src/lib/import/articles/types.ts:ARTICLE_MATCH_MAX_ROWS
+api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,purchasing,platform.delta.03,src/lib/categories/purchase-categories.ts:PURCHASE_CATEGORY_CODES
+api.expenses.expense_claim_vat.EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,purchasing,platform.delta.03,src/lib/expenses/expense-claim-vat.ts:EXPENSE_CLAIM_REVERSE_CHARGE_KINDS
+api.expenses.mileage_counter_accounts.MILEAGE_COUNTER_ACCOUNTS,purchasing,platform.delta.03,src/lib/mileage/counter-accounts.ts:MILEAGE_COUNTER_ACCOUNTS (mileage_service still has the previous pin's three)
+api.salary.extra_tax.validate_extra_tax,salary,platform.delta.03,"src/lib/salary/extra-tax.ts:validateExtraTax, isStorableExtraTaxPercentage and the range messages (TS bodies)"
+api.salary.fora_markup.validate_fora_markup,salary,platform.delta.03,"src/lib/salary/fora/markup.ts:validateForaMarkup, FORA_FOK_ID_PATTERN, FORA_FOK_ID_FORMAT (TS bodies)"
+api.salary.employee_update_rules.vacation_days_below_minimum,salary,platform.delta.03,"src/lib/salary/employee-update-rules.ts:vacationDaysBelowMinimum, VACATION_DAYS_MINIMUM (validate_employee_update does not apply it yet)"
+api.salary.recurring_lines.validate_recurring_line_amount,salary,platform.delta.03,src/lib/salary/recurring-lines.ts:RECURRING_LINE_ITEM_TYPES with 'text' and the text-row rule; text-rows.ts:TEXT_ROW_AMOUNT_MESSAGE in api.salary.text_rows
+api.invoices.line_quantity.line_quantity_issue,invoicing,platform.delta.03,"src/lib/invoices/line-quantity.ts:lineQuantityIssue, LINE_QUANTITY_MESSAGES (TS bodies)"
+api.invoices.send_order.SEND_ORDER_WAYS,invoicing,platform.delta.03,src/lib/invoices/send-order.ts:SEND_ORDER_WAYS
+api.invoices.delivery_address.InvoiceDeliveryAddressSchema,invoicing,platform.delta.03,"src/lib/invoices/delivery-address.ts:InvoiceDeliveryAddressSchema, normalizeDeliveryAddress"
+api.invoices.service.is_invoice_line_posting_account,invoicing,platform.delta.03,src/lib/invoices/posting-account.ts:isInvoiceLinePostingAccount (TS body)
+api.invoices.pdf_parts.INVOICE_COLOR_PATTERN,invoicing,platform.delta.03,"src/lib/invoices/branding-constants.ts:INVOICE_COLOR_PATTERN, INVOICE_HEADER_TEXT_MAX_LENGTH, INVOICE_FOOTER_TEXT_MAX_LENGTH"
+api.customers.personal_number_shape.is_org_number_refused_on_individual,parties,platform.delta.03,src/lib/invariants/personal-number-shape.ts:isOrgNumberRefusedOnIndividual (TS body)
+api.reports.service.parse_ledger_as_of_date,reports,platform.delta.04,src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate (swedish-calendar-doors.test.ts; needs_stub)
+api.agent.service.vat_review_capture,agent,platform.delta.04,src/lib/agent/intents/vat-review.ts:vatReview.capture (swedish-calendar-doors.test.ts; needs_stub)
+api.agent.service.is_salary_run_late,agent,platform.delta.04,src/lib/worklist/resume.ts:isSalaryRunLate (swedish-calendar-doors.test.ts; needs_stub)
+api.agent.service.count_reconciliation_due,agent,platform.delta.04,src/lib/worklist/categories.ts:countReconciliationDue (swedish-calendar-doors.test.ts; needs_stub)
+api.onboarding.service.resolve_sandbox_salary_periods,onboarding,platform.delta.04,src/app/api/sandbox/seed/salary.ts:resolveSandboxSalaryPeriods (swedish-calendar-doors.test.ts; needs_stub)
+api.onboarding.service.build_sandbox_vat_deadline,onboarding,platform.delta.04,src/app/api/sandbox/seed/vat-deadline.ts:buildSandboxVatDeadline (swedish-calendar-doors.test.ts; needs_stub)
+api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser (swedish-calendar-doors.test.ts; needs_stub)
+api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:currentVatPeriod (swedish-calendar-doors.test.ts; needs_stub)
+api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub)
+api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub)
+api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub)
+api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub)
+api.transactions.sync_hold_message.sync_hold_message,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (non-throwing: answers None, get_error_message asks it about every structured error)"
+api.transactions.bank_feed_failure_text.bank_refusal_message,banking,platform.delta.05,src/lib/bank-feed/failure-text.ts:bankRefusalMessage (non-throwing: answers None; OPEN_BANKING_FAILURE_TEXTS with it)
+api.bookkeeping.service.CannotReverseCollectedPaymentError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:CannotReverseCollectedPaymentError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.MigratedDeductionHeldByRequestError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:MigratedDeductionHeldByRequestError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.ReversalHookMissingError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:ReversalHookMissingError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.TransactionMissingSekValueError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:TransactionMissingSekValueError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.TransactionLinesNotBalancedError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:TransactionLinesNotBalancedError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.UnattendedCommitLimitExceededError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:UnattendedCommitLimitExceededError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.AccrualDraftPostedByScheduleError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccrualDraftPostedByScheduleError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.BookingReviewRequiredError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:BookingReviewRequiredError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.BookingReviewLimitError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:BookingReviewLimitError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.ImportVatWithoutBaseError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:ImportVatWithoutBaseError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.CorrectionBankAccountChangedError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:CorrectionBankAccountChangedError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.OpeningBalanceCorrectionOwnFlowError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:OpeningBalanceCorrectionOwnFlowError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.SalaryRunCorrectionOwnFlowError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:SalaryRunCorrectionOwnFlowError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.DepreciationCorrectionOwnFlowError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:DepreciationCorrectionOwnFlowError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.AccruedCostPeriodInvalidError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccruedCostPeriodInvalidError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.AccruedIncomePeriodInvalidError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccruedIncomePeriodInvalidError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.AccruedCostPeriodLockedError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccruedCostPeriodLockedError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.AccruedIncomePeriodLockedError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:AccruedIncomePeriodLockedError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.DeferralPeriodPastError,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:DeferralPeriodPastError (stub class: __init__ raises PortStub; add to is_bookkeeping_error when ported)
+api.bookkeeping.service.deferral_period_past_details,bookkeeping,platform.delta.05,src/lib/bookkeeping/errors.ts:deferralPeriodPastDetails
+web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
+web:apps/web/src/lib/bank-feed/failure-text.ts bankRefusalMessage,banking,platform.delta.05,"src/lib/bank-feed/failure-text.ts:bankRefusalMessage (web copy of getErrorMessage asks it about every structured error: markPortStub, answers null)"
+api.customers.personal_number_shape.expand_personnummer_to_12,parties,platform.delta.07,src/lib/invariants/personal-number-shape.ts:expandPersonnummerTo12
+api.tax.service.generate_sru_submission,tax,platform.delta.07,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission (tests only)
+api.tax.service.generate_ne_sru_submission,tax,platform.delta.07,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission (tests only)
+api.reports.service.build_eskd_file,reports,platform.delta.07,src/lib/reports/vat-eskd-file.ts:buildESkdFile (tests only)
+api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/file.ts:buildForaFile (tests only)
+api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only)
+api.arkiv.service.settings_mismatches,arkiv,platform.delta.07,src/lib/arkiv/lint/checks.ts:settingsMismatches (tests only)
+api.migration_providers.service.classify_customer,import_export,platform.delta.07,src/lib/import/shared/classify.ts:classifyCustomer (tests only)
+api.migration_providers.service.import_skattekonto_file,import_export,platform.delta.07,src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile (tests only)
+api.companies.service.bank_file_id_org,tenancy,platform.delta.07,src/lib/company/org-number.ts:bankFileIdOrg (tests only)
+api.companies.service.company_org_number,tenancy,platform.delta.07,src/lib/company/org-number.ts:companyOrgNumber (tests only)
+api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib/company/org-number-rule.ts:decideOrgNumberChange (tests only)
+api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only)
+api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only)
+api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only)
+api.currency.currency_utils.is_ledger_currency,ledger,platform.delta.07,src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency
+api.agent.risk_tiers.PendingOperationType,agent,platform.delta.08,src/lib/pending-operations/risk-tiers.ts:PendingOperationType (typed stub: the RISK_TIERS keys; src/types/index.ts re-exports it through api.common.shared_types; pinned by PendingOperation.operation_type in tests/parity/platform/test_parity_shared_types.py)
+api.reports.class_8_groups.Class8GroupKey,reports,platform.delta.08,src/lib/reports/class-8-groups.ts:Class8GroupKey (typed stub for ResultatrapportSubgroup.key; pinned by tests/parity/platform/test_parity_shared_types.py)
+api.documents.intake_sources.IntakeSourceId,documents,platform.delta.08,src/lib/intake/sources.ts:IntakeSourceId (typed stub for InboxChannelContext.intake_source; pinned by tests/parity/platform/test_parity_shared_types.py)
+api.salary.vacation_liability_method.VacationLiabilityMethod,salary,platform.delta.08,src/lib/salary/vacation-liability-method.ts:VacationLiabilityMethod (typed stub for CompanySettings.salary_vacation_liability_method; pinned by tests/parity/platform/test_parity_shared_types.py)
+web:apps/web/src/types/index.ts#EntityType,tenancy,platform.delta.08,"src/types/index.ts:EntityType ('bostadsrattsforening' held out of the web copy until tenancy.delta.07 (entity-type.ts, forms/index.ts), tenancy.delta.05 (TaxSettingsForm) and bookkeeping.delta.18 (category-mapping.ts) bring their Record<EntityType> maps to the pin; the last of them adds it)"
+web:apps/web/src/types/index.ts#InvoiceStatus,invoicing,platform.delta.08,"src/types/index.ts:InvoiceStatus ('written_off' held out of the web copy until invoicing.delta.15 (invoice-list-sort.ts) and invoicing.delta.02 (sales-orders/[id]/page.tsx) bring their Record<InvoiceStatus> maps to the pin)"
+web:apps/web/src/types/index.ts#VatTreatment,invoicing,platform.delta.08,"src/types/index.ts:VatTreatment ('reverse_charge_domestic' and 'outside_scope' held out of the web copy until invoicing.delta.18 brings vat-rules.ts's Record<VatTreatment> labels to the pin)"
+web:apps/web/src/types/index.ts#JournalEntrySourceType,bookkeeping,platform.delta.08,"src/types/index.ts:JournalEntrySourceType ('tax_account', 'pos_daily_sales', 'collection_settlement', 'customer_loss', 'counterparty_setoff' and 'rot_rut_reclassification' held out of the web copy until bookkeeping.delta.23 brings voucher-series-resolver.ts's Record<JournalEntrySourceType> to the pin)"
+web:apps/web/src/types/index.ts#CategorizationTemplate.vat_treatment,banking,platform.delta.08,"src/types/index.ts:CategorizationTemplate.vat_treatment (VatTreatment, not the pin's TemplateVatTreatment, in the web copy until banking.delta.17 brings category-suggestions.ts to the pin)"
+web:apps/web/src/types/index.ts#AssetCategory,assets,platform.delta.08,"src/types/index.ts:AssetCategory ('land' held out of the web copy until assets.delta.01 brings assets/page.tsx's Record<AssetCategory> labels to the pin)"
+web:apps/web/src/types/index.ts#SalaryLineItemType,salary,platform.delta.08,"src/types/index.ts:SalaryLineItemType ('text' held out of the web copy until salary.delta.01 brings salary/runs/[id]/employees/[employeeId]/page.tsx's Record<SalaryLineItemType> labels to the pin)"
+web:apps/web/src/types/index.ts#WebshopOrder,invoicing,platform.delta.08,"src/types/index.ts:WebshopOrder and WebshopStoreSettings (customer_address_line1/2, customer_postal_code, customer_city, ships_nothing, manually_voided and country_account_rules held out of the web copy until the port of src/lib/webshop-orders/booking-lines.ts brings the web copy's tests, booking-lines.test.ts and invoicing.web.07's orders-web07.render.test.tsx, to the pin)"
+api.bookkeeping.rot_rut_entries.RotRutPayoutLeg,bookkeeping,platform.delta.08,src/lib/bookkeeping/rot-rut-entries.ts:RotRutPayoutLeg (typed stub with its head keys for SkattekontoBookingSuggestion.rot_rut_payout.leg in api.common.skatteverket_types; pinned by tests/parity/platform/test_parity_shared_types.py)
+api.bookkeeping.unbooked_bank_lines.UnbookedBankLines,bookkeeping,platform.api.09,src/lib/bookkeeping/unbooked-bank-lines.ts:UnbookedBankLines (typed stub of the contract; api.common.composition.unbooked_bank_lines implements it)
+api.reports.reconciliation_signoffs.ReconciliationSignoffs,reports,platform.api.09,src/lib/reports/reconciliation-signoffs.ts:ReconciliationSignoffs (typed stub of the contract; api.common.composition.reconciliation_signoffs implements it)
+api.reports.closing_reconciliation.ClosingReconciliation,reports,platform.api.09,src/lib/reports/closing-reconciliation.ts:ClosingReconciliation (typed stub of the contract; api.common.composition.closing_reconciliation implements it)
+api.bookkeeping.voucher_block_warnings.VoucherBlockWarning,bookkeeping,platform.api.09,src/lib/bookkeeping/voucher-block-warnings.ts:VoucherBlockWarning (typed stub of the contract; the voucher guard that reads VOUCHER_BLOCK_WARNINGS is bookkeeping's)
+api.vat.voucher_filed_period_warning.filed_period_voucher_warning,vat,platform.api.09,src/lib/vat/voucher-filed-period-warning.ts:filedPeriodVoucherWarning
+api.vat.voucher_rc_basis_twice_warning.rc_basis_twice_voucher_warning,vat,platform.api.09,src/lib/vat/voucher-rc-basis-twice-warning.ts:rcBasisTwiceVoucherWarning
+api.invoices.voucher_open_invoice_warning.open_invoice_voucher_warning,invoicing,platform.api.09,src/lib/invoices/voucher-open-invoice-warning.ts:openInvoiceVoucherWarning
+api.supplier_invoices.attest_policy_read.load_attest_blocked_invoice_ids,purchasing,platform.api.09,src/lib/supplier-invoices/attest-policy-read.ts:loadAttestBlockedInvoiceIds
+api.supplier_invoices.attest_policy_read.load_company_attests_supplier_invoices,purchasing,platform.api.09,src/lib/supplier-invoices/attest-policy-read.ts:loadCompanyAttestsSupplierInvoices
+api.transactions.payments.attest_gate.PaymentAttestGate,banking,platform.api.09,src/lib/payments/attest-gate.ts:PaymentAttestGate (typed stub of the contract; the payment batch that reads PAYMENT_ATTEST_GATE is banking's)
+api.reports.missing_underlag_errands.MissingUnderlagErrands,reports,platform.api.09,src/lib/reports/missing-underlag-errands.ts:MissingUnderlagErrands (typed stub of the contract)
+api.expenses.receipt_hunt.agent_worklist.VERIFIKAT_WINDOW,purchasing,platform.api.09,src/lib/receipt-hunt/agent-worklist.ts:VERIFIKAT_WINDOW (value stub 500 at f55bc8614; pinned by tests/platform/test_composition_block_answers.py)
+api.expenses.receipt_hunt.agent_worklist.verifikat_next_step_kinds,purchasing,platform.api.09,src/lib/receipt-hunt/agent-worklist.ts:verifikatNextStepKinds
+api.cash_accounts.move_twins.LedgerMoveTwins,banking,platform.api.09,src/lib/cash-accounts/move-twins.ts:LedgerMoveTwins (typed stub of the contract; lib/cash-accounts/ledger-change.ts reads LEDGER_MOVE_TWINS)
+api.transactions.channel_twins.prepare_move_twins,banking,platform.api.09,src/lib/transactions/channel-twins.ts:prepareMoveTwins
+api.transactions.channel_twins.apply_twins,banking,platform.api.09,src/lib/transactions/channel-twins.ts:applyTwins
+api.agent.suggestion_log.bank_line_suggestions.BankLineSuggestions,agent,platform.api.09,src/lib/suggestion-log/bank-line-suggestions.ts:BankLineSuggestions (typed stub of the contract)
+api.transactions.propose.bank_proposal_rules_revision,banking,platform.api.09,src/lib/transactions/propose.ts:bankProposalRulesRevision
+api.transactions.direct_booking.DIRECT_BOOKING_POLICY_VERSION,banking,platform.api.09,src/lib/transactions/direct-booking.ts:DIRECT_BOOKING_POLICY_VERSION (value stub at f55bc8614; pinned by tests/platform/test_composition_block_answers.py)
+api.transactions.direct_booking.confidence_band,banking,platform.api.09,src/lib/transactions/direct-booking.ts:confidenceBand
+api.companies.modules_manifest.MODULE_IDS,tenancy,platform.api.09,src/lib/modules/manifest.ts:MODULE_IDS (value stub at f55bc8614 for the composition owner checks)
+api.transactions.assistant_reads.AssistantReads,banking,platform.api.09,src/lib/transactions/assistant-reads.ts:AssistantReads (typed stub of the contract)
+api.transactions.open_invoices.OpenInvoices,banking,platform.api.09,src/lib/transactions/open-invoices.ts:OpenInvoices (typed stub of the contract)
+api.transactions.deposit_split_booking.DepositSplitBooking,banking,platform.api.09,src/lib/transactions/deposit-split-booking.ts:DepositSplitBooking (typed stub of the contract)
+api.transactions.ingest_feed.IngestFeed,banking,platform.api.09,src/lib/transactions/ingest-feed.ts:IngestFeed (typed stub of the shape; feedRereadsStoredRows and feedCarriesSplits come with the port)
+api.transactions.ingest_matcher.IngestMatcher,banking,platform.api.09,src/lib/transactions/ingest-matcher.ts:IngestMatcher (typed stub of the shape; the runner comes with the port)
+api.transactions.clearing_proposals.ClearingProposer,banking,platform.api.09,src/lib/transactions/clearing-proposals.ts:ClearingProposer (typed stub of the shape)
+api.agent.bank_reads.BANK_ASSISTANT_READS,agent,platform.api.09,src/lib/agent/categorize/bank-reads.ts:bankAssistantReads (typed stub object; members raise PortStub)
+api.invoices.bank_open_invoices.BANK_OPEN_INVOICES,invoicing,platform.api.09,src/lib/invoices/bank-open-invoices.ts:bankOpenInvoices (typed stub object; members raise PortStub)
+api.invoices.customer_payment_auto_book.DEPOSIT_SPLIT_BOOKING,invoicing,platform.api.09,src/lib/invoices/customer-payment-auto-book.ts:depositSplitBooking (typed stub object; members raise PortStub)
+api.transactions.bank_feed_ingest_feed.OPEN_PAYMENTS_INGEST_FEED,banking,platform.api.09,src/lib/bank-feed/ingest-feed.ts:openPaymentsIngestFeed (typed value stub at f55bc8614; pinned by tests/platform/test_composition_bank_side.py)
+api.invoices.customer_invoice_ingest_matcher.CUSTOMER_INVOICE_INGEST_MATCHER,invoicing,platform.api.09,src/lib/invoices/customer-invoice-ingest-matcher.ts:customerInvoiceIngestMatcher (metadata at f55bc8614; prepare and match raise PortStub)
+api.transactions.payments.order_ingest_matcher.PAYMENT_ORDER_INGEST_MATCHER,banking,platform.api.09,src/lib/payments/orders/ingest-matcher.ts:paymentOrderIngestMatcher (metadata at f55bc8614; prepare and match raise PortStub)
+api.invoices.supplier_invoice_ingest_matcher.SUPPLIER_INVOICE_INGEST_MATCHER,invoicing,platform.api.09,src/lib/invoices/supplier-invoice-ingest-matcher.ts:supplierInvoiceIngestMatcher (metadata at f55bc8614; match raises PortStub)
+api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_INGEST_MATCHER,invoicing,platform.api.09,src/lib/invoices/rot-rut-ingest-matchers.ts:rotRutPayoutIngestMatcher (metadata at f55bc8614; prepare and match raise PortStub)
+api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_SET_INGEST_MATCHER,invoicing,platform.api.09,src/lib/invoices/rot-rut-ingest-matchers.ts:rotRutPayoutSetIngestMatcher (metadata at f55bc8614; prepare and match raise PortStub)
+api.invoices.collections_ingest_matcher.COLLECTIONS_SWEEP_INGEST_MATCHER,invoicing,platform.api.09,src/lib/collections/ingest-matcher.ts:collectionsSweepIngestMatcher (metadata at f55bc8614; match and finish raise PortStub)
+api.webshop_orders.pos_payout_proposals.POS_PAYOUT_PROPOSER,webshops,platform.api.09,src/lib/pos-sales/payout-proposals.ts:posPayoutProposer (id and module at f55bc8614; propose raises PortStub)
+api.bookkeeping.reversal_hooks.ReversalHook,bookkeeping,platform.api.09,"src/lib/bookkeeping/reversal-hooks.ts:ReversalHook, ReversalHookContext, ReversalHookAfterContext (typed stub of the contract, one context dataclass with storno optional)"
+api.bookkeeping.reversal_hooks.REVERSAL_MIRROR_REQUIRED,bookkeeping,platform.api.09,src/lib/bookkeeping/reversal-hooks.ts:REVERSAL_MIRROR_REQUIRED (typed value stub at f55bc8614)
+api.bookkeeping.reversal_hooks.select_correction_reversal_hooks,bookkeeping,platform.api.09,src/lib/bookkeeping/reversal-hooks.ts:selectCorrectionReversalHooks
+api.bookkeeping.voucher_owner.VOUCHER_OWNER_SOURCES,bookkeeping,platform.api.09,src/lib/core/bookkeeping/voucher-owner.ts:VOUCHER_OWNER_SOURCES (no Python module yet; the reversal-hooks classification case waits on it)
+api.invoices.migrated_deduction_reversal.assert_migrated_deduction_reversible,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:assertMigratedDeductionReversible
+api.invoices.migrated_deduction_reversal.sync_migrated_deduction_after_reversal,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:syncMigratedDeductionAfterReversal
+api.invoices.collections_settlement_reversal.release_settlement_after_reversal,invoicing,platform.api.09,src/lib/collections/settlement-reversal.ts:releaseSettlementAfterReversal
+api.invoices.customer_loss_reversal.assert_customer_loss_reversible,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:assertCustomerLossReversible
+api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:syncCustomerLossAfterReversal
+api.invoices.counterparty_setoff_reversal.assert_counterparty_setoff_reversible,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:assertCounterpartySetoffReversible
+api.invoices.counterparty_setoff_reversal.sync_counterparty_setoff_after_reversal,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:syncCounterpartySetoffAfterReversal
+api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible,invoicing,platform.api.09,src/lib/invoices/invoice-verifikat-reversal.ts:assertInvoiceVerifikatReversible
+api.closing.asset_component_reversal.assert_component_replacement_reversible,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:assertComponentReplacementReversible
+api.closing.asset_component_reversal.assert_value_adjustment_reversible,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:assertValueAdjustmentReversible
+api.closing.asset_component_reversal.release_components_after_reversal,closing,platform.api.09,src/lib/bokslut/assets/component-reversal.ts:releaseComponentsAfterReversal
+api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:assertSupplierInvoiceRegistrationReversible
+api.supplier_invoices.registration_reversal.release_supplier_invoice_registration_after_reversal,purchasing,platform.api.09,src/lib/supplier-invoices/registration-reversal.ts:releaseSupplierInvoiceRegistrationAfterReversal
+api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertSalaryRunVerifikatReversible
+api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversible,salary,platform.api.09,src/lib/salary/run-verifikat-reversal.ts:assertCorrectedSalaryRunVerifikatReversible
+api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible
+api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry
+api.sie.service.apply_invoice_reminder_provider_status,import_export,platform.api.09,"function:apply_invoice_reminder_provider_status (RPC, db_objects python_service; src/lib/email/delivery-reports.ts)"
+api.signing.logo.SigningLogo,corporate,platform.api.09,src/lib/signing/logo.ts:SigningLogo (typed stub)
+api.signing.logo.MailLogo,corporate,platform.api.09,src/lib/signing/logo.ts:MailLogo (typed stub)
+api.signing.logo.resolve_signing_logo,corporate,platform.api.09,src/lib/signing/logo.ts:resolveSigningLogo
+api.signing.logo.mail_logo,corporate,platform.api.09,src/lib/signing/logo.ts:mailLogo
+api.signing.logo.company_initials,corporate,platform.api.09,src/lib/signing/logo.ts:companyInitials
+api.signing.brand.SigningSenderBrand,corporate,platform.api.09,src/lib/signing/brand.ts:SigningSenderBrand (typed stub)
+api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing/brand.ts:signingSenderBrand
+api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment
+api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment
+api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)"
+api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link
+api.bookkeeping.voucher_display_amount.voucher_display_amount,bookkeeping,platform.knowledge.09,src/lib/bookkeeping/voucher-display-amount.ts:voucherDisplayAmount (shownAmounts of tests/pg/shown-amount-order.ts)
+api.invoices.autogiro_service.save_autogiro_settings,invoicing,platform.tests.04,src/lib/invoices/autogiro/service.ts:saveAutogiroSettings (carries the autogiro_settings INSERT/UPDATE policies)
+api.reports.behandlingshistorik.behandlingshistorik_sources,reports,platform.tests.04,supabase/migrations/20261023094050_*.sql:behandlingshistorik_sources (python_service; called by src/lib/reports/behandlingshistorik.ts)
+api.reports.behandlingshistorik.behandlingshistorik_decisions,reports,platform.tests.04,supabase/migrations/20261023094050_*.sql:behandlingshistorik_decisions (python_service; called by src/lib/reports/behandlingshistorik.ts)
+api.reports.behandlingshistorik.audited_tables,reports,platform.tests.04,src/lib/reports/behandlingshistorik.ts:AUDITED_TABLES (the port may make it the constant and update the test)
+api.reports.behandlingshistorik.global_actions,reports,platform.tests.04,src/lib/reports/behandlingshistorik.ts:GLOBAL_ACTIONS (the port may make it the constant and update the test)
+api.reports.budget_sums.get_budget_line_sums,reports,platform.tests.04,supabase/migrations/20261031121400_budget_line_sums.sql:get_budget_line_sums (python_service; called by src/lib/budgets/sums.ts)
+api.transactions.booking_precedent.booking_precedents,banking,platform.tests.04,supabase/migrations/20261123193100_booking_precedents.sql:booking_precedents (python_service; called by src/lib/transactions/booking-precedent.ts)
+api.reconciliation.voucher_bank_link.link_other_account_rows,reconciliation,platform.tests.04,src/lib/reconciliation/voucher-bank-link.ts:linkOtherAccountRows (called by the categorize and bulk-book doors)
+api.transactions.categorize_core.categorize_transaction,banking,platform.tests.04,src/lib/transactions/categorize-core.ts:categorizeTransaction (the head pin's door function; banking.delta.17)
+api.bookkeeping.booking_review.save_booking_review_rule,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:save_booking_review_rule (python_service; called by src/lib/booking-review/rules.ts)
+api.bookkeeping.booking_review.archive_booking_review_rule,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:archive_booking_review_rule (python_service; called by src/lib/booking-review/rules.ts)
+api.bookkeeping.booking_review.commit_reviewed_journal_entry,bookkeeping,platform.tests.04,supabase/migrations/20261031150000_*.sql:commit_reviewed_journal_entry (python_service; called by src/lib/bookkeeping/booking-review-commit.ts)
+api.bookkeeping.booking_review.vat_classes_from_lines,bookkeeping,platform.tests.04,src/lib/booking-review/match.ts:vatClassesFromLines (and the SQL helper booking_review_vat_classes)
+api.bookkeeping.booking_review.grant_counterparty_key,bookkeeping,platform.tests.04,src/lib/booking-review/match.ts:grantCounterpartyKey (and the SQL helper grant_counterparty_key)
+api.reports.budgets.upsert_budget_lines,reports,platform.tests.05,supabase/migrations/20261031121100_budgets.sql:upsert_budget_lines (python_service; called by src/lib/budgets/service.ts)
+api.reports.budgets.upsert_budget_lines_preview,reports,platform.tests.05,supabase/migrations/20261031121100_budgets.sql:upsert_budget_lines_preview (python_service; called by src/lib/budgets/service.ts)
+api.reports.budgets.get_account_month_actuals,reports,platform.tests.05,supabase/migrations/20261031121100_budgets.sql:get_account_month_actuals (python_service; called by src/lib/budgets/service.ts)
+api.accounts.budget_line_counts.get_account_budget_line_counts,ledger,platform.tests.05,supabase/migrations/20261031121200_budgets_redate_and_dimension_retention.sql:get_account_budget_line_counts (python_service; called by src/app/api/bookkeeping/accounts/prune/route.ts)
+api.bookkeeping.fiscal_period_redate.redate_fiscal_period,bookkeeping,platform.tests.05,supabase/migrations/20261031121200_budgets_redate_and_dimension_retention.sql:redate_fiscal_period (python_service; called by src/lib/core/bookkeeping/fiscal-year-service.ts)
+api.invoices.collection_reads.collection_open_invoice_ids,invoicing,platform.tests.05,supabase/migrations/20261012030200_collection_cases.sql:collection_open_invoice_ids (python_service; called by src/app/(dashboard)/invoices/page.tsx and src/lib/worklist/categories.ts)
+api.agent.worklist_collections.collection_attention_case_ids,agent,platform.tests.05,supabase/migrations/20261012030500_collection_bank_sweep_and_reconcile.sql:collection_attention_case_ids (python_service; called by src/lib/worklist/categories.ts and src/components/dashboard/StepItems.tsx)
+api.agent.ledger_context.get_ledger_usage_stats,agent,platform.tests.05,function:get_ledger_usage_stats (python_service; called by src/lib/agent-context/ledger-context.ts)
+api.agent.ledger_context.get_ledger_deep_context,agent,platform.tests.05,function:get_ledger_deep_context (python_service; called by src/lib/agent-context/ledger-deep.ts)
+api.reports.forecast_rows.upsert_cash_forecast_rows,reports,platform.tests.05,supabase/migrations/20261031121500_cash_forecast_rows.sql:upsert_cash_forecast_rows (python_service; called by src/lib/forecast/rows.ts)
+api.bookkeeping.invoice_cash_partial_lines.build_invoice_cash_partial_lines,bookkeeping,platform.tests.05,src/lib/bookkeeping/invoice-lines.ts:buildInvoiceCashPartialLines (new at the pin; bookkeeping.delta.21 ports it into api.bookkeeping.invoice_lines and removes the stub module)
+api.agent.pending_operation_items.remove_collection_batch_items,agent,platform.tests.05,supabase/migrations/20261027130000_invoicer_company_role.sql:remove_collection_batch_items (python_service; called by src/app/api/pending-operations/[id]/items/route.ts)
+api.invoices.collection_forwarding.claim_collection_forwards,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:claim_collection_forwards (python_service; called by src/lib/collections/forwarding.ts)
+api.invoices.collection_forwarding.finish_collection_forward,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:finish_collection_forward (python_service; called by src/lib/collections/forwarding.ts)
+api.invoices.collection_forwarding.seed_collection_forwards,invoicing,platform.tests.06,supabase/migrations/20261012030400_collection_payment_forwards.sql:seed_collection_forwards (python_service; called by src/lib/collections/forwarding.ts)
+api.invoices.collections_rebook.collections_rebook_release,invoicing,platform.tests.06,supabase/migrations/20261021120200_collections_rebook.sql:collections_rebook_release (python_service; called by src/lib/collections/rebook.ts)
+api.bookkeeping.contract_revenue.commit_contract_revenue,bookkeeping,platform.tests.06,supabase/migrations/20261108174501_contract_revenue_bookings.sql:commit_contract_revenue (python_service; called by src/lib/bookkeeping/engine.ts commitContractRevenue)
+api.bookkeeping.contract_revenue.contract_revenue_register_balances,bookkeeping,platform.tests.06,supabase/migrations/20261108174501_contract_revenue_bookings.sql:contract_revenue_register_balances (python_service; called by src/lib/bokslut/pagaende-arbeten/posting.ts)
+api.closing.development_model.set_development_expenditure_model,closing,platform.tests.06,supabase/migrations/20261031200701_development_expenditure_model.sql:set_development_expenditure_model (python_service; called by src/lib/bokslut/assets/development-model.ts)
+api.closing.development_model.set_asset_own_development,closing,platform.tests.06,supabase/migrations/20261031200701_development_expenditure_model.sql:set_asset_own_development (python_service; called by src/lib/bokslut/assets/asset-service.ts)
+api.agent.service.commit_pending_operation,agent,platform.tests.07,src/lib/pending-operations/commit.ts:commitPendingOperation
+api.agent.service.list_open_suggestions,agent,platform.tests.07,src/lib/suggestions/list.ts:listOpenSuggestions
+api.agent.service.run_event_detectors,agent,platform.tests.07,src/lib/suggestions/handler.ts:runEventDetectors
+api.agent.service.load_grant_review,agent,platform.tests.07,src/lib/grants/review.ts:loadGrantReview
+api.agent.service.stage_grant_revocation,agent,platform.tests.07,src/lib/grants/actions.ts:stageGrantRevocation
+api.mcp.service.execute_gnubok_tool,mcp,platform.tests.07,src/extensions/general/mcp-server/server.ts:tools (gnubok_categorize_transaction execute)
+api.mcp.service.apply_grant_door,mcp,platform.tests.07,src/extensions/general/mcp-server/grant-door.ts:applyGrantDoor
+api.companies.service.create_company_grant,tenancy,platform.tests.07,function:create_company_grant
+api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik
+api.supplier_invoices.service.rename_company_inbox,purchasing,platform.tests.07,function:rename_company_inbox (RPC of migration 20261021001100; db_objects python_service)
+api.assets.service.split_asset_at_k3_transition,assets,platform.tests.08,function:split_asset_at_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)
+api.bookkeeping.service.commit_k3_transition,bookkeeping,platform.tests.08,function:commit_k3_transition (RPC of migration 20261031201101_k3_transition; db_objects python_service)
+api.agent.service.count_inbox_documents,agent,platform.tests.08,src/lib/worklist/categories.ts:countInboxDocuments
+api.agent.service.find_underlag_candidates,agent,platform.tests.08,src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates
+api.agent.service.follow_invoice_with_receipt,agent,platform.tests.08,src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt (POST /api/inkorg/items/[id]/companion)
+api.documents.service.item_stage,documents,platform.tests.08,src/lib/documents/inbox-item-state.ts:itemStage
+route:POST /api/v1/companies/[companyId]/inbox-items/[id]/convert,public_api,platform.tests.08,src/app/api/v1/companies/[companyId]/inbox-items/[id]/convert/route.ts
+api.mcp.service.execute_gnubok_tool,mcp,platform.tests.08,src/extensions/general/mcp-server/server.ts:tools (gnubok_create_supplier_invoice_from_inbox; gnubok_list_inbox_items; gnubok_list_unmatched_documents)
+api.agent.service.commit_pending_operation,agent,platform.tests.08,src/lib/pending-operations/commit.ts:commitPendingOperation
+api.vat.service.treatment_deducts_input_vat,vat,platform.tests.08,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat (the inbox conversion's line checks)
+api.public_v1.service.decode_default_cursor,public_api,platform.tests.08,src/lib/api/v1/pagination.ts:decodeDefaultCursor (listInboxItemsPage)
+api.companies.data_choices.set_company_data_choice,tenancy,platform.tests.08,"function:set_company_data_choice (RPC, db_objects python_service; tests/pg/legal-acceptances-and-data-choices; called by src/lib/legal/data-choices-store.ts:setCompanyDataChoice)"
+api.vat.service.get_vat_declaration_totals,vat,platform.tests.08,"function:get_vat_declaration_totals (RPC, db_objects python_service; tests/pg/kontantmetod-cutoff-new-year-payment)"
+api.vat.service.get_vat_ruta_source_lines,vat,platform.tests.08,"function:get_vat_ruta_source_lines (RPC, db_objects python_service; tests/pg/kontantmetod-cutoff-new-year-payment)"
+api.reports.service.rutor_from_totals,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:rutorFromTotals
+api.reports.service.build_filed_amounts,reports,platform.tests.08,src/lib/reports/vat-manual-filing.ts:buildFiledAmounts
+api.reports.service.VAT_ACCOUNTS,reports,platform.tests.08,"src/lib/reports/vat-declaration.ts:VAT_ACCOUNTS (owner value, RULINGS 1; with VAT_OUTPUT_ACCOUNTS, VAT_INPUT_ACCOUNTS and VAT_SETTLEMENT_NET_ACCOUNTS, pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py)"
+api.reports.service.VAT_OUTPUT_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_OUTPUT_ACCOUNTS (owner value; RULINGS 1)
+api.reports.service.VAT_INPUT_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_INPUT_ACCOUNTS (owner value; RULINGS 1)
+api.reports.service.VAT_SETTLEMENT_NET_ACCOUNTS,reports,platform.tests.08,src/lib/reports/vat-declaration.ts:VAT_SETTLEMENT_NET_ACCOUNTS (owner value; RULINGS 1)
+api.bookkeeping.kontantmetod_cutoff.KONTANTMETOD_CARRY_SUPPLIER_STATUSES,bookkeeping,platform.tests.08,"src/lib/core/bookkeeping/kontantmetod-cutoff.ts:KONTANTMETOD_CARRY_SUPPLIER_STATUSES (owner value, RULINGS 1; pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py)"
+api.bookkeeping.kontantmetod_cutoff.build_kontantmetod_carry_lines,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildKontantmetodCarryLines
+api.bookkeeping.kontantmetod_cutoff.kontantmetod_carry_description,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:kontantmetodCarryDescription
+api.bookkeeping.kontantmetod_cutoff.build_paid_before_posting_correction_lines,bookkeeping,platform.tests.08,src/lib/core/bookkeeping/kontantmetod-cutoff.ts:buildPaidBeforePostingCorrectionLines
+api.bookkeeping.vat_entries.chart_vat_treatments_of,bookkeeping,platform.tests.08,src/lib/bookkeeping/vat-entries.ts:chartVatTreatmentsOf
+api.bookkeeping.fx_settlement.fx_deviation_too_large,bookkeeping,platform.tests.09,src/lib/bookkeeping/fx-settlement.ts:fxDeviationTooLarge (FX_SAME_DOCUMENT_LIMIT beside it as a typed owner value)
+api.closing.ne_declaration_inputs.save_ne_declaration_inputs,closing,platform.tests.09,"src/lib/bokslut/enskild-firma/declaration-inputs.ts:saveNeDeclarationInputs (carries the insert/update policies' updated_by = auth.uid(): a user_id other than the acting user is refused)"
+api.migration_providers.service.resolve_provider_migration_party,import_export,platform.tests.09,function:resolve_provider_migration_party (helper of commit_provider_migration_records; tests/pg/org-number-key)
+api.customers.merge.customer_merge_preview,parties,platform.tests.09,function:customer_merge_preview (RPC; src/lib/customers/merge-customers.ts; tests/pg/org-number-key)
+api.companies.package_choice.set_company_package_choice,tenancy,platform.tests.09,function:set_company_package_choice (RPC; tests/pg/package-winding-down)
+api.companies.module_capabilities.load_company_capabilities,tenancy,platform.tests.09,src/lib/modules/capabilities.ts:loadCompanyCapabilities
+api.companies.packages.packages,tenancy,platform.tests.09,src/lib/modules/packages.ts:PACKAGES (a raising function until tenancy.api.07 ports the registry)
+api.transactions.payments.create_orders.create_payment_orders,banking,platform.tests.09,function:create_payment_orders (RPC; src/lib/payments/orders/prepare.ts; tests/pg/payment-order-settlement)
+api.companies.module_capabilities.load_open_obligations,tenancy,platform.tests.09,"src/lib/modules/obligations.ts:loadOpenObligations (tests/pg/package-winding-down; the module row of web_shell.delta.01 covers the file)"
+api.bookkeeping.fx_settlement.FX_SAME_DOCUMENT_LIMIT,bookkeeping,platform.tests.09,"src/lib/bookkeeping/fx-settlement.ts:FX_SAME_DOCUMENT_LIMIT (typed owner value, RULINGS 1; pinned by tests/integrity/test_pg_ore_settlement_residual_parity.py)"
+api.transactions.payments.order_signing.claim_payment_orders_for_signing,banking,platform.tests.10,function:claim_payment_orders_for_signing (RPC; src/lib/payments/orders/signing.ts; tests/pg/payment-orders)
+api.transactions.payments.order_signing.rebatch_payment_orders_for_signing,banking,platform.tests.10,function:rebatch_payment_orders_for_signing (RPC; src/lib/payments/orders/signing.ts; tests/pg/payment-orders)
+api.transactions.payments.order_release.release_payment_order,banking,platform.tests.10,function:release_payment_order (RPC; src/lib/payments/orders/release.ts; tests/pg/payment-orders)
+api.transactions.payments.order_sync.sweep_stale_payment_order_claims,banking,platform.tests.10,function:sweep_stale_payment_order_claims (RPC; src/lib/payments/orders/sync.ts; tests/pg/payment-orders)
+api.transactions.payments.order_lifecycle.resolve_payment_order,banking,platform.tests.10,function:resolve_payment_order (RPC; src/lib/payments/orders/lifecycle.ts; tests/pg/payment-orders)
+route:POST /api/v1/companies/[companyId]/service-accounts,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/service-accounts/route.ts (public_api.api.14; the service is api.api_keys.service_accounts)
+route:POST /api/v1/companies/[companyId]/service-accounts/[id]/keys,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/service-accounts/[id]/keys/route.ts (public_api.api.14; the service is api.api_keys.service_accounts)
+route:GET /api/v1/companies/[companyId]/capabilities,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/capabilities/route.ts
+route:POST /api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual/route.ts (?stage=true)
+route:POST /api/v1/companies/[companyId]/pending-operations/[id]/approve,public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/pending-operations/[id]/approve/route.ts
+route:GET /api/v1/companies/[companyId]/journal-entries/[id],public_api,platform.tests.10,src/app/api/v1/companies/[companyId]/journal-entries/[id]/route.ts (decision_receipts)
+api.agent.service.commit_pending_operation,agent,platform.tests.10,src/lib/pending-operations/commit.ts:commitPendingOperation (records the operation's decision receipt after the commit)
+api.agent.suggestion_log.receipts.parse_decision_receipt,agent,platform.tests.10,src/lib/suggestion-log/receipts.ts:DecisionReceiptSchema
+api.agent.suggestion_log.provenance.operation_input_hash,agent,platform.tests.10,src/lib/suggestion-log/provenance.ts:operationInputHash
+db_objects:function:commit_journal_entry,bookkeeping,platform.tests.10,supabase/migrations/20261016001100_commit_journal_entry_writes_committed_event.sql (bookkeeping.delta.29: the journal_entry.committed event_log row written in the commit's transaction)
+api.webshop_orders.pos_book_day.book_pos_sales_day,webshops,platform.tests.10,src/lib/pos-sales/book-day.ts:bookPosSalesDay
+api.webshop_orders.book_order.assert_order_bookable,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:assertOrderBookable
+api.webshop_orders.book_order.resolve_order_fx,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:resolveOrderFx
+api.webshop_orders.book_order.book_order_through_engine,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:bookOrderThroughEngine
+api.webshop_orders.booking_lines.build_order_booking_lines,webshops,platform.tests.10,src/lib/webshop-orders/booking-lines.ts:buildOrderBookingLines
+api.webshop_orders.booking_lines.order_booking_description,webshops,platform.tests.10,src/lib/webshop-orders/booking-lines.ts:orderBookingDescription
+api.agent.commit_scope.run_in_operation_commit,agent,platform.tests.10,src/lib/pending-operations/commit-scope.ts:runInOperationCommit
+api.bookkeeping.posting_mode.posting_events_mode,bookkeeping,platform.tests.10,src/lib/posting/mode.ts:postingEventsMode (bookkeeping.api.18; the TS read POSTING_EVENTS from the environment)
+files:src/lib/expenses/expense-claims-service.ts,purchasing,platform.tests.10,src/lib/expenses/expense-claims-service.ts:registerExpenseClaim (purchasing.delta.08: the reverse_charge input and posting through the posting port)
+files:src/lib/mileage/mileage-service.ts,purchasing,platform.tests.10,src/lib/mileage/mileage-service.ts:bookMileagePeriod (purchasing.delta.09: posting through the posting port)
+files:src/lib/transactions/ingest.ts,banking,platform.tests.11,src/lib/transactions/ingest.ts:ingestTransactions (banking.delta.08: the auto-booking posting through the posting port with its bank.categorized event)
+api.bookkeeping.engine.create_journal_entry,bookkeeping,platform.tests.11,"src/lib/bookkeeping/engine.ts:createJournalEntry (not a PortStub: the port serializes bank_booking_context with json.dumps(default=str), so a Decimal amount reaches enforce_bank_booking_context as a JSON string and the commit is refused with BANK_BOOKING_CONTEXT_INVALID; FOLLOWUPS)"
+api.sie.service.set_opening_balances,import_export,platform.tests.11,src/lib/import/opening-balance/service.ts:setOpeningBalances (import_export.api.08)
+api.sie.service.correct_opening_balances,import_export,platform.tests.11,src/lib/import/opening-balance/service.ts:correctOpeningBalances (import_export.api.08)
+api.sie.service.cascade_opening_balance_correction,import_export,platform.tests.11,src/lib/import/opening-balance/cascade.ts:cascadeOpeningBalanceCorrection (import_export.api.08)
+files:src/lib/transactions/bulk-book.ts,banking,platform.tests.11,"src/lib/transactions/bulk-book.ts:bulkBookTransactions (banking delta: the commit method in the RPC body, a link to a posted verifikat dated apart from its rows, the event ids)"
+files:src/lib/transactions/match-batch.ts,banking,platform.tests.11,"src/lib/transactions/match-batch.ts:matchTransactionBatch (banking delta: p_user_id in the match_batch_allocate call, missing from the port, FOLLOWUPS; the event ids)"
+files:src/lib/invoices/voucher-matching.ts,invoicing,platform.tests.11,"src/lib/invoices/voucher-matching.ts:linkInvoiceToVoucher (invoicing.api.14 delta: voucherRemaining in the outcome, the event ids)"
+files:src/lib/invoices/supplier-voucher-matching.ts,invoicing,platform.tests.11,"src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher (invoicing.api.13 delta: voucherRemaining in the outcome, the event ids)"
+api.invoices.reskontra_reads.get_ar_ledger_invoices,invoicing,platform.tests.11,"function:get_ar_ledger_invoices (RPC, db_objects python_service; reskontra-population-rpc.pg.test.ts)"
+api.parties.reskontra_reads.get_supplier_ledger_invoices,parties,platform.tests.11,"function:get_supplier_ledger_invoices (RPC, db_objects python_service; reskontra-population-rpc.pg.test.ts)"
+api.reports.kpi.fetch_payment_days_in_range,reports,platform.tests.11,src/lib/reports/kpi.ts:fetchPaymentDaysInRange (over get_paid_invoice_days)
+api.reports.kpi.fetch_top_supplier_invoices,reports,platform.tests.11,src/lib/reports/kpi.ts:fetchTopSupplierInvoices (over get_kpi_supplier_invoices)
+api.reports.kpi.aggregate_top_suppliers,reports,platform.tests.11,src/lib/reports/kpi.ts:aggregateTopSuppliers
+api.reports.invoice_register_coverage.fetch_invoice_register_coverage,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:fetchInvoiceRegisterCoverage (over get_invoice_register_coverage)
+api.reports.invoice_register_coverage.has_pre_register_ar_in_period,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:hasPreRegisterArInPeriod
+api.agent.service.list_removed_inbox_items,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:listRemovedInboxItems
+api.agent.service.restore_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:restoreInboxItem
+api.agent.service.propose_bank_match_for_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem (the restore's match on arrival's look; replaced by a recorder in suggestion-log-removed-item)
+api.agent.service.reject_pending_operations,agent,platform.tests.12,src/lib/pending-operations/reject.ts:rejectPendingOperations
+api.agent.service.run_event_detectors,agent,platform.tests.12,src/lib/suggestions/handler.ts:runEventDetectors (the employee.created and pos.connected package detectors)
+api.agent.service.list_open_suggestions,agent,platform.tests.12,src/lib/suggestions/list.ts:listOpenSuggestions
+api.agent.service.commit_pending_operation,agent,platform.tests.12,src/lib/pending-operations/commit.ts:commitPendingOperation (the enable_package executor over set_company_package_choice)
+api.reports.service.generate_behandlingshistorik,reports,platform.tests.12,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik (the package.switched_on line)
+api.transactions.service.finalize_open_payments_consent,banking,platform (gate),supabase/migrations/20261012120000_open_payments_bank_feed.sql:finalize_open_payments_consent (python_service; called by src/lib/bank-feed/service.ts)
+api.bookkeeping.correction_column_policy.CORRECTION_COLUMN_POLICY,bookkeeping,platform (gate),"src/lib/core/bookkeeping/correction-column-policy.ts:CORRECTION_COLUMN_POLICY (not spelled yet: the subject of correction-column-policy.pg.test.ts and correction-payment-relink.pg.test.ts, both chunked into bookkeeping.api.16 with it)"
+api.bookkeeping.correction_payment_relink.relink_payment_rows_to_entry,bookkeeping,platform (gate),"src/lib/core/bookkeeping/correction-payment-relink.ts:relinkPaymentRowsToEntry (not spelled yet: the subject of correction-payment-relink.pg.test.ts, chunked into bookkeeping.api.16 with it; without RLS its other-company case is the caller's company scope, so it is ported with the function)"
+api.invoices.autogiro_service.add_existing_mandate,invoicing,platform (gate),"src/lib/invoices/autogiro/service.ts:addExistingMandate (with linkMandate and cancelMandate, carries the autogiro_mandates INSERT/UPDATE policies)"
+api.invoices.autogiro_service.create_debit_file,invoicing,platform (gate),"src/lib/invoices/autogiro/service.ts:createDebitFile (with withdrawDebitFile, carries the autogiro_files INSERT and autogiro_debits INSERT/UPDATE policies)"
+api.corporate.service.create_share_class,corporate,platform (gate),"src/lib/bolaget/share-register.ts:createShareClass (with updateShareClass, carries the share_classes write policies' user_is_company_admin, which no trigger holds)"

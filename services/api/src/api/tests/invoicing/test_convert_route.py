@@ -125,7 +125,7 @@ async def test_rolls_back_the_orphan_invoice_when_proforma_cancel_fails(
   monkeypatch.setattr(convert_to_invoice, "update_source", cancel_fails)
   res = await post(client)
   assert res.status_code == 500
-  assert res.json()["error"] == "Något gick fel. Försök igen."
+  assert res.json()["error"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
   assert await converted(session) == []
   assert await counter(session, company) == 1
 

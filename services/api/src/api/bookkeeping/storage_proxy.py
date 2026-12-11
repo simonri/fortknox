@@ -20,6 +20,7 @@ from typing import Literal
 from urllib.parse import parse_qsl, quote_plus
 
 from api.common.content_disposition import decode_uri_component
+from api.common.port_stub import PortStub
 from api.common.whatwg_url import url_origin, url_pathname, url_search
 from api.settings import settings
 
@@ -86,7 +87,9 @@ def is_allowed_object_path(object_path: str) -> bool:
 class StorageProxyResolution:
   ok: bool
   url: str | None = None
-  reason: Literal["unsupported_path", "missing_token", "storage_unconfigured"] | None = None
+  # token_in_url and api_key_as_token are the f55bc8614 pin's (the header token), named early for the platform
+  # storage route's stub below; bookkeeping.delta.28 brings the code that returns them.
+  reason: Literal["unsupported_path", "missing_token", "token_in_url", "api_key_as_token", "storage_unconfigured"] | None = None
 
 
 def has_only_plain_segments(object_path: str) -> bool:
@@ -200,3 +203,17 @@ async def read_body_with_cap(chunks: AsyncIterable[bytes] | None, max_bytes: int
       except Exception:
         pass
   return bytes(out)
+
+
+def storage_token_from_authorization(header: str | None) -> str | None:
+  """Stub (platform.delta.01, PLAN 4.10): src/lib/core/documents/storage-proxy.ts storageTokenFromAuthorization at the
+  f55bc8614 pin, the signed storage token from an `Authorization: Bearer <token>` header. bookkeeping.delta.28 ports it."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:storageTokenFromAuthorization")
+
+
+def resolve_upstream_storage_url_with_token(object_path: str, query: list[tuple[str, str]], token: str | None) -> StorageProxyResolution:
+  """Stub (platform.delta.01, PLAN 4.10): src/lib/core/documents/storage-proxy.ts resolveUpstreamStorageUrl at the
+  f55bc8614 pin, which takes the header token as its third argument, refuses `token` in the query (token_in_url) and
+  an app credential as the token (api_key_as_token), and puts the token first in the upstream query.
+  bookkeeping.delta.28 brings resolve_upstream_storage_url to the pin and folds this name into it."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:resolveUpstreamStorageUrl")

@@ -1,29 +1,27 @@
-"""Port of src/lib/entitlements/__tests__/capability-grants.pg.test.ts (migrations 20260628140000, 20260629120000,
-20260818170000, 20260925081321).
+"""Port of src/lib/entitlements/__tests__/capability-grants.pg.test.ts at f55bc8614 (migrations 20260628140000,
+20260629120000, 20260818170000, 20260925081321).
 
-- run: the capability_grants scope constraint, and the trial-grant trigger's rows (seed_trial_capability_grants,
-  sql_integrity).
-- `company_has_capability` is dropped (db_objects: no caller left; lib/entitlements/has-capability.ts reads
-  company_capability_grant_rows), so the resolver cases call tenancy's api.companies.service.has_capability
-  (tenancy.api.04) and company_capability_grant_rows is its python_service port. Expected values are kept, except
-  the non-member case: the RPC raised 42501, and hasCapability turns that RPC error into false (fail-closed,
-  has-capability.test.ts 'fails closed on any other RPC error'); the case asserts both halves.
-- run (tenancy gate): the RLS read is the CompanyScoped hook (api.companies.scoping.company_scope).
+- The capability gate reads grant rows through company_capability_grant_rows and decides expiry and enablement in code
+  (api.companies.capabilities, the port of has-capability.ts), so the entitlement cases assert through that function,
+  its python_service port, as Accounted's did through the RPC.
+- The RLS reads (capability_grants, company_capability_config) are the CompanyScoped hook
+  (api.companies.scoping.company_scope); a member's RPC read runs under as_user.
 - dropped (1 case): "forbids a member from self-granting (no INSERT policy)" asserted an RLS refusal for the
   `authenticated` role. Fortknox has no client database role and no RLS (PLAN 4.1 step 4); no route writes
   capability_grants for a member (DECISIONS 2026-11-15, platform.tests.01).
 
-The trigger seeds every new company with trial grants, so the resolver cases clear them first, as Accounted's did.
+The trigger seeds every new company with trial grants, so the entitlement cases clear them first, as Accounted's did.
 """
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from api.companies.capabilities import CapabilityGrantRowsRefused
+from api.companies.capabilities import CapabilityGrantRow
 from api.companies.scoping import company_scope
-from api.companies.service import company_capability_grant_rows, has_capability
+from api.companies.service import company_capability_grant_rows
 from api.models.platform import CapabilityGrant
+from api.models.tenancy import CompanyCapabilityConfig
 from api.tests.fixtures.pg import as_user, insert_company, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +30,7 @@ pytestmark = pytest.mark.asyncio
 
 # src/lib/entitlements/keys.ts TRIAL_CAPABILITIES (tenancy's to port with lib/entitlements); the trigger's hardcoded
 # list must equal it (20261028130000 at the pin added collections and signing).
-PAID_CAPABILITIES = (
+TRIAL_CAPABILITIES = (
   "ai",
   "bank_sync",
   "skatteverket",
@@ -74,6 +72,12 @@ async def _clear_grants(session: AsyncSession, company_id: UUID) -> None:
   await session.execute(text("DELETE FROM capability_grants WHERE company_id = :c"), {"c": company_id})
 
 
+async def _grant_rows(session: AsyncSession, company_id: UUID, keys: list[str]) -> list[CapabilityGrantRow]:
+  """No signed-in user, so the tenant guard passes as it did for Accounted's direct pool reads (the service-role door)."""
+  rows = await company_capability_grant_rows(session, company_id, keys, False)
+  return sorted(rows, key=lambda r: (r.capability_key, r.source))
+
+
 async def _insert_team(session: AsyncSession, created_by: UUID) -> UUID:
   team_id = uuid4()
   await session.execute(text("INSERT INTO teams (id, name, created_by) VALUES (:id, 'Firm', :u)"), {"id": team_id, "u": created_by})
@@ -81,28 +85,33 @@ async def _insert_team(session: AsyncSession, created_by: UUID) -> UUID:
 
 
 class TestEntitlementAxis:
-  async def test_is_false_when_no_grant_exists(self, session: AsyncSession) -> None:
+  async def test_returns_nothing_when_no_grant_exists(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _clear_grants(session, s.company_id)
-    assert await has_capability(session, s.company_id, "ai") is False
+    assert await _grant_rows(session, s.company_id, ["ai"]) == []
 
-  async def test_is_true_for_an_unexpired_company_scoped_grant(self, session: AsyncSession) -> None:
+  async def test_returns_an_unexpired_company_scoped_grant_with_its_expiry(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _clear_grants(session, s.company_id)
     await _insert_grant(session, company_id=s.company_id, key="ai", expires_at=_future())
-    assert await has_capability(session, s.company_id, "ai") is True
+    rows = await _grant_rows(session, s.company_id, ["ai"])
+    assert [(r.capability_key, r.source, r.team_id) for r in rows] == [("ai", "manual", None)]
+    assert rows[0].expires_at is not None and rows[0].expires_at > datetime.now(UTC)
 
-  async def test_treats_a_null_expiry_as_never_expiring(self, session: AsyncSession) -> None:
+  async def test_returns_a_null_expiry_as_is(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _clear_grants(session, s.company_id)
     await _insert_grant(session, company_id=s.company_id, key="ai", source="comp")
-    assert await has_capability(session, s.company_id, "ai") is True
+    rows = await _grant_rows(session, s.company_id, ["ai"])
+    assert [(r.capability_key, r.source, r.expires_at) for r in rows] == [("ai", "comp", None)]
 
-  async def test_is_false_once_the_grant_has_expired(self, session: AsyncSession) -> None:
+  async def test_returns_an_expired_grant_too_for_the_caller_to_judge(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await _clear_grants(session, s.company_id)
     await _insert_grant(session, company_id=s.company_id, key="ai", source="trial", expires_at=_past())
-    assert await has_capability(session, s.company_id, "ai") is False
+    rows = await _grant_rows(session, s.company_id, ["ai"])
+    assert len(rows) == 1
+    assert rows[0].expires_at is not None and rows[0].expires_at < datetime.now(UTC)
 
   async def test_cascades_a_firm_team_scoped_grant_to_the_client_company(self, session: AsyncSession) -> None:
     s = await seed_company(session)
@@ -110,34 +119,25 @@ class TestEntitlementAxis:
     team_id = await _insert_team(session, s.user_id)
     await session.execute(text("UPDATE companies SET team_id = :t WHERE id = :c"), {"t": team_id, "c": s.company_id})
     await _insert_grant(session, team_id=team_id, key="skatteverket", expires_at=_future())
-    assert await has_capability(session, s.company_id, "skatteverket") is True
+    rows = await _grant_rows(session, s.company_id, ["skatteverket"])
+    assert [(r.capability_key, r.team_id) for r in rows] == [("skatteverket", team_id)]
 
 
 class TestEnablementAxis:
-  async def test_is_false_when_entitled_but_explicitly_disabled(self, session: AsyncSession) -> None:
+  async def test_shows_a_member_the_companys_explicit_disable_which_the_gate_reads(self, session: AsyncSession) -> None:
     s = await seed_company(session)
-    await _clear_grants(session, s.company_id)
-    await _insert_grant(session, company_id=s.company_id, key="ai")
     await session.execute(text("INSERT INTO company_capability_config (company_id, capability_key, enabled) VALUES (:c, 'ai', false)"), {"c": s.company_id})
-    assert await has_capability(session, s.company_id, "ai") is False
+    query = select(CompanyCapabilityConfig.enabled).where(CompanyCapabilityConfig.company_id == s.company_id, CompanyCapabilityConfig.capability_key == "ai")
+    async with company_scope(session, s.user_id, s.company_id):
+      assert [r[0] for r in (await session.execute(query)).all()] == [False]
 
 
-class TestTenantGuard:
-  async def test_raises_42501_when_a_non_member_asks_about_a_company(self, session: AsyncSession) -> None:
-    s = await seed_company(session)
-    outsider = await insert_user(session)
-    async with as_user(session, outsider):
-      with pytest.raises(CapabilityGrantRowsRefused, match="unauthorized") as raised:
-        await company_capability_grant_rows(session, s.company_id, ["ai"], False)
-      assert raised.value.sqlstate == "42501"
-      # The resolver fails closed on the refusal instead of raising.
-      assert await has_capability(session, s.company_id, "ai") is False
-
-  async def test_lets_a_member_resolve_their_own_company(self, session: AsyncSession) -> None:
+class TestCompanyCapabilityGrantRowsForAMember:
+  async def test_returns_the_auto_seeded_trial_row_to_a_member(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     async with as_user(session, s.user_id, s.company_id):
-      # Entitled through the auto-seeded trial grant.
-      assert await has_capability(session, s.company_id, "ai") is True
+      rows = await company_capability_grant_rows(session, s.company_id, ["ai"], False)
+    assert [(r.capability_key, r.source) for r in rows] == [("ai", "trial")]
 
 
 class TestCapabilityGrantsScope:
@@ -175,22 +175,18 @@ class TestTrialGrantSeeding:
         text("SELECT capability_key, source, expires_at FROM capability_grants WHERE company_id = :c ORDER BY capability_key"), {"c": company_id}
       )
     ).all()
-    assert [r[0] for r in rows] == sorted(PAID_CAPABILITIES)
+    assert [r[0] for r in rows] == sorted(TRIAL_CAPABILITIES)
     assert all(r[1] == "trial" for r in rows)
     assert all(r[2] is not None for r in rows)
-
-  async def test_the_seeded_trial_entitles_the_company(self, session: AsyncSession) -> None:
-    # The last assertion of Accounted's seeding case (rpc(companyId, 'ai') is true), split out because it needs the
-    # resolver.
-    user_id = await insert_user(session)
-    company_id = await insert_company(session, user_id)
-    assert await has_capability(session, company_id, "ai") is True
+    # ...and the gate's read returns it as live.
+    ai = await _grant_rows(session, company_id, ["ai"])
+    assert [(r.capability_key, r.source, r.team_id) for r in ai] == [("ai", "trial", None)]
+    assert ai[0].expires_at is not None and ai[0].expires_at > datetime.now(UTC)
 
   async def test_does_not_seed_free_keys(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
     company_id = await insert_company(session, user_id)
-    assert await has_capability(session, company_id, "cloud_backup") is False
-    assert await has_capability(session, company_id, "org_lookup") is False
+    assert await _grant_rows(session, company_id, ["cloud_backup", "org_lookup"]) == []
 
 
 class TestCompanyCapabilityGrantRows:

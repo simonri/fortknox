@@ -1,5 +1,6 @@
-"""Small shared helpers. sleep, chunk, is_valid_exchange_rate and with_timeout are the port of the rest of
-src/lib/utils.ts (platform.api.06; its formatters are in api.common.format, `cn` is the web app's)."""
+"""Small shared helpers. sleep, chunk, is_valid_exchange_rate, with_timeout and to_single_line are the port of the
+rest of src/lib/utils.ts (platform.api.06, to_single_line platform.delta.07; its formatters are in api.common.format,
+`cn` is the web app's)."""
 
 import asyncio
 import math
@@ -9,6 +10,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from api.common.invariants.iso_date import is_sane_date_string
+from api.common.js_regex import js_re
+from api.common.zod import js_trim
 
 __all__ = [
   "TimeoutAfterError",
@@ -18,6 +21,7 @@ __all__ = [
   "is_valid_exchange_rate",
   "make_timezone_naive",
   "sleep",
+  "to_single_line",
   "unix_to_db_time",
   "utc_now",
   "with_timeout",
@@ -85,3 +89,13 @@ async def with_timeout[T](awaitable: Awaitable[T], ms: float) -> T:
     task.add_done_callback(lambda t: t.cancelled() or t.exception())
     raise TimeoutAfterError(f"Timeout after {_js_ms(ms)}ms")
   return task.result()
+
+
+_WHITESPACE_RUN = js_re(r"\s+")
+
+
+def to_single_line(text: str | None) -> str:
+  """Collapse a possibly multi-line description to one line. Line descriptions may carry line breaks (the editor
+  allows them so the PDF breaks where the user wants); every consumer that is a single-line field by format (Peppol
+  cbc:Name, journal entry and SIE texts) goes through this."""
+  return js_trim(_WHITESPACE_RUN.sub(" ", text or ""))

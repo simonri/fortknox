@@ -44,7 +44,7 @@ async def supplier_invoice_exists(request: Request, ctx: RouteContext) -> Respon
                WHERE company_id = :c AND supplier_id = CAST(:s AS uuid) AND supplier_invoice_number = :n AND status NOT IN ('credited', 'reversed')
                LIMIT 1
             """),
-            {"c": ctx.company_id, "s": str(query["supplier_id"]), "n": query["number"]},
+            {"c": ctx.company_id, "s": str(query["supplier_id"]), "n": query.get("number")},
           )
         )
         .mappings()

@@ -91,6 +91,10 @@ class TestClassifyBankConnectionDenial:
     assert classify_bank_connection_denial("access_denied", "You cannot retrieve account information, please ask PSU to contact bank") == "account_access"
     assert classify_bank_connection_denial("access_denied", "ASPSP internal policy 42") == "other"
 
+  def test_reads_a_cancel_named_in_the_code_itself_with_no_description_as_a_cancel(self) -> None:
+    assert classify_bank_connection_denial("cancelled") == "cancelled"
+    assert "Anslutningen avbröts hos banken" in get_bank_connection_error_message("cancelled")
+
   def test_returns_none_for_every_non_denial_code(self) -> None:
     assert classify_bank_connection_denial("server_error") is None
     assert classify_bank_connection_denial("temporarily_unavailable", "try later") is None

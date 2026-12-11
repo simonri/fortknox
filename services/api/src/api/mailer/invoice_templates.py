@@ -7,12 +7,16 @@ shapes the TS types describe. Interpolated values print as a JS template literal
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal
 
+from api.common.dates import today_iso_stockholm
 from api.common.format import format_date, get_company_display_name, intl_decimal
 from api.common.js_json import js_number
 from api.common.zod import js_trim
 from api.invoices import service as invoicing
+from api.invoices.payment_rows import INVOICE_AUTOGIRO_TEXT, invoice_autogiro_payer_number
+from api.invoices.seller_registered_office import seller_registered_office
 from api.mailer.user_text import apply_placeholders, escape_html, sanitize_subject_line, user_text_to_html
 
 type EmailLang = Literal["sv", "en"]
@@ -59,10 +63,14 @@ class _Labels:
   questions: str
   sincerely: str
   org_no: str
+  registered_office: str
   vat: str
   f_skatt: str
   document_summary: Callable[[str], str]
   subject_from: Callable[[str, str, str], str]
+  # Resend of an emailed invoice (crm#1339)
+  copy_subject_prefix: str
+  copy_notice: Callable[[str, str, str | None], str]
   # Payment confirmation (#1693)
   confirmation_subject: Callable[[str, str], str]
   confirmation_heading: Callable[[str], str]
@@ -100,10 +108,15 @@ LABELS: dict[str, _Labels] = {
     questions="Har du frågor om fakturan? Svara direkt på detta mejl så hjälper vi dig.",
     sincerely="Med vänliga hälsningar,",
     org_no="Org.nr:",
+    registered_office="Säte:",
     vat="VAT:",
     f_skatt="Innehar F-skattsedel",
     document_summary=lambda doc: f"{doc.lower()}sammanfattning:",
     subject_from=lambda doc, num, sender: f"{doc} {num} från {sender}",
+    copy_subject_prefix="Kopia: ",
+    copy_notice=lambda doc, num, sent_on: (
+      f"Det här är en kopia av {doc.lower()} {num} som skickades {sent_on}." if sent_on else f"Det här är en kopia av {doc.lower()} {num}."
+    ),
     confirmation_subject=lambda num, sender: f"Betalningsbekräftelse för faktura {num} från {sender}",
     confirmation_heading=lambda sender: f"Betalningsbekräftelse från {sender}",
     confirmation_body=lambda num: f"Tack för din betalning! Vi bekräftar att faktura {num} är betald i sin helhet. Bifogat hittar du en betalningsbekräftelse.",
@@ -135,12 +148,17 @@ LABELS: dict[str, _Labels] = {
     questions="Questions about the invoice? Reply directly to this email and we will help you.",
     sincerely="Kind regards,",
     org_no="Reg. no.:",
+    registered_office="Registered office:",
     vat="VAT:",
     # Statutory Swedish phrase: kept verbatim in both locales. F-skatt is a Swedish tax-authority designation;
     # translating it has no legal standing.
     f_skatt="Innehar F-skattsedel",
     document_summary=lambda doc: f"{doc} summary:",
     subject_from=lambda doc, num, sender: f"{doc} {num} from {sender}",
+    copy_subject_prefix="Copy: ",
+    copy_notice=lambda doc, num, sent_on: (
+      f"This is a copy of {doc.lower()} {num}, sent on {sent_on}." if sent_on else f"This is a copy of {doc.lower()} {num}."
+    ),
     confirmation_subject=lambda num, sender: f"Payment confirmation for invoice {num} from {sender}",
     confirmation_heading=lambda sender: f"Payment confirmation from {sender}",
     confirmation_body=lambda num: f"Thank you for your payment. We confirm that invoice {num} has been paid in full. A payment confirmation is attached.",
@@ -149,6 +167,13 @@ LABELS: dict[str, _Labels] = {
     confirmation_questions="Questions about the payment? Reply directly to this email and we will help you.",
   ),
 }
+
+
+def _registered_office_html(company: Row, labels: _Labels) -> str:
+  """The footer's säte segment (crm#1604), the same value the PDF footer prints. Empty when none is set."""
+  office = seller_registered_office(company)
+  return f" | {labels.registered_office} {escape_html(office)}" if office else ""
+
 
 # Placeholder keys available in company-editable email texts (company_settings.invoice_email_texts). Rendered as a
 # legend in the settings UI.
@@ -231,6 +256,28 @@ class InvoiceEmailData:
   # would land in the platform noreply sender.
   reply_to: str | None = None
   overrides: InvoiceEmailOverrides | None = None
+  # Set when this email sends an already emailed invoice again (crm#1339). The subject is marked as a copy and the
+  # message opens by saying when the original went out, so the customer does not book or pay it twice.
+  copy_of: "InvoiceEmailCopyOf | None" = None
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceEmailCopyOf:
+  # The original delivery's timestamp (an ISO instant or a datetime).
+  sent_at: str | datetime | None
+
+
+def _copy_notice_for(data: InvoiceEmailData, lang: EmailLang) -> str | None:
+  """The copy notice of a resend, or None for an ordinary send."""
+  if data.copy_of is None:
+    return None
+  sent_at = data.copy_of.sent_at
+  sent_on = None
+  if sent_at:
+    instant = sent_at if isinstance(sent_at, datetime) else datetime.fromisoformat(sent_at.replace("Z", "+00:00"))
+    sent_on = today_iso_stockholm(instant)
+  number = data.invoice.get("invoice_number")
+  return LABELS[lang].copy_notice(_get_document_label(data.invoice, lang), number if number is not None else "", sent_on)
 
 
 def _build_placeholder_values(data: InvoiceEmailData, lang: EmailLang) -> dict[str, str]:
@@ -384,6 +431,15 @@ def _document_kind(invoice: Row) -> _DocumentKind:
   return _DocumentKind(is_credit_note=is_credit_note, is_quote=is_quote, hide_payment=hide_payment)
 
 
+def _autogiro_notice(invoice: Row, lang: EmailLang, hide_payment: bool) -> Mapping[str, str] | None:
+  """The Autogiro heading and sentence for an invoice Bankgirot debits, as the PDF prints them, or None when the
+  customer pays it (or the document asks for no payment). It replaces the payment heading and the pay-online link:
+  the email never also asks the customer to pay by hand."""
+  if hide_payment or not invoice_autogiro_payer_number(invoice):
+    return None
+  return INVOICE_AUTOGIRO_TEXT[lang]
+
+
 def _stock_body(invoice: Row, labels: _Labels, kind: _DocumentKind) -> str:
   if kind.is_credit_note:
     return labels.body_credit_note
@@ -400,8 +456,10 @@ def generate_invoice_email_html(data: InvoiceEmailData) -> str:
   labels = LABELS[lang]
   document_type = _get_document_label(invoice, lang)
   kind = _document_kind(invoice)
+  autogiro = _autogiro_notice(invoice, lang, kind.hide_payment)
   first_name = invoicing.customer_greeting_name(customer)
   custom = _resolve_custom_texts(data, lang)
+  copy_notice = _copy_notice_for(data, lang)
   stock_body = _stock_body(invoice, labels, kind)
 
   # Primary color drives the heading accent and the highlighted total, sanitized to a strict hex pattern. Credit
@@ -427,16 +485,22 @@ def generate_invoice_email_html(data: InvoiceEmailData) -> str:
       </a>
     </div>
     """  # noqa: E501
-    if not kind.hide_payment and invoice.get("payment_link_url")
+    if not kind.hide_payment and not autogiro and invoice.get("payment_link_url")
     else ""
   )
 
+  autogiro_line = (
+    f"""
+      <p style="margin: 0 0 10px 0;">{escape_html(autogiro["notice"])}</p>"""
+    if autogiro
+    else ""
+  )
   payment_details = (
     f"""
     <div style="margin-bottom: 30px;">
       <h2 style="margin: 0 0 15px 0; font-size: 16px; font-weight: 600; color: {primary_color};">
-        {labels.payment_heading}
-      </h2>
+        {autogiro["heading"] if autogiro else labels.payment_heading}
+      </h2>{autogiro_line}
       <table style="width: 100%; border-collapse: collapse;">
         {payment_rows_html(invoice_email_payment_rows(company, invoice, lang), "        ")}
       </table>
@@ -459,7 +523,7 @@ def generate_invoice_email_html(data: InvoiceEmailData) -> str:
   org_line = (
     f"""
       <p style="margin: 10px 0 0 0; color: #999; font-size: 12px;">
-        {labels.org_no} {js_str(company.get("org_number"))}
+        {labels.org_no} {js_str(company.get("org_number"))}{_registered_office_html(company, labels)}
         {f" | {labels.vat} {js_str(company.get('vat_number'))}" if company.get("vat_number") else ""}
         {f" | {labels.f_skatt}" if company.get("f_skatt") else ""}
       </p>
@@ -469,6 +533,12 @@ def generate_invoice_email_html(data: InvoiceEmailData) -> str:
   )
 
   signoff = user_text_to_html(custom.signoff) if custom.signoff is not None else labels.sincerely
+  copy_notice_html = (
+    f"""
+      <p style="margin: 0 0 15px 0;">{escape_html(copy_notice)}</p>"""
+    if copy_notice
+    else ""
+  )
 
   return f"""
 <!DOCTYPE html>
@@ -494,7 +564,7 @@ def generate_invoice_email_html(data: InvoiceEmailData) -> str:
     <div style="margin-bottom: 30px;">
       <p style="margin: 0 0 15px 0;">
         {greeting}
-      </p>
+      </p>{copy_notice_html}
       <p style="margin: 0;">
         {body}
       </p>
@@ -560,8 +630,10 @@ def generate_invoice_email_text(data: InvoiceEmailData) -> str:
   labels = LABELS[lang]
   document_type = _get_document_label(invoice, lang)
   kind = _document_kind(invoice)
+  autogiro = _autogiro_notice(invoice, lang, kind.hide_payment)
   first_name = invoicing.customer_greeting_name(customer)
   custom = _resolve_custom_texts(data, lang)
+  copy_notice = _copy_notice_for(data, lang)
   stock_body = _stock_body(invoice, labels, kind)
   number = js_str(invoice.get("invoice_number"))
   display_name = get_company_display_name(company)
@@ -570,6 +642,9 @@ def generate_invoice_email_text(data: InvoiceEmailData) -> str:
   text += f"{labels.document_number(document_type)} {number}\n\n"
 
   text += f"{custom.greeting if custom.greeting is not None else labels.greeting(first_name)}\n\n"
+
+  if copy_notice:
+    text += f"{copy_notice}\n\n"
 
   text += f"{custom.body if custom.body is not None else stock_body}\n\n"
 
@@ -583,8 +658,10 @@ def generate_invoice_email_text(data: InvoiceEmailData) -> str:
   text += "---\n\n"
 
   if not kind.hide_payment:
-    text += f"{labels.payment_heading}:\n"
-    if invoice.get("payment_link_url"):
+    text += f"{autogiro['heading'] if autogiro else labels.payment_heading}:\n"
+    if autogiro:
+      text += f"{autogiro['notice']}\n"
+    elif invoice.get("payment_link_url"):
       text += f"{labels.pay_online}: {invoice['payment_link_url']}\n"
     for row in invoice_email_payment_rows(company, invoice, lang):
       text += f"{row.label} {row.value}\n"
@@ -597,6 +674,9 @@ def generate_invoice_email_text(data: InvoiceEmailData) -> str:
 
   if company.get("org_number"):
     text += f"\n{labels.org_no} {js_str(company['org_number'])}"
+    office = seller_registered_office(company)
+    if office:
+      text += f" | {labels.registered_office} {office}"
     if company.get("vat_number"):
       text += f" | {labels.vat} {js_str(company['vat_number'])}"
     if company.get("f_skatt"):
@@ -611,15 +691,18 @@ def generate_invoice_email_subject(data: InvoiceEmailData) -> str:
   lang = _resolve_lang(customer)
   labels = LABELS[lang]
 
+  # A resend keeps the subject the invoice is sent with and marks it a copy.
+  prefix = labels.copy_subject_prefix if data.copy_of is not None else ""
+
   # Sanitization runs after substitution, so a pathological placeholder value containing a newline is also
   # flattened to a single header line.
   custom = _resolve_custom_texts(data, lang)
   if custom.subject is not None:
-    return sanitize_subject_line(custom.subject)
+    return sanitize_subject_line(f"{prefix}{custom.subject}")
 
   document_type = _get_document_label(invoice, lang)
   number = invoice.get("invoice_number")
-  return labels.subject_from(document_type, number if number is not None else "", get_company_display_name(company))
+  return f"{prefix}{labels.subject_from(document_type, number if number is not None else '', get_company_display_name(company))}"
 
 
 # ── Payment confirmation (#1693) ─────────────────────────────────────────────────────────────────────────────
@@ -674,7 +757,7 @@ def generate_payment_confirmation_email_html(data: InvoiceEmailData) -> str:
   org_line = (
     f"""
       <p style="margin: 10px 0 0 0; color: #999; font-size: 12px;">
-        {labels.org_no} {escape_html(company["org_number"])}
+        {labels.org_no} {escape_html(company["org_number"])}{_registered_office_html(company, labels)}
         {f" | {labels.vat} {escape_html(company['vat_number'])}" if company.get("vat_number") else ""}
         {f" | {labels.f_skatt}" if company.get("f_skatt") else ""}
       </p>
@@ -771,6 +854,9 @@ def generate_payment_confirmation_email_text(data: InvoiceEmailData) -> str:
 
   if company.get("org_number"):
     text += f"\n{labels.org_no} {js_str(company['org_number'])}"
+    office = seller_registered_office(company)
+    if office:
+      text += f" | {labels.registered_office} {office}"
     if company.get("vat_number"):
       text += f" | {labels.vat} {js_str(company['vat_number'])}"
     if company.get("f_skatt"):

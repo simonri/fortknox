@@ -63,7 +63,7 @@ class TestEnumSchemas:
       assert ok(VatTreatmentSchema, val)
 
   def test_currency_schema_accepts_supported_currencies(self) -> None:
-    for c in ["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF"]:
+    for c in ["SEK", "EUR", "USD", "GBP", "NOK", "DKK", "CHF", "CAD"]:
       assert ok(CurrencySchema, c)
     assert not ok(CurrencySchema, "JPY")
 
@@ -352,11 +352,12 @@ class TestCreateInvoiceSchemaFieldRules:
   def test_rejects_item_with_empty_description(self) -> None:
     assert not ok(CreateInvoiceSchema, invoice(items=[invoice_item(description="")]))
 
-  def test_rejects_item_with_zero_quantity(self) -> None:
-    assert not ok(CreateInvoiceSchema, invoice(items=[invoice_item(quantity=0)]))
+  # #3553: a 0 x 0 information row and a deduction as a negative quantity ride beside a billable row.
+  def test_accepts_an_item_with_zero_quantity_beside_a_billable_one(self) -> None:
+    assert ok(CreateInvoiceSchema, invoice(items=[invoice_item(), invoice_item(quantity=0, unit_price=0)]))
 
-  def test_rejects_item_with_negative_quantity(self) -> None:
-    assert not ok(CreateInvoiceSchema, invoice(items=[invoice_item(quantity=-5)]))
+  def test_accepts_an_item_with_negative_quantity_beside_a_billable_one(self) -> None:
+    assert ok(CreateInvoiceSchema, invoice(items=[invoice_item(quantity=10), invoice_item(quantity=-5)]))
 
   def test_rejects_vat_rate_over_100(self) -> None:
     assert not ok(CreateInvoiceSchema, invoice(items=[invoice_item(vat_rate=101)]))
@@ -405,8 +406,23 @@ class TestCreateInvoiceItemSchema:
   def test_rejects_a_product_row_with_an_empty_description(self) -> None:
     assert not ok(CreateInvoiceItemSchema, invoice_item(description="   "))
 
-  def test_rejects_a_product_row_with_non_positive_quantity(self) -> None:
-    assert not ok(CreateInvoiceItemSchema, invoice_item(quantity=0))
+  # #3553: a 0 x 0 information row (Peppol carries no text rows) and a deduction as a negative quantity at a
+  # positive price.
+  def test_accepts_a_product_row_with_zero_quantity_and_price(self) -> None:
+    assert ok(CreateInvoiceItemSchema, invoice_item(quantity=0, unit_price=0))
+
+  def test_accepts_a_product_row_with_a_negative_quantity(self) -> None:
+    assert ok(CreateInvoiceItemSchema, invoice_item(quantity=-2, unit_price=1000))
+
+  def test_rejects_a_negative_quantity_on_a_sales_order_line(self) -> None:
+    assert not ok(CreateInvoiceItemSchema, invoice_item(quantity=-1, sales_order_item_id="00000000-0000-4000-8000-000000000001"))
+
+  def test_rejects_a_negative_quantity_on_a_rot_row_the_claim_sums_positive_rows_only(self) -> None:
+    raw = invoice_item(quantity=-2, unit_price=500, deduction_type="rot", work_type="bygg", labor_hours=2)
+    assert "quantity" in paths(CreateInvoiceItemSchema, raw)
+
+  def test_rejects_a_product_row_whose_quantity_is_not_a_number(self) -> None:
+    assert not ok(CreateInvoiceItemSchema, invoice_item(quantity=float("nan")))
 
   def test_accepts_a_free_text_row_with_an_empty_description_and_zero_amounts(self) -> None:
     assert ok(CreateInvoiceItemSchema, {"line_type": "text", "description": "", "quantity": 0, "unit": "", "unit_price": 0})
@@ -445,6 +461,25 @@ class TestMarkInvoicePaidSchema:
 
   def test_accepts_all_fields_together(self) -> None:
     assert ok(MarkInvoicePaidSchema, {"payment_date": "2024-07-15", "exchange_rate_difference": 150.50, "notes": "Paid via Wise"})
+
+  # crm#1823: the account the payment landed on.
+  def test_accepts_a_19xx_payment_account(self) -> None:
+    assert data(MarkInvoicePaidSchema, {"payment_account": "1931"})["payment_account"] == "1931"
+
+  def test_rejects_a_payment_account_outside_19xx_or_sent_as_a_number(self) -> None:
+    assert not ok(MarkInvoicePaidSchema, {"payment_account": "1686"})
+    assert not ok(MarkInvoicePaidSchema, {"payment_account": "2440"})
+    assert not ok(MarkInvoicePaidSchema, {"payment_account": 1931})
+
+  def test_rejects_payment_account_together_with_custom_lines(self) -> None:
+    raw = {
+      "payment_account": "1931",
+      "lines": [
+        {"account_number": "1930", "debit_amount": 100, "credit_amount": 0},
+        {"account_number": "1510", "debit_amount": 0, "credit_amount": 100},
+      ],
+    }
+    assert issues(MarkInvoicePaidSchema, raw)[0].path == ["payment_account"]
 
   def test_rejects_invalid_payment_date_format(self) -> None:
     assert not ok(MarkInvoicePaidSchema, {"payment_date": "15/07/2024"})

@@ -29,12 +29,13 @@ class RateLimitConfig:
 
 
 class TokenBucketRateLimiter:
-  """Token bucket per provider (Redis-backed, in-memory fallback); `acquire()` waits for a token."""
+  """Token bucket per provider and connection (Redis-backed, in-memory fallback); `acquire(connection_key)` waits
+  for a token."""
 
   def __init__(self, config: RateLimitConfig, prefix: str | None = None) -> None:
     raise PortStub("src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter")
 
-  async def acquire(self) -> None:
+  async def acquire(self, connection_key: str) -> None:
     raise PortStub("src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter.acquire")
 
 
@@ -74,9 +75,11 @@ async def support_reset_company_for_migration(
   raise PortStub("function:support_reset_company_for_migration")
 
 
-async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str) -> list[dict[str, Any]]:
-  """The `compute_prior_opening_balances(p_company_id, p_period_start)` RPC (db_objects: import_export,
-  python_service): the opening balance lines derived from the periods before `period_start`. Raises on failure."""
+async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str, dimensions: dict[str, str] | None = None) -> list[dict[str, Any]]:
+  """The `compute_prior_opening_balances(p_company_id, p_period_start, p_dimensions)` RPC (db_objects: import_export,
+  python_service): the opening balance lines {account_number, debit, credit} derived from the periods before
+  `period_start`, for the lines carrying every given dimension (company level, with the untransferred result, when
+  none is given). Raises on failure."""
   raise PortStub("function:compute_prior_opening_balances")
 
 
@@ -86,6 +89,14 @@ async def create_provider_migration_job(
   """The `create_provider_migration_job(p_company_id, p_user_id, p_consent_id, p_resources, p_scope)` RPC (db_objects:
   import_export, python_service): the queued migration_jobs row. Stub (PLAN 4.10), needed by parties.tests.01."""
   raise PortStub("function:create_provider_migration_job")
+
+
+async def resolve_provider_migration_party(session: Any, job_id: Any, resource: str, source_id: str, row: dict[str, Any]) -> Any:
+  """The `resolve_provider_migration_party(p_job_id, p_resource, p_source_id, p_row)` helper of
+  commit_provider_migration_records (db_objects: import_export, python_service): the id of the customer or supplier card
+  the source record lands on, adopting a card of the same party_org_key. Stub (PLAN 4.10), needed by platform.tests.09
+  (tests/pg/org-number-key)."""
+  raise PortStub("function:resolve_provider_migration_party")
 
 
 async def claim_provider_migration_job(session: Any, worker_id: Any, job_id: Any = None) -> dict[str, Any]:
@@ -128,3 +139,15 @@ async def provider_migration_counts(session: Any, job_id: Any) -> dict[str, Any]
   counts, including credit_notes_unlinked / credit_notes_linked derived from the migrated invoice rows (#2789); None
   for a job the caller cannot see. Stub (PLAN 4.10), needed by invoicing.tests.01."""
   raise PortStub("function:provider_migration_counts")
+
+
+def classify_customer(row: Any) -> str:
+  """src/lib/import/shared/classify.ts classifyCustomer: the customer_type an imported register row gets from its
+  org and VAT numbers. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/import/shared/classify.ts:classifyCustomer")
+
+
+async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False) -> Any:
+  """src/lib/import/skattekonto-file/import-file.ts importSkattekontoFile: import a skattekonto CSV, refused with
+  SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH when its header names another company. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile")

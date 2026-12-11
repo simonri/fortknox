@@ -251,20 +251,6 @@ export type VersionResponses = {
   200: unknown;
 };
 
-export type ListAuditTrailData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/audit-trail";
-};
-
-export type ListAuditTrailResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type HostBrandData = {
   body?: never;
   path?: never;

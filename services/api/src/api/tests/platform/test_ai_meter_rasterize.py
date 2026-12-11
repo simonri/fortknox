@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from api.ai import rasterize_pdf as rasterize_module
 from api.ai.json import extract_json_object
-from api.ai.meter import AiUsageRow, record_ai_usage, usage_row, with_ai_meter, with_metering
+from api.ai.meter import AiSwitchedOffError, AiUsageRow, is_ai_switched_off_error, record_ai_usage, usage_row, with_ai_meter, with_metering
 from api.ai.rasterize_pdf import ExecError, RasterizedPdf, RasterizeFailed, rasterize_pdf
 from api.ai.types import (
   AiCapabilities,
@@ -113,6 +113,89 @@ class TestTheAiMeter:
   def test_rounds_and_clamps_token_counts_as_the_typescript_did(self) -> None:
     row = usage_row(None, None, "m", AiUsage(input_tokens=2.5, output_tokens=-3, cache_creation_input_tokens=None, cache_read_input_tokens=float("nan")))  # type: ignore[arg-type]
     assert (row.input_tokens, row.output_tokens, row.cache_write_tokens, row.cache_read_tokens) == (3, 0, 0, 0)
+
+
+class CountingService(FakeService):
+  def __init__(self) -> None:
+    super().__init__()
+    self.calls: list[str] = []
+
+  async def generate_text(self, req: GenerateTextRequest) -> GenerateTextResult:
+    self.calls.append("generate_text")
+    return await super().generate_text(req)
+
+  async def generate_structured(self, req: GenerateStructuredRequest) -> GenerateStructuredResult:
+    self.calls.append("generate_structured")
+    return await super().generate_structured(req)
+
+  async def extract_from_document(self, req: ExtractFromDocumentRequest) -> ExtractionOk | ExtractionSkipped:
+    self.calls.append("extract_from_document")
+    return await super().extract_from_document(req)
+
+
+def switched_off_for(company_id: str, asked: list[str] | None = None) -> Any:
+  async def switched_off(asked_id: str) -> bool:
+    if asked is not None:
+      asked.append(asked_id)
+    return asked_id == company_id
+
+  return switched_off
+
+
+class TestTheAiMeterKeepsTheCompanySwitch:
+  """A company that switched AI off never reaches the model."""
+
+  @pytest.mark.asyncio
+  async def test_refuses_generate_text_and_generate_structured_for_that_company_before_the_model_is_called(self) -> None:
+    service = CountingService()
+    recorded: list[AiUsageRow] = []
+
+    async def record(row: AiUsageRow) -> None:
+      recorded.append(row)
+
+    ai = with_metering(service, record, switched_off_for("co-off"))
+    with pytest.raises(AiSwitchedOffError):
+      await ai.generate_text(GenerateTextRequest(tier="assistant", prompt="p", max_tokens=10, meter=AiMeter(feature="ask", company_id="co-off")))
+    with pytest.raises(Exception) as info:
+      await ai.generate_structured(
+        GenerateStructuredRequest(
+          tier="cheap",
+          prompt="p",
+          max_tokens=10,
+          schema=StructuredSchema(name="s", json_schema={}),
+          meter=AiMeter(feature="arkiv_classify", company_id="co-off"),
+        )
+      )
+    assert is_ai_switched_off_error(info.value)
+    assert service.calls == []
+    assert recorded == []
+
+  @pytest.mark.asyncio
+  async def test_answers_a_document_read_as_skipped_and_reads_the_company_from_the_surrounding_scope(self) -> None:
+    service = CountingService()
+
+    async def record(row: AiUsageRow) -> None:
+      return None
+
+    ai = with_metering(service, record, switched_off_for("co-off"))
+    out = await with_ai_meter(AiMeter(feature="document_read", company_id="co-off"), lambda: ai.extract_from_document(text_read()))
+    assert out == ExtractionSkipped(skipped="ai_switched_off")
+    assert service.calls == []
+
+  @pytest.mark.asyncio
+  async def test_lets_every_other_company_and_an_unlabelled_call_through(self) -> None:
+    service = CountingService()
+    asked: list[str] = []
+
+    async def record(row: AiUsageRow) -> None:
+      return None
+
+    ai = with_metering(service, record, switched_off_for("co-off", asked))
+    await ai.generate_text(GenerateTextRequest(tier="assistant", prompt="p", max_tokens=10, meter=AiMeter(feature="ask", company_id="co-on")))
+    await ai.generate_text(GenerateTextRequest(tier="assistant", prompt="p", max_tokens=10))
+    assert service.calls == ["generate_text", "generate_text"]
+    # No company, nothing to ask.
+    assert asked == ["co-on"]
 
 
 # ── rasterize-pdf.test.ts ───────────────────────────────────────────────────────────────────────────────────────

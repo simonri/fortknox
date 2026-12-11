@@ -12,6 +12,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.port_stub import PortStub
 from api.invoices import clear_settled as _clear_settled
 from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share
@@ -33,6 +34,16 @@ MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_REC
 # src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account is in
 # build_invoice_write.py)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
+
+
+def is_invoice_line_posting_account(account: str) -> bool:
+  """posting-account.ts isInvoiceLinePostingAccount at the f55bc8614 pin (ported early by platform.delta.03,
+  stubs/platform.csv): what an invoice LINE may post to, class 1-3 plus the BAS interest-income groups (PH 246)."""
+  from api.bookkeeping.result_account_ranges import is_bas_interest_income_account
+  from api.common.zod import compile_js_regex
+
+  return compile_js_regex(INVOICE_POSTING_ACCOUNT_REGEX).search(account) is not None or is_bas_interest_income_account(account)
+
 
 # src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
 # dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
@@ -867,6 +878,12 @@ async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, 
     actor=input_["actor"],
     payment_account=input_.get("paymentAccount"),
   )
+
+
+def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> bool:
+  """src/lib/invoices/rot-rut-beslut-file.ts beslutFileIsForCompany: whether a ROT/RUT beslutsfil's utförare is this
+  company, whichever form either side writes the number in. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany")
 
 
 async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:

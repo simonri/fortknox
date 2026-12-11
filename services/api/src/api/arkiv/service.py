@@ -330,3 +330,9 @@ async def record_facts_for_document(session: AsyncSession, document_id: str) -> 
   about the company or its agreement. `{status: 'recorded', facts, subjectKind}`, `{status: 'skipped', reason}` or
   `{status: 'error', reason}`. Stub (PLAN 4.10), needed by documents.api.03."""
   raise PortStub("src/lib/arkiv/facts/store.ts:recordFactsForDocument")
+
+
+def settings_mismatches(facts: list[Any], settings: Any) -> list[Any]:
+  """src/lib/arkiv/lint/checks.ts settingsMismatches: the archive facts that contradict the company settings (an
+  org_number fact naming the stored number in another form is no mismatch). Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/arkiv/lint/checks.ts:settingsMismatches")

@@ -6,7 +6,13 @@ copied verbatim: tests assert on them. Rows are plain dicts keyed by column, the
 The rest of helpers.ts has no counterpart, because Fortknox tests run against real Postgres and the FastAPI app:
 the Supabase mocks (createMockSupabase, createQueuedMockSupabase, createTableMockSupabase) and NO_VERIFIED_FACTORS
 (Supabase MFA factors) give way to the `session` fixture (fixtures/database.py) and dev auth, and createMockRequest,
-parseJsonResponse and createMockRouteParams give way to the httpx `client` fixture (fixtures/base.py).
+parseJsonResponse and createMockRouteParams give way to the httpx `client` fixture (fixtures/base.py). The helpers
+added by f55bc8614 go the same way: createRowsMockSupabase, createPagedMockSupabase (with compareLikePostgres and
+manyRows, Postgres's own ordering and PostgREST's max-rows page), TableMockResolver, enqueueBankLinkLeg,
+payingAccountReads and payingCashAccountsTable script Supabase answers that real rows give; isIdempotencyClaim and
+routeRpcCalls pick the idempotency RPC out of mock calls; companyMembersChain mocks a members read; createCronRequest
+builds a cron route's request, where Fortknox crons are Dramatiq actors called directly; testRoutes reads an extension's
+route table, where Fortknox integrations mount FastAPI routers the `client` fixture calls.
 """
 
 import itertools
@@ -86,6 +92,8 @@ def make_customer(**overrides: Any) -> dict[str, Any]:
     "invoice_email_bcc_addresses": None,
     "language": "sv",
     "default_payment_terms": 30,
+    "invoice_reference": None,
+    "invoice_marking": None,
     "notes": None,
     "created_at": "2024-01-01T00:00:00Z",
     "updated_at": "2024-01-01T00:00:00Z",
@@ -179,6 +187,7 @@ def make_company_settings(**overrides: Any) -> dict[str, Any]:
     "last_supplier_payment_account": None,
     "ore_rounding": True,
     "invoice_show_ocr": True,
+    "invoice_ocr_length_digit": False,
     "invoice_show_bankgiro": True,
     "invoice_show_plusgiro": True,
     "invoice_show_swish": True,
@@ -198,6 +207,7 @@ def make_company_settings(**overrides: Any) -> dict[str, Any]:
     "invoice_footer_text": None,
     "invoice_email_texts": None,
     "invoice_payment_links_enabled": False,
+    "invoice_send_order": None,
     "send_invoice_reminders": True,
     "reminder_text_overrides": None,
     "reminder_days_level_1": 15,
@@ -219,6 +229,7 @@ def make_company_settings(**overrides: Any) -> dict[str, Any]:
     "salary_net_rounding": False,
     "salary_payslip_show_employer_cost": True,
     "salary_payslip_show_breakdown": True,
+    "salary_regional_support": False,
     "salary_deviation_period": "same_month",
     "salary_vacation_year_basis": "calendar",
     "logo_url": None,
@@ -557,5 +568,28 @@ def make_sie_voucher(**overrides: Any) -> dict[str, Any]:
       {"account": "6200", "amount": 800},
       {"account": "2641", "amount": 200},
     ],
+    **overrides,
+  }
+
+
+def make_paying_cash_account(**overrides: Any) -> dict[str, Any]:
+  """makePayingCashAccount: a cash account as the payment-file rule reads it (lib/payments/paying-account.ts: id,
+  name, ledger, currency, enabled, both IBANs, BIC, clearing, bank name and the bank connection). Defaults to the
+  seeded primary 1930 without an IBAN of its own."""
+  return {
+    "id": "ca-1930",
+    "name": "Företagskonto (SEK)",
+    "ledger_account": "1930",
+    "currency": "SEK",
+    "enabled": True,
+    "is_primary": True,
+    "kind": "bank",
+    "iban": None,
+    "payee_iban": None,
+    "bic": None,
+    "clearing_number": None,
+    "bank_name": None,
+    "bank_connection_id": None,
+    "bank_connection": None,
     **overrides,
   }

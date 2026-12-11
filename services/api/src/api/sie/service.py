@@ -222,3 +222,47 @@ async def apply_invoice_delivery_provider_event(
   (`to:<n>`/`cc:<n>` in provider_recipient_statuses, lower(btrim()) address match), never downgrading one; BCC and
   unknown addresses are ignored. Stub (PLAN 4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
   raise PortStub("function:apply_invoice_delivery_provider_event")
+
+
+async def apply_invoice_reminder_provider_status(
+  session: AsyncSession, provider: str, provider_message_id: str, status: str, occurred_at: datetime | None, detail: str | None
+) -> UUID | None:
+  """The `apply_invoice_reminder_provider_status(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail)`
+  RPC (db_objects: import_export, python_service): record a provider outcome on the sent invoice reminder with that
+  provider message id. None when no reminder matches. Stub (PLAN 4.10), needed by platform.api.09
+  (api.mailer.delivery_reports)."""
+  raise PortStub("function:apply_invoice_reminder_provider_status")
+
+
+def build_sie_opening_balance_entry(
+  fiscal_period_id: str, parsed: Any, mapped_accounts: Any, year_index: int, voucher_series: str, balancing_account: str
+) -> dict[str, Any] | None:
+  raise PortStub("src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry")
+
+
+def validate_sie_file(parsed: Any) -> dict[str, Any]:
+  raise PortStub("src/lib/import/sie-parser.ts:validateSIEFile")
+
+
+async def set_opening_balances(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any, input_: dict[str, Any]) -> Any:
+  """src/lib/import/opening-balance/service.ts setOpeningBalances(ctx, {fiscal_period_id, lines}): the year's ingående
+  balans verifikat as an operation outcome (`{ok, data: {voucher_series, voucher_number, lines_created, total_debit,
+  total_credit, ...}}` or a failure). Stub (PLAN 4.10), needed by platform.tests.11 (posting-parity-sql-producers)."""
+  raise PortStub("src/lib/import/opening-balance/service.ts:setOpeningBalances")
+
+
+async def correct_opening_balances(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any, input_: dict[str, Any]) -> Any:
+  """src/lib/import/opening-balance/service.ts correctOpeningBalances(ctx, {fiscal_period_id, lines, cascade}): replace
+  the year's IB with a corrected one and a storno of the old, and with `cascade` the later years' IB through
+  commit_opening_balance_replacement (`data.cascade: {corrected, skipped}`). Stub (PLAN 4.10), needed by
+  platform.tests.11."""
+  raise PortStub("src/lib/import/opening-balance/service.ts:correctOpeningBalances")
+
+
+async def cascade_opening_balance_correction(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, *, base_period_start: str, deltas: dict[str, Any], lock_date: str | None, log: Any
+) -> dict[str, Any]:
+  """src/lib/import/opening-balance/cascade.ts cascadeOpeningBalanceCorrection: carry per-account IB deltas into every
+  later year's IB (its storno mode: commit_opening_balance_replacement per year); `{corrected: [...], skipped: [...]}`.
+  Stub (PLAN 4.10), needed by platform.tests.11."""
+  raise PortStub("src/lib/import/opening-balance/cascade.ts:cascadeOpeningBalanceCorrection")

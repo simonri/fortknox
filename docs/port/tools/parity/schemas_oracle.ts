@@ -1,28 +1,88 @@
 /**
- * Oracle for the lib/api/schemas.ts port (platform.api.02): Zod's full issue list for a body, the key order of
+ * Oracle for the lib/api/schemas.ts port (platform.api.02, brought to the f55bc8614 pin by platform.delta.03): Zod's full issue list for a body, the key order of
  * each object schema, JS String#trim, the payment-link https check and the owner constants the schemas build on.
  * Recorded by record_platform_schemas.py; nothing here is Accounted code beyond the expressions it quotes.
  */
 
 import * as schemas from "@/lib/api/schemas";
+import { CUSTOMER_RECEIVABLE_DESCRIPTION_MAX } from "@/lib/bookkeeping/customer-receivable-lines";
 import { DIMENSION_RULE_POLICY } from "@/lib/bookkeeping/dimension-rule-policy";
-import { ENTITY_TYPES } from "@/lib/company/entity-type";
-import { PERSONAL_NUMBER_INPUT_RE } from "@/lib/customers/mask-personal-number";
-import { DIMENSION_RULE_TYPES } from "@/lib/dimensions/rule-value";
-import { MAX_INVOICE_EMAIL_COPY_RECIPIENTS } from "@/lib/invoices/email-recipients";
-import { INVOICE_VAT_TREATMENT_OVERRIDES } from "@/lib/invoices/invoice-vat-override";
-import { NON_IBAN_CURRENCIES } from "@/lib/invoices/payment-accounts";
-import { INVOICE_POSTING_ACCOUNT_REGEX } from "@/lib/invoices/posting-account";
-import { PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE } from "@/lib/invoices/recurring-placeholders";
+import { CUSTOMER_ADVANCE_ACCOUNT } from "@/lib/bookkeeping/overpayment";
+import { PAYMENT_FEE_ACCOUNT } from "@/lib/bookkeeping/payment-fee";
+import {
+  MAX_PAYOUT_FEES,
+  PAYOUT_FEE_DESCRIPTION_MAX,
+} from "@/lib/bookkeeping/payout-fee-lines";
 import {
   ARTICLE_HOUSEWORK_TYPE_VALUES,
   DEDUCTION_LINE_ERRORS,
   DEDUCTION_TYPES,
   HUS_DEDUCTION_TYPES,
-} from "@/lib/invoices/rot-rut-rules";
+} from "@/lib/bookkeeping/rot-rut-rules";
+import { SUPPLIER_DEBT_DESCRIPTION_MAX } from "@/lib/bookkeeping/supplier-debt-lines";
+import {
+  VOUCHER_LINE_VAT_KINDS,
+  VOUCHER_LINE_VAT_RATES,
+} from "@/lib/bookkeeping/voucher-line-vat-code";
+import { VOUCHER_WARNING_CODES } from "@/lib/bookkeeping/voucher-plausibility";
+import {
+  CARD_LEDGER_PATTERN,
+  CARD_LEDGER_RANGE_TEXT,
+  CASH_OR_CARD_LEDGER_PATTERN,
+} from "@/lib/cash-accounts/card-ledger";
+import { NON_IBAN_CURRENCIES } from "@/lib/cash-accounts/invoice-payment-accounts";
+import { PURCHASE_CATEGORY_CODES } from "@/lib/categories/purchase-categories";
+import { ENTITY_TYPES } from "@/lib/company/entity-type";
+import { PERSONAL_NUMBER_INPUT_RE } from "@/lib/customers/mask-personal-number";
+import { DIMENSION_RULE_TYPES } from "@/lib/dimensions/rule-value";
+import { EXPENSE_CLAIM_REVERSE_CHARGE_KINDS } from "@/lib/expenses/expense-claim-vat";
+import { ARTICLE_MATCH_MAX_ROWS } from "@/lib/import/articles/types";
+import { MAX_INBOX_ITEMS_PER_REMOVAL } from "@/lib/inkorg/remove-items";
+import {
+  INVOICE_COLOR_PATTERN,
+  INVOICE_FOOTER_TEXT_MAX_LENGTH,
+  INVOICE_HEADER_TEXT_MAX_LENGTH,
+} from "@/lib/invoices/branding-constants";
+import { MAX_INVOICE_EMAIL_COPY_RECIPIENTS } from "@/lib/invoices/email-recipients";
+import { INVOICE_VAT_TREATMENT_OVERRIDES } from "@/lib/invoices/invoice-vat-override";
+import { LINE_QUANTITY_MESSAGES } from "@/lib/invoices/line-quantity";
+import { INVOICE_POSTING_ACCOUNT_REGEX } from "@/lib/invoices/posting-account";
+import { PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE } from "@/lib/invoices/recurring-placeholders";
+import { SEND_ORDER_WAYS } from "@/lib/invoices/send-order";
+import { MILEAGE_COUNTER_ACCOUNTS } from "@/lib/mileage/counter-accounts";
+import { ORE_ROUNDING_ACCOUNT } from "@/lib/money";
+import {
+  NORDEA_AGREEMENT_ID_PATTERN,
+  NORDEA_SIGNER_ID_PATTERN,
+} from "@/lib/payments/nordea";
+import {
+  SWEDBANK_CORPORATE_PAY_ID_PATTERN,
+  SWEDBANK_ISO1_AGREEMENT_PATTERN,
+  SWEDBANK_SIGNER_ID_PATTERN,
+} from "@/lib/payments/swedbank";
+import { PERSON_REJECTION_CATEGORIES } from "@/lib/pending-operations/rejection-categories";
+import {
+  BULK_IDS_MAX,
+  SHARED_ACKNOWLEDGMENT_GROUPS,
+} from "@/lib/pending-operations/shared-acknowledgment";
+import { MAX_BANK_ROW_SPLIT } from "@/lib/reconciliation/limits";
+import { BEHANDLINGSHISTORIK_CATEGORIES } from "@/lib/reports/behandlingshistorik-types";
+import { VAT_DECLARATION_CHECK_CODES } from "@/lib/reports/vat-declaration-checks";
+import { VACATION_DAYS_MINIMUM } from "@/lib/salary/employee-update-rules";
+import {
+  EXTRA_TAX_AMOUNT_MAX,
+  EXTRA_TAX_AMOUNT_RANGE,
+  EXTRA_TAX_PERCENTAGE_RANGE,
+} from "@/lib/salary/extra-tax";
+import {
+  FORA_FOK_ID_FORMAT,
+  FORA_FOK_ID_PATTERN,
+} from "@/lib/salary/fora/markup";
+import { RECURRING_LINE_ITEM_TYPES } from "@/lib/salary/recurring-lines";
 import { ACCOUNT_VAT_BOXES } from "@/lib/vat/account-vat-box";
 import { ACCOUNT_VAT_TREATMENTS } from "@/lib/vat/account-vat-treatment";
 import { COUNTRY_CONSISTENCY_MESSAGES } from "@/lib/vat/country-codes";
+import { CARD_ISSUERS, SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS } from "@/types";
 
 type AnySchema = {
   safeParse: (v: unknown) => {
@@ -127,6 +187,52 @@ export function ownerConstants(): unknown {
     NON_IBAN_CURRENCIES: [...NON_IBAN_CURRENCIES],
     PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,
     PERSONAL_NUMBER_INPUT_RE: PERSONAL_NUMBER_INPUT_RE.source,
+    // The f55bc8614 pin's owner values.
+    PURCHASE_CATEGORY_CODES: [...PURCHASE_CATEGORY_CODES],
+    MILEAGE_COUNTER_ACCOUNTS: [...MILEAGE_COUNTER_ACCOUNTS],
+    SWEDBANK_CORPORATE_PAY_ID_PATTERN: SWEDBANK_CORPORATE_PAY_ID_PATTERN.source,
+    SWEDBANK_ISO1_AGREEMENT_PATTERN: SWEDBANK_ISO1_AGREEMENT_PATTERN.source,
+    SWEDBANK_SIGNER_ID_PATTERN: SWEDBANK_SIGNER_ID_PATTERN.source,
+    NORDEA_AGREEMENT_ID_PATTERN: NORDEA_AGREEMENT_ID_PATTERN.source,
+    NORDEA_SIGNER_ID_PATTERN: NORDEA_SIGNER_ID_PATTERN.source,
+    VAT_DECLARATION_CHECK_CODES: [...VAT_DECLARATION_CHECK_CODES],
+    BEHANDLINGSHISTORIK_CATEGORIES: [...BEHANDLINGSHISTORIK_CATEGORIES],
+    PERSON_REJECTION_CATEGORIES: [...PERSON_REJECTION_CATEGORIES],
+    BULK_IDS_MAX,
+    SHARED_ACKNOWLEDGMENT_GROUPS: [...SHARED_ACKNOWLEDGMENT_GROUPS],
+    MAX_INBOX_ITEMS_PER_REMOVAL,
+    CARD_LEDGER_PATTERN: CARD_LEDGER_PATTERN.source,
+    CARD_LEDGER_RANGE_TEXT,
+    CASH_OR_CARD_LEDGER_PATTERN: CASH_OR_CARD_LEDGER_PATTERN.source,
+    CARD_ISSUERS: [...CARD_ISSUERS],
+    CUSTOMER_ADVANCE_ACCOUNT,
+    PAYMENT_FEE_ACCOUNT,
+    MAX_PAYOUT_FEES,
+    PAYOUT_FEE_DESCRIPTION_MAX,
+    SUPPLIER_DEBT_DESCRIPTION_MAX,
+    CUSTOMER_RECEIVABLE_DESCRIPTION_MAX,
+    ORE_ROUNDING_ACCOUNT,
+    VOUCHER_WARNING_CODES: [...VOUCHER_WARNING_CODES],
+    INVOICE_COLOR_PATTERN: INVOICE_COLOR_PATTERN.source,
+    INVOICE_FOOTER_TEXT_MAX_LENGTH,
+    INVOICE_HEADER_TEXT_MAX_LENGTH,
+    FORA_FOK_ID_FORMAT,
+    FORA_FOK_ID_PATTERN: FORA_FOK_ID_PATTERN.source,
+    EXTRA_TAX_AMOUNT_MAX,
+    EXTRA_TAX_AMOUNT_RANGE,
+    EXTRA_TAX_PERCENTAGE_RANGE,
+    VACATION_DAYS_MINIMUM,
+    RECURRING_LINE_ITEM_TYPES: [...RECURRING_LINE_ITEM_TYPES],
+    EXPENSE_CLAIM_REVERSE_CHARGE_KINDS: [...EXPENSE_CLAIM_REVERSE_CHARGE_KINDS],
+    VOUCHER_LINE_VAT_KINDS: [...VOUCHER_LINE_VAT_KINDS],
+    VOUCHER_LINE_VAT_RATES: [...VOUCHER_LINE_VAT_RATES],
+    MAX_BANK_ROW_SPLIT,
+    SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS: [
+      ...SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS,
+    ],
+    ARTICLE_MATCH_MAX_ROWS,
+    LINE_QUANTITY_MESSAGES,
+    SEND_ORDER_WAYS: [...SEND_ORDER_WAYS],
   };
 }
 

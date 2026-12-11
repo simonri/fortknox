@@ -77,6 +77,7 @@ describe("owner-value stubs", () => {
       "NOK",
       "DKK",
       "CHF",
+      "CAD",
     ]);
   });
 

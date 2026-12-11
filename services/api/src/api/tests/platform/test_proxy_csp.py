@@ -6,7 +6,8 @@
   the request is the same dict; the redirect/401/503 cases are responses the proxy builds itself, so they keep the
   same assertion on the response headers the stub returns for them.
 - run: the matcher spelled from the shared exclusion list, and the partition of the path space between the proxy,
-  the static rule and the inline document rule, over Fortknox's own constants (api.common.security.csp/headers).
+  the static rule and the embeddable document rules (the inline preview and the PDF a signer reads), over Fortknox's
+  own constants (api.common.security.csp/headers).
   Accounted compiled them with Next.js (getMiddlewareMatchers, buildCustomRoute); there is no Next.js here, so each
   source is compiled the way path-to-regexp reads a single custom group: the proxy matcher anchored and
   case-sensitive, the headers() sources anchored, case-insensitive, with an optional trailing slash.
@@ -17,7 +18,7 @@ import re
 import pytest
 from api.auth.service import proxy_csp_headers
 from api.common.security.csp import CSP_NONCE_HEADER, PROXY_MATCHER_EXCLUSIONS, STATIC_POLICY_SOURCE, proxy_owns_content_security_policy
-from api.common.security.headers import INLINE_DOCUMENT_SOURCE
+from api.common.security.headers import EMBEDDABLE_DOCUMENT_SOURCES
 
 NONCE = re.compile(r"'nonce-([^']+)'")
 
@@ -66,7 +67,15 @@ class TestPerRequestNonce:
     # The misconfiguration refusal is a response the proxy builds; it carries the nonce policy too.
     assert _nonce(proxy_csp_headers("/login", {})[0]["content-security-policy"]) is not None
 
-  @pytest.mark.parametrize("path", ["/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline", "/api/storage/v1/object/sign/documents/a.pdf"])
+  @pytest.mark.parametrize(
+    "path",
+    [
+      "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline",
+      "/api/storage/v1/object/sign/documents/a.pdf",
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document",
+      "/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document",
+    ],
+  )
   def test_leaves_the_document_route_to_its_headers_rule(self, path: str) -> None:
     response, forwarded = proxy_csp_headers(path, {})
     assert "content-security-policy" not in response
@@ -83,9 +92,17 @@ def _custom_group(source: str, *, sensitive: bool, trailing_slash: bool) -> re.P
   return re.compile(f"^/(?:{source[1:]}){'/?' if trailing_slash else ''}$", 0 if sensitive else re.IGNORECASE)
 
 
-def _inline_rule() -> re.Pattern[str]:
-  pattern = re.escape(INLINE_DOCUMENT_SOURCE).replace(re.escape(":id"), r"([^/#?]+?)")
-  return re.compile(f"^{pattern}/?$", re.IGNORECASE)
+# next.config.ts headers() sources of the embeddable document routes: the inline preview and the PDF a signer reads,
+# by token or as a signed-in signer.
+EMBEDDABLE_SOURCES = list(EMBEDDABLE_DOCUMENT_SOURCES)
+
+
+def _embeddable_rules() -> list[re.Pattern[str]]:
+  rules = []
+  for source in EMBEDDABLE_SOURCES:
+    pattern = re.sub(r":[A-Za-z]+", lambda _: r"([^/#?]+?)", re.escape(source))
+    rules.append(re.compile(f"^{pattern}/?$", re.IGNORECASE))
+  return rules
 
 
 class TestPathSpacePartition:
@@ -102,6 +119,8 @@ class TestPathSpacePartition:
         "sw-register\\.js",
         "manifest\\.json",
         "manifest\\.webmanifest",
+        "robots\\.txt$",
+        "sitemap\\.xml$",
         "icons/",
         ".*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|json)$",
       ]
@@ -119,6 +138,9 @@ class TestPathSpacePartition:
       "/llms.txt",
       "/docs/api.md",
       "/robots.txt",
+      "/robots.txt/x",
+      "/sitemap.xml",
+      "/sitemap.xml.gz",
       "/does/not/exist",
       "/api/settings",
       "/api/nonexistent",
@@ -130,6 +152,11 @@ class TestPathSpacePartition:
       "/api/storagefoo",
       "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab",
       "/api/documents/6f1c2a3e-1234-4bcd-9abc-0123456789ab/inline",
+      "/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd",
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd",
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/document",
+      "/api/signera/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd/poll",
+      "/api/signing/me/6f1c2a3e-1234-4bcd-9abc-0123456789ab/document",
       "/_next/static/chunks/abc.js",
       "/_next/static/media/font.woff2",
       "/_next/image",
@@ -154,5 +181,32 @@ class TestPathSpacePartition:
     static_re = _custom_group(STATIC_POLICY_SOURCE, sensitive=False, trailing_slash=True)
     from_proxy = bool(proxy_re.match(path)) and proxy_owns_content_security_policy(path)
     from_static_rule = bool(static_re.match(path))
-    from_inline_rule = bool(_inline_rule().match(path))
-    assert [from_proxy, from_static_rule, from_inline_rule].count(True) == 1
+    from_embeddable_rules = [bool(rule.match(path)) for rule in _embeddable_rules()]
+    assert [from_proxy, from_static_rule, *from_embeddable_rules].count(True) == 1
+
+  # Crawlers fetch these anonymously; through the session layer every fetch was bounced to /login.
+  @pytest.mark.parametrize("path", ["/robots.txt", "/sitemap.xml"])
+  def test_never_runs_the_proxy_for(self, path: str) -> None:
+    assert not _custom_group(PROXY_MATCHER, sensitive=True, trailing_slash=False).match(path)
+
+  # The exclusions are anchored: only the exact crawler files skip the proxy, never a path that merely starts with
+  # their names, and every signed-in or token page still gets its session and auth checks.
+  @pytest.mark.parametrize(
+    "path",
+    [
+      "/robots.txt/x",
+      "/robots.txtx",
+      "/sitemap.xml.gz",
+      "/sitemap.xmlx",
+      "/",
+      "/login",
+      "/invoices",
+      "/invite/6f1c2a3e-token",
+      "/payslip/6f1c2a3e-token",
+      "/betala/6f1c2a3e-token",
+      "/attest/6f1c2a3e-token",
+      "/api/settings",
+    ],
+  )
+  def test_still_runs_the_proxy_for(self, path: str) -> None:
+    assert _custom_group(PROXY_MATCHER, sensitive=True, trailing_slash=False).match(path)

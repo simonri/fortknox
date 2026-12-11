@@ -7,6 +7,8 @@ template; with a font that does carry U+2212 the ASCII hyphen renders the same, 
 """
 
 import re
+from collections.abc import Mapping
+from typing import cast
 
 from api.common.dates import _civil_from_days, _days_from_civil
 from api.common.format import intl_decimal
@@ -28,6 +30,20 @@ def pdf_number_text(text: str) -> str:
 def pdf_text(text: str) -> str:
   """Free text (a formula, a label) made safe for a standard PDF font. Never touches a leading "-0"."""
   return text.replace(UNICODE_MINUS, "-")
+
+
+def pdf_text_deep[T](value: T) -> T:
+  """pdf_text on every string inside plain report data (dicts, lists, primitives), returned as a copy. For a template
+  that prints many free-text fields a person or an agent typed (crm#1887: a negative amount written with U+2212 in the
+  resultatdisposition printed without its sign): the data is made safe once, where it enters the template, so a field
+  added later cannot be missed."""
+  if isinstance(value, str):
+    return cast(T, pdf_text(value))
+  if isinstance(value, list | tuple):
+    return cast(T, [pdf_text_deep(item) for item in value])
+  if isinstance(value, Mapping):
+    return cast(T, {key: pdf_text_deep(item) for key, item in value.items()})
+  return value
 
 
 def pdf_amount(amount: object) -> str:

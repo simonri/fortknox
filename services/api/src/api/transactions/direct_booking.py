@@ -38,3 +38,19 @@ def books_without_review(s: Mapping[str, Any]) -> bool:
   if source == "assistant":
     return bool(s.get("has_underlag")) and s["confidence"] >= ASSISTANT_SURE
   return False
+
+
+# Head of direct-booking.ts not ported yet (platform.api.09 needs them for api.common.composition.bank_line_suggestions)
+
+DIRECT_BOOKING_POLICY_REVISION = 6
+DIRECT_BOOKING_POLICY_VERSION = (
+  f"direct-booking.{DIRECT_BOOKING_POLICY_REVISION};assistant_sure={ASSISTANT_SURE};counterpart_seen={COUNTERPART_SEEN_FOR_DIRECT};calibrator=none"
+)
+"""direct-booking.ts DIRECT_BOOKING_POLICY_VERSION at f55bc8614. Value stub (RULINGS 1)."""
+
+
+def confidence_band(proposal: Mapping[str, Any], direct_booking: Mapping[str, Any]) -> str:
+  """direct-booking.ts confidenceBand at f55bc8614. Stub (PLAN 4.10)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/transactions/direct-booking.ts:confidenceBand")

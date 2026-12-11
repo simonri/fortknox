@@ -146,7 +146,7 @@ class TestDissolve:
     res = await client.post(DISSOLVE)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "ACCRUAL_DISSOLVE_FAILED"
-    assert res.json()["error"]["details"]["reason"] == "Något gick fel. Försök igen."
+    assert res.json()["error"]["details"]["reason"] == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
 
 # ── POST /bookkeeping/accruals/post-due (no TS test file) ────────────────────────────────────────────────────

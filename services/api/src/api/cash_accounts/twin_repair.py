@@ -49,7 +49,8 @@ __all__ = [
 # fullmatch: Python's `$` would also match before a final newline, which Postgres's `~ '^[0-9a-f]{64}$'` refuses.
 _FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 _ACTOR_TYPES = ("user", "system", "cron", "api_key", "llm")
-_CASH_STATE_EXCLUDED = "ARRAY['balance','available_balance','balance_updated_at','updated_at']"
+# 20261028121000: the balance observation's columns, named once by cash_account_observation_keys().
+_CASH_STATE_EXCLUDED = "public.cash_account_observation_keys()"
 
 
 def _hash(expr: str) -> str:

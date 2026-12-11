@@ -12,7 +12,7 @@ invoices router and mounted minus /api:
 
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
@@ -35,8 +35,8 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import zod_output
+from api.common.validate import ValidationFailed, validate_body, validate_json
+from api.common.zod import ZodModel, zod_output
 from api.invoices.endpoints import router
 from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
 from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
@@ -85,6 +85,10 @@ async def list_eligible_invoices(request: Request, ctx: RouteContext) -> Respons
   return _json({"data": {"type": type_, "eligible": result["eligible"], "blocked": result["blocked"], "other_type_counts": result["other_type_counts"]}})
 
 
+class _HusPayoutFileKind(ZodModel):
+  deduction_type: Literal["rot", "rut"]
+
+
 @router.post("/rot-rut/payout-file", summary="Generate a ROT/RUT payout request file", response_model=None)
 @with_route_context("rot_rut.payout_file", require_write=True)
 async def create_payout_file(request: Request, ctx: RouteContext) -> Response:
@@ -95,6 +99,10 @@ async def create_payout_file(request: Request, ctx: RouteContext) -> Response:
   requires): it only exists to be uploaded by hand on skatteverket.se."""
   try:
     input_ = zod_output(await validate_body(request, RotRutPayoutFileSchema))
+    # Bridge (platform.delta.03): RotRutPayoutFileSchema takes gron_teknik at the f55bc8614 pin (its Begaran file);
+    # this route builds the HUS file only, so a gron_teknik request is still the previous pin's 400 until invoicing
+    # brings the route there.
+    validate_json({"deduction_type": input_["deduction_type"]}, _HusPayoutFileKind)
   except ValidationFailed as failed:
     return failed.response
 

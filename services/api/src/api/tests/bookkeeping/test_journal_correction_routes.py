@@ -87,7 +87,7 @@ class TestCorrect:
     assert res.status_code == 400
     # `error` names the offending field, so a UI reading only `error` can show it.
     assert res.json()["error"].startswith("Valideringsfel: ")
-    assert "lines" in res.json()["error"]
+    assert "Rader: Obligatoriskt fält saknas" in res.json()["error"]
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_returns_400_when_lines_array_is_empty(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
@@ -95,7 +95,7 @@ class TestCorrect:
     res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": []})
     assert res.status_code == 400
     assert res.json()["error"].startswith("Valideringsfel: ")
-    assert "At least two lines are required for double-entry" in res.json()["error"]
+    assert "Rader: Minst 2 rader" in res.json()["error"]
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_returns_reversal_and_corrected_entries_on_success(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
@@ -149,7 +149,7 @@ class TestCorrect:
     res = await client.post(f"{URL}/{entry_id}/correct", json={"lines": CORRECTED, "description": "   "})
     assert res.status_code == 400
     assert res.json()["error"].startswith("Valideringsfel: ")
-    assert "description" in res.json()["error"]
+    assert "Beskrivning: Får inte vara tomt" in res.json()["error"]
     assert await entries_of(session, s) == [("manual", "posted")]
 
   async def test_maps_an_unbalanced_correction_engine_error_to_the_canonical_envelope(

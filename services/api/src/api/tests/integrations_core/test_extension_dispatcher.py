@@ -475,14 +475,12 @@ TRACEPARENT = f"00-{TRACE_ID}-00f067aa0ba902b7-01"
 
 
 class TestRequestTrace:
-  @pytest.mark.needs_stub("api.common.observability.trace_context.run_request_in_trace")
   async def test_names_a_minted_trace_on_a_refusal_before_any_route_matched(self, client: httpx.AsyncClient, capability: dict[str, Any]) -> None:
     response = await client.get("/extensions/ext/")
 
     assert response.status_code == 400
     assert re.fullmatch(r"[0-9a-f]{32}", response.headers["x-trace-id"])
 
-  @pytest.mark.needs_stub("api.common.observability.trace_context.run_request_in_trace")
   async def test_runs_the_handler_in_the_trace_of_a_valid_traceparent_header_and_names_it_in_x_trace_id(
     self, client: httpx.AsyncClient, company: UUID, capability: dict[str, Any]
   ) -> None:
@@ -500,7 +498,6 @@ class TestRequestTrace:
     assert seen == [TRACE_ID]
     assert response.headers["x-trace-id"] == TRACE_ID
 
-  @pytest.mark.needs_stub("api.common.observability.trace_context.run_request_in_trace")
   async def test_keeps_the_trace_a_skip_auth_handlers_own_door_named(self, app: FastAPI, capability: dict[str, Any]) -> None:
     inner = "a" * 32
     outer: list[str | None] = []

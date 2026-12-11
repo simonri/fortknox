@@ -7,8 +7,26 @@ from pydantic import WrapValidator
 
 from api.bookkeeping.service import count_calendar_months
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema, SaneIsoDateSchema
-from api.common.zod import UNDEFINED, OneOf, RefineCtx, ZMoney, ZString, email, gt, gte, js_trim, lt, max_len, regex, trim, union_branch, uuid, zod_issue
-from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, MAX_INVOICE_EMAIL_COPY_RECIPIENTS
+from api.common.zod import (
+  UNDEFINED,
+  OneOf,
+  RefineCtx,
+  ZMoney,
+  ZString,
+  email,
+  gt,
+  gte,
+  js_trim,
+  lt,
+  max_len,
+  refine,
+  regex,
+  trim,
+  union_branch,
+  uuid,
+  zod_issue,
+)
+from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX, MAX_INVOICE_EMAIL_COPY_RECIPIENTS, is_invoice_line_posting_account
 
 type Uuid = Annotated[ZString, uuid()]
 type IsoDate = IsoDateSchema
@@ -24,19 +42,21 @@ def _same(value: Any, option: Any) -> bool:
   return value == option
 
 
-def one_of(options: Iterable[Any], message: str = "Invalid input", code: str = "invalid_union") -> OneOf:
+def one_of(options: Iterable[Any], message: str | Callable[[Any], str] = "Invalid input", code: str = "invalid_union") -> OneOf:
   """z.union([z.literal(a), z.literal(b), ...]): every option failing is Zod's invalid_union "Invalid input" (or the
   union's own `error`). z.enum/z.literal with `{ error }` pass code "invalid_value". A missing key or a wrong type
-  gets the same issue (api.common.zod.issues_of reads it off the OneOf)."""
+  gets the same issue (api.common.zod.issues_of reads it off the OneOf). An `error: (issue) => ...` function is a
+  callable of the input (UNDEFINED for a missing key)."""
   values = tuple(options)
+  message_of = message if callable(message) else (lambda _value: message)
 
   def check(value: Any) -> Any:
     for option in values:
       if _same(value, option):
         return option
-    raise zod_issue(code, message)
+    raise zod_issue(code, message_of(value))
 
-  return OneOf(check, values, message, code)
+  return OneOf(check, values, message_of(UNDEFINED), code)
 
 
 def literal_or(predicate: Callable[[Any], Any], literal: Any = "") -> Callable[[Any], Any]:
@@ -77,8 +97,17 @@ type InvoiceEmailAddressList = Annotated[
   max_len(MAX_INVOICE_EMAIL_COPY_RECIPIENTS, f"Högst {MAX_INVOICE_EMAIL_COPY_RECIPIENTS} kopiemottagare är tillåtna"),
 ]
 
-# Invoice-line posting account: an asset, liability/equity, or revenue account.
+# Article posting account: an asset, liability/equity, or revenue account.
 type InvoicePostingAccount = Annotated[ZString, regex(INVOICE_POSTING_ACCOUNT_REGEX, "Posting account must be a 4-digit BAS class 1-3 account")]
+
+# Invoice-line posting account: class 1-3 or an interest income account (PH 246).
+type InvoiceLinePostingAccount = Annotated[
+  ZString,
+  refine(
+    is_invoice_line_posting_account,
+    "Posting account must be a 4-digit BAS class 1-3 account or an interest income account (825x, 826x, 831x, 836x)",
+  ),
+]
 
 # Swedish VAT rate as an integer percent.
 type VatRatePercent = Annotated[int, one_of((0, 6, 12, 25))]
@@ -88,14 +117,19 @@ type VatRateDecimal = Annotated[float, one_of((0, 0.06, 0.12, 0.25), "vat_rate i
 
 type TimeString = Annotated[ZString, regex(r"^\d{2}:\d{2}(:\d{2})?$", "Expected HH:MM or HH:MM:SS time format")]
 
-# Periodisering: förutbetalda kostnader live on 17xx, förutbetalda intäkter on 29xx.
-type PrepaidExpenseAccount = Annotated[ZString, regex(r"^17\d{2}$", "Balanskonto för periodiserad kostnad måste vara ett 17xx-konto")]
-type DeferredRevenueAccount = Annotated[ZString, regex(r"^29\d{2}$", "Balanskonto för periodiserad intäkt måste vara ett 29xx-konto")]
+# Periodisering of a cost: förutbetalda kostnader live on 17xx, upplupna kostnader (months before the invoice month)
+# on 29xx. Of revenue: förutbetalda intäkter on 29xx, upplupna intäkter on 17xx.
+type ExpenseAccrualAccount = Annotated[
+  ZString, regex(r"^(17|29)\d{2}$", "Balanskonto för periodiserad kostnad måste vara ett 17xx-konto (förutbetald) eller 29xx-konto (upplupen)")
+]
+type RevenueAccrualAccount = Annotated[
+  ZString, regex(r"^(17|29)\d{2}$", "Balanskonto för periodiserad intäkt måste vara ett 29xx-konto (förutbetald) eller 17xx-konto (upplupen)")
+]
 
 
 def validate_accrual_period(start: str | None, end: str | None, ctx: RefineCtx) -> None:
-  """Shared periodisering period rules for invoice line items: both dates or neither, end after start, and a 2-120
-  calendar month span."""
+  """Shared periodisering period rules for invoice line items: both dates or neither, end after start, and a 1-120
+  calendar month span. A period only in the invoice month is refused where the invoice date is known."""
   if not start and not end:
     return
   if not start or not end:
@@ -105,8 +139,6 @@ def validate_accrual_period(start: str | None, end: str | None, ctx: RefineCtx) 
     ctx.add("Periodens slut måste vara efter dess start", ["accrual_period_end"])
     return
   months = count_calendar_months(start, end)
-  if months < 2:
-    ctx.add("Periodisering kräver minst 2 kalendermånader", ["accrual_period_end"])
   if months > 120:
     ctx.add("Periodisering kan omfatta högst 120 månader", ["accrual_period_end"])
 

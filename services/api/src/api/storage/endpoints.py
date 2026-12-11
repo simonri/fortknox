@@ -12,13 +12,19 @@ therefore served as opaque attachments (application/octet-stream + the opaque do
 document whose DB-validated mime type is natively inline-safe (PDF, raster images), in which case that type is
 served.
 
-Auth: deliberately none. The caller is a sandbox with no session, and the signed token in the query string is the
-credential: storage validates it against the exact object path on every request. The proxy only forwards signed
-object paths on the documents bucket, only to our own storage origin, with a token present; it never mints, reads or
-relays any key.
+Auth: deliberately none. The caller is a sandbox with no session, and the signed storage token is the credential:
+storage validates it against the exact object path on every request. The proxy only forwards signed object paths on
+the documents bucket, only to our own storage origin, with a token present; it never mints, reads or relays any key.
 
-  GET/HEAD  /storage/sign/documents/<key>?token=...         download
-  PUT       /storage/upload/sign/documents/<key>?token=...  upload
+The token arrives in the Authorization header, never in the URL (CASA 2.1.1: no credential in a URL this application
+serves, where it would reach access logs, browser history and Referer headers). A request with `token` in its query
+string is refused before anything is forwarded. The proxy's own request to storage carries the token in the query
+because that is the only place storage reads it; that hop is server to server and the URL is never logged or
+returned.
+
+  GET/HEAD  /storage/sign/documents/<key>[?download[=name]]  download
+  PUT       /storage/upload/sign/documents/<key>             upload
+  each with  Authorization: Bearer <signed token>
 """
 
 import math
@@ -27,9 +33,17 @@ from typing import Literal
 
 import httpx
 import structlog
-from api.bookkeeping.service import document_key_from_proxy_path, inline_safe_mime_type, opaque_document_csp, read_body_with_cap, resolve_upstream_storage_url
+from api.bookkeeping.service import (
+  document_key_from_proxy_path,
+  inline_safe_mime_type,
+  opaque_document_csp,
+  read_body_with_cap,
+  resolve_upstream_storage_url_with_token,
+  storage_token_from_authorization,
+)
 from api.common.content_disposition import content_disposition, decode_uri_component
 from api.common.errors import error_response_from_code
+from api.common.js_error import error_message, error_name
 from api.common.js_json import js_to_number
 from api.common.logger import create_logger
 from api.logging import Logger
@@ -56,16 +70,40 @@ UPSTREAM_TIMEOUT_SECONDS = 60
 
 REQUEST_HEADERS_FORWARDED = ("content-type", "cache-control", "x-upsert", "range", "if-none-match", "if-modified-since")
 
-# Deliberately without content-type and content-disposition: both are uploader-declared object metadata.
-RESPONSE_HEADERS_FORWARDED = ("content-length", "content-range", "accept-ranges", "cache-control", "etag", "last-modified")
+# Deliberately without content-type and content-disposition: both are uploader-declared object metadata. And without
+# cache-control: see BASE_HEADERS.
+RESPONSE_HEADERS_FORWARDED = ("content-length", "content-range", "accept-ranges", "etag", "last-modified")
 
 # The sandbox fetch is not a browser, but a browser-based MCP client would need these and they cost nothing: the
-# token still gates every request.
+# token still gates every request. Any origin, and never with credentials: the Authorization header a script sets
+# itself is the credential, a cookie is not, so no Access-Control-Allow-Credentials. Authorization is not a
+# safelisted request header and must be named here for the preflight to pass.
 CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, PUT, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Cache-Control, x-upsert, Range",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, Cache-Control, x-upsert, Range",
   "Access-Control-Max-Age": "600",
+}
+
+# On every answer, refusals included. nosniff: a served document is never sniffed into something executable.
+# no-referrer: nothing that opens from a served document learns the address it was served from. no-store, never
+# storage's own Cache-Control: the URL no longer holds the token, so a cache keyed on the URL that kept a document
+# would hand it to a request that carries no token at all.
+BASE_HEADERS = {
+  **CORS_HEADERS,
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "private, no-store",
+  "Vary": "Authorization",
+}
+
+# Every refusal of the path and token resolution, by its reason.
+REJECTION_CODES = {
+  "unsupported_path": "STORAGE_PROXY_UNSUPPORTED_PATH",
+  "missing_token": "STORAGE_PROXY_TOKEN_REQUIRED",
+  "token_in_url": "STORAGE_PROXY_TOKEN_IN_URL",
+  "api_key_as_token": "STORAGE_PROXY_API_KEY_REFUSED",
+  "storage_unconfigured": "STORAGE_PROXY_UNCONFIGURED",
 }
 
 type Method = Literal["GET", "HEAD", "PUT"]
@@ -76,8 +114,8 @@ def upstream_client() -> httpx.AsyncClient:
   return httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS, follow_redirects=False)
 
 
-def _with_cors[R: Response](response: R) -> R:
-  for key, value in CORS_HEADERS.items():
+def _with_base_headers[R: Response](response: R) -> R:
+  for key, value in BASE_HEADERS.items():
     response.headers[key] = value
   return response
 
@@ -139,20 +177,27 @@ async def _served_content_headers(session: DBSession, object_path: str, query: l
   }
 
 
+def _without_token(error: BaseException, token: str | None) -> Exception:
+  """The upstream failure as it may be logged. An error from the request can quote the URL it was asked for, and that
+  URL holds the token: the copy carries the name and the message with the token cut out, and neither the original
+  traceback nor its cause or context (a fresh, never raised exception)."""
+  message = error_message(error)
+  safe = Exception(message.replace(token, "[token]") if token else message)
+  safe.name = error_name(error)  # type: ignore[attr-defined]
+  return safe
+
+
 def _rejected(reason: str | None) -> Response:
-  if reason == "unsupported_path":
-    code = "STORAGE_PROXY_UNSUPPORTED_PATH"
-  elif reason == "missing_token":
-    code = "STORAGE_PROXY_TOKEN_REQUIRED"
-  else:
-    code = "STORAGE_PROXY_UNCONFIGURED"
-  return _with_cors(error_response_from_code(code, errors_log))
+  # A resolution always names its reason when it refuses; UNCONFIGURED is the fail-closed answer otherwise.
+  code = REJECTION_CODES.get(reason or "", "STORAGE_PROXY_UNCONFIGURED")
+  return _with_base_headers(error_response_from_code(code, errors_log))
 
 
 async def _proxy(request: Request, session: DBSession, method: Method) -> Response:
   object_path = _object_path_of(request)
   query = list(request.query_params.multi_items())
-  resolved = resolve_upstream_storage_url(object_path, query)
+  token = storage_token_from_authorization(request.headers.get("authorization"))
+  resolved = resolve_upstream_storage_url_with_token(object_path, query, token)
   if not resolved.ok or not resolved.url:
     return _rejected(resolved.reason)
 
@@ -162,12 +207,12 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
   if method == "PUT":
     declared = js_to_number(request.headers.get("content-length", "0"))
     if math.isfinite(declared) and declared > MAX_UPLOAD_BYTES:
-      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
+      return _with_base_headers(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
     # Stream with a cap: the declared length is advisory (absent or wrong), and the token is only validated upstream,
     # so never buffer an unbounded body before measuring it.
     body = await read_body_with_cap(request.stream(), MAX_UPLOAD_BYTES)
     if body is None:
-      return _with_cors(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
+      return _with_base_headers(error_response_from_code("STORAGE_PROXY_BODY_TOO_LARGE", errors_log))
     headers.setdefault("content-type", "application/octet-stream")
 
   client = upstream_client()
@@ -175,15 +220,13 @@ async def _proxy(request: Request, session: DBSession, method: Method) -> Respon
     upstream = await client.send(client.build_request(method, resolved.url, headers=headers, content=body), stream=True)
   except Exception as e:  # fetch() rejecting for any reason (bad URL included) is STORAGE_PROXY_UPSTREAM_UNAVAILABLE
     await client.aclose()
-    log.error("storage proxy upstream request failed", e, {"method": method})  # noqa: TRY400 (create_logger, not logging)
-    return _with_cors(error_response_from_code("STORAGE_PROXY_UPSTREAM_UNAVAILABLE", errors_log))
+    log.error("storage proxy upstream request failed", _without_token(e, token), {"method": method})  # noqa: TRY400 (create_logger, not logging)
+    return _with_base_headers(error_response_from_code("STORAGE_PROXY_UPSTREAM_UNAVAILABLE", errors_log))
 
-  response_headers = dict(CORS_HEADERS)
+  response_headers = dict(BASE_HEADERS)
   for name in RESPONSE_HEADERS_FORWARDED:
     if value := upstream.headers.get(name):
       response_headers[name] = value
-  # Never let a served document be sniffed into something executable.
-  response_headers["X-Content-Type-Options"] = "nosniff"
 
   if method == "PUT":
     # Storage answers an upload with its own small JSON envelope, not object bytes, so its type is safe to relay.

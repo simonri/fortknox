@@ -16,7 +16,7 @@ from api.mailer.consent_notification_templates import (
 pytestmark = pytest.mark.usefixtures("accounted_branding")
 
 EXPIRED = ConsentExpiryEmailData(
-  bank_name="SEB", days_until_expiry=0, renewal_url="https://app.gnubok.se/settings/banking", company_name="Glimworks AB", is_expired=True
+  bank_name="SEB", days_until_expiry=0, renewal_url="https://app.gnubok.se/settings/banking", company_name="Exempelbolaget AB", is_expired=True
 )
 EXPIRING_SOON = dataclasses.replace(EXPIRED, days_until_expiry=3, is_expired=False)
 
@@ -28,7 +28,7 @@ class TestConsentExpiryEmailTemplates:
     app_name = companies.get_branding().app_name
     assert f"Med vänliga hälsningar,<br>\n          <strong>{app_name}</strong>" in html
     assert f"Med vänliga hälsningar,\n{app_name}" in text
-    assert "Med vänliga hälsningar,<br>\n          <strong>Glimworks" not in html
+    assert "Med vänliga hälsningar,<br>\n          <strong>Exempelbolaget" not in html
 
   def test_uses_no_alarm_colors_in_the_chrome(self) -> None:
     for data in (EXPIRED, EXPIRING_SOON):
@@ -39,7 +39,7 @@ class TestConsentExpiryEmailTemplates:
   def test_names_the_bank_the_company_and_the_destination_url(self) -> None:
     html = generate_consent_expiry_email_html(EXPIRED)
     assert "SEB" in html
-    assert "Glimworks AB" in html
+    assert "Exempelbolaget AB" in html
     # The URL is shown as plain text next to the button so the recipient can verify where it leads before clicking.
     assert len(html.split(EXPIRED.renewal_url)) - 1 >= 2
 
@@ -62,11 +62,11 @@ class TestConsentExpiryEmailTemplates:
     assert generate_consent_expiry_email_subject(data) == "Förnya bankkopplingen till SEB"
 
   def test_generates_calm_specific_subjects(self) -> None:
-    assert generate_consent_expiry_email_subject(EXPIRED) == "Förnya bankkopplingen till SEB - Glimworks AB"
-    assert generate_consent_expiry_email_subject(EXPIRING_SOON) == "Bankkopplingen till SEB löper ut om 3 dagar - Glimworks AB"
+    assert generate_consent_expiry_email_subject(EXPIRED) == "Förnya bankkopplingen till SEB - Exempelbolaget AB"
+    assert generate_consent_expiry_email_subject(EXPIRING_SOON) == "Bankkopplingen till SEB löper ut om 3 dagar - Exempelbolaget AB"
     assert (
       generate_consent_expiry_email_subject(dataclasses.replace(EXPIRING_SOON, days_until_expiry=1))
-      == "Bankkopplingen till SEB löper ut om 1 dag - Glimworks AB"
+      == "Bankkopplingen till SEB löper ut om 1 dag - Exempelbolaget AB"
     )
 
   def test_pluralizes_days_in_the_expiring_soon_body(self) -> None:

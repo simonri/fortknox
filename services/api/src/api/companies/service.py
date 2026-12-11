@@ -2,7 +2,8 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal
+from decimal import Decimal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.companies.entity_type import ENTITY_TYPES, EntityType, uses_personnummer_as_org_number
 
 # isort: split
+from api.common.port_stub import PortStub
 from api.companies.active_company import CompanyContextError, GatedActiveCompany, get_active_company_id, resolve_active_company, resolve_active_company_gated
 from api.companies.branding import (
   Brand,
@@ -122,3 +124,48 @@ async def resolve_request_app_origin(
 ) -> str:
   """resolve_trusted_app_origin(request_host(...))."""
   return await resolve_trusted_app_origin(request_host(headers, url), on_lookup_failure=on_lookup_failure, session=session)
+
+
+def bank_file_id_org(company_org_number: str | None, settings_org_number: str | None) -> str:
+  """src/lib/company/org-number.ts bankFileIdOrg: the org part of a bank file id, the company row as written, else
+  the key. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number.ts:bankFileIdOrg")
+
+
+async def company_org_number(session: Any, company_id: Any) -> str | None:
+  """src/lib/company/org-number.ts companyOrgNumber: the company's own number, from settings or the company row.
+  Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number.ts:companyOrgNumber")
+
+
+def decide_org_number_change(input_: Any) -> Any:
+  """src/lib/company/org-number-rule.ts decideOrgNumberChange: whether a settings write may change the stored
+  organisationsnummer ({kind: 'refused', code} once a valid number is locked). Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/company/org-number-rule.ts:decideOrgNumberChange")
+
+
+async def create_company_grant(
+  session: AsyncSession,
+  company_id: UUID | str,
+  decided_by: UUID | str,
+  actor_type: str,
+  actor_label: str,
+  pending_operation_id: UUID | str | None,
+  operation_type: str,
+  counterparty_key: str,
+  counterparty_label: str,
+  direction: str,
+  category: str | None,
+  vat_treatment: str | None,
+  reverse_charge_kind: str | None,
+  account_number: str | None,
+  line_accounts: list[str],
+  amount_limit_sek: Decimal,
+  monthly_limit_sek: Decimal | None = None,
+  credential_scope: str = "any",
+  credential_id: UUID | str | None = None,
+  evidence: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+  """function:create_company_grant (python_service): record a company grant (`{ok, grant_id, version, ...}`). Stub
+  (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("function:create_company_grant")

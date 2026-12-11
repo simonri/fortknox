@@ -72,7 +72,7 @@ async def routes(session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPa
     )
     await session.execute(text("INSERT INTO company_members (company_id, user_id, role) VALUES (:c, :u, :r)"), {"c": company_id, "u": user.id, "r": role})
 
-  async def get_active_company_id(session: AsyncSession, user_id: UUID) -> UUID | None:
+  async def get_active_company_id(session: AsyncSession, user_id: UUID, facts: Any = None) -> UUID | None:
     return state.active
 
   async def list_user_companies_for_picker(session: AsyncSession, user_id: UUID, *, active_company_id: Any = None) -> list[PickerCompany]:

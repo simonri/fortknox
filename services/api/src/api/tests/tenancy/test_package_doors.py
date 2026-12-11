@@ -1,4 +1,4 @@
-"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 8 needs_stub).
+"""Port of src/lib/modules/__tests__/package-doors.test.ts at the f55bc8614 pin (12 cases, 12 ported; 7 needs_stub).
 
 The guard behind "off closes the start paths only": every write door of a switchable package (dashboard routes,
 extension routes, v1 endpoints, operations and the pending types approvals commit) is classified as start or continue
@@ -7,8 +7,9 @@ The MCP server's own tools are checked by the MCP module's port of its package-d
 
 The cases that read only the door table run now. The ones that compare it with the registries of the doors themselves
 wait for their owners (needs_stub, stubs/tenancy.csv): the dashboard route parity table, the operations registry and the
-pending operation types (agent), the v1 endpoint registry (public_api), and the route context that asks the gate
-(platform). Their registries are imported inside the test bodies, so the skipped cases collect before the owners land;
+pending operation types (agent) and the v1 endpoint registry (public_api). The route context that asks the gate is
+platform's and runs: every ported start route must be wrapped, and the case is an xfail while later waves' start routes
+are still unported. Their registries are imported inside the test bodies, so the skipped cases collect before the owners land;
 wave 7 points the imports at the owners' names. The TS case "matches each start route by its concrete path, and no
 continue route at all" is split in two: its loop over the door table runs, its loop over every dashboard route waits.
 """
@@ -35,7 +36,6 @@ SESSION_ROUTE_PARITY = "src/lib/operations/session-route-parity.ts:SESSION_ROUTE
 ALL_OPERATIONS = "src/lib/operations/registry.ts:ALL_OPERATIONS"
 PENDING_OPERATION_TYPES = "src/lib/pending-operations/risk-tiers.ts:PENDING_OPERATION_TYPES"
 LIST_ENDPOINTS = "src/lib/api/v1/registry.ts:listEndpoints"
-ROUTE_CONTEXT_GATE = "src/lib/api/with-route-context.ts:withRouteContext (its package start gate)"
 
 ROUTE_KEY = re.compile(r"^(POST|PUT|PATCH|DELETE) /api/")
 EXT_PREFIX = "/api/extensions/ext/"
@@ -165,7 +165,6 @@ class TestPackageDoorClassification:
 
 
 class TestPackageStartGatesReachEveryStartDoor:
-  @pytest.mark.needs_stub(ROUTE_CONTEXT_GATE)
   def test_serves_every_start_dashboard_route_through_the_route_context_or_the_extension_dispatcher(self) -> None:
     import inspect
 
@@ -178,6 +177,7 @@ class TestPackageStartGatesReachEveryStartDoor:
 
     routes = {(m, "/api" + re.sub(r"\{([A-Za-z_]+)(?::path)?\}", r":\1", r.path)): r for r in create_app().routes if isinstance(r, APIRoute) for m in r.methods}
     ungated: list[str] = []
+    unported: list[str] = []
     for _, key, kind in ENTRIES:
       if kind != "start" or not is_session_key(key):
         continue
@@ -185,9 +185,15 @@ class TestPackageStartGatesReachEveryStartDoor:
       if route_path.startswith(EXT_PREFIX):
         continue  # the dispatcher gates by the route key
       route = routes.get((method, route_path))
-      if route is None or not wrapped(route):
+      if route is None:
+        unported.append(key)
+      elif not wrapped(route):
         ungated.append(key)
     assert ungated == [], "a start route outside the route context would skip the gate"
+    if unported:
+      # The gate itself is platform's (with_route_context, at the pin); these start routes belong to modules of later
+      # waves that have not ported them yet. The case turns green when the last of them lands wrapped.
+      pytest.xfail(f"start routes not ported yet: {unported}")
 
   def test_matches_each_start_route_by_its_concrete_path_and_no_continue_route_at_all(self) -> None:
     for pkg, key, kind in ENTRIES:

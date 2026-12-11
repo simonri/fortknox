@@ -35,3 +35,7 @@ def to_deadline_settings(settings: dict[str, Any]) -> Any:
 async def regenerate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID, new_settings: Any) -> dict[str, int]:
   """Regenerate the system tax deadlines for this year and the next ({created, deleted}); completed rows survive."""
   raise PortStub("src/lib/tax/deadline-generator.ts:regenerateTaxDeadlinesForUser")
+
+
+async def generate_tax_deadlines_for_user(session: AsyncSession, company_id: UUID | str, settings: Any) -> Any:
+  raise PortStub("src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser")

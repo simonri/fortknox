@@ -40,6 +40,58 @@ const SAMPLE_ARGS: Record<string, unknown[]> = {
   TargetPeriodLockedError: ["2026-01-05", "2026-03-31"],
   InvalidMappingResultError: ["1930", null],
   BookkeepingDatabaseError: ["commit_entry", "some cause", "23505"],
+  CannotReverseCollectedPaymentError: [],
+  MigratedDeductionHeldByRequestError: ["inv-1"],
+  ReversalHookMissingError: ["supplier_invoice_payment"],
+  SupplierInvoiceRegistrationHasPaymentsError: ["si-1"],
+  IssuedInvoiceStornoError: ["inv-1"],
+  BookedSalaryRunStornoError: ["run-1"],
+  WithdrawnInvoiceStornoError: ["inv-1", "paid"],
+  SupplierInvoiceRegistrationCreditedError: ["si-1"],
+  RegisteredExpenseClaimStornoError: ["ec-1"],
+  PaidExpenseClaimStornoError: ["ec-1"],
+  AssetComponentsChangedError: [],
+  AssetComponentRefusedError: ["ASSET_LAST_COMPONENT"],
+  AssetValueAdjustmentBlockedError: ["exceeds_carrying_amount"],
+  K3TransitionBlockedError: ["not_k3"],
+  K3TransitionInvalidError: ["invalid"],
+  DeferredTaxAlreadyPostedError: [],
+  ContractRevenueRefusedError: ["stale"],
+  AccruedCostPeriodInvalidError: ["2026-01-01", "2026-03-31", "2026-03-15"],
+  AccruedCostPeriodLockedError: [
+    [{ date: "2025-12-31", reason: "period_is_closed" }],
+  ],
+  AccruedIncomePeriodInvalidError: ["2026-01-01", "2026-03-31", "2026-03-15"],
+  AccruedIncomePeriodLockedError: [
+    [{ date: "2025-12-31", reason: "period_is_closed" }],
+  ],
+  DeferralPeriodPastError: [
+    "expense",
+    "2026-01-01",
+    "2026-01-31",
+    "2026-03-15",
+    "1710",
+    "2990",
+  ],
+  CutoffCarryReversalDateError: ["2025-12-31", "2026-01-05"],
+  KontantmetodCarryHasSettlementsError: ["inv-1"],
+  CutoffCarryCorrectionRefusedError: [],
+  OpeningBalanceCorrectionOwnFlowError: ["fp-1"],
+  SalaryRunCorrectionOwnFlowError: ["run-1"],
+  DepreciationCorrectionOwnFlowError: ["asset-1"],
+  ImportVatWithoutBaseError: [["2615"], "Importmoms utan underlag"],
+  CorrectionBankAccountChangedError: [
+    "1930",
+    ["1940"],
+    "Bankkontot har ändrats",
+  ],
+  TransactionMissingSekValueError: ["tx-1", "EUR", "2026-01-05"],
+  TransactionLinesNotBalancedError: ["tx-1", 100, 80, true],
+  UnattendedCommitLimitExceededError: [12000, 10000],
+  AccrualDraftPostedByScheduleError: ["je-1"],
+  BookingReviewRequiredError: ["je-1"],
+  BookingReviewLimitError: [12000, 10000],
+  SIESourceVoucherTakenError: ["duplicate key", "A762"],
   DimensionValidationError: [
     [
       {
@@ -85,6 +137,23 @@ export function errorClasses(): ErrorClassRecord[] {
     out.push(describe(exportName, new Cls(...args)));
   }
   return out;
+}
+
+/** DeferralPeriodPastError in each direction: its code, its keys and the keys deferralPeriodPastDetails returns. */
+export function deferralPeriodPast(direction: "expense" | "revenue"): unknown {
+  const err = new errors.DeferralPeriodPastError(
+    direction,
+    "2026-01-01",
+    "2026-01-31",
+    "2026-03-15",
+    null,
+    direction === "expense" ? "2990" : "1790",
+  );
+  return {
+    code: err.code,
+    keys: Object.keys(err),
+    details: Object.keys(errors.deferralPeriodPastDetails(err)),
+  };
 }
 
 /** BookkeepingDatabaseError's code for a (cause, pgCode): conflictCode(cause) for PT409, else the generic code. */

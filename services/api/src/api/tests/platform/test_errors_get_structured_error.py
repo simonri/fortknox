@@ -4,12 +4,23 @@ contract, raise-site remediation, `.single()` with no row and a Zod error that r
 import re
 from typing import Annotated, Any
 
+import anyio
 import pytest
+from api.common import refusal
+from api.common.abort import AbortSignal
 from api.common.db_error import db_error
+from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
+from api.common.fetch_with_timeout import FetchTimeoutError
 from api.common.js_error import error_with
+from api.common.refusal import coded_refusal
+from api.common.structured_errors import get_error_entry
+from api.common.user_facing import user_facing
 from api.common.zod import ZNumber, ZodModel, ZodValidationError, ZString, max_len, parse, safe_parse
+from api.tests.platform.errors_at_pin import pin_value
 from pydantic import ConfigDict
+
+GATEWAY_STUB = "api.auth.gateway_error_page.gateway_error_message"
 
 
 class TestGetStructuredError:
@@ -57,13 +68,15 @@ class TestGetStructuredError:
     assert result.code == "ACCOUNTS_NOT_IN_CHART"
     assert result.remediation is not None and result.remediation["resource"] == "Accounted://chart-of-accounts"
 
-  def test_infers_period_not_locked_from_message_text(self) -> None:
-    result = get_structured_error(Exception("Period must be locked before closing"))
+  def test_answers_period_not_locked_with_its_remediation(self) -> None:
+    result = get_structured_error(coded_refusal("PERIOD_NOT_LOCKED", "Period must be locked before closing"))
     assert result.code == "PERIOD_NOT_LOCKED"
     assert result.remediation is not None and result.remediation["tool"] == "gnubok_lock_period"
 
-  def test_infers_period_already_closed_from_the_plain_throw(self) -> None:
-    result = get_structured_error(Exception("Period is already closed"))
+  # close_period / lock_period / run_year_end (MCP) and period-service throw these coded. As plain strings they once
+  # fell through to UNKNOWN_ERROR with "Något gick fel" (feedback seq 392722: close_period after run_year_end).
+  def test_answers_period_already_closed_with_the_swedish_sentence_and_the_way_on(self) -> None:
+    result = get_structured_error(coded_refusal("PERIOD_ALREADY_CLOSED", "Period is already closed"))
     assert result.code == "PERIOD_ALREADY_CLOSED"
     assert result.retryable is False
     assert re.search("redan stängd", result.message_sv)
@@ -71,8 +84,8 @@ class TestGetStructuredError:
     assert re.search("gnubok_run_year_end", result.remediation["description"])
     assert result.remediation["tool"] == "gnubok_list_fiscal_periods"
 
-  def test_infers_period_lock_already_locked_from_the_plain_throw(self) -> None:
-    result = get_structured_error(Exception("Period is already locked"))
+  def test_answers_period_lock_already_locked_with_the_swedish_sentence_and_the_way_on(self) -> None:
+    result = get_structured_error(coded_refusal("PERIOD_LOCK_ALREADY_LOCKED", "Period is already locked"))
     assert result.code == "PERIOD_LOCK_ALREADY_LOCKED"
     assert result.retryable is False
     assert result.message_sv == "Perioden är redan låst."
@@ -81,18 +94,48 @@ class TestGetStructuredError:
     assert result.remediation["tool"] == "gnubok_unlock_period"
 
   def test_maps_an_over_long_reason_to_validation_error_with_a_specific_swedish_message(self) -> None:
-    result = get_structured_error(Exception("reason must be 500 characters or fewer"))
+    bad_argument = pin_value(refusal, "bad_argument")
+    result = get_structured_error(bad_argument("reason", "reason must be 500 characters or fewer", "Motiveringen får vara högst 500 tecken."))
     assert result.code == "VALIDATION_ERROR"
-    assert result.message_sv == "Motiveringen får vara högst 500 tecken."
+    assert result.message_sv == "reason: Motiveringen får vara högst 500 tecken."
 
-  def test_infers_period_has_unbooked_transactions_from_swedish_lock_error_message(self) -> None:
-    result = get_structured_error(Exception("Kan inte låsa period: 3 affärstransaktion(er) saknar bokföring."))
+  def test_answers_a_user_facing_refusal_with_its_code_and_its_own_sentence(self) -> None:
+    sentence = "Kan inte låsa period: 3 banktransaktion(er) i perioden saknar bokföring."
+    result = get_structured_error(user_facing(Exception(sentence), "PERIOD_HAS_UNBOOKED_TRANSACTIONS"))
     assert result.code == "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
+    assert result.message_sv == sentence
     assert result.remediation is not None and result.remediation["tool"] == "gnubok_list_uncategorized_transactions"
+
+  # A sentence is not a code: the throw site says what failed. The inference table these replaced matched words
+  # ("already closed") that other refusals also use.
+  @pytest.mark.parametrize(
+    "sentence",
+    [
+      "Period must be locked before closing",
+      "Period is already closed",
+      "Kan inte låsa period: 3 affärstransaktion(er) saknar bokföring.",
+      "Transaction already has a journal entry",
+      "Invoice not found",
+    ],
+  )
+  def test_reads_no_code_into_the_plain_sentence(self, sentence: str) -> None:
+    assert get_structured_error(Exception(sentence)).code == "UNKNOWN_ERROR"
+
+  @pytest.mark.parametrize(
+    "sentence",
+    [
+      'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-01-31)',
+      "Bokföringen är låst t.o.m. 2025-12-31. Kan inte skapa verifikation med datum 2025-11-03.",
+    ],
+  )
+  def test_names_the_database_lock_refusal_period_locked_triggers_raise_it_as_text(self, sentence: str) -> None:
+    assert get_structured_error({"code": "P0001", "message": sentence}).code == "PERIOD_LOCKED"
+    assert get_structured_error(Exception(f"Database error: {sentence}")).code == "PERIOD_LOCKED"
 
   def test_produces_insufficient_scope_remediation_with_attempted_scope(self) -> None:
     result = get_structured_error(
-      Exception('Insufficient scope: this API key does not have the "bookkeeping:write" scope'), attempted_scope="bookkeeping:write"
+      coded_refusal("INSUFFICIENT_SCOPE", 'Insufficient scope: this API key does not have the "bookkeeping:write" scope'),
+      attempted_scope="bookkeeping:write",
     )
     assert result.code == "INSUFFICIENT_SCOPE"
     assert result.remediation is not None
@@ -101,21 +144,17 @@ class TestGetStructuredError:
 
   def test_points_a_key_without_approve_at_the_review_list_in_the_app(self) -> None:
     result = get_structured_error(
-      Exception('Insufficient scope: this API key does not have the "pending_operations:approve" scope'), attempted_scope="pending_operations:approve"
+      coded_refusal("INSUFFICIENT_SCOPE", 'Insufficient scope: this API key does not have the "pending_operations:approve" scope'),
+      attempted_scope="pending_operations:approve",
     )
     assert result.code == "INSUFFICIENT_SCOPE"
     assert result.remediation is not None
     description = result.remediation["description"]
     assert '"pending_operations:approve"' in description
-    assert "Att göra > Agentförslag" in description
+    assert "Att göra > Rutin" in description
     assert "connects again with Godkänn ticked" in description
     # Scopes cannot be added to an existing key, so the generic hint is wrong here.
     assert "add it to the existing key" not in description
-
-  def test_infers_transaction_already_categorized(self) -> None:
-    result = get_structured_error(Exception("Transaction already has a journal entry"))
-    assert result.code == "TRANSACTION_ALREADY_CATEGORIZED"
-    assert result.remediation is not None and result.remediation["tool"] == "gnubok_uncategorize_transaction"
 
   def test_falls_back_to_unknown_error_when_no_code_or_pattern_matches(self) -> None:
     result = get_structured_error(Exception("Something weird happened"))
@@ -124,7 +163,7 @@ class TestGetStructuredError:
 
   def test_handles_plain_string_errors(self) -> None:
     result = get_structured_error("Period must be locked before closing")
-    assert result.code == "PERIOD_NOT_LOCKED"
+    assert result.code == "UNKNOWN_ERROR"
     assert result.message_en == "Period must be locked before closing"
 
   def test_handles_none_gracefully(self) -> None:
@@ -161,8 +200,54 @@ class TestRetryableContract:
     assert get_structured_error(Exception("socket hang up")).retryable is True
     assert get_structured_error(Exception("connect ECONNRESET 1.2.3.4:443")).retryable is True
 
-  def test_keeps_a_specific_inferred_code_but_still_computes_retryable_from_the_failure(self) -> None:
-    result = get_structured_error(Exception("Transaction not found"))
+  # The gateway page a database read meets is cut to its title (auth's lib/supabase/gateway-error-page.ts):
+  # Cloudflare's timeouts stay transient.
+  @pytest.mark.needs_stub(GATEWAY_STUB)
+  def test_classifies_cloudflares_timeout_pages_as_transient_by_the_title_they_keep(self) -> None:
+    from api.auth.gateway_error_page import gateway_error_message  # type: ignore[import-not-found]
+
+    for status, title in ((522, "x.supabase.co | 522: Connection timed out"), (524, "x.supabase.co | 524: A timeout occurred")):
+      # The body said "timed out" (what the transient patterns matched); the title is what is kept.
+      page = f"<html><head><title>{title}</title></head><body>The origin web server timed out responding to this request.</body></html>"
+      result = get_structured_error(Exception(f"Database error: {gateway_error_message(status, page)}"))
+      assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
+
+  # A fetch that outlives AbortSignal.timeout rejects with the platform's own error: a DOMException named
+  # TimeoutError, "The operation was aborted due to timeout". No pattern knew it, so twelve Skatteverket calls on
+  # 2026-11-05 answered UNKNOWN_ERROR, not retryable.
+  @pytest.mark.asyncio
+  async def test_classifies_the_platform_timeout_as_transient_and_says_what_to_do(self) -> None:
+    signal = AbortSignal.timeout(1)
+    await anyio.sleep(0.05)
+    timeout = signal.reason
+    assert (getattr(timeout, "name", None), str(timeout)) == ("TimeoutError", "The operation was aborted due to timeout")
+
+    result = get_structured_error(timeout)
+    assert (result.code, result.retryable) == ("TRANSIENT_ERROR", True)
+    assert (
+      result.message_en
+      == "A service this request depends on did not answer in time. Retry after a short wait; if the request changes something, first check whether it already went through."  # noqa: E501
+    )
+    assert result.message_sv == "En tjänst som behövs för det här svarade inte i tid. Försök igen om en stund."
+
+  def test_keeps_the_words_of_a_failure_that_wraps_the_platform_timeout(self) -> None:
+    result = get_structured_error(Exception("Bank sync failed: The operation was aborted due to timeout"))
+    assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "Bank sync failed: The operation was aborted due to timeout")
+
+  def test_keeps_the_words_of_a_timeout_its_raiser_worded(self) -> None:
+    # Added in the port: Python's TimeoutError and fetch_with_timeout's FetchTimeoutError are not the platform's.
+    for worded in (FetchTimeoutError("Skatteverket svarade inte inom 30 s"), TimeoutError("Skatteverket svarade inte inom 30 s")):
+      result = get_structured_error(worded)
+      assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "Skatteverket svarade inte inom 30 s")
+
+  def test_reads_a_timeout_by_its_name_whatever_it_says(self) -> None:
+    named = error_with("gave up waiting", name="TimeoutError")
+    result = get_structured_error(named)
+    assert (result.code, result.retryable, result.message_en) == ("TRANSIENT_ERROR", True, "gave up waiting")
+
+  def test_keeps_a_specific_code_but_still_computes_retryable_from_the_failure(self) -> None:
+    # NOT_FOUND is permanent even though nothing in the registry says so explicitly.
+    result = get_structured_error(coded_refusal("NOT_FOUND", "Transaction not found"))
     assert (result.code, result.retryable) == ("NOT_FOUND", False)
 
   def test_lets_an_explicit_registry_retryable_true_win_over_inference(self) -> None:
@@ -186,12 +271,62 @@ class TestRaiseSiteRemediation:
     assert result.retryable is False
 
   def test_ignores_a_malformed_raise_site_remediation_and_keeps_the_registry_one(self) -> None:
-    err = error_with("Period must be locked before closing", remediation={"tool": "gnubok_lock_period"})
+    err = coded_refusal("PERIOD_NOT_LOCKED", "Period must be locked before closing")
+    err.remediation = {"tool": "gnubok_lock_period"}  # type: ignore[attr-defined]  # no description: not a hint
     result = get_structured_error(err)
     assert result.code == "PERIOD_NOT_LOCKED"
     assert result.remediation is not None
     assert result.remediation["tool"] == "gnubok_lock_period"
     assert result.remediation["description"]
+
+
+class _NoSentence(Exception):
+  code = "ASSET_JAMKNING_DATA_REQUIRED"
+
+
+class _CodeAsSentence(Exception):
+  code = "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED"
+
+  def __init__(self) -> None:
+    super().__init__("ASSET_ADJUSTMENT_DOCUMENT_REQUIRED")
+
+
+def _entry(code: str) -> Any:
+  found = get_error_entry(code)
+  assert found is not None
+  return found
+
+
+class TestATypedErrorThrownWithoutASentence:
+  def test_answers_the_registry_text_in_both_languages_when_the_thrown_message_is_empty(self) -> None:
+    result = get_structured_error(_NoSentence())
+    entry = _entry("ASSET_JAMKNING_DATA_REQUIRED")
+    assert (result.code, result.message_sv, result.message_en, result.retryable, result.remediation) == (
+      "ASSET_JAMKNING_DATA_REQUIRED",
+      entry.message_sv,
+      entry.message_en,
+      False,
+      None,
+    )
+
+  def test_answers_the_registry_english_when_the_thrown_message_is_only_the_code(self) -> None:
+    result = get_structured_error(_CodeAsSentence())
+    entry = _entry("ASSET_ADJUSTMENT_DOCUMENT_REQUIRED")
+    assert (result.message_en, result.message_sv) == (entry.message_en, entry.message_sv)
+
+  def test_answers_the_registry_swedish_for_a_plain_object_whose_message_is_only_the_code(self) -> None:
+    result = get_structured_error({"code": "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED", "message": "ASSET_ADJUSTMENT_DOCUMENT_REQUIRED"})
+    entry = _entry("ASSET_ADJUSTMENT_DOCUMENT_REQUIRED")
+    assert (result.message_en, result.message_sv) == (entry.message_en, entry.message_sv)
+
+  def test_keeps_a_sentence_the_thrower_wrote(self) -> None:
+    err = error_with("Asset 1224 was sold in March", code="ASSET_ALREADY_DISPOSED")
+    assert get_structured_error(err).message_en == "Asset 1224 was sold in March"
+
+  def test_keeps_the_swedish_sentence_built_from_the_details_of_an_envelope_with_an_empty_message(self) -> None:
+    envelope = {"error": {"code": "JOURNAL_ENTRY_NOT_BALANCED", "message": "", "details": {"totalDebit": 100, "totalCredit": 90}}}
+    assert get_structured_error(envelope).message_sv == get_error_message(envelope)
+    assert re.search("100", get_structured_error(envelope).message_sv)
 
 
 class TestSingleWithNoRow:

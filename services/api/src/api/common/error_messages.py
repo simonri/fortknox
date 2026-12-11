@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from api.common.database_refusal import DOCUMENT_PERIOD_LOCK_REFUSAL
 from api.common.error_entry import StructuredErrorEntry
 from api.common.foreign_key_refusal import FOREIGN_KEY_REFUSAL_CODES, foreign_key_refusal
 from api.common.format import format_currency
@@ -47,7 +48,10 @@ from api.common.js_error import (
   truthy,
 )
 from api.common.js_regex import js_re
-from api.common.structured_errors import conflict_code, get_error_entry, has_error_entry
+from api.common.match_si_tx_already_booked import bank_row_already_booked_messages
+from api.common.structured_errors import conflict_code, get_error_entry, has_error_entry, si_create_invalid_input_messages
+from api.transactions.bank_feed_failure_text import bank_refusal_message
+from api.transactions.sync_hold_message import sync_hold_message
 
 type ErrorContext = Literal["invoice", "supplier_invoice", "customer", "article", "supplier", "transaction", "journal_entry", "settings", "auth", "salary"]
 type ErrorLocale = Literal["sv", "en"]
@@ -58,6 +62,9 @@ class _Options:
   context: ErrorContext | None = None
   status_code: int | None = None
   locale: ErrorLocale = "sv"
+  # The caller's own sentence for this failure ("Kunde inte nollställa året"), already in the user's language. Used
+  # when nothing in the error is readable, in place of the generic fallback.
+  fallback: str | None = None
 
 
 def _pick(b: Mapping[str, str], locale: ErrorLocale) -> str:
@@ -87,7 +94,10 @@ _POSTGRES_ERROR_MAP: dict[str, dict[str, str]] = {
   "23505": {"sv": "En post med samma uppgifter finns redan.", "en": "A record with the same details already exists."},
   "23503": {"sv": "Posten kan inte ändras eftersom den refereras av annan data.", "en": "This record cannot be changed because other data refers to it."},
   "23502": {"sv": "Ett obligatoriskt fält saknas.", "en": "A required field is missing."},
-  "42501": {"sv": "Du har inte behörighet att utföra denna åtgärd.", "en": "You do not have permission to perform this action."},
+  "42501": {
+    "sv": "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
+    "en": "You do not have permission to do this in the company. Ask an owner or administrator for access.",
+  },
   "42P01": {"sv": "Resursen kunde inte hittas.", "en": "The resource could not be found."},
   "23514": {"sv": "Värdet uppfyller inte de tillåtna kraven.", "en": "The value does not meet the allowed constraints."},
   "40001": {"sv": "En annan ändring pågick samtidigt. Försök igen.", "en": "A concurrent change was in progress. Please try again."},
@@ -97,12 +107,28 @@ _POSTGRES_ERROR_MAP: dict[str, dict[str, str]] = {
   "22003": {"sv": "Värdet är utanför tillåtet intervall.", "en": "Value is out of allowed range."},
 }
 
+# Why a month-end cannot take an upplupen kostnad or intäkt (SI_ACCRUED_COST_PERIOD_LOCKED /
+# INVOICE_ACCRUED_INCOME_PERIOD_LOCKED details.blocked[].reason, checkPeriodLock's vocabulary).
+_ACCRUED_COST_BLOCK_REASON_SV: dict[str, str] = {
+  "company_lock_date_covers": "inom företagets låsdatum",
+  "period_locked_at_set": "perioden är låst",
+  "period_is_closed": "räkenskapsåret är stängt",
+  "no_fiscal_period": "inget räkenskapsår",
+  "lookup_failed": "kunde inte kontrolleras",
+}
+
 # HTTP status codes -> localized messages
 _HTTP_STATUS_MAP: dict[int, dict[str, str]] = {
-  400: {"sv": "Förfrågan innehåller ogiltiga uppgifter.", "en": "The request contains invalid data."},
+  400: {
+    "sv": "Några uppgifter stämmer inte. Kontrollera fälten och försök igen.",
+    "en": "Some of the details are not valid. Check the fields and try again.",
+  },
   401: {"sv": "Din session har gått ut. Logga in igen.", "en": "Your session has expired. Please sign in again."},
-  403: {"sv": "Du har inte behörighet att utföra denna åtgärd.", "en": "You do not have permission to perform this action."},
-  404: {"sv": "Resursen kunde inte hittas.", "en": "The resource could not be found."},
+  403: {
+    "sv": "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet.",
+    "en": "You do not have permission to do this in the company. Ask an owner or administrator for access.",
+  },
+  404: {"sv": "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan.", "en": "It could not be found. It may have been removed: reload the page."},
   409: {"sv": "En konflikt uppstod. Ladda om sidan och försök igen.", "en": "A conflict occurred. Reload the page and try again."},
   # 413 is answered by the proxy, before any route runs, with a plain-text body: the status is the only thing a
   # caller has to go on.
@@ -113,9 +139,20 @@ _HTTP_STATUS_MAP: dict[int, dict[str, str]] = {
     "en": "The data could not be processed. Check the fields and try again.",
   },
   429: {"sv": "För många förfrågningar. Vänta en stund och försök igen.", "en": "Too many requests. Wait a moment and try again."},
-  500: {"sv": "Ett oväntat serverfel uppstod. Försök igen senare.", "en": "An unexpected server error occurred. Please try again later."},
+  500: {
+    "sv": "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter.",
+    "en": "An unexpected error occurred. Try again in a moment, and contact support if it keeps happening.",
+  },
   502: {"sv": "Servern är tillfälligt otillgänglig. Försök igen om en stund.", "en": "The server is temporarily unavailable. Please try again shortly."},
   503: {"sv": "Tjänsten är tillfälligt otillgänglig. Försök igen om en stund.", "en": "The service is temporarily unavailable. Please try again shortly."},
+  # 408 and 504 are answered by the browser or the proxy (a request that ran past its time limit), with no body a
+  # route wrote: the status is all there is. Without them a timeout read as the generic "Något gick fel", which does
+  # not say that waiting and retrying helps.
+  408: {
+    "sv": "Det tog för lång tid att skicka uppgifterna. Kontrollera anslutningen och försök igen.",
+    "en": "Sending took too long. Check your connection and try again.",
+  },
+  504: {"sv": "Det tog för lång tid att få svar. Försök igen om en stund.", "en": "The answer took too long. Please try again shortly."},
 }
 
 # Context-specific fallbacks
@@ -132,16 +169,52 @@ _CONTEXT_FALLBACKS: dict[str, dict[str, str]] = {
   "salary": {"sv": "Kunde inte hantera löneuppgifterna. Försök igen.", "en": "Could not process the payroll data. Please try again."},
 }
 
-_GENERIC_FALLBACK = {"sv": "Något gick fel. Försök igen.", "en": "Something went wrong. Please try again."}
+# Every sentence in the fallback chain names a next step; the last one also names the way out when trying again does
+# not help (the dashboard error boundary says the same).
+_GENERIC_FALLBACK = {
+  "sv": "Något gick fel. Försök igen, och kontakta support om det fortsätter.",
+  "en": "Something went wrong. Try again, and contact support if it keeps happening.",
+}
+
+
+def _required_entry(code: str) -> StructuredErrorEntry:
+  entry = get_error_entry(code)
+  assert entry is not None, code
+  return entry
+
 
 # Known error patterns → user-friendly Swedish messages. None = extract the Swedish message from the raw text.
 _ERROR_PATTERN_MAP: list[tuple[re.Pattern[str], str | None]] = [
-  (js_re(r"reason must be 500 characters or fewer", "i"), "Motiveringen får vara högst 500 tecken."),
+  # A document on a verifikat in a locked or closed year: the registry's sentence, read before the generic pattern
+  # below, which matches this text too and spoke of creating a verifikat.
+  (DOCUMENT_PERIOD_LOCK_REFUSAL, _required_entry("DOC_UPLOAD_PERIOD_LOCKED").message_sv),
   (js_re(r"locked\/closed fiscal period", "i"), "Perioden är låst. Verifikationen kan inte skapas i en stängd eller låst period."),
   (js_re(r"Bokföringen är låst t\.o\.m\."), None),
-  (js_re(r"Period is already closed", "i"), "Perioden är redan stängd: bokslutet är genomfört och perioden kan inte öppnas igen."),
-  (js_re(r"Period is already locked", "i"), "Perioden är redan låst."),
-  (js_re(r"Cannot attach documents to entries in a locked", "i"), "Kan inte bifoga dokument till verifikationer i en låst period."),
+  # block_cancel_invoice_with_open_collection_case (migration 20261012030200): an invoice the collections provider is
+  # pursuing is never cancelled under it.
+  (js_re(r"COLLECTION_CASE_OPEN"), "Fakturan har ett öppet inkassoärende. Återkalla ärendet på fakturan innan du makulerar den."),
+  # block_delete_collected_payment and guard_collected_payment_source (migration 20261012030300): a payment the
+  # collections provider collected is part of its payout and is rebooked, never removed.
+  (
+    js_re(r"COLLECTED_PAYMENT_(DELETE_BLOCKED|SOURCE_LOCKED)"),
+    "Betalningen togs emot av inkassobolaget och ingår i dess utbetalning. Den kan inte tas bort här; bokför om den via avräkningen.",
+  ),
+  # guard_invoice_written_off_status (migration 20261021120700): a claim written off as a konstaterad kundförlust is
+  # no longer on 1510.
+  (
+    js_re(r"INVOICE_WRITTEN_OFF_STATUS_LOCKED"),
+    "Fakturan är bokförd som kundförlust. En betalning efter avskrivningen bokförs som återvunnen kundförlust på fakturan.",
+  ),
+  # guard_customer_loss_voucher_* (migration 20261021120700): the decision row names the voucher's amounts and date.
+  (
+    js_re(r"CUSTOMER_LOSS_VOUCHER_LOCKED"),
+    "En kundförlustverifikation rättas inte. Återför verifikationen (storno) och bokför kundförlusten på nytt.",
+  ),
+  # guard_counterparty_setoff_voucher_* (migration 20261022130100): the set-off row and both invoices name the
+  # voucher's amount and date.
+  (js_re(r"SETOFF_VOUCHER_LOCKED"), "En kvittningsverifikation rättas inte. Återför verifikationen (storno) och bokför kvittningen på nytt."),
+  # counterparty_setoffs_guard (migration 20261022130100): delete_last_voucher or any delete reaching a set-off row.
+  (js_re(r"SETOFF_DELETE_BLOCKED|SETOFF_IMMUTABLE"), "En kvittning tas aldrig bort eller ändras. Återför kvittningsverifikationen (storno) i stället."),
   (js_re(r"Entry date .+ is outside fiscal period", "i"), "Datumet ligger utanför det valda räkenskapsåret."),
   (js_re(r"Only company owners and admins can delete vouchers", "i"), "Endast ägare och administratörer kan radera verifikationer."),
   (js_re(r"Journal entry not found", "i"), "Verifikationen kunde inte hittas."),
@@ -153,6 +226,18 @@ _ERROR_PATTERN_MAP: list[tuple[re.Pattern[str], str | None]] = [
   (
     js_re(r"Cannot delete: other entries reference this voucher", "i"),
     "Verifikationen kan inte raderas eftersom andra verifikationer (t.ex. storno eller rättelse) refererar till den.",
+  ),
+  # retain_sie_batch_entry (migration 20260911140532): a verifikation an SIE import posted leaves the ledger only with
+  # its whole import, by storno. PH 212: the raw English reached the user, naming no way out.
+  (
+    js_re(r"SIE batch entries cannot be deleted", "i"),
+    "Verifikationen kommer från en SIE-import och kan inte raderas en och en. Ångra hela importen under Bokföring > Importera/Exportera > Importhistorik: alla verifikationer i importen makuleras då med storno, och filen kan importeras igen.",
+  ),
+  # retain_sie_undo_reversal (migration 20261026003000): deleting a storno of an undone SIE import would make the
+  # import's verifikationer active again while the import stays undone.
+  (
+    js_re(r"undone SIE import cannot be restored", "i"),
+    "Verifikationen makulerar en ångrad SIE-import och kan inte raderas: då blir importens verifikationer aktiva igen. Importera filen på nytt under Bokföring > Importera/Exportera, eller börja om med tomma verifikationsserier med Gör om migrering under Inställningar > Företaget > Företagsuppgifter > Riskzon.",
   ),
   (js_re(r"timed out after \d+m?s", "i"), "Anslutningen mot tjänsten tog för lång tid. Försök igen."),
   (js_re(r"already has a journal entry", "i"), "Transaktionen är redan bokförd. Ångra kategoriseringen om du vill ändra den."),
@@ -247,11 +332,13 @@ def _database_error_message(code: str, message: str, options: _Options) -> str |
 
 
 def _fallback_message(options: _Options) -> str:
-  """Steps 4 to 6 of the priority chain: HTTP status, context, generic."""
+  """Steps 4 to 6 of the priority chain: HTTP status, context, the caller's own sentence, generic."""
   if options.status_code and options.status_code in _HTTP_STATUS_MAP:
     return _pick(_HTTP_STATUS_MAP[options.status_code], options.locale)
   if options.context and options.context in _CONTEXT_FALLBACKS:
     return _pick(_CONTEXT_FALLBACKS[options.context], options.locale)
+  if options.fallback is not None and js_trim(options.fallback):
+    return options.fallback
   return _pick(_GENERIC_FALLBACK, options.locale)
 
 
@@ -264,7 +351,7 @@ _SWEDISH_STRONG_WORDS = frozenset(
     "och", "att", "inte", "är", "ska", "finns", "ingen", "inget", "inga", "redan",
     "bara", "hos", "från", "eller", "utan", "också", "endast", "ännu", "igen",
     "kunde", "gick", "går", "måste", "får", "saknas", "lyckades", "misslyckades",
-    "bifogad", "svarade",
+    "bifogad", "svarade", "ange", "anges",
   ]
 )  # fmt: skip
 _SWEDISH_WEAK_WORDS = frozenset(
@@ -321,8 +408,9 @@ _TECHNICAL_LEAK_PATTERNS: list[re.Pattern[str]] = [
 _SWEDISH_LETTER = js_re(r"[åäöÅÄÖ]")
 
 
-def _is_technical_leak(text: str) -> bool:
-  return any(p.search(text) for p in _TECHNICAL_LEAK_PATTERNS)
+def looks_like_technical_leak(message: str) -> bool:
+  """Whether a string carries a technical leak (_TECHNICAL_LEAK_PATTERNS): never show it raw."""
+  return any(p.search(message) for p in _TECHNICAL_LEAK_PATTERNS)
 
 
 def looks_like_user_facing_swedish(message: str) -> bool:
@@ -334,11 +422,20 @@ def looks_like_user_facing_swedish(message: str) -> bool:
   text = js_trim(message)
   if not text:
     return False
-  if _is_technical_leak(text):
+  if looks_like_technical_leak(text):
     return False
   if _SWEDISH_LETTER.search(text):
     return True
   return _has_swedish_words(text)
+
+
+def user_facing_failure(error: Any, fallback: str) -> str:
+  """A failed sync's error as the person may read it: the thrown error through the app's error mapping, kept only
+  when that reads as a Swedish sentence written for a user (the mapping passes a few keywords through, "session"
+  among them, that an English provider error can carry), else `fallback`. Never the raw exception. The nightly feed
+  runners and the manual feed routes answer with it."""
+  mapped = get_error_message(error, fallback=fallback)
+  return mapped if isinstance(mapped, str) and looks_like_user_facing_swedish(mapped) else fallback
 
 
 def _has_swedish_words(text: str) -> bool:
@@ -356,7 +453,7 @@ def _is_swedish_database_message(text: str) -> bool:
   shortcut does not apply: SQL functions raise English prose around Swedish names ("Only byrå team owners and
   admins ..."), and Postgres quotes the rejected value verbatim (22P02: invalid input syntax for type uuid:
   "Företag"), so quoted text does not count either."""
-  if _is_technical_leak(text):
+  if looks_like_technical_leak(text):
     return False
   return _has_swedish_words(_QUOTED.sub("", text))
 
@@ -483,6 +580,18 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
   if code == "PT409":
     return _conflict_message(message, locale)
 
+  # A bank sync that is held back: the registry sentence points agents at the field the time is in
+  # (next_allowed_at); a person reads the time.
+  sync_hold = sync_hold_message(code, prop(structured, "details"), locale)
+  if sync_hold:
+    return sync_hold
+
+  # A bank's refusal the bank feed has a sentence for (another BankID session still open, a missing right, KYC): the
+  # route words only the Swedish, and the registry's English for the code is the line for a refusal without one.
+  bank_refusal = bank_refusal_message(code, prop(structured, "details"), locale)
+  if bank_refusal:
+    return bank_refusal
+
   # A refused delete as error_response sends it: the envelope already carries the register's own sentence in both
   # languages (#2831).
   if isinstance(code, str) and code in FOREIGN_KEY_REFUSAL_CODES:
@@ -532,7 +641,7 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
             text = "The account number must contain four digits." if locale == "en" else ACCOUNT_NUMBER_MESSAGE
           messages.append(f"{label}: {text}" if label else text)
           continue
-        if _is_technical_leak(item_message):
+        if looks_like_technical_leak(item_message):
           continue
         text = js_slice(item_message, 500)
         messages.append(f"{field}: {text}" if field else text)
@@ -553,6 +662,47 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
     if isinstance(currency, str) and is_invoice_payment_account_currency(currency):
       return _pick(describe_missing_invoice_payment_account(currency), locale)
 
+  # Say which rule refused the supplier invoice: the registry's one sentence for every reason left a customer unable
+  # to tell what to change (crm#1377, #96). Both locales, before the English shortcut.
+  if code == "SI_CREATE_INVALID_INPUT":
+    reason = si_create_invalid_input_messages(details)
+    if reason:
+      return reason["message_en"] if locale == "en" else reason["message_sv"]
+
+  # A match on a booked bank row: name the verifikat that books it, in the UI's locale (accounted#58).
+  booked = bank_row_already_booked_messages(code, details) if isinstance(code, str) else None
+  if booked:
+    return booked["message_en"] if locale == "en" else booked["message_sv"]
+
+  # A refused re-date names each blocker (a verifikat, a lock date, a filed declaration) in Swedish domain copy, and
+  # the blockers are what the user can act on: an English UI gets the English lead with them, not the lead alone
+  # (accounted#18).
+  if locale == "en" and code in ("FISCAL_PERIOD_DATES_BLOCKED", "FISCAL_PERIOD_DELETE_BLOCKED"):
+    blockers = prop(details, "blockers")
+    named: list[str] = []
+    if is_array(blockers):
+      for blocker in blockers:
+        sv = prop(blocker, "message_sv") if truthy(blocker) else UNDEFINED
+        if isinstance(sv, str) and js_trim(sv):
+          named.append(js_trim(sv))
+    lead_entry = get_error_entry(code)
+    return js_trim(" ".join([lead_entry.message_en if lead_entry is not None else "", *named]))
+
+  # Vacation days the calculation cannot price (issue #85), and a payment file whose paying account lacks its IBAN or
+  # BIC (crm#1483): both sentences are composed where the request is refused and name who or which account and what
+  # to do, so an English UI gets the English one, not the registry's generic line. A role refusal is the same: it
+  # says why this person may not (readOnlyRefusal), and without its own sentence it carries the registry's. So is a
+  # mailbox send refused while sending is off, waits for the provider or was declined.
+  if locale == "en" and code in (
+    "SALARY_RUN_VACATION_PAY_UNDETERMINED",
+    "SALARY_RUN_PAYMENT_FILE_MISSING_BANK_DETAILS",
+    "DIGITAL_MAILBOX_SENDING_NOT_ACTIVE",
+    "FORBIDDEN",
+  ):
+    own_en = prop(structured, "message_en")
+    if isinstance(own_en, str) and js_trim(own_en):
+      return own_en
+
   # For English UI, the registry's English message for any known code instead of the Swedish branches below. The
   # Swedish path is unchanged; codes absent from the registry still fall through.
   if locale == "en" and isinstance(code, str):
@@ -572,6 +722,12 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
       listed = js_join(accounts, ", ")
       subject = f"Målkonto {listed} ligger" if len(accounts) == 1 else f"Målkontona {listed} ligger"
       return f"{subject} utanför 1000-8999 och kan inte ta emot belopp i balans- och resultatrapporterna. Välj ett konto i 1000-8999 i kontomappningen och försök igen (observationskonton i klass 9 hör hemma på 2999 OBS-konto)."
+
+  # Name both numbers, so the reader can tell a wrong file from a company registered under the wrong number.
+  if code == "SIE_IMPORT_ORG_NUMBER_MISMATCH":
+    file_org, company_org = prop(details, "file_org_number"), prop(details, "company_org_number")
+    if isinstance(file_org, str) and isinstance(company_org, str):
+      return f"SIE-filen gäller organisationsnummer {file_org}, men företaget har {company_org}. Kontrollera att det är rätt fil och rätt företag, och bekräfta för att importera ändå."
 
   if code == "JOURNAL_ENTRY_NOT_BALANCED":
     total_debit, total_credit = prop(details, "totalDebit"), prop(details, "totalCredit")
@@ -615,8 +771,9 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
   if code == "NO_OPEN_PERIOD_FOR_DATE":
     return "Det finns ingen räkenskapsperiod som täcker det valda datumet. Skapa eller öppna räkenskapsåret först."
 
-  if code == "TARGET_PERIOD_CLOSED":
-    return "Räkenskapsåret för det valda datumet är stängt (bokslut) och kan inte återöppnas. Bokför rättelsen i innevarande period istället."
+  # TARGET_PERIOD_CLOSED has no branch here: the registry's sentence (both locales) is the one answer. A copy here
+  # said the year "kan inte återöppnas", which sent a customer with an unsigned årsredovisning into a dead end
+  # (crm#1290).
 
   if code == "TARGET_PERIOD_LOCKED":
     lock_date = prop(details, "lockDate")
@@ -625,6 +782,27 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
       if truthy(lock_date)
       else "Räkenskapsperioden för det valda datumet är låst. Lås upp perioden för att flytta verifikationen dit."
     )
+
+  # Name each month-end an upplupen kostnad or intäkt cannot book on, and why: the user has to unlock exactly those
+  # periods (or create the year).
+  if code in ("SI_ACCRUED_COST_PERIOD_LOCKED", "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"):
+    income = code == "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"
+    blocked = prop(details, "blocked")
+    named_dates: list[str] = []
+    if is_array(blocked):
+      for item in blocked:
+        date, reason = (prop(item, "date"), prop(item, "reason")) if truthy(item) else (UNDEFINED, UNDEFINED)
+        if not isinstance(date, str):
+          continue
+        why = _ACCRUED_COST_BLOCK_REASON_SV.get(reason) if isinstance(reason, str) else None
+        named_dates.append(f"{date} ({why})" if why else date)
+    if named_dates:
+      listed = ", ".join(named_dates)
+      return (
+        f"En upplupen intäkt bokförs sista dagen i varje månad, men {listed} kan inte ta emot verifikationer. Intäkten flyttas inte till en annan månad, så inget har bokförts. Lås upp perioden eller lägg upp räkenskapsåret, eller bokför raden utan periodisering."
+        if income
+        else f"En upplupen kostnad bokförs sista dagen i varje månad, men {listed} kan inte ta emot verifikationer. Kostnaden flyttas inte till en annan månad, så inget har bokförts. Lås upp perioden eller lägg upp räkenskapsåret, eller bokför raden utan periodisering."
+      )
 
   if code == "OB_COMPANY_LOCK_DATE":
     lock_date = prop(details, "lockDate")
@@ -640,6 +818,10 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
       return "Det nya datumet är samma som det nuvarande: det finns inget att flytta."
     if reason == "identical_to_original":
       return "Rättelsen är identisk med originalverifikationen: inget har ändrats."
+    if reason == "currency_incomplete":
+      return "Rättelsen ändrar bara valuta, men en rads valuta är ofullständig. En rad vars original är i utländsk valuta bokförs i kronor om valutan saknas, och en rad i utländsk valuta behöver belopp i valuta och kurs. Ange valuta, belopp i valuta och kurs på raden, eller SEK om den ska bokföras i kronor."
+    if reason == "negates_original":
+      return "Rättelsen är originalet med debet och kredit omkastade. Stornon nollställer redan originalet, så rättelsen skulle vända beloppen en gång till. Vill du bara ta bort verifikationen: använd Återför (storno). En rättelse innehåller de rader som borde ha bokförts, och omkastade sidor är bara rätt om originalet hade debet och kredit omkastade."
     return "Rättelsen saknar ekonomisk innebörd: varje konto netto till noll. En rättelse måste beskriva en faktisk affärshändelse (BFL 5 kap. 5 §)."
 
   if code == "CORRECTION_CHAIN_TOO_DEEP":
@@ -650,14 +832,16 @@ def _structured_message(structured: Any, options: _Options) -> str | None:
       f"{depth_part}{root_part}. Räkna ut nettoeffekten av hela kedjan och gör EN rättelse istället, eller skicka allow_deep_chain=true för att rätta ändå."
     )
 
-  if code == "BOOKKEEPING_DATABASE_ERROR":
-    # A DB-layer error may carry a user-relevant cause (e.g. the period lock trigger). Try the known-pattern map
-    # before falling back to the generic "kunde inte sparas" message.
+  if code in ("BOOKKEEPING_DATABASE_ERROR", "PERIOD_LOCKED"):
+    # A DB-layer error may carry a user-relevant cause (e.g. the period lock trigger), and a lock refusal the engine
+    # names PERIOD_LOCKED carries the trigger's own text, the lock date in it. Try the known-pattern map before
+    # falling back to the generic "kunde inte sparas" message, or, for a lock, to the registry's sentence below.
     if isinstance(message, str):
       matched = _try_match_known_error(message)
       if matched:
         return matched
-    return "Verifikationen kunde inte sparas. Försök igen."
+    if code == "BOOKKEEPING_DATABASE_ERROR":
+      return "Verifikationen kunde inte sparas. Försök igen."
 
   message_en = prop(structured, "message_en")
   if locale == "en" and isinstance(message_en, str) and js_trim(message_en):
@@ -683,16 +867,18 @@ _FIXED_CODE_MESSAGES: dict[str, str] = {
   "JOURNAL_ENTRY_NOT_FOUND": "Verifikationen kunde inte hittas.",
   "CANNOT_REVERSE_NON_POSTED": "Endast bokförda verifikationer kan stornas.",
   "CANNOT_CORRECT_NON_POSTED": "Endast bokförda verifikationer kan rättas.",
-  "ENTRY_ALREADY_REVERSED": "Verifikationen har redan stornats av en annan användare. Ladda om sidan och försök igen.",
+  "ENTRY_ALREADY_REVERSED": "Verifikationen har redan stornats. Ladda om sidan och försök igen.",
   "CURRENCY_REVALUATION_ALREADY_EXISTS": "En valutaomvärdering finns redan för denna period.",
 }
 
 
-def get_error_message(error: Any, *, context: ErrorContext | None = None, status_code: int | None = None, locale: ErrorLocale = "sv") -> str | Undefined:
+def get_error_message(
+  error: Any, *, context: ErrorContext | None = None, status_code: int | None = None, locale: ErrorLocale = "sv", fallback: str | None = None
+) -> str | Undefined:
   """A user-friendly (Swedish by default) message for a raw error: an API response body, an exception, a string or
   anything else. UNDEFINED where the TS returned undefined: an object whose `code` is an Object.prototype key
   ('constructor', 'toString', ...) and that no earlier step answers (PLAN §1 decision 1, ported quirk)."""
-  return _get_error_message(error, _Options(context, status_code, locale))
+  return _get_error_message(error, _Options(context, status_code, locale, fallback))
 
 
 def _get_error_message(error: Any, options: _Options) -> str | Undefined:
@@ -758,7 +944,7 @@ def _get_error_message(error: Any, options: _Options) -> str | Undefined:
         return structured
 
     # Accumulated per-item validation list from routes that collect several problems before responding:
-    #   {error: 'Valideringsfel …', details: ['Tomas Tysén: Bankuppgifter saknas …', …]}
+    #   {error: 'Valideringsfel …', details: ['Anna Andersson: Bankuppgifter saknas …', …]}
     details = prop(obj, "details")
     if is_array(details) and len(details) > 0 and all(isinstance(d, str) and js_trim(d) != "" for d in details):
       items = [js_trim(d) for d in details]
@@ -767,6 +953,13 @@ def _get_error_message(error: Any, options: _Options) -> str | Undefined:
       lead_value = prop(obj, "error")
       lead = f"{js_trim(lead_value)}: " if isinstance(lead_value, str) and js_trim(lead_value) else ""
       return f"{lead}{shown}{more}"
+
+    # The dashboard's validation summary (lib/api/validate.ts): field labels and Swedish reasons, already the sentence
+    # for the person. The errors[] beside it keeps Zod's English for machines, and read first it put
+    # "bankgiro: Invalid Bankgiro (...)" in front of a Swedish user.
+    summary = prop(obj, "error")
+    if locale == "sv" and prop(obj, "type") == "validation_error" and isinstance(summary, str) and summary.startswith("Valideringsfel: "):
+      return summary
 
     # Zod validation errors
     zod_message = _try_parse_zod_errors(obj)
@@ -850,6 +1043,7 @@ _BANK_SESSION_EXPIRY_PATTERN = js_re(r"session.?expired|expired.?session|closed.
 type BankConnectionDenialReason = Literal["cancelled", "invalid_credentials", "account_access", "other"]
 
 _BANK_DENIAL_CANCEL_PATTERN = js_re(r"cancel|abort|denied|declin", "i")
+_BANK_CODE_CANCEL_PATTERN = js_re(r"cancel|abort", "i")
 _BANK_DENIAL_CREDENTIALS_PATTERN = js_re(
   r"invalid.?credential|wrong.?credential|bad.?credential|authentication.?failed|login.?failed|incorrect.?(password|pin|credential)", "i"
 )
@@ -875,8 +1069,10 @@ def classify_bank_connection_denial(error_code: str, error_description: str | No
   # code access_denied itself contains "denied" and must not turn every denial into a cancel.
   if description and _BANK_DENIAL_CANCEL_PATTERN.search(description):
     return "cancelled"
+  # Some banks name the cancel in the code itself (error=cancelled, no description). Only cancel/abort count there,
+  # for the reason above.
   if code != "access_denied":
-    return None
+    return "cancelled" if _BANK_CODE_CANCEL_PATTERN.search(code) else None
   if not description:
     return "cancelled"
   if _BANK_DENIAL_CREDENTIALS_PATTERN.search(description):
@@ -921,9 +1117,9 @@ _PROVIDER_REASON_PREFIX = {"sv": "Leverantörens svar", "en": "Provider response
 
 
 def get_provider_resource_forbidden_message(reason: str | None = None, locale: ErrorLocale = "sv") -> str:
-  """The provider refused ONE register while the grant itself keeps working (a Fortnox account without rights to
-  leverantörsregistret, a Bokio token with a narrower scope). Never says "återanslut": the reconnect re-mints the
-  same grant and hits the same 403.
+  """The provider refused ONE register while the grant itself keeps working (a Fortnox user without rights to
+  leverantörsregistret, a Bokio token with a narrower scope). A reconnect as the same user re-mints the same grant
+  and hits the same refusal, so the copy names a different user instead.
 
   The base copy is the registry's PROVIDER_RESOURCE_FORBIDDEN entry: the same sentence reaches the toast, the API
   envelope and the public error catalogue. `reason` is the provider's own sentence, appended verbatim because it is

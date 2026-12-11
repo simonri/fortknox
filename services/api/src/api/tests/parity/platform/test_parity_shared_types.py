@@ -14,10 +14,14 @@ from typing import Any, Literal, TypeAliasType, TypeVar, Union, get_args, get_or
 import api.common.shared_types as shared_types
 import api.common.skatteverket_types as skatteverket_types
 import pytest
+from api.tests.port_manifest import behind_pin
 
-# The fixture was recorded at the previous pin (b0b481b9d); tenancy.delta.07 brought CompanyRole (invoicer) and
-# CompanyMember to the f55bc8614 pin. platform re-records it at its delta (FOLLOWUPS).
-STALE_PIN = "platform fixture recorded at b0b481b9d; tenancy is at the f55bc8614 pin until platform re-records it"
+# Keys whose type the port imports from another module's file still at the previous pin. The shape test leaves them
+# out; their own test is expected to fail while the owner's delta chunk is open and must pass once it closes.
+OWNER_BEHIND_PIN: dict[tuple[str, str], str] = {
+  ("Invoice", "vat_treatment_override"): "src/lib/invoices/invoice-vat-override.ts",
+  ("CreditNote", "vat_treatment_override"): "src/lib/invoices/invoice-vat-override.ts",
+}
 
 
 def _flatten(tp: Any) -> list[Any]:
@@ -74,10 +78,13 @@ def _expected_shapes(parity_fixture) -> dict[str, Any]:
 def test_runtime_values_match_the_ts(parity_fixture) -> None:
   expected = parity_fixture("platform/shared_types_values.expected.json.gz").cases[0].result
   ported = {
+    "CARD_ISSUERS": list(shared_types.CARD_ISSUERS),
     "COMPANY_MIGRATION_RESET_COUNT_KEYS": list(shared_types.COMPANY_MIGRATION_RESET_COUNT_KEYS),
     "CURRENCIES": list(shared_types.CURRENCIES),
     "FOREIGN_CURRENCIES": list(shared_types.FOREIGN_CURRENCIES),
     "INVOICE_QR_MODES": list(shared_types.INVOICE_QR_MODES),
+    "SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS": list(shared_types.SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS),
+    "TRANSACTION_FALLBACK_DESCRIPTION": shared_types.TRANSACTION_FALLBACK_DESCRIPTION,
     "TRANSACTION_METHODS": list(shared_types.TRANSACTION_METHODS),
     # Entries: the label map's key order is the rutor order the VAT pages print.
     "VAT_RUTA_LABELS": [list(entry) for entry in shared_types.VAT_RUTA_LABELS.items()],
@@ -90,17 +97,40 @@ def test_every_ts_type_is_exported(parity_fixture) -> None:
   assert missing == []
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
+def _without_owner_keys(name: str, shape: dict[str, Any]) -> dict[str, Any]:
+  if "props" not in shape:
+    return shape
+  return {"props": {k: v for k, v in shape["props"].items() if (name, k) not in OWNER_BEHIND_PIN}}
+
+
 def test_type_shapes_match_the_ts(parity_fixture) -> None:
   expected = _expected_shapes(parity_fixture)
-  wrong = {name: (_shape(getattr(shared_types, name)), want) for name, want in expected.items() if _shape(getattr(shared_types, name)) != want}
+  wrong = {
+    name: (got, want)
+    for name, want in expected.items()
+    if (got := _without_owner_keys(name, _shape(getattr(shared_types, name)))) != _without_owner_keys(name, want)
+  }
   assert wrong == {}
 
 
-@pytest.mark.parametrize("name", ["COMPANY_MIGRATION_RESET_COUNT_KEYS", "CURRENCIES", "INVOICE_QR_MODES", "TRANSACTION_METHODS"])
+@pytest.mark.parametrize(
+  ("name", "key"),
+  [pytest.param(name, key, marks=behind_pin("files", owner, f"{name}.{key} reads the owner's type")) for (name, key), owner in OWNER_BEHIND_PIN.items()],
+)
+def test_owner_typed_keys_match_the_ts(parity_fixture, name: str, key: str) -> None:
+  want = _expected_shapes(parity_fixture)[name]["props"][key]
+  assert _shape(getattr(shared_types, name))["props"][key] == want
+
+
+@pytest.mark.parametrize(
+  "name",
+  ["CARD_ISSUERS", "COMPANY_MIGRATION_RESET_COUNT_KEYS", "CURRENCIES", "INVOICE_QR_MODES", "SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS", "TRANSACTION_METHODS"],
+)
 def test_const_tuples_derive_from_their_union(name: str) -> None:
   """The TS types are `(typeof X)[number]`: the tuple and its Literal are one spelling."""
   alias = {
+    "CARD_ISSUERS": shared_types.CardIssuer,
+    "SUPPLIER_INVOICE_REVERSE_CHARGE_KINDS": shared_types.SupplierInvoiceReverseChargeKind,
     "COMPANY_MIGRATION_RESET_COUNT_KEYS": shared_types.CompanyMigrationResetCountKey,
     "CURRENCIES": shared_types.Currency,
     "INVOICE_QR_MODES": shared_types.InvoiceQrMode,

@@ -128,6 +128,9 @@ class Logging[RendererType]:
             }
             for logger in ["uvicorn", "sqlalchemy", "dramatiq", "apscheduler"]
           },
+          # httpx logs every request URL at INFO, and some carry a credential in the query (the storage proxy's
+          # upstream request holds the signed token): never below WARNING.
+          "httpx": {"handlers": [], "level": "WARNING", "propagate": True},
         },
       }
     )

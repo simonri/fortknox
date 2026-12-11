@@ -1,7 +1,6 @@
 /**
- * Stub of Accounted's src/lib/invariants/vat-number.ts (platform.api.10): VAT_FORMAT_PATTERNS, compactVatNumber and
- * isMalformedEuVatNumber with their TS bodies, for lib/vat/seller-country.ts. platform takes the file over when its
- * web side lands.
+ * Web copy of Accounted's src/lib/invariants/vat-number.ts (platform.api.10, the API port is
+ * services/api/src/api/common/invariants/vat_number.py), for lib/vat/seller-country.ts.
  */
 
 /**

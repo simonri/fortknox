@@ -15,8 +15,11 @@ src/lib/utils.ts, the PDF number guard, XML escaping, PII redaction and the UUID
 | format_date_time.expected.json.gz              | src/lib/utils.ts#formatDateTime                   | api.common.format.format_date_time           |
 | format_date_long.expected.json.gz              | src/lib/utils.ts#formatDateLong                   | api.common.format.format_date_long           |
 | swedish_today.expected.json.gz                 | src/lib/utils.ts#swedishToday                     | api.common.format.swedish_today              |
-| format_org_number.expected.json.gz             | src/lib/utils.ts#formatOrgNumber                  | api.common.format.format_org_number          |
-| utc_date_stamp.expected.json.gz                | src/lib/utils.ts#utcDateStamp                     | api.common.format.utc_date_stamp             |
+| format_org_number.expected.json.gz             | src/lib/utils.ts#formatOrgNumber (b0b481b9d)      | api.common.format.format_org_number          |
+| utc_date_stamp.expected.json.gz                | src/lib/utils.ts#utcDateStamp (b0b481b9d)         | api.common.format.utc_date_stamp             |
+| format_kronor.expected.json.gz                 | src/lib/utils.ts#formatKronor                     | api.common.format.format_kronor              |
+| format_row_amount.expected.json.gz             | src/lib/utils.ts#formatRowAmount                  | api.common.format.format_row_amount          |
+| to_single_line.expected.json.gz                | src/lib/utils.ts#toSingleLine                     | api.common.utils.to_single_line              |
 | is_valid_exchange_rate.expected.json.gz        | src/lib/utils.ts#isValidExchangeRate              | api.common.utils.is_valid_exchange_rate      |
 | pdf_number_text.expected.json.gz               | src/lib/pdf/number-text.ts#pdfNumberText          | api.common.pdf.number_text.pdf_number_text   |
 | pdf_amount.expected.json.gz                    | src/lib/pdf/number-text.ts#pdfAmount              | api.common.pdf.number_text.pdf_amount        |
@@ -26,6 +29,15 @@ src/lib/utils.ts, the PDF number guard, XML escaping, PII redaction and the UUID
 | redact_string.expected.json.gz                 | src/lib/observability/redact.ts#redactString      | api.common.observability.redact.redact_string |
 | is_uuid.expected.json.gz                       | src/lib/invariants/uuid.ts#isUuid                 | api.common.invariants.uuid.is_uuid           |
 | format_org_number_display.expected.json.gz     | src/lib/invariants/org-number.ts#formatOrgNumberDisplay | api.common.invariants.org_number.format_org_number_display |
+| multiply_ore.expected.json.gz                  | src/lib/money.ts#multiplyOre                      | api.money.multiply_ore                       |
+| round_to_whole_kronor.expected.json.gz         | src/lib/money.ts#roundToWholeKronor               | api.money.round_to_whole_kronor              |
+| whole_krona_percentage.expected.json.gz        | src/lib/money.ts#wholeKronaPercentage             | api.money.whole_krona_percentage             |
+| parse_decimal_input.expected.json.gz           | src/lib/money.ts#parseDecimalInput                | api.money.parse_decimal_input                |
+| parse_amount_input.expected.json.gz            | src/lib/money.ts#parseAmountInput                 | api.money.parse_amount_input                 |
+| parse_swedish_amount.expected.json.gz          | src/lib/money.ts#parseSwedishAmount               | api.money.parse_swedish_amount               |
+| infer_decimal_mark.expected.json.gz            | src/lib/money.ts#inferDecimalMark                 | api.money.infer_decimal_mark                 |
+| parse_amount_term.expected.json.gz             | src/lib/money.ts#parseAmountTerm                  | api.money.parse_amount_term                  |
+| format_amount_input.expected.json.gz           | src/lib/money.ts#formatAmountInput                | api.money.format_amount_input                |
 
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
@@ -263,6 +275,76 @@ def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: 
   subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
 
 
+def amount_texts(rng: random.Random, n: int) -> list[str]:
+  """What people type and files carry as amounts: groupings, both decimal marks, signs and dashes, "kr", and junk."""
+  out = ["", " ", "-", "+", ".", ",", "-.", ".5", "-.5", "5.", "5,", "0", "-0", "-0,00", "−12,5", "–12,5", "+12,50"]
+  out += ["12 345,67", "12 345,67", "12 345,67", "1.234,56", "1,234.56", "1.234", "1.234.567", "1,234", "1,234,567", "12,3,4"]
+  out += ["349.000", "349,000", "349.00", "1422.190", "0,5", "1.005", "1,005", "12 500 kr", "12500KR", "kr", "1e5", "Infinity", "NaN"]
+  out += ["9" * 400, "9" * 400 + ",5", "0x10", "1_000", "١٢٣", "12-3", "--1", "1..2", "1,,2", "1.2.3,4", "abc", "12a"]
+  out += ["  -1 234,5 kr ", "\t1234.5\n", "1 2 3 4", "12 34,5", "0,004", "0,005", "-0,005", "2,675", "10,075", "8,575"]
+  signs = ["", "", "", "-", "−", "+", "–", "‐"]
+  groups = ["", "", " ", " ", " ", ".", ","]
+  marks = [",", ".", ""]
+  tails = ["", "", "", " kr", "kr", "KR"]
+  while len(out) < n:
+    whole = str(rng.choice([0, 1, 9, 12, 123, 1234, 12345, 123456, 1234567, rng.randint(0, 10**12)]))
+    group = rng.choice(groups)
+    if group and rng.random() < 0.8:
+      head = len(whole) % 3 or 3
+      whole = whole[:head] + "".join(group + whole[i : i + 3] for i in range(head, len(whole), 3))
+    mark = rng.choice(marks)
+    fraction = "".join(rng.choice("0123456789") for _ in range(rng.choice([0, 1, 2, 2, 2, 3, 4])))
+    text = rng.choice(signs) + whole + (mark + fraction if mark else "") + rng.choice(tails)
+    if rng.random() < 0.05:
+      i = rng.randrange(len(text) + 1)
+      text = text[:i] + rng.choice("abc.,- +") + text[i:]
+    out.append(text)
+  return out
+
+
+def record_money_at_pin(t: Path) -> None:
+  """The money.ts functions f55bc8614 added (platform.delta.07), from a seed of their own so the fixtures above keep
+  their inputs."""
+  rng = random.Random(SEED + 7)
+  money = amounts(rng, 6_000)
+  rates = [11.5, 0.0912, 10.4567, 1.0, 0.5, 33.33, 100.0, 1e-6, 123456.789, 9.99, -1.5]
+  products = [[a, rng.choice([rng.choice(rates), rng.choice(money), round(rng.uniform(0, 20), rng.randint(0, 6))])] for a in money]
+  products += [[33.33, 11.5], [-33.33, 11.5], [0.0, -5.0], [-0.0, 3.0], [math.nan, 1.0], [1.0, math.inf], [0.001, 0.004], [-0.001, 4.0]]
+  products += [[1e21, 1.5], [1e-7, 1e-7], [5e-324, 1.0], [1.7976931348623157e308, 1.0], [0.1, 0.2], [1.005, 1.0], [2.675, -1.0]]
+  record("src/lib/money.ts", "multiplyOre", products, PLATFORM / "multiply_ore.expected.json.gz", t)
+  record("src/lib/money.ts", "roundToWholeKronor", [[v] for v in money], PLATFORM / "round_to_whole_kronor.expected.json.gz", t)
+  percentages = [0.0, 0.7, 1.0, 2.5, 5.0, 6.0, 12.0, 25.0, 30.0, 31.42, 50.0, 100.0, -0.7, 0.005, 33.333]
+  shares = [[a, rng.choice([rng.choice(percentages), round(rng.uniform(0, 100), rng.randint(0, 3))])] for a in money]
+  shares += [[1000.0, 0.7], [-1000.0, 0.7], [-1.0, 0.7], [math.nan, 1.0], [1.0, math.inf], [1e21, 50.0]]
+  record("src/lib/money.ts", "wholeKronaPercentage", shares, PLATFORM / "whole_krona_percentage.expected.json.gz", t)
+  texts = amount_texts(rng, 8_000)
+  record("src/lib/money.ts", "parseDecimalInput", [[s] for s in texts] + [[None]], PLATFORM / "parse_decimal_input.expected.json.gz", t)
+  record("src/lib/money.ts", "parseAmountInput", [[s] for s in texts] + [[None]], PLATFORM / "parse_amount_input.expected.json.gz", t)
+  swedish: list[list[object]] = [[s] for s in texts] + [[s, rng.choice([".", ","])] for s in texts[:4_000]]
+  swedish += [[v] for v in money[:2_000]] + [[None], [math.nan], [math.inf], [-0.0], [1.005]]
+  record("src/lib/money.ts", "parseSwedishAmount", swedish, PLATFORM / "parse_swedish_amount.expected.json.gz", t)
+  columns = [[[rng.choice(texts) for _ in range(rng.randint(0, 6))] + rng.choice([[], [None], [""]])] for _ in range(3_000)]
+  columns += [[["1.234", "349.00"]], [["1.234", "349,00"]], [["1.234"]], [["349.000", "1,5"]], [["0,5", "1.234,00"]], [[]]]
+  record("src/lib/money.ts", "inferDecimalMark", columns, PLATFORM / "infer_decimal_mark.expected.json.gz", t)
+  record("src/lib/money.ts", "parseAmountTerm", [[s] for s in texts], PLATFORM / "parse_amount_term.expected.json.gz", t)
+  fields = [[v] for v in money] + [[v, rng.choice([",", "."])] for v in money[:3_000]]
+  record("src/lib/money.ts", "formatAmountInput", fields, PLATFORM / "format_amount_input.expected.json.gz", t)
+
+
+def record_utils_at_pin(t: Path) -> None:
+  """The utils.ts functions f55bc8614 added (platform.delta.07), from a seed of their own."""
+  rng = random.Random(SEED + 11)
+  money = amounts(rng, 4_000)
+  record("src/lib/utils.ts", "formatKronor", [[v] for v in money], PLATFORM / "format_kronor.expected.json.gz", t)
+  currencies = [None, "", "SEK", "EUR", "USD", "NOK", "sek", "&#107;&#114;", "XYZ"]
+  rows = [[v, rng.choice(currencies)] for v in money] + [[v] for v in money[:500]]
+  record("src/lib/utils.ts", "formatRowAmount", rows, PLATFORM / "format_row_amount.expected.json.gz", t)
+  lines = ["", " ", "a", " a ", "a\nb", "a\r\nb", "a\t\tb", "a\u00a0b", "\u2028a\u2029", "\ufeffa\ufeff", "a\u0085b", "a\u001cb"]
+  pieces = ["Konsult", "timmar", "\n", "\r\n", "  ", "\t", "\u00a0", "\u202f", "\u3000", "\u200b", "\ufeff", "\u0085", "x"]
+  lines += ["".join(rng.choice(pieces) for _ in range(rng.randint(0, 8))) for _ in range(2_000)]
+  record("src/lib/utils.ts", "toSingleLine", [[s] for s in lines] + [[None]], PLATFORM / "to_single_line.expected.json.gz", t)
+
+
 def main() -> None:
   rng = random.Random(SEED)
   PLATFORM.mkdir(exist_ok=True)
@@ -286,9 +368,11 @@ def main() -> None:
     record("src/lib/utils.ts", "formatDateLong", long_cases, PLATFORM / "format_date_long.expected.json.gz", t)
     moments = instants(rng, 2_000)
     record("src/lib/utils.ts", "swedishToday", [[m] for m in moments], PLATFORM / "swedish_today.expected.json.gz", t)
-    record("src/lib/utils.ts", "utcDateStamp", [[m] for m in moments], PLATFORM / "utc_date_stamp.expected.json.gz", t)
+    # utcDateStamp and formatOrgNumber left utils.ts at f55bc8614: their fixtures stay the b0b481b9d recordings while
+    # their ports have callers (platform.delta.07).
     orgs = org_numbers(rng, 2_000)
-    record("src/lib/utils.ts", "formatOrgNumber", [[s] for s in orgs], PLATFORM / "format_org_number.expected.json.gz", t)
+    orgs += ["250175+0112", "250175 +0112", "+46701234567", "+4670123456", "83" + "5560125790", "175560125790", "165560125790"]
+    orgs += ["2002010112360001", "19800374-0118", "800374+0118", "556012-5790 ", " - "]
     record("src/lib/invariants/org-number.ts", "formatOrgNumberDisplay", [[s] for s in orgs], PLATFORM / "format_org_number_display.expected.json.gz", t)
     rates = [None, 0.0, -0.0, 1e-9, 1.0, 99999.99, 100000.0, 100000.00000001, math.nan, math.inf, -1.0, 11.2345]
     record("src/lib/utils.ts", "isValidExchangeRate", [[r] for r in rates], PLATFORM / "is_valid_exchange_rate.expected.json.gz", t)
@@ -300,6 +384,8 @@ def main() -> None:
     record("src/lib/xml/escape.ts", "escapeXml", [[s] for s in xml_strings(rng, 1_000)], PLATFORM / "escape_xml.expected.json.gz", t)
     record("src/lib/observability/redact.ts", "redactString", [[s] for s in pii_strings(rng, 5_000)], PLATFORM / "redact_string.expected.json.gz", t)
     record("src/lib/invariants/uuid.ts", "isUuid", [[s] for s in uuid_strings(rng, 1_000)], PLATFORM / "is_uuid.expected.json.gz", t)
+    record_money_at_pin(t)
+    record_utils_at_pin(t)
 
 
 if __name__ == "__main__":

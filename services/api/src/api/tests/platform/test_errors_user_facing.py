@@ -72,7 +72,15 @@ class TestUserFacing:
   def test_leaves_an_unmarked_error_alone_so_nothing_leaks_by_default(self) -> None:
     status, body = envelope_of(Exception("connect ECONNREFUSED 127.0.0.1:5432"))
     assert "ECONNREFUSED" not in body["error"]["message"]
+    # A refused connection is transient: the same request may succeed later.
+    assert status == 503
+    assert body["error"]["code"] == "TRANSIENT_ERROR"
+
+  def test_keeps_an_unidentified_failure_the_500_it_always_was(self) -> None:
+    status, body = envelope_of(Exception("Cannot read properties of undefined"))
+    assert "undefined" not in body["error"]["message"]
     assert status == 500
+    assert body["error"]["code"] == "INTERNAL_ERROR"
 
   def test_refuses_an_empty_sentence_which_is_worse_than_the_canned_one(self) -> None:
     _, body = envelope_of(user_facing(Exception("   ")))

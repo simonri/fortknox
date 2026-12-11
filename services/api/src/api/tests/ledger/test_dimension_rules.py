@@ -26,6 +26,7 @@ from api.dimensions.rules import (
   is_dimension_validation_exempt_source,
 )
 from api.tests.ledger.conftest import insert_dimension, insert_dimension_value
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -178,6 +179,7 @@ SOURCE_TYPES: list[str] = list(get_args(JournalEntrySourceTypeSchema.__value__))
 class TestDimensionRulePolicyPerSourceType:
   """A closed classification: every journal source_type sits in exactly one bucket."""
 
+  @behind_pin("files", "src/lib/bookkeeping/dimension-rule-policy.ts", "the pin's new journal source types (lib/api/schemas.ts)")
   def test_classifies_every_source_type_of_the_enum_into_exactly_one_bucket(self) -> None:
     assert sorted(ENFORCED + EXEMPT) == sorted(SOURCE_TYPES)
     assert [t for t in ENFORCED if t in EXEMPT] == []
@@ -197,6 +199,7 @@ class TestDimensionRulePolicyPerSourceType:
     assert is_dimension_rule_exempt_source("accrual") is True
     assert is_dimension_validation_exempt_source("accrual") is True
 
+  @behind_pin("files", "src/lib/bookkeeping/__tests__/dimension-rules.test.ts", "'import' leaves the v1 voucher doors at the pin")
   def test_lets_a_caller_claim_no_exemption_through_a_generic_voucher_door_beyond_the_documented_label(self) -> None:
     for door_types in (API_VOUCHER_SOURCE_TYPES, DASHBOARD_VOUCHER_SOURCE_TYPES):
       for source_type in door_types:
@@ -205,6 +208,7 @@ class TestDimensionRulePolicyPerSourceType:
     assert [t for t in API_VOUCHER_SOURCE_TYPES if is_dimension_rule_exempt_source(t)] == ["import"]
     assert [t for t in DASHBOARD_VOUCHER_SOURCE_TYPES if is_dimension_rule_exempt_source(t)] == ["vat_settlement"]
 
+  @behind_pin("files", "src/lib/bookkeeping/__tests__/dimension-rules.test.ts", "'import' leaves the v1 voucher doors at the pin")
   def test_opens_the_v1_voucher_doors_to_exactly_the_enforced_source_types_plus_import(self) -> None:
     def body(source_type: str) -> dict[str, Any]:
       return {

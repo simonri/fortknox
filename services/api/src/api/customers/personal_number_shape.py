@@ -10,9 +10,11 @@ Used by the two predicates below: one decides where such a value may be stored, 
 masked on read (GDPR art. 5.1 c data minimisation). Crypto-free, like mask_personal_number.
 """
 
+from datetime import datetime
 from typing import Any
 
 from api.common.js_regex import js_re
+from api.common.port_stub import PortStub
 
 _SEPARATORS = js_re(r"[\s+-]")
 _TEN_OR_TWELVE = js_re(r"^(\d{10}|\d{12})$")
@@ -81,6 +83,12 @@ def org_number_holds_personal_number(customer_type: str | None, org_number: str 
   return customer_type == "individual" and _non_blank(org_number) and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
 
 
+def is_org_number_refused_on_individual(customer_type: str | None, org_number: str | None) -> bool:
+  """An individual (privatperson) has no org number: anything there that is not its personnummer is refused. The
+  f55bc8614 pin's rule, ported early by platform.delta.03 for lib/api/schemas.ts (stubs/platform.csv)."""
+  return customer_type == "individual" and _non_blank(org_number) and not looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
+
+
 def normalize_rerouted_personal_number(org_number: str) -> str:
   """The personnummer as stored once lifted out of org_number: separators kept, whitespace dropped ("19900101 1234"
   passes the shape check yet fails PERSONAL_NUMBER_INPUT_RE and the legacy-plaintext reveal regex)."""
@@ -90,3 +98,11 @@ def normalize_rerouted_personal_number(org_number: str) -> str:
 def personal_number_digits(value: str) -> str:
   """Digits only, for comparing a personnummer across its written forms."""
   return _NON_DIGIT.sub("", value)
+
+
+def expand_personnummer_to_12(value: str, now: datetime | None = None) -> str | None:
+  """A personnummer (10 or 12 digits, optional -/+ separator) as 12 digits, the century of a 10-digit value inferred
+  the Skatteverket way: the most recent birth date not after today in Stockholm, a further hundred years back for
+  '+'. None when the input has neither shape. Owned by parties (src/lib/invariants/personal-number-shape.ts at
+  f55bc8614); a stub for platform.delta.07's to_redovisare12 until parties brings this module to the pin."""
+  raise PortStub("src/lib/invariants/personal-number-shape.ts:expandPersonnummerTo12")

@@ -120,13 +120,9 @@ def _stockholm_year_month(today: date | None) -> tuple[float, float]:
   Stockholm calendar day; a bare date already is one; None is now."""
   if today is None:
     today = _today()
-  if isinstance(today, datetime):
-    try:
-      today = date.fromisoformat(today_iso_stockholm(today))
-    except OverflowError:
-      # Only the last Stockholm hours of 9999-12-31 UTC, whose Swedish day is 10000-01-01.
-      return js_to_number("1000"), js_to_number("-0")
-  shown = f"{today.year}-{today.month:02d}-{today.day:02d}"
+  # today_iso_stockholm prints the day as Intl does: an unpadded year, 10000-01-01 for the last Stockholm hours of
+  # 9999-12-31 UTC.
+  shown = today_iso_stockholm(today) if isinstance(today, datetime) else f"{today.year}-{today.month:02d}-{today.day:02d}"
   return js_to_number(shown[0:4]), js_to_number(shown[5:7])
 
 

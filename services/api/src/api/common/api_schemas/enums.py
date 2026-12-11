@@ -3,6 +3,7 @@
 from typing import Annotated, Literal
 
 from api.common.api_schemas._shared import IsoDate, SaneIsoDate, Uuid, has_any_value
+from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.shared_types import Currency, InvoiceQrMode
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZodModel, ZString, gt, gte, min_len, regex, zod_refine
 from api.companies.service import EntityType
@@ -13,13 +14,27 @@ type EntityTypeSchema = EntityType
 type AccountingFrameworkSchema = Literal["k2", "k3"]
 
 
+type _ComponentDate = Annotated[ZString, regex(ISO_DATE_RE)]
+
+
 class K3ComponentSchema(ZodModel):
   """Single K3 component (BFNAR 2012:1 ch.17.4, komponentavskrivning)."""
 
+  # An existing component (update); omit to register a new one.
+  component_id: Uuid = OMIT
   name: Annotated[ZString, min_len(1, "Komponentens namn krävs.")]
   cost: Annotated[ZMoney, gt(0, "Anskaffningsvärdet måste vara större än 0.")]
-  useful_life_months: Annotated[ZInt, gt(0, "Nyttjandeperioden måste vara ett positivt heltal månader.")]
+  # Months; None for a component that is not depreciated (mark, K3 17.13).
+  useful_life_months: Annotated[ZInt, gt(0, "Nyttjandeperioden måste vara ett positivt heltal månader.")] | None
   salvage_value: Annotated[ZMoney, gte(0)] = OMIT
+  # yyyy-MM-dd; defaults to the asset acquisition date.
+  acquisition_date: _ComponentDate | None = None
+  # yyyy-MM-dd the component can be used (K3 17.18); defaults to its acquisition date.
+  depreciation_start_date: _ComponentDate | None = None
+  # Accumulated depreciation before the component entered Fortknox, SEK; never posted.
+  opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
+  # yyyy-MM-dd the opening amount is stated per.
+  opening_depreciation_date: _ComponentDate | None = None
 
 
 type CustomerTypeSchema = Literal["individual", "swedish_business", "eu_business", "non_eu_business"]
@@ -67,6 +82,7 @@ JOURNAL_ENTRY_SOURCE_TYPES = (
   "correction",
   "import",
   "system",
+  "tax_account",
   "inbox_item",
   "supplier_invoice_registered",
   "supplier_invoice_paid",
@@ -84,6 +100,11 @@ JOURNAL_ENTRY_SOURCE_TYPES = (
   "expense_claim",
   "expense_payout",
   "rot_rut_reclaim",
+  "pos_daily_sales",
+  "collection_settlement",
+  "customer_loss",
+  "counterparty_setoff",
+  "rot_rut_reclassification",
 )
 type JournalEntrySourceTypeSchema = Literal[
   "manual",
@@ -99,6 +120,7 @@ type JournalEntrySourceTypeSchema = Literal[
   "correction",
   "import",
   "system",
+  "tax_account",
   "inbox_item",
   "supplier_invoice_registered",
   "supplier_invoice_paid",
@@ -116,6 +138,11 @@ type JournalEntrySourceTypeSchema = Literal[
   "expense_claim",
   "expense_payout",
   "rot_rut_reclaim",
+  "pos_daily_sales",
+  "collection_settlement",
+  "customer_loss",
+  "counterparty_setoff",
+  "rot_rut_reclassification",
 ]
 
 
@@ -146,10 +173,12 @@ type TaxDeadlineTypeSchema = Literal[
   "inkomstdeklaration_ef",
   "inkomstdeklaration_ab",
   "inkomstdeklaration_ekonomisk_forening",
+  "inkomstdeklaration_ideell_forening",
   "arsredovisning",
   "arsredovisning_ekonomisk_forening",
   "arsstamma",
   "foreningsstamma",
+  "forenklat_arsbokslut",
   "periodisk_sammanstallning",
   "kvarskatt",
 ]

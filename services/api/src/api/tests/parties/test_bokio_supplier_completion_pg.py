@@ -28,6 +28,7 @@ from api.migration_providers import service as migration
 from api.parties.bokio_completion import BokioCompletionError, claim_bokio_supplier_completion
 from api.supplier_invoices.service import complete_bokio_supplier_invoice
 from api.tests.fixtures.pg import Line, Seeded, as_user, insert_company, insert_company_member, insert_draft_journal_entry, insert_lines, insert_user, post
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -277,6 +278,10 @@ class TestBokioSupplierCompletionScript:
     assert await count("SELECT count(*) FROM supplier_invoice_payments WHERE supplier_invoice_id = :i AND payment_date = '2026-02-03'", i=invoice) == 1, (
       "payment date not from voucher"
     )
+    if "function:complete_bokio_supplier_invoice" not in pending_repin("db_objects"):
+      assert await value(session, "SELECT link_basis = 'import_carried_over' FROM supplier_invoice_payments WHERE supplier_invoice_id = :i", i=invoice), (
+        "payment row claims a person chose an imported pair"
+      )
     assert await count("SELECT count(*) FROM supplier_invoice_items WHERE supplier_invoice_id = :i", i=invoice) == 1, "rows missing"
     completed = "SELECT count(*) FROM processing_history WHERE aggregate_id = :i AND event_type = 'SupplierInvoiceCompleted'"
     assert await count(completed, i=invoice) == 1, "completion event missing"

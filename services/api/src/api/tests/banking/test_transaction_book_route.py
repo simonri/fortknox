@@ -144,7 +144,7 @@ class TestAuthAndValidation:
     res = await book(client, "tx-1", {"fiscal_period_id": VALID_UUID})
     assert res.status_code == 400
     assert res.json()["error"].startswith("Valideringsfel: ")
-    assert "entry_date" in res.json()["error"]
+    assert "Datum: Obligatoriskt fält saknas" in res.json()["error"]
 
   async def test_returns_404_when_transaction_not_found(self, client: httpx.AsyncClient, company: UUID, fakes: Fakes) -> None:
     res = await book(client, uuid4())
@@ -386,7 +386,7 @@ class TestLinkFailures:
       res = await book(client, t)
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "INTERNAL_ERROR"
-    assert res.json()["error"]["message"] == "Ett oväntat serverfel uppstod. Försök igen senare."
+    assert res.json()["error"]["message"] == "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
     assert [r[1:3] for r in fakes.reversed] == [(user.id, je_new)]
 
   async def test_stornos_the_posted_orphan_when_another_booking_wins_the_link_race(

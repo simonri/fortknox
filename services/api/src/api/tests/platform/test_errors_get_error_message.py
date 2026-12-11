@@ -5,13 +5,22 @@ The typed bookkeeping errors (lib/bookkeeping/errors.ts) and the invoice payment
 (lib/invoices/payment-accounts.ts, ported early by invoicing.api.01) are other modules' ports; the cases run against
 them."""
 
+import json
 import re
 from typing import Any
 
 import pytest
+import structlog
+from api.bookkeeping.service import TargetPeriodClosedError
+from api.common import structured_errors
 from api.common.error_messages import get_error_message, get_provider_resource_forbidden_message, is_swedish_user_message, looks_like_user_facing_swedish
+from api.common.errors import error_response, error_response_from_code, get_structured_error
 from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
+from api.tests.platform.errors_at_pin import at_pin, pin_value
+
+PAYMENT_ACCOUNTS = "src/lib/cash-accounts/invoice-payment-accounts.ts"
+LOG = structlog.get_logger()
 
 
 def entry(code: str) -> Any:
@@ -180,16 +189,16 @@ class TestAccumulatedValidationDetails:
     msg = get_error_message(
       {
         "error": "Valideringsfel: korrigera innan godkännande",
-        "details": ["Tomas Tysén: Bankuppgifter saknas (clearingnummer och/eller kontonummer)"],
+        "details": ["Anna Andersson: Bankuppgifter saknas (clearingnummer och/eller kontonummer)"],
         "warnings": [],
       },
       context="salary",
       status_code=400,
     )
-    assert "Tomas Tysén" in msg
+    assert "Anna Andersson" in msg
     assert "Bankuppgifter saknas" in msg
     assert "Valideringsfel" in msg
-    assert msg != "Förfrågan innehåller ogiltiga uppgifter."
+    assert msg != "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
 
   def test_joins_multiple_items_and_caps_the_list_with_an_overflow_hint(self) -> None:
     details = [f"Anställd {i + 1}: Bankuppgifter saknas" for i in range(7)]
@@ -201,7 +210,9 @@ class TestAccumulatedValidationDetails:
     assert "Anställd 6" not in msg
 
   def test_ignores_a_non_string_details_array_and_falls_through_to_the_status_fallback(self) -> None:
-    assert get_error_message({"error": "oklart fel", "details": [{"x": 1}]}, status_code=400) == "Förfrågan innehåller ogiltiga uppgifter."
+    assert (
+      get_error_message({"error": "oklart fel", "details": [{"x": 1}]}, status_code=400) == "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
+    )
 
 
 class TestPaymentFileRouteMessagesSurface:
@@ -212,7 +223,7 @@ class TestPaymentFileRouteMessagesSurface:
   def test_surfaces_a_kravs_message_instead_of_the_generic_400(self) -> None:
     msg = get_error_message({"error": "Momsregistreringsnummer krävs när företaget är momsregistrerat (ML 17 kap. 24 §)"}, context="settings", status_code=400)
     assert "krävs" in msg
-    assert msg != "Förfrågan innehåller ogiltiga uppgifter."
+    assert msg != "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
 
   def test_surfaces_the_missing_company_bank_account_message(self) -> None:
     msg = get_error_message(
@@ -223,7 +234,7 @@ class TestPaymentFileRouteMessagesSurface:
       status_code=400,
     )
     assert "Företagets bankkonto" in msg
-    assert msg != "Förfrågan innehåller ogiltiga uppgifter."
+    assert msg != "Några uppgifter stämmer inte. Kontrollera fälten och försök igen."
 
 
 class TestExistingPatternsStillWork:
@@ -243,10 +254,10 @@ class TestExistingPatternsStillWork:
     assert get_error_message("Random English error", context="transaction") == "Kunde inte hantera transaktionen. Försök igen."
 
   def test_falls_through_to_http_status_map(self) -> None:
-    assert get_error_message(None, status_code=404) == "Resursen kunde inte hittas."
+    assert get_error_message(None, status_code=404) == "Det gick inte att hitta. Det kan ha tagits bort: ladda om sidan."
 
   def test_falls_through_to_generic_message(self) -> None:
-    assert get_error_message(None) == "Något gick fel. Försök igen."
+    assert get_error_message(None) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
 
 # Client handlers must hand get_error_message the PARSED RESPONSE BODY plus the HTTP status, never
@@ -268,12 +279,12 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     msg = get_error_message(ENVELOPE, status_code=409)
     assert "låst" in msg
     assert "2026-03-31" in msg
-    assert msg != "Något gick fel. Försök igen."
+    assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   def test_the_inner_error_object_alone_also_resolves(self) -> None:
     msg = get_error_message(ENVELOPE["error"], status_code=409)
     assert "låst" in msg
-    assert msg != "Något gick fel. Försök igen."
+    assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   def test_a_payload_too_large_rejection_says_so_with_no_body_to_read(self) -> None:
     assert get_error_message(None, status_code=413) == "Filen är för stor för att skickas. Försök igen med en mindre fil."
@@ -286,7 +297,7 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     assert js_str(ENVELOPE["error"]) == "[object Object]"
 
   def test_an_error_of_body_error_discards_the_reason_and_yields_the_generic_fallback(self) -> None:
-    assert get_error_message(Exception("[object Object]")) == "Något gick fel. Försök igen."
+    assert get_error_message(Exception("[object Object]")) == "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   def test_an_error_of_body_error_is_not_rescued_by_passing_status_code_either(self) -> None:
     msg = get_error_message(Exception("[object Object]"), status_code=409)
@@ -313,12 +324,12 @@ class TestApiResponseBodyVsAnErrorOfBodyError:
     assert not re.search("temporarily", en, re.I)
 
   def test_the_same_call_handles_an_unparseable_body_via_status_code(self) -> None:
-    assert get_error_message(None, status_code=403) == "Du har inte behörighet att utföra denna åtgärd."
+    assert get_error_message(None, status_code=403) == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
 
   def test_english_locale_gets_message_en_from_the_envelope_not_the_swedish_prose(self) -> None:
     msg = get_error_message(ENVELOPE, status_code=409, locale="en")
     assert "Räkenskapsperioden" not in msg
-    assert msg != "Something went wrong. Please try again."
+    assert msg != "Something went wrong. Try again, and contact support if it keeps happening."
 
 
 class TestSwedishHeuristicCoversRealRouteSentences:
@@ -337,10 +348,13 @@ class TestSwedishHeuristicCoversRealRouteSentences:
     body = {"error": "Datumet 2026-01-15 ligger i en låst eller saknad räkenskapsperiod. Lås upp perioden eller hoppa över raden.", "code": "PERIOD_LOCKED"}
     msg = get_error_message(body, status_code=423)
     assert "låst eller saknad räkenskapsperiod" in msg
-    assert msg != "Något gick fel. Försök igen."
+    assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
   def test_an_english_body_still_falls_to_the_status_map_not_passthrough(self) -> None:
-    assert get_error_message({"error": "Extension context required"}, status_code=500) == "Ett oväntat serverfel uppstod. Försök igen senare."
+    assert (
+      get_error_message({"error": "Extension context required"}, status_code=500)
+      == "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
+    )
 
   def test_the_0_verifikationer_import_guard_sentence_passes_through_verbatim(self) -> None:
     thrown = Exception(
@@ -348,7 +362,7 @@ class TestSwedishHeuristicCoversRealRouteSentences:
     )
     msg = get_error_message(thrown)
     assert "0 verifikationer" in msg
-    assert msg != "Något gick fel. Försök igen."
+    assert msg != "Något gick fel. Försök igen, och kontakta support om det fortsätter."
 
 
 class TestAuthErrorPatterns:
@@ -399,10 +413,11 @@ def payment_envelope(currency: Any = None) -> dict[str, Any]:
 
 
 class TestInvoiceSendPaymentAccountMissing:
+  @at_pin("the invoice settings path at the pin", PAYMENT_ACCOUNTS)
   def test_sek_invoice_names_bankgiro_plusgiro_swish_not_a_currency_account(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400)
     assert "bankgiro" in msg
-    assert "Inställningar → Fakturering" in msg
+    assert "Inställningar → Försäljning → Fakturor" in msg
     assert not re.search("valuta", msg, re.I)
 
   def test_eur_invoice_asks_for_an_iban_account_for_eur(self) -> None:
@@ -410,10 +425,11 @@ class TestInvoiceSendPaymentAccountMissing:
     assert "EUR" in msg
     assert "IBAN" in msg
 
+  @at_pin("the invoice settings path at the pin", PAYMENT_ACCOUNTS)
   def test_english_locale_gets_the_currency_specific_english_text(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400, locale="en")
     assert "bankgiro" in msg
-    assert "Settings → Invoicing" in msg
+    assert "Settings → Sales → Invoices" in msg
     assert not re.search("currency", msg, re.I)
 
   def test_without_a_currency_in_details_falls_back_to_the_registry_text(self) -> None:
@@ -449,7 +465,7 @@ class TestSwedishRouteMessagesWithoutAKeywordPassThrough:
     assert get_error_message({"message": text}, status_code=400) == text
 
   def test_still_hides_english_and_technical_text_behind_the_status_context_fallback(self) -> None:
-    server_error = "Ett oväntat serverfel uppstod. Försök igen senare."
+    server_error = "Ett oväntat fel uppstod. Försök igen om en stund, och kontakta support om det fortsätter."
     assert get_error_message({"error": "Failed to fetch customer"}, status_code=500) == server_error
     assert get_error_message({"error": 'TypeError: Cannot read properties of undefined (reading "id")'}, status_code=500) == server_error
     # Swedish words next to a leak are still a leak.
@@ -579,3 +595,383 @@ class TestJsStringSemantics:
     issue = {"field": emoji * 59 + "z" + emoji + "targetAccount", "message": "Kontonummer måste vara 4 siffror"}
     msg = get_error_message({"error": {"code": "VALIDATION_ERROR", "message": "Ogiltig data", "details": {"issues": [issue]}}})
     assert msg == emoji * 59 + "z\ud83d: Kontonummer måste vara 4 siffror"
+
+
+# ── The f55bc8614 pin's new cases (platform.delta.04): behind_pin on the errors subjects, see errors_at_pin.py ──
+
+
+class TestThePayingAccountOfAPaymentFile:
+  """crm#1483"""
+
+  BODY = {
+    "error": {
+      "code": "SALARY_RUN_PAYMENT_FILE_MISSING_BANK_DETAILS",
+      "message": "Betalfilen betalar från Företagskonto (1930), men kontot saknar IBAN. Fyll i kontots IBAN under Inställningar → Fakturor, Bankkonton för kundfakturor.",
+      "message_en": "The payment file pays from Företagskonto (1930), but the account has no IBAN. Fill in its IBAN under Settings → Invoices, Bank accounts for customer invoices.",
+    }
+  }
+
+  def test_shows_the_sentence_naming_the_account_in_an_english_ui_not_the_registry_line(self) -> None:
+    assert get_error_message(self.BODY, locale="en", status_code=422) == self.BODY["error"]["message_en"]
+
+  def test_keeps_the_registry_line_in_english_when_the_refusal_composed_none_an_lb_file_without_bankgiro(self) -> None:
+    lb = {"error": {"code": "SALARY_RUN_PAYMENT_FILE_MISSING_BANK_DETAILS", "message": "x"}}
+    assert get_error_message(lb, locale="en", status_code=422) == entry("SALARY_RUN_PAYMENT_FILE_MISSING_BANK_DETAILS").message_en
+
+
+class TestAMailboxSendRefusedWhileSendingIsNotActive:
+  BODY = {
+    "error": {
+      "code": "DIGITAL_MAILBOX_SENDING_NOT_ACTIVE",
+      "message": "Kivra nekade att Accounted skickar för företaget, eftersom företaget redan skickar via Kivra genom en annan tjänst.",
+      "message_en": "Kivra declined to let Accounted send for the company, since the company already sends through Kivra via another service.",
+      "details": {"state": "rejected"},
+    }
+  }
+
+  def test_shows_the_sentence_for_where_sending_stands_in_either_language(self) -> None:
+    assert get_error_message(self.BODY, locale="sv", status_code=409) == self.BODY["error"]["message"]
+    assert get_error_message(self.BODY, locale="en", status_code=409) == self.BODY["error"]["message_en"]
+
+
+class TestExistingPatternsAtThePin:
+  def test_explains_the_refusal_to_cancel_an_invoice_with_an_open_collection_case(self) -> None:
+    db_error = error_with("COLLECTION_CASE_OPEN: withdraw the open collection case before cancelling the invoice", code="23514")
+    assert get_error_message(db_error) == "Fakturan har ett öppet inkassoärende. Återkalla ärendet på fakturan innan du makulerar den."
+
+  def test_says_a_platform_timeout_504_408_is_worth_waiting_for_not_the_generic_line(self) -> None:
+    # A function past its time limit answers 504 from the platform with a plain-text body: only the status reaches
+    # the reader.
+    assert get_error_message(None, status_code=504) == "Det tog för lång tid att få svar. Försök igen om en stund."
+    assert get_error_message("An error occurred with your deployment", status_code=504, locale="en") == "The answer took too long. Please try again shortly."
+    assert re.match(r"Det tog för lång tid att skicka", get_error_message(None, status_code=408))
+
+
+def _si_create_reasons() -> dict[str, Any]:
+  return pin_value(structured_errors, "SI_CREATE_INVALID_INPUT_REASONS")
+
+
+def _si_envelope(details: Any = None) -> dict[str, Any]:
+  generic = entry("SI_CREATE_INVALID_INPUT")
+  error: dict[str, Any] = {"code": "SI_CREATE_INVALID_INPUT", "message": generic.message_sv, "message_en": generic.message_en}
+  if details is not None:
+    error["details"] = details
+  return {"error": error}
+
+
+def _body(response: Any) -> Any:
+  return json.loads(bytes(response.body))
+
+
+class TestSiCreateInvalidInputNamesTheRule:
+  """#96, crm#1377: every SI_CREATE_INVALID_INPUT showed "Ogiltig kombination av fakturafält", so the customer could
+  not tell which rule refused the save."""
+
+  def test_shows_the_reasons_own_swedish_sentence_and_the_english_one_for_an_english_ui(self) -> None:
+    reasons = _si_create_reasons()
+    body = _si_envelope({"reason": "accrual_requires_accrual_method"})
+    assert get_error_message(body, context="supplier_invoice", status_code=400) == reasons["accrual_requires_accrual_method"]["message_sv"]
+    assert get_error_message(body, locale="en") == reasons["accrual_requires_accrual_method"]["message_en"]
+
+  def test_keeps_the_registry_sentence_without_a_reason_or_for_one_it_does_not_list(self) -> None:
+    _si_create_reasons()
+    generic = entry("SI_CREATE_INVALID_INPUT")
+    assert get_error_message(_si_envelope(), status_code=400) == generic.message_sv
+    assert get_error_message(_si_envelope({"reason": "something_new"}), status_code=400) == generic.message_sv
+    assert get_error_message(_si_envelope({"reason": "toString"}), status_code=400) == generic.message_sv
+    assert get_error_message(_si_envelope({"reason": "something_new"}), locale="en") == generic.message_en
+
+  def test_every_reason_has_a_swedish_sentence_the_toast_keeps_and_an_english_one_without_dashes(self) -> None:
+    generic = entry("SI_CREATE_INVALID_INPUT")
+    for reason, messages in _si_create_reasons().items():
+      assert messages["message_sv"] != generic.message_sv, reason
+      assert not re.search("[–—]", messages["message_sv"]), reason
+      assert not re.search("[–—]", messages["message_en"]), reason
+      assert len(messages["message_sv"]) < 220, reason
+
+  def test_the_rest_envelope_carries_the_reasons_sentences_in_message_and_message_en(self) -> None:
+    reasons = _si_create_reasons()
+    res = error_response_from_code("SI_CREATE_INVALID_INPUT", LOG, details={"reason": "vat_on_non_vat_registered"})
+    body = _body(res)
+    assert res.status_code == 400
+    assert body["error"]["details"] == {"reason": "vat_on_non_vat_registered"}
+    assert body["error"]["message"] == reasons["vat_on_non_vat_registered"]["message_sv"]
+    assert body["error"]["message_en"] == reasons["vat_on_non_vat_registered"]["message_en"]
+    # The dashboard toast reads the same envelope.
+    assert get_error_message(body, context="supplier_invoice", status_code=400) == body["error"]["message"]
+
+  def test_the_rest_envelope_keeps_the_registry_sentence_for_an_unlisted_reason_and_an_authored_one_over_the_reason(self) -> None:
+    _si_create_reasons()
+    generic = entry("SI_CREATE_INVALID_INPUT")
+    unlisted = _body(error_response_from_code("SI_CREATE_INVALID_INPUT", LOG, details={"reason": "pg_check"}))
+    assert unlisted["error"]["message"] == generic.message_sv
+    assert unlisted["error"]["message_en"] == generic.message_en
+    authored = _body(
+      error_response_from_code(
+        "SI_CREATE_INVALID_INPUT", LOG, details={"reason": "vat_on_non_vat_registered"}, message_sv="Egen mening.", message_en="Own sentence."
+      )
+    )
+    assert authored["error"]["message"] == "Egen mening."
+    assert authored["error"]["message_en"] == "Own sentence."
+
+  def test_an_mcp_refusal_thrown_with_a_reason_gets_the_swedish_sentence_and_keeps_its_own_english(self) -> None:
+    reasons = _si_create_reasons()
+    thrown = error_with("No line items were extracted (document total 100).", code="SI_CREATE_INVALID_INPUT", reason="lines_missing")
+    structured = get_structured_error(thrown)
+    assert structured.code == "SI_CREATE_INVALID_INPUT"
+    assert structured.message_sv == reasons["lines_missing"]["message_sv"]
+    assert structured.message_en == "No line items were extracted (document total 100)."
+
+
+class TestSieImportOrgNumberMismatch:
+  @staticmethod
+  def _error() -> dict[str, Any]:
+    return {
+      "code": "SIE_IMPORT_ORG_NUMBER_MISMATCH",
+      # What the route's envelope carries: the registry sentence.
+      "message": entry("SIE_IMPORT_ORG_NUMBER_MISMATCH").message_sv,
+      "details": {"file_org_number": "556677-8899", "company_org_number": "5599887766"},
+    }
+
+  def test_names_both_numbers_in_swedish(self) -> None:
+    assert (
+      get_error_message({"error": self._error()})
+      == "SIE-filen gäller organisationsnummer 556677-8899, men företaget har 5599887766. Kontrollera att det är rätt fil och rätt företag, och bekräfta för att importera ändå."
+    )
+
+  def test_falls_back_to_the_registry_sentence_without_details_and_to_english_for_an_english_reader(self) -> None:
+    error = self._error()
+    assert get_error_message({"error": {"code": error["code"], "message": error["message"]}}) == entry("SIE_IMPORT_ORG_NUMBER_MISMATCH").message_sv
+    assert get_error_message({"error": error}, locale="en") == entry("SIE_IMPORT_ORG_NUMBER_MISMATCH").message_en
+
+
+class TestTheCallerFallback:
+  def test_answers_the_caller_sentence_when_nothing_in_the_error_is_readable(self) -> None:
+    fallback = "Kunde inte nollställa året."
+    assert get_error_message(None, fallback=fallback) == fallback  # type: ignore[call-arg]
+    assert get_error_message({}, fallback=fallback) == fallback  # type: ignore[call-arg]
+    # Raw English never reaches the user; the caller sentence does.
+    assert get_error_message({"error": "Internal server error"}, fallback=fallback) == fallback  # type: ignore[call-arg]
+    assert get_error_message(TypeError("x is undefined"), locale="en", fallback="Could not reset") == "Could not reset"  # type: ignore[call-arg]
+
+  def test_still_prefers_a_readable_envelope_in_the_user_language_over_the_fallback(self) -> None:
+    body = {
+      "error": {
+        "code": "FISCAL_YEAR_RESET_CONFIRMATION_MISMATCH",
+        "message": "Räkenskapsårets namn stämmer inte överens.",
+        "message_en": "The fiscal year name does not match.",
+      }
+    }
+    assert get_error_message(body, locale="sv", fallback="FB") == "Räkenskapsårets namn stämmer inte överens."  # type: ignore[call-arg]
+    assert get_error_message(body, locale="en", fallback="FB") == "The fiscal year name does not match."  # type: ignore[call-arg]
+
+  def test_ranks_a_known_http_status_above_the_fallback_and_ignores_a_blank_fallback(self) -> None:
+    assert (
+      get_error_message(None, status_code=403, fallback="FB")  # type: ignore[call-arg]
+      == "Du har inte behörighet att göra det här i företaget. Be en ägare eller administratör om behörighet."
+    )
+    assert get_error_message(None, fallback="  ") == get_error_message(None)  # type: ignore[call-arg]
+
+
+class TestTheBanksOrganisationsnummerRefusals:
+  """crm#1206"""
+
+  @pytest.mark.parametrize("code", ["BANK_CONSENT_ORG_NUMBER_MISSING", "PAYMENT_ORG_NUMBER_MISSING"])
+  def test_says_what_is_missing_and_where_it_is_filled_in_never_the_generic_sentence(self, code: str) -> None:
+    body = {"error": {"code": code, "message": "x", "details": {"field": "org_number", "reason": "missing"}}}
+    sv = get_error_message(body)
+    assert "organisationsnummer saknas" in sv
+    assert "Inställningar, Företaget, Företagsuppgifter" in sv
+    assert sv != entry("VALIDATION_ERROR").message_sv
+    assert "Settings, Company, Company details" in get_error_message(body, locale="en")
+
+
+class TestFiscalYearRefusalsInAnEnglishUi:
+  """accounted#18: the fiscal-year dialog reads its refusals in the UI locale."""
+
+  BLOCKED = {
+    "error": {
+      "code": "FISCAL_PERIOD_DATES_BLOCKED",
+      "message": "Datumen kan inte ändras. En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24). "
+      + "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först.",
+      "details": {
+        "blockers": [
+          {"code": "entries_outside", "message_sv": "En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24).", "count": 1},
+          {
+            "code": "company_lock_date",
+            "message_sv": "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först.",
+          },
+        ]
+      },
+    }
+  }
+
+  def test_keeps_the_named_blockers_after_the_english_lead_never_the_agent_text(self) -> None:
+    msg = get_error_message(self.BLOCKED, locale="en")
+    assert msg == (
+      "The dates cannot be changed: something in the fiscal year would be affected. The name can still be changed. "
+      + "En bokförd verifikation ligger utanför de nya datumen: A1 (2025-04-24). "
+      + "Bokföringen är låst t.o.m. 2025-06-30 och ändringen rör dagar i den låsta delen. Flytta låsdatumet först."
+    )
+    assert "details." not in msg
+
+  def test_reads_the_thrown_swedish_sentence_unchanged_in_a_swedish_ui(self) -> None:
+    assert get_error_message(self.BLOCKED, locale="sv") == self.BLOCKED["error"]["message"]
+
+  def test_falls_back_to_the_english_lead_when_no_blocker_is_named(self) -> None:
+    assert (
+      get_error_message({"error": {"code": "FISCAL_PERIOD_DATES_BLOCKED", "message": "Datumen kan inte ändras."}}, locale="en")
+      == "The dates cannot be changed: something in the fiscal year would be affected. The name can still be changed."
+    )
+
+  @pytest.mark.parametrize(
+    "code",
+    [
+      "FISCAL_PERIOD_INVALID_DATES",
+      "FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH",
+      "FISCAL_PERIOD_END_NOT_MONTH_END",
+      "FISCAL_PERIOD_TOO_LONG",
+      "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
+      "FISCAL_PERIOD_NOT_CONTIGUOUS",
+      "FISCAL_PERIOD_OVERLAP",
+      "FISCAL_PERIOD_DATES_BLOCKED",
+      "FISCAL_PERIOD_UPDATE_CLOSED",
+      "FISCAL_PERIOD_UPDATE_LOCKED",
+    ],
+  )
+  def test_the_english_is_written_for_a_person_the_agent_pointers_live_in_the_remediation(self, code: str) -> None:
+    found = get_error_entry(code)
+    assert found is not None and found.message_en
+    assert not re.search(r"details\.|period_start|period_end", found.message_en)
+
+
+class TestTargetPeriodClosed:
+  """crm#1290: a storno or rättelse of a verifikat in a year closed with a year-end closing. The registry sentence is
+  the one answer in both locales and names both paths."""
+
+  @staticmethod
+  def _route_body() -> Any:
+    res = error_response(TargetPeriodClosedError("2026-04-21"), LOG)
+    assert res.status_code == 409
+    return _body(res)
+
+  def test_the_route_answer_reads_as_the_registry_sentence_in_swedish_with_both_ways_forward(self) -> None:
+    msg = get_error_message(self._route_body(), status_code=409, context="journal_entry")
+    assert msg == entry("TARGET_PERIOD_CLOSED").message_sv
+    assert "inte undertecknad, fastställd eller inskickad" in msg
+    assert "företagets ägare öppna året igen under Inställningar → Bokföring → Räkenskapsår" in msg
+    assert "Rätta rader: stornot och det rättade verifikatet bokförs då i första öppna period" in msg
+    assert not re.search(r"kan inte (åter)?öppnas", msg)
+
+  def test_the_route_answer_reads_as_the_registry_sentence_in_english(self) -> None:
+    msg = get_error_message(self._route_body(), status_code=409, locale="en")
+    assert msg == entry("TARGET_PERIOD_CLOSED").message_en
+    assert "Settings → Bookkeeping → Fiscal years" in msg
+    assert not re.search(r"cannot be reopened", msg, re.I)
+
+  def test_the_typed_error_itself_resolves_to_the_same_sentence(self) -> None:
+    assert get_error_message(TargetPeriodClosedError("2026-04-21")) == entry("TARGET_PERIOD_CLOSED").message_sv
+
+  def test_tells_agents_not_to_unlock_and_how_to_correct_instead(self) -> None:
+    remediation = entry("TARGET_PERIOD_CLOSED").remediation
+    assert remediation is not None
+    assert remediation["tool"] == "gnubok_correct_entry"
+    assert re.search(r"do not unlock", remediation["description"], re.I)
+    assert re.search(r"signed, adopted or filed", remediation["description"])
+    assert re.search(r"no API or MCP door", remediation["description"])
+
+  def test_the_unlock_and_reopen_refusals_for_a_closed_year_name_the_same_way_on(self) -> None:
+    for code in ("PERIOD_UNLOCK_CLOSED", "PERIOD_REOPEN_NOT_EXTERNAL"):
+      found = entry(code)
+      assert "Inställningar → Bokföring → Räkenskapsår" in found.message_sv, code
+      assert "nya verifikat i det öppna räkenskapsåret" in found.message_sv, code
+      assert "Settings → Bookkeeping → Fiscal years" in found.message_en, code
+      assert "supporten" not in found.message_sv, code
+
+
+_HOLDS = ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED", "BANK_THROTTLED")
+_FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z0-9]+)+\b")
+_NEXT = "2026-11-11T14:43:00.000Z"  # 15:43 in Stockholm
+
+
+def _hold_envelope(code: str, details: dict[str, Any]) -> Any:
+  return _body(error_response_from_code(code, LOG, details=details))
+
+
+# banking's syncHoldMessage (banking.api.13) words a hold with its time; until it lands its non-throwing stub answers
+# None and the registry's sentence stands.
+_SYNC_HOLD_STUB = "api.transactions.sync_hold_message.sync_hold_message"
+
+
+class TestABankSyncHeldBackSaysWhen:
+  """BANK_SYNC_COOLDOWN, BANK_RATE_LIMITED, BANK_THROTTLED: the envelope the session sync route answers, as the Synka
+  nu button hands it over. Inside the cooldown the registry sentence pointed at a field."""
+
+  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
+  def test_reads_the_time_out_of_the_envelope_instead_of_naming_the_field_in_both_languages(self) -> None:
+    for code in ("BANK_SYNC_COOLDOWN", "BANK_RATE_LIMITED"):
+      body = _hold_envelope(code, {"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821})
+      assert re.search(r"tidigast (\d{1,2} \w+\.? )?15:43\.", get_error_message(body)), code
+      assert re.search(r"at (\d{1,2} \w+ )?15:43 \(Swedish time\) at the earliest", get_error_message(body, locale="en")), code
+
+  @pytest.mark.needs_stub(_SYNC_HOLD_STUB)
+  def test_no_hold_reaches_a_person_with_a_field_name_in_it_either_language_with_the_time_and_without(self) -> None:
+    for code in _HOLDS:
+      for details in ({"connection_id": "c-1", "next_allowed_at": _NEXT, "retry_after_seconds": 821}, {}):
+        body = _hold_envelope(code, details)
+        for locale in ("sv", "en"):
+          assert not _FIELD_NAME.search(get_error_message(body, locale=locale)), f"{code} {locale} {details}"
+
+  def test_without_a_time_the_swedish_registry_sentence_stands(self) -> None:
+    for code in _HOLDS:
+      assert get_error_message(_hold_envelope(code, {})) == entry(code).message_sv, code
+
+  def test_no_swedish_sentence_for_a_bank_failure_names_a_field_of_the_answer(self) -> None:
+    # A person reads the Swedish half as it is: a snake_case token in it is a field name meant for an agent, which
+    # reads the English half and details.
+    offenders = [
+      code
+      for code in list_error_codes()
+      if (code.startswith(("BANK_", "OPEN_BANKING_"))) and _FIELD_NAME.search((get_error_entry(code) or entry("UNKNOWN_ERROR")).message_sv or "")
+    ]
+    assert offenders == []
+
+
+_FAILURE_TEXTS_STUB = "api.transactions.bank_feed_failure_text.OPEN_BANKING_FAILURE_TEXTS"
+
+
+def _failure_texts() -> dict[str, dict[str, str]]:
+  from api.transactions.bank_feed_failure_text import OPEN_BANKING_FAILURE_TEXTS  # type: ignore[attr-defined]
+
+  return OPEN_BANKING_FAILURE_TEXTS
+
+
+def _provider_refusal(code: str, provider_code: str) -> Any:
+  text = _failure_texts().get(provider_code)
+  return _body(error_response_from_code(code, LOG, details={"provider_code": provider_code}, message_sv=text["sv"] if text else None))
+
+
+@pytest.mark.needs_stub(_FAILURE_TEXTS_STUB)
+class TestABanksRefusalReadsInTheReadersLanguage:
+  """BANK_PROVIDER_REFUSED, BANK_PROVIDER_UNAVAILABLE: the envelope the bank feed's session routes answer, the bank's
+  code in details, its Swedish sentence as the message. OPEN_BANKING_FAILURE_TEXTS is banking's (banking.api.11)."""
+
+  def test_names_what_the_bank_said_in_both_languages(self) -> None:
+    # Swedbank, 2026-11-12: a BankID session from a cancelled attempt was still open.
+    body = _provider_refusal("BANK_PROVIDER_REFUSED", "AUTHENTICATION_SESSION_ONGOING")
+    assert get_error_message(body, locale="en") == "Another login session is already in progress. Wait a few minutes and try again."
+    assert get_error_message(body, locale="sv") == "En annan inloggningssession pågår redan. Vänta några minuter och försök igen."
+
+  def test_every_code_the_bank_feed_has_a_sentence_for_reaches_an_english_reader_as_that_sentence_never_the_generic_line(self) -> None:
+    for code in ("BANK_PROVIDER_REFUSED", "BANK_PROVIDER_UNAVAILABLE"):
+      generic = entry(code).message_en
+      for provider_code, text in _failure_texts().items():
+        body = _provider_refusal(code, provider_code)
+        assert get_error_message(body, locale="en") == text["en"], f"{code} {provider_code}"
+        assert get_error_message(body, locale="en") != generic, f"{code} {provider_code}"
+        assert get_error_message(body, locale="sv") == text["sv"], f"{code} {provider_code}"
+
+  def test_a_code_without_a_sentence_keeps_the_registry_line_in_both_languages(self) -> None:
+    body = _provider_refusal("BANK_PROVIDER_REFUSED", "FORMAT_ERROR")
+    assert get_error_message(body, locale="en") == entry("BANK_PROVIDER_REFUSED").message_en
+    assert get_error_message(body, locale="sv") == entry("BANK_PROVIDER_REFUSED").message_sv

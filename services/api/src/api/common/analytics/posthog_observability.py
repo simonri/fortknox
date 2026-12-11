@@ -5,14 +5,21 @@ every error-level log line and anything flagged `alert` land in PostHog Error Tr
 line's request context.
 
 Redaction happens before an adapter is called, so this forwards what it is given and never reaches for un-redacted
-sources. capture_exception/capture_message are synchronous and never raise; flush is the drain and never raises
+sources. The sink hands over redact()'s serialized dict, never a live exception: wrapping it as Exception(str(error))
+sent every logged error as one "[object Object]"-like issue, so redacted_error rebuilds a real exception from its
+fields. capture_exception/capture_message are synchronous and never raise; flush is the drain and never raises
 either.
 """
 
 from typing import Any
 
 from api.common.analytics.posthog_server import aflush_analytics, get_posthog_server
+from api.common.observability.redact import redacted_error
 from api.common.observability.sink import ObservabilityContext, ObservabilityLevel
+
+# The distinct id of a record with no user (a cron, a webhook, a migration run). Without one PostHog gives an exception
+# a fresh id per event, so every event counted as another affected user.
+SERVER_DISTINCT_ID = "server"
 
 
 def _to_properties(context: ObservabilityContext, extra: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -38,8 +45,9 @@ class PostHogSink:
       posthog = get_posthog_server()
       if posthog is None:
         return
-      exception = error if isinstance(error, BaseException) else Exception(str(error))
-      posthog.capture_exception(exception, distinct_id=_distinct_id_from(context), properties=_to_properties(context))
+      exception = redacted_error(error)
+      extra = {"error_code": exception.code} if exception.code is not None else None
+      posthog.capture_exception(exception, distinct_id=_distinct_id_from(context) or SERVER_DISTINCT_ID, properties=_to_properties(context, extra))
     except Exception:
       pass  # Contract: must not raise.
 
@@ -52,7 +60,7 @@ class PostHogSink:
       # would create a new person for every log line.
       posthog.capture(
         "$log",
-        distinct_id=_distinct_id_from(context) or "server",
+        distinct_id=_distinct_id_from(context) or SERVER_DISTINCT_ID,
         properties=_to_properties(context, {"message": message, "level": level}),
       )
     except Exception:

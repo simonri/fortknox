@@ -101,6 +101,12 @@ async def create_payslip_line(
   sre = await resolve_run_employee(session, company_id, salary_run_id, target)
   if not sre["ok"]:
     return sre
+  # Bridge to lib/api/schemas.ts at the f55bc8614 pin (platform.delta.03) until salary brings this file there: the
+  # request no longer carries the line flags or, for a text row, an amount. A missing amount is refused (text rows
+  # are not ported yet) and the flags keep the previous request defaults.
+  if body.get("amount") is None:
+    return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "amount", "message": "Belopp krävs"}}
+  body = {"is_taxable": True, "is_avgift_basis": True, "is_vacation_basis": True, "is_gross_deduction": False, "is_net_deduction": False, **body}
   one_off_error = validate_one_off_tax_line(body)
   if one_off_error:
     return {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": "one_off_tax_percent", "message": one_off_error}}

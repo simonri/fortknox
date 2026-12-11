@@ -322,3 +322,16 @@ async def resolve_agent_worklist(session: AsyncSession, company_id: Any, *, limi
     + sum(1 for _, item in ranked if item["kind"] == "transaction"),
     "inbox_address": inbox_address,
   }
+
+
+# Head of agent-worklist.ts not ported yet (platform.api.09 needs them for api.common.composition.missing_underlag_errands)
+
+VERIFIKAT_WINDOW = 500
+"""agent-worklist.ts VERIFIKAT_WINDOW at f55bc8614: the most verifikat one pass classifies. Value stub (RULINGS 1)."""
+
+
+async def verifikat_next_step_kinds(session: AsyncSession, company_id: Any, rows: list[Mapping[str, Any]]) -> dict[str, NextStepKind]:
+  """agent-worklist.ts verifikatNextStepKinds at f55bc8614. Stub (PLAN 4.10)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/receipt-hunt/agent-worklist.ts:verifikatNextStepKinds")

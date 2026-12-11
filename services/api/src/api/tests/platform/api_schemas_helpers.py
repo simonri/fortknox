@@ -6,6 +6,9 @@ from api.common.zod import SafeParseResult, ZodIssue, safe_parse, zod_output
 
 VALID_UUID = "550e8400-e29b-41d4-a716-446655440000"
 
+# lib/reconciliation/limits.ts: Math.floor((MAX_ROWS_PER_REQUEST - 1) / 2), MAX_ROWS_PER_REQUEST being 1000.
+MAX_BANK_ROW_SPLIT = 499
+
 
 def ok(schema: Any, raw: Any) -> bool:
   return safe_parse(schema, raw).success

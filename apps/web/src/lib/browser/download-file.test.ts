@@ -6,10 +6,6 @@ import {
   saveBlobToDisk,
 } from "@/lib/browser/download-file";
 
-// The pin's generic network message ("... och kontakta support om det fortsätter.") comes from getErrorMessage, whose
-// web copy (apps/web/src/lib/errors/get-error-message.ts) is still at b0b481b9d until platform.delta.05 brings it to
-// f55bc8614. That one assertion is `it.fails` (the strict behind_pin of the pytest suites) and must pass, with the
-// mark removed, once that chunk closes.
 const NETWORK_MESSAGE_AT_PIN =
   "Något gick fel. Försök igen, och kontakta support om det fortsätter.";
 
@@ -204,7 +200,7 @@ describe("downloadFile", () => {
     expect(result).toMatchObject({ ok: false, reason: "network" });
   });
 
-  it.fails("reports the pin's network message (behind_pin platform.delta.05)", async () => {
+  it("reports the pin's network message", async () => {
     (globalThis as { fetch: unknown }).fetch = vi
       .fn()
       .mockRejectedValue(new TypeError("fetch failed"));

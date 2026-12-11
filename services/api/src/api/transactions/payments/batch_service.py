@@ -376,7 +376,9 @@ async def create_supplier_payment_batch(session: AsyncSession, company_id: UUID 
         session,
         company_id,
         batch_id,
-        input_["format"],
+        # The request no longer names a format (lib/api/schemas.ts at the f55bc8614 pin): pain.001, the one format this
+        # port writes, until banking brings batchFileFormat (the bank decides) to the pin.
+        input_.get("format", "pain001"),
         msg_id,
         debtor,
         [_json_ready(row) for row in item_rows],

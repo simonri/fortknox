@@ -1,12 +1,13 @@
 """Salary schemas of lib/api/schemas.ts (employees, benefits, recurring lines, runs, absence, opening balances,
 worked hours, overrides)."""
 
-import datetime as dt
+import math
 from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import BeforeValidator, ConfigDict, Field
 
-from api.common.api_schemas._shared import AccountNumber, IsoDate, TimeString, Uuid
+from api.common.api_schemas._shared import AccountNumber, IsoDate, TimeString, Uuid, one_of
+from api.common.dates import stockholm_year_month
 from api.common.invariants.zod import FiscalYearSchema
 from api.common.js_json import js_key_order, js_number, js_to_number
 from api.common.zod import (
@@ -25,16 +26,25 @@ from api.common.zod import (
   lte,
   max_len,
   min_len,
+  refine,
   regex,
+  trim,
   zod_refine,
 )
 from api.common.zod import email as email_format
 from api.dimensions.service import DimensionsBagSchema
+from api.money import js_math_round
+from api.salary.employee_update_rules import VACATION_DAYS_MINIMUM, vacation_days_below_minimum
+from api.salary.extra_tax import EXTRA_TAX_AMOUNT_MAX, EXTRA_TAX_AMOUNT_RANGE, EXTRA_TAX_PERCENTAGE_RANGE, is_storable_extra_tax_percentage, validate_extra_tax
+from api.salary.fora_markup import FORA_FOK_ID_FORMAT, FORA_FOK_ID_PATTERN, validate_fora_markup
+from api.salary.recurring_lines import RecurringLineItemType, validate_recurring_line_amount
 from api.salary.service import validate_employee_bank_account, validate_jamkning
 
 _VOUCHER_SERIES = regex(r"^[A-Z]$", "Verifikationsserie måste vara en bokstav A-Z")
 
 type EmploymentTypeSchema = Literal["employee", "company_owner", "board_member"]
+# Personalkategori: the BAS wage series an employee books on (arbetare 70xx, tjänstemän 72xx).
+type PersonnelCategorySchema = Literal["arbetare", "tjansteman"]
 type SalaryTypeSchema = Literal["monthly", "hourly"]
 type FSkattStatusSchema = Literal["a_skatt", "f_skatt", "fa_skatt", "not_verified"]
 type VacationRuleSchema = Literal["procentregeln", "sammaloneregeln", "none", "semesterersattning"]
@@ -80,6 +90,8 @@ type SalaryLineItemTypeSchema = Literal[
   "oresavrundning",
   "correction",
   "other",
+  # Textrad: words only, no money (lib/salary/text-rows.ts).
+  "text",
 ]
 # SalaryLineItemTypeSchema.exclude(['oresavrundning']): derived-only, a manual row would unbalance the verifikat.
 type _ManualSalaryLineItemType = Literal[
@@ -120,6 +132,7 @@ type _ManualSalaryLineItemType = Literal[
   "net_deduction_other",
   "correction",
   "other",
+  "text",
 ]
 
 type _Personnummer = Annotated[ZString, regex(r"^\d{12}$", "Personnummer måste vara 12 siffror (ÅÅÅÅMMDDNNNN)")]
@@ -128,12 +141,24 @@ type _HoursPerWeek = Annotated[ZNumber, gt(0), lte(80)]
 type _WorkdaysPerWeek = Annotated[ZNumber, gte(1), lte(7)]
 type _TaxTable = Annotated[ZInt, gte(29), lte(42)]
 type _TaxColumn = Annotated[ZInt, gte(1), lte(6)]
-type _VacationDays = Annotated[ZInt, gte(25), lte(40)]
+# 0-40 here; the 25-day statutory minimum (semesterlagen 4 §) is a cross-field rule: not with vacation_rule 'none'.
+type _VacationDays = Annotated[ZInt, gte(0), lte(40)]
 type _SemestertillaggRate = Annotated[ZNumber, gte(0), lte(0.05)]
 # Kollektivavtal semesterlön rate as a fraction; null = statutory 12 %.
 type _VacationPayRate = Annotated[ZNumber, gte(0.12), lte(0.3)]
 type _NonNegative = Annotated[ZNumber, gte(0)]
 type _NonNegativeAmount = Annotated[ZMoney, gte(0)]
+
+
+def _upper(value: Any) -> Any:
+  return value.upper() if isinstance(value, str) else value
+
+
+# Fora uppmärkning: the FOK code (trimmed, upper case) and the date it applies from, set together.
+type _ForaFokId = Annotated[ZString, trim(), BeforeValidator(_upper), regex(FORA_FOK_ID_PATTERN, FORA_FOK_ID_FORMAT)]
+# Förhöjt skatteavdrag (SFL 11 kap. 22 §): whole kronor per run, or a requested total percentage. At most one.
+type _ExtraTaxAmount = Annotated[ZMoney, int_check(EXTRA_TAX_AMOUNT_RANGE), gte(1, EXTRA_TAX_AMOUNT_RANGE), lte(EXTRA_TAX_AMOUNT_MAX, EXTRA_TAX_AMOUNT_RANGE)]
+type _ExtraTaxPercentage = Annotated[ZNumber, refine(is_storable_extra_tax_percentage, EXTRA_TAX_PERCENTAGE_RANGE)]
 
 
 class EmployeeSchemaBase(ZodModel):
@@ -143,6 +168,7 @@ class EmployeeSchemaBase(ZodModel):
   last_name: Annotated[ZString, min_len(1), max_len(200)]
   personnummer: _Personnummer
   employment_type: EmploymentTypeSchema = "employee"
+  personnel_category: PersonnelCategorySchema = "tjansteman"
   employment_start: IsoDate
   employment_end: IsoDate = OMIT
   employment_degree: _EmploymentDegree = 100
@@ -163,6 +189,8 @@ class EmployeeSchemaBase(ZodModel):
   vacation_days_per_year: _VacationDays = 25
   semestertillagg_rate: _SemestertillaggRate = 0.0043
   vacation_pay_rate: _VacationPayRate | None = None
+  fora_fok_id: _ForaFokId = OMIT
+  fora_fok_start_date: IsoDate = OMIT
   email: Annotated[ZString, email_format()] = OMIT
   phone: Annotated[ZString, max_len(20)] = OMIT
   address_line1: Annotated[ZString, max_len(200)] = OMIT
@@ -175,6 +203,8 @@ class EmployeeSchemaBase(ZodModel):
   jamkning_percentage: Annotated[ZNumber, gte(0), lte(100)] | None = None
   jamkning_valid_from: IsoDate | None = None
   jamkning_valid_to: IsoDate | None = None
+  extra_tax_amount: _ExtraTaxAmount | None = None
+  extra_tax_percentage: _ExtraTaxPercentage | None = None
   default_dimensions: DimensionsBagSchema = OMIT
 
 
@@ -194,9 +224,18 @@ class CreateEmployeeSchema(EmployeeSchemaBase):
       ctx.add("Startdatum för Växa-stöd måste anges när Växa-stöd är aktiverat", ["vaxa_stod_start"])
     if self.vaxa_stod_start and self.vaxa_stod_end and self.vaxa_stod_end < self.vaxa_stod_start:
       ctx.add("Växa-stödets slutdatum måste vara efter startdatumet", ["vaxa_stod_end"])
+    # Fewer than 25 vacation days only for an employee without vacation (vacation_rule 'none').
+    if vacation_days_below_minimum(self.vacation_rule, self.vacation_days_per_year):
+      ctx.add(VACATION_DAYS_MINIMUM, ["vacation_days_per_year"])
     # Jämkning applies only with both dates set (#2058); the create body is the whole row.
     for issue in validate_jamkning(self):
       ctx.add(issue.message, [issue.field])
+    # Förhöjt skatteavdrag: kronor or percentage, never both.
+    for extra_tax_issue in validate_extra_tax(self):
+      ctx.add(extra_tax_issue.message, [extra_tax_issue.field])
+    # Fora code: with its start date, and only on employment_type 'employee'.
+    for fora_issue in validate_fora_markup(self):
+      ctx.add(fora_issue.message, [fora_issue.field])
     # Bank details: clearing/kontonummer structure checked at entry, both empty allowed.
     for bank_issue in validate_employee_bank_account(self.clearing_number, self.bank_account_number):
       ctx.add(bank_issue.message, [bank_issue.field])
@@ -212,6 +251,7 @@ class UpdateEmployeeSchema(ZodModel):
   last_name: Annotated[ZString, min_len(1), max_len(200)] = OMIT
   personnummer: _Personnummer = OMIT
   employment_type: EmploymentTypeSchema = OMIT
+  personnel_category: PersonnelCategorySchema = OMIT
   employment_start: IsoDate = OMIT
   employment_end: IsoDate | None = None
   employment_degree: _EmploymentDegree = OMIT
@@ -231,6 +271,8 @@ class UpdateEmployeeSchema(ZodModel):
   vacation_days_per_year: _VacationDays = OMIT
   semestertillagg_rate: _SemestertillaggRate = OMIT
   vacation_pay_rate: _VacationPayRate | None = None
+  fora_fok_id: _ForaFokId | None = None
+  fora_fok_start_date: IsoDate | None = None
   email: Annotated[ZString, email_format()] | None = None
   phone: Annotated[ZString, max_len(20)] | None = None
   address_line1: Annotated[ZString, max_len(200)] | None = None
@@ -242,7 +284,13 @@ class UpdateEmployeeSchema(ZodModel):
   jamkning_percentage: Annotated[ZNumber, gte(0), lte(100)] | None = None
   jamkning_valid_from: IsoDate | None = None
   jamkning_valid_to: IsoDate | None = None
+  extra_tax_amount: _ExtraTaxAmount | None = None
+  extra_tax_percentage: _ExtraTaxPercentage | None = None
   default_dimensions: DimensionsBagSchema = OMIT
+  # Update only: false is the same soft delete as DELETE, true reactivates (crm#1133). NOT NULL: null is refused.
+  is_active: ZBool = OMIT
+  # Request only, never a column: a central kollektivavtal keeps sammalöneregeln although employment_degree changes.
+  sammaloneregeln_kollektivavtal_confirmed: ZBool = OMIT
 
   @zod_refine
   def _refine(self) -> "UpdateEmployeeSchema":
@@ -261,9 +309,19 @@ class UpdateEmployeeSchema(ZodModel):
       ctx.add("Startdatum för Växa-stöd måste anges när Växa-stöd är aktiverat", ["vaxa_stod_start"])
     if self.vaxa_stod_start and self.vaxa_stod_end and self.vaxa_stod_end < self.vaxa_stod_start:
       ctx.add("Växa-stödets slutdatum måste vara efter startdatumet", ["vaxa_stod_end"])
+    # Vacation days: checkable here when the body carries both keys; one of them is checked on the merged row.
+    if (
+      self.vacation_rule is not None
+      and self.vacation_days_per_year is not None
+      and vacation_days_below_minimum(self.vacation_rule, self.vacation_days_per_year)
+    ):
+      ctx.add(VACATION_DAYS_MINIMUM, ["vacation_days_per_year"])
     # Within-body date ordering only: the percentage is passed as null.
     for issue in validate_jamkning(self.model_copy(update={"jamkning_percentage": None})):
       ctx.add(issue.message, [issue.field])
+    # Förhöjt skatteavdrag: both forms in one body is refused here.
+    for extra_tax_issue in validate_extra_tax(self):
+      ctx.add(extra_tax_issue.message, [extra_tax_issue.field])
     ctx.done()
     return self
 
@@ -319,9 +377,177 @@ class UpdateEmployeeBenefitSchema(ZodModel):
     return self
 
 
-type RecurringLineItemTypeSchema = Literal[
-  "gross_deduction_pension", "gross_deduction_other", "net_deduction_union", "net_deduction_benefit_payment", "net_deduction_other"
+# ── Shift premium rules (OB-tillägg / övertid) ───────────────────────────────────────────────────────────────
+
+# The six premium families the engine derives.
+type ShiftPremiumItemTypeSchema = Literal["overtime_50", "overtime_100", "ob_weekday_evening", "ob_weekend", "ob_night", "ob_holiday"]
+# How a premium hour is priced (lib/salary/shift-premium-engine.ts).
+type ShiftPremiumAmountFormSchema = Literal["percent_of_hourly", "monthly_divisor", "sek_per_hour"]
+
+
+def _clock_in_range(value: str) -> bool:
+  # const [h, m] = v.split(':').map(Number): a missing part is undefined, and every comparison with it is false.
+  parts = [js_to_number(part) for part in value.split(":")]
+  hours = parts[0] if parts else math.nan
+  minutes = parts[1] if len(parts) > 1 else math.nan
+  return 0 <= hours <= 23 and 0 <= minutes <= 59
+
+
+# 'HH:MM' wall-clock time, 00:00 to 23:59.
+type _ClockTime = Annotated[ZString, regex(r"^\d{2}:\d{2}$", "Ange klockslag som HH:MM"), refine(_clock_in_range, "Ange klockslag mellan 00:00 och 23:59")]
+type _IsoWeekdays = Annotated[
+  list[Annotated[ZInt, gte(1), lte(7)]],
+  min_len(1, "Välj minst en veckodag"),
+  max_len(7),
+  refine(lambda days: len(set(days)) == len(days), "Samma veckodag angiven flera gånger"),
 ]
+
+
+def _two_decimals(value: float) -> bool:
+  return js_math_round(value * 100) == value * 100
+
+
+_TWO_DECIMALS = refine(_two_decimals, "Max två decimaler")
+type _PremiumPercent = Annotated[ZNumber, gte(0), lte(500), _TWO_DECIMALS]
+type _PremiumMonthlyDivisor = Annotated[ZNumber, gte(1, "Delaren måste vara minst 1"), lte(10000), _TWO_DECIMALS]
+type _PremiumSekPerHour = Annotated[ZNumber, gte(0), lte(10000), _TWO_DECIMALS]
+type _PremiumHourlyDivisor = Annotated[ZNumber, gte(1, "Delaren måste vara minst 1"), lte(1000), _TWO_DECIMALS]
+
+_SHIFT_PREMIUM_SCOPE_MESSAGE = "Välj antingen alla anställda eller minst en namngiven anställd"
+SHIFT_PREMIUM_VALIDITY_MESSAGE = '"Gäller till" måste vara samma dag som eller efter "Gäller från".'
+_SHIFT_PREMIUM_DUPLICATE_EMPLOYEE = "Samma anställd angiven flera gånger"
+
+
+def shift_premium_scope_is_consistent(applies_to_all: bool, employee_ids: list[str]) -> bool:
+  """all=true means no named employees, all=false at least one (create, and the merged state on update)."""
+  return len(employee_ids) == 0 if applies_to_all else len(employee_ids) > 0
+
+
+_OWN_AMOUNT_FIELD = {"percent_of_hourly": "premium_percent", "monthly_divisor": "monthly_divisor", "sek_per_hour": "sek_per_hour"}
+
+
+def shift_premium_amount_field_error(form: str, fields: dict[str, Any]) -> str | None:
+  """The amount field of each form (the shift_premium_rules_amount_fields_check mirror): exactly the form's own field
+  is set, and hourly_divisor only with percent_of_hourly. The offending field, or None."""
+  own = _OWN_AMOUNT_FIELD[form]
+  if fields.get(own) is None:
+    return own
+  for key in ("premium_percent", "monthly_divisor", "sek_per_hour"):
+    if key != own and fields.get(key) is not None:
+      return key
+  if form != "percent_of_hourly" and fields.get("hourly_divisor") is not None:
+    return "hourly_divisor"
+  return None
+
+
+_SHIFT_PREMIUM_AMOUNT_MESSAGES = {
+  "premium_percent": "Ange procent för procent av timlön, och bara då",
+  "monthly_divisor": "Ange delare för månadslön delat med, och bara då",
+  "sek_per_hour": "Ange kronor för kronor per timme, och bara då",
+  "hourly_divisor": "Timlönedelaren hör bara till procent av timlön",
+}
+
+
+def shift_premium_amount_message(field: str) -> str:
+  return _SHIFT_PREMIUM_AMOUNT_MESSAGES[field]
+
+
+def _empty_list() -> list[str]:
+  return []
+
+
+class CreateShiftPremiumRuleSchema(ZodModel):
+  name: Annotated[ZString, trim(), min_len(1, "Ange ett namn"), max_len(100)]
+  day_of_week: _IsoWeekdays
+  start_time: _ClockTime
+  # end <= start means the window wraps past midnight (22:00-06:00).
+  end_time: _ClockTime
+  # Defaults to percent_of_hourly, the only form before 2026-10.
+  amount_form: ShiftPremiumAmountFormSchema = "percent_of_hourly"
+  premium_percent: _PremiumPercent | None = None
+  monthly_divisor: _PremiumMonthlyDivisor | None = None
+  sek_per_hour: _PremiumSekPerHour | None = None
+  hourly_divisor: _PremiumHourlyDivisor | None = None
+  valid_from: IsoDate
+  valid_to: IsoDate | None = None
+  item_type: ShiftPremiumItemTypeSchema
+  priority: Annotated[ZInt, gte(-1000), lte(1000)] = 0
+  applies_to_all_employees: ZBool = True
+  applies_to_employee_ids: Annotated[list[Uuid], max_len(500)] = Field(default_factory=_empty_list)
+  is_active: ZBool = True
+
+  @zod_refine
+  def _refine(self) -> "CreateShiftPremiumRuleSchema":
+    ctx = RefineCtx()
+    amount_error = shift_premium_amount_field_error(
+      self.amount_form,
+      {
+        "premium_percent": self.premium_percent,
+        "monthly_divisor": self.monthly_divisor,
+        "sek_per_hour": self.sek_per_hour,
+        "hourly_divisor": self.hourly_divisor,
+      },
+    )
+    if amount_error:
+      ctx.add(shift_premium_amount_message(amount_error), [amount_error])
+    if self.valid_to and self.valid_to < self.valid_from:
+      ctx.add(SHIFT_PREMIUM_VALIDITY_MESSAGE, ["valid_to"])
+    if not shift_premium_scope_is_consistent(self.applies_to_all_employees, self.applies_to_employee_ids):
+      ctx.add(_SHIFT_PREMIUM_SCOPE_MESSAGE, ["applies_to_employee_ids"])
+    if len(set(self.applies_to_employee_ids)) != len(self.applies_to_employee_ids):
+      ctx.add(_SHIFT_PREMIUM_DUPLICATE_EMPLOYEE, ["applies_to_employee_ids"])
+    ctx.done()
+    return self
+
+
+class UpdateShiftPremiumRuleSchema(ZodModel):
+  """Partial update: the amount fields and the scope pair are checked on the merged state by the service; here only
+  what the body alone can show. Sending amount_form switches the form."""
+
+  name: Annotated[ZString, trim(), min_len(1, "Ange ett namn"), max_len(100)] = OMIT
+  day_of_week: _IsoWeekdays = OMIT
+  start_time: _ClockTime = OMIT
+  end_time: _ClockTime = OMIT
+  amount_form: ShiftPremiumAmountFormSchema = OMIT
+  premium_percent: _PremiumPercent = OMIT
+  monthly_divisor: _PremiumMonthlyDivisor = OMIT
+  sek_per_hour: _PremiumSekPerHour = OMIT
+  # null clears it (back to the employee's schedule divisor).
+  hourly_divisor: _PremiumHourlyDivisor | None = None
+  valid_from: IsoDate = OMIT
+  # null clears it (open-ended).
+  valid_to: IsoDate | None = None
+  item_type: ShiftPremiumItemTypeSchema = OMIT
+  priority: Annotated[ZInt, gte(-1000), lte(1000)] = OMIT
+  applies_to_all_employees: ZBool = OMIT
+  applies_to_employee_ids: Annotated[list[Uuid], max_len(500)] = OMIT
+  is_active: ZBool = OMIT
+
+  @zod_refine
+  def _refine(self) -> "UpdateShiftPremiumRuleSchema":
+    ctx = RefineCtx()
+    if not self.model_fields_set:
+      ctx.add("Inga fält att uppdatera")
+    if self.valid_from and self.valid_to and self.valid_to < self.valid_from:
+      ctx.add(SHIFT_PREMIUM_VALIDITY_MESSAGE, ["valid_to"])
+    # Scope is only checkable when both halves travel together.
+    if (
+      self.applies_to_all_employees is not None
+      and self.applies_to_employee_ids is not None
+      and not shift_premium_scope_is_consistent(self.applies_to_all_employees, self.applies_to_employee_ids)
+    ):
+      ctx.add(_SHIFT_PREMIUM_SCOPE_MESSAGE, ["applies_to_employee_ids"])
+    if self.applies_to_employee_ids is not None and len(set(self.applies_to_employee_ids)) != len(self.applies_to_employee_ids):
+      ctx.add(_SHIFT_PREMIUM_DUPLICATE_EMPLOYEE, ["applies_to_employee_ids"])
+    ctx.done()
+    return self
+
+
+# z.enum(RECURRING_LINE_ITEM_TYPES) (lib/salary/recurring-lines.ts).
+type RecurringLineItemTypeSchema = RecurringLineItemType
+
+# benefit_type names the benefit a nettolöneavdrag för förmån pays for (crm#1492).
+RECURRING_LINE_BENEFIT_TYPE_MESSAGE = "Förmånen anges bara på ett nettolöneavdrag för förmån (net_deduction_benefit_payment)."
 
 RECURRING_LINE_PERIOD_ORDER_MESSAGE = '"Gäller till" måste vara samma dag som eller efter "Gäller från". Lämna fältet tomt för en löpande rad.'
 
@@ -329,8 +555,11 @@ RECURRING_LINE_PERIOD_ORDER_MESSAGE = '"Gäller till" måste vara samma dag som 
 class CreateEmployeeRecurringLineSchema(ZodModel):
   item_type: RecurringLineItemTypeSchema
   description: Annotated[ZString, min_len(1), max_len(200)]
-  amount: ZMoney
+  # A text row has no amount: omitted means 0 (lib/salary/text-rows.ts).
+  amount: ZMoney = OMIT
   account_number: AccountNumber = OMIT
+  # net_deduction_benefit_payment only: the benefit this payment is for.
+  benefit_type: EmployeeBenefitTypeSchema = OMIT
   valid_from: IsoDate
   valid_to: IsoDate = OMIT
   metadata: dict[ZString, Any] = OMIT
@@ -339,9 +568,13 @@ class CreateEmployeeRecurringLineSchema(ZodModel):
   @zod_refine
   def _refine(self) -> "CreateEmployeeRecurringLineSchema":
     ctx = RefineCtx()
-    # Mirrors employee_recurring_lines_amount_sign: every supported type is a deduction and must be negative.
-    if self.amount >= 0:
-      ctx.add("Avdragsrader måste ha negativt belopp och tilläggsrader positivt belopp.", ["amount"])
+    # Mirrors the employee_recurring_lines_amount_sign and _text_row CHECKs: a deduction is negative, a text row 0.
+    if self.item_type is not None:
+      message = validate_recurring_line_amount(self.item_type, self.amount)
+      if message:
+        ctx.add(message, ["amount"])
+    if self.benefit_type is not None and self.item_type != "net_deduction_benefit_payment":
+      ctx.add(RECURRING_LINE_BENEFIT_TYPE_MESSAGE, ["benefit_type"])
     if self.valid_to is not None and self.valid_to < self.valid_from:
       ctx.add(RECURRING_LINE_PERIOD_ORDER_MESSAGE, ["valid_to"])
     ctx.done()
@@ -354,6 +587,7 @@ class UpdateEmployeeRecurringLineSchema(ZodModel):
   description: Annotated[ZString, min_len(1), max_len(200)] = OMIT
   amount: ZMoney = OMIT
   account_number: AccountNumber | None = None
+  benefit_type: EmployeeBenefitTypeSchema | None = None
   valid_from: IsoDate = OMIT
   valid_to: IsoDate | None = None
   metadata: dict[ZString, Any] = OMIT
@@ -375,7 +609,8 @@ class CreateSalaryRunSchema(ZodModel):
   period_year: Annotated[ZInt, gte(2020), lte(2100)]
   period_month: Annotated[ZInt, gte(1), lte(12)]
   payment_date: IsoDate
-  voucher_series: Annotated[ZString, _VOUCHER_SERIES] = "A"
+  # Omitted: the company's salary series (resolveSalaryRunSeries), the same rule as the dashboard and MCP.
+  voucher_series: Annotated[ZString, _VOUCHER_SERIES] = OMIT
   notes: Annotated[ZString, max_len(2000)] = OMIT
   # Avvikelseperiod: both or neither (pairing and the two-month cap are lib/salary/deviation-period.ts).
   deviation_period_start: IsoDate = OMIT
@@ -394,6 +629,14 @@ class CreateSalaryRunWithDefaultsSchema(ZodModel):
   deviation_period_end: IsoDate = OMIT
 
 
+class NewSalaryPaymentFileVersionSchema(ZodModel):
+  """A new version of a run's pain.001 (crm#1219): the confirmation guards against paying the month twice."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  confirm_previous_not_approved: Annotated[bool, one_of((True,), "Bekräfta att den tidigare betalfilen inte har godkänts i banken", "invalid_value")]
+
+
 class AddEmployeeToRunSchema(ZodModel):
   employee_id: Uuid
   hours_worked: _NonNegative = OMIT
@@ -405,34 +648,28 @@ class CreateSalaryLineItemSchema(ZodModel):
   description: Annotated[ZString, min_len(1), max_len(500)]
   quantity: ZNumber = OMIT
   unit_price: ZMoney = OMIT
-  amount: ZMoney
-  is_taxable: ZBool = True
-  is_avgift_basis: ZBool = True
-  is_vacation_basis: ZBool = True
-  is_gross_deduction: ZBool = False
-  is_net_deduction: ZBool = False
+  # Required on every row but a text row (words only); the shared line commands refuse a missing or 0 kr amount.
+  amount: ZMoney = OMIT
   account_number: AccountNumber = OMIT
   sort_order: ZInt = 0
   one_off_tax_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vacation_category: VacationCategorySchema | None = None
   vacation_saved_year: FiscalYearSchema | None = None
+  # Semesterlön for rörliga lönedelar paid with this salary: true confirms a central kollektivavtal allows it.
+  settles_variable_vacation_pay: ZBool = OMIT
 
 
 class UpdateSalaryLineItemSchema(ZodModel):
-  """CreateSalaryLineItemSchema.partial().omit({salary_run_employee_id}). Zod 4 keeps .default() through
-  .partial(), so the boolean flags and sort_order still default when absent."""
+  """CreateSalaryLineItemSchema.partial().omit({salary_run_employee_id, settles_variable_vacation_pay}) with
+  account_number nullable (null drops a stored override). Zod 4 keeps .default() through .partial(), so sort_order
+  still defaults when absent."""
 
   item_type: _ManualSalaryLineItemType = OMIT
   description: Annotated[ZString, min_len(1), max_len(500)] = OMIT
   quantity: ZNumber = OMIT
   unit_price: ZMoney = OMIT
   amount: ZMoney = OMIT
-  is_taxable: ZBool = True
-  is_avgift_basis: ZBool = True
-  is_vacation_basis: ZBool = True
-  is_gross_deduction: ZBool = False
-  is_net_deduction: ZBool = False
-  account_number: AccountNumber = OMIT
+  account_number: AccountNumber | None = None
   sort_order: ZInt = 0
   one_off_tax_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vacation_category: VacationCategorySchema | None = None
@@ -449,7 +686,8 @@ _FROM_AFTER_TO = "`from` måste vara före eller lika med `to`"
 class UpsertAbsenceDaySchema(ZodModel):
   absence_date: IsoDate
   absence_type: AbsenceTypeSchema
-  hours: _DayHours = 8
+  # Omitted: one scheduled day of the employee (lib/salary/absence.ts).
+  hours: _DayHours = OMIT
   notes: Annotated[ZString, max_len(2000)] = OMIT
   salary_run_employee_id: Uuid = OMIT
 
@@ -514,7 +752,7 @@ class _OpeningBalancesFields(ZodModel):
       ctx.add("cutover_date måste vara den första dagen i en månad", ["cutover_date"])
     # Number(slice(0, 4)): NaN or 0 when cutover_date failed its format, as Zod still runs this refinement then.
     cutover_year = js_to_number(_utf16_prefix(self.cutover_date, 4))
-    current_year = dt.date.today().year
+    current_year = stockholm_year_month()["year"]
     if cutover_year < current_year - 1 or cutover_year > current_year:
       ctx.add("cutover_date måste ligga i innevarande eller föregående år", ["cutover_date"])
     if self.ytd_tax > self.ytd_gross:
@@ -553,7 +791,8 @@ _SHIFT_PAIR = "Ange både start- och sluttid eller låt båda vara tomma"
 
 class UpsertWorkedDaySchema(ZodModel):
   work_date: IsoDate
-  hours: _DayHours = 8
+  # Omitted: one scheduled day of the employee (lib/salary/worked-days.ts).
+  hours: _DayHours = OMIT
   notes: Annotated[ZString, max_len(2000)] = OMIT
   salary_run_employee_id: Uuid = OMIT
   # Optional shift window for the shift-premium engine (default 08:00-17:00): both or neither.
@@ -576,7 +815,8 @@ class WorkedHoursRangeQuerySchema(_DateRange):
 class BatchUpsertWorkedDaysSchema(ZodModel):
   # 100-row sanity cap: typical use is one pay period (~22 weekdays).
   dates: Annotated[list[IsoDate], min_len(1), max_len(100)]
-  hours: _DayHours = 8
+  # Omitted: one scheduled day of the employee.
+  hours: _DayHours = OMIT
   notes: Annotated[ZString, max_len(2000)] = OMIT
   salary_run_employee_id: Uuid = OMIT
   start_time: TimeString = OMIT
@@ -600,6 +840,8 @@ class LinkDocumentSchema(ZodModel):
   journal_entry_line_id: Uuid = OMIT
   inbox_item_id: Uuid = OMIT
   transaction_id: Uuid = OMIT
+  # A document another verifikat holds gets a byte-identical copy here (crm#1171).
+  copy_: ZBool = Field(default=OMIT, alias="copy")
 
 
 class UnderlagImportPreviewSchema(ZodModel):
@@ -611,6 +853,8 @@ class UnderlagImportPreviewSchema(ZodModel):
 
 # Upper bound on per-employee override values (10 MSEK catches an extra zero).
 SALARY_OVERRIDE_MAX = 10_000_000
+# Upper bound for hours in one pay month: 31 days of 24 hours.
+HOURS_WORKED_MAX = 744
 type _Override = Annotated[ZMoney, gte(0), lte(SALARY_OVERRIDE_MAX)]
 
 
@@ -620,6 +864,8 @@ class SalaryEmployeeOverrideSchema(ZodModel):
 
   # Per-run monthly salary while the run is a draft; 0 is an intentional nollkörning, no reason needed.
   monthly_salary: _Override = OMIT
+  # The hourly counterpart (accounted#1): the period's worked hours as one total, draft only.
+  hours_worked: Annotated[ZNumber, gte(0), lte(HOURS_WORKED_MAX)] = OMIT
   # Skatteavdrag in whole kronor (SFF 2011:1261 22 kap. 1 §).
   tax_withheld_override: Annotated[ZMoney, int_check("Skatteavdrag anges i hela kronor (öretal bortfaller)"), gte(0), lte(SALARY_OVERRIDE_MAX)] | None = None
   avgifter_amount_override: _Override | None = None
@@ -632,5 +878,18 @@ class SalaryEmployeeOverrideSchema(ZodModel):
     has_override = any(v is not None for v in (self.tax_withheld_override, self.avgifter_amount_override, self.avgifter_basis_override))
     if has_override and (self.reason is None or js_trim(self.reason) == ""):
       ctx.add("Ange en anledning till justeringen (krävs av BFL för manuella skattejusteringar)", ["reason"])
+    # An avgiftsunderlag of 0 kr declares the pay as no underlag for socialavgifter, so no avgift beside it (crm#1372).
+    if not (self.avgifter_basis_override != 0 or self.avgifter_amount_override == 0):
+      ctx.add(
+        "Avgiftsunderlag 0 kr betyder att ersättningen inte är underlag för arbetsgivaravgifter. Sätt även arbetsgivaravgifterna till 0 kr.",
+        ["avgifter_amount_override"],
+      )
+    # The avgiftsunderlag override is a switch, not an amount: 0 (no underlag) or nothing (#91).
+    if not (self.avgifter_basis_override is None or self.avgifter_basis_override == 0):
+      ctx.add(
+        "Avgiftsunderlaget kan bara justeras till 0 kr, när ersättningen inte är underlag för arbetsgivaravgifter. "
+        + "Ett delvis underlag går inte att redovisa i arbetsgivardeklarationen.",
+        ["avgifter_basis_override"],
+      )
     ctx.done()
     return self

@@ -132,6 +132,9 @@ class Settings(BaseSettings):
   #   AI_PDF_MODE              native | rasterize (default native on OpenRouter, rasterize elsewhere)
   #   AI_PDF_MAX_PAGES         pages rasterized per PDF (default 4)
   #   AI_PDF_RASTERIZER_BIN    poppler's pdftoppm (default from PATH)
+  #   AI_CALL_TIMEOUT_SECONDS  how long one structured answer or one document reading may take, retries included
+  #                              (default 120; api.ai.call_limit). A slow local model may need more; a scheduled run
+  #                              still ends its calls at its own stop.
   AI_PROVIDER: str = ""
   AI_BASE_URL: str = ""
   AI_API_KEY: str = ""
@@ -146,6 +149,7 @@ class Settings(BaseSettings):
   AI_PDF_MODE: str = ""
   AI_PDF_MAX_PAGES: str = ""
   AI_PDF_RASTERIZER_BIN: str = ""
+  AI_CALL_TIMEOUT_SECONDS: str = ""
 
   # Self-hosted deployment (Accounted's NEXT_PUBLIC_SELF_HOSTED): disables forced MFA, session timeouts, analytics
   # and the entitlement paywall, and lifts the hosted upload ceiling. On only for exactly "true" (flagEnabled).
@@ -185,6 +189,12 @@ class Settings(BaseSettings):
   POSTHOG_PROJECT_TOKEN: str = ""
   POSTHOG_HOST: str = "https://eu.i.posthog.com"
   POSTHOG_SECRET_API_KEY: str = ""
+  # Erasing a deleted account's person at PostHog (api.common.analytics.delete_person): a personal API key with
+  # person:write and the project id; both unset skips the erasure with a warning. The app host is the REST API's, not
+  # the ingestion host (empty: the EU cloud).
+  POSTHOG_PERSONAL_API_KEY: str = ""
+  POSTHOG_PROJECT_ID: str = ""
+  POSTHOG_APP_HOST: str = ""
 
   # Worker
   WORKER_MAX_RETRIES: int = 20
@@ -327,7 +337,7 @@ class Settings(BaseSettings):
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
 
-  # The booking screen at /bokfor (api.common.booking_screen_switch): `*` opens it for every company, a
+  # The booking screen at /bokfor (api.common.switches.booking_screen_switch): `*` opens it for every company, a
   # comma-separated list of company ids for those only; unset is nobody.
   BOOKING_SCREEN_COMPANY_IDS: str = ""
 
@@ -349,6 +359,39 @@ class Settings(BaseSettings):
   # The counterpart resolver's kill switch (api.parties.resolver.run), Accounted's COUNTERPARTY_RESOLVER_MODE:
   # 'off' (any case) turns it off, anything else (unset included) is 'act'.
   COUNTERPARTY_RESOLVER_MODE: str = ""
+
+  # Rollout switches (api.common.switches), read at call time as Accounted read process.env (same names, FORTKNOX_
+  # prefix). Per-company lists: unset or empty is nobody, `*` every company, else comma-separated company ids:
+  #   AGENT_PICTURE_COMPANY_IDS, BOOKING_PRECEDENT_COMPANY_IDS, BOOKING_SCREEN_COMPANY_IDS, COMPANY_QUESTIONS_COMPANY_IDS
+  #   BOLAGET_COMPANY_IDS (also opens commitments, the stock count and the loss carryforward; there `1`/`true` mean all)
+  #   BOLAGET_REGISTERS_COMPANY_IDS (the Bolaget registers alone)
+  #   SIGNING_ENABLED, SIGNING_ARSREDOVISNING_ENABLED (`1`, `true` or `*` for all)
+  # On for `1` or `true` (any case, trimmed): CASH_PARTIAL_PAYMENTS_ENABLED, COUNTERPARTY_SETOFF_ENABLED,
+  # CUSTOMER_LOSS_ENABLED. On only for exactly "true" (Accounted's NEXT_PUBLIC_*): CONTRACT_REVENUE_ENABLED,
+  # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED.
+  # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
+  # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
+  # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
+  # SIGNING_SEAL_TSA_URLS (comma-separated http(s) timestamp authorities); all three or none.
+  AGENT_PICTURE_COMPANY_IDS: str = ""
+  BOOKING_PRECEDENT_COMPANY_IDS: str = ""
+  COMPANY_QUESTIONS_COMPANY_IDS: str = ""
+  BOLAGET_COMPANY_IDS: str = ""
+  BOLAGET_REGISTERS_COMPANY_IDS: str = ""
+  SIGNING_ENABLED: str = ""
+  SIGNING_ARSREDOVISNING_ENABLED: str = ""
+  CASH_PARTIAL_PAYMENTS_ENABLED: str = ""
+  COUNTERPARTY_SETOFF_ENABLED: str = ""
+  CUSTOMER_LOSS_ENABLED: str = ""
+  CONTRACT_REVENUE_ENABLED: str = ""
+  FINANCE_LEASE_ENABLED: str = ""
+  FX_MONTHLY_REVALUATION_ENABLED: str = ""
+  ASSISTANT_CHAT_ENABLED: str = ""
+  ASSISTANT_CHAT_COMPANY_IDS: str = ""
+  ASSISTANT_CHAT_UNTIL: str = ""
+  SIGNING_SEAL_P12_BASE64: str = ""
+  SIGNING_SEAL_P12_PASSWORD: str = ""
+  SIGNING_SEAL_TSA_URLS: str = ""
 
   model_config = SettingsConfigDict(env_prefix="FORTKNOX_", env_file_encoding="utf-8", case_sensitive=False, env_file=env_file, extra="allow")
 

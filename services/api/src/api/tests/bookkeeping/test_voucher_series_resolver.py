@@ -16,6 +16,7 @@ from api.bookkeeping.voucher_series_resolver import (
   voucher_series_label,
 )
 from api.common.api_schemas.enums import JOURNAL_ENTRY_SOURCE_TYPES
+from api.tests.port_manifest import behind_pin
 
 
 class TestResolveDefaultSeriesForSource:
@@ -186,6 +187,7 @@ class TestBuildVoucherSeriesOptions:
 
 
 class TestStandardVoucherSeriesMap:
+  @behind_pin("files", "src/lib/bookkeeping/voucher-series-resolver.ts", "the pin's new journal source types (lib/api/schemas.ts)")
   def test_assigns_a_letter_to_every_journal_source_type(self) -> None:
     assert sorted(STANDARD_VOUCHER_SERIES_MAP) == sorted(JOURNAL_ENTRY_SOURCE_TYPES)
 

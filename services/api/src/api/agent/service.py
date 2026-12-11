@@ -213,6 +213,19 @@ def get_risk_level(operation_type: str) -> str:
   raise PortStub("src/lib/pending-operations/risk-tiers.ts:getRiskLevel")
 
 
+async def vat_review_capture(args: Mapping[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
+  """The vatReview agent intent's capture: the VAT period under review (the Swedish year's when none is named)."""
+  raise PortStub("src/lib/agent/intents/vat-review.ts:vatReview.capture")
+
+
+def is_salary_run_late(period_year: int, period_month: int, now: Any = None) -> bool:
+  raise PortStub("src/lib/worklist/resume.ts:isSalaryRunLate")
+
+
+async def count_reconciliation_due(session: AsyncSession, company_id: UUID | str, now: Any = None) -> int:
+  raise PortStub("src/lib/worklist/categories.ts:countReconciliationDue")
+
+
 # src/lib/suggestions/package-switch.ts SWITCHABLE_PACKAGE_IDS: every package of lib/modules/packages.ts but Bokföring.
 # A value stub (RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py), needed by POST /packages/{package_id}
 # (tenancy.api.05): agent replaces this line when it ports package-switch.ts.
@@ -283,12 +296,92 @@ async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_i
   raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows")
 
 
+async def propose_bank_match_for_inbox_item(session: AsyncSession, company_id: UUID | str, inbox_item_id: UUID | str, log: Any = None) -> None:
+  """src/lib/operations/inbox-bank-match.ts proposeBankMatchForInboxItem: match on arrival's look in the bank for
+  one inbox item, never throwing. Stub (PLAN 4.10), needed by platform.tests.12 (suggestion-log-removed-item, which
+  replaces it in the restore)."""
+  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem")
+
+
+async def list_removed_inbox_items(ctx: Any) -> dict[str, Any]:
+  """src/lib/operations/inbox-restore.ts listRemovedInboxItems (ctx = OperationContext {session, company_id, user_id,
+  log}): Senast borttagna, the inbox items whose deletion kept a copy on its suggestion_log decision. Answers the
+  OperationOutcome `{ok, data: {removed_items}}`. Stub (PLAN 4.10), needed by platform.tests.12."""
+  raise PortStub("src/lib/operations/inbox-restore.ts:listRemovedInboxItems")
+
+
+async def restore_inbox_item(ctx: Any, inbox_item_id: UUID | str, *, dry_run: bool = False) -> dict[str, Any]:
+  """src/lib/operations/inbox-restore.ts restoreInboxItem: put a deleted inbox item back under its own id from the
+  copy its deletion kept. Answers `{ok, data: {id, document_id, restored}}` or `{ok: false, code, details?}`
+  (INBOX_ITEM_RESTORE_IN_INBOX, INBOX_ITEM_RESTORE_BOOKED, INBOX_ITEM_RESTORE_NOT_FOUND). Stub (PLAN 4.10), needed by
+  platform.tests.12."""
+  raise PortStub("src/lib/operations/inbox-restore.ts:restoreInboxItem")
+
+
 async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id: str, user_id: str, supplier_invoice_id: str) -> list[dict[str, Any]]:
   """src/lib/operations/inbox-companion.ts followReceiptsOfSupplierInvoice (ctx = {supabase, companyId, userId, log}):
   move each receipt kept as the settled supplier invoice's companion onto the payment's verifikat. Answers the
   PairedReceiptFollow list (`{status, code?, ...}` each). Stub (PLAN 4.10), needed by events.api.03 (the
   inbox-receipt-follow consumer of supplier_invoice.match_confirmed)."""
   raise PortStub("src/lib/operations/inbox-companion.ts:followReceiptsOfSupplierInvoice")
+
+
+async def commit_pending_operation(
+  session: AsyncSession, user_id: UUID | str, company_id: UUID | str, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
+) -> dict[str, Any]:
+  """src/lib/pending-operations/commit.ts commitPendingOperation: the executor every approval door ends in. Answers
+  `{status: 'committed', data}` or `{status: 'failed', code, operation_status}`. Stub (PLAN 4.10), needed by
+  platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/pending-operations/commit.ts:commitPendingOperation")
+
+
+async def reject_pending_operations(session: AsyncSession, request: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/pending-operations/reject.ts rejectPendingOperations: the shared reject write of every door. `request` (the TS's input) is
+  `{companyId, ids, category?, reason?, actor: {userId, type, id?, label?}, channel, withdrawn?}`; answers `{ok: true,
+  outcomes: [{id, outcome}]}` or `{ok: false, stage, error}`. Stub (PLAN 4.10), needed by platform.tests.12
+  (suggestions exit check)."""
+  raise PortStub("src/lib/pending-operations/reject.ts:rejectPendingOperations")
+
+
+async def list_open_suggestions(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
+  """src/lib/suggestions/list.ts listOpenSuggestions: the company's open suggestions (detector, operation_type,
+  title, reason, pending_operation_id). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/suggestions/list.ts:listOpenSuggestions")
+
+
+async def run_event_detectors(session: AsyncSession, event: Mapping[str, Any]) -> None:
+  """src/lib/suggestions/handler.ts runEventDetectors: run the suggestion detectors subscribed to a bus event
+  (`{type, payload}`). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/suggestions/handler.ts:runEventDetectors")
+
+
+async def load_grant_review(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
+  """src/lib/grants/review.ts loadGrantReview: the "Bokfört enligt regel" review (paused, has_active_grants,
+  postings). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/grants/review.ts:loadGrantReview")
+
+
+async def stage_grant_revocation(session: AsyncSession, *, company_id: UUID | str, user_id: UUID | str, user_label: str, grant_id: str) -> dict[str, Any]:
+  """src/lib/grants/actions.ts stageGrantRevocation: stage a revoke_grant pending operation (`{ok, operationId}`).
+  Stub (PLAN 4.10), needed by platform.tests.07 (grants exit check)."""
+  raise PortStub("src/lib/grants/actions.ts:stageGrantRevocation")
+
+
+async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str, transaction: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """src/lib/agent-context/underlag-candidates.ts findUnderlagCandidates: the open inbox items whose document can
+  still go on a verifikat for the bank row (`{id, date, description, merchant_name, amount, currency}`), each with
+  its inbox_item_id. Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
+  raise PortStub("src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates")
+
+
+async def follow_invoice_with_receipt(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, invoice_item_id: str, receipt_item_id: str
+) -> dict[str, Any]:
+  """src/lib/operations/inbox-companion.ts followInvoiceWithReceipt, behind POST /api/inkorg/items/{id}/companion:
+  the receipt follows its booked invoice onto the same verifikat. Answers the operation outcome (`{ok: true, data:
+  {status: completed | waiting | already_done, ...}}` or a refusal). Stub (PLAN 4.10), needed by platform.tests.08
+  (inbox item open doors)."""
+  raise PortStub("src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt")
 
 
 async def count_inbox_documents(session: AsyncSession, company_id: UUID | str) -> int:

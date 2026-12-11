@@ -391,6 +391,14 @@ class TestSignupAccess:
     assert response.json()["data"]["note"] == "VD"
     assert await allowlist(session, b.brand_id) == ["ny@example.com"]
 
+  async def test_post_never_writes_a_team_role(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    """brand_signup_allowlist_insert (20261103231023): the cockpit's rows keep team_role NULL; only ops sets it."""
+    b = await byra_with_brand(session, user)
+    response = await client.post("/clients/signup-access", json={"email": "agare@example.com", "team_role": "owner", "teamRole": "owner"})
+    assert response.status_code == 200
+    roles = (await session.execute(text("SELECT team_role FROM brand_signup_allowlist WHERE brand_id = :b"), {"b": b.brand_id})).scalars().all()
+    assert roles == [None]
+
   async def test_post_409s_on_a_duplicate_email(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     b = await byra_with_brand(session, user)
     await session.execute(text("INSERT INTO brand_signup_allowlist (brand_id, email) VALUES (:b, 'ny@example.com')"), {"b": b.brand_id})

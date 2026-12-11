@@ -14,6 +14,7 @@ from api.common.api_schemas.salary import CreateEmployeeSchema, CreateSalaryLine
 from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.common.zod import parse, safe_parse
 from api.tests.platform.api_schemas_helpers import VALID_UUID, data, invoice, invoice_item, issues, journal_entry_line, ok, supplier_invoice_item
+from api.tests.port_manifest import behind_pin
 
 JAMKNING_STUB = "api.salary.service.validate_jamkning"
 HOUSEWORK_STUB = "api.invoices.service.normalize_housework_type"
@@ -166,12 +167,34 @@ CLEARABLE = [
   "address_line1",
   "postal_code",
   "city",
+  "fora_fok_id",
+  "fora_fok_start_date",
   "vaxa_stod_start",
   "vaxa_stod_end",
   "jamkning_percentage",
   "jamkning_valid_from",
   "jamkning_valid_to",
+  "extra_tax_amount",
+  "extra_tax_percentage",
 ]
+CLEARABLE_NAMES = [f.values[0] if hasattr(f, "values") else f for f in CLEARABLE]
+
+
+class TestEmployeeSemestertillaggRateBound:
+  """crm#1529: the employee forms send the percentage field as a fraction; a kollektivavtal tillägg such as 0,8 %
+  (0.008) must fit the 0..0.05 bound."""
+
+  @pytest.mark.needs_stub(JAMKNING_STUB)
+  def test_accepts_0_8_percent_on_create_and_update_and_defaults_to_the_statutory_0_43_percent(self) -> None:
+    create = {**BASE_EMPLOYEE, "vacation_rule": "sammaloneregeln"}
+    del create["employment_type"], create["is_sidoinkomst"]
+    assert data(CreateEmployeeSchema, {**create, "semestertillagg_rate": 0.008})["semestertillagg_rate"] == 0.008
+    assert data(CreateEmployeeSchema, create)["semestertillagg_rate"] == 0.0043
+    assert ok(UpdateEmployeeSchema, {"semestertillagg_rate": 0.008})
+
+  def test_refuses_a_percentage_typed_as_a_fraction_above_5_percent(self) -> None:
+    assert not ok(UpdateEmployeeSchema, {"semestertillagg_rate": 0.8})
+    assert not ok(UpdateEmployeeSchema, {"semestertillagg_rate": -0.001})
 
 
 class TestUpdateEmployeeSchemaClearingOptionalFields:
@@ -188,7 +211,7 @@ class TestUpdateEmployeeSchemaClearingOptionalFields:
       for name, info in UpdateEmployeeSchema.model_fields.items()
       if safe_parse(Annotated[info.annotation, *info.metadata] if info.metadata else info.annotation, None).success
     )
-    assert accepts_null == sorted(CLEARABLE)
+    assert accepts_null == sorted(CLEARABLE_NAMES)
 
   @pytest.mark.parametrize(
     "field",
@@ -321,6 +344,7 @@ class TestHouseworkTypeSchema:
 
 
 class TestSalaryCalculationPolicyAndEngangsskattShapes:
+  @behind_pin("files", "src/lib/salary/calculation-policy.ts", "vacation_day_value in the full policy object")
   def test_update_settings_schema_stores_the_full_policy_object_with_defaults_filled(self) -> None:
     assert data(UpdateSettingsSchema, {"salary_calculation_policy": {"sick_rate": "annual_hourly"}})["salary_calculation_policy"] == {
       "partial_month": "workdays",
@@ -329,6 +353,7 @@ class TestSalaryCalculationPolicyAndEngangsskattShapes:
       "leave_context": "all_registered",
       "net_rounding": "up",
       "one_off_tax_rounding": "truncate",
+      "vacation_day_value": "daily_divisor",
     }
     assert not ok(UpdateSettingsSchema, {"salary_calculation_policy": {"sick_rate": "hourly"}})
     assert not ok(UpdateSettingsSchema, {"salary_calculation_policy": {"extra": "x"}})
@@ -360,3 +385,34 @@ class TestCreateJournalEntryLineSchemaAliasesFollowTheBagValueRule:
   def test_refuses_an_alias_the_jel_dimensions_well_formed_check_would_refuse(self) -> None:
     for bad in [{"cost_center": "K" * 41}, {"project": 'P"1'}, {"project": "P{1}"}]:
       assert not ok(CreateJournalEntryLineSchema, _alias_line(**bad))
+
+
+OWNER_EMPLOYEE: dict[str, Any] = {**BASE_EMPLOYEE, "first_name": "Test", "last_name": "Testsson", "employment_type": "company_owner"}
+
+
+class TestVacationDaysPerYearMinimum:
+  """vacation_days_per_year: 25-day minimum except with vacation_rule none (agent feedback seq 828138)."""
+
+  @pytest.mark.needs_stub(JAMKNING_STUB)
+  def test_accepts_0_days_for_a_company_owner_with_vacation_rule_none(self) -> None:
+    assert data(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_rule": "none", "vacation_days_per_year": 0})["vacation_days_per_year"] == 0
+
+  def test_refuses_20_days_under_any_other_rule(self) -> None:
+    for rule in ["procentregeln", "sammaloneregeln", "semesterersattning"]:
+      got = [".".join(map(str, i.path)) for i in issues(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_rule": rule, "vacation_days_per_year": 20})]
+      assert "vacation_days_per_year" in got, rule
+
+  def test_refuses_fewer_than_25_days_with_the_default_rule_procentregeln(self) -> None:
+    assert not ok(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_days_per_year": 24})
+
+  @pytest.mark.needs_stub(JAMKNING_STUB)
+  def test_keeps_the_0_40_bounds_and_the_25_default(self) -> None:
+    assert not ok(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_rule": "none", "vacation_days_per_year": -1})
+    assert not ok(CreateEmployeeSchema, {**OWNER_EMPLOYEE, "vacation_days_per_year": 41})
+    assert data(CreateEmployeeSchema, OWNER_EMPLOYEE)["vacation_days_per_year"] == 25
+
+  def test_update_checks_the_pair_when_the_body_carries_both_keys(self) -> None:
+    assert ok(UpdateEmployeeSchema, {"vacation_rule": "none", "vacation_days_per_year": 0})
+    assert not ok(UpdateEmployeeSchema, {"vacation_rule": "procentregeln", "vacation_days_per_year": 20})
+    # One key alone is left to the merged-row rule (employee-update-rules).
+    assert ok(UpdateEmployeeSchema, {"vacation_days_per_year": 0})

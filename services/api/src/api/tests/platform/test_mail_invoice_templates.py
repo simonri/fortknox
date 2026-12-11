@@ -8,8 +8,10 @@ needs purchasing's luhn.ts generateOcrReference carry needs_stub until purchasin
 import re
 
 import pytest
+from api.invoices.seller_registered_office import seller_registered_office
 from api.mailer.invoice_templates import (
   EditableTexts,
+  InvoiceEmailCopyOf,
   InvoiceEmailData,
   InvoiceEmailOverrides,
   generate_invoice_email_html,
@@ -21,6 +23,7 @@ from api.mailer.invoice_templates import (
   invoice_email_editable_texts,
 )
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
+from api.tests.port_manifest import behind_pin
 
 company = make_company_settings(
   company_name="Acme AB",
@@ -458,6 +461,61 @@ class TestPaymentLink:
     assert "&quot;onmouseover=alert(1)" in html
 
 
+# The payer-number row comes from buildInvoicePaymentRows at the pin (invoicing's delta of payment-rows.ts).
+PAYMENT_ROWS_AT_PIN = behind_pin("files", "src/lib/invoices/payment-rows.ts", "the Autogiro payer-number row")
+
+
+class TestAutogiroSaysItIsDebitedNeverAsksToBePaid:
+  sv_customer = make_customer(name="Erik Andersson", customer_type="individual", email="erik@example.se", language="sv")
+  bg_company = make_company_settings(**{**company, "bankgiro": "123-4567", "swish": "1234567890", "invoice_show_swish": True})
+  autogiro_invoice = make_invoice(
+    invoice_number="1042", due_date="2026-06-21", total=12500, autogiro_payer_number="556677", payment_link_url="https://buy.stripe.com/test_abc123"
+  )
+
+  @PAYMENT_ROWS_AT_PIN
+  def test_html_the_autogiro_heading_the_sentence_and_the_payer_number_no_giro_ocr_account_or_pay_online_button(self) -> None:
+    html = generate_invoice_email_html(data(inv=self.autogiro_invoice, customer=self.sv_customer, comp=self.bg_company))
+    assert "Autogiro" in html
+    assert "Beloppet dras från ditt konto via Autogiro på förfallodagen." in html
+    assert "Betalarnummer:" in html
+    assert "556677" in html
+    assert "Betalningsinformation" not in html
+    assert "Bankgiro:" not in html
+    assert "OCR/Referens:" not in html
+    assert "Bankkonto:" not in html
+    assert "Swish:" not in html
+    assert "Betala online" not in html
+    # The amount still shows.
+    assert "Att betala:" in html
+    assert has(r"12[\s\xa0]500,00 SEK", html)
+
+  @PAYMENT_ROWS_AT_PIN
+  def test_plain_text_says_the_same(self) -> None:
+    text = generate_invoice_email_text(data(inv=self.autogiro_invoice, customer=self.sv_customer, comp=self.bg_company))
+    assert "Autogiro:\nBeloppet dras från ditt konto via Autogiro på förfallodagen.\nBetalarnummer: 556677\n" in text
+    assert "Bankgiro:" not in text
+    assert "OCR/Referens:" not in text
+    assert "Betala online" not in text
+    assert "Att betala:" in text
+
+  @PAYMENT_ROWS_AT_PIN
+  def test_english_for_an_english_customer(self) -> None:
+    en = make_customer(name="Jane Doe", customer_type="individual", email="jane@example.com", language="en")
+    html = generate_invoice_email_html(data(inv=self.autogiro_invoice, customer=en, comp=self.bg_company))
+    assert "The amount is debited from your account by Autogiro on the due date." in html
+    assert "Payer number:" in html
+    assert "Payment information" not in html
+    assert "Pay online" not in html
+    text = generate_invoice_email_text(data(inv=self.autogiro_invoice, customer=en, comp=self.bg_company))
+    assert "Payer number: 556677" in text
+
+  def test_a_credit_note_carries_no_payment_block_at_all_payer_number_or_not(self) -> None:
+    credit_note = make_invoice(invoice_number="1043", credited_invoice_id="inv-orig", total=-5000, autogiro_payer_number="556677")
+    html = generate_invoice_email_html(data(inv=credit_note, customer=self.sv_customer, comp=self.bg_company))
+    assert "Autogiro" not in html
+    assert "Betalarnummer" not in html
+
+
 class TestOresavrundningAttBetalaMatchesThePdf:
   def test_rounds_the_sek_total_to_whole_kronor_when_rounding_is_on_company_default(self) -> None:
     ore_invoice = make_invoice(invoice_number="1042", total=1234.56)
@@ -588,18 +646,18 @@ class TestGreetingName:
   """Issue: "Hej {förnamn}" printed the first word of the firm."""
 
   def test_greets_by_the_contact_person_first_name_when_one_is_set(self) -> None:
-    customer = make_customer(name="Eminos Bygg AB", contact_person="Anna Svensson", language="sv")
+    customer = make_customer(name="Exempel Bygg AB", contact_person="Anna Svensson", language="sv")
     assert "Hej Anna," in generate_invoice_email_html(data(customer=customer))
     assert "Hej Anna," in generate_invoice_email_text(data(customer=customer))
 
   def test_greets_a_company_without_a_contact_person_by_its_full_name_never_a_truncated_one(self) -> None:
-    customer = make_customer(name="Eminos Bygg AB", contact_person=None, language="sv")
+    customer = make_customer(name="Exempel Bygg AB", contact_person=None, language="sv")
     html = generate_invoice_email_html(data(customer=customer))
-    assert "Hej Eminos Bygg AB," in html
-    assert "Hej Eminos," not in html
+    assert "Hej Exempel Bygg AB," in html
+    assert "Hej Exempel," not in html
 
   def test_feeds_the_same_name_into_the_fornamn_placeholder_of_custom_texts(self) -> None:
-    customer = make_customer(name="Eminos Bygg AB", contact_person="Anna Svensson", language="sv")
+    customer = make_customer(name="Exempel Bygg AB", contact_person="Anna Svensson", language="sv")
     custom = make_company_settings(**{**company, "invoice_email_texts": {"sv": {"greeting": "Hejsan {förnamn}!"}}})
     assert "Hejsan Anna!" in generate_invoice_email_text(data(customer=customer, comp=custom))
 
@@ -724,3 +782,105 @@ class TestPaymentRowsAreThePdfPaymentBoxRows:
     linked = make_invoice(**{**invoice, "payment_link_url": "https://pay.example.test/x"})
     assert len(re.findall("Betala online", generate_invoice_email_html(data(inv=linked)))) == 1
     assert len(re.findall("Betala online", generate_invoice_email_text(data(inv=linked)))) == 1
+
+
+class TestResendCopy:
+  """crm#1339"""
+
+  copy_of = InvoiceEmailCopyOf(sent_at="2026-06-01T08:00:00.000Z")
+
+  @staticmethod
+  def copy(inv=invoice, customer=sv_customer, comp=company, copy_of: InvoiceEmailCopyOf | None = None) -> InvoiceEmailData:
+    return InvoiceEmailData(invoice=inv, customer=customer, company=comp, copy_of=copy_of)
+
+  def test_marks_the_swedish_subject_as_a_copy(self) -> None:
+    assert generate_invoice_email_subject(self.copy(copy_of=self.copy_of)) == "Kopia: Faktura 1042 från Acme AB"
+
+  def test_says_in_both_variants_when_the_original_went_out(self) -> None:
+    mail = self.copy(copy_of=self.copy_of)
+    notice = "Det här är en kopia av faktura 1042 som skickades 2026-06-01."
+    assert notice in generate_invoice_email_html(mail)
+    assert notice in generate_invoice_email_text(mail)
+
+  def test_dates_the_original_by_the_swedish_calendar_day_not_utc(self) -> None:
+    html = generate_invoice_email_html(self.copy(copy_of=InvoiceEmailCopyOf(sent_at="2026-05-31T22:30:00.000Z")))
+    assert "som skickades 2026-06-01." in html
+
+  def test_leaves_the_date_out_when_the_original_has_none(self) -> None:
+    html = generate_invoice_email_html(self.copy(copy_of=InvoiceEmailCopyOf(sent_at=None)))
+    assert "Det här är en kopia av faktura 1042." in html
+
+  def test_uses_english_for_an_english_customer(self) -> None:
+    mail = self.copy(customer=en_customer, copy_of=self.copy_of)
+    assert generate_invoice_email_subject(mail) == "Copy: Invoice 1042 from Acme AB"
+    assert "This is a copy of invoice 1042, sent on 2026-06-01." in generate_invoice_email_text(mail)
+
+  def test_prefixes_the_companys_own_subject_text(self) -> None:
+    custom_company = make_company_settings(company_name="Acme AB", invoice_email_texts={"sv": {"subject": "Er faktura {fakturanummer}"}})
+    assert generate_invoice_email_subject(self.copy(comp=custom_company, copy_of=self.copy_of)) == "Kopia: Er faktura 1042"
+
+  def test_names_a_credit_note_as_a_kreditfaktura(self) -> None:
+    credit = make_invoice(invoice_number="1043", total=-5000, credited_invoice_id="inv-orig")
+    mail = self.copy(inv=credit, copy_of=self.copy_of)
+    assert generate_invoice_email_subject(mail) == "Kopia: Kreditfaktura 1043 från Acme AB"
+    assert "Det här är en kopia av kreditfaktura 1043 som skickades 2026-06-01." in generate_invoice_email_html(mail)
+
+  def test_adds_nothing_to_an_ordinary_send(self) -> None:
+    mail = self.copy()
+    assert generate_invoice_email_subject(mail) == "Faktura 1042 från Acme AB"
+    assert "kopia" not in generate_invoice_email_html(mail)
+    assert "kopia" not in generate_invoice_email_text(mail)
+
+
+def _ab(**overrides: object) -> dict:
+  return make_company_settings(
+    **{
+      "entity_type": "aktiebolag",
+      "company_name": "Exempel AB",
+      "org_number": "5566778899",
+      "vat_registered": True,
+      "vat_number": "SE556677889901",
+      "f_skatt": True,
+      "city": "Solna",
+      "registered_office": "Stockholm",
+      **overrides,
+    }
+  )
+
+
+class TestEmailFootersPrintSate:
+  """crm#1604. The e-mail describe of src/lib/invoices/__tests__/seller-registered-office.test.ts (invoicing.api.26,
+  whose säte helper platform.delta.04 ported early): run here with the footer it covers; the owner ports the rest."""
+
+  sate_invoice = make_invoice(id="inv-1", invoice_number="1001", status="sent", currency="SEK", subtotal=1000, vat_rate=25, vat_amount=250, total=1250)
+
+  @staticmethod
+  def _customer(language: str) -> dict:
+    return make_customer(name="Kund AB", customer_type="swedish_business", email="kund@example.se", language=language)
+
+  def test_seller_registered_office_is_the_stored_sate_of_a_legal_person_never_the_postal_town(self) -> None:
+    assert seller_registered_office(_ab(registered_office="  Stockholm ")) == "Stockholm"
+    assert seller_registered_office(_ab(entity_type="ekonomisk_forening")) == "Stockholm"
+    assert seller_registered_office(_ab(registered_office=None)) is None
+    assert seller_registered_office(_ab(registered_office="   ")) is None
+    assert seller_registered_office(_ab(entity_type="enskild_firma")) is None
+
+  def test_adds_the_sate_to_the_html_and_plain_text_invoice_email(self) -> None:
+    mail = data(inv=self.sate_invoice, customer=self._customer("sv"), comp=_ab())
+    assert "Org.nr: 5566778899 | Säte: Stockholm" in generate_invoice_email_html(mail)
+    assert "Org.nr: 5566778899 | Säte: Stockholm | VAT: SE556677889901" in generate_invoice_email_text(mail)
+
+  def test_uses_the_english_label_on_an_english_email_and_escapes_the_value(self) -> None:
+    html = generate_invoice_email_html(data(inv=self.sate_invoice, customer=self._customer("en"), comp=_ab(registered_office="Malmö <b>")))
+    assert "Registered office: Malmö &lt;b&gt;" in html
+    assert "Malmö <b>" not in html
+
+  def test_adds_the_sate_to_the_payment_confirmation_email(self) -> None:
+    mail = data(inv=self.sate_invoice, customer=self._customer("sv"), comp=_ab())
+    assert "| Säte: Stockholm" in generate_payment_confirmation_email_html(mail)
+    assert "| Säte: Stockholm" in generate_payment_confirmation_email_text(mail)
+
+  def test_leaves_the_footer_unchanged_when_no_sate_is_set(self) -> None:
+    mail = data(inv=self.sate_invoice, customer=self._customer("sv"), comp=_ab(registered_office=None))
+    assert "Säte" not in generate_invoice_email_html(mail)
+    assert "Org.nr: 5566778899 | VAT: SE556677889901" in generate_invoice_email_text(mail)

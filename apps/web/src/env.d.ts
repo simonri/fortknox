@@ -38,6 +38,11 @@ interface ImportMetaEnv {
   // Comma-separated enabled integration ids (Accounted's extensions.config.json; the API reads the same variable).
   // Unset: the 16 Accounted shipped. Empty: the core-only build. Read by lib/extensions/enabled-extensions.ts.
   readonly FORTKNOX_INTEGRATIONS_ENABLED?: string;
+  // "true" to switch on pågående arbeten (K3 kapitel 23), the finance lease register (K3 kapitel 20) and the monthly
+  // currency revaluation (Accounted's NEXT_PUBLIC_*_ENABLED; the API reads its own variables of the same names).
+  readonly FORTKNOX_CONTRACT_REVENUE_ENABLED?: string;
+  readonly FORTKNOX_FINANCE_LEASE_ENABLED?: string;
+  readonly FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED?: string;
 }
 
 interface ImportMeta {

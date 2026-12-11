@@ -2,18 +2,22 @@
 
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, Field, model_validator
+from pydantic import AfterValidator, ConfigDict, Field, WrapValidator, model_validator
 
+from api.bookkeeping.bank_leg import is_cash_ledger
 from api.common.api_schemas._shared import (
   SINGLE_SIDED_LINE_MESSAGE,
   AccountNumber,
-  DeferredRevenueAccount,
   InvoiceEmailAddressList,
+  InvoiceLinePostingAccount,
   InvoicePostingAccount,
   IsoDate,
   NonNegativeAmount,
+  RevenueAccrualAccount,
   Uuid,
+  VatRateDecimal,
   VatRatePercent,
+  empty_as_undefined,
   is_single_sided_line,
   literal_or,
   validate_accrual_period,
@@ -41,19 +45,21 @@ from api.common.zod import (
   regex,
   run_checks,
   transform,
+  trim,
   union_branch,
   uuid,
   zod_issue,
   zod_refine,
 )
 from api.dimensions.service import DimensionsBagSchema
+from api.invoices.delivery_address import InvoiceDeliveryAddressSchema
+from api.invoices.line_quantity import LINE_QUANTITY_MESSAGES, line_quantity_issue
 from api.invoices.service import (
   ARTICLE_HOUSEWORK_TYPE_VALUES,
   DEDUCTION_LINE_ERRORS,
   MAX_INVOICE_EMAIL_COPY_RECIPIENTS,
   PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,
   DeductionType,
-  HusDeductionType,
   InvoiceVatTreatmentOverride,
   compute_line_net,
   deduction_line_issues,
@@ -62,9 +68,8 @@ from api.invoices.service import (
 )
 from api.vat.service import is_assigned_country_code, normalize_country_code
 
-# z.enum(DEDUCTION_TYPES), z.enum(HUS_DEDUCTION_TYPES), z.enum(INVOICE_VAT_TREATMENT_OVERRIDES): the owner's aliases.
+# z.enum(DEDUCTION_TYPES), z.enum(INVOICE_VAT_TREATMENT_OVERRIDES): the owner's aliases.
 type DeductionTypeSchema = DeductionType
-type HusDeductionTypeSchema = HusDeductionType
 type InvoiceVatTreatmentOverrideSchema = InvoiceVatTreatmentOverride
 
 _BRF_ORG_NUMBER = regex(r"^(\d{6}-?\d{4}|16\d{10})$", "Ogiltigt organisationsnummer (10 siffror, ev. med bindestreck)").func
@@ -92,7 +97,8 @@ class CreateInvoiceItemSchema(ZodModel):
   discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vat_rate: Annotated[ZNumber, gte(0), lte(100)] = OMIT
   article_id: Uuid | None = None
-  revenue_account: InvoicePostingAccount | None = None
+  # Class 1-3 or interest income (PH 246); class 1-2 and interest accounts only on zero-VAT lines.
+  revenue_account: InvoiceLinePostingAccount | None = None
   sales_order_item_id: Uuid | None = None
   # deduction_amount is intentionally not accepted: the API computes it from rot-rut-rules.
   deduction_type: DeductionTypeSchema | None = None
@@ -104,7 +110,8 @@ class CreateInvoiceItemSchema(ZodModel):
   brf_org_number: Annotated[ZString, AfterValidator(literal_or(_BRF_ORG_NUMBER)), transform(_or_none)] | None = None
   accrual_period_start: IsoDate | None = None
   accrual_period_end: IsoDate | None = None
-  accrual_balance_account: DeferredRevenueAccount | None = None
+  # 29xx is a förutbetald intäkt (months from the invoice on), 17xx an upplupen intäkt (months before it).
+  accrual_balance_account: RevenueAccrualAccount | None = None
   dimensions: DimensionsBagSchema = OMIT
 
   @zod_refine
@@ -125,8 +132,10 @@ class CreateInvoiceItemSchema(ZodModel):
     if self.line_type != "text":
       if len(js_trim(self.description)) == 0:
         ctx.add("Item description is required", ["description"])
-      if self.quantity <= 0:
-        ctx.add("Quantity must be positive", ["quantity"])
+      # Zero and negative quantities are allowed, except on a skattereduktion row or (negative) a sales order row.
+      quantity_issue = line_quantity_issue(self)
+      if quantity_issue:
+        ctx.add(LINE_QUANTITY_MESSAGES[quantity_issue], ["quantity"])
       if len(self.unit) == 0:
         ctx.add("Unit is required", ["unit"])
     ctx.done()
@@ -149,6 +158,24 @@ class SetQuoteStatusSchema(ZodModel):
 
   status: QuoteStatusSchema
   valid_until: OptionalIsoDateOrEmpty = OMIT
+
+
+class ConvertQuotePartSchema(ZodModel):
+  """POST /invoices/{id}/convert (crm#1196): the part of a quote to invoice, a percent of its net or a net amount
+  (excl. VAT, in the quote's currency). Neither: everything not yet invoiced."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  percent: Annotated[ZNumber, gt(0), lte(100)] = OMIT
+  amount: Annotated[ZMoney, gt(0)] = OMIT
+
+  @zod_refine
+  def _refine(self) -> "ConvertQuotePartSchema":
+    ctx = RefineCtx()
+    if not ("percent" not in self.model_fields_set or "amount" not in self.model_fields_set):
+      ctx.add("Give percent or amount, not both")
+    ctx.done()
+    return self
 
 
 def refine_rot_rut_line_completeness(document_type: str | None, items: list[Any], ctx: RefineCtx) -> None:
@@ -175,6 +202,39 @@ class InvoiceVatOverrideShape(ZodModel):
 
   vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
   delivery_country: DeliveryCountry | None = None
+
+
+def _unique_rates(entries: list[Any]) -> list[Any]:
+  """uniqueRates: one entry per VAT rate in vat_breakdown."""
+  ctx = RefineCtx()
+  seen: list[Any] = []
+  for index, entry in enumerate(entries):
+    rate = entry.vat_rate
+    if any(rate == other for other in seen):
+      ctx.add("Each VAT rate may appear once in vat_breakdown", [index, "vat_rate"])
+    seen.append(rate)
+  ctx.done()
+  return entries
+
+
+class _SupplierVatBreakdownEntry(ZodModel):
+  model_config = ConfigDict(extra="forbid")
+
+  vat_rate: VatRateDecimal
+  vat_amount: ZMoney
+
+
+class _SelfBilledVatBreakdownEntry(ZodModel):
+  model_config = ConfigDict(extra="forbid")
+
+  vat_rate: VatRatePercent
+  vat_amount: ZMoney
+
+
+# The VAT per rate a received document states (lib/vat/document-vat.ts): supplier invoices carry fractions (0.25),
+# self-billed sales percent (25).
+type SupplierVatBreakdownSchema = Annotated[list[_SupplierVatBreakdownEntry], min_len(1), max_len(4), AfterValidator(_unique_rates)]
+type SelfBilledVatBreakdownSchema = Annotated[list[_SelfBilledVatBreakdownEntry], min_len(1), max_len(4), AfterValidator(_unique_rates)]
 
 
 def _is_https_url(value: str) -> bool:
@@ -216,6 +276,8 @@ class _InvoiceHeaderFields(ZodModel):
   your_reference: ZString = OMIT
   our_reference: ZString = OMIT
   invoice_marking: Annotated[ZString, max_len(200)] = OMIT
+  # Leveransadress (crm#1547): omitted leaves a draft's address alone; null or {} clears it.
+  delivery_address: InvoiceDeliveryAddressSchema | None = None
   notes: ZString = OMIT
   payment_link_url: Annotated[ZString, AfterValidator(_payment_link), transform(_or_undefined)] = OMIT
   payment_link_auto: ZBool = OMIT
@@ -238,6 +300,14 @@ class _InvoiceTailFields(ZodModel):
   external_invoice_number: Annotated[ZString, AfterValidator(_external_invoice_number), transform(_or_undefined)] = OMIT
   self_billing_agreement_ref: Annotated[ZString, max_len(128), transform(_or_undefined)] = OMIT
   received_date: OptionalIsoDateOrEmpty = OMIT
+
+
+class _InvoiceVatBreakdown(ZodModel):
+  # Self-billed sales only: the VAT per rate the customer's document states.
+  vat_breakdown: SelfBilledVatBreakdownSchema = OMIT
+
+
+class _InvoiceItemFields(ZodModel):
   payment_cash_account_id: Annotated[ZString, AfterValidator(_uuid_or_empty), transform(_or_none)] | None = None
   # InvoiceVatOverrideShape: omitted = the customer decides (create) or unchanged (edit); null clears.
   vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
@@ -262,12 +332,12 @@ class _InvoiceRefinements(ZodModel):
     return self
 
 
-class CreateInvoiceSchema(_InvoiceTailFields, _InvoiceSaveAsDraft, _InvoiceHeaderFields, _InvoiceRefinements):
+class CreateInvoiceSchema(_InvoiceItemFields, _InvoiceVatBreakdown, _InvoiceTailFields, _InvoiceSaveAsDraft, _InvoiceHeaderFields, _InvoiceRefinements):
   pass
 
 
-class UpdateInvoiceSchema(_InvoiceTailFields, _InvoiceHeaderFields, _InvoiceRefinements):
-  """Edit an existing DRAFT invoice in place: CreateInvoiceSchema minus save_as_draft."""
+class UpdateInvoiceSchema(_InvoiceItemFields, _InvoiceTailFields, _InvoiceHeaderFields, _InvoiceRefinements):
+  """Edit an existing DRAFT invoice in place: CreateInvoiceSchema minus save_as_draft and vat_breakdown."""
 
 
 class CreateCreditNoteSchema(ZodModel):
@@ -297,6 +367,16 @@ def _zero_if_none(value: Any) -> Any:
   return 0 if value is None else value
 
 
+def _uuid_or_null(value: Any) -> Any:
+  if not value:
+    return None
+  try:
+    _uuid_check(value)
+  except Exception:
+    return None
+  return value
+
+
 def _none() -> None:
   return None
 
@@ -312,6 +392,8 @@ class PreviewInvoiceItemSchema(ZodModel):
   unit_price: Annotated[ZMoney | None, transform(_zero_if_none)] = Field(default=0)
   discount_percent: Annotated[ZNumber, gte(0), lte(100)] | None = None
   vat_rate: Annotated[ZNumber, gte(0), lte(100)] | None = None
+  # The article link, for the article number column (crm#1084): anything but a uuid previews as a line without one.
+  article_id: Annotated[ZString, max_len(64)] | None = Field(default_factory=_none)
   deduction_type: DeductionTypeSchema | None = None
   labor_hours: Annotated[ZNumber, gte(0)] | None = None
   work_type: Annotated[ZString, max_len(64)] | None = None
@@ -325,6 +407,7 @@ class PreviewInvoiceItemSchema(ZodModel):
     for name, default in (("description", ""), ("quantity", 0), ("unit", "")):
       if getattr(self, name) is None:
         object.__setattr__(self, name, default)
+    object.__setattr__(self, "article_id", _uuid_or_null(self.article_id))
     return self
 
 
@@ -349,6 +432,8 @@ class InvoicePreviewSchema(ZodModel):
   your_reference: Annotated[ZString, max_len(500)] | None = None
   our_reference: Annotated[ZString, max_len(500)] | None = None
   invoice_marking: Annotated[ZString, max_len(200)] | None = None
+  # The write path's shape: half-filled parts are fine, '' is not set.
+  delivery_address: InvoiceDeliveryAddressSchema | None = None
   notes: Annotated[ZString, max_len(10000)] | None = None
   payment_link_url: Annotated[ZString, max_len(2048)] | None = None
   payment_cash_account_id: Annotated[ZString, AfterValidator(_uuid_or_empty), transform(_or_none)] | None = Field(default_factory=_none)
@@ -356,6 +441,8 @@ class InvoicePreviewSchema(ZodModel):
   ore_rounding: ZBool | None = None
   vat_treatment: InvoiceVatTreatmentOverrideSchema | None = None
   delivery_country: DeliveryCountry | None = None
+  # A räntefaktura draft (is_late_interest_invoice): no late-payment terms on its PDF.
+  is_late_interest_invoice: ZBool = OMIT
   deduction_personnummer: Annotated[ZString, max_len(20)] | None = None
   deduction_housing_designation: Annotated[ZString, max_len(128)] | None = None
   deduction_apartment_number: Annotated[ZString, max_len(25)] | None = None
@@ -382,7 +469,8 @@ class InvoiceEmailPreviewSchema(InvoiceEmailOverrideShape, InvoicePreviewSchema)
 
 
 class RotRutPayoutFileSchema(ZodModel):
-  deduction_type: HusDeductionTypeSchema
+  # rot and rut make the HUS file, gron_teknik the grön teknik Begaran file.
+  deduction_type: DeductionTypeSchema
   invoice_ids: Annotated[list[Uuid], min_len(1), max_len(500)]
   name: Annotated[ZString, min_len(1), max_len(16)] = OMIT
 
@@ -417,11 +505,12 @@ class _BeslutArende(ZodModel):
 class _Beslut(ZodModel):
   namn: Annotated[ZString, min_len(1)]
   referensnummer: Annotated[ZString, regex(r"^\d{11}(-\d+)?$")]
-  arenden: Annotated[list[_BeslutArende], min_len(1)]
+  arenden: list[_BeslutArende]
 
 
 class RotRutBeslutFileSchema(ZodModel):
-  """The beslutsfil JSON downloaded from Skatteverkets rot/rut e-tjänst."""
+  """The beslutsfil JSON downloaded from Skatteverkets rot/rut e-tjänst (lib/invoices/rot-rut-beslut-file.ts at the
+  pin, which lib/api/schemas.ts re-exports)."""
 
   version: ZString
   utforare: Annotated[ZString, regex(r"^\d{10,12}$")]
@@ -448,13 +537,29 @@ def _housework_type(value: str | None) -> Any:
 type HouseworkTypeSchema = Annotated[ZString, max_len(64), AfterValidator(_housework_type)] | None
 
 
+def _article_currency(value: Any, handler: Any) -> Any:
+  """z.preprocess: null is not sent; a string is trimmed and upper-cased ('eur' is EUR) and blank is not sent."""
+  if value is None:
+    return UNDEFINED
+  if isinstance(value, str):
+    value = js_trim(value).upper()
+    if js_trim(value) == "":
+      return UNDEFINED
+  return handler(value)
+
+
+# One rule set for every article door: '' (and a null currency) for unit or currency means "not sent".
+type _ArticleUnit = Annotated[ZString, trim(), min_len(1), max_len(32), empty_as_undefined()]
+type _ArticleCurrency = Annotated[CurrencySchema, WrapValidator(_article_currency)]
+
+
 class _ArticleFields(ZodModel):
-  name: Annotated[ZString, min_len(1, "Article name is required"), max_len(200)]
+  name: Annotated[ZString, trim(), min_len(1, "Article name is required"), max_len(200)]
   type: ArticleTypeSchema = OMIT
-  unit: Annotated[ZString, min_len(1), max_len(32)] = OMIT
+  unit: _ArticleUnit = OMIT
   price_excl_vat: NonNegativeAmount
   vat_rate: VatRatePercent = OMIT
-  currency: CurrencySchema = OMIT
+  currency: _ArticleCurrency = OMIT
   revenue_account: InvoicePostingAccount | None = None
   cost_price: NonNegativeAmount | None = None
   ean: Annotated[ZString, max_len(32)] | None = None
@@ -471,12 +576,12 @@ class CreateArticleSchema(_ArticleFields):
 class UpdateArticleSchema(ZodModel):
   """CreateArticleSchema.partial() plus the soft-delete flag."""
 
-  name: Annotated[ZString, min_len(1, "Article name is required"), max_len(200)] = OMIT
+  name: Annotated[ZString, trim(), min_len(1, "Article name is required"), max_len(200)] = OMIT
   type: ArticleTypeSchema = OMIT
-  unit: Annotated[ZString, min_len(1), max_len(32)] = OMIT
+  unit: _ArticleUnit = OMIT
   price_excl_vat: NonNegativeAmount = OMIT
   vat_rate: VatRatePercent = OMIT
-  currency: CurrencySchema = OMIT
+  currency: _ArticleCurrency = OMIT
   revenue_account: InvoicePostingAccount | None = None
   cost_price: NonNegativeAmount | None = None
   ean: Annotated[ZString, max_len(32)] | None = None
@@ -500,6 +605,9 @@ class SelfBillingInvoiceItemSchema(ZodModel):
 
 class CreateSelfBillingInvoiceSchema(ZodModel):
   customer_id: Uuid
+  # The VAT per rate the customer's document states (percent rates, like the items). Omitted: the VAT on the summed
+  # base per rate (crm#1367).
+  vat_breakdown: SelfBilledVatBreakdownSchema = OMIT
   external_invoice_number: Annotated[ZString, min_len(1, "External invoice number is required"), max_len(64)]
   self_billing_agreement_ref: Annotated[ZString, max_len(128)] = OMIT
   invoice_date: IsoDate
@@ -522,6 +630,8 @@ class RecurringScheduleItemSchema(ZodModel):
   # Swedish VAT rates per ML 17 kap 24§ p.9; null = the customer's default rate.
   vat_rate: VatRatePercent | None = None
   dimensions: DimensionsBagSchema = OMIT
+  # Article the line was picked from (accounted#52); ignored on text rows.
+  article_id: Uuid | None = None
 
   @zod_refine
   def _refine(self) -> "RecurringScheduleItemSchema":
@@ -637,11 +747,33 @@ class MarkInvoicePaidSchema(ZodModel):
   lines: Annotated[list[MarkInvoicePaidLineSchema], min_len(2)] = OMIT
   # Bypass the duplicate-payment guard after the user reviewed the candidates.
   force: ZBool = OMIT
+  # crm#1823: the 19xx account the payment landed on, when it is not the one the invoice asked to be paid to.
+  payment_account: Annotated[AccountNumber, refine(is_cash_ledger, "Betalkontot måste vara ett 19xx-konto (kassa, bank eller Swish)")] = OMIT
+
+  @zod_refine
+  def _refine(self) -> "MarkInvoicePaidSchema":
+    ctx = RefineCtx()
+    if self.payment_account and self.lines:
+      ctx.add("payment_account and lines are not sent together: custom lines carry their own accounts", ["payment_account"])
+    ctx.done()
+    return self
 
 
 class MarkInvoiceSentSchema(ZodModel):
   # User-edited issuance lines; the single-side rule is parseCustomIssuanceLines' (see the TS for why).
   lines: Annotated[list[_PaymentLine], min_len(2)] = OMIT
+
+
+class _PaidAtIssue(ZodModel):
+  # A 19xx cash or bank account, 1686, or an account a webshop store books a payment method to (decided by
+  # issueAndBookInvoice, INVOICE_PAID_AT_ISSUE_ACCOUNT_NOT_ALLOWED).
+  account_number: AccountNumber
+
+
+class MarkInvoiceSentPaidAtIssueSchema(ZodModel):
+  """The kontantfaktura (crm#1281): mark-sent only, never on MarkInvoiceSentSchema (the send route extends it)."""
+
+  paid_at_issue: _PaidAtIssue = OMIT
 
 
 class InvoicesBulkBookSchema(ZodModel):
@@ -661,3 +793,17 @@ class SendInvoiceSchema(InvoiceEmailOverrideShape, _SendInvoiceCopies, MarkInvoi
       ctx.add(f"Högst {MAX_INVOICE_EMAIL_COPY_RECIPIENTS} extra kopiemottagare är tillåtna totalt", ["additional_cc"])
     ctx.done()
     return self
+
+
+class LinkInvoiceAttachmentsSchema(ZodModel):
+  """POST /invoices/{id}/attachments: attach archived documents to a draft invoice (MAX_INVOICE_ATTACHMENTS)."""
+
+  document_ids: Annotated[list[Uuid], min_len(1), max_len(10)]
+
+
+class UncreditInvoiceSchema(ZodModel):
+  """POST /invoices/{id}/uncredit: Ångra kreditering. attest_not_delivered is the person's word that a credit note
+  marked as sent never reached the customer."""
+
+  dry_run: ZBool = OMIT
+  attest_not_delivered: ZBool = OMIT

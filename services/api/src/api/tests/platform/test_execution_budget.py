@@ -146,10 +146,10 @@ class TestExecutionDeadlinesReachTheActualWork:
     from api.migration_providers.service import RateLimitConfig, TokenBucketRateLimiter
 
     limiter = TokenBucketRateLimiter(RateLimitConfig(max_requests=1, window_ms=1000))
-    await limiter.acquire()
+    await limiter.acquire("connection")
     with pytest.raises(ExecutionBudgetExceeded):
-      await with_execution_deadline(now_ms() + 100, "limiter", limiter.acquire)
-    await asyncio.wait_for(limiter.acquire(), timeout=1.5)
+      await with_execution_deadline(now_ms() + 100, "limiter", lambda: limiter.acquire("connection"))
+    await asyncio.wait_for(limiter.acquire("connection"), timeout=1.5)
 
   @pytest.mark.asyncio
   async def test_a_queued_turn_stops_being_waited_for_at_the_deadline(self) -> None:

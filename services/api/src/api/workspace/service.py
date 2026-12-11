@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.common.port_stub import PortStub
 
 # src/lib/legal/data-choices.ts (workspace.api.02): the company's data choices (Inställningar, Datadelning och AI),
@@ -41,3 +43,8 @@ async def set_company_data_choice(
 ) -> SetDataChoiceResult:
   """data-choices-store.ts setCompanyDataChoice: the one write, through set_company_data_choice."""
   raise PortStub("src/lib/legal/data-choices-store.ts:setCompanyDataChoice")
+
+
+async def is_ai_switched_off(session: AsyncSession, company_id: str, now: float | None = None) -> bool:
+  """Whether the company switched AI off (company_capability_config, the data-choices AI key), cached per company."""
+  raise PortStub("src/lib/legal/data-choices-store.ts:isAiSwitchedOff")

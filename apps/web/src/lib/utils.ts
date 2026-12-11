@@ -24,6 +24,39 @@ export function cn(...inputs: ClassValue[]) {
   return twMergeCustom(clsx(inputs));
 }
 
+type FractionDigitOptions = {
+  minimumFractionDigits?: number;
+  maximumFractionDigits?: number;
+};
+
+/**
+ * Öre are shown as two digits or not at all: `174.5` -> `174,50 kr`, `1000` ->
+ * `1 000 kr`. A caller that passes `minimumFractionDigits` gets exactly what it
+ * asked for; one that passes only a maximum below 2 gets that maximum as the
+ * minimum too (min above max throws).
+ */
+// trailingZeroDisplay is ES2023 Intl; the web app compiles against the ES2022 lib.
+type CurrencyDigits = Intl.NumberFormatOptions & {
+  trailingZeroDisplay?: "auto" | "stripIfInteger";
+};
+
+function currencyFractionDigits(
+  options?: FractionDigitOptions,
+): CurrencyDigits {
+  if (options?.minimumFractionDigits !== undefined) {
+    return {
+      minimumFractionDigits: options.minimumFractionDigits,
+      maximumFractionDigits: options.maximumFractionDigits ?? 2,
+    };
+  }
+  const max = options?.maximumFractionDigits ?? 2;
+  return {
+    minimumFractionDigits: Math.min(2, max),
+    maximumFractionDigits: max,
+    trailingZeroDisplay: "stripIfInteger",
+  };
+}
+
 /**
  * formatCurrency of Accounted's src/lib/utils.ts (platform, platform.api.06), copied for the web copy of
  * getErrorMessage (lib/errors/get-error-message.ts). Pass the record's own currency: a single-argument call
@@ -32,7 +65,7 @@ export function cn(...inputs: ClassValue[]) {
 export function formatCurrency(
   amount: number,
   currency?: string | null,
-  options?: { minimumFractionDigits?: number; maximumFractionDigits?: number },
+  options?: FractionDigitOptions,
 ): string {
   // A `= 'SEK'` default only covers undefined. `transactions.currency` is a
   // nullable column whose NULL is legacy for the 'SEK' default (see migration
@@ -40,10 +73,7 @@ export function formatCurrency(
   // reached Intl unguarded: `currency: null` throws RangeError and a single
   // legacy row blanked the whole transactions list into the error boundary.
   const code = currency || "SEK";
-  const digits = {
-    minimumFractionDigits: options?.minimumFractionDigits ?? 0,
-    maximumFractionDigits: options?.maximumFractionDigits ?? 2,
-  };
+  const digits = currencyFractionDigits(options);
   try {
     return new Intl.NumberFormat("sv-SE", {
       style: "currency",

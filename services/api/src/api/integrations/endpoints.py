@@ -34,6 +34,7 @@ from api.common.http import private_no_store
 from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.logger import create_logger
+from api.common.observability.trace_context import run_request_in_trace, trace_id_from_request
 from api.common.route_context import RouteContext, bearer_request_user, with_route_context
 from api.companies.active_company import ActiveCompanyFacts, CompanyContextError, get_active_company_id
 from api.companies.branding import get_request_app_name
@@ -255,6 +256,14 @@ async def dispatch_extension_route(
   route_session: DBSession,
   route_user: Annotated[UserInfo | None, Depends(bearer_request_user)],
 ) -> Response:
+  """Run the dispatch in the request's trace scope (api.common.observability.trace_context): the trace of a valid
+  `traceparent` header, else a new one, named on the response in X-Trace-Id unless the handler named its own (the
+  MCP dispatch reads a trace per JSON-RPC message)."""
+  trace_id = trace_id_from_request(request)
+  return await run_request_in_trace(trace_id, lambda: _dispatch_request(request, path, route_session, route_user, trace_id))
+
+
+async def _dispatch_request(request: Request, path: str, route_session: DBSession, route_user: UserInfo | None, trace_id: str) -> Response:
   """Catch-all for integration-declared API routes: /extensions/ext/{extension_id}/{...route path}, e.g.
   POST /extensions/ext/mcp-server/mcp -> the mcp-server integration's POST /mcp.
 
@@ -280,7 +289,7 @@ async def dispatch_extension_route(
   route_path = "/" + "/".join(rest)
   method = request.method
 
-  log = dispatcher_log.child({"requestId": request_id, "extensionId": extension_id, "routePath": route_path, "method": method})
+  log = dispatcher_log.child({"requestId": request_id, "traceId": trace_id, "extensionId": extension_id, "routePath": route_path, "method": method})
 
   extension = extension_registry.get(extension_id)
   if extension is None or not extension.api_routes:

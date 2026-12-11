@@ -2,7 +2,10 @@
 the engine stamps on the derived line (port of src/lib/salary/recurring-lines.ts, ported early by salary.api.01)."""
 
 import math
+from decimal import Decimal
 from typing import Literal
+
+from api.salary.text_rows import TEXT_ROW_AMOUNT_MESSAGE, TEXT_ROW_ITEM_TYPE
 
 RECURRING_LINE_ITEM_TYPES = (
   "gross_deduction_pension",
@@ -10,10 +13,13 @@ RECURRING_LINE_ITEM_TYPES = (
   "net_deduction_union",
   "net_deduction_benefit_payment",
   "net_deduction_other",
+  "text",
 )
 
+# 'text' and the text-row amount rule are the f55bc8614 pin's, ported early by platform.delta.03 for
+# lib/api/schemas.ts (RecurringLineItemTypeSchema and its amount refinement).
 type RecurringLineItemType = Literal[
-  "gross_deduction_pension", "gross_deduction_other", "net_deduction_union", "net_deduction_benefit_payment", "net_deduction_other"
+  "gross_deduction_pension", "gross_deduction_other", "net_deduction_union", "net_deduction_benefit_payment", "net_deduction_other", "text"
 ]
 
 
@@ -26,9 +32,10 @@ def recurring_line_flags(item_type: str) -> dict[str, bool]:
 RECURRING_LINE_AMOUNT_SIGN_MESSAGE = "Återkommande rader är avdrag och måste ha negativt belopp."
 
 
-def validate_recurring_line_amount(item_type: str, amount: float) -> str | None:
-  """Every supported type is a deduction: the amount must be a finite negative number."""
-  del item_type  # kept for call-site shape
-  if not math.isfinite(amount) or amount >= 0:
+def validate_recurring_line_amount(item_type: str, amount: float | Decimal | None) -> str | None:
+  """A text row has no amount (0 or omitted); every other type is a deduction: a finite negative number."""
+  if item_type == TEXT_ROW_ITEM_TYPE:
+    return None if (amount if amount is not None else 0) == 0 else TEXT_ROW_AMOUNT_MESSAGE
+  if not isinstance(amount, int | float | Decimal) or isinstance(amount, bool) or not math.isfinite(amount) or amount >= 0:
     return RECURRING_LINE_AMOUNT_SIGN_MESSAGE
   return None

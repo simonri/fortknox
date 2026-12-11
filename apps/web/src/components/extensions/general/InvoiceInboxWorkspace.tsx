@@ -161,7 +161,7 @@ import {
 } from "@/lib/extensions/catalog";
 import type { WorkspaceComponentProps } from "@/lib/extensions/workspace-registry";
 import { useBulkSelection } from "@/lib/hooks/use-bulk-selection";
-import { parseAmountInput } from "@/lib/money-input";
+import { parseAmountInput } from "@/lib/money";
 import type { AiClient } from "@/lib/onboarding/ai-clients";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";

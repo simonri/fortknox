@@ -90,7 +90,7 @@ class TestIgnore:
     async with refuse(session, "transactions", "UPDATE", message="db down", errcode="XX000"):
       res = await client.post(f"/transactions/{t}/ignore")
     assert res.status_code == 500
-    assert res.json() == {"error": "Något gick fel. Försök igen."}
+    assert res.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}
 
 
 class TestUnignore:
@@ -122,4 +122,4 @@ class TestUnignore:
     async with refuse(session, "transactions", "UPDATE", message="db down", errcode="XX000"):
       res = await client.delete(f"/transactions/{t}/ignore")
     assert res.status_code == 500
-    assert res.json() == {"error": "Något gick fel. Försök igen."}
+    assert res.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}

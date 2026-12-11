@@ -175,7 +175,7 @@ class Rpc:
         raise self.row
       return self.row
 
-    async def get_active_company_id(session: Any, user_id: Any) -> Any:
+    async def get_active_company_id(session: Any, user_id: Any, facts: Any = None) -> Any:
       if isinstance(self.active, Exception):
         raise self.active
       return self.active

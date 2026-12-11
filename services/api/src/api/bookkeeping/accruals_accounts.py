@@ -10,10 +10,17 @@ import re
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.common.invariants.iso_date import is_iso_date_shaped
+
 type AccrualDirection = Literal["expense", "revenue"]
 
 DEFAULT_PREPAID_EXPENSE_ACCOUNT = "1790"  # Övriga förutbetalda kostnader och upplupna intäkter
 DEFAULT_DEFERRED_REVENUE_ACCOUNT = "2970"  # Förutbetalda intäkter
+# The f55bc8614 pin's upplupna accounts and the past-period rule below are ported early by platform.delta.03
+# (lib/api/schemas.ts refines supplier invoice lines with them; stubs/platform.csv).
+DEFAULT_ACCRUED_EXPENSE_ACCOUNT = "2990"  # Övriga upplupna kostnader
+# BAS 1790 serves both kinds of interimsfordran.
+DEFAULT_ACCRUED_REVENUE_ACCOUNT = DEFAULT_PREPAID_EXPENSE_ACCOUNT
 
 _EXPENSE_RANGE = re.compile(r"17[0-9]{2}")
 _REVENUE_RANGE = re.compile(r"29[0-9]{2}")
@@ -55,3 +62,50 @@ def resolve_booking_account(direction: AccrualDirection, item: Mapping[str, Any]
     return pl_account
   account = item.get("accrual_balance_account")  # `??`: an empty string is kept
   return account if account is not None else suggest_balance_account(direction, pl_account)
+
+
+def is_accrued_cost_account(account: str | None) -> bool:
+  """An upplupen kostnad: a 29xx interimsskuld."""
+  return isinstance(account, str) and _REVENUE_RANGE.fullmatch(account) is not None
+
+
+def is_accrued_income_account(account: str | None) -> bool:
+  """An upplupen intäkt: a 17xx interimsfordran."""
+  return isinstance(account, str) and _EXPENSE_RANGE.fullmatch(account) is not None
+
+
+def is_accrued_balance_account(direction: AccrualDirection, account: str | None) -> bool:
+  return is_accrued_cost_account(account) if direction == "expense" else is_accrued_income_account(account)
+
+
+def period_ends_before_invoice_month(period_end: str, invoice_date: str) -> bool:
+  """The period ended in a month before the invoice's (ISO strings compare as dates)."""
+  return period_end < f"{invoice_date[0:7]}-01"
+
+
+def suggest_expense_balance_account(target_account: str, period_end: str | None, invoice_date: str | None) -> str:
+  if is_iso_date_shaped(period_end) and is_iso_date_shaped(invoice_date) and period_ends_before_invoice_month(period_end, invoice_date):  # type: ignore[arg-type]
+    return "2960" if target_account.startswith("84") else DEFAULT_ACCRUED_EXPENSE_ACCOUNT
+  return suggest_balance_account("expense", target_account)
+
+
+def suggest_revenue_balance_account(period_end: str | None, invoice_date: str | None) -> str:
+  if is_iso_date_shaped(period_end) and is_iso_date_shaped(invoice_date) and period_ends_before_invoice_month(period_end, invoice_date):  # type: ignore[arg-type]
+    return DEFAULT_ACCRUED_REVENUE_ACCOUNT
+  return DEFAULT_DEFERRED_REVENUE_ACCOUNT
+
+
+def past_period_deferral_suggestion(
+  direction: AccrualDirection, target_account: str | None, balance_account: str | None, period_end: str | None, invoice_date: str | None
+) -> str | None:
+  """The upplupen account a line should take instead of a förutbetald one, when its period ended before the
+  invoice month; None when it already has an upplupen account or the period reaches the invoice month."""
+  if not is_iso_date_shaped(period_end) or not is_iso_date_shaped(invoice_date):
+    return None
+  if not period_ends_before_invoice_month(period_end, invoice_date):  # type: ignore[arg-type]
+    return None
+  if is_accrued_balance_account(direction, balance_account):
+    return None
+  if direction == "revenue":
+    return suggest_revenue_balance_account(period_end, invoice_date)
+  return suggest_expense_balance_account(target_account or "", period_end, invoice_date)

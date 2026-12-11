@@ -168,6 +168,9 @@ class TestCompanyRedovisare:
   async def redovisare(self, session: AsyncSession, user: User, org: str | None, entity_type: str) -> str | None:
     return await company_redovisare(session, await stored(session, user, org, None, entity_type))
 
+  # The enskild firma cases reach platform's to_redovisare12 at the pin, which expands the personnummer through
+  # customers' expand_personnummer_to_12.
+  @pytest.mark.needs_stub("api.customers.personal_number_shape.expand_personnummer_to_12")
   async def test_builds_the_filing_identity_from_the_number_and_the_legal_form(self, session: AsyncSession, user: User) -> None:
     assert await self.redovisare(session, user, "5560125790", "aktiebolag") == "165560125790"
     assert await self.redovisare(session, user, "800374-0118", "enskild_firma") == "198003740118"

@@ -363,3 +363,19 @@ def preview_path(company_id: str, document_id: str) -> str:
   from api.documents.preview import preview_path as port
 
   return port(company_id, document_id)
+
+
+def classify_extraction_error(err: object, deadline_reached: bool = False) -> str:
+  """src/lib/documents/inbox-extraction/extraction-failure.ts classifyExtractionError: 'provider_unavailable' for a
+  failure that says the provider could not answer (a time limit included), else 'error'."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError")
+
+
+def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booked"]:
+  """src/lib/documents/inbox-item-state.ts itemStage: the Inkorg stage of a listed item (an InkorgItem of GET /items),
+  from the one definition of "still open". Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/documents/inbox-item-state.ts:itemStage")

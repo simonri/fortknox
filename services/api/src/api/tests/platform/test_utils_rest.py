@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from api.common import init
-from api.common.analytics.posthog_observability import posthog_sink
+from api.common.analytics import ensure_observability
 from api.common.logger import create_test_logger
 from api.common.observability import sink
 from api.common.support import get_support_recipient_email
@@ -74,14 +74,16 @@ class TestEnsureInitialized:
   def test_registers_the_posthog_sink_only_when_analytics_is_enabled(self, monkeypatch: pytest.MonkeyPatch) -> None:
     sink.reset_observability_sink()
     monkeypatch.setattr(init, "_initialized", False)
-    monkeypatch.setattr(init, "is_analytics_enabled", lambda: False)
+    monkeypatch.setattr(ensure_observability, "_ensured", False)
+    monkeypatch.setattr(ensure_observability, "is_analytics_enabled", lambda: False)
     init.ensure_initialized()
     assert not sink.is_observability_configured()
 
     monkeypatch.setattr(init, "_initialized", False)
-    monkeypatch.setattr(init, "is_analytics_enabled", lambda: True)
+    monkeypatch.setattr(ensure_observability, "_ensured", False)
+    monkeypatch.setattr(ensure_observability, "is_analytics_enabled", lambda: True)
     init.ensure_initialized()
-    assert sink.get_observability_sink() is posthog_sink
+    assert sink.get_observability_sink().name == "posthog"
     sink.reset_observability_sink()
 
   def test_warns_once_about_missing_extension_variables(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +96,7 @@ class TestEnsureInitialized:
     records: list[Any] = []
     monkeypatch.setattr(init, "log", create_test_logger("init", records))
     monkeypatch.setattr(init, "_initialized", False)
-    monkeypatch.setattr(init, "is_analytics_enabled", lambda: False)
+    monkeypatch.setattr(ensure_observability, "is_analytics_enabled", lambda: False)
     init.ensure_initialized()
     init.ensure_initialized()
     missing = [

@@ -86,8 +86,7 @@ import {
   throwOnStructuredError,
   useSubmitWithAccountActivation,
 } from "@/lib/hooks/use-submit-with-account-activation";
-import { roundOre } from "@/lib/money";
-import { formatAmountInput } from "@/lib/money-input";
+import { formatAmountInput, roundOre } from "@/lib/money";
 import {
   useAccounts,
   useCashAccounts,

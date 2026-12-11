@@ -111,6 +111,15 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   return dict(row)
 
 
+async def rename_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+  """The `rename_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service; Accounted migration
+  20261021001100): turn the company's active inbox address into 'previous' and create a new active one from the
+  current company name, returned. Owner/admin only (42501, a non-member refused first by the tenant guard); 'Company
+  not found' and 'No active inbox address to rename' are P0002; an address already carrying the name is PT409.
+  Stubbed for platform.tests.07; purchasing ports it with src/extensions/general/invoice-inbox/lib/inbox-provisioning.ts."""
+  raise PortStub("function:rename_company_inbox")
+
+
 async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: UUID, raw_domain: str) -> dict[str, Any]:
   """POST /extensions/invoice-inbox/inbox/domain with claimCustomDomain (src/extensions/general/invoice-inbox/index.ts
   and lib/custom-domains.ts): claim `raw_domain` as the company's custom inbound domain. Owner/admin only: anyone else

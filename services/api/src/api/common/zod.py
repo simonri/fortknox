@@ -90,10 +90,14 @@ class SafeParseResult[T]:
   error: ZodValidationError | None = None
 
 
-def zod_issue(code: str, message: str, *, path: Sequence[str | int] = (), **params: Any) -> PydanticCustomError:
+def zod_issue(code: str, message: str, *, path: Sequence[str | int] = (), abort: bool = False, **params: Any) -> PydanticCustomError:
   """A validation failure carrying Zod's code and message (ctx.addIssue). `path` is relative to where it is raised
-  (a model validator uses it for `path: ['field']`); `params` are the issue's other fields (ZodIssue.params)."""
-  return PydanticCustomError(code, message, {"zod_path": list(path), "zod_params": params})
+  (a model validator uses it for `path: ['field']`); `params` are the issue's other fields (ZodIssue.params).
+  `abort`: a refinement's `abort: true` (the issue does not continue, so the object's refinements do not run)."""
+  ctx: dict[str, Any] = {"zod_path": list(path), "zod_params": params}
+  if abort:
+    ctx["zod_abort"] = True
+  return PydanticCustomError(code, message, ctx)
 
 
 class ZodModel(BaseModel):
@@ -276,6 +280,7 @@ class OneOf(BeforeValidator):
 # Pydantic error types that stand for a Zod check failure (continuable); everything else (a type, literal, enum,
 # union or key failure) aborts the object's refinements.
 _CONTINUABLE = {
+  "unrecognized_keys",
   "too_small",
   "too_big",
   "invalid_format",
@@ -296,10 +301,34 @@ _CONTINUABLE = {
 }
 
 
+def enum_record(values: Sequence[Any]) -> WrapValidator:
+  """z.record / z.partialRecord keyed by an enum (Zod 4.6): the record owns exactly those keys, so another key is one
+  continuable unrecognized_keys issue on the record after the values' issues, not an invalid_key. The values are
+  validated, and come out, in the enum's order, as Zod walks the enum."""
+
+  def run(value: Any, handler: Callable[[Any], Any]) -> Any:
+    if not isinstance(value, dict):
+      return handler(value)
+    known = {key: value[key] for key in values if key in value}
+    unknown = [key for key in value if key not in known]
+    if not unknown:
+      return handler(known)
+    errors: list[Any] = []
+    try:
+      handler(known)
+    except ValidationError as e:
+      errors = e.errors(include_url=False)
+    message = ("Unrecognized keys: " if len(unknown) > 1 else "Unrecognized key: ") + ", ".join(_json(key) for key in unknown)
+    errors.append({"type": "unrecognized_keys", "loc": (), "msg": message, "input": value, "ctx": {"zod_path": [], "zod_params": {"keys": unknown}}})
+    _raise("record", errors)
+
+  return WrapValidator(run)
+
+
 def _continuable(err: Any) -> bool:
   # .int() is the one check whose issue aborts (continue: false): its invalid_type stops the field's chain and
   # the object's refinements, as a type failure does.
-  return err["type"] in _CONTINUABLE and "[key]" not in err["loc"]
+  return err["type"] in _CONTINUABLE and "[key]" not in err["loc"] and not (err.get("ctx") or {}).get("zod_abort")
 
 
 def _raise(title: str, errors: list[Any]) -> NoReturn:
@@ -1048,6 +1077,11 @@ def js_trim(value: str) -> str:
   return value.strip(_JS_WS)
 
 
+def js_trim_start(value: str) -> str:
+  """String.prototype.trimStart()."""
+  return value.lstrip(_JS_WS)
+
+
 def trim() -> BeforeValidator:
   """.trim(): runs before the string's checks. A non-string is left for the type check."""
   return BeforeValidator(lambda v: js_trim(v) if isinstance(v, str) else v)
@@ -1263,7 +1297,7 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       # z.discriminatedUnion with no matching option: reported at the discriminator key.
       discriminator = str(ctx.get("discriminator", "")).strip("'\"")
       tags = [f"'{tag}'" for tag in _discriminator_tags(tp, discriminator)]
-      out.append(ZodIssue("invalid_union", [*loc, discriminator], "Invalid discriminator value. Expected " + " | ".join(tags)))
+      out.append(ZodIssue("invalid_union", [*loc, discriminator], type_message or "Invalid discriminator value. Expected " + " | ".join(tags)))
       continue
     if kind in _ZOD_CODES:
       out.append(ZodIssue(kind, [*loc, *ctx.get("zod_path", [])], err["msg"], dict(ctx.get("zod_params") or {})))

@@ -3,12 +3,14 @@ the kontantmetod_cutoff_entries marker table (20260914150109) the two VAT functi
 descriptions.
 
 - run: the concurrent live-marker race (two transactions that really overlap and commit, so on two raw connections to a
-  scratch database of this module's own), the corporate-tax race guard, and the service role marking a valid pair.
-- 'refuses a vändning marker with no mirrored cut-off and takes it once there is one' is split: a member marking the
-  cut-off and then its mirrored vändning runs; its refusals are in the strict xfail below.
-- strict xfail, expected values kept: the two refusals of guard_kontantmetod_cutoff_entry. The guard returns early
-  unless `current_user IN ('anon', 'authenticated', 'service_role')`, roles Fortknox does not have (PLAN 4.1 step 4),
-  so its trusted-caller branch lets every marker through (FOLLOWUPS: the closing module's cut-off writer has to refuse
+  scratch database of this module's own), the corporate-tax race guard and the per-invoice carry descriptions it must
+  not catch.
+- 'refuses every new vändning marker from a member session, mirrored cut-off or not' is split: a member marking the
+  legacy cut-off kind runs; its refusals are in a strict xfail below.
+- strict xfail, expected values kept: the refusals of guard_kontantmetod_cutoff_entry (a marker on a verifikat that is
+  not a year_end posting of the period, the retired vändning for a member and for the service role). The guard returns
+  early unless `current_user IN ('anon', 'authenticated', 'service_role')`, roles Fortknox does not have (PLAN 4.1
+  step 4), so its trusted-caller branch lets every marker through (FOLLOWUPS: the closing module's cut-off writer has to refuse
   them, or the trigger has to read app.actor_type(), when it ports the writes).
 - dropped: 'backfills every legacy description to its kind, and is idempotent' and 'marks a reversed legacy cut-off
   too' replay the one-time data backfill of migration 20260914150109 over production rows; Fortknox starts fresh with
@@ -145,6 +147,19 @@ class TestKontantmetodCutoffLiveMarkerUniqueness:
     async with refused(session, "uq_year_end_corporate_tax_per_period"):
       await year_end_entry(session, seeded, 22, date(2026, 12, 31), description)
 
+  async def test_does_not_catch_the_per_invoice_carry_descriptions(self, session: AsyncSession) -> None:
+    # #3440: the live-marker index serialises the four legacy aggregate verifikat. The per-invoice carry posts one
+    # year_end verifikat per open invoice in the same period, so its descriptions must stay outside the index; the
+    # carry is serialised per invoice by record_kontantmetod_cutoff_link.
+    seeded = await seed_company(session)
+    await year_end_entry(session, seeded, 31, date(2026, 12, 31), "Kundfaktura 1001: obetald vid bokslut (kontantmetoden)")
+    await year_end_entry(session, seeded, 32, date(2026, 12, 31), "Kundfaktura 1002: obetald vid bokslut (kontantmetoden)")
+    await year_end_entry(session, seeded, 33, date(2026, 12, 31), "Leverantörsfaktura 77: obetald vid bokslut (kontantmetoden)")
+    posted = await session.scalar(
+      text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND source_type = 'year_end' AND status = 'posted'"), {"c": seeded.company_id}
+    )
+    assert posted == 3
+
 
 class TestKontantmetodCutoffMarkers:
   @ROLE_GATED
@@ -158,46 +173,43 @@ class TestKontantmetodCutoffMarkers:
       async with refused(session, "must reference a year_end journal entry"):
         await mark(session, seeded, "receivable", ordinary_id)
 
-  # Accounted's 'refuses a vändning marker with no mirrored cut-off and takes it once there is one' is split: the two
-  # refusals are role-gated (strict xfail), the member marking the cut-off and then its mirrored vändning runs.
+  # Accounted's 'refuses every new vändning marker from a member session, mirrored cut-off or not' is split: the two
+  # refusals are role-gated (strict xfail), the member marking the legacy cut-off kind runs.
   @ROLE_GATED
-  async def test_refuses_a_vandning_marker_with_no_mirrored_cut_off(self, session: AsyncSession) -> None:
-    # What binds a marker to the cut-off writer without a shared secret: a vändning may only be marked when a marked
-    # cut-off for the same period is its exact mirror.
+  async def test_refuses_every_new_vandning_marker_from_a_member_session_mirrored_cut_off_or_not(self, session: AsyncSession) -> None:
+    # The vändning is retired (#3440, 20261018131100): the year-end cut-off is carried per invoice and nothing new may
+    # be taken out of a momsdeklaration. Before, a vändning could be marked once a marked cut-off for the same period
+    # was its exact mirror; now even that real pair is refused, while the legacy cut-off kind itself stays markable.
     seeded = await seed_company(session)
     cutoff_id = await year_end_entry(session, seeded, 160, date(2026, 12, 31), "Avgränsning", [("1510", 1250, 0), ("2618", 0, 250), ("3001", 0, 1000)])
     reversal_id = await year_end_entry(session, seeded, 161, date(2027, 1, 1), "Vändning", [("1510", 0, 1250), ("2618", 250, 0), ("3001", 1000, 0)])
-    unrelated_id = await year_end_entry(session, seeded, 162, date(2027, 1, 1), "Inte en vändning", [("2611", 500, 0), ("1930", 0, 500)])
 
     async with as_user(session, seeded.user_id):
-      # No cut-off marker yet: the vändning cannot be marked at all.
-      async with refused(session, "requires an already marked cut-off"):
+      # No cut-off marker yet: refused.
+      async with refused(session, "vändning markers are retired"):
         await mark(session, seeded, "receivable_reversal", reversal_id)
 
     async with as_user(session, seeded.user_id):
       await mark(session, seeded, "receivable", cutoff_id)
-      await mark(session, seeded, "receivable_reversal", reversal_id)
-      # An unrelated year-end entry cannot ride along on the real vändning.
-      async with refused(session, "requires an already marked cut-off"):
-        await mark(session, seeded, "payable_reversal", unrelated_id)
+      # The exact mirror of a marked cut-off: still refused.
+      async with refused(session, "vändning markers are retired"):
+        await mark(session, seeded, "receivable_reversal", reversal_id)
 
-  async def test_takes_a_vandning_marker_once_its_mirrored_cut_off_is_marked(self, session: AsyncSession) -> None:
+  async def test_a_member_still_marks_the_legacy_cut_off_kind(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     cutoff_id = await year_end_entry(session, seeded, 160, date(2026, 12, 31), "Avgränsning", [("1510", 1250, 0), ("2618", 0, 250), ("3001", 0, 1000)])
-    reversal_id = await year_end_entry(session, seeded, 161, date(2027, 1, 1), "Vändning", [("1510", 0, 1250), ("2618", 250, 0), ("3001", 1000, 0)])
 
     async with as_user(session, seeded.user_id):
       await mark(session, seeded, "receivable", cutoff_id)
-      # Now the mirror exists, so the real vändning goes through.
-      await mark(session, seeded, "receivable_reversal", reversal_id)
     rows = await session.execute(
       text("SELECT kind, journal_entry_id FROM kontantmetod_cutoff_entries WHERE company_id = :c ORDER BY kind"), {"c": seeded.company_id}
     )
-    assert [tuple(row) for row in rows] == [("receivable", cutoff_id), ("receivable_reversal", reversal_id)]
+    assert [tuple(row) for row in rows] == [("receivable", cutoff_id)]
 
-  async def test_lets_the_service_role_the_mcp_commit_path_mark_a_valid_pair(self, session: AsyncSession) -> None:
-    # The guard runs SECURITY INVOKER, so it has to work for a caller that bypasses tenancy as well as for a member
-    # session. The service role is the trusted server path: no user in the context.
+  @ROLE_GATED
+  async def test_lets_the_service_role_mark_a_legacy_cut_off_but_no_vandning(self, session: AsyncSession) -> None:
+    # The guard runs SECURITY INVOKER, so it has to work for a caller that bypasses tenancy (the MCP commit path) as
+    # well as for a member session. The service role is the trusted server path: no user in the context.
     seeded = await seed_company(session)
     cutoff_id = await year_end_entry(
       session, seeded, 170, date(2026, 12, 31), "Avgränsning leverantörsskulder", [("2440", 0, 1250), ("2648", 250, 0), ("5410", 1000, 0)]
@@ -208,6 +220,7 @@ class TestKontantmetodCutoffMarkers:
 
     await set_session_context(session, DBContext())
     await mark(session, seeded, "payable", cutoff_id)
-    await mark(session, seeded, "payable_reversal", reversal_id)
+    async with refused(session, "vändning markers are retired"):
+      await mark(session, seeded, "payable_reversal", reversal_id)
     rows = await session.execute(text("SELECT kind FROM kontantmetod_cutoff_entries WHERE company_id = :c ORDER BY kind"), {"c": seeded.company_id})
-    assert list(rows.scalars()) == ["payable", "payable_reversal"]
+    assert list(rows.scalars()) == ["payable"]

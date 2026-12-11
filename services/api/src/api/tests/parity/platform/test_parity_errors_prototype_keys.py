@@ -125,7 +125,7 @@ def test_get_structured_error_prototype_keys_and_null_entries() -> None:
     if "message_sv" not in expected:
       undefined_message_sv += 1
     if _refused_prototype_constraint(value):
-      assert set(expected) == {"message_sv"}, case.args
+      assert set(expected) == {"message_en", "message_sv"}, case.args
     remediation = expected.get("remediation")
     if isinstance(remediation, dict) and remediation.get("type") == "object":
       # Recorded as typeof plus String(); the port's remediation is the dict itself.

@@ -27,6 +27,7 @@ Environment (Accounted's names in brackets): `FORTKNOX_OBSERVABILITY_RELEASE` [O
 environment tag. Read on every call.
 """
 
+import asyncio
 from typing import Any, Literal, Protocol
 
 from api.common.observability.redact import redact, redact_string
@@ -139,8 +140,19 @@ def capture_message(message: str, level: ObservabilityLevel = "error", context: 
 
 async def flush_observability(timeout_ms: int = 2000) -> bool:
   """Drain the provider's queue. Long-running paths that must not lose their last events (crons, workers) await
-  this before returning. False if the provider timed out or raised; never raises."""
+  this before returning. False if the provider timed out or raised; never raises.
+
+  The timeout is kept here, not left to the adapter: an adapter that ignores it (a provider client with its own
+  retries) would hold the answer of every job that awaits this for as long as the provider is slow. As the TS's
+  Promise.race, the adapter's flush is not cancelled at the timeout: it goes on draining in the background."""
   try:
-    return await _active_sink.flush(timeout_ms)
+    task = asyncio.ensure_future(_active_sink.flush(timeout_ms))
+    done, _ = await asyncio.wait({task}, timeout=timeout_ms / 1000)
+    if not done:
+      # A later failure is retrieved so it is not reported as never retrieved.
+      task.add_done_callback(lambda t: t.cancelled() or t.exception())
+      return False
+    return task.result()
   except Exception:
+    # Contract: never raises. A flush that failed is a flush that did not drain.
     return False

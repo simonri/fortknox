@@ -33,6 +33,7 @@ from api.bookkeeping.period_service import (
 from api.common.errors import get_structured_error
 from api.tests.bookkeeping.engine_api05 import record_events
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_lines, insert_user
+from api.tests.port_manifest import behind_pin
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -347,6 +348,11 @@ class TestLockPeriodUnbookedTransactionGuard:
     assert "saknar bokföring" not in str(err)
     assert get_structured_error(err).code != "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
 
+  @behind_pin(
+    "files",
+    "src/lib/core/bookkeeping/period-service.ts",
+    "the pin's classifyError no longer infers PERIOD_HAS_UNBOOKED_TRANSACTIONS from the sentence; the pin's lockPeriod throws it coded",
+  )
   @pytest.mark.parametrize("business", [False, True], ids=["untriaged only", "business-unbooked only"])
   async def test_throws_a_message_both_error_mappers_still_recognise(self, session: AsyncSession, business: bool) -> None:
     # The untriaged-only case is the trap: its breakdown never says "affärstransaktion", so inferCode's regex has to

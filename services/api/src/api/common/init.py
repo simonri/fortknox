@@ -1,16 +1,22 @@
 """Process initialization (port of lib/init.ts, what is left of it in Fortknox).
 
-Accounted's `ensureInitialized()` did six things on the first request of a cold start. In Fortknox:
+Accounted's `ensureInitialized()` (at f55bc8614, loaded once per process from instrumentation.ts) does these things.
+In Fortknox:
 
-- validate the environment: `api.settings` (pydantic settings, validated at import; the Supabase and CRON_SECRET
-  variables have no counterpart). The log-only warning about missing extension variables is kept here
-  (`missing_extension_environment`), with Fortknox's names for them;
+- validate the environment, first, so a failed init leaves nothing behind: `api.settings` (pydantic settings,
+  validated at import; the Supabase and CRON_SECRET variables have no counterpart). The log-only warning about
+  missing extension variables is kept here (`missing_extension_environment`), with Fortknox's names for them;
 - wire the extension context factory and load extensions: gone, former extensions are modules (PLAN 4.8);
-- register the core event handlers (supplier invoice, event log, document read, webhooks): each module's
-  `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5), which removes the "forgot
-  ensureInitialized" class of bugs by construction;
+- `ensureObservability()`, the PostHog sink when analytics is enabled, once per process: here
+  (api.common.analytics.ensure_observability);
+- subscribe the core event consumers (lib/composition/event-consumers.ts) once per process: each module's
+  `handlers.py`, imported by `api.events.registry` at import time (PLAN 4.5). A Python module is imported once per
+  process, so the per-process guards Accounted keeps on globalThis (lib/global-singleton.ts) are this module's own
+  state;
+- `installEventOutbox()` (events.api.03) and `registerConnectPaymentsProvider()` (banking.api.14): wired in here by
+  those chunks. Until then the outcome is head's with EVENT_OUTBOX_MODE off and no Connect key, its defaults: the
+  bus never calls the outbox writer and every payments door answers unavailable;
 - register the configured Peppol transports: here (api.invoices.transports, Qvalia and the connector);
-- register the observability sink when analytics is enabled: here;
 - register the outbound email service (SMTP, api.mailer.smtp) when it is configured: here.
 
 `ensure_initialized()` is called once by the API app and by the worker at startup. Idempotent.
@@ -18,10 +24,8 @@ Accounted's `ensureInitialized()` did six things on the first request of a cold 
 
 import os
 
-from api.common.analytics.enabled import is_analytics_enabled
-from api.common.analytics.posthog_observability import posthog_sink
+from api.common.analytics.ensure_observability import ensure_observability
 from api.common.logger import create_logger
-from api.common.observability.sink import register_observability_sink
 from api.mailer.smtp import configure_email_service
 from api.settings import settings
 
@@ -66,10 +70,9 @@ def ensure_initialized() -> None:
   missing = missing_extension_environment()
   if missing:
     log.warn(f"Missing extension environment variables (extensions needing them may not work): {', '.join(missing)}")
-  # Turns api.common.observability from a no-op into PostHog Error Tracking. Gated, so with no token (core, CI,
-  # self-hosted) the sink stays the no-op and PostHog is never constructed and never contacted.
-  if is_analytics_enabled():
-    register_observability_sink(posthog_sink)
+  # ensureObservability(): PostHog Error Tracking, gated on the token, so with none (core, CI, self-hosted) the sink
+  # stays the no-op and PostHog is never constructed and never contacted.
+  ensure_observability()
   # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
   configure_email_service()
   # The Peppol Access Point adapters the environment configures (lib/init.ts registerConfiguredPeppolTransports).

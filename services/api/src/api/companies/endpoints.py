@@ -36,7 +36,7 @@ from api.common.api_schemas.tail import CheckOrgNumberBodySchema, CompanyMigrati
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
-from api.common.file_response import file_response, streamed_body
+from api.common.file_response import StreamedBodyHooks, file_response, streamed_body
 from api.common.http import private_no_store
 from api.common.invariants.org_number import normalize_org_number
 from api.common.logger import create_logger
@@ -763,9 +763,11 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
   return file_response(
     streamed_body(
       archive,
-      on_end=lambda size: ctx.log.info("migration reset source archive generated", **log_context, sizeBytes=size),
-      on_error=lambda error, sent: ctx.log.error("migration reset source archive generation failed", **log_context, error=repr(error), bytesSent=sent),
-      on_cancel=lambda sent: ctx.log.info("migration reset source archive download cancelled", **log_context, bytesSent=sent),
+      StreamedBodyHooks(
+        on_end=lambda size: ctx.log.info("migration reset source archive generated", **log_context, sizeBytes=size),
+        on_error=lambda error, sent: ctx.log.error("migration reset source archive generation failed", **log_context, error=repr(error), bytesSent=sent),
+        on_cancel=lambda sent: ctx.log.info("migration reset source archive download cancelled", **log_context, bytesSent=sent),
+      ),
     ),
     filename=filename,
     content_type="application/zip",

@@ -28,6 +28,7 @@ from api.bookkeeping import journal_rpc
 from api.bookkeeping.journal_rpc import RpcError
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.db import current_db_context
+from api.common.port_stub import PortStub
 from api.companies.permissions import caller_can_write_company, is_company_member
 
 # abs(v_draft_debit - p_planned_depreciation) > 0.005: the register records what the voucher books.
@@ -250,3 +251,12 @@ async def _delete_never_posted_asset(session: AsyncSession, company_id: str, ass
   )
   await session.execute(text("DELETE FROM assets WHERE id = CAST(:a AS uuid) AND company_id = :c"), {"a": asset_id, "c": company_id})
   return "deleted"
+
+
+async def split_asset_at_k3_transition(session: AsyncSession, company_id: UUID | str, asset_id: UUID | str, components: list[dict[str, Any]]) -> None:
+  """The `split_asset_at_k3_transition(p_company_id, p_asset_id, p_components)` RPC (20261031201101_k3_transition):
+  divide a plain asset into components at the started K3 transition (BFNAR 2012:1 35.18), or undo the split with an
+  empty list. Refusals as RpcError PT409 with the code as the message (K3_TRANSITION_NOT_STARTED,
+  K3_TRANSITION_COMMITTED, ASSET_NOT_SPLITTABLE, ASSET_ACQUIRED_UNDER_K3, LATER_DEPRECIATION_POSTED,
+  ASSET_COMPONENTS_CHANGED). Stub (PLAN 4.10), needed by platform.tests.08 (tests/pg/k3-transition)."""
+  raise PortStub("function:split_asset_at_k3_transition")

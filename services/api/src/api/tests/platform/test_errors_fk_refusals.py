@@ -195,6 +195,17 @@ class TestForeignKeyRefusal:
       "salary_payment_files",
     )
 
+  @pytest.mark.parametrize(
+    ("constraint", "table"),
+    [("salary_absence_days_carried_to_run_fkey", "salary_absence_days"), ("salary_worked_days_carried_to_run_fkey", "salary_worked_days")],
+  )
+  def test_refuses_to_delete_a_draft_run_late_days_are_carried_to_for_both_registers_in_swedish_for_the_dashboard(self, constraint: str, table: str) -> None:
+    refused = refused_delete("salary_runs", constraint, table)
+    found = foreign_key_refusal(refused)
+    assert found is not None
+    assert (found.code, found.register, found.referenced_by) == ("SALARY_RUN_DELETE_BLOCKED_BY_LATE_DAYS", "late_days", table)
+    assert "sent kända dagar" in get_error_message(refused)
+
   def test_gives_an_unmapped_refused_delete_the_general_code_and_names_the_referencing_table(self) -> None:
     unmapped = foreign_key_refusal(UNMAPPED)
     assert unmapped is not None

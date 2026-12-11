@@ -113,6 +113,12 @@ async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, 
   raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
 
 
+def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:
+  """src/lib/skatteverket/skattekonto-ocr.ts generateSkattekontoOcr: the OCR of a skattekonto payment, the identity
+  through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr")
+
+
 # src/lib/skatteverket/skattekonto-account-service.ts (skatteverket.api.07): the skattekonto account settings
 # operations, needed by /settings/skattekonto-account (tenancy.api.05). Each answers an operation outcome as
 # lib/operations/session.ts shapes it ({ok, dryRun, data | preview} or {ok: false, code, details}).

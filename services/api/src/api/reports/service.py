@@ -1,5 +1,6 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -14,6 +15,13 @@ async def record_app_release(raw_version: str | None) -> str | None:
   """Record the running version in app_releases (BFNAR 2013:2 p. 9.16) if this process has not already. Never
   raises once ported; returns the 12-character version, None when unknown."""
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
+
+
+async def report_to_workbook(sheets: list[dict[str, Any]]) -> bytes:
+  """src/lib/reports/xlsx-export.ts reportToWorkbook: the xlsx bytes of a report's sheets ({name, columns, rows,
+  map_row}), loading the workbook library only when one is built. Stub (PLAN 4.10), needed by platform.delta.01
+  (heavy-libraries-on-demand.test.ts)."""
+  raise PortStub("src/lib/reports/xlsx-export.ts:reportToWorkbook")
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
@@ -272,6 +280,41 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "4547": {"box": "ruta50", "side": "debit"},
 }
 
+# src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_INPUT_ACCOUNTS and
+# VAT_SETTLEMENT_NET_ACCOUNTS (owner value stubs, RULINGS 1, copied verbatim at the f55bc8614 pin for platform.tests.08's
+# kontantmetod-cutoff-new-year-payment; pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py
+# against kontantmetod_vat_owner_values.expected.json.gz). The TS derives the first three from ACCOUNT_RUTA; they are
+# spelled out here because the ACCOUNT_RUTA above was copied at the previous pin (the vilande 2618/2628/2638/2648 left
+# the rutor since, 3913 joined) and the reports port replaces both.
+VAT_ACCOUNTS: list[str] = [
+  *("2610", "2611", "2612", "2613", "2614", "2615", "2616", "2620", "2621", "2622", "2623", "2624", "2625", "2626"),
+  *("2630", "2631", "2632", "2633", "2634", "2635", "2636", "2640", "2641", "2642", "2645", "2646", "2647", "2649"),
+  *("3000", "3001", "3002", "3003", "3004", "3100", "3105", "3107", "3108", "3231", "3232", "3233", "3305", "3308"),
+  *("3401", "3402", "3403", "3404", "3913", "3980", "3994", "4415", "4416", "4417", "4425", "4426", "4427", "4512"),
+  *("4515", "4516", "4517", "4531", "4532", "4533", "4535", "4536", "4537", "4545", "4546", "4547"),
+]
+VAT_OUTPUT_ACCOUNTS: list[str] = [
+  *("2610", "2611", "2612", "2613", "2614", "2615", "2616", "2620", "2621", "2622", "2623", "2624", "2625", "2626"),
+  *("2630", "2631", "2632", "2633", "2634", "2635", "2636"),
+]
+VAT_INPUT_ACCOUNTS: list[str] = ["2640", "2641", "2642", "2645", "2646", "2647", "2649"]
+VAT_SETTLEMENT_NET_ACCOUNTS: list[str] = ["2650", "1650"]
+
+
+def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts rutorFromTotals: the momsdeklaration rutor (ruta05 .. ruta49, each a number)
+  from the per-account {debit, credit} totals get_vat_declaration_totals returns, each account read on its ACCOUNT_RUTA
+  box and natural side (the dynamic ruta 05 accounts of a company with its own, when given). Stub (PLAN 4.10) for
+  platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:rutorFromTotals")
+
+
+def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/reports/vat-manual-filing.ts buildFiledAmounts: {amounts, net}, every ruta truncated toward zero to whole
+  kronor (SFF 2011:1261 22 kap. 1 §) and the recomputed ruta 49 net, signed (positive = att betala, negative = att
+  återfå). Stub (PLAN 4.10) for platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
+  raise PortStub("src/lib/reports/vat-manual-filing.ts:buildFiledAmounts")
+
 
 # src/lib/reports/xlsx-export.ts ColumnSpec: {"header": str, "format": "text" | "currency" | "decimal" | "date" |
 # "integer" | "percent"}.
@@ -299,6 +342,17 @@ def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
   raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")
 
 
+def parse_ledger_as_of_date(value: Any, now: Any = None) -> dict[str, Any]:
+  """The as-of date of a reskontra request: a valid date within the Swedish year's tolerance, or the refusal."""
+  raise PortStub("src/lib/reports/ledger-as-of.ts:parseLedgerAsOfDate")
+
+
+def build_eskd_file(report: Any, options: Any) -> str:
+  """src/lib/reports/vat-eskd-file.ts buildESkdFile: the momsdeklaration eSKD file; refuses an organisationsnummer
+  org_number_key cannot read. Stub (tests only: platform.delta.07's org-number-doors test)."""
+  raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
+
+
 async def load_vat_declaration_ledger(session: AsyncSession, company_id: UUID | str, start: str, end: str) -> dict[str, Any]:
   """src/lib/reports/vat-declaration.ts loadVatDeclarationLedger: the momsdeklaration's ledger over [start, end]
   (`rutor` among its keys), read as the declaration reads it, the company's own momskoder included. Stub (PLAN 4.10)
@@ -317,3 +371,10 @@ async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dic
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
   consumer of transaction.synced)."""
   raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")
+
+
+async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID | str, *, period_id: UUID | str) -> dict[str, Any] | None:
+  """src/lib/reports/behandlingshistorik.ts generateBehandlingshistorik: the behandlingshistorik report of a fiscal
+  period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
+  check)."""
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")

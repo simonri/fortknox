@@ -1,7 +1,7 @@
 """Port of src/lib/errors/__tests__/structured-errors.test.ts: the registry, and error_response's envelope.
 
-The typed bookkeeping errors (lib/bookkeeping/errors.ts) are bookkeeping's to port: the cases that construct one wait
-for those stubs (needs_stub)."""
+The typed bookkeeping errors (lib/bookkeeping/errors.ts) are bookkeeping's, ported by bookkeeping.api.02; the cases
+that construct one run against them."""
 
 import json
 from typing import Annotated, Any
@@ -76,15 +76,20 @@ class TestRegistry:
     # Retrying without the variable fails identically: never transient.
     assert not found.retryable
 
-  def test_registers_provider_resource_forbidden_as_a_403_that_never_tells_the_user_to_reconnect(self) -> None:
+  def test_registers_provider_resource_forbidden_as_a_403_that_sends_the_user_to_another_fortnox_user_not_to_a_bare_reconnect(self) -> None:
     import re
 
+    # The provider refused one register on a grant that keeps working, so a bare "Återanslut" is the one thing this
+    # message must not say: reconnecting as the same user re-mints the same grant and meets the same refusal. Fortnox
+    # reads with the rights of the user who connected, so the way out is a user who has the right (crm#1014).
     found = entry("PROVIDER_RESOURCE_FORBIDDEN")
     assert found.http_status == 403
-    assert re.search(r"återansluta hjälper inte", found.message_sv, re.I)
+    assert re.search(r"återansluta med samma användare hjälper inte", found.message_sv, re.I)
     assert not re.search(r"återanslut för att fortsätta", found.message_sv, re.I)
-    assert re.search(r"behörighet", found.message_sv, re.I)
-    assert found.message_en
+    assert re.search(r"användaren som kopplade Fortnox", found.message_sv)
+    assert re.search(r"redovisningsbyrå", found.message_sv)
+    assert re.search(r"same user will not help", found.message_en)
+    # Retrying the same call hits the same permission gap: not transient.
     assert not found.retryable
 
   def test_list_error_codes_returns_at_least_the_bookkeeping_generic_and_provider_codes(self) -> None:
@@ -101,6 +106,13 @@ class TestRegistry:
       assert code in codes
     # Node network system codes registered as retryable transients (#337).
     assert entry("ECONNREFUSED").retryable is True
+
+  def test_registers_the_reconciliation_link_refusal_bank_anchor_refused_as_a_non_retryable_conflict_with_a_swedish_message(self) -> None:
+    found = get_error_entry("BANK_ANCHOR_REFUSED")
+    assert found is not None
+    assert found.http_status == 409
+    assert not found.retryable
+    assert found.message_sv.startswith("Kopplingen nekades")
 
 
 def _bookkeeping_database_error(cause: str, pg_code: str | None = None) -> Any:
@@ -143,7 +155,6 @@ class TestErrorResponse:
     error = envelope(response)["error"]
     assert (error["code"], error["message"], error["details"]["pgCode"]) == ("CONFLICT", "En konflikt uppstod. Ladda om sidan och försök igen.", "PT409")
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.bookkeeping_error_response")
   def test_keeps_the_legacy_bookkeeping_response_status_consistent_with_a_bank_conflict(self) -> None:
     from api.bookkeeping.service import bookkeeping_error_response
 
@@ -285,8 +296,8 @@ class TestRegressionExplicitNullDetails:
 def _contract_instance(cls: type[Exception], message: str, **fields: Any) -> Exception:
   """An instance of a bookkeeping/dimension stub class built without its (stub) __init__, carrying the fields the TS
   constructor sets (name, message, the camelCase fields, and code where the constructor computes it). It runs the
-  platform's error_response dispatch on the contract the stub docstrings fix; the needs_stub cases above still run
-  the owner's real constructor in wave 7."""
+  platform's error_response dispatch on the contract the stub docstrings fix; the cases above run the owner's real
+  constructor."""
   err = Exception.__new__(cls)
   Exception.__init__(err, message)
   err.name = cls.__name__  # type: ignore[attr-defined]
@@ -311,9 +322,8 @@ def _bookkeeping_database_error_contract(cause: str, pg_code: str | None = None)
 
 
 class TestErrorResponseTypedErrorContract:
-  """The 6 typed-error cases of the TS file whose needs_stub originals above wait for the bookkeeping/ledger classes,
-  run now against contract-shaped instances (same inputs, same expected envelopes). bookkeepingErrorResponse is a
-  plain stub function and has no counterpart here."""
+  """The 6 typed-error cases of the TS file, also run against contract-shaped instances (same inputs, same expected
+  envelopes)."""
 
   def test_answers_a_named_bank_refusal_with_its_own_code_and_swedish_message(self) -> None:
     code = "BANK_BOOKING_SOURCE_CHANGED"

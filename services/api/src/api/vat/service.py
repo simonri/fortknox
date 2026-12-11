@@ -241,6 +241,14 @@ def vat_number_country_prefix(vat_number: str | None) -> str | None:
   raise PortStub("src/lib/vat/country-codes.ts:vatNumberCountryPrefix")
 
 
+def current_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
+  raise PortStub("src/lib/vat/period-defaults.ts:currentVatPeriod")
+
+
+def most_recent_ended_vat_period(moms_period: str, now: Any = None) -> dict[str, int]:
+  raise PortStub("src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod")
+
+
 async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID | str, before: str | None, after: str | None) -> list[dict[str, Any]]:
   """src/lib/vat/filed-periods-reopened.ts filedVatPeriodsReopenedBy: the filed momsdeklaration periods
   ({tax_period, period_start, period_end, filed_on}, earliest first) that are locked today (start on or before

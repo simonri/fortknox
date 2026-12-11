@@ -31,8 +31,27 @@ class SIEJobOptionsSchema(ZodModel):
   openingBalanceSeries: _Series = OMIT
   updateAccountNames: ZBool = True
   markImportedNoDocRequired: ZBool = False
-  onExistingPeriod: Literal["block", "replace"] = "block"
+  # Create only the accounts the file uses (#63). Optional, not defaulted: a job submitted without it keeps its input.
+  onlyUsedAccounts: ZBool = OMIT
+  # 'append' adds only the file's vouchers the year's import does not hold, as their own batch (issue #108).
+  onExistingPeriod: Literal["block", "replace", "append"] = "block"
   supersedesImportId: Uuid = OMIT
+  # Append only: also book the vouchers that match a posted entry's date and lines but carry no source number.
+  includePossibleDuplicates: ZBool = OMIT
+  # Append only: a source series the year does not use yet, booked in another series instead ({"K": "A"}).
+  seriesMap: dict[_Series, _Series] = OMIT
+  # The file's #ORGNR is not the company's and the user said import anyway (a submit-time gate only).
+  confirmOrgNumberMismatch: ZBool = OMIT
+
+
+class SIEImportFlagsSchema(ZodModel):
+  """The import's what-to-bring flags as the job reads them (SIEJobOptionsSchema.pick): an omitted flag takes the
+  job's own default."""
+
+  createFiscalPeriod: ZBool = True
+  importOpeningBalances: ZBool = True
+  importTransactions: ZBool = True
+  updateAccountNames: ZBool = True
 
 
 _account_number_check = regex(ACCOUNT_NUMBER_RE, ACCOUNT_NUMBER_MESSAGE).func

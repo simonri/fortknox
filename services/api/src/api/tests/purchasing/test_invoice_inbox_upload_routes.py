@@ -29,6 +29,7 @@ from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, replica
 from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.fixtures.receipt_images import receipt_image
+from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.conftest import fetch_row
 from api.tests.purchasing.inbox_harness import Quota, body_of, make_ctx, make_request, multipart_request, quota, route
 from sqlalchemy import text
@@ -516,6 +517,11 @@ class TestUploadComplete:
     assert (response.status_code, body_of(response)["error"]["code"]) == (400, "INBOX_UPLOAD_UNSUPPORTED_TYPE")
     assert signed.complete_calls == []
 
+  @behind_pin(
+    "files",
+    "src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts",
+    "the pin drops INBOX_UPLOAD_TX_NOT_IN_COMPANY from the registry and this case (platform.delta.06)",
+  )
   async def test_rejects_a_matched_transaction_id_outside_the_company_before_touching_storage(
     self, session: AsyncSession, company: UUID, user: User, signed: Signed
   ) -> None:

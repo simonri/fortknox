@@ -121,14 +121,16 @@ async def set_active_company(session: AsyncSession, user_id: UUID, company_id: U
   )
 
 
-async def insert_cash_account(session: AsyncSession, company_id: UUID, ledger_account: str, *, currency: str = "SEK", source: str = "manual") -> UUID:
+async def insert_cash_account(
+  session: AsyncSession, company_id: UUID, ledger_account: str, *, currency: str = "SEK", source: str = "manual", is_primary: bool = False
+) -> UUID:
   cash_account_id = uuid4()
   await session.execute(
     text("""
       INSERT INTO cash_accounts (id, company_id, ledger_account, currency, is_primary, enabled, source)
-      VALUES (:id, :c, :account, :currency, false, true, :source)
+      VALUES (:id, :c, :account, :currency, :primary, true, :source)
     """),
-    {"id": cash_account_id, "c": company_id, "account": ledger_account, "currency": currency, "source": source},
+    {"id": cash_account_id, "c": company_id, "account": ledger_account, "currency": currency, "primary": is_primary, "source": source},
   )
   return cash_account_id
 

@@ -18,6 +18,8 @@ tests/parity/platform/test_parity_shared_types.py.
 from decimal import Decimal
 from typing import Literal, NotRequired, TypedDict
 
+from api.bookkeeping.rot_rut_entries import RotRutPayoutLeg
+
 
 class StoredSkattekontoTransaction(TypedDict):
   """Row shape for the `skattekonto_transactions` table (DB -> app)."""
@@ -62,6 +64,12 @@ class SkattekontoMatchSuggestion(TypedDict):
   status: Literal["draft", "posted", "reversed"]
 
 
+class SkattekontoBookingSuggestionRotRutPayout(TypedDict):
+  request_id: str
+  request_name: str
+  leg: RotRutPayoutLeg
+
+
 class SkattekontoBookingSuggestion(TypedDict):
   """The deterministic counter-account a "Bokför" on this row would use, resolved from `skattekonto_rules`
   server-side.
@@ -74,6 +82,13 @@ class SkattekontoBookingSuggestion(TypedDict):
   account: str
   account_name: NotRequired[str | None]
   label: NotRequired[str | None]
+  # A VAT refund that clears 1650 within 1 kr: the refund minus the receivable, booked as a third line on 3740
+  # (positive = credit 3740). The counter account then takes the receivable. Absent otherwise.
+  ore_rounding: NotRequired[Decimal]
+  # Kontantmetodens two steps (#93): the set-off is the payout of this begäran, received on the skattekonto. Booking it
+  # posts the payout's own lines (buildRotRutPayoutLines: Skatteverket's share as försäljning and utgående moms, 1513
+  # for any part already on it) and marks the begäran paid. Absent otherwise.
+  rot_rut_payout: NotRequired[SkattekontoBookingSuggestionRotRutPayout]
 
 
 class SkattekontoTransactionWithSuggestion(StoredSkattekontoTransaction):
@@ -94,7 +109,8 @@ class SkattekontoTransactionWithSuggestion(StoredSkattekontoTransaction):
 
 
 class SkattekontoLedgerTwinCombinedWith(TypedDict):
-  """One of the other open same-day rows a combined-candidate verifikat carries together with the row."""
+  """One of the other open rows, of the same day or the days around it, a combined-candidate verifikat carries
+  together with the row."""
 
   id: str
   transaktionsdatum: str
@@ -116,16 +132,54 @@ class SkattekontoLedgerTwin(TypedDict):
   entry_date: str
   description: str
   status: Literal["draft", "posted", "reversed"]
-  # Present when the verifikat carries the event together with these other open same-day rows (a combined
-  # candidate): linking links all of them.
+  # Present when the verifikat carries the event together with these other open rows, of the same day or the days
+  # around it (a combined candidate): linking links all of them.
   combined_with: NotRequired[list[SkattekontoLedgerTwinCombinedWith]]
+
+
+class SkattekontoLedgerCoverInfoEntry(SkattekontoLedgerTwin):
+  """A covering verifikat with the amount of it no row is linked to yet (the TS's `SkattekontoLedgerTwin &
+  { open_amount: number }`)."""
+
+  open_amount: Decimal
+
+
+class SkattekontoLedgerCoverInfo(TypedDict):
+  """Unbooked Skatteverket rows that the ledger already holds through verifikat on 1630 no row is linked to.
+
+  Typically one summarised year-end or month-end verifikat (crm#1043). The reconciliation proves it with arithmetic,
+  never a guess (findLedgerCoverPoint): up to `through_date` those verifikat sum exactly to the open rows
+  ('events_equal'), or 1630 already equals Skatteverket although the rows are unbooked ('ledger_agrees', the rest of
+  the verifikat being events from before the fetched history). Booking such a row would record it a second time, so
+  the booking refuses with LEDGER_COVER_EXISTS and names these instead; the rows are linked to the verifikat (with a
+  remainder when the sums differ).
+
+  'planned_link' is the same refusal for a row the ledger plan assigns to one verifikat (PH 171), whatever its date:
+  that verifikat holds exactly this row and the other rows in `event_ids`, and the reconciliation proposes the link.
+  `through_date` is then the latest date of the link.
+  """
+
+  # The skattekonto account the covering verifikat are on: 1630, or 2012 for an enskild firma that runs it there.
+  account_number: str
+  through_date: str
+  kind: Literal["events_equal", "ledger_agrees", "planned_link"]
+  # Open rows up to through_date, this one included ('planned_link': the rows of the link).
+  event_count: int
+  event_total: Decimal
+  # 'planned_link' only: every row of the link, this one included.
+  event_ids: NotRequired[list[str]]
+  # The covering verifikat, largest open amount first (at most 5).
+  entries: list[SkattekontoLedgerCoverInfoEntry]
+  entry_count: int
 
 
 class SkattekontoBatchRowResult(TypedDict):
   """Per-row outcome from POST /skattekonto/transaktioner/bokfor-batch.
 
   `journal_entry_id` is present on success AND on COMMIT_FAILED (the draft was created and stays linked; only the
-  commit step failed). `ledger_twins` is present on LEDGER_TWIN_EXISTS.
+  commit step failed). `ledger_twins` is present on LEDGER_TWIN_EXISTS, `ledger_cover` on LEDGER_COVER_EXISTS,
+  `ledger_direct` on LEDGER_DIRECT_EXISTS: the bank verifikat without any skattekonto line that already book the
+  event (PH 171). They cannot be linked; the row is left unbooked or booked anyway with a reason.
   """
 
   id: str
@@ -143,12 +197,16 @@ class SkattekontoBatchRowResult(TypedDict):
       "ROW_IGNORED",
       "TRANSACTION_NOT_FOUND",
       "LEDGER_TWIN_EXISTS",
+      "LEDGER_COVER_EXISTS",
+      "LEDGER_DIRECT_EXISTS",
       "COMMIT_FAILED",
       "UNKNOWN",
     ]
   ]
   error_message: NotRequired[str]
   ledger_twins: NotRequired[list[SkattekontoLedgerTwin]]
+  ledger_cover: NotRequired[SkattekontoLedgerCoverInfo]
+  ledger_direct: NotRequired[list[SkattekontoLedgerTwin]]
 
 
 class SkattekontoBatchResultSummary(TypedDict):

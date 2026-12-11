@@ -23,10 +23,14 @@ register's own way back:
     lönekörning) reverses all of them together.
   - salary_payment_files_salary_run_id_fkey: a draft run whose payment file was generated. The file is
     räkenskapsinformation kept for seven years, so the run stays.
+  - salary_absence_days_carried_to_run_fkey and salary_worked_days_carried_to_run_fkey: a draft that late days from
+    an earlier, already paid period are carried to. Deleting it would leave the days deducted by no run, so the days
+    go first.
   - transactions_document_id_fkey: a document that is still a bank transaction's underlag (ON DELETE RESTRICT). It
     is detached from the transaction first.
 """
 
+import dataclasses
 import re
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -37,6 +41,7 @@ from api.common.js_error import UNDEFINED, Undefined, as_js, is_object, is_objec
 type ForeignKeyRefusalCode = Literal[
   "JOURNAL_ENTRY_DELETE_BLOCKED_BY_REGISTER",
   "SALARY_RUN_DELETE_BLOCKED_BY_PAYMENT_FILE",
+  "SALARY_RUN_DELETE_BLOCKED_BY_LATE_DAYS",
   "DOCUMENT_DELETE_BLOCKED_BY_TRANSACTION",
   "RECORD_STILL_REFERENCED",
 ]
@@ -45,13 +50,16 @@ FOREIGN_KEY_REFUSAL_CODES: frozenset[str] = frozenset(
   {
     "JOURNAL_ENTRY_DELETE_BLOCKED_BY_REGISTER",
     "SALARY_RUN_DELETE_BLOCKED_BY_PAYMENT_FILE",
+    "SALARY_RUN_DELETE_BLOCKED_BY_LATE_DAYS",
     "DOCUMENT_DELETE_BLOCKED_BY_TRANSACTION",
     "RECORD_STILL_REFERENCED",
   }
 )
 
 # Which register holds a refused row, for agents that branch further.
-type ForeignKeyRefusalRegister = Literal["depreciation", "disposal", "accrual_release", "accrual_origin", "payroll", "payment_file", "bank_transaction"]
+type ForeignKeyRefusalRegister = Literal[
+  "depreciation", "disposal", "accrual_release", "accrual_origin", "payroll", "payment_file", "late_days", "bank_transaction"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +143,24 @@ _PAYROLL_RUN_WITH_PAYMENT_FILE = _MappedRefusal(
     "tool": "gnubok_update_salary_run",
   },
 )
+_PAYROLL_RUN_WITH_LATE_DAYS = _MappedRefusal(
+  "SALARY_RUN_DELETE_BLOCKED_BY_LATE_DAYS",
+  "late_days",
+  "Lönekörningen kan inte raderas eftersom sent kända dagar från en tidigare, redan utbetald eller deklarerad period ska dras i den. Ta bort de dagarna först, eller låt körningen vara kvar.",
+  "This payroll run cannot be deleted because late days from an earlier, already paid or declared period are carried to it. Remove those days first, or keep the run.",
+  {
+    "description": "Absence days from an earlier, already paid or declared period are carried to this draft run (carried_to_run_id) and would be deducted by no run without it. Delete those days first (gnubok_delete_absence; list them with gnubok_list_absence), then delete the run, or keep it.",
+    "tool": "gnubok_delete_absence",
+  },
+)
+# The same refusal when worked hours are what is carried to the run.
+_PAYROLL_RUN_WITH_LATE_HOURS = dataclasses.replace(
+  _PAYROLL_RUN_WITH_LATE_DAYS,
+  remediation={
+    "description": "Worked hours from an earlier, already paid or declared period are carried to this draft run (carried_to_run_id) and would be paid by no run without it. Delete those hours first (gnubok_delete_worked_days; list them with gnubok_list_worked_days), then delete the run, or keep it.",
+    "tool": "gnubok_delete_worked_days",
+  },
+)
 _DOCUMENT_ON_TRANSACTION = _MappedRefusal(
   "DOCUMENT_DELETE_BLOCKED_BY_TRANSACTION",
   "bank_transaction",
@@ -155,6 +181,8 @@ _MAPPED_REFUSALS: dict[str, _MappedRefusal] = {
   "salary_runs_vacation_entry_id_fkey": _PAYROLL_VOUCHER,
   "salary_runs_pension_entry_id_fkey": _PAYROLL_VOUCHER,
   "salary_payment_files_salary_run_id_fkey": _PAYROLL_RUN_WITH_PAYMENT_FILE,
+  "salary_absence_days_carried_to_run_fkey": _PAYROLL_RUN_WITH_LATE_DAYS,
+  "salary_worked_days_carried_to_run_fkey": _PAYROLL_RUN_WITH_LATE_HOURS,
   "transactions_document_id_fkey": _DOCUMENT_ON_TRANSACTION,
 }
 

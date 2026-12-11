@@ -275,7 +275,8 @@ async def upsert_worked_hours(request: Request, ctx: RouteContext, employee_id: 
     employee_id=employee_id,
     day={
       "work_date": body["work_date"],
-      "hours": body["hours"],
+      # Omitted at the f55bc8614 pin means one scheduled day of the employee; 8 (the previous default) until salary ports it.
+      "hours": body.get("hours", 8),
       "notes": body.get("notes"),
       "salary_run_employee_id": body.get("salary_run_employee_id"),
       "start_time": body.get("start_time"),
@@ -412,7 +413,7 @@ async def batch_worked_hours(request: Request, ctx: RouteContext, employee_id: s
     notes = body.get("notes") if body.get("notes") is not None else (existing or {}).get("notes")
     run_employee = body.get("salary_run_employee_id") if body.get("salary_run_employee_id") is not None else (existing or {}).get("salary_run_employee_id")
     result = await insert_returning(
-      ctx.session, "salary_worked_days", row_for(work_date, body["hours"], notes, run_employee, shift["start_time"], shift["end_time"]), returning="id"
+      ctx.session, "salary_worked_days", row_for(work_date, body.get("hours", 8), notes, run_employee, shift["start_time"], shift["end_time"]), returning="id"
     )
     if result.error is not None:
       classified = worked_days.map_worked_days_write_error(result.error)["code"]

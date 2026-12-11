@@ -141,3 +141,13 @@ async def propose_for_transactions(session: AsyncSession, company_id: Any, trans
         proposals[str(tx["id"])] = agent.merge_assistant_suggestion(proposals.get(str(tx["id"])) or [], suggestion)
 
   return {"proposals": proposals, "assistant_reads": assistant_reads}
+
+
+# Head of propose.ts not ported yet (platform.api.09 needs it for api.common.composition.bank_line_suggestions)
+
+
+def bank_proposal_rules_revision(company_id: str) -> str:
+  """propose.ts bankProposalRulesRevision at f55bc8614. Stub (PLAN 4.10)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/transactions/propose.ts:bankProposalRulesRevision")

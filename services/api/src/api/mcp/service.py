@@ -224,6 +224,29 @@ def is_connector_state(state: str | None) -> bool:
   raise PortStub("src/lib/connect/hosted/state.ts:isConnectorState")
 
 
+async def execute_gnubok_tool(session: AsyncSession, name: str, args: dict[str, Any], company_id: str, user_id: str, actor: dict[str, Any]) -> dict[str, Any]:
+  """src/extensions/general/mcp-server/server.ts `tools.find((t) => t.name === name).execute(args, companyId, userId,
+  supabase, actor)`: run one gnubok_* tool of the registry. Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
+  check, gnubok_categorize_transaction)."""
+  raise PortStub("src/extensions/general/mcp-server/server.ts:tools")
+
+
+async def apply_grant_door(
+  session: AsyncSession,
+  staged: dict[str, Any],
+  *,
+  tool_name: str,
+  tool_args: dict[str, Any],
+  company_id: str,
+  user_id: str,
+  actor: dict[str, Any],
+) -> dict[str, Any]:
+  """src/extensions/general/mcp-server/grant-door.ts applyGrantDoor: the dispatcher's grant door over a staged tool
+  result (books it at once under a matching company grant, else leaves it for a person). Stub (PLAN 4.10), needed by
+  platform.tests.07 (grants exit check)."""
+  raise PortStub("src/extensions/general/mcp-server/grant-door.ts:applyGrantDoor")
+
+
 class RefreshRotation(TypedDict):
   """One row of rotate_mcp_refresh_token(_for_client): `outcome` ('rotated', 'replayed', 'reuse_revoked', 'revoked',
   'client_auth_required', ...), the grant's scopes on success and the grant (api_keys row) it concerns."""
@@ -260,6 +283,8 @@ async def rotate_mcp_refresh_token_for_client(
 
 
 __all__: Any = [
+  "apply_grant_door",
+  "execute_gnubok_tool",
   "RefreshRotation",
   "rotate_mcp_refresh_token",
   "rotate_mcp_refresh_token_for_client",
