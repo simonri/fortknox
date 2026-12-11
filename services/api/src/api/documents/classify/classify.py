@@ -8,6 +8,7 @@ of an ORM session never hides a row from the cron (which classified with the ser
 
 import hashlib
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -548,13 +549,23 @@ class BackfillCounts:
   held: int = 0
   skipped: int = 0
   errors: int = 0
+  deferred: int = 0
 
   def to_dict(self) -> dict[str, int]:
-    return {"processed": self.processed, "classified": self.classified, "held": self.held, "skipped": self.skipped, "errors": self.errors}
+    return {
+      "processed": self.processed,
+      "classified": self.classified,
+      "held": self.held,
+      "skipped": self.skipped,
+      "errors": self.errors,
+      "deferred": self.deferred,
+    }
 
 
-async def classify_unclassified_documents(session: AsyncSession, company_id: UUID | str, limit: int) -> BackfillCounts:
-  """Backfill: classify documents that have pages but no current classification, newest first."""
+async def classify_unclassified_documents(session: AsyncSession, company_id: UUID | str, limit: int, *, deadline_at: float | None = None) -> BackfillCounts:
+  """Backfill: classify documents that have pages but no current classification, newest first. No document is started
+  at or after `deadline_at` (epoch ms): the ones not reached are counted as deferred and stay untyped for the next
+  run."""
   counts = BackfillCounts()
   try:
     candidates = [
@@ -591,7 +602,10 @@ async def classify_unclassified_documents(session: AsyncSession, company_id: UUI
   if not todo:
     return counts
   company = await load_company_identity(session, company_id)
-  for document_id in todo:
+  for index, document_id in enumerate(todo):
+    if deadline_at is not None and time.time() * 1000 >= deadline_at:
+      counts.deferred = len(todo) - index
+      break
     out = await classify_document(session, document_id, company)
     counts.processed += 1
     if out.status == "classified":

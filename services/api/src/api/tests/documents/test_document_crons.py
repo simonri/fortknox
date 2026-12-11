@@ -8,10 +8,13 @@ are real; the documents bucket (bookkeeping's downloadDocumentObject) is faked a
 """
 
 import hashlib
+import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from api.ai.call_limit import current_ai_deadline
 from api.bookkeeping import service as bookkeeping
 from api.common.cron_context import CronContext, generate_request_id
 from api.documents import jobs, repository
@@ -349,17 +352,86 @@ class TestClassifyCron:
     await insert_doc(session, first, created_at="2026-09-03T00:00:00Z", **read)
     await insert_doc(session, first, created_at="2026-09-02T00:00:00Z", **read)
     await insert_doc(session, first, created_at="2026-09-04T00:00:00Z")  # unread: no pages to classify
-    calls: list[str] = []
+    calls: list[tuple[str, int]] = []
 
-    async def classify(_session: Any, company_id: str, limit: int) -> Any:
-      calls.append(company_id)
+    async def classify(_session: Any, company_id: str, limit: int, **_: Any) -> Any:
+      calls.append((company_id, limit))
       return classify_module.BackfillCounts(processed=2, classified=2, held=1)
 
     monkeypatch.setattr(jobs, "classify_unclassified_documents", classify)
+    ctx = replace(ctx, started_at=round(time.time() * 1000))
     out = await jobs.run_classify(session, ctx)
-    assert calls == [str(first.company_id), str(second.company_id)]
+    assert calls == [(str(first.company_id), 10), (str(second.company_id), 10)]
     assert (out["companies"], out["processed"], out["classified"], out["held"]) == (2, 4, 4, 2)
     assert out["stale"] == {"candidates": 0, "queued": 0, "skipped": 0}
+
+  async def test_hands_every_batch_the_run_deadline_counted_from_when_the_run_started(
+    self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """So the check sits in front of each document."""
+    for name in ("Ett AB", "Två AB"):
+      await insert_doc(session, await seed(session, name=name), pages_read_at="2026-09-21T00:00:00Z", page_count=1)
+    monkeypatch.setattr(jobs, "time", _Clock(1_000_000))
+    deadlines: list[Any] = []
+
+    async def classify(_session: Any, company_id: str, limit: int, *, deadline_at: Any = None) -> Any:
+      deadlines.append(deadline_at)
+      return classify_module.BackfillCounts()
+
+    monkeypatch.setattr(jobs, "classify_unclassified_documents", classify)
+    ctx = replace(ctx, started_at=1_000_000)
+    await jobs.run_classify(session, ctx)
+    assert deadlines == [1_200_000, 1_200_000]
+
+  async def test_stops_starting_companies_at_its_time_budget_and_counts_what_it_left_to_the_next_run(
+    self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Each company's batch takes a minute (a provider outage: ~15 s a document); the fourth is cut short by its own
+    deadline check."""
+    for n in range(6):
+      await insert_doc(session, await seed(session, name=f"Bolag {n} AB"), pages_read_at="2026-09-21T00:00:00Z", page_count=1)
+    clock = _Clock(1_000_000)
+    monkeypatch.setattr(jobs, "time", clock)
+    calls: list[str] = []
+
+    async def classify(_session: Any, company_id: str, limit: int, **_: Any) -> Any:
+      calls.append(company_id)
+      clock.now += 60_000
+      return classify_module.BackfillCounts(processed=4, errors=4, deferred=6 if clock.now > 1_200_000 else 0)
+
+    monkeypatch.setattr(jobs, "classify_unclassified_documents", classify)
+    ctx = replace(ctx, started_at=1_000_000)
+    out = await jobs.run_classify(session, ctx)
+    # 200 s: batches start at 0, 60, 120 and 180 s; at 240 s nothing more is started.
+    assert len(calls) == 4
+    assert (out["deferredCompanies"], out["deferred"], out["processed"]) == (2, 6, 16)
+
+  async def test_ends_every_model_call_of_the_run_before_the_run_is_killed(
+    self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """A call cannot outlive the run: 270 s into a 300 s run."""
+    await insert_doc(session, await seed(session, name="Ett AB"), pages_read_at="2026-09-21T00:00:00Z", page_count=1)
+    monkeypatch.setattr(jobs, "time", _Clock(1_000_000))
+    stops: list[Any] = []
+
+    async def classify(_session: Any, company_id: str, limit: int, **_: Any) -> Any:
+      stops.append(current_ai_deadline())
+      return classify_module.BackfillCounts(processed=1, classified=1)
+
+    monkeypatch.setattr(jobs, "classify_unclassified_documents", classify)
+    ctx = replace(ctx, started_at=1_000_000)
+    await jobs.run_classify(session, ctx)
+    assert stops == [1_270_000]
+
+
+class _Clock:
+  """`time` as the cron reads it, at a fixed epoch-ms instant the case moves (the TS spied on Date.now)."""
+
+  def __init__(self, now_ms: float) -> None:
+    self.now = now_ms
+
+  def time(self) -> float:
+    return self.now / 1000
 
 
 # ── jobs ────────────────────────────────────────────────────────────────────────────────────────────────────────

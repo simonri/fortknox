@@ -16,11 +16,13 @@ is not entered).
 import hashlib
 import json
 import math
+import time
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.ai.call_limit import with_ai_deadline
 from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
 from api.common.cron_context import CronContext, CronItemContext, with_cron_context
@@ -245,6 +247,14 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
 
 CLASSIFY_BATCH_PER_COMPANY = 10
 CLASSIFY_MAX_COMPANIES = 20
+# No document is started past this point, counted from when the run started. A classification is one model call, a few
+# seconds normally and ~15 s in a provider 503 burst, so twenty companies of ten documents could take ten minutes and
+# the run was killed at 300 s. The check sits in front of every document; what is left stays untyped, and the next run
+# five minutes later takes it.
+CLASSIFY_TIME_BUDGET_MS = 200_000
+# No model call is still open past this point (api.ai.call_limit): a document started just inside the budget gets what
+# is left up to here, and the 30 s after it are for recording the outcome and re-queueing stale verdicts.
+CLASSIFY_MODEL_STOP_MS = 270_000
 # Every 5 minutes: at most 7 200 re-runs a day while a rule change drains, one cheap model call each.
 STALE_PER_RUN = 25
 
@@ -270,11 +280,19 @@ async def run_classify(session: AsyncSession, ctx: CronContext) -> dict[str, Any
     if company_id and company_id not in companies:
       companies.append(company_id)
   companies = companies[:CLASSIFY_MAX_COMPANIES]
-  totals = {"companies": len(companies), "processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0}
-  for company_id in companies:
-    c = await classify_unclassified_documents(session, company_id, CLASSIFY_BATCH_PER_COMPANY)
-    for key, value in c.to_dict().items():
-      totals[key] += value
+  totals = {"companies": len(companies), "processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0, "deferred": 0, "deferredCompanies": 0}
+  deadline_at = ctx.started_at + CLASSIFY_TIME_BUDGET_MS
+
+  async def classify_companies() -> None:
+    for index, company_id in enumerate(companies):
+      if time.time() * 1000 >= deadline_at:
+        totals["deferredCompanies"] = len(companies) - index
+        break
+      c = await classify_unclassified_documents(session, company_id, CLASSIFY_BATCH_PER_COMPANY, deadline_at=deadline_at)
+      for key, value in c.to_dict().items():
+        totals[key] += value
+
+  await with_ai_deadline(ctx.started_at + CLASSIFY_MODEL_STOP_MS, classify_companies)
   stale = {"candidates": 0, "queued": 0, "skipped": 0}
   try:
     async with session.begin_nested():
