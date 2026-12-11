@@ -5214,11 +5214,11 @@ tests/pg/document-storage-path-inside-company.pg.test.ts,pg_test,documents,9,169
 tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,14,857,delta,"delta b0b481b9d..f55bc8614: +24/-2; services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
 tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
 tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,253,delta,"delta b0b481b9d..f55bc8614: +5/-6; services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
-tests/pg/drop-dead-callable-functions.pg.test.ts,pg_test,platform,4,114,todo,
+tests/pg/drop-dead-callable-functions.pg.test.ts,pg_test,platform,4,114,done,services/api/src/api/tests/integrity/test_pg_drop_dead_callable_functions.py; cases 4/4
 tests/pg/drop-hosted-connector-tables.pg.test.ts,pg_test,mcp,3,42,todo,
-tests/pg/drop-redundant-indexes.pg.test.ts,pg_test,platform,3,351,todo,
-tests/pg/drop-unused-tables.pg.test.ts,pg_test,platform,4,84,todo,
-tests/pg/ekonomisk-forening-foundation.pg.test.ts,pg_test,platform,8,191,todo,
+tests/pg/drop-redundant-indexes.pg.test.ts,pg_test,platform,3,351,done,services/api/src/api/tests/integrity/test_pg_drop_redundant_indexes.py; cases 3/3
+tests/pg/drop-unused-tables.pg.test.ts,pg_test,platform,4,84,done,services/api/src/api/tests/integrity/test_pg_drop_unused_tables.py; cases 4/4
+tests/pg/ekonomisk-forening-foundation.pg.test.ts,pg_test,platform,8,191,done,"services/api/src/api/tests/integrity/test_pg_ekonomisk_forening_foundation.py; cases 8/8, 1 behind_pin (tenancy.delta.07)"
 tests/pg/employee-opening-balances-categories.pg.test.ts,pg_test,import_export,11,289,todo,
 tests/pg/employee-opening-balances.pg.test.ts,pg_test,import_export,9,202,todo,
 tests/pg/employee-pay-basis-audit.pg.test.ts,pg_test,salary,8,215,todo,
