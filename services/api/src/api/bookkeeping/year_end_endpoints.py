@@ -26,6 +26,7 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.file_response import file_response
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
@@ -101,7 +102,7 @@ async def _period(ctx: RouteContext, period_id: str, columns: str) -> dict[str, 
 
 
 @router.get(f"{_P}/arsredovisning", summary="The annual report draft with its compliance state", response_model=None)
-@with_route_context("period.arsredovisning_data")
+@with_route_context("period.arsredovisning_data", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
   try:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
@@ -124,7 +125,7 @@ async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
 
 
 @router.get(f"{_P}/arsredovisning/compliance", summary="The annual report compliance state", response_model=None)
-@with_route_context("period.arsredovisning_compliance_get")
+@with_route_context("period.arsredovisning_compliance_get", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_compliance_get(ctx: RouteContext, period_id: str) -> Response:
   try:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
@@ -153,7 +154,7 @@ async def _workflow(ctx: RouteContext, request: Request | None, schema: Any, cal
 
 
 @router.patch(f"{_P}/arsredovisning/compliance", summary="Save annual report compliance facts", response_model=None)
-@with_route_context("period.arsredovisning_compliance_patch", require_write=True)
+@with_route_context("period.arsredovisning_compliance_patch", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_compliance_patch(request: Request, ctx: RouteContext, period_id: str) -> Response:
   return await _workflow(
     ctx, request, closing.compliance_update_schema(), lambda body: closing.update_arsredovisning_compliance(_ctx(ctx), period_id, body, dry_run=False)
@@ -161,7 +162,9 @@ async def arsredovisning_compliance_patch(request: Request, ctx: RouteContext, p
 
 
 @router.get(f"{_P}/arsredovisning/ixbrl", summary="The iXBRL annual report", response_model=None)
-@with_route_context("period.arsredovisning_ixbrl", require_complete_ledger=lambda request: not _search_param(request, "version"))
+@with_route_context(
+  "period.arsredovisning_ixbrl", require_complete_ledger=lambda request: not _search_param(request, "version"), uuid_params={"period_id": "PERIOD_NOT_FOUND"}
+)
 async def arsredovisning_ixbrl(request: Request, ctx: RouteContext, period_id: str) -> Response:
   """The document IS the presentation: the wizard renders it in an iframe, `?download=1` exports the same bytes.
   `utdelning=N` is the proposed dividend in whole SEK for the resultatdisposition."""
@@ -177,15 +180,21 @@ async def arsredovisning_ixbrl(request: Request, ctx: RouteContext, period_id: s
     return _door(OperationOutcome(ok=False, code="INTERNAL_ERROR"), ctx.log, ctx.request_id)
   file = outcome.data
   headers = {
-    "Content-Type": file["contentType"],
-    "Content-Disposition": f'{"attachment" if download else "inline"}; filename="{file["filename"]}"',
-    "Cache-Control": "private, no-store, no-cache, must-revalidate",
     "Pragma": "no-cache",
+    # Generation warnings surfaced without disturbing the body.
     "X-Ixbrl-Warning-Count": str(file.get("warningCount") or 0),
   }
   if file.get("versionId"):
     headers["X-Annual-Report-Version"] = file["versionId"]
-  return Response(content=bytes(file["bytes"]), headers=headers, media_type=None)
+  return file_response(
+    bytes(file["bytes"]),
+    filename=file["filename"],
+    # Served as XHTML so iframe preview renders the inline XBRL document exactly as Bolagsverket will present it.
+    content_type=file["contentType"],
+    disposition="attachment" if download else "inline",
+    cache_control="private, no-store, no-cache, must-revalidate",
+    headers=headers,
+  )
 
 
 def _js_number(raw: str) -> float:
@@ -196,7 +205,7 @@ def _js_number(raw: str) -> float:
 
 
 @router.get(f"{_P}/arsredovisning/ixbrl/validate", summary="Validate the iXBRL annual report", response_model=None)
-@with_route_context("period.arsredovisning_ixbrl_validate")
+@with_route_context("period.arsredovisning_ixbrl_validate", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_ixbrl_validate(request: Request, ctx: RouteContext, period_id: str) -> Response:
   version_id = _search_param(request, "version") or None
   utdelning_raw = _search_param(request, "utdelning")
@@ -211,7 +220,7 @@ async def arsredovisning_ixbrl_validate(request: Request, ctx: RouteContext, per
 
 
 @router.get(f"{_P}/arsredovisning/narrative", summary="The annual report narrative", response_model=None)
-@with_route_context("period.arsredovisning_narrative_get")
+@with_route_context("period.arsredovisning_narrative_get", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Response:
   try:
     # The POST handler's period-ownership pre-check, so company A cannot probe company B's period ids.
@@ -223,7 +232,7 @@ async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Res
 
 
 @router.post(f"{_P}/arsredovisning/narrative", summary="Save the annual report narrative", response_model=None)
-@with_route_context("period.arsredovisning_narrative_post", require_write=True)
+@with_route_context("period.arsredovisning_narrative_post", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_narrative_post(request: Request, ctx: RouteContext, period_id: str) -> Response:
   """Deliberately NOT gated on the bookkeeping period lock: the normal flow closes the period before the
   årsredovisning is written."""
@@ -233,7 +242,9 @@ async def arsredovisning_narrative_post(request: Request, ctx: RouteContext, per
 
 
 @router.get(f"{_P}/arsredovisning/pdf", summary="The annual report PDF", response_model=None)
-@with_route_context("period.arsredovisning_pdf", require_complete_ledger=lambda request: not _search_param(request, "version"))
+@with_route_context(
+  "period.arsredovisning_pdf", require_complete_ledger=lambda request: not _search_param(request, "version"), uuid_params={"period_id": "PERIOD_NOT_FOUND"}
+)
 async def arsredovisning_pdf(request: Request, ctx: RouteContext, period_id: str) -> Response:
   version_id = _search_param(request, "version") or None
   outcome = await closing.get_arsredovisning_pdf_file(_ctx(ctx), {"fiscal_period_id": period_id, "version_id": version_id}, lease_live_read=False)
@@ -242,20 +253,22 @@ async def arsredovisning_pdf(request: Request, ctx: RouteContext, period_id: str
   if outcome.dry_run:
     return _door(OperationOutcome(ok=False, code="INTERNAL_ERROR"), ctx.log, ctx.request_id)
   file = outcome.data
-  # The ÅR carries company financials and officer names: no intermediary may cache it.
-  headers = {
-    "Content-Type": file["contentType"],
-    "Content-Disposition": f'inline; filename="{file["filename"]}"',
-    "Cache-Control": "private, no-store, no-cache, must-revalidate",
-    "Pragma": "no-cache",
-  }
+  headers = {"Pragma": "no-cache"}
   if file.get("versionId"):
     headers["X-Annual-Report-Version"] = file["versionId"]
-  return Response(content=bytes(file["bytes"]), headers=headers, media_type=None)
+  return file_response(
+    bytes(file["bytes"]),
+    filename=file["filename"],
+    content_type=file["contentType"],
+    disposition="inline",
+    # The ÅR carries company financials and officer names: no intermediary may cache it.
+    cache_control="private, no-store, no-cache, must-revalidate",
+    headers=headers,
+  )
 
 
 @router.patch(f"{_P}/arsredovisning/signatures/{{signature_id}}", summary="Record or decline a signature", response_model=None)
-@with_route_context("period.arsredovisning_signature_patch", require_write=True)
+@with_route_context("period.arsredovisning_signature_patch", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND", "signature_id": "NOT_FOUND"})
 async def arsredovisning_signature_patch(request: Request, ctx: RouteContext, period_id: str, signature_id: str) -> Response:
   return await _workflow(
     ctx,
@@ -266,7 +279,7 @@ async def arsredovisning_signature_patch(request: Request, ctx: RouteContext, pe
 
 
 @router.delete(f"{_P}/arsredovisning/signatures/{{signature_id}}", summary="Remove an unbound pending signer", response_model=None)
-@with_route_context("period.arsredovisning_signature_delete", require_write=True)
+@with_route_context("period.arsredovisning_signature_delete", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND", "signature_id": "NOT_FOUND"})
 async def arsredovisning_signature_delete(ctx: RouteContext, period_id: str, signature_id: str) -> Response:
   outcome = await closing.remove_arsredovisning_signatory(_ctx(ctx), period_id, signature_id, dry_run=False)
   if not outcome.ok:
@@ -275,7 +288,7 @@ async def arsredovisning_signature_delete(ctx: RouteContext, period_id: str, sig
 
 
 @router.get(f"{_P}/arsredovisning/signatures", summary="The annual report signer roster", response_model=None)
-@with_route_context("period.arsredovisning_signatures_list")
+@with_route_context("period.arsredovisning_signatures_list", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_signatures_list(ctx: RouteContext, period_id: str) -> Response:
   try:
     return JSONResponse({"data": await closing.list_signature_requests(ctx.session, ctx.company_id, period_id)})
@@ -284,7 +297,7 @@ async def arsredovisning_signatures_list(ctx: RouteContext, period_id: str) -> R
 
 
 @router.post(f"{_P}/arsredovisning/signatures", summary="Add a signer to the roster", response_model=None)
-@with_route_context("period.arsredovisning_signatures_create", require_write=True)
+@with_route_context("period.arsredovisning_signatures_create", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def arsredovisning_signatures_create(request: Request, ctx: RouteContext, period_id: str) -> Response:
   return await _workflow(
     ctx, request, closing.signatory_create_schema(), lambda body: closing.add_arsredovisning_signatory(_ctx(ctx), period_id, body, dry_run=False)
@@ -318,7 +331,7 @@ async def arsredovisning_versions_create(request: Request, ctx: RouteContext, pe
 
 
 @router.get(f"{_P}/bokslut-checklist", summary="The bokslut checklist", response_model=None)
-@with_route_context("period.bokslut_checklist")
+@with_route_context("period.bokslut_checklist", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def bokslut_checklist(ctx: RouteContext, period_id: str) -> Response:
   checklist = await closing.build_bokslut_checklist(ctx.session, ctx.company_id, ctx.user.id, period_id)
   if not checklist:
@@ -333,7 +346,7 @@ class ChecklistPatchSchema(ZodModel):
 
 
 @router.patch(f"{_P}/bokslut-checklist", summary="Tick one bokslut checklist item", response_model=None)
-@with_route_context("period.bokslut_checklist.set", require_write=True)
+@with_route_context("period.bokslut_checklist.set", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def bokslut_checklist_set(request: Request, ctx: RouteContext, period_id: str) -> Response:
   try:
     body = json_parse(await request.body())
@@ -364,9 +377,12 @@ async def bokslut_readiness(ctx: RouteContext, period_id: str) -> Response:
     report = await closing.build_bokslut_readiness_report(ctx.session, ctx.company_id, ctx.user.id, period_id)
     return JSONResponse({"data": report})
   except Exception as err:
-    op_log.error("bokslut readiness aggregation failed", error=repr(err))
-    if _not_found(err):
+    # The period is not one of the active company's (a tab left open after switching company, a period removed since):
+    # a 404 the page shows as its message, logged by error_response_from_code at warn. Not an aggregation failure, so
+    # nothing at error level.
+    if getattr(err, "code", None) == "PERIOD_NOT_FOUND":
       return error_response_from_code("PERIOD_NOT_FOUND", op_log, request_id=ctx.request_id)
+    op_log.error("bokslut readiness aggregation failed", error=repr(err))
     return error_response_from_code("YEAR_END_PREVIEW_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
 
 
