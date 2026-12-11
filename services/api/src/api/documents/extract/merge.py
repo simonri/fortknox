@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
+from api.common.invariants.org_number import is_valid_org_number
 from api.common.js_error import js_slice
 from api.common.zod import js_trim
 from api.documents.extract.fields import (
@@ -18,7 +19,6 @@ from api.documents.extract.fields import (
   Reading,
   Scalar,
   is_number,
-  is_valid_org_number,
   js_number_of,
   js_string_of,
   normalize_value,

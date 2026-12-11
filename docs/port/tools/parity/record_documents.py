@@ -9,6 +9,7 @@
 | normalize_for_match                  | core-receipt-matcher.ts#normalizeForMatch                  | core_receipt_matcher.normalize_for_match       |
 | merchant_similarity                  | core-receipt-matcher.ts#calculateMerchantSimilarity        | core_receipt_matcher.calculate_merchant_similarity |
 | amount_variance                      | core-receipt-matcher.ts#amountVarianceForMatch             | core_receipt_matcher.amount_variance_for_match |
+| amount_agrees                        | core-receipt-matcher.ts#amountAgreesForMatch (the variance cases) | core_receipt_matcher.amount_agrees_for_match |
 | match_confidence                     | core-receipt-matcher.ts#calculateMatchConfidence           | core_receipt_matcher.calculate_match_confidence |
 | match_score                          | documents_oracle.ts#matchScore (the three above, chained)  | the same three, chained                        |
 | channel_context_notes                | channel-context-notes.ts#renderChannelContextNotes         | channel_context_notes.render_channel_context_notes |
@@ -26,7 +27,7 @@ documents.api.02 (extract_main, its own seed), pinned by tests/parity/documents/
 | extract_schema_views                 | documents_oracle.ts#schemaViews (jsonSchemaFor, fieldKinds, primaryFields, eager) | extract.schemas / extract.eager      |
 | extract_system / extract_prompt      | extract/extract.ts#buildExtractSystem / #buildExtractPrompt | extract.extract.build_extract_system / _prompt |
 | extract_select_pages                 | documents_oracle.ts#extractPages (selectPages)             | extract.extract.select_pages                   |
-| extract_normalize_* / extract_is_valid_org_number / extract_values_agree | extract/fields.ts | extract.fields                       |
+| extract_normalize_* / extract_values_agree | extract/fields.ts (extract_normalize_orgnr: normalizeValue('orgnr', ...)) | extract.fields |
 | extract_locate_quote                 | extract/locate.ts#locateQuote                              | extract.locate.locate_quote                    |
 | extract_merge                        | documents_oracle.ts#merge (mergeReadings, runChecks)       | extract.merge.merge_readings / run_checks      |
 | extract_audit_sample                 | documents_oracle.ts#audit (store.ts auditSample)           | extract.store.audit_sample                     |
@@ -313,7 +314,9 @@ def main() -> None:
     record(matcher, "normalizeMerchantName", [[s] for s in names], "normalize_merchant_name", t)
     record(matcher, "normalizeForMatch", [[s] for s in names], "normalize_for_match", t)
     record(matcher, "calculateMerchantSimilarity", pairs, "merchant_similarity", t)
-    record(matcher, "amountVarianceForMatch", variance_cases(rng), "amount_variance", t)
+    variance = variance_cases(rng)
+    record(matcher, "amountVarianceForMatch", variance, "amount_variance", t)
+    record(matcher, "amountAgreesForMatch", variance, "amount_agrees", t)
     record(matcher, "calculateMatchConfidence", confidence_cases(rng), "match_confidence", t)
     record("parity:documents_oracle.ts", "matchScore", match_score_cases(), "match_score", t)
     record("src/lib/documents/channel-context-notes.ts", "renderChannelContextNotes", channel_contexts(rng), "channel_context_notes", t)
@@ -385,20 +388,13 @@ def date_inputs(rng: random.Random) -> list[object]:
 
 def org_inputs(rng: random.Random) -> list[object]:
   fixed: list[object] = [
-    "559538-6219", "16 5595386219", "195595386219", "205595386219", "175595386219", "55953862", "5595386219",
+    "559538-6219", "16 5595386219", "18 5595386219", "BE5595386219", "195595386219", "205595386219", "175595386219", "55953862", "5595386219",
     "SE559538621901", "５５９５３８-６２１９", "", None, 5595386219, "556016-7452", "5560167452", "abc",
   ]  # fmt: skip
   for _ in range(200):
     digits = "".join(rng.choice("0123456789") for _ in range(rng.choice([9, 10, 10, 10, 11, 12, 12])))
     fixed.append(rng.choice(["", "SE", "16", " "]) + digits[:6] + rng.choice(["", "-", " "]) + digits[6:])
   return fixed
-
-
-def luhn_inputs(rng: random.Random) -> list[list[object]]:
-  out: list[list[object]] = [["5595386219"], ["5595386218"], ["5560167452"], ["abc"], [""], ["55953862190"], ["５５９５３８６２１９"]]
-  for _ in range(300):
-    out.append(["".join(rng.choice("0123456789") for _ in range(10))])
-  return out
 
 
 TEXT_INPUTS: list[object] = [
@@ -604,8 +600,7 @@ def extract_main(t: Path) -> None:
   record(ORACLE, "extractPages", select_pages_cases(rng), "extract_select_pages", t)
   record(FIELDS, "normalizeAmount", [[v] for v in amount_inputs(rng)], "extract_normalize_amount", t)
   record(FIELDS, "normalizeDate", [[v] for v in date_inputs(rng)], "extract_normalize_date", t)
-  record(FIELDS, "normalizeOrgNumber", [[v] for v in org_inputs(rng)], "extract_normalize_org_number", t)
-  record(FIELDS, "isValidOrgNumber", luhn_inputs(rng), "extract_is_valid_org_number", t)
+  record(FIELDS, "normalizeValue", [["orgnr", v] for v in org_inputs(rng)], "extract_normalize_orgnr", t)
   record(FIELDS, "normalizeValue", normalize_value_cases(rng), "extract_normalize_value", t)
   record(FIELDS, "valuesAgree", values_agree_cases(rng), "extract_values_agree", t)
   record("src/lib/documents/extract/locate.ts", "locateQuote", locate_cases(rng), "extract_locate_quote", t)

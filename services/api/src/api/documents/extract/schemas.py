@@ -1,5 +1,5 @@
-"""Extraction schemas, version 1 (port of src/lib/documents/extract/schemas.ts; dev_docs/arkiv_plan.md, phases 3 and
-6). One schema per document type, a small generic one for `other`. Every field is grounded: the model returns the
+"""Extraction schemas, version 1 (port of src/lib/documents/extract/schemas.ts).
+One schema per document type, a small generic one for `other`. Every field is grounded: the model returns the
 value, the page it read it from and a short verbatim quote; the reading layer's word boxes turn the quote into a
 region. Kinds drive normalisation, comparison and checks.
 
@@ -12,6 +12,8 @@ unchanged. SCHEMAS is pinned to the TS value by tests/parity/documents/extract_s
 """
 
 from typing import Any, Literal, NotRequired, TypedDict
+
+from api.documents.due_date_labels import DUE_DATE_RULE
 
 type FieldKind = Literal["text", "prose", "amount", "date", "orgnr", "int", "percent", "enum"]
 
@@ -432,12 +434,12 @@ SCHEMAS: dict[str, ExtractionSchemaDef] = {
     "schemaType": "supplier_invoice",
     "version": 1,
     "subject": "an invoice the company must pay",
-    "keywords": ["faktura", "fakturanummer", "förfallodatum", "att betala", "moms", "bankgiro", "plusgiro", "ocr"],
+    "keywords": ["faktura", "fakturanummer", "förfallodatum", "oss tillhanda", "att betala", "moms", "bankgiro", "plusgiro", "ocr"],
     "fields": [
       *_party("supplier", "supplier"),
       _field("invoice_number", "text", "Invoice number.", required=True),
       _field("invoice_date", "date", "Invoice date, YYYY-MM-DD."),
-      _field("due_date", "date", "Due date, YYYY-MM-DD."),
+      _field("due_date", "date", f"Due date, YYYY-MM-DD: {DUE_DATE_RULE}"),
       _field("total_amount", "amount", "Total to pay including VAT.", required=True),
       _field("vat_amount", "amount", "VAT amount."),
       _field("currency", "text", "Currency, ISO code."),
@@ -466,12 +468,12 @@ SCHEMAS: dict[str, ExtractionSchemaDef] = {
     "schemaType": "customer_invoice",
     "version": 1,
     "subject": "a copy of the company's own sales invoice",
-    "keywords": ["faktura", "fakturanummer", "förfallodatum", "kund", "moms", "att betala"],
+    "keywords": ["faktura", "fakturanummer", "förfallodatum", "oss tillhanda", "kund", "moms", "att betala"],
     "fields": [
       *_party("customer", "customer"),
       _field("invoice_number", "text", "Invoice number.", required=True),
       _field("invoice_date", "date", "Invoice date, YYYY-MM-DD."),
-      _field("due_date", "date", "Due date, YYYY-MM-DD."),
+      _field("due_date", "date", f"Due date, YYYY-MM-DD: {DUE_DATE_RULE}"),
       _field("total_amount", "amount", "Total including VAT.", required=True),
       _field("vat_amount", "amount", "VAT amount."),
       _field("currency", "text", "Currency, ISO code."),

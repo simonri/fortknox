@@ -2971,13 +2971,13 @@ src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,t
 src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,todo,
 src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted and draft, not reversed)"
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
-src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,todo,
+src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
 src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,todo,
 src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,todo,
 src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,delta,delta b0b481b9d..f55bc8614: +9/-0; services/api/src/api/tests/documents/test_preview.py; cases 7/7
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
 src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,todo,
-src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,todo,
+src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6 (real rows and a real period lock in place of the queued mock; the read and write failures are a repository.fetch answering an error)
 src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,todo,
 src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
 src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,todo,
@@ -2993,15 +2993,15 @@ src/lib/documents/bank-match/__tests__/facts.test.ts,test,documents,14,137,todo,
 src/lib/documents/bank-match/__tests__/fit.test.ts,test,documents,20,244,todo,
 src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,todo,
 src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,todo,
-src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,delta,delta b0b481b9d..f55bc8614: +76/-6; services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain
-src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,delta,delta b0b481b9d..f55bc8614: +81/-5; services/api/src/api/tests/documents/test_classify.py; cases 16/16
+src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain; cases 7/7; the queue-held and schema-miss cases with document_jobs rows
+src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py; cases 24/24; plus a Python-only ai_switched_off case
 src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_set_type.py; cases 7/7
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
 src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
 src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
 src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
-src/lib/documents/extract/__tests__/extract.test.ts,test,documents,9,120,delta,delta b0b481b9d..f55bc8614: +19/-0; services/api/src/api/tests/documents/test_extract.py; cases 7/7
-src/lib/documents/extract/__tests__/fields.test.ts,test,documents,9,79,delta,delta b0b481b9d..f55bc8614: +12/-10; services/api/src/api/tests/documents/test_extract.py; cases 8/8
+src/lib/documents/extract/__tests__/extract.test.ts,test,documents,9,120,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_extract.py; cases 9/9; TestBuildExtractSystemDueDate
+src/lib/documents/extract/__tests__/fields.test.ts,test,documents,9,79,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
 src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
@@ -3010,7 +3010,7 @@ src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,documen
 src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,documents,16,134,todo,
 src/lib/documents/inbox-extraction/__tests__/extract-and-mirror.test.ts,test,documents,4,61,todo,
 src/lib/documents/inbox-extraction/__tests__/extract-invoice-fields.test.ts,test,purchasing,70,1211,delta,"delta b0b481b9d..f55bc8614: +318/-4; renamed upstream from src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts (b0b481b9d..f55bc8614, similarity 65%); cases 48/48 services/api/src/api/tests/purchasing/test_extract_invoice_fields.py"
-src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,todo,
+src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,done,ported early by documents.delta.02: services/api/src/api/tests/documents/test_extraction_failure.py; cases 11/11
 src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,documents,10,99,todo,
 src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,test,documents,20,261,todo,
 src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,delta,delta b0b481b9d..f55bc8614: +336/-25; services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)

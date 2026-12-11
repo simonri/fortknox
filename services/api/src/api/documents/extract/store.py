@@ -28,7 +28,9 @@ from api.documents.extract.fields import Payload, js_strict_equal, normalize_val
 from api.documents.extract.locate import PageText
 from api.documents.extract.merge import CheckFailure, run_checks
 from api.documents.extract.schemas import ExtractionSchemaDef, field_kinds, json_schema_for, schema_for_type
+from api.documents.extraction_failure import classify_extraction_error
 from api.documents.provenance import ActivityInput, human_agent, record_activity, software_agent
+from api.documents.read.types import PROVIDER_UNAVAILABLE
 
 type SkipReason = Literal["ai_unconfigured", "not_found", "not_admitted", "no_type", "no_text", "up_to_date", "no_extraction", "unknown_fields"]
 
@@ -322,4 +324,6 @@ def _message(e: BaseException) -> str:
 
 
 def _failure(e: BaseException) -> ExtractOutcome:
-  return {"status": "error", "reason": js_slice(_message(e), 300)}
+  reason = js_slice(_message(e), 300)
+  # The queue waits out a provider outage instead of spending the job's attempts on it.
+  return {"status": "error", "reason": f"{PROVIDER_UNAVAILABLE}: {reason}" if classify_extraction_error(e) == "provider_unavailable" else reason}

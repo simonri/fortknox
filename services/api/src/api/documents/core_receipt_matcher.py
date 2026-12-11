@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from api.common.js_regex import js_re
-from api.money import js_math_round, to_double
+from api.money import equal_ore, js_math_round, to_double
 
 type Number = Decimal | int | float
 
@@ -196,6 +196,29 @@ def amount_variance_for_match(
   return None
 
 
+def amount_agrees_for_match(
+  receipt_total: Number | None,
+  receipt_currency: str,
+  receipt_sek: Number | None,
+  tx_amount: Number,
+  tx_currency: str,
+  tx_sek: Number,
+) -> bool | None:
+  """Whether an underlag's amount is the bank row's own sum, not merely near it: equal to the öre in one currency
+  (equal_ore), or, for a total that had to be converted into kronor, within CONVERTED_AMOUNT_TOLERANCE_PERCENT. None
+  when the two cannot be compared, on the same terms as amount_variance_for_match.
+
+  AMOUNT_TOLERANCE_PERCENT scores how near a sum is; this says whether it agrees at all. A recurring charge from one
+  seller moves by a few kronor from one month to the next, so a sum 2% off is near enough to score well and is still
+  the other month's document (crm#1962)."""
+  if receipt_total is None or to_double(receipt_total) == 0:
+    return None
+  if tx_currency.upper() == receipt_currency.upper():
+    return equal_ore(abs(to_double(tx_amount)), abs(to_double(receipt_total)))
+  variance = amount_variance_for_match(receipt_total, receipt_currency, receipt_sek, tx_amount, tx_currency, tx_sek)
+  return None if variance is None else variance <= CONVERTED_AMOUNT_TOLERANCE_PERCENT
+
+
 @dataclass(frozen=True, slots=True)
 class ProminentAmountMatch:
   variance: float
@@ -292,6 +315,7 @@ __all__ = [
   "MatchConfidence",
   "ProminentAmount",
   "ProminentAmountMatch",
+  "amount_agrees_for_match",
   "amount_variance_for_match",
   "best_prominent_amount_variance",
   "calculate_match_confidence",

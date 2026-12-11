@@ -21,6 +21,7 @@ import pytest
 from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.classify.classify import CompanyIdentity, build_classify_prompt, build_classify_system, content_hash
 from api.documents.core_receipt_matcher import (
+  amount_agrees_for_match,
   amount_variance_for_match,
   calculate_match_confidence,
   calculate_merchant_similarity,
@@ -56,6 +57,10 @@ def test_merchant_similarity_matches_the_ts(parity_fixture, assert_parity) -> No
 
 def test_amount_variance_matches_the_ts(parity_fixture, assert_parity) -> None:
   assert_parity(lambda *args: _score(amount_variance_for_match(*args)), parity_fixture("documents/amount_variance.expected.json.gz"))
+
+
+def test_amount_agrees_matches_the_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(amount_agrees_for_match, parity_fixture("documents/amount_agrees.expected.json.gz"))
 
 
 def _confidence(*args: Any) -> dict[str, Any]:

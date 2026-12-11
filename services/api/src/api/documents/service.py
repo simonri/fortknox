@@ -381,10 +381,11 @@ def preview_path(company_id: str, document_id: str) -> str:
 
 def classify_extraction_error(err: object, deadline_reached: bool = False) -> str:
   """src/lib/documents/inbox-extraction/extraction-failure.ts classifyExtractionError: 'provider_unavailable' for a
-  failure that says the provider could not answer (a time limit included), else 'error'."""
-  from api.common.port_stub import PortStub
+  failure that says the provider could not answer (a time limit included), else 'error'. Ported early by
+  documents.delta.02 into api.documents.extraction_failure."""
+  from api.documents.extraction_failure import classify_extraction_error as port
 
-  raise PortStub("src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError")
+  return port(err, deadline_reached)
 
 
 def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booked"]:

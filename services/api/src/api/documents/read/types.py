@@ -113,3 +113,7 @@ class ReaderUnavailableError(Exception):
 
 
 READER_UNAVAILABLE = "reader_unavailable"
+
+# Prefix of a stored step failure the AI provider caused (classify_extraction_error says 'provider_unavailable'), so the
+# job queue can tell "wait for the provider" from "this document is broken" once the error object is gone.
+PROVIDER_UNAVAILABLE = "provider_unavailable"

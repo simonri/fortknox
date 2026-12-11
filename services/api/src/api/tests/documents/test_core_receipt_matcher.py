@@ -5,6 +5,7 @@ from api.documents.core_receipt_matcher import (
   FALLBACK_CONFIDENCE_FACTOR,
   ProminentAmount,
   ProminentAmountMatch,
+  amount_agrees_for_match,
   amount_variance_for_match,
   best_prominent_amount_variance,
   calculate_match_confidence,
@@ -14,21 +15,6 @@ from api.documents.core_receipt_matcher import (
   normalize_merchant_name,
 )
 from api.money import round_ore
-from api.tests.port_manifest import pending_repin
-
-# amountAgreesForMatch is core-receipt-matcher.ts at the pin, which documents.delta.02 ports: these cases wait for it
-# (not strict, so its executor's run stays green while it lands it) and must pass once it closes.
-AT_THE_PIN = pytest.mark.xfail(
-  condition="src/lib/documents/core-receipt-matcher.ts" in pending_repin("files"),
-  reason="core-receipt-matcher.ts at the pin (amount_agrees_for_match) lands with documents.delta.02",
-  strict=False,
-)
-
-
-def amount_agrees_for_match(*args: object) -> bool | None:
-  from api.documents import core_receipt_matcher
-
-  return core_receipt_matcher.amount_agrees_for_match(*args)  # type: ignore[attr-defined]
 
 
 class TestLevenshteinDistance:
@@ -137,7 +123,6 @@ class TestAmountVarianceForMatch:
     assert amount_variance_for_match(100, "eur", None, -100, "EUR", -1150) == 0
 
 
-@AT_THE_PIN
 class TestAmountAgreesForMatch:
   def test_agrees_on_the_same_sum_to_the_ore_in_one_currency_sign_agnostic(self) -> None:
     assert amount_agrees_for_match(182, "SEK", None, -182, "SEK", -182) is True

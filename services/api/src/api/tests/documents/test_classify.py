@@ -1,10 +1,11 @@
-"""Ports of src/lib/documents/classify/__tests__/classify.test.ts (16) and classify-backfill.test.ts (3).
+"""Ports of src/lib/documents/classify/__tests__/classify.test.ts (24) and classify-backfill.test.ts (7).
 
 The TS cases ran classifyDocument over a Supabase double that answered from a script and recorded the writes. Here
 the script is rows in the migrated database and the writes are read back from it. The model is faked at the AI
 service (generateStructured), the arkiv side effects by `arkiv_fake` (conftest).
 """
 
+import json
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -12,9 +13,12 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.ai.errors import AiRequestError
+from api.ai.meter import AiSwitchedOffError
 from api.ai.types import GenerateStructuredResult
 from api.documents.classify import classify as classify_module
 from api.documents.classify.classify import (
+  SCHEMA_MISMATCH,
   CompanyIdentity,
   build_classify_system,
   classify_document,
@@ -22,6 +26,7 @@ from api.documents.classify.classify import (
   content_hash,
   kind_from_inbox,
   kind_from_verifikat,
+  normalise_classification,
   record_human_classification,
 )
 from api.events import bus
@@ -56,12 +61,18 @@ class FakeAi:
   configured: bool = True
   results: list[GenerateStructuredResult] = field(default_factory=list)
   calls: list[Any] = field(default_factory=list)
+  failures: list[Exception] = field(default_factory=list)
 
   def answer(self, result: GenerateStructuredResult) -> None:
     self.results = [result]
 
+  def fail_once(self, error: Exception) -> None:
+    self.failures.append(error)
+
   async def generate_structured(self, req: Any) -> GenerateStructuredResult:
     self.calls.append(req)
+    if self.failures:
+      raise self.failures.pop(0)
     return self.results[0]
 
 
@@ -281,9 +292,73 @@ class TestClassifyDocument:
     await insert_page(session, seeded, doc, 1, "x")
     out = await classify_document(session, doc, COMPANY)
     assert out.status == "error"
+    # The queue settles on this prefix instead of asking the same prompt again.
+    assert out.reason is not None and out.reason.startswith(f"{SCHEMA_MISMATCH}: ")
     assert await classifications(session, doc) == []
     assert (await document(session, doc))["doc_type"] is None
     assert emitted == []
+
+  async def test_does_not_ask_for_strict_tool_input_yet_but_keeps_a_schema_strict_mode_would_accept(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any]
+  ) -> None:
+    ai.answer(answer())
+    doc = await held_doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "x")
+    await classify_document(session, doc, COMPANY)
+    schema = ai.calls[0].schema
+    assert schema.name == "classify_document"
+    # Off until one live call has passed with it; normalise_classification covers off-list labels.
+    assert getattr(schema, "strict", None) in (None, False)
+    # Strict needs every object closed and no numeric bounds in the JSON schema.
+    assert schema.json_schema["additionalProperties"] is False
+    assert not re.search(r"minimum|maximum|minLength|maxLength", json.dumps(schema.json_schema))
+
+  async def test_lands_a_document_whose_type_or_relevance_is_off_the_list_as_other_held_for_a_person(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any]
+  ) -> None:
+    # Seen 2026-11-09: off-list doc_type and relevance failed the schema, five times per document, and it stayed untyped.
+    ai.answer(answer(doc_type="payment_notice", relevance="maybe", suggested_type=None))
+    doc = await held_doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "Betalningsavisering")
+    out = await classify_document(session, doc, COMPANY)
+    assert (out.status, out.admission) == ("classified", "held")
+    assert out.classification is not None
+    assert (out.classification.doc_type, out.classification.relevance, out.classification.suggested_type) == ("other", "ask", "payment_notice")
+    inserted = await current(session, doc)
+    assert (inserted["doc_type"], inserted["relevance"], inserted["suggested_type"], inserted["decided_by"]) == ("other", "ask", "payment_notice", "model")
+    row_after = await document(session, doc)
+    assert (row_after["doc_type"], row_after["admission_state"]) == ("other", "held")
+
+  async def test_still_reports_a_missing_type_as_a_schema_mismatch(self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any]) -> None:
+    # No answer is not turned into other.
+    ai.answer(GenerateStructuredResult(value={"confidence": 0.5, "relevance": "relevant", "relevance_reason": "", "summary": ""}, model="haiku", usage={}))  # type: ignore[arg-type]
+    doc = await held_doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "x")
+    out = await classify_document(session, doc, COMPANY)
+    assert out.status == "error"
+    assert out.reason is not None and re.match(r"^classification did not match schema: doc_type ", out.reason)
+    assert await classifications(session, doc) == []
+
+  async def test_marks_a_provider_outage_so_the_queue_waits_it_out_and_keeps_any_other_failure_as_it_is(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any]
+  ) -> None:
+    doc = await held_doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "x")
+    ai.fail_once(AiRequestError("503 Bedrock is unable to process your request.", 503))
+    assert (await classify_document(session, doc, COMPANY)).to_dict() == {
+      "status": "error",
+      "reason": "provider_unavailable: 503 Bedrock is unable to process your request.",
+    }
+    assert await classifications(session, doc) == []
+    ai.fail_once(AiRequestError("400 prompt is too long", 400))
+    assert (await classify_document(session, doc, COMPANY)).to_dict() == {"status": "error", "reason": "400 prompt is too long"}
+
+  async def test_skips_a_company_that_switched_ai_off(self, session: AsyncSession, seeded: Seeded, ai: FakeAi, emitted: list[Any]) -> None:
+    # classify.ts: the company switched AI off, so nothing to retry until it switches back.
+    doc = await held_doc(session, seeded)
+    await insert_page(session, seeded, doc, 1, "x")
+    ai.fail_once(AiSwitchedOffError(str(seeded.company_id)))
+    assert (await classify_document(session, doc, COMPANY)).to_dict() == {"status": "skipped", "reason": "ai_switched_off"}
 
   async def test_puts_the_company_identity_and_every_taxonomy_entry_in_the_system_prompt(self) -> None:
     system = build_classify_system(CompanyIdentity(name="Arcim Technology AB", org_number="559538-6219", former_names=["Startplattan 990650 AB"]))
@@ -381,6 +456,64 @@ class TestClassifyUnclassifiedDocuments:
     await self._untyped(session, other, 4)
     assert (await classify_unclassified_documents(session, other.company_id, 3)).processed == 3
 
+  async def _job(self, session: AsyncSession, seeded: Seeded, document_id: UUID, status: str, **over: Any) -> None:
+    columns = {
+      "status": status,
+      "result": None,
+      "attempts": 0 if status == "queued" else 1,
+      "max_attempts": 5,
+      "run_after": -1,
+      "locked_at": -1 if status == "running" else None,
+      **over,
+    }
+    # Minutes relative to now (negative: in the past), as the TS's minutesAgo.
+    await session.execute(
+      text("""
+        INSERT INTO document_jobs (company_id, document_id, kind, status, result, attempts, max_attempts, run_after, locked_at)
+        VALUES (:c, :d, 'classify', :status, :result, :attempts, :max_attempts,
+                now() + make_interval(mins => :run_after),
+                CASE WHEN CAST(:locked_at AS int) IS NULL THEN NULL ELSE now() + make_interval(mins => CAST(:locked_at AS int)) END)
+      """),
+      {"c": seeded.company_id, "d": document_id, **columns},
+    )
+
+  async def test_does_not_ask_again_about_a_document_whose_answer_the_queue_settled_as_a_schema_miss(
+    self, session: AsyncSession, seeded: Seeded, ai: FakeAi
+  ) -> None:
+    # The same prompt gets the same answer: every five minutes would be 288 paid calls a day for one document.
+    a, b, _c = await self._untyped(session, seeded, 3)
+    await insert_classification(session, seeded, a, is_current=False)
+    await self._job(session, seeded, b, "done", result="skipped: schema_mismatch")
+    assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 1
+    other = await seed(session, name="Annat AB")
+    (only,) = await self._untyped(session, other, 1)
+    await self._job(session, other, only, "done", result="skipped: schema_mismatch")
+    counts = await classify_unclassified_documents(session, other.company_id, 10)
+    assert counts.to_dict() == {"processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0, "deferred": 0}
+
+  async def test_leaves_a_document_to_the_queue_while_the_queue_will_still_classify_it(self, session: AsyncSession, seeded: Seeded, ai: FakeAi) -> None:
+    # Both asked the model at minute :02.
+    a, b, c, d, e, _f = await self._untyped(session, seeded, 6)
+    await self._job(session, seeded, a, "queued")
+    await self._job(session, seeded, b, "running")
+    # Failed with attempts left: the worker retries it after its backoff (up to four hours out), so the backfill typing
+    # it meanwhile is the same call made twice.
+    await self._job(session, seeded, c, "failed", attempts=2, run_after=30)
+    # A job that ended (typed nothing, or gave up) no longer holds the document: the backfill is what is left.
+    await self._job(session, seeded, d, "done", result="skipped: no_pages")
+    await self._job(session, seeded, e, "failed", attempts=5)
+    assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 3
+
+  async def test_stops_waiting_for_a_queue_that_is_not_draining(self, session: AsyncSession, seeded: Seeded, ai: FakeAi) -> None:
+    # A job due or locked more than an hour ago holds nothing.
+    a, b, c, d = await self._untyped(session, seeded, 4)
+    await self._job(session, seeded, a, "queued", run_after=-61)
+    await self._job(session, seeded, b, "running", locked_at=-61)
+    await self._job(session, seeded, c, "failed", attempts=1, run_after=-61)
+    # Still inside the hour: held.
+    await self._job(session, seeded, d, "queued", run_after=-59)
+    assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 3
+
   async def test_never_types_a_booked_document_in_the_background(self, session: AsyncSession, seeded: Seeded, ai: FakeAi) -> None:
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     await self._untyped(session, seeded, 1, journal_entry_id=entry)
@@ -410,3 +543,31 @@ class TestClassifyUnclassifiedDocuments:
     clock["now"] = 1_000.0
     # Without a deadline every document is taken, as before.
     assert (await classify_unclassified_documents(session, seeded.company_id, 10)).processed == 4
+
+
+class TestNormaliseClassification:
+  VALID: dict[str, Any] = dict(answer().value)  # type: ignore[arg-type]
+
+  async def test_leaves_a_valid_answer_exactly_as_it_is(self) -> None:
+    assert normalise_classification(self.VALID) == (self.VALID, {})
+
+  async def test_maps_an_off_list_type_to_other_with_the_label_kept_and_an_off_list_relevance_to_ask(self) -> None:
+    assert normalise_classification({**self.VALID, "doc_type": "payment_notice", "suggested_type": None, "relevance": "unsure"}) == (
+      {**self.VALID, "doc_type": "other", "suggested_type": "payment_notice", "relevance": "ask"},
+      {"doc_type": "payment_notice", "relevance": "unsure"},
+    )
+    # The model's own label wins over the off-list type when it gave one.
+    value, _ = normalise_classification({**self.VALID, "doc_type": "loan_notice", "suggested_type": "Låneavi"})
+    assert (value["doc_type"], value["suggested_type"]) == ("other", "Låneavi")
+
+  async def test_reads_a_label_that_differs_only_in_case_or_space_as_the_listed_value(self) -> None:
+    assert normalise_classification({**self.VALID, "doc_type": " Supplier_Invoice ", "relevance": "RELEVANT"}) == (
+      {**self.VALID, "doc_type": "supplier_invoice", "relevance": "relevant"},
+      {},
+    )
+
+  async def test_invents_nothing_for_a_missing_field_or_an_answer_that_is_not_an_object(self) -> None:
+    missing = {"confidence": 0.5, "summary": "x"}
+    assert normalise_classification(missing) == (missing, {})
+    assert normalise_classification(None) == (None, {})
+    assert normalise_classification("other") == ("other", {})

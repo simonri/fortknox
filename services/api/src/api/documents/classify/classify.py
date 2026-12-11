@@ -19,18 +19,25 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.ai import get_ai_service, get_ai_status
+from api.ai.meter import is_ai_switched_off_error
 from api.ai.types import AiMeter, GenerateStructuredRequest, StructuredSchema
 from api.arkiv import service as arkiv
 from api.common.js_regex import js_re
 from api.common.logger import create_logger
 from api.common.zod import ZBool, ZNumber, ZodModel, ZString, gte, js_trim, lte, safe_parse
 from api.documents.classify.rules import CLASSIFY_RULES
-from api.documents.classify.taxonomy import DOC_TYPE_DESCRIPTIONS, DOC_TYPES, DocType
+from api.documents.classify.taxonomy import DOC_TYPE_DESCRIPTIONS, DOC_TYPES, DocType, is_doc_type
+from api.documents.extraction_failure import classify_extraction_error
+from api.documents.job_hold import queue_holds_document
 from api.documents.locked_period import is_period_lock_refusal
+from api.documents.read.types import PROVIDER_UNAVAILABLE
 from api.events import bus
 from api.events.types import DocumentClassified, DocumentRef, event
 
 log = create_logger("documents/classify")
+
+RELEVANCE = ("relevant", "ask", "irrelevant")
+type Relevance = Literal["relevant", "ask", "irrelevant"]
 
 
 class Classification(ZodModel):
@@ -38,7 +45,7 @@ class Classification(ZodModel):
   confidence: Annotated[ZNumber, gte(0), lte(1)]
   language: ZString | None = None
   is_multi_document: ZBool = False
-  relevance: Literal["relevant", "ask", "irrelevant"]
+  relevance: Relevance
   relevance_reason: ZString = ""
   addressed_to: ZString | None = None
   summary: ZString = ""
@@ -54,13 +61,52 @@ CLASSIFICATION_JSON_SCHEMA: dict[str, Any] = {
     "confidence": {"type": "number", "description": "How sure you are about doc_type, 0 to 1."},
     "language": {"type": ["string", "null"], "description": "ISO 639-1 code of the document language."},
     "is_multi_document": {"type": "boolean", "description": "True when several separate documents are bundled in one file."},
-    "relevance": {"type": "string", "enum": ["relevant", "ask", "irrelevant"]},
+    "relevance": {"type": "string", "enum": list(RELEVANCE)},
     "relevance_reason": {"type": "string", "description": "One sentence in Swedish."},
     "addressed_to": {"type": ["string", "null"], "description": "The company or person the document is addressed to or concerns."},
     "summary": {"type": "string", "description": "Two sentences in Swedish: what the document is and what it says."},
     "suggested_type": {"type": ["string", "null"], "description": "A short label when doc_type is other, else null."},
   },
 }
+
+
+# Reason prefix of a model answer that does not fit the schema even after normalise_classification. The same prompt
+# gives the same answer, so the job queue settles the classify job as SCHEMA_MISS_RESULT instead of asking four more
+# times, and the backfill leaves the document alone until it is read again or a person types it (seen 2026-11-09: jobs
+# gave up after five paid attempts each and the documents stayed untyped).
+SCHEMA_MISMATCH = "classification did not match schema"
+SCHEMA_MISS_RESULT = "skipped: schema_mismatch"
+
+
+def normalise_classification(value: Any) -> tuple[Any, dict[str, str]]:
+  """The model's answer with an off-list type or relevance mapped to the safe value before validation, so one stray
+  label never drops the whole document. A type outside the taxonomy is `other`, the catch-all a person types, with
+  the model's label kept as suggested_type when it gave none; a relevance outside the three is `ask`, so a person
+  decides whether the document belongs to the company. A label that differs only in case or surrounding space is the
+  listed value. A missing or non-text field is left alone: that is no answer, and inventing one would hide it. The
+  second value holds what was replaced (doc_type, relevance), for the log."""
+  if not value or not isinstance(value, dict):
+    return value, {}
+  out: dict[str, Any] = {**value}
+  raw: dict[str, str] = {}
+  if isinstance(out.get("doc_type"), str):
+    folded = js_trim(out["doc_type"]).lower()
+    if is_doc_type(folded):
+      out["doc_type"] = folded
+    else:
+      raw["doc_type"] = out["doc_type"]
+      out["doc_type"] = "other"
+      suggested = js_trim(out["suggested_type"]) if isinstance(out.get("suggested_type"), str) else ""
+      if not suggested:
+        out["suggested_type"] = js_trim(raw["doc_type"]) or None
+  if isinstance(out.get("relevance"), str):
+    folded = js_trim(out["relevance"]).lower()
+    if folded in RELEVANCE:
+      out["relevance"] = folded
+    else:
+      raw["relevance"] = out["relevance"]
+      out["relevance"] = "ask"
+  return out, raw
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,8 +186,7 @@ def kind_from_verifikat(entry: dict[str, Any] | None) -> Literal["supplier_invoi
   """What the verifikat says about an invoice's direction. A booked document is the evidence for a booking, and the
   booking's shape is the company's own record of which way the money went: a supplier debt raised (2440 credit) or
   an expense is a purchase, a customer claim raised (15xx debit) or revenue (3xxx credit) a sale. Beats the model's
-  guess between the two invoice types (prod 2026-09-26: 217 purchase documents typed customer_invoice in 41
-  companies). Says nothing for a payment, for a mixed shape, or for an entry that is neither.
+  guess between the two invoice types. Says nothing for a payment, for a mixed shape, or for an entry that is neither.
 
   `entry`: {source_type, lines: [{account_number, debit_amount, credit_amount}]}."""
   if not entry:
@@ -208,7 +253,7 @@ def kind_from_inbox(extracted: Any) -> Literal["supplier_invoice", "receipt", "c
   """What the inbox read the file as before Arkiv typed it (extracted_data on the row, set for every purchase document
   that came through Inköp). The inbox only ever sees documents the company pays, so its "supplier_invoice" or
   "receipt" is the company's own knowledge of the direction and beats the model's guess between the two invoice types
-  (prod 2026-09-24: 131 invoices addressed to the company typed customer_invoice, in 23 companies)."""
+  (seen 2026-09-24: 131 invoices addressed to the company typed customer_invoice, in 23 companies)."""
   kind = extracted.get("documentKind") if isinstance(extracted, dict) else None
   if kind in ("supplier_invoice", "invoice"):
     return "supplier_invoice"
@@ -284,14 +329,23 @@ async def classify_document(session: AsyncSession, document_id: UUID | str, comp
       )
     )
     model = result.model
-    parsed = safe_parse(Classification, result.value)
+    value, raw = normalise_classification(result.value)
+    if "doc_type" in raw or "relevance" in raw:
+      log.warn("classification normalised", {"doc": str(document_id), "raw_doc_type": raw.get("doc_type"), "raw_relevance": raw.get("relevance")})
+    parsed = safe_parse(Classification, value)
     if not parsed.success or parsed.data is None:
       issues = parsed.error.issues if parsed.error is not None else []
-      return _error(f"classification did not match schema: {'; '.join('.'.join(str(p) for p in i.path) + ' ' + i.message for i in issues)}")
+      return _error(f"{SCHEMA_MISMATCH}: {'; '.join('.'.join(str(p) for p in i.path) + ' ' + i.message for i in issues)}")
     classification: Classification = parsed.data
   except Exception as e:
+    # The company switched AI off: nothing to retry until it switches back.
+    if is_ai_switched_off_error(e):
+      return _skipped("ai_switched_off")
     reason = str(e)
     log.warn("classify failed", {"doc": str(document_id), "reason": reason})
+    # The queue waits out a provider outage instead of spending the job's attempts on it.
+    if classify_extraction_error(e) == "provider_unavailable":
+      return _error(f"{PROVIDER_UNAVAILABLE}: {reason[:300]}")
     return _error(reason[:300])
 
   admission: Literal["admitted", "held"] = "admitted" if classification.relevance == "relevant" else "held"
@@ -493,7 +547,7 @@ async def _persist_classification(
     return _error(f"document update failed: {doc_error}")
   # A document tied to a closed or locked period cannot take the type on its row (enforce_period_lock_documents,
   # migration 017, refuses every update of it): the current classification carries it, and readers fall back to that
-  # (locked_period, arkiv_effective_doc_type).
+  # (locked_period, arkiv_document_rows).
   if doc_error is not None:
     log.info("type kept on the classification only", {"doc": str(doc["id"]), "reason": doc_error})
   # What it is decides where it goes: the inbox extension queues or releases it on this.
@@ -585,12 +639,12 @@ async def classify_unclassified_documents(session: AsyncSession, company_id: UUI
   except Exception as e:
     raise RuntimeError(f"fetch unclassified failed: {e}") from e
   # A document the model already classified keeps no type only when its row refuses the update (a locked period, an
-  # archived reset source). Asking again cannot change that: prod 2026-09-24, 29 such documents were classified about
+  # archived reset source). Asking again cannot change that: seen 2026-09-24, 29 such documents were classified about
   # 300 times each in one day.
   asked: set[str] = set()
   if candidates:
     try:
-      asked = {
+      prior = {
         str(r.document_id)
         for r in await session.execute(
           text("SELECT document_id FROM document_classifications WHERE document_id = ANY(CAST(:ids AS uuid[]))"), {"ids": candidates}
@@ -598,6 +652,34 @@ async def classify_unclassified_documents(session: AsyncSession, company_id: UUI
       }
     except Exception as e:
       raise RuntimeError(f"fetch prior classifications failed: {e}") from e
+    try:
+      jobs = (
+        (
+          await session.execute(
+            text(
+              "SELECT document_id, status, result, attempts, max_attempts, run_after, locked_at FROM document_jobs"
+              + " WHERE kind = 'classify' AND document_id = ANY(CAST(:ids AS uuid[]))"
+            ),
+            {"ids": candidates},
+          )
+        )
+        .mappings()
+        .all()
+      )
+    except Exception as e:
+      raise RuntimeError(f"fetch classify jobs failed: {e}") from e
+    queue_has_it = {
+      str(j["document_id"])
+      for j in jobs
+      # The queue is classifying it or still going to: a document just read has its classify job queued, and the
+      # worker and this backfill both tick at minute :02. Both asked the model about the same document (two paid
+      # calls, two document.classified events for one arrival). A failed job the queue will retry counts too.
+      if queue_holds_document(j)
+      # A document whose answer did not fit the schema gets the same answer to the same prompt: the queue settled it
+      # for a person.
+      or (j["status"] == "done" and j["result"] == SCHEMA_MISS_RESULT)
+    }
+    asked = prior | queue_has_it
   todo = [i for i in candidates if i not in asked][:limit]
   if not todo:
     return counts
@@ -621,6 +703,9 @@ async def classify_unclassified_documents(session: AsyncSession, company_id: UUI
 
 __all__ = [
   "CLASSIFICATION_JSON_SCHEMA",
+  "RELEVANCE",
+  "SCHEMA_MISMATCH",
+  "SCHEMA_MISS_RESULT",
   "AuthenticitySignal",
   "Classification",
   "ClassifyOutcome",
@@ -633,5 +718,6 @@ __all__ = [
   "kind_from_inbox",
   "kind_from_verifikat",
   "load_company_identity",
+  "normalise_classification",
   "record_human_classification",
 ]

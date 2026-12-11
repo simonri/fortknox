@@ -19,7 +19,7 @@ _QUOTED_LABELS = ", ".join(f'"{label}"' for label in DUE_DATE_LABELS)
 # The rule text: what the label means and how a day-first date is written out.
 DUE_DATE_RULE = (
   f'the date the payment must reach the seller, however it is labelled: {_QUOTED_LABELS} or "Due date". '
-  "On a Swedish or European document a numeric date is day first: 25-11-2026, 25.11.2026 and 25/11/2026 are all 2026-11-25."
+  + "On a Swedish or European document a numeric date is day first: 25-11-2026, 25.11.2026 and 25/11/2026 are all 2026-11-25."
 )
 
 __all__ = ["DUE_DATE_LABELS", "DUE_DATE_RULE"]
