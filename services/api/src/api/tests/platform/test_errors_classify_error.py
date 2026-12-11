@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 import structlog
-from api.common.abort import DOMException
 from api.bookkeeping.service import JournalEntryNotFoundError
 from api.common import errors, refusal
+from api.common.abort import DOMException
 from api.common.errors import error_response, get_structured_error
 from api.common.js_error import error_with
 from api.common.refusal import coded_refusal

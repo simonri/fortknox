@@ -37,9 +37,7 @@ PERIOD_2027: dict[UUID, UUID] = {}
 
 async def _company(session: AsyncSession) -> Seeded:
   s = await seed_company(session)
-  PERIOD_2027[s.company_id] = await insert_fiscal_period(
-    session, s.user_id, s.company_id, period_start=Y2027, period_end=date(2027, 12, 31), name="2027"
-  )
+  PERIOD_2027[s.company_id] = await insert_fiscal_period(session, s.user_id, s.company_id, period_start=Y2027, period_end=date(2027, 12, 31), name="2027")
   return s
 
 
@@ -47,22 +45,24 @@ def _period(s: Seeded, on: date) -> UUID:
   return PERIOD_2027[s.company_id] if on.year == 2027 else s.fiscal_period_id
 
 
-async def _ib(
-  session: AsyncSession, s: Seeded, number: int, on: date, amount: str, *, account: str = "1930", status: str = "posted"
-) -> UUID:
+async def _ib(session: AsyncSession, s: Seeded, number: int, on: date, amount: str, *, account: str = "1930", status: str = "posted") -> UUID:
   lines = (
     (Line(account, debit_amount=amount), Line("2099", credit_amount=amount))
     if Decimal(amount) >= 0
     else (Line(account, credit_amount=str(-Decimal(amount))), Line("2099", debit_amount=str(-Decimal(amount))))
   )
   if status == "draft":
-    entry_id = await insert_draft_journal_entry(
-      session, s, entry_date=on, source_type="opening_balance", voucher_series="IB", fiscal_period_id=_period(s, on)
-    )
+    entry_id = await insert_draft_journal_entry(session, s, entry_date=on, source_type="opening_balance", voucher_series="IB", fiscal_period_id=_period(s, on))
     await insert_lines(session, entry_id, lines)
     return entry_id
   return await insert_posted_journal_entry(
-    session, s, voucher_number=number, entry_date=on, source_type="opening_balance", voucher_series="IB", lines=lines,
+    session,
+    s,
+    voucher_number=number,
+    entry_date=on,
+    source_type="opening_balance",
+    voucher_series="IB",
+    lines=lines,
     fiscal_period_id=_period(s, on),
   )
 

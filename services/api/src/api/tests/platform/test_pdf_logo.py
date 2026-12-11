@@ -131,13 +131,15 @@ class TestEmbeddableLogoUrl:
     local = tmp_path / "secret.png"
     local.write_bytes(raster("PNG", (4, 4)))
     base = f"http://127.0.0.1:{server.server_port}"
-    svg = (
-      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="40">'
-      f'<style>@import url("{base}/import.css");</style>'
-      f'<image href="{base}/internal-metadata" width="10" height="10"/>'
-      f'<image xlink:href="{base}/xlink" width="10" height="10"/>'
-      f'<image href="file://{local}" width="10" height="10"/>'
-      '<rect x="20" width="100" height="40" fill="#1a1a1a"/></svg>'
+    svg = "".join(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="40">',
+        f'<style>@import url("{base}/import.css");</style>',
+        f'<image href="{base}/internal-metadata" width="10" height="10"/>',
+        f'<image xlink:href="{base}/xlink" width="10" height="10"/>',
+        f'<image href="file://{local}" width="10" height="10"/>',
+        '<rect x="20" width="100" height="40" fill="#1a1a1a"/></svg>',
+      ]
     ).encode()
     try:
       serve(monkeypatch, content=svg, content_type="image/svg+xml")

@@ -6,8 +6,8 @@ from typing import Annotated, Any
 
 import anyio
 import pytest
-from api.common.abort import AbortSignal
 from api.common import refusal
+from api.common.abort import AbortSignal
 from api.common.db_error import db_error
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error

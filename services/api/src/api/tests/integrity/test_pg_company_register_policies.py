@@ -244,9 +244,7 @@ class TestCompanyRegisterPolicies:
       async with refused(session, "row-level security"):
         await session.execute(text(f"UPDATE {register.table} SET company_id = company_id WHERE id = :id"), {"id": row_id})
 
-  async def test_refuses_a_strangers_insert_and_leaves_another_companys_row_out_of_an_update(
-    self, session: AsyncSession, register: Register
-  ) -> None:
+  async def test_refuses_a_strangers_insert_and_leaves_another_companys_row_out_of_an_update(self, session: AsyncSession, register: Register) -> None:
     s = await seed_company(session)
     ctx = await register.prepare(session, s)
     row_id = await _insert(session, register, s, ctx, s.user_id)

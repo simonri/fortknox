@@ -6,8 +6,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.switches.booking_screen_switch import is_booking_screen_enabled
 from api.common.logger import create_logger
+from api.common.switches.booking_screen_switch import is_booking_screen_enabled
 from api.companies.active_company import ActiveCompanyFacts, get_active_company_id
 from api.companies.start_page import DEFAULT_START_PAGE, StartPageContext, StartPagePath, start_page_for, stored_start_pages
 

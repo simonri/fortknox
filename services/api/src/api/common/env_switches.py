@@ -4,12 +4,7 @@ through settings.
 """
 
 from api.common.switches.agent_picture_switch import is_agent_picture_enabled
-from api.common.switches.assistant_chat_switch import (
-  assistant_chat_enabled,
-  assistant_chat_enabled_for,
-  assistant_chat_row_shown,
-  assistant_chat_until,
-)
+from api.common.switches.assistant_chat_switch import assistant_chat_enabled, assistant_chat_enabled_for, assistant_chat_row_shown, assistant_chat_until
 from api.common.switches.bolaget_switch import is_bolaget_enabled, is_bolaget_registers_enabled
 from api.common.switches.booking_screen_switch import is_booking_screen_enabled
 from api.common.switches.commitments_switch import commitments_enabled_for

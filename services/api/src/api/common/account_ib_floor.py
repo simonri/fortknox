@@ -55,13 +55,9 @@ _ACCOUNT_IB_FLOOR = text("""
 """)
 
 
-async def account_ib_floor(
-  session: AsyncSession, company_id: UUID, account_number: str, through: date | None = None
-) -> AccountIbFloor | None:
+async def account_ib_floor(session: AsyncSession, company_id: UUID, account_number: str, through: date | None = None) -> AccountIbFloor | None:
   """The RPC's one row, or None when the account has no ingående balans through `through` (None: any date)."""
-  row = (
-    await session.execute(_ACCOUNT_IB_FLOOR, {"company_id": company_id, "account_number": account_number, "through": through})
-  ).one_or_none()
+  row = (await session.execute(_ACCOUNT_IB_FLOOR, {"company_id": company_id, "account_number": account_number, "through": through})).one_or_none()
   if row is None:
     return None
   return AccountIbFloor(floor_date=row.floor_date, amount=row.amount, entry_ids=list(row.entry_ids))
