@@ -5283,8 +5283,8 @@ tests/pg/inline-rattelse-booked-salary-run.pg.test.ts,pg_test,bookkeeping,11,411
 tests/pg/inline-rattelse-opening-balance.pg.test.ts,pg_test,import_export,6,224,todo,
 tests/pg/inline-rattelse-stornoed-original.pg.test.ts,pg_test,bookkeeping,5,308,todo,
 tests/pg/inline-rattelse.pg.test.ts,pg_test,bookkeeping,24,726,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse.py; cases 24/24 (engine.correct_entry_metadata / correct_entry_lines_inline)
-tests/pg/intake-arrivals.pg.test.ts,pg_test,platform,10,208,todo,
-tests/pg/inventory-counts.pg.test.ts,pg_test,platform,11,210,todo,
+tests/pg/intake-arrivals.pg.test.ts,pg_test,platform,10,208,done,services/api/src/api/tests/integrity/test_pg_intake_arrivals.py; cases 10/10
+tests/pg/inventory-counts.pg.test.ts,pg_test,platform,11,210,done,"services/api/src/api/tests/integrity/test_pg_inventory_counts.py; cases 11/11, +1 added"
 tests/pg/invoice-article-number.pg.test.ts,pg_test,invoicing,6,126,todo,
 tests/pg/invoice-attachments.pg.test.ts,pg_test,documents,8,260,todo,
 tests/pg/invoice-backfill-snapshot-lockdown.pg.test.ts,pg_test,invoicing,6,187,dropped,"cases 0/6; the suite recreates a production-only incident snapshot (_backfill_remaining_20260817) and asserts Supabase role grants and RLS on it; Fortknox has no roles, grants or RLS (PLAN 4.1 step 4) and starts fresh (PLAN 1 Data); test_db_baseline.py pins the no-RLS invariant (DECISIONS invoicing.tests.01)"
