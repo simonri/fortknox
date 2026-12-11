@@ -970,3 +970,4 @@ files,src/lib/bookkeeping/result-account-ranges.ts,todo,also web: apps/web/src/l
 files,src/lib/core/bookkeeping/voucher-owner.ts,todo,also web: apps/web/src/lib/bookkeeping/voucher-owner.ts (the VoucherOwner types only, copied by bookkeeping.delta.01); the resolver is bookkeeping.api.17's
 files,src/lib/core/bookkeeping/date-fixed-source-types.ts,todo,also web: inlined in apps/web/src/lib/bookkeeping/correction-paths.ts (bookkeeping.delta.01); the server port is bookkeeping.api.16's
 chunks,bookkeeping.delta.01,done,"7 of 7 delta rows closed (part 1: packs/README, undo-year-end-closing, the verifikat, list, loading and periodiseringar pages; part 2: the årsredovisning page and its pages row); web only, no test cases in the chunk"
+stubs,web:source-pin suites waiting on bookkeeping.delta.01,done,"bookkeeping.delta.01 is done, so waitingFor no longer names it; the -detail-loading-states.test.ts bookkeeping list case (LIST_LOADING_AT_PREVIOUS_PIN) is green"
