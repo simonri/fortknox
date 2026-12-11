@@ -1093,20 +1093,75 @@ def document_storage_path_candidates_of_company(storage_path: str, company_id: U
   return [storage_path, "/".join(["documents", str(company_id).lower(), *parts[1:]])]
 
 
-async def download_document_object_of_company(storage_path: str, company_id: UUID | str | None) -> StoredObject:
+@dataclass(frozen=True, slots=True)
+class DocumentObjectDownload(StoredObject):
+  """StoredObject plus `errors`: every candidate key's storage error, in order, in storage-js's shape (`message`, and
+  `status` / `statusCode` when storage answered). A caller that concludes the object is gone (the integrity check)
+  needs every key to have answered "not found", not only the first."""
+
+  errors: tuple[dict[str, Any], ...] = ()
+
+
+# The S3 error codes the documents bucket reports ("An error occurred (<Code>) when calling ..."), as the HTTP status
+# Supabase Storage answered them with; a code not here is no answer about the object (no status).
+_S3_ERROR_CODE = re.compile(r"An error occurred \(([^)]+)\)")
+_S3_STATUS_BY_CODE = {
+  "NoSuchKey": 404,
+  "NotFound": 404,
+  "404": 404,
+  "NoSuchBucket": 404,
+  "InvalidKey": 400,
+  "KeyTooLongError": 400,
+  "AccessDenied": 403,
+  "AllAccessDisabled": 403,
+  "Forbidden": 403,
+  "403": 403,
+  "InvalidAccessKeyId": 401,
+  "SignatureDoesNotMatch": 401,
+  "ExpiredToken": 401,
+  "RequestTimeout": 408,
+  "SlowDown": 503,
+  "ServiceUnavailable": 503,
+  "503": 503,
+  "InternalError": 500,
+  "500": 500,
+}
+
+
+def storage_error_shape(message: str | None) -> dict[str, Any]:
+  """The storage-js error a documents-bucket error message stands for: a StorageApiError (HTTP status, Storage's
+  statusCode) when storage answered, a StorageUnknownError (no status) when it did not."""
+  from api.bookkeeping.documents_bucket import NOT_FOUND_MESSAGE
+
+  if not message:
+    return {"message": "download returned no data"}
+  if message == NOT_FOUND_MESSAGE:
+    return {"message": message, "status": 400, "statusCode": "404"}
+  if message == KEY_OUTSIDE_COMPANY:
+    return {"message": message, "status": 403}
+  code = _S3_ERROR_CODE.search(message)
+  if code is None:
+    return {"message": message}
+  status = _S3_STATUS_BY_CODE.get(code.group(1))
+  if status is None:
+    return {"message": message, "statusCode": code.group(1)}
+  return {"message": message, "status": status, "statusCode": "InvalidKey" if status == 400 else str(status)}
+
+
+async def download_document_object_of_company(storage_path: str, company_id: UUID | str | None) -> DocumentObjectDownload:
   """storage-key.ts downloadDocumentObject: the object at the stored pointer, else at its company-scoped copy. When
-  every candidate fails, the FIRST error; a key outside the company is not fetched at all and answers the 403."""
+  every candidate fails, the FIRST error, and `errors` holds every candidate's; a key outside the company is not
+  fetched at all and answers the 403."""
   from api.bookkeeping.document_service import bucket
 
   candidates = document_storage_path_candidates_of_company(storage_path, company_id)
   if not candidates:
-    return StoredObject(None, KEY_OUTSIDE_COMPANY)
+    return DocumentObjectDownload(None, KEY_OUTSIDE_COMPANY, errors=(storage_error_shape(KEY_OUTSIDE_COMPANY),))
   store = bucket()
-  first_error: str | None = None
+  errors: list[str] = []
   for candidate in candidates:
     blob, error = await store.download(candidate)
     if error is None and blob is not None:
-      return StoredObject(blob.data, None, candidate, blob.type)
-    if first_error is None:
-      first_error = error or "download returned no data"
-  return StoredObject(None, first_error, None)
+      return DocumentObjectDownload(blob.data, None, candidate, blob.type)
+    errors.append(error or "download returned no data")
+  return DocumentObjectDownload(None, errors[0], None, errors=tuple(storage_error_shape(e) for e in errors))

@@ -1,4 +1,4 @@
-"""Ports of the documents crons' tests: verify (12), reanchor (3), read (5), classify (2) and jobs (3), under
+"""Ports of the documents crons' tests: verify (27), reanchor (4), read (5), classify (2) and jobs (3), under
 src/app/api/documents/*/cron/__tests__.
 
 The crons are actors now (PLAN 4.5): the run functions are called with the test's session and a cron context. Each
@@ -12,10 +12,13 @@ import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from api.ai.call_limit import current_ai_deadline
+from api.bookkeeping import document_service
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.documents_bucket import NOT_FOUND_MESSAGE, StoredBlob
 from api.common.cron_context import CronContext, generate_request_id
 from api.documents import jobs, repository
 from api.documents import service as documents_service
@@ -26,6 +29,7 @@ from api.tests.fixtures.pg import Seeded
 from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -34,7 +38,8 @@ pytestmark = pytest.mark.asyncio
 def ctx() -> CronContext:
   import structlog
 
-  return CronContext(request_id=generate_request_id(), log=structlog.get_logger("test/documents-cron"))
+  # started_at as with_cron_context sets it: the run started now.
+  return CronContext(request_id=generate_request_id(), log=structlog.get_logger("test/documents-cron"), started_at=round(time.time() * 1000))
 
 
 @pytest.fixture(autouse=True)
@@ -47,31 +52,52 @@ def _settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Objects:
-  """The documents bucket: path -> bytes. downloadDocumentObject tries the stored pointer, then the company-scoped key
-  (documents/<company>/<rest>) for a legacy uploader-scoped pointer (documents/<user>/...)."""
+  """The documents bucket bookkeeping's downloadDocumentObject (storage-key.ts) reads: path -> bytes, or the error
+  message the bucket reports for a path (as Fortknox's S3 bucket words it), with a queue of one-off answers. The
+  storage-js error shapes the TS queued are what bookkeeping.storage_error_shape makes of these messages."""
 
   def __init__(self) -> None:
     self.objects: dict[str, bytes] = {}
+    self.errors: dict[str, str] = {}
+    self.queue: dict[str, list[str]] = {}
+    self.calls: list[str] = []
+    self.on_download: Any = None
 
   def put(self, path: str, content: bytes) -> str:
     self.objects[path] = content
     return hashlib.sha256(content).hexdigest()
 
-  async def __call__(self, storage_path: str, company_id: Any) -> bookkeeping.StoredObject:
-    candidates = [storage_path]
-    if storage_path.startswith("documents/") and not storage_path.startswith(f"documents/{company_id}/"):
-      candidates.append(f"documents/{company_id}/{storage_path.removeprefix('documents/')}")
-    for candidate in candidates:
-      if candidate in self.objects:
-        return bookkeeping.StoredObject(data=self.objects[candidate], resolved_path=candidate)
-    return bookkeeping.StoredObject(data=None, error="Object not found")
+  async def download(self, path: str) -> tuple[Any, str | None]:
+    self.calls.append(path)
+    if self.on_download is not None:
+      self.on_download()
+    queued = self.queue.get(path)
+    if queued:
+      return None, queued.pop(0)
+    if path in self.errors:
+      return None, self.errors[path]
+    if path in self.objects:
+      return StoredBlob(self.objects[path], "application/pdf"), None
+    return None, NOT_FOUND_MESSAGE
 
 
 @pytest.fixture
 def objects(monkeypatch: pytest.MonkeyPatch) -> Objects:
   fake = Objects()
-  monkeypatch.setattr(bookkeeping, "download_document_object", fake)
+  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  # The 0.5 s pause before the one retry of a failed download.
+  monkeypatch.setattr(jobs, "DOWNLOAD_RETRY_PAUSE_MS", 0)
   return fake
+
+
+def s3_error(code: str, message: str) -> str:
+  """How the documents bucket reports an S3 error answer (botocore's ClientError text)."""
+  return f"An error occurred ({code}) when calling the GetObject operation: {message}"
+
+
+NO_ANSWER = "Could not connect to the endpoint URL"
+FORBIDDEN = s3_error("AccessDenied", "Access Denied")
+UNAVAILABLE = s3_error("ServiceUnavailable", "Service Unavailable")
 
 
 @pytest.fixture
@@ -89,7 +115,7 @@ def batch_sizes(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 async def ledger(session: AsyncSession, document_id: Any = None) -> list[dict[str, Any]]:
   if document_id is None:
-    return await rows(session, "SELECT * FROM document_integrity_checks ORDER BY created_at")
+    return await rows(session, "SELECT * FROM document_integrity_checks ORDER BY checked_at")
   return await rows(session, "SELECT * FROM document_integrity_checks WHERE document_id = :d", d=document_id)
 
 
@@ -101,6 +127,21 @@ async def block(session: AsyncSession, table: str) -> None:
   """A write the database rejects, as the TS queued `{ error }` for the insert."""
   await session.execute(text("CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'insert blocked'; END $$"))
   await session.execute(text(f"CREATE TRIGGER test_refuse BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse()"))
+
+
+def key(seeded: Seeded, name: str) -> str:
+  """A key in the company's own folder of the documents bucket."""
+  return f"documents/{seeded.company_id}/{seeded.user_id}/{name}"
+
+
+def legacy(seeded: Seeded) -> tuple[str, str]:
+  """A legacy uploader-scoped pointer and the company-scoped key downloadDocumentObject tries after it."""
+  return f"documents/{seeded.user_id}/1_receipt.pdf", f"documents/{seeded.company_id}/{seeded.user_id}/1_receipt.pdf"
+
+
+async def docs_in_order(session: AsyncSession, seeded: Seeded, paths: list[str], **columns: Any) -> list[Any]:
+  """Documents the queue hands out in this order (never-checked first, then created_at)."""
+  return [await insert_doc(session, seeded, storage_path=path, created_at=f"2026-01-01T00:{i:02d}:00Z", **columns) for i, path in enumerate(paths)]
 
 
 class TestVerifyCron:
@@ -115,7 +156,7 @@ class TestVerifyCron:
   async def test_appends_a_passed_ledger_row_on_a_successful_verification(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    path = f"{seeded.user_id}/{seeded.company_id}/inbox/file.pdf"
+    path = key(seeded, "inbox/file.pdf")
     digest = objects.put(path, b"%PDF-1.4 demo content")
     doc = await insert_doc(session, seeded, storage_path=path, sha256_hash=digest)
     out = await jobs.run_verify(session, ctx)
@@ -135,7 +176,7 @@ class TestVerifyCron:
   async def test_writes_an_integrity_failure_audit_row_and_a_hash_mismatch_ledger_row_on_mismatch(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    path = "user-1/company-1/inbox/file.pdf"
+    path = key(seeded, "inbox/file.pdf")
     objects.put(path, b"tampered content")
     doc = await insert_doc(session, seeded, storage_path=path, sha256_hash="not-the-real-hash")
     out = await jobs.run_verify(session, ctx)
@@ -148,8 +189,9 @@ class TestVerifyCron:
   async def test_verifies_via_the_company_scoped_fallback_key_when_a_concurrent_backfill_re_homed_the_object(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    digest = objects.put(f"documents/{seeded.company_id}/user-1/1_receipt.pdf", b"healthy bytes")
-    doc = await insert_doc(session, seeded, storage_path="documents/user-1/1_receipt.pdf", sha256_hash=digest)
+    stored, scoped = legacy(seeded)
+    digest = objects.put(scoped, b"healthy bytes")
+    doc = await insert_doc(session, seeded, storage_path=stored, sha256_hash=digest)
     out = await jobs.run_verify(session, ctx)
     assert await incidents(session) == []
     assert [r["document_id"] for r in await ledger(session)] == [doc]
@@ -158,9 +200,9 @@ class TestVerifyCron:
   async def test_surfaces_a_missing_storage_object_as_an_audit_incident_and_an_object_missing_ledger_row(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    missing = await insert_doc(session, seeded, storage_path="user-1/company-1/gone.pdf", created_at="2026-01-01T00:00:00Z")
-    healthy_hash = objects.put("user-1/company-1/ok.pdf", b"healthy content")
-    healthy = await insert_doc(session, seeded, storage_path="user-1/company-1/ok.pdf", sha256_hash=healthy_hash, created_at="2026-01-02T00:00:00Z")
+    healthy_hash = objects.put(key(seeded, "ok.pdf"), b"healthy content")
+    missing, healthy = await docs_in_order(session, seeded, [key(seeded, "gone.pdf"), key(seeded, "ok.pdf")])
+    await session.execute(text("UPDATE document_attachments SET sha256_hash = :h WHERE id = :d"), {"h": healthy_hash, "d": healthy})
     out = await jobs.run_verify(session, ctx)
     [incident] = await incidents(session)
     assert incident["record_id"] == missing
@@ -174,7 +216,7 @@ class TestVerifyCron:
   async def test_does_not_write_a_ledger_row_when_the_audit_insert_fails_so_it_retries_next_run(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    await insert_doc(session, seeded, storage_path="user-1/company-1/gone.pdf")
+    await insert_doc(session, seeded, storage_path=key(seeded, "gone.pdf"))
     await block(session, "audit_log")
     out = await jobs.run_verify(session, ctx)
     assert await ledger(session) == []
@@ -183,8 +225,8 @@ class TestVerifyCron:
   async def test_reports_a_rejected_ledger_write_instead_of_swallowing_it(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    digest = objects.put("p.pdf", b"healthy content")
-    await insert_doc(session, seeded, storage_path="p.pdf", sha256_hash=digest)
+    digest = objects.put(key(seeded, "p.pdf"), b"healthy content")
+    await insert_doc(session, seeded, storage_path=key(seeded, "p.pdf"), sha256_hash=digest)
     await block(session, "document_integrity_checks")
     out = await jobs.run_verify(session, ctx)
     assert out == {"processed": 1, "verified": 0, "failures": 0, "missingObjects": 0, "writeFailures": 1, "errors": 1}
@@ -192,8 +234,8 @@ class TestVerifyCron:
   async def test_counts_a_rejected_audit_write_on_a_hash_mismatch_as_a_write_failure(
     self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
   ) -> None:
-    objects.put("p.pdf", b"tampered content")
-    await insert_doc(session, seeded, storage_path="p.pdf", sha256_hash="not-the-real-hash")
+    objects.put(key(seeded, "p.pdf"), b"tampered content")
+    await insert_doc(session, seeded, storage_path=key(seeded, "p.pdf"), sha256_hash="not-the-real-hash")
     await block(session, "audit_log")
     out = await jobs.run_verify(session, ctx)
     assert await ledger(session) == []
@@ -212,8 +254,8 @@ class TestVerifyCron:
 
   async def test_never_writes_document_attachments(self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects) -> None:
     # The fix the TS pinned: every write here would run through enforce_period_lock_documents.
-    digest = objects.put("p.pdf", b"content")
-    doc = await insert_doc(session, seeded, storage_path="p.pdf", sha256_hash=digest)
+    digest = objects.put(key(seeded, "p.pdf"), b"content")
+    doc = await insert_doc(session, seeded, storage_path=key(seeded, "p.pdf"), sha256_hash=digest)
     before = (await rows(session, "SELECT updated_at, last_integrity_check_at FROM document_attachments WHERE id = :d", d=doc))[0]
     await jobs.run_verify(session, ctx)
     after = (await rows(session, "SELECT updated_at, last_integrity_check_at FROM document_attachments WHERE id = :d", d=doc))[0]
@@ -222,9 +264,9 @@ class TestVerifyCron:
   async def test_commits_after_each_document_whatever_its_outcome(self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects) -> None:
     """Port case (DECISIONS documents gate): each audit and ledger row is durable on its own, as each PostgREST write
     was; the commit runs once per document, after that document's writes, also when the check raised."""
-    good = objects.put("good.pdf", b"content")
-    await insert_doc(session, seeded, storage_path="good.pdf", sha256_hash=good)
-    await insert_doc(session, seeded, storage_path="gone.pdf", sha256_hash="0" * 64)
+    good = objects.put(key(seeded, "good.pdf"), b"content")
+    await insert_doc(session, seeded, storage_path=key(seeded, "good.pdf"), sha256_hash=good)
+    await insert_doc(session, seeded, storage_path=key(seeded, "gone.pdf"), sha256_hash="0" * 64)
     seen: list[int] = []
 
     async def commit() -> None:
@@ -233,6 +275,227 @@ class TestVerifyCron:
     out = await jobs.run_verify(session, ctx, commit=commit)
     assert (out["processed"], out["verified"], out["missingObjects"], out["errors"]) == (2, 1, 1, 1)
     assert sorted(seen) == [1, 2]
+
+  async def test_retries_a_failed_download_once_before_anything_is_written_a_hiccup_is_not_a_missing_object(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    path = key(seeded, "inbox/file.pdf")
+    doc = await insert_doc(session, seeded, storage_path=path, sha256_hash=objects.put(path, b"healthy content"))
+    objects.queue[path] = [NO_ANSWER]
+    out = await jobs.run_verify(session, ctx)
+    assert out == {"processed": 1, "verified": 1, "failures": 0, "missingObjects": 0, "writeFailures": 0, "errors": 0}
+    assert await incidents(session) == []
+    assert [(r["document_id"], r["result"]) for r in await ledger(session)] == [(doc, "passed")]
+
+  async def test_writes_nothing_permanent_when_storage_itself_fails_twice_the_document_stays_in_the_queue(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    path = key(seeded, "outage.pdf")
+    doc = await insert_doc(session, seeded, storage_path=path)
+    objects.errors[path] = s3_error("502", "Bad Gateway")
+    with capture_logs() as logs:
+      out = await jobs.run_verify(session, ctx)
+    assert (await incidents(session), await ledger(session)) == ([], [])
+    assert out == {"processed": 1, "verified": 0, "failures": 0, "missingObjects": 0, "writeFailures": 0, "errors": 0, "storageOutages": 1}
+    assert objects.calls == [path, path]
+    errors = [log for log in logs if log["log_level"] == "error"]
+    assert [(e["event"], e.get("storageOutages"), e.get("documentIds")) for e in errors] == [
+      ("documents left for the next run: storage could not serve them", 1, [str(doc)])
+    ]
+
+  @pytest.mark.parametrize(
+    "other_key",
+    [s3_error("InternalError", "Internal Server Error"), s3_error("429", "Too Many Requests"), s3_error("InvalidAccessKeyId", "Unauthorized"), NO_ANSWER],
+    ids=["a 5xx", "a 429", "a 401", "no answer"],
+  )
+  async def test_never_writes_missing_when_the_stored_key_answered_not_found_and_the_other_key_failed(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects, other_key: str
+  ) -> None:
+    stored, scoped = legacy(seeded)
+    await insert_doc(session, seeded, storage_path=stored)
+    objects.errors[scoped] = other_key
+    out = await jobs.run_verify(session, ctx)
+    assert (await incidents(session), await ledger(session)) == ([], [])
+    assert (out["processed"], out["missingObjects"], out["errors"], out["storageOutages"]) == (1, 0, 0, 1)
+    assert objects.calls == [stored, scoped, stored, scoped]
+
+  async def test_records_a_document_storage_refuses_at_every_key_as_unreadable_never_missing_so_it_moves_behind_the_others(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    stored, scoped = legacy(seeded)
+    objects.errors[stored] = objects.errors[scoped] = FORBIDDEN
+    refused, following = await docs_in_order(session, seeded, [stored, key(seeded, "next.pdf")])
+    await session.execute(
+      text("UPDATE document_attachments SET sha256_hash = :h WHERE id = :d"), {"h": objects.put(key(seeded, "next.pdf"), b"served"), "d": following}
+    )
+    with capture_logs() as logs:
+      out = await jobs.run_verify(session, ctx)
+    assert await incidents(session) == []
+    [refused_row] = await ledger(session, refused)
+    assert (refused_row["result"], refused_row["computed_sha256"]) == ("unreadable", None)
+    assert "Access Denied" in refused_row["detail"]
+    assert [r["result"] for r in await ledger(session, following)] == ["passed"]
+    assert (out["processed"], out["verified"], out["missingObjects"], out["errors"], out["unreadable"]) == (2, 1, 0, 0, 1)
+    errors = [log for log in logs if log["log_level"] == "error"]
+    assert [(e["event"], e.get("unreadable"), e.get("documentIds")) for e in errors] == [
+      ("documents storage refuses to serve: recorded unreadable, behind the others in the queue", 1, [str(refused)])
+    ]
+
+  async def test_counts_a_400_invalid_key_as_not_found_no_object_can_be_at_a_key_storage_rejects(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    stored, scoped = legacy(seeded)
+    doc = await insert_doc(session, seeded, storage_path=stored)
+    objects.errors[scoped] = s3_error("InvalidKey", f"Invalid key: {scoped}")
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["missingObjects"]) == (1, 1)
+    assert [(r["document_id"], r["result"]) for r in await ledger(session)] == [(doc, "object_missing")]
+
+  async def test_records_nothing_when_one_key_answered_not_found_and_storage_refuses_the_other_left_for_the_next_run(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    stored, scoped = legacy(seeded)
+    await insert_doc(session, seeded, storage_path=stored)
+    objects.errors[scoped] = FORBIDDEN
+    out = await jobs.run_verify(session, ctx)
+    assert (await incidents(session), await ledger(session)) == ([], [])
+    assert (out["processed"], out["missingObjects"], out["storageOutages"]) == (1, 0, 1)
+
+  async def test_never_stops_for_documents_storage_refuses_however_many_in_a_row(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    # Only a failure of storage itself stops the run.
+    paths = [key(seeded, f"r{i}.pdf") for i in range(7)] + [key(seeded, "served.pdf")]
+    for path in paths[:7]:
+      objects.errors[path] = FORBIDDEN
+    *_, served = await docs_in_order(session, seeded, paths)
+    await session.execute(text("UPDATE document_attachments SET sha256_hash = :h WHERE id = :d"), {"h": objects.put(paths[7], b"served"), "d": served})
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["verified"], out["unreadable"]) == (8, 1, 7)
+    assert [r["result"] for r in await ledger(session)] == ["unreadable"] * 7 + ["passed"]
+
+  async def test_reports_an_unreadable_document_once_when_its_turn_comes_again_and_storage_still_refuses_a_warning(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    stored, scoped = legacy(seeded)
+    objects.errors[stored] = objects.errors[scoped] = FORBIDDEN
+    doc = await insert_doc(session, seeded, storage_path=stored)
+    await session.execute(
+      text("""
+        INSERT INTO document_integrity_checks (company_id, document_id, checked_at, expected_sha256, storage_path, result, detail)
+        VALUES (:c, :d, now() - interval '2 days', 'x', :p, 'unreadable', 'UNREADABLE: earlier')
+      """),
+      {"c": seeded.company_id, "d": doc, "p": stored},
+    )
+    with capture_logs() as logs:
+      out = await jobs.run_verify(session, ctx)
+    assert out["unreadable"] == 1
+    assert [r["result"] for r in await ledger(session, doc)] == ["unreadable", "unreadable"]
+    assert [log for log in logs if log["log_level"] == "error"] == []
+
+  async def test_leaves_an_unreadable_document_in_the_queue_while_the_ledger_does_not_take_the_result_yet(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    # The migration that adds 'unreadable' not applied: the ledger's CHECK refuses it.
+    stored, scoped = legacy(seeded)
+    objects.errors[stored] = objects.errors[scoped] = FORBIDDEN
+    await insert_doc(session, seeded, storage_path=stored)
+    await session.execute(
+      text("""
+        CREATE FUNCTION pg_temp.no_unreadable() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.result = 'unreadable' THEN
+            RAISE check_violation USING MESSAGE = 'new row violates check constraint "document_integrity_checks_result_check"';
+          END IF;
+          RETURN NEW;
+        END $$
+      """)
+    )
+    await session.execute(
+      text("CREATE TRIGGER test_no_unreadable BEFORE INSERT ON document_integrity_checks FOR EACH ROW EXECUTE FUNCTION pg_temp.no_unreadable()")
+    )
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["writeFailures"], out["errors"], out["storageOutages"]) == (1, 0, 0, 1)
+
+  async def test_records_a_document_whose_key_is_not_inside_its_company_as_unreadable_without_reading_it(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    # And without writing it missing.
+    doc = await insert_doc(session, seeded, storage_path=f"documents/{uuid4()}/user-9/1_faktura.pdf")
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["unreadable"], out["missingObjects"]) == (1, 1, 0)
+    assert objects.calls == []
+    assert await incidents(session) == []
+    assert [(r["document_id"], r["result"]) for r in await ledger(session)] == [(doc, "unreadable")]
+
+  async def test_writes_missing_when_every_key_answered_not_found(self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects) -> None:
+    stored, _ = legacy(seeded)
+    doc = await insert_doc(session, seeded, storage_path=stored)
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["missingObjects"]) == (1, 1)
+    assert [(i["action"], i["record_id"]) for i in await incidents(session)] == [("INTEGRITY_FAILURE", doc)]
+    assert [(r["document_id"], r["result"]) for r in await ledger(session)] == [(doc, "object_missing")]
+
+  async def test_never_takes_a_missing_bucket_for_a_missing_document(self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects) -> None:
+    path = key(seeded, "inbox/file.pdf")
+    await insert_doc(session, seeded, storage_path=path)
+    objects.errors[path] = s3_error("NoSuchBucket", "The specified bucket does not exist")
+    await jobs.run_verify(session, ctx)
+    assert (await incidents(session), await ledger(session)) == ([], [])
+
+  async def test_stops_after_five_documents_in_a_row_storage_could_not_serve_and_fails_once(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    paths = [key(seeded, f"{i}.pdf") for i in range(8)]
+    for path in paths:
+      objects.errors[path] = UNAVAILABLE
+    await docs_in_order(session, seeded, paths)
+    with pytest.raises(jobs.DocumentVerifyStopped, match="storage could not serve 5 documents in a row; 3 left for the next run") as stopped:
+      await jobs.run_verify(session, ctx)
+    assert stopped.value.details == {
+      "processed": 5,
+      "verified": 0,
+      "failures": 0,
+      "missingObjects": 0,
+      "writeFailures": 0,
+      "errors": 0,
+      "storageOutages": 5,
+      "deferred": 3,
+    }
+    assert len(objects.calls) == 10
+    assert await incidents(session) == []
+
+  async def test_goes_on_when_storage_serves_a_document_between_failures(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects
+  ) -> None:
+    paths = [key(seeded, f"{i}.pdf") for i in range(9)]
+    for i, path in enumerate(paths):
+      if i != 4:
+        objects.errors[path] = UNAVAILABLE
+    docs = await docs_in_order(session, seeded, paths)
+    await session.execute(text("UPDATE document_attachments SET sha256_hash = :h WHERE id = :d"), {"h": objects.put(paths[4], b"served"), "d": docs[4]})
+    out = await jobs.run_verify(session, ctx)
+    assert (out["processed"], out["verified"], out["storageOutages"]) == (9, 1, 8)
+
+  async def test_starts_no_document_after_240_s_and_leaves_the_rest_first_in_the_queue(
+    self, session: AsyncSession, seeded: Seeded, ctx: CronContext, objects: Objects, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    paths = [key(seeded, f"{name}.pdf") for name in ("a", "b", "c")]
+    docs = await docs_in_order(session, seeded, paths)
+    for doc, path in zip(docs, paths, strict=True):
+      await session.execute(
+        text("UPDATE document_attachments SET sha256_hash = :h WHERE id = :d"), {"h": objects.put(path, f"content {doc}".encode()), "d": doc}
+      )
+    clock = {"now": 1_000_000.0}
+    monkeypatch.setattr(jobs.time, "time", lambda: clock["now"] / 1000)
+
+    def advance() -> None:
+      clock["now"] += 130_000
+
+    objects.on_download = advance
+    out = await jobs.run_verify(session, replace(ctx, started_at=1_000_000))
+    assert out == {"processed": 2, "verified": 2, "failures": 0, "missingObjects": 0, "writeFailures": 0, "errors": 0, "deferred": 1}
+    assert [r["document_id"] for r in await ledger(session)] == docs[:2]
 
 
 # ── reanchor ────────────────────────────────────────────────────────────────────────────────────────────────────
