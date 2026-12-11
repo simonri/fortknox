@@ -11,12 +11,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 from fastapi import Response
+from starlette.responses import StreamingResponse
 
 from api.common.content_disposition import content_disposition
 
 
 def file_response(
-  body: bytes | str,
+  body: bytes | str | AsyncIterable[bytes],
   *,
   filename: str,
   content_type: str,
@@ -32,7 +33,9 @@ def file_response(
     **({"Cache-Control": cache_control} if cache_control else {}),
     **(headers or {}),
   }
-  return Response(content=body, status_code=200, headers=all_headers)
+  if isinstance(body, bytes | str):
+    return Response(content=body, status_code=200, headers=all_headers)
+  return StreamingResponse(body, status_code=200, headers=all_headers)
 
 
 @dataclass(frozen=True, slots=True)

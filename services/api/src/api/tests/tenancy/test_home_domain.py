@@ -1,4 +1,4 @@
-"""Ports of src/lib/company/__tests__/home-domain.test.ts (23 cases) and landing-server.test.ts (11 cases).
+"""Ports of src/lib/company/__tests__/home-domain.test.ts (23 cases) and landing-server.test.ts (16 cases).
 
 landing-server's queued Supabase mock becomes team rows in the test database; resolveBrandByHost and
 resolveBrandsForTeams are replaced on api.companies.landing (the module the TS mocked them for)."""
@@ -179,6 +179,27 @@ def brands(monkeypatch: pytest.MonkeyPatch) -> BrandSeam:
   return seam
 
 
+@dataclass
+class StartSeam:
+  path: str = "/"
+  calls: list[tuple[Any, Any]] | None = None
+
+
+@pytest.fixture
+def start(monkeypatch: pytest.MonkeyPatch) -> StartSeam:
+  """The start page half (lib/company/start-page-server.ts resolveStartPath), replaced as the TS mocked it: it has
+  its own tests."""
+  seam = StartSeam(calls=[])
+
+  async def resolve_start_path(session: Any, user_id: Any) -> str:
+    assert seam.calls is not None
+    seam.calls.append((session, user_id))
+    return seam.path
+
+  monkeypatch.setattr(landing, "resolve_start_path", resolve_start_path)
+  return seam
+
+
 async def byra(session: AsyncSession, user: User, role: str = "owner") -> str:
   owner = user.id if role == "owner" else None
   team_id: UUID = await new_team(session, owner or user.id, kind="byra", role=role)
@@ -243,3 +264,42 @@ class TestResolveLandingDestination:
     assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/clients"
     # Only the qualifying team reaches the brand lookup.
     assert brands.team_calls == [[admin_team]]
+
+  # Startsida (lib/company/start-page.ts): wherever the cockpit does not apply.
+  async def test_lands_a_regular_user_on_their_start_page_in_the_active_company(
+    self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam
+  ) -> None:
+    start.path = "/bookkeeping"
+    assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/bookkeeping"
+    assert start.calls == [(session, user.id)]
+
+  async def test_lands_a_plain_byra_member_on_their_start_page_too(self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam) -> None:
+    start.path = "/supplier-invoices"
+    await byra(session, user, "member")
+    assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/supplier-invoices"
+
+  async def test_keeps_root_for_byra_owners_and_admins_away_from_their_home_domain_without_asking_for_a_start_page(
+    self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam
+  ) -> None:
+    start.path = "/bookkeeping"
+    team = await byra(session, user)
+    brands.host_team = "team-other"
+    brands.branded = {team}
+    assert await resolve_landing_destination(session, user.id, "app.brand-g.se") == "/"
+    assert start.calls == []
+
+  async def test_keeps_root_when_the_membership_read_fails_without_asking_for_a_start_page(
+    self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam
+  ) -> None:
+    start.path = "/bookkeeping"
+    await session.execute(text("ALTER TABLE team_members RENAME TO team_members_unavailable"))
+    assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/"
+    assert start.calls == []
+
+  async def test_keeps_the_cockpit_landing_for_byra_staff_on_their_home_domain_without_asking_for_a_start_page(
+    self, session: AsyncSession, user: User, brands: BrandSeam, start: StartSeam
+  ) -> None:
+    start.path = "/bookkeeping"
+    await byra(session, user)
+    assert await resolve_landing_destination(session, user.id, "app.accounted.se") == "/clients"
+    assert start.calls == []

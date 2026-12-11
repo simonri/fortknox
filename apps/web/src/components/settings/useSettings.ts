@@ -21,6 +21,11 @@ export interface SettingsState {
   isLoading: boolean;
   /** True once a fetch finished without a row (or errored): distinct from loading. */
   error: boolean;
+  /**
+   * True when the read itself failed and no row is on screen: a failed load
+   * to retry, not a company without settings (which `error` alone cannot tell).
+   */
+  loadFailed: boolean;
   updateSettings: (updates: Partial<CompanySettings>) => void;
   refetch: () => Promise<void>;
 }
@@ -87,12 +92,21 @@ export function useCompanySettings(): SettingsState {
     await refetchQuery();
   }, [refetchQuery]);
 
+  // Accounted's isFirstLoadPending (lib/reference-data/first-load.ts): a fetch in flight with nothing to show yet.
+  // TanStack Query's isLoading already is exactly that (pending without data, fetching), seeded or not.
+  const firstLoadPending = companyId ? isLoading : false;
+
   return {
     settings: data ?? null,
-    isLoading: companyId ? isLoading : false,
+    isLoading: firstLoadPending,
     // Same contract as before SWR: error means "settled without a row"
     // (query failure or missing company_settings row), never mid-flight.
-    error: companyId ? !isLoading && (Boolean(queryError) || !data) : false,
+    error: companyId
+      ? !firstLoadPending && (Boolean(queryError) || !data)
+      : false,
+    loadFailed: companyId
+      ? !firstLoadPending && Boolean(queryError) && !data
+      : false,
     updateSettings,
     refetch,
   };

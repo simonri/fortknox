@@ -86,7 +86,9 @@ def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", 
     case "export":
       return "3105" if goods_delivery_country else "3305"
     case "exempt":
-      return by_entity_type(entity_type, {"aktiebolag": "3004", "enskild_firma": "3100", "ideell_forening": "3100", "ekonomisk_forening": "3004"})
+      return by_entity_type(
+        entity_type, {"aktiebolag": "3004", "enskild_firma": "3100", "ideell_forening": "3100", "ekonomisk_forening": "3004", "bostadsrattsforening": "3004"}
+      )
     case _:
       return "3001"
 

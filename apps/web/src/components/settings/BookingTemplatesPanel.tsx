@@ -22,10 +22,11 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { SettingsGroup } from "@/components/settings/SettingsRows";
 import { TemplateForm } from "@/components/settings/TemplateForm";
+import { LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { apiUrl } from "@/lib/api-base-url";
 import {
@@ -34,7 +35,10 @@ import {
 } from "@/lib/bookkeeping/template-groups";
 import { convertLibraryToBookingTemplate } from "@/lib/bookkeeping/template-library";
 import { downloadFile } from "@/lib/browser/download-file";
-import type { ErrorLocale } from "@/lib/errors/get-error-message";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { useBookingTemplates } from "@/lib/reference-data/hooks";
@@ -58,12 +62,18 @@ export function BookingTemplatesPanel() {
     aktiebolag: t("entity_aktiebolag"),
     ideell_forening: t("entity_ideell_forening"),
     ekonomisk_forening: t("entity_ekonomisk_forening"),
+    bostadsrattsforening: t("entity_bostadsrattsforening"),
   };
 
   // The panel renders the same session-cached list the pickers use
   // (lib/reference-data); every write below invalidates it so registry and
   // pickers can never disagree.
-  const { templates, isLoading, error: templatesError } = useBookingTemplates();
+  const {
+    templates,
+    isLoading,
+    error: templatesError,
+    refresh: retryTemplates,
+  } = useBookingTemplates();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [hidingId, setHidingId] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -76,10 +86,10 @@ export function BookingTemplatesPanel() {
     useState<BookingTemplateLibrary | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (templatesError)
-      toast({ title: t("toast_fetch_failed"), variant: "destructive" });
-  }, [templatesError, toast, t]);
+  // A read that failed with nothing cached says so in place of the rows
+  // (LoadError below), never "no templates", which is only true after a real
+  // answer. A failed revalidation keeps the cached list on screen.
+  const loadFailed = !!templatesError && templates.length === 0;
 
   const refreshTemplates = () => {
     void invalidateReferenceData("ref:booking-templates");
@@ -179,7 +189,10 @@ export function BookingTemplatesPanel() {
       if (!res.ok) {
         toast({
           title: t("toast_import_error"),
-          description: json.error || t("toast_import_generic"),
+          description: getErrorMessage(json, {
+            locale: locale,
+            fallback: t("toast_import_generic"),
+          }),
           variant: "destructive",
         });
         return;
@@ -226,7 +239,7 @@ export function BookingTemplatesPanel() {
           quiet buttons, "Ny mall" as the one pill. The old card description
           lives behind the "?". */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
-          <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <span>{t("title")}</span>
             <HelpPopover className="shrink-0">{t("description")}</HelpPopover>
           </p>
@@ -234,21 +247,19 @@ export function BookingTemplatesPanel() {
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={handleExport}
                 loading={isExporting}
                 className="text-muted-foreground hover:text-foreground"
               >
-                {!isExporting && <Download className="mr-1.5 h-3.5 w-3.5" />}
+                {!isExporting && <Download className="h-3.5 w-3.5" />}
                 {t("export")}
               </Button>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => importRef.current?.click()}
                 className="text-muted-foreground hover:text-foreground"
               >
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
+                <Upload className="h-3.5 w-3.5" />
                 {t("import")}
               </Button>
               <input
@@ -260,8 +271,8 @@ export function BookingTemplatesPanel() {
               />
               <Dialog open={showCreate} onOpenChange={setShowCreate}>
                 <DialogTrigger asChild>
-                  <Button size="sm">
-                    <Plus className="mr-1.5 h-3.5 w-3.5" />
+                  <Button>
+                    <Plus className="h-3.5 w-3.5" />
                     {t("new_template")}
                   </Button>
                 </DialogTrigger>
@@ -290,6 +301,11 @@ export function BookingTemplatesPanel() {
               <Skeleton key={i} className="h-4 w-full" />
             ))}
           </div>
+        ) : loadFailed ? (
+          <LoadError
+            title={t("toast_fetch_failed")}
+            onRetry={() => void retryTemplates()}
+          />
         ) : templates.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
             {t("empty_state")}
@@ -327,7 +343,7 @@ export function BookingTemplatesPanel() {
                 type="button"
                 onClick={() => setShowHidden((v) => !v)}
                 aria-expanded={showHidden}
-                className="flex items-center gap-2 px-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                className="flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground"
               >
                 <ChevronDown
                   className={cn(
@@ -345,7 +361,7 @@ export function BookingTemplatesPanel() {
                   {hiddenSystemTemplates.map((tt) => (
                     <div
                       key={tt.id}
-                      className="flex items-center gap-3 border-b border-border px-1 py-3 transition-colors duration-150 hover:bg-secondary/60"
+                      className="flex items-center gap-3 border-b-hairline px-1 py-3 transition-colors duration-150 hover:bg-secondary/60"
                     >
                       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
                         <span className="truncate text-sm text-muted-foreground">
@@ -360,7 +376,7 @@ export function BookingTemplatesPanel() {
                       {canWrite && (
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           onClick={() => handleToggleHidden(tt.id, false)}
                           loading={hidingId === tt.id}
                           aria-label={t("unhide")}
@@ -489,7 +505,7 @@ function TemplateSection({
   return (
     <SettingsGroup>
       {/* Origin eyebrow with count; mirrors SettingsGroup's label line. */}
-      <p className="flex items-center gap-2 px-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <p className="flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground">
         <span>{title}</span>
         <span className="tabular-nums">{templates.length}</span>
       </p>
@@ -498,7 +514,7 @@ function TemplateSection({
           const isExpanded = expandedId === tt.id;
           const isConvertible = convertLibraryToBookingTemplate(tt) !== null;
           return (
-            <div key={tt.id} className="border-b border-border">
+            <div key={tt.id} className="border-b-hairline">
               <div className="flex items-center gap-3 px-1 py-3 transition-colors duration-150 hover:bg-secondary/60">
                 <button
                   type="button"
@@ -520,10 +536,7 @@ function TemplateSection({
                         ` · ${entityLabels[tt.entity_type]}`}
                     </span>
                     {!isConvertible && (
-                      <Badge
-                        variant="warning"
-                        className="px-1.5 py-0 text-[11px]"
-                      >
+                      <Badge variant="warning" className="px-1.5 py-0 text-xs">
                         {t("unconvertible_badge")}
                       </Badge>
                     )}
@@ -532,7 +545,7 @@ function TemplateSection({
                 {canCustomize && onCustomize && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => onCustomize(tt)}
                     aria-label={t("customize")}
                     title={t("customize")}
@@ -544,7 +557,7 @@ function TemplateSection({
                 {canHide && onHide && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => onHide(tt)}
                     loading={hidingId === tt.id}
                     aria-label={t("hide")}
@@ -557,7 +570,7 @@ function TemplateSection({
                 {canEdit && onEdit && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => onEdit(tt)}
                     aria-label={t("edit")}
                     title={t("edit")}
@@ -569,7 +582,7 @@ function TemplateSection({
                 {canDelete && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => onDelete(tt.id)}
                     loading={deletingId === tt.id}
                     aria-label={tCommon("delete")}
@@ -588,8 +601,8 @@ function TemplateSection({
                     </p>
                   )}
                   <table className="w-full text-xs">
-                    <thead className="[&_th]:font-medium [&_th]:text-[11px] [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted-foreground">
-                      <tr className="border-b border-border">
+                    <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:tracking-wider [&_th]:text-muted-foreground">
+                      <tr className="border-b-hairline">
                         <th className="w-14 py-1 text-left">
                           {t("th_account")}
                         </th>
@@ -613,7 +626,7 @@ function TemplateSection({
                           <tr
                             // biome-ignore lint/suspicious/noArrayIndexKey: Accounted keyed these rows by position, kept as it rendered
                             key={i}
-                            className="border-b border-border last:border-0"
+                            className="border-b-hairline last:border-0"
                           >
                             <td className="py-1 font-mono">{line.account}</td>
                             <td className="py-1">{line.label}</td>

@@ -1,4 +1,4 @@
-"""Port of src/lib/company/__tests__/other-account-hint.test.ts (10 cases).
+"""Port of src/lib/company/__tests__/other-account-hint.test.ts (12 cases).
 
 The per-table mocks become companies and journal entries in the test database. The two cases that asserted the
 probe's PostgREST filters (company-scoped, chunked by 100) count the probes the service runs instead; the service
@@ -116,6 +116,26 @@ class TestShouldShowOtherAccountHint:
     await own_company(session, user, None)
     assert await should_show_other_account_hint(session, user.id) is False
     assert len(probes) == 1
+
+  async def test_reads_the_callers_companies_through_their_memberships_never_companies_by_rls_alone(
+    self, session: AsyncSession, user: User, probes: list[list[str]]
+  ) -> None:
+    company_id = await own_company(session, user)
+    await add_entry(session, company_id)
+    # A company the caller created but is no member of is not theirs.
+    created = await insert_company(session, user.id)
+    await add_entry(session, created)
+    assert await should_show_other_account_hint(session, user.id) is False
+    assert probes == [[str(company_id)]]
+
+  async def test_leaves_out_an_archived_company_and_one_the_caller_cannot_read(self, session: AsyncSession, user: User, probes: list[list[str]]) -> None:
+    archived = await own_company(session, user)
+    await session.execute(text("UPDATE companies SET archived_at = '2026-01-01T00:00:00Z' WHERE id = :c"), {"c": archived})
+    await insert_company(session, user.id)
+    company_id = await own_company(session, user)
+    await add_entry(session, company_id)
+    assert await should_show_other_account_hint(session, user.id) is False
+    assert probes == [[str(company_id)]]
 
   async def test_fails_soft_to_false_on_query_errors(self, session: AsyncSession, user: User) -> None:
     await own_company(session, user)

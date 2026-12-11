@@ -4,7 +4,7 @@ import itertools
 import time
 import uuid
 from collections import defaultdict
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping
 from typing import Any, Self
 
 import dramatiq
@@ -27,7 +27,7 @@ FLUSH_BATCH_SIZE = 50
 
 
 class JobQueueManager:
-  __slots__ = ("_enqueued_jobs",)
+  __slots__ = ("_discard_callbacks", "_enqueued_jobs")
 
   def __init__(self) -> None:
     self._enqueued_jobs: list[
@@ -38,6 +38,18 @@ class JobQueueManager:
         int | None,
       ]
     ] = []
+    self._discard_callbacks: list[Callable[[], None]] = []
+
+  def on_discard(self, callback: Callable[[], None]) -> None:
+    """Runs `callback` if the request or actor run raises, when the queued jobs are dropped unflushed."""
+    self._discard_callbacks.append(callback)
+
+  def _discard(self) -> None:
+    for callback in self._discard_callbacks:
+      try:
+        callback()
+      except Exception:
+        log.exception("fortknox.worker.discard_callback_failed")
 
   def enqueue_job(
     self,
@@ -112,6 +124,7 @@ class JobQueueManager:
 
   def reset(self) -> None:
     self._enqueued_jobs = []
+    self._discard_callbacks = []
 
   @classmethod
   def set(cls) -> "Self":
@@ -130,7 +143,11 @@ class JobQueueManager:
   async def open(cls, broker: dramatiq.Broker, redis: Redis) -> AsyncIterator["Self"]:
     job_queue_manager = cls.set()
     try:
-      yield job_queue_manager
+      try:
+        yield job_queue_manager
+      except BaseException:
+        job_queue_manager._discard()
+        raise
       await job_queue_manager.flush(broker, redis)
     finally:
       cls.close()

@@ -884,3 +884,12 @@ def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> b
   """src/lib/invoices/rot-rut-beslut-file.ts beslutFileIsForCompany: whether a ROT/RUT beslutsfil's utförare is this
   company, whichever form either side writes the number in. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany")
+
+
+async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:
+  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches: reject the company's pending reminder_daily_batch
+  operations as superseded (reminders turned off); the number withdrawn, raising on a failed write. Stub (PLAN 4.10)
+  for tenancy.delta.02 (PUT /settings)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")

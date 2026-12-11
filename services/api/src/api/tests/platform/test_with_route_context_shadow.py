@@ -27,7 +27,8 @@ ID = "7f3c2a10-1b2c-4d5e-8f90-123456789abc"
 
 class ShadowRows:
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    from api.companies import permission_shadow
+    from api.companies.member_permissions import shadow as permission_shadow
+    from api.companies.member_permissions import shadow_writer
 
     self.rows: list[dict[str, Any]] = []
     self.monkeypatch = monkeypatch
@@ -36,7 +37,7 @@ class ShadowRows:
       self.rows.append(row)
 
     permission_shadow.reset_permission_shadow_for_tests()
-    monkeypatch.setattr(permission_shadow, "insert_shadow_row", insert_shadow_row)
+    monkeypatch.setattr(shadow_writer, "insert_shadow_row", insert_shadow_row)
 
 
 @pytest.fixture

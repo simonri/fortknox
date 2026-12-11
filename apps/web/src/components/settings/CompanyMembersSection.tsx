@@ -1,6 +1,15 @@
 "use client";
 
 import { Button } from "@fortknox/ui/components/button";
+import { Input } from "@fortknox/ui/components/input";
+import { Label } from "@fortknox/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@fortknox/ui/components/select";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
@@ -8,21 +17,39 @@ import { Mail, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { isInviteExpired } from "@/components/settings/invite-expiry";
-import { parseCompanyMembersPayload } from "@/components/settings/members-payload";
+import {
+  type MembersProfileChoice,
+  parseCompanyMembersPayload,
+} from "@/components/settings/members-payload";
 import {
   SettingsGroup,
-  SettingsInput,
   SettingsRowNote,
   SettingsSelect,
 } from "@/components/settings/SettingsRows";
+import {
+  SettingsTopBarPortal,
+  useSettingsTopBarSlots,
+} from "@/components/settings/SettingsTopBar";
+import { ROLE_TRIGGER_CLASS } from "@/components/settings/TeamPanel";
 import { AttnLine } from "@/components/ui/attn-line";
+import { CreateDrawer } from "@/components/ui/create-drawer";
+import { HelpPopover } from "@/components/ui/help-popover";
 import { useCompany } from "@/contexts/CompanyContext";
+import { GRANTABLE_COMPANY_ROLES } from "@/lib/company/member-roles";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { formatDateLong } from "@/lib/utils";
+import { PACKAGES } from "@/lib/modules/packages";
+import {
+  isProfileId,
+  latestProfile,
+  PROFILES,
+  type ProfileId,
+  packagesOffIn,
+} from "@/lib/modules/profiles";
+import { cn, formatDateLong } from "@/lib/utils";
 
 interface CompanyMemberItem {
   id: string;
@@ -61,7 +88,8 @@ interface ShareableInvite {
 
 export function CompanyMembersSection() {
   const t = useTranslations("settings_company");
-  const errorLocale = useLocale() as ErrorLocale;
+  const locale = useLocale();
+  const errorLocale = locale as ErrorLocale;
   const { toast } = useToast();
   const { company } = useCompany();
 
@@ -70,7 +98,22 @@ export function CompanyMembersSection() {
     admin: t("members_role_admin"),
     member: t("members_role_member"),
     viewer: t("members_role_viewer"),
+    invoicer: t("members_role_invoicer"),
   };
+  const profileName = (id: ProfileId) => {
+    const profile = latestProfile(id);
+    return locale === "en" ? profile.name : profile.nameSv;
+  };
+  // One muted sentence under the pick: what the client will not see at first.
+  const profileOffNote = (id: ProfileId) => {
+    const off = packagesOffIn(latestProfile(id));
+    if (off.length === 0) return t("members_invite_profile_all_on");
+    const names = PACKAGES.filter((p) => off.includes(p.id)).map((p) =>
+      locale === "en" ? p.name : p.nameSv,
+    );
+    return t("members_invite_profile_off", { packages: names.join(", ") });
+  };
+
   // null = the roster is not known: still loading, or the read failed
   // (loadError). A failed read must never render an apparently member-less
   // company: a consultant looking at an empty list re-invites people who are
@@ -87,17 +130,34 @@ export function CompanyMembersSection() {
   );
   const [reloadKey, setReloadKey] = useState(0);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const topBar = useSettingsTopBarSlots();
   const [inviteRole, setInviteRole] = useState<string>("viewer");
   const [isSending, setIsSending] = useState(false);
+  // Why the last invite was refused, in the drawer's footer beside the primary.
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
+  // The member or invitation whose role change is on its way.
+  // Every row whose role change is in flight: one shared id would re-enable a
+  // row's picker when another row's request ends first.
+  const [changingRoleIds, setChangingRoleIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [canInvite, setCanInvite] = useState(false);
   // Multi-user seat gate: true when inviting requires the paid plan
   // (multi_user frozen). The form is swapped for the upsell line; the POST's
   // own 403 stays the real enforcement.
   const [inviteRequiresUpgrade, setInviteRequiresUpgrade] = useState(false);
   const [shareInvite, setShareInvite] = useState<ShareableInvite | null>(null);
+  // The byrå's profile pick for a client company (Profiles and Suggestions):
+  // null for every other company, whose invite form is unchanged. The pick
+  // starts at what the server preselects (the stored profile, else the one
+  // derived from the legal form, else Standard) and travels with the invite.
+  const [profileChoice, setProfileChoice] =
+    useState<MembersProfileChoice | null>(null);
+  const [inviteProfile, setInviteProfile] = useState<ProfileId | null>(null);
 
   const fetchMembers = useCallback(async () => {
     setLoadError(null);
@@ -139,6 +199,8 @@ export function CompanyMembersSection() {
       setInvitations(parsed.invitations);
       setCanInvite(parsed.canInvite);
       setInviteRequiresUpgrade(parsed.inviteRequiresUpgrade);
+      setProfileChoice(parsed.profileChoice);
+      setInviteProfile(parsed.profileChoice?.preselected ?? null);
     } catch {
       setMembers(null);
       setInvitations(null);
@@ -157,16 +219,29 @@ export function CompanyMembersSection() {
     if (!email) return;
 
     setIsSending(true);
+    setInviteError(null);
     try {
       const res = await apiFetch("/company/members/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, role: inviteRole }),
+        body: JSON.stringify({
+          email,
+          role: inviteRole,
+          ...(profileChoice && inviteProfile
+            ? { profile_id: inviteProfile }
+            : {}),
+        }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        toast({ title: data.error, variant: "destructive" });
+        setInviteError(
+          getErrorMessage(data, {
+            statusCode: res.status,
+            locale: errorLocale,
+            fallback: t("members_invite_failed"),
+          }),
+        );
         return;
       }
 
@@ -201,9 +276,15 @@ export function CompanyMembersSection() {
       });
       setInviteEmail("");
       setInviteRole("viewer");
+      setInviteOpen(false);
       fetchMembers();
-    } catch {
-      toast({ title: t("members_invite_failed"), variant: "destructive" });
+    } catch (err) {
+      setInviteError(
+        getErrorMessage(err, {
+          locale: errorLocale,
+          fallback: t("members_invite_failed"),
+        }),
+      );
     } finally {
       setIsSending(false);
     }
@@ -227,10 +308,18 @@ export function CompanyMembersSection() {
       const res = await apiFetch(`/company/members/${memberId}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        toast({ title: data.error, variant: "destructive" });
+        toast({
+          title: t("members_remove_failed"),
+          description: getErrorMessage(data, {
+            statusCode: res.status,
+            locale: errorLocale,
+            fallback: t("members_remove_failed"),
+          }),
+          variant: "destructive",
+        });
         return;
       }
 
@@ -249,10 +338,18 @@ export function CompanyMembersSection() {
       const res = await apiFetch(`/company/members/invite/${invite.id}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        toast({ title: data.error, variant: "destructive" });
+        toast({
+          title: t("members_invite_revoke_failed"),
+          description: getErrorMessage(data, {
+            statusCode: res.status,
+            locale: errorLocale,
+            fallback: t("members_invite_revoke_failed"),
+          }),
+          variant: "destructive",
+        });
         return;
       }
 
@@ -283,12 +380,13 @@ export function CompanyMembersSection() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        const message = (data as { error?: unknown } | null)?.error;
         toast({
-          title:
-            typeof message === "string" && message.length > 0
-              ? message
-              : t("members_invite_resend_failed"),
+          title: t("members_invite_resend_failed"),
+          description: getErrorMessage(data, {
+            statusCode: res.status,
+            locale: errorLocale,
+            fallback: t("members_invite_resend_failed"),
+          }),
           variant: "destructive",
         });
         return;
@@ -326,6 +424,90 @@ export function CompanyMembersSection() {
     }
   };
 
+  // A role change applies at once, like the team panel's: the row's select
+  // shows the server's answer again after the refetch, also when refused.
+  const handleRoleChange = async (
+    target: { id: string; isInvite: boolean },
+    role: string,
+  ) => {
+    setChangingRoleIds((ids) => new Set(ids).add(target.id));
+    try {
+      const path = target.isInvite
+        ? `/company/members/invite/${target.id}`
+        : `/company/members/${target.id}`;
+      const res = await apiFetch(path, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast({
+          title: t("members_role_change_failed"),
+          description: getErrorMessage(data, {
+            statusCode: res.status,
+            locale: errorLocale,
+            fallback: t("members_role_change_failed"),
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: t("members_role_changed") });
+    } catch {
+      toast({ title: t("members_role_change_failed"), variant: "destructive" });
+    } finally {
+      setChangingRoleIds((ids) => {
+        const next = new Set(ids);
+        next.delete(target.id);
+        return next;
+      });
+      void fetchMembers();
+    }
+  };
+
+  // The role as text, or, for those who manage members, a picker of the
+  // roles an invitation can grant (never owner).
+  const roleCell = (
+    target: { id: string; isInvite: boolean },
+    role: string,
+    email: string,
+    editable: boolean,
+    suffix?: React.ReactNode,
+  ) =>
+    editable ? (
+      <Select
+        value={role}
+        onValueChange={(value) => void handleRoleChange(target, value)}
+        disabled={
+          changingRoleIds.has(target.id) ||
+          [removingId, revokingId, resendingId].includes(target.id)
+        }
+      >
+        <SelectTrigger
+          className={cn(
+            ROLE_TRIGGER_CLASS,
+            "text-xs text-muted-foreground hover:text-foreground",
+          )}
+          aria-label={t("members_role_change_aria", { email })}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {GRANTABLE_COMPANY_ROLES.map((r) => (
+            <SelectItem key={r} value={r}>
+              {roleLabels[r]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : (
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {roleLabels[role] || role}
+        {suffix}
+      </span>
+    );
+
   if (members === null || invitations === null) {
     return (
       <div>
@@ -360,16 +542,44 @@ export function CompanyMembersSection() {
     );
   }
 
+  const ownerEmail =
+    members.find((m) => m.role === "owner" && !m.is_current_user)?.email ??
+    null;
+
+  // The rows remove and the role picker apply to: never one's own, the
+  // owner's, or a team-sourced one (its role follows the team role).
+  const manageable = (member: CompanyMemberItem) =>
+    canInvite &&
+    !member.is_current_user &&
+    member.role !== "owner" &&
+    member.source !== "team";
+  // A member's role is changed by the owner only (an admin removes and
+  // invites); a pending invitation's role by anyone who may invite.
+  const callerIsOwner = members.some(
+    (m) => m.is_current_user && m.role === "owner",
+  );
+
+  const inviteButton = (
+    <Button
+      size={topBar ? "sm" : "default"}
+      onClick={() => setInviteOpen(true)}
+    >
+      <Plus className="h-4 w-4" aria-hidden />
+      {t("members_invite_button")}
+    </Button>
+  );
+
+  // On the settings page the top bar already names the section; the group heading would be a second title.
   return (
     <SettingsGroup
-      label={t("members_title")}
-      help={t("members_invite_description")}
+      label={topBar ? undefined : t("members_title")}
+      help={topBar ? undefined : t("members_invite_description")}
     >
       {/* Member rows: flat hairline list, no cards. */}
       {members.map((member) => (
         <div
           key={member.id}
-          className="flex items-center gap-3 border-b border-border px-1 py-3"
+          className="flex items-center gap-3 border-b-hairline px-1 py-3"
         >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/60">
             <span className="text-xs font-medium text-muted-foreground">
@@ -384,25 +594,25 @@ export function CompanyMembersSection() {
               </span>
             )}
           </p>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {roleLabels[member.role] || member.role}
-            {member.source === "team" && <> · {t("members_team_badge")}</>}
-          </span>
-          {canInvite &&
-            !member.is_current_user &&
-            member.role !== "owner" &&
-            member.source !== "team" && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 text-muted-foreground hover:text-destructive"
-                aria-label={t("members_remove_aria")}
-                onClick={() => handleRemoveMember(member.id)}
-                loading={removingId === member.id}
-              >
-                {removingId !== member.id && <Trash2 className="h-3.5 w-3.5" />}
-              </Button>
-            )}
+          {roleCell(
+            { id: member.id, isInvite: false },
+            member.role,
+            member.email,
+            callerIsOwner && manageable(member),
+            member.source === "team" && <> · {t("members_team_badge")}</>,
+          )}
+          {manageable(member) && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground hover:text-destructive"
+              aria-label={t("members_remove_aria")}
+              onClick={() => handleRemoveMember(member.id)}
+              loading={removingId === member.id}
+            >
+              {removingId !== member.id && <Trash2 className="h-3.5 w-3.5" />}
+            </Button>
+          )}
         </div>
       ))}
 
@@ -413,7 +623,7 @@ export function CompanyMembersSection() {
       {invitations.map((inv) => (
         <div
           key={inv.id}
-          className="flex items-center gap-3 border-b border-border px-1 py-3"
+          className="flex items-center gap-3 border-b-hairline px-1 py-3"
         >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border">
             <Mail className="h-3.5 w-3.5 text-muted-foreground" />
@@ -429,15 +639,18 @@ export function CompanyMembersSection() {
                   })}
             </span>
           </p>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {roleLabels[inv.role] || inv.role}
-          </span>
+          {roleCell(
+            { id: inv.id, isInvite: true },
+            inv.role,
+            inv.email,
+            canInvite,
+          )}
           {/* Re-send is inviting again, so it follows the invite form's
               seat gate: hidden while the paid-plan upsell replaces the form. */}
           {canInvite && !inviteRequiresUpgrade && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               className="shrink-0 text-muted-foreground hover:text-foreground"
               aria-label={t("members_resend_aria", { email: inv.email })}
               onClick={() => void handleResendInvite(inv)}
@@ -450,7 +663,7 @@ export function CompanyMembersSection() {
           {canInvite && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               className="shrink-0 text-muted-foreground hover:text-destructive"
               aria-label={t("members_revoke_aria")}
               onClick={() => handleRevokeInvite(inv)}
@@ -478,7 +691,7 @@ export function CompanyMembersSection() {
         >
           {shareInvite &&
             (shareInvite.sent || shareInvite.provisioned ? (
-              <p className="text-[12.5px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 {t("members_invite_link_sent", { email: shareInvite.email })}{" "}
                 <button
                   type="button"
@@ -506,7 +719,7 @@ export function CompanyMembersSection() {
       {/* Multi-user seat gate: no invite form without the paid plan. One
           muted sentence with the billing link, not a dead form. */}
       {canInvite && inviteRequiresUpgrade && (
-        <p className="px-1 pt-3 text-[12.5px] leading-5 text-muted-foreground">
+        <p className="px-1 pt-3 text-xs leading-5 text-muted-foreground">
           {t("members_invite_upgrade")}{" "}
           <Link
             to={"/settings/billing" as string}
@@ -517,44 +730,118 @@ export function CompanyMembersSection() {
         </p>
       )}
 
-      {/* Inline invite: the list's own last row instead of a separate card. */}
+      {/* Bjud in is the page's one primary, in the settings top bar; outside
+          the settings layout it is the list's own last row. The form opens
+          in a drawer over the list (V7 creation forms): same fields, same
+          submit. */}
       {canInvite && !inviteRequiresUpgrade && (
-        <form
-          onSubmit={handleInvite}
-          className="flex flex-col gap-3 px-1 pt-3 sm:flex-row sm:items-center"
-        >
-          <label htmlFor="company-invite-email" className="sr-only">
-            {t("members_invite_email_label")}
-          </label>
-          <SettingsInput
-            id="company-invite-email"
-            type="email"
-            placeholder={t("members_invite_email_placeholder")}
-            value={inviteEmail}
-            onChange={(e) => setInviteEmail(e.target.value)}
-            disabled={isSending}
-            required
-            className="border-border sm:flex-1"
-          />
-          <SettingsSelect
-            value={inviteRole}
-            onChange={(e) => setInviteRole(e.target.value)}
-            aria-label={t("members_role_label")}
+        <>
+          {topBar ? (
+            <SettingsTopBarPortal slot="action">
+              {inviteButton}
+            </SettingsTopBarPortal>
+          ) : (
+            <div className="px-1 pt-3">{inviteButton}</div>
+          )}
+          <CreateDrawer
+            open={inviteOpen}
+            onOpenChange={(open) => {
+              setInviteOpen(open);
+              if (!open) setInviteError(null);
+            }}
+            title={t("members_invite_drawer_title")}
+            formId="company-invite-form"
+            submitLabel={t("members_invite_button")}
+            submitting={isSending}
+            error={inviteError}
           >
-            <option value="viewer">{t("members_role_viewer")}</option>
-            <option value="member">{t("members_role_member")}</option>
-            <option value="admin">{t("members_role_admin")}</option>
-          </SettingsSelect>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!inviteEmail.trim()}
-            loading={isSending}
-          >
-            {!isSending && <Plus className="mr-2 h-4 w-4" />}
-            {t("members_invite_button")}
-          </Button>
-        </form>
+            <form
+              id="company-invite-form"
+              onSubmit={handleInvite}
+              className="space-y-4"
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="company-invite-email">
+                  {t("members_invite_email_label")}
+                </Label>
+                <Input
+                  id="company-invite-email"
+                  type="email"
+                  placeholder={t("members_invite_email_placeholder")}
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  disabled={isSending}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="company-invite-role">
+                  {t("members_role_label")}
+                </Label>
+                <SettingsSelect
+                  id="company-invite-role"
+                  wrapperClassName="w-full"
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value)}
+                >
+                  {GRANTABLE_COMPANY_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {roleLabels[r]}
+                    </option>
+                  ))}
+                </SettingsSelect>
+                {inviteRole === "invoicer" && (
+                  <SettingsRowNote>
+                    {t("members_role_invoicer_note")}
+                  </SettingsRowNote>
+                )}
+              </div>
+              {/* The byrå's client: the profile is part of the invitation, picked
+                  here and shown to the client when the invitation opens. */}
+              {profileChoice && inviteProfile && (
+                <div className="space-y-1.5">
+                  <span className="flex items-center gap-2">
+                    <Label htmlFor="company-invite-profile">
+                      {t("members_invite_profile_label")}
+                    </Label>
+                    <HelpPopover className="shrink-0">
+                      {t("members_invite_profile_help")}
+                    </HelpPopover>
+                  </span>
+                  <SettingsSelect
+                    id="company-invite-profile"
+                    wrapperClassName="w-full"
+                    value={inviteProfile}
+                    onChange={(e) => {
+                      if (isProfileId(e.target.value))
+                        setInviteProfile(e.target.value);
+                    }}
+                    disabled={isSending}
+                  >
+                    {PROFILES.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {profileName(p.id)}
+                      </option>
+                    ))}
+                  </SettingsSelect>
+                  <SettingsRowNote>
+                    {profileOffNote(inviteProfile)}
+                  </SettingsRowNote>
+                </div>
+              )}
+            </form>
+          </CreateDrawer>
+        </>
+      )}
+
+      {/* A member who is not owner or admin sees no invite, remove or resend:
+          one muted line says why, and who to ask when the owner is listed. */}
+      {!canInvite && (
+        <p className="px-1 pt-3 text-xs leading-5 text-muted-foreground">
+          {ownerEmail
+            ? t("members_manage_admins_only_owner", { owner: ownerEmail })
+            : t("members_manage_admins_only")}
+        </p>
       )}
 
       <p className="px-1 pt-3">

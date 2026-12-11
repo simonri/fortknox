@@ -11,11 +11,11 @@ import {
   SettingsRow,
   SettingsRowNote,
 } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCompany } from "@/contexts/CompanyContext";
 import { fetchVoucherSequences } from "@/lib/bookkeeping/voucher-sequences";
 import { voucherSeriesLabel } from "@/lib/bookkeeping/voucher-series-resolver";
-import { getErrorMessage } from "@/lib/errors/get-error-message";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { CompanySettings } from "@/types";
 
 interface VoucherSeries {
@@ -60,6 +60,8 @@ export function VoucherSeriesManager({
   const t = useTranslations("settings_voucher_series");
   const { company } = useCompany();
   const { toast } = useToast();
+  const { canWrite, lockedTitle } = useViewerLock();
+  const saveSettings = useSaveSettings();
   const [series, setSeries] = useState<VoucherSeries[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -156,46 +158,25 @@ export function VoucherSeriesManager({
 
   const handleSave = async () => {
     setIsSaving(true);
-    try {
-      // Every nameable letter is sent, empty string meaning "clear this
-      // name"; the schema strips empties before storing.
-      const payload: Record<string, string> = {};
-      for (const letter of nameableLetters)
-        payload[letter] = (draft[letter] ?? "").trim();
-      const res = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ voucher_series_labels: payload }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast({
-          title: t("per_account_save_failed"),
-          description: getErrorMessage(json, {
-            context: "settings",
-            statusCode: res.status,
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
-      const stored: Record<string, string> = {};
-      for (const [letter, name] of Object.entries(payload))
-        if (name) stored[letter] = name;
-      onSettingsUpdated({ voucher_series_labels: stored });
-      toast({
-        title: t("names_saved_title"),
-        description: t("names_saved_description"),
-      });
-    } catch (err) {
-      toast({
-        title: t("per_account_save_failed"),
-        description: getErrorMessage(err, { context: "settings" }),
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    // Every nameable letter is sent, empty string meaning "clear this
+    // name"; the schema strips empties before storing.
+    const payload: Record<string, string> = {};
+    for (const letter of nameableLetters)
+      payload[letter] = (draft[letter] ?? "").trim();
+    const saved = await saveSettings(
+      { voucher_series_labels: payload },
+      { failedTitle: t("per_account_save_failed") },
+    );
+    setIsSaving(false);
+    if (!saved) return;
+    const stored: Record<string, string> = {};
+    for (const [letter, name] of Object.entries(payload))
+      if (name) stored[letter] = name;
+    onSettingsUpdated({ voucher_series_labels: stored });
+    toast({
+      title: t("names_saved_title"),
+      description: t("names_saved_description"),
+    });
   };
 
   return (
@@ -239,6 +220,13 @@ export function VoucherSeriesManager({
                     className="w-full md:w-64"
                   />
                 )}
+                {/* crm#1438: a row without a name field read as a broken
+                    series. Say what it is and where new vouchers go instead. */}
+                {!nameable && (
+                  <SettingsRowNote fill>
+                    {t("imported_series_note")}
+                  </SettingsRowNote>
+                )}
                 {seriesKey === defaultSeries && (
                   <SettingsRowNote>{t("default_badge")}</SettingsRowNote>
                 )}
@@ -253,9 +241,9 @@ export function VoucherSeriesManager({
           <div className="flex justify-end px-1 pt-4">
             <Button
               type="button"
-              size="sm"
               onClick={handleSave}
-              disabled={!hasChanges}
+              disabled={!canWrite || !hasChanges}
+              title={lockedTitle}
               loading={isSaving}
             >
               {t("save_names")}

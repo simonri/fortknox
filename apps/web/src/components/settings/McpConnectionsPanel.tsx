@@ -8,25 +8,40 @@ import {
   useDestructiveConfirm,
 } from "@fortknox/ui/components/destructive-confirm-dialog";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@fortknox/ui/components/info-tooltip";
+import {
   ArrowUpRight,
   Building2,
   KeyRound,
   Loader2,
+  Smartphone,
   Terminal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import type { PickerCompany } from "@/components/settings/CompanyPickerList";
 import {
+  CLAUDE_CONNECTORS_HOME,
   CONNECT_TARGETS,
   ConnectClientDialog,
   type ConnectTarget,
   useConnectTargetName,
 } from "@/components/settings/ConnectClientDialog";
 import { KeyCompaniesDialog } from "@/components/settings/KeyCompaniesDialog";
-import { SettingsGroup } from "@/components/settings/SettingsRows";
+import { SettingsGroup, SettingsSeg } from "@/components/settings/SettingsRows";
+import {
+  grantedScopeGroups,
+  groupLabelKey,
+  scopeLabelKey,
+  scopeVerb,
+} from "@/components/settings/scope-labels";
 import type { ApiKeyRow } from "@/components/settings/useApiKeys";
 import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { ALL_SCOPES } from "@/lib/auth/scope-catalog";
 import { getBranding } from "@/lib/branding/service";
 import { client } from "@/lib/client";
@@ -37,6 +52,7 @@ import {
   connectionKind,
   isStaleConnection,
   STALE_AFTER_DAYS,
+  sharedNames,
 } from "@/lib/settings/mcp-connections";
 import { cn, formatDateLong } from "@/lib/utils";
 
@@ -44,7 +60,8 @@ const branding = getBranding();
 
 // Fortknox: Accounted read window.location.origin here. The MCP transport is served at the MCP resource URL
 // (settings.MCP_RESOURCE_URL), which the web app can't derive, so the panel reads it from GET /v1/mcp-connector;
-// claudeConnectorLink and ConnectClientDialog build on it (DECISIONS tenancy.web.03 MCP URL).
+// claudeConnectorLink and ConnectClientDialog build on it (DECISIONS tenancy.web.03 MCP URL). Written on the
+// current kit at f55bc8614 (tenancy.delta.04): lucide glyphs for components/icons.
 
 const LOGO: Partial<Record<ConnectionKind | ConnectTarget, string>> = {
   claude: AI_CLIENTS.find((c) => c.id === "claude")?.logo,
@@ -52,6 +69,8 @@ const LOGO: Partial<Record<ConnectionKind | ConnectTarget, string>> = {
   grok: AI_CLIENTS.find((c) => c.id === "grok")?.logo,
   // Claude Code carries Anthropic's Claude mark; it is the same product family.
   "claude-code": AI_CLIENTS.find((c) => c.id === "claude")?.logo,
+  // Copilot Studio carries Microsoft's Copilot mark.
+  copilot: "/logos/copilot.webp",
 };
 
 /**
@@ -86,6 +105,7 @@ function McpMark({ className }: { className?: string }) {
 
 const ICON = {
   local: Terminal,
+  app: Smartphone,
   cursor: CursorMark,
   gemini: GeminiMark,
   mcp: McpMark,
@@ -93,7 +113,7 @@ const ICON = {
   key: KeyRound,
 } as const;
 
-/** A client's mark in a round well: the logo where we ship one, else a Lucide glyph. */
+/** A client's mark in a round well: the logo where we ship one, else an icon. */
 function ClientMark({
   kind,
   size = "md",
@@ -120,7 +140,7 @@ function ClientMark({
       ) : (
         <Icon
           className={cn(
-            kind === "local" || kind === "key"
+            kind === "local" || kind === "app" || kind === "key"
               ? "text-muted-foreground"
               : "text-foreground",
             size === "lg" ? "h-4 w-4" : "h-3.5 w-3.5",
@@ -132,16 +152,120 @@ function ClientMark({
 }
 
 /**
+ * What a connection may do, behind its "5 behörigheter": each group it holds
+ * scopes in with the verbs ("Fakturor: läs, skriv"), then how to change them.
+ * A key's scopes are fixed at creation (PATCH /api/settings/api-keys/[id]
+ * does not take them, so the separation-of-duties check that runs on POST
+ * cannot be bypassed): other permissions mean a new key or a new sign-in.
+ * With every scope held the summary already says it all and only the hint
+ * remains. Exported for its render test.
+ */
+export function PermissionDetail({
+  scopes,
+  source,
+}: {
+  scopes: readonly string[];
+  source?: ApiKeyRow["source"];
+}) {
+  const t = useTranslations("settings_api_keys");
+  const locale = useLocale();
+  const groups =
+    scopes.length === ALL_SCOPES.length ? [] : grantedScopeGroups(scopes);
+  return (
+    <div className="space-y-2">
+      {groups.length > 0 && (
+        <ul className="space-y-1">
+          {groups.map(({ group, scopes: held }) => (
+            <li key={group.domain}>
+              {t(groupLabelKey(group) as never)}
+              <span className="text-muted-foreground">
+                {": "}
+                {held
+                  .map((scope) =>
+                    scopeVerb(
+                      t(scopeLabelKey(scope) as never),
+                    ).toLocaleLowerCase(locale),
+                  )
+                  .join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {t(
+          source === "signin"
+            ? "permissions_change_signin"
+            : "permissions_change_key",
+        )}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * A connection row's permission count, with PermissionDetail in a tooltip.
+ * The count alone did not say which permissions a key has. Focusable, so the
+ * tooltip opens from the keyboard too (Radix opens it on focus).
+ */
+function PermissionSummary({
+  scopes,
+  source,
+}: {
+  scopes: readonly string[];
+  source?: ApiKeyRow["source"];
+}) {
+  const t = useTranslations("settings_api_keys");
+  const summary =
+    scopes.length === ALL_SCOPES.length
+      ? t("all_permissions")
+      : scopes.length === 0
+        ? t("no_permissions")
+        : t("permissions_count", { count: scopes.length });
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Accounted's focusable tooltip trigger, kept as it rendered
+          tabIndex={0}
+          // The span truncates itself (not its column), so the column does
+          // not clip the focus ring.
+          className="inline-block max-w-full cursor-help truncate rounded-sm align-top underline decoration-dotted decoration-foreground/25 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {summary}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="start" className="max-w-xs">
+        <PermissionDetail scopes={scopes} source={source} />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
  * Settings → API & MCP, the part a non-developer uses: what is connected to
  * the books, and how to connect one more. Connections are the company's live
- * API keys: sign-ins from the MCP OAuth flow (one per client sign-in) and
+ * API keys (from the byrå cockpit: the person's own, across every client):
+ * sign-ins from the MCP OAuth flow (one per client sign-in) and
  * keys made by hand under Utvecklare. With nothing connected, Claude is the
  * hero: it is the path for nearly everyone and the only one-click link.
+ *
+ * Several rows can carry one name (two sign-ins from Claude are both
+ * "Claude"). Such a row also says, as quiet text after its name and badges,
+ * since when it has been connected ("sedan 4 jan. 2026"): the date is what
+ * tells two such rows apart, so the text is short enough to be shown whole
+ * (SHARED_NAME_TEXT_BUDGET) and, where the row is short of room, the name of
+ * a hand-made key and the badges give way before it. Whose the row is stays
+ * where it was: a colleague's row names its owner in its badge, and the
+ * viewer's own row says in the text's title that they connected it. A row
+ * whose name no other row carries shows nothing more.
  */
 export function McpConnectionsPanel({
   keys,
   companies = [],
   isLoading,
+  loadFailed = false,
+  onRetry,
   onRevoke,
   onKeysChanged,
 }: {
@@ -149,15 +273,26 @@ export function McpConnectionsPanel({
   /** The caller's companies (useApiKeys): with two or more, each row shows and edits its company reach. */
   companies?: PickerCompany[];
   isLoading: boolean;
+  /** The keys could not be read: what is connected is unknown. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
   onRevoke: (id: string, toastTitle: string) => Promise<void>;
   /** Re-read the keys after a row's companies were edited. */
   onKeysChanged?: () => void;
 }) {
   const t = useTranslations("settings_api_keys");
   const locale = useLocale();
+  const { canWrite, lockedTitle } = useViewerLock();
   const targetName = useConnectTargetName();
   const { dialogProps, confirm } = useDestructiveConfirm();
   const [target, setTarget] = useState<ConnectTarget | null>(null);
+  const [dialogSet, setDialogSet] = useState<
+    "claude_signin" | "claude_team" | undefined
+  >(undefined);
+  // Which Claude the viewer is on, once they say so; until then it is guessed below.
+  const [claudePlan, setClaudePlan] = useState<"personal" | "team" | null>(
+    null,
+  );
   const [editingCompanies, setEditingCompanies] = useState<ApiKeyRow | null>(
     null,
   );
@@ -187,6 +322,34 @@ export function McpConnectionsPanel({
 
   const now = new Date();
   const stale = keys.filter((k) => isStaleConnection(k, now));
+  // A company admin also sees the other members' keys (api_keys_select), but
+  // a colleague's Claude is not the viewer's: every person signs in on their
+  // own. The Claude hero therefore stays up until the viewer has a connection
+  // of their own, and a colleague's row says whose it is. Rows without is_own
+  // count as the viewer's.
+  const hasOwnConnection = keys.some((k) => k.is_own !== false);
+  const isColleagues = (key: ApiKeyRow) =>
+    key.is_own === false && !key.service_account;
+  // A colleague already on Claude almost always means a Claude Team or
+  // Enterprise organisation where the owner added the connector: there the
+  // viewer clicks Connect on it instead of adding a second one (only owners
+  // can add custom connectors on those plans).
+  const colleagueClaude = keys.find(
+    (k) => isColleagues(k) && connectionKind(k) === "claude",
+  );
+  const colleagueOnClaude = colleagueClaude !== undefined;
+  const plan = claudePlan ?? (colleagueOnClaude ? "team" : "personal");
+
+  function openDialog(
+    next: ConnectTarget,
+    set?: "claude_signin" | "claude_team",
+  ) {
+    setDialogSet(
+      set ??
+        (next === "claude" && colleagueOnClaude ? "claude_team" : undefined),
+    );
+    setTarget(next);
+  }
 
   function rowName(key: ApiKeyRow): string {
     const kind = connectionKind(key);
@@ -195,11 +358,16 @@ export function McpConnectionsPanel({
       kind === "claude" ||
       kind === "chatgpt" ||
       kind === "grok" ||
-      kind === "gemini"
+      kind === "gemini" ||
+      kind === "copilot"
     )
       return targetName(kind);
+    if (kind === "partner") return key.client_label ?? t("kind_partner");
     return t(`kind_${kind}`);
   }
+
+  // The names more than one row is shown with: those rows cannot be told apart by the name.
+  const shared = sharedNames(keys.map(rowName));
 
   async function disconnect(key: ApiKeyRow) {
     const isSignin = key.source === "signin";
@@ -208,7 +376,12 @@ export function McpConnectionsPanel({
       isSignin
         ? {
             title: t("disconnect_dialog_title", { name }),
-            description: t("disconnect_dialog_description", { name }),
+            description: isColleagues(key)
+              ? t("disconnect_dialog_description_colleague", {
+                  name,
+                  owner: key.owner_name ?? t("colleague_fallback"),
+                })
+              : t("disconnect_dialog_description", { name }),
             confirmLabel: t("disconnect_confirm"),
           }
         : {
@@ -230,15 +403,15 @@ export function McpConnectionsPanel({
         <button
           key={c}
           type="button"
-          onClick={() => setTarget(c)}
-          className="flex min-h-[60px] items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors duration-150 hover:bg-secondary/60"
+          onClick={() => openDialog(c)}
+          className="flex min-h-[60px] items-center gap-3 rounded-lg p-3 text-left transition-colors duration-150 hover:bg-secondary/60 bg-control shadow-raised"
         >
           <ClientMark kind={c} size="lg" />
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium">
               {targetName(c)}
             </span>
-            <span className="block truncate text-[12.5px] text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               {t(`tile_${c.replace("-", "_")}_sub`)}
             </span>
           </span>
@@ -255,44 +428,104 @@ export function McpConnectionsPanel({
     );
   }
 
+  // Unknown is not "nothing connected": the hero and the tiles would invite a
+  // user who is already connected to add a second connection.
+  if (loadFailed) {
+    return (
+      <SettingsGroup>
+        <LoadError
+          title={t("connections_load_failed")}
+          onRetry={() => onRetry?.()}
+        />
+      </SettingsGroup>
+    );
+  }
+
   return (
     <>
-      {keys.length === 0 ? (
-        <>
-          <SettingsGroup>
-            <div className="grid gap-6 rounded-lg border border-border p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
-              <div className="min-w-0">
-                <div className="mb-3 flex items-center gap-3">
-                  <ClientMark kind="claude" size="lg" />
-                  <h3 className="font-display text-xl tracking-tight">
-                    {t("hero_title")}
-                  </h3>
-                </div>
-                <p className="max-w-prose text-[13px] text-muted-foreground">
-                  {t("hero_body")}
-                </p>
-                <ol className="mt-4 space-y-2">
-                  {[1, 2, 3].map((n) => (
+      {!hasOwnConnection && (
+        <SettingsGroup>
+          <div className="grid gap-6 rounded-lg p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8 bg-control shadow-raised">
+            <div className="min-w-0">
+              <div className="mb-3 flex items-center gap-3">
+                <ClientMark kind="claude" size="lg" />
+                <h3 className="text-xl">
+                  {t(colleagueOnClaude ? "hero_title_own" : "hero_title")}
+                </h3>
+              </div>
+              <p className="max-w-prose text-[13px] text-muted-foreground">
+                {plan === "personal"
+                  ? t("hero_body")
+                  : colleagueClaude?.owner_name
+                    ? t("hero_body_team_colleague_named", {
+                        appName: branding.appName,
+                        owner: colleagueClaude.owner_name,
+                      })
+                    : t(
+                        colleagueOnClaude
+                          ? "hero_body_team_colleague"
+                          : "hero_body_team",
+                        { appName: branding.appName },
+                      )}
+              </p>
+              <div className="mt-4">
+                <SettingsSeg
+                  aria-label={t("hero_plan_aria")}
+                  value={plan}
+                  onChange={setClaudePlan}
+                  options={[
+                    { value: "personal", label: t("hero_plan_personal") },
+                    { value: "team", label: t("hero_plan_team") },
+                  ]}
+                />
+              </div>
+              <ol className="mt-4 space-y-2">
+                {[1, 2, 3].map((n) => {
+                  // The step keys are built from the plan; the catalog types cannot name them.
+                  const tStep = t as unknown as (
+                    key: string,
+                    values: { appName: string },
+                  ) => string;
+                  const set = plan === "team" ? "claude_team" : "claude_signin";
+                  return (
                     <li
                       key={n}
                       className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-3 text-[13px]"
                     >
-                      <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-[11px] tabular-nums text-muted-foreground">
+                      <span className="inline-grid h-5 w-5 place-items-center rounded-full border border-border text-xs tabular-nums text-muted-foreground">
                         {n}
                       </span>
                       <span>
-                        {t(`steps_claude_signin_${n}`)}
+                        {tStep(`steps_${set}_${n}`, {
+                          appName: branding.appName,
+                        })}
                         <span className="text-muted-foreground">
                           {" · "}
-                          {t(`steps_claude_signin_${n}_note`)}
+                          {tStep(`steps_${set}_${n}_note`, {
+                            appName: branding.appName,
+                          })}
                         </span>
                       </span>
                     </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="flex flex-col items-start gap-3">
-                <Button asChild size="lg">
+                  );
+                })}
+              </ol>
+            </div>
+            <div className="flex flex-col items-start gap-3">
+              {plan === "team" ? (
+                <>
+                  <Button asChild size="lg">
+                    <a
+                      href={CLAUDE_CONNECTORS_HOME}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("connect_open", { name: targetName("claude") })}
+                      <ArrowUpRight className="ml-1.5 h-4 w-4" />
+                    </a>
+                  </Button>
+                  {/* The owner still needs the Add link: only they can put the
+                      connector into the organisation in the first place. */}
                   <a
                     href={
                       origin
@@ -305,153 +538,238 @@ export function McpConnectionsPanel({
                     aria-disabled={!origin}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
                   >
-                    {t("connect_to_claude")}
-                    <ArrowUpRight className="ml-1.5 h-4 w-4" />
+                    {t("hero_team_owner_link", { appName: branding.appName })}
                   </a>
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setTarget("claude")}
-                  className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
-                >
-                  {t("hero_manual")}
-                </button>
-                {/* The step-by-step guide is canonical on the docs site, in one
-                    language per URL. Root-relative so the /docs/api/* 308 in
-                    next.config.ts forwards to docs.gnubok.se (issue #2133). */}
-                <a
-                  href={
-                    locale === "sv"
-                      ? "/docs/api/anslut-claude"
-                      : "/docs/api/connect-claude"
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
-                >
-                  {t("full_guide_link")}
-                  <ArrowUpRight className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          </SettingsGroup>
-          <SettingsGroup label={t("something_else")}>
-            {tiles("claude")}
-          </SettingsGroup>
-        </>
-      ) : (
-        <>
-          <SettingsGroup label={t("connections_title")}>
-            <ul className="pt-2">
-              {keys.map((key) => {
-                const kind = connectionKind(key);
-                const scopeCount = key.scopes?.length ?? 0;
-                const permissionSummary =
-                  scopeCount === ALL_SCOPES.length
-                    ? t("all_permissions")
-                    : scopeCount === 0
-                      ? t("no_permissions")
-                      : t("permissions_count", { count: scopeCount });
-                return (
-                  <li
-                    key={key.id}
-                    className="flex items-center gap-3 border-b border-border px-1 py-2"
+                </>
+              ) : (
+                <>
+                  <Button asChild size="lg">
+                    <a
+                      href={
+                        origin
+                          ? claudeConnectorLink({
+                              origin,
+                              appName: branding.appName,
+                            })
+                          : undefined
+                      }
+                      aria-disabled={!origin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("connect_to_claude")}
+                      <ArrowUpRight className="ml-1.5 h-4 w-4" />
+                    </a>
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => openDialog("claude", "claude_signin")}
+                    className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
                   >
-                    <ClientMark kind={kind} />
-                    <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
-                      <span className="truncate">{rowName(key)}</span>
-                      {key.mode === "test" && (
-                        <Badge
-                          variant="secondary"
-                          className="shrink-0 px-1.5 py-0 text-[11px] font-normal"
-                        >
-                          {t("badge_test")}
-                        </Badge>
+                    {t("hero_manual")}
+                  </button>
+                </>
+              )}
+              {/* The step-by-step guide is canonical on the docs site, in one
+                  language per URL. Root-relative so the /docs/api/* 308 in
+                  next.config.ts forwards to docs.accounted.se (issue #2133). */}
+              <a
+                href={
+                  locale === "sv"
+                    ? "/docs/api/anslut-claude"
+                    : "/docs/api/connect-claude"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+              >
+                {t("full_guide_link")}
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        </SettingsGroup>
+      )}
+      {keys.length > 0 && (
+        <SettingsGroup wide label={t("connections_title")}>
+          <ul className="pt-2">
+            {keys.map((key) => {
+              const kind = connectionKind(key);
+              // A name another row carries too: the row also says since when (from created_at).
+              const since = shared.has(rowName(key))
+                ? t("shared_name_since", {
+                    date: formatDateLong(key.created_at, locale),
+                  })
+                : null;
+              // Beside that text, what can be cut gives way first: the text holds the date.
+              const yields = since ? "shrink-[100]" : "shrink";
+              return (
+                <li
+                  key={key.id}
+                  className="flex items-center gap-3 border-b-hairline px-1 py-2"
+                >
+                  <ClientMark kind={kind} />
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+                    {/* A client's name is a word or two and must stay whole; a
+                        hand-made key's name can be long and truncates. */}
+                    <span
+                      className={cn(
+                        "truncate",
+                        kind !== "key" ? "shrink-0" : since && "shrink-[100]",
                       )}
+                    >
+                      {rowName(key)}
                     </span>
-                    <span className="hidden w-40 shrink-0 truncate text-xs text-muted-foreground md:block">
-                      {kind === "key" ? (
-                        <span className="font-mono">{key.key_prefix}...</span>
-                      ) : (
-                        t("via_signin")
-                      )}
-                    </span>
-                    <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground lg:block">
-                      {permissionSummary}
-                    </span>
-                    {/* Only the key's owner may change its companies (the
-                        route answers 403 for anyone else), and "2 of 5" is
-                        counted against the viewer's companies, so another
-                        user's key shows no company control. */}
-                    {hasCompanyPicker && key.is_own && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="hidden shrink-0 text-xs font-normal text-muted-foreground md:inline-flex"
-                        onClick={() => setEditingCompanies(key)}
-                        aria-label={t("companies_edit", { name: rowName(key) })}
+                    {key.mode === "test" && (
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 px-1.5 py-0 text-xs font-normal"
                       >
-                        <Building2 className="mr-1.5 h-3.5 w-3.5" />
-                        {[
-                          key.company_ids && key.company_ids.length > 0
-                            ? t("companies_some", {
-                                selected: key.company_ids.length,
-                                total: companies.length,
-                              })
-                            : t("companies_all"),
-                          key.read_only_company_ids &&
-                          key.read_only_company_ids.length > 0
-                            ? t("companies_read_only", {
-                                count: key.read_only_company_ids.length,
-                              })
-                            : null,
-                        ]
-                          .filter((part): part is string => part !== null)
-                          .join(" · ")}
-                      </Button>
+                        {t("badge_test")}
+                      </Badge>
                     )}
-                    <span className="w-28 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                      {key.last_used_at
-                        ? formatDateLong(key.last_used_at, locale)
-                        : t("never_used")}
-                    </span>
+                    {isColleagues(key) && (
+                      <Badge
+                        variant="secondary"
+                        title={key.owner_name ?? undefined}
+                        className={cn(
+                          "max-w-56 truncate px-1.5 py-0 text-xs font-normal",
+                          yields,
+                        )}
+                      >
+                        {key.owner_name
+                          ? t("badge_colleague_named", {
+                              name: key.owner_name,
+                            })
+                          : t("badge_colleague")}
+                      </Badge>
+                    )}
+                    {/* A service account's key acts as the account, not as
+                        the person who sponsors it: marked so it is not read
+                        as one of their own connections. */}
+                    {key.service_account && (
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "max-w-48 truncate px-1.5 py-0 text-xs font-normal",
+                          yields,
+                        )}
+                      >
+                        {t("badge_service_account", {
+                          name: key.service_account.name,
+                        })}
+                      </Badge>
+                    )}
+                    {/* The viewer's own row says who connected it in the title; a colleague's row says it in its badge. */}
+                    {since && (
+                      <span
+                        className="min-w-0 truncate text-xs text-muted-foreground"
+                        title={
+                          key.is_own !== false
+                            ? t("shared_name_since_you", {
+                                date: formatDateLong(key.created_at, locale),
+                              })
+                            : since
+                        }
+                      >
+                        {since}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden w-40 shrink-0 truncate text-xs text-muted-foreground md:block">
+                    {kind === "key" ? (
+                      <span className="font-mono">{key.key_prefix}...</span>
+                    ) : (
+                      t("via_signin")
+                    )}
+                  </span>
+                  <span className="hidden w-28 shrink-0 text-xs text-muted-foreground lg:block">
+                    <PermissionSummary
+                      scopes={key.scopes ?? []}
+                      source={key.source}
+                    />
+                  </span>
+                  {/* Only the key's owner may change its companies (the
+                      route answers 403 for anyone else), and "2 of 5" is
+                      counted against the viewer's companies, so another
+                      user's key shows no company control. */}
+                  {hasCompanyPicker && key.is_own && (
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="shrink-0 text-muted-foreground hover:text-destructive"
-                      onClick={() => disconnect(key)}
-                      aria-label={t("disconnect_aria", { name: rowName(key) })}
+                      className="hidden shrink-0 text-xs font-normal text-muted-foreground md:inline-flex"
+                      disabled={!canWrite}
+                      title={lockedTitle}
+                      onClick={() => setEditingCompanies(key)}
+                      aria-label={t("companies_edit", { name: rowName(key) })}
                     >
-                      {key.source === "signin"
-                        ? t("disconnect")
-                        : t("revoke_confirm")}
+                      <Building2 className="h-3.5 w-3.5" />
+                      {[
+                        key.company_ids && key.company_ids.length > 0
+                          ? t("companies_some", {
+                              selected: key.company_ids.length,
+                              total: companies.length,
+                            })
+                          : t("companies_all"),
+                        key.read_only_company_ids &&
+                        key.read_only_company_ids.length > 0
+                          ? t("companies_read_only", {
+                              count: key.read_only_company_ids.length,
+                            })
+                          : null,
+                      ]
+                        .filter((part): part is string => part !== null)
+                        .join(" · ")}
                     </Button>
-                  </li>
-                );
-              })}
-            </ul>
-            {stale.length > 0 && (
-              <AttnLine className="px-1 pt-3">
-                {stale.length === 1
-                  ? t("stale_one", {
-                      name: rowName(stale[0]),
-                      days: STALE_AFTER_DAYS,
-                    })
-                  : t("stale_many", {
-                      count: stale.length,
-                      days: STALE_AFTER_DAYS,
-                    })}
-              </AttnLine>
-            )}
-          </SettingsGroup>
-          <SettingsGroup label={t("add_connection")}>{tiles()}</SettingsGroup>
-        </>
+                  )}
+                  <span className="w-28 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                    {key.last_used_at
+                      ? formatDateLong(key.last_used_at, locale)
+                      : t("never_used")}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                    disabled={!canWrite}
+                    title={lockedTitle}
+                    onClick={() => disconnect(key)}
+                    aria-label={t("disconnect_aria", { name: rowName(key) })}
+                  >
+                    {key.source === "signin"
+                      ? t("disconnect")
+                      : t("revoke_confirm")}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+          {stale.length > 0 && (
+            <AttnLine className="px-1 pt-3">
+              {stale.length === 1
+                ? t("stale_one", {
+                    name: rowName(stale[0]),
+                    days: STALE_AFTER_DAYS,
+                  })
+                : t("stale_many", {
+                    count: stale.length,
+                    days: STALE_AFTER_DAYS,
+                  })}
+            </AttnLine>
+          )}
+        </SettingsGroup>
       )}
+      <SettingsGroup
+        wide
+        label={t(hasOwnConnection ? "add_connection" : "something_else")}
+      >
+        {tiles(hasOwnConnection ? undefined : "claude")}
+      </SettingsGroup>
 
       <ConnectClientDialog
         target={target}
         origin={origin}
+        initialSet={dialogSet}
         onClose={() => setTarget(null)}
       />
       {editingCompanies && (

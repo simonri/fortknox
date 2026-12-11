@@ -1,10 +1,12 @@
 """tenancy.api.02 against Node (fixtures from docs/port/tools/parity/record_tenancy.py): the byrå KPI report numbers
 (src/lib/byra/kpi-aggregate.ts) and the brand color formats (src/lib/branding/brand-style.ts and resolve.ts)."""
 
+import dataclasses
 from datetime import datetime
 from typing import Any
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.companies.brand_style import build_brand_vars_css, hex_to_hsl_triplet
 from api.companies.branding import derive_chrome_color, hsl_to_hex
 from api.invoices import service as invoices
@@ -30,7 +32,7 @@ def _margin(revenue: Any, result: Any) -> Any:
 
 
 def _preset(raw: Any, today: datetime) -> dict[str, Any]:
-  preset, range_ = resolve_period_preset(None if raw is UNDEFINED else raw, today.date())
+  preset, range_ = resolve_period_preset(None if raw is UNDEFINED else raw, today)
   return {"preset": preset, "range": {"fromDate": range_.from_date, "toDate": range_.to_date}}
 
 
@@ -53,8 +55,20 @@ def test_merge_monthly_series(parity_fixture, assert_parity) -> None:
   )
 
 
+def _four_digit_stockholm_year(today: datetime) -> bool:
+  try:
+    return 1000 <= int(today_iso_stockholm(today)[:4]) <= 9999
+  except OverflowError:
+    return False
+
+
 def test_resolve_period_preset(parity_fixture, assert_parity) -> None:
-  assert_parity(_preset, parity_fixture("tenancy/kpi_resolve_period_preset.expected.json.gz"))
+  """Days whose Stockholm year is not four digits are left out (DECISIONS 2026-12-07 tenancy.delta.06): the TS slices
+  Intl's unpadded year and answers NaN dates there, a "today" no clock gives."""
+  fixture = parity_fixture("tenancy/kpi_resolve_period_preset.expected.json.gz")
+  kept = [case for case in fixture.cases if _four_digit_stockholm_year(case.args[1])]
+  assert len(fixture.cases) - len(kept) == 37
+  assert_parity(_preset, dataclasses.replace(fixture, cases=kept))
 
 
 @pytest.mark.parametrize(("name", "fn"), [("hex_to_hsl_triplet", hex_to_hsl_triplet), ("derive_chrome_color", derive_chrome_color)])

@@ -72,6 +72,7 @@ import {
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
+  byraTasks,
   calculateRun,
   cancelInvoice,
   cancelPaymentBatch,
@@ -79,9 +80,17 @@ import {
   changeEmail,
   checkOrgNumber,
   classification,
+  clearByraTaskDone,
   clearNoDocumentRequired,
   clientsLanding,
   closeFiscalPeriodExternally,
+  collectionsCancel,
+  collectionsConsent,
+  collectionsDisconnect,
+  collectionsOnboarding,
+  collectionsRefresh,
+  collectionsSignature,
+  collectionsTerms,
   commitJournalEntry,
   companyProfile,
   confirmSuggestions,
@@ -97,6 +106,7 @@ import {
   createAttachment,
   createBenefit,
   createBookingTemplate,
+  createByraTaskRules,
   createCashAccount,
   createChartAccount,
   createCustomer,
@@ -185,6 +195,7 @@ import {
   duplicatePaymentCheck,
   emailHook,
   enableBankingCallback,
+  endByraTaskRule,
   enrich,
   enrichCandidates,
   entryCount,
@@ -200,14 +211,18 @@ import {
   extractionFields,
   extractionStatus,
   finalizeInvoice,
+  getAccountingPolicies,
   getAgiXml,
   getAnalyticsConsent,
+  getAnpassa,
   getArticle,
   getAsset,
   getByraBrand,
+  getCollectionsSettings,
   getCounterparts,
   getCurrentCompany,
   getCustomer,
+  getDataSharing,
   getDocument,
   getDossier,
   getEmployee,
@@ -248,6 +263,7 @@ import {
   getSessionUser,
   getSettings,
   getSignupAccess,
+  getSkattekontoAccount,
   getSupplier,
   getSupplierInvoice,
   health,
@@ -275,6 +291,7 @@ import {
   linkToVoucher,
   linkVoucher,
   listAbsence,
+  listAccountingFrameworks,
   listAccounts,
   listAccruals,
   listApiKeys,
@@ -287,7 +304,6 @@ import {
   listCashAccounts,
   listCashMismatch,
   listChartAccounts,
-  listClients,
   listCompanies,
   listCounterpartyTemplates,
   listCurrencies,
@@ -400,6 +416,7 @@ import {
   proposeInvoiceSend,
   pruneAccounts,
   putAnalyticsConsent,
+  putClientNumber,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -412,8 +429,10 @@ import {
   refreshExchangeRate,
   refreshInvoiceExchangeRate,
   registeredExpenseClaims,
+  registeredOfficeFromRegister,
   registerPeppol,
   registryLookup,
+  remindBankSwitch,
   removeAttachment,
   removeCashAccount,
   removeMember,
@@ -450,6 +469,7 @@ import {
   sendPaymentConfirmation,
   sendPeppol,
   sendRunPayslips,
+  setByraTaskDone,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -458,9 +478,11 @@ import {
   setPayeeDefault,
   setProfile,
   setQuoteStatus,
+  setSkattekontoAccount,
   settlePayoutRequest,
   setUiState,
   signup,
+  skattekontoTransferDraft,
   stagePeppolDocument,
   status,
   strikeLines,
@@ -471,6 +493,7 @@ import {
   supplierInvoiceExists,
   supplierInvoiceLifecycle,
   switchActiveCompany,
+  switchPackage,
   taggingApply,
   taggingLines,
   taxDepreciationSave,
@@ -492,24 +515,30 @@ import {
   unlockFiscalPeriod,
   unmatchedEntries,
   unmatchedOutgoing,
+  updateAccountingPolicies,
   updateApiKey,
   updateArticle,
   updateAsset,
   updateBenefit,
   updateBookingTemplate,
+  updateByraTaskRule,
   updateCashAccount,
   updateChartAccount,
+  updateCollectionsSettings,
   updateCustomer,
+  updateDataSharing,
   updateDimension,
   updateDimensionRule,
   updateDimensionValue,
   updateEmployee,
   updateFiscalPeriod,
+  updateInviteRole,
   updateInvoice,
   updateJournalEntry,
   updateJournalEntryNotes,
   updateLine,
   updateMe,
+  updateMemberRole,
   updateOrder,
   updateRecurringLine,
   updateRecurringSchedule,
@@ -634,6 +663,7 @@ import type {
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
+  ByraTasksData,
   CalculateRunData,
   CalculateRunError,
   CancelInvoiceData,
@@ -646,12 +676,21 @@ import type {
   CheckOrgNumberData,
   ClassificationData,
   ClassificationError,
+  ClearByraTaskDoneData,
+  ClearByraTaskDoneError,
   ClearNoDocumentRequiredData,
   ClearNoDocumentRequiredError,
   ClientsLandingData,
   ClientsLandingError,
   CloseFiscalPeriodExternallyData,
   CloseFiscalPeriodExternallyError,
+  CollectionsCancelData,
+  CollectionsConsentData,
+  CollectionsDisconnectData,
+  CollectionsOnboardingData,
+  CollectionsRefreshData,
+  CollectionsSignatureData,
+  CollectionsTermsData,
   CommitJournalEntryData,
   CommitJournalEntryError,
   CompanyProfileData,
@@ -675,6 +714,7 @@ import type {
   CreateBenefitData,
   CreateBenefitError,
   CreateBookingTemplateData,
+  CreateByraTaskRulesData,
   CreateCashAccountData,
   CreateChartAccountData,
   CreateCustomerData,
@@ -816,6 +856,8 @@ import type {
   DuplicatePaymentCheckError,
   EmailHookData,
   EnableBankingCallbackData,
+  EndByraTaskRuleData,
+  EndByraTaskRuleError,
   EnrichCandidatesData,
   EnrichCandidatesError,
   EnrichData,
@@ -839,18 +881,22 @@ import type {
   ExtractionStatusError,
   FinalizeInvoiceData,
   FinalizeInvoiceError,
+  GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
   GetAnalyticsConsentData,
+  GetAnpassaData,
   GetArticleData,
   GetArticleError,
   GetAssetData,
   GetAssetError,
   GetByraBrandData,
+  GetCollectionsSettingsData,
   GetCounterpartsData,
   GetCurrentCompanyData,
   GetCustomerData,
   GetCustomerError,
+  GetDataSharingData,
   GetDocumentData,
   GetDocumentError,
   GetDossierData,
@@ -919,6 +965,7 @@ import type {
   GetSessionUserData,
   GetSettingsData,
   GetSignupAccessData,
+  GetSkattekontoAccountData,
   GetSupplierData,
   GetSupplierError,
   GetSupplierInvoiceData,
@@ -962,6 +1009,7 @@ import type {
   LinkVoucherError,
   ListAbsenceData,
   ListAbsenceError,
+  ListAccountingFrameworksData,
   ListAccountsData,
   ListAccrualsData,
   ListApiKeysData,
@@ -976,7 +1024,6 @@ import type {
   ListCashAccountsData,
   ListCashMismatchData,
   ListChartAccountsData,
-  ListClientsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
   ListCurrenciesData,
@@ -1127,6 +1174,8 @@ import type {
   ProposeInvoiceSendData,
   PruneAccountsData,
   PutAnalyticsConsentData,
+  PutClientNumberData,
+  PutClientNumberError,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -1145,8 +1194,10 @@ import type {
   RefreshInvoiceExchangeRateData,
   RefreshInvoiceExchangeRateError,
   RegisteredExpenseClaimsData,
+  RegisteredOfficeFromRegisterData,
   RegisterPeppolData,
   RegistryLookupData,
+  RemindBankSwitchData,
   RemoveAttachmentData,
   RemoveAttachmentError,
   RemoveCashAccountData,
@@ -1209,6 +1260,8 @@ import type {
   SendPeppolError,
   SendRunPayslipsData,
   SendRunPayslipsError,
+  SetByraTaskDoneData,
+  SetByraTaskDoneError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -1221,10 +1274,12 @@ import type {
   SetProfileData,
   SetQuoteStatusData,
   SetQuoteStatusError,
+  SetSkattekontoAccountData,
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
   SignupData,
+  SkattekontoTransferDraftData,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StatusData,
@@ -1238,6 +1293,8 @@ import type {
   SupplierInvoiceExistsData,
   SupplierInvoiceLifecycleData,
   SwitchActiveCompanyData,
+  SwitchPackageData,
+  SwitchPackageError,
   TaggingApplyData,
   TaggingLinesData,
   TaxDepreciationSaveData,
@@ -1270,6 +1327,7 @@ import type {
   UnlockFiscalPeriodError,
   UnmatchedEntriesData,
   UnmatchedOutgoingData,
+  UpdateAccountingPoliciesData,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
@@ -1280,12 +1338,16 @@ import type {
   UpdateBenefitError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateByraTaskRuleData,
+  UpdateByraTaskRuleError,
   UpdateCashAccountData,
   UpdateCashAccountError,
   UpdateChartAccountData,
   UpdateChartAccountError,
+  UpdateCollectionsSettingsData,
   UpdateCustomerData,
   UpdateCustomerError,
+  UpdateDataSharingData,
   UpdateDimensionData,
   UpdateDimensionError,
   UpdateDimensionRuleData,
@@ -1296,6 +1358,8 @@ import type {
   UpdateEmployeeError,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
+  UpdateInviteRoleData,
+  UpdateInviteRoleError,
   UpdateInvoiceData,
   UpdateInvoiceError,
   UpdateJournalEntryData,
@@ -1306,6 +1370,8 @@ import type {
   UpdateLineError,
   UpdateMeData,
   UpdateMeError,
+  UpdateMemberRoleData,
+  UpdateMemberRoleError,
   UpdateMeResponse,
   UpdateOrderData,
   UpdateOrderError,
@@ -1583,6 +1649,587 @@ export const hostBrandOptions = (options?: Options<HostBrandData>) =>
     queryKey: hostBrandQueryKey(options),
   });
 
+export const getCollectionsSettingsQueryKey = (
+  options?: Options<GetCollectionsSettingsData>,
+) => createQueryKey("getCollectionsSettings", options);
+
+/**
+ * The collections settings page's state
+ *
+ * Everything the settings page renders from. Any member may read it (the page shows the status); the activation
+ * form's prefill (company details, payout accounts) is returned only to an owner or admin, and only while the
+ * application has not been sent. The provider's profile comes from the Connect catalogue, or the fake's for a sandbox
+ * or local development.
+ */
+export const getCollectionsSettingsOptions = (
+  options?: Options<GetCollectionsSettingsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCollectionsSettingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCollectionsSettings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCollectionsSettingsQueryKey(options),
+  });
+
+/**
+ * Change the live collections connection's rules
+ *
+ * Change the rules of the live connection (minimum amount, first step, the reminder fee and late interest the
+ * company's terms allow, delivery, the daily batch and its days). Turning delivery on and choosing the daily batch are
+ * start work and pass their gates; turning the batch off withdraws the batch waiting for approval; everything else
+ * serves a connection that exists.
+ */
+export const updateCollectionsSettingsMutation = (
+  options?: Partial<Options<UpdateCollectionsSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateCollectionsSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateCollectionsSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateCollectionsSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Consent to the collections provider's terms
+ *
+ * An owner or admin has read the provider's terms and agrees to share customer data with it. Creates the
+ * connection row (connecting, not started) with the terms version, the data processing terms version, who and when.
+ * Nothing leaves the app here.
+ */
+export const collectionsConsentMutation = (
+  options?: Partial<Options<CollectionsConsentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsConsentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsConsentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsConsent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send the collections application
+ *
+ * "Skicka ansökan". The company's details, know-your-customer answers and rules go to the provider through Connect;
+ * the rules are stored on the connection first. A timeout leaves the application submitted and the status poll
+ * finishes it (Connect gives onboarding 120 s and the adapter waits 130 s for it).
+ */
+export const collectionsOnboardingMutation = (
+  options?: Partial<Options<CollectionsOnboardingData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsOnboardingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsOnboardingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsOnboarding({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start the signature of the collections agreement
+ *
+ * Start the signature of the provider's agreement. sendToSigner false answers a signUrl the admin opens in a new
+ * tab; true has the provider mail the link to a firmatecknare. The provider returns the signer to this settings
+ * page.
+ */
+export const collectionsSignatureMutation = (
+  options?: Partial<Options<CollectionsSignatureData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsSignatureData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsSignatureData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsSignature({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Accept the collections provider's newer terms
+ *
+ * Accept the provider's terms in the version it presents now, when that is not the version consented to before the
+ * application. Stores the version, who and when, then tells the provider.
+ */
+export const collectionsTermsMutation = (
+  options?: Partial<Options<CollectionsTermsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CollectionsTermsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsTermsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsTerms({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Refresh the collections connection's status
+ *
+ * "Uppdatera status". Reads the connection at the provider and stores what it says. Starts nothing, so no start
+ * gate: a company whose start gates have closed still sees where its connection stands.
+ */
+export const collectionsRefreshMutation = (
+  options?: Partial<Options<CollectionsRefreshData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsRefreshData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsRefreshData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsRefresh({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel the collections activation
+ *
+ * "Avbryt aktiveringen", any time before the connection is active. Stopping work is never gated.
+ */
+export const collectionsCancelMutation = (
+  options?: Partial<Options<CollectionsCancelData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsCancelData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsCancelData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsCancel({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * End the collections connection
+ *
+ * "Avsluta kopplingen". Refused while the company has open cases, unbooked collected payments or unbooked
+ * settlements (409 COLLECTIONS_DISCONNECT_BLOCKED; the database refuses it too). The agreement with the provider is
+ * ended outside the app, per its terms.
+ */
+export const collectionsDisconnectMutation = (
+  options?: Partial<Options<CollectionsDisconnectData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CollectionsDisconnectData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CollectionsDisconnectData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await collectionsDisconnect({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAccountingPoliciesQueryKey = (
+  options?: Options<GetAccountingPoliciesData>,
+) => createQueryKey("getAccountingPolicies", options);
+
+/**
+ * The company's accounting policies
+ *
+ * The accounting policies the books depend on: today the model for internally generated intangible assets under
+ * K3 (punkt 18.7).
+ */
+export const getAccountingPoliciesOptions = (
+  options?: Options<GetAccountingPoliciesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAccountingPoliciesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAccountingPolicies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAccountingPoliciesQueryKey(options),
+  });
+
+/**
+ * Choose the development expenditure model
+ *
+ * set_development_expenditure_model writes it for an owner or admin and records the change in audit_log, so the
+ * route asks for an admin.
+ */
+export const updateAccountingPoliciesMutation = (
+  options?: Partial<Options<UpdateAccountingPoliciesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateAccountingPoliciesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateAccountingPoliciesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateAccountingPolicies({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAnpassaQueryKey = (options?: Options<GetAnpassaData>) =>
+  createQueryKey("getAnpassa", options);
+
+/**
+ * The Anpassa page's packages
+ *
+ * The server half of src/app/(dashboard)/settings/anpassa/page.tsx (tenancy.web.08): every package with its status
+ * and whether its switch would be refused, read from the same resolved capabilities the menu reads, with the open
+ * obligations of a switched-off package. A capability read that fails answers `packages: null` (the page's
+ * `.catch(() => null)`), which the page renders as its retry state.
+ */
+export const getAnpassaOptions = (options?: Options<GetAnpassaData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAnpassaQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAnpassa({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAnpassaQueryKey(options),
+  });
+
+export const getDataSharingQueryKey = (options?: Options<GetDataSharingData>) =>
+  createQueryKey("getDataSharing", options);
+
+/**
+ * The company's data choices
+ *
+ * The company's data choices (Inställningar, Datadelning och AI): AI processing, pooled anonymous patterns,
+ * content contribution. Every member reads them.
+ */
+export const getDataSharingOptions = (options?: Options<GetDataSharingData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDataSharingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDataSharing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDataSharingQueryKey(options),
+  });
+
+/**
+ * Change the company's data choices
+ *
+ * Owners and admins change them (set_company_data_choice asks the same predicate again). Each change is a
+ * company_capability_config row with who decided and a dated line in behandlingshistorik. Browser-only: what a company
+ * lets us do with its data is decided by a person, never an agent.
+ */
+export const updateDataSharingMutation = (
+  options?: Partial<Options<UpdateDataSharingData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateDataSharingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateDataSharingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDataSharing({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fill a missing säte from the register
+ *
+ * Asks the register for the company's säte when it has none, and stores the answer. Never replaces a stored säte,
+ * and answers 200 with what happened (present, filled, not_found, not_saved): the register having no answer is an
+ * outcome here, not an error. Owner and admin only, like every write to company_settings.
+ */
+export const registeredOfficeFromRegisterMutation = (
+  options?: Partial<Options<RegisteredOfficeFromRegisterData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RegisteredOfficeFromRegisterData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RegisteredOfficeFromRegisterData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await registeredOfficeFromRegister({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSkattekontoAccountQueryKey = (
+  options?: Options<GetSkattekontoAccountData>,
+) => createQueryKey("getSkattekontoAccount", options);
+
+/**
+ * The skattekonto's ledger account
+ *
+ * The skattekonto's ledger account (PH 175): what every skattekonto reader uses now, the stored choice, the
+ * accounts the legal form may choose, what the books suggest, and the balance on each choosable account.
+ * ?view=account answers the account alone, for pages that only label or preview with it (one read, no balances).
+ */
+export const getSkattekontoAccountOptions = (
+  options?: Options<GetSkattekontoAccountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSkattekontoAccountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSkattekontoAccount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSkattekontoAccountQueryKey(options),
+  });
+
+/**
+ * Choose the skattekonto's ledger account
+ *
+ * Store the choice (owners and admins: a company setting). 2012 only for an enskild firma; the account is added to
+ * the chart when missing. Nothing in the ledger moves: the answer says what is left on the previous account, and
+ * POST .../transfer-draft drafts the transfer for the user to post.
+ */
+export const setSkattekontoAccountMutation = (
+  options?: Partial<Options<SetSkattekontoAccountData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetSkattekontoAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetSkattekontoAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setSkattekontoAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Draft the skattekonto balance transfer
+ *
+ * After the skattekonto account changed (PH 175): one DRAFT verifikat that moves the balance left on the previous
+ * account to the current one. Never posted here: the user reviews and posts it like any draft.
+ */
+export const skattekontoTransferDraftMutation = (
+  options?: Partial<Options<SkattekontoTransferDraftData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SkattekontoTransferDraftData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SkattekontoTransferDraftData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await skattekontoTransferDraft({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Switch a package on or off
+ *
+ * The Anpassa page's switch for one package. {enabled, dry_run: true} answers the dry run of packages.enable or
+ * packages.disable: for switching off, what is still open and will keep the package winding down; for switching on, a
+ * refusal when the plan, the country or the legal form does not offer it. Without dry_run it stages enable_package or
+ * disable_package as the signed-in user and answers the pending operation; the page then approves it through POST
+ * /pending-operations/{id}/commit, where set_company_package_choice re-checks that the approver is an owner or admin.
+ */
+export const switchPackageMutation = (
+  options?: Partial<Options<SwitchPackageData>>,
+): UseMutationOptions<
+  unknown,
+  SwitchPackageError,
+  Options<SwitchPackageData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SwitchPackageError,
+    Options<SwitchPackageData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await switchPackage({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const rotRutSignalQueryKey = (options?: Options<RotRutSignalData>) =>
   createQueryKey("rotRutSignal", options);
 
@@ -1635,6 +2282,10 @@ export const getSettingsOptions = (options?: Options<GetSettingsData>) =>
 
 /**
  * Save the company settings
+ *
+ * Moving the lock date back over a filed momsperiod is refused here as on the API and MCP doors (409
+ * BOOKKEEPING_LOCK_REOPENS_FILED_VAT, the periods in details.filed_periods) until the save carries
+ * acknowledge_filed_vat_periods: the page shows the periods, the person confirms, and the save comes again.
  */
 export const updateSettingsMutation = (
   options?: Partial<Options<UpdateSettingsData>>,
@@ -1737,6 +2388,38 @@ export const removeMemberMutation = (
 };
 
 /**
+ * Change the role of a member of the active company
+ *
+ * Change a member's role to one an invitation can grant (api.companies.member_roles). Only the company's owner may
+ * change a role, the rule the trigger enforce_company_member_role_transitions holds for a user's own session; the
+ * route holds it itself. Refused: a role outside the grantable ones (400), the caller's own row (400), the owner's row
+ * (400), a team-sourced row (400: its role follows the team role), and demoting the last owner or admin (409).
+ */
+export const updateMemberRoleMutation = (
+  options?: Partial<Options<UpdateMemberRoleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateMemberRoleError,
+  Options<UpdateMemberRoleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateMemberRoleError,
+    Options<UpdateMemberRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMemberRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Invite someone to the active company
  */
 export const inviteMemberMutation = (
@@ -1787,6 +2470,38 @@ export const revokeInviteMutation = (
 };
 
 /**
+ * Change the role a pending invitation grants
+ *
+ * Change the role a pending invitation grants, to one the invite form offers (never owner, which the invitation
+ * trigger enforce_company_invitation_role refuses too). Same gates as POST and DELETE. The link stays as it is: the
+ * role is read when the invitation is accepted, so nothing is mailed again and no seat is added. The write is
+ * conditional on the invitation still being pending: one accepted or revoked in the meantime answers 409.
+ */
+export const updateInviteRoleMutation = (
+  options?: Partial<Options<UpdateInviteRoleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateInviteRoleError,
+  Options<UpdateInviteRoleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateInviteRoleError,
+    Options<UpdateInviteRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateInviteRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Re-send a pending invitation
  */
 export const resendInviteMutation = (
@@ -1815,6 +2530,13 @@ export const resendInviteMutation = (
 
 /**
  * Switch the active company
+ *
+ * Make `company_id` the signed-in user's active company, for every company switch in the browser
+ * (lib/company/switch-client.ts). Answers {data: {company_id, start_path}}, start_path being the person's start page
+ * in that company ('/' when they chose none or it could not be read); a refusal is COMPANY_SWITCH_NOT_MEMBER or
+ * COMPANY_SWITCH_LOCKED (403), a failed or unverified write COMPANY_SWITCH_PERSIST_FAILED (500, retryable), and 401
+ * when signed out. requireAuth only: the request replaces the active company, so it must not depend on the current
+ * one; set_active_company checks the membership and the seat gate of the target company itself.
  */
 export const switchActiveCompanyMutation = (
   options?: Partial<Options<SwitchActiveCompanyData>>,
@@ -2124,6 +2846,9 @@ export const createBookingTemplateMutation = (
 
 /**
  * Update a booking template
+ *
+ * A team template's lines are stored without dimensions: the codes are one company's own, and every company of
+ * the team books the template.
  */
 export const updateBookingTemplateMutation = (
   options?: Partial<Options<UpdateBookingTemplateData>>,
@@ -2342,6 +3067,10 @@ export const listCounterpartyTemplatesOptions = (
 
 /**
  * Rename a learned counterparty template
+ *
+ * Rename a learned template (rules_service.rename_counterparty_template, the same rename
+ * gnubok_rename_counterparty_template stages). The old name is kept as an alias so the matcher and the learn path
+ * keep landing on this row for the merchant it was learned from.
  */
 export const renameCounterpartyTemplateMutation = (
   options?: Partial<Options<RenameCounterpartyTemplateData>>,
@@ -2371,7 +3100,12 @@ export const euTradeSignalQueryKey = (options?: Options<EuTradeSignalData>) =>
   createQueryKey("euTradeSignal", options);
 
 /**
- * Whether the ledger shows EU sales
+ * Whether the ledger shows EU trade
+ *
+ * EU trade in the ledger over the last 15 months, read as the momsdeklaration reads it (the same rutor, the
+ * company's own momskoder included): has_eu_sales (rutor 35, 38, 39) is a periodisk sammanställning obligation (SFL 35
+ * kap.); has_eu_purchases (rutor 20, 21, 37), with EU sales, makes helårsmoms due earlier. The settings page prompts
+ * with it; it never flips the flags itself.
  */
 export const euTradeSignalOptions = (options?: Options<EuTradeSignalData>) =>
   queryOptions<
@@ -2397,6 +3131,11 @@ export const kuSignalQueryKey = (options?: Options<KuSignalData>) =>
 
 /**
  * Whether the ledger shows kontrolluppgift-relevant postings
+ *
+ * An aktiebolag (or ekonomisk förening) whose ledger shows interest paid on a loan from the owner, or utdelning,
+ * owes kontrolluppgifter on 31 January (SFL 17 kap., 24 kap. 1 §), and AGI covers neither. The rule is the tax
+ * module's (lib/tax/ku-signal.ts); the answer names what triggered it. The window is the previous and the current
+ * calendar year. The settings page prompts with it; it never flips the flag itself.
  */
 export const kuSignalOptions = (options?: Options<KuSignalData>) =>
   queryOptions<
@@ -2542,30 +3281,34 @@ export const listCompaniesOptions = (options?: Options<ListCompaniesData>) =>
     queryKey: listCompaniesQueryKey(options),
   });
 
-export const checkOrgNumberQueryKey = (options?: Options<CheckOrgNumberData>) =>
-  createQueryKey("checkOrgNumber", options);
-
 /**
  * Check whether the caller already has a company with an org number
+ *
+ * A read sent as POST: a sole trader's org number is the owner's personnummer, and a query string is copied into
+ * request logs. Returns the live companies with that org number the caller is a member of, as
+ * `{ id, name, role, created_at }` (display name, the caller's role there), oldest first: a user can hold several
+ * copies of one company, and the onboarding stop lists them as a choice. Nothing about other accounts leaves the
+ * server. A soft "you already have it" note, not a uniqueness gate.
  */
-export const checkOrgNumberOptions = (options?: Options<CheckOrgNumberData>) =>
-  queryOptions<
+export const checkOrgNumberMutation = (
+  options?: Partial<Options<CheckOrgNumberData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CheckOrgNumberData>> => {
+  const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    unknown,
-    ReturnType<typeof checkOrgNumberQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
+    Options<CheckOrgNumberData>
+  > = {
+    mutationFn: async (fnOptions) => {
       const { data } = await checkOrgNumber({
         ...options,
-        ...queryKey[0],
-        signal,
+        ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    queryKey: checkOrgNumberQueryKey(options),
-  });
+  };
+  return mutationOptions;
+};
 
 export const searchCompaniesQueryKey = (
   options?: Options<SearchCompaniesData>,
@@ -2593,6 +3336,39 @@ export const searchCompaniesOptions = (
       return data;
     },
     queryKey: searchCompaniesQueryKey(options),
+  });
+
+export const listAccountingFrameworksQueryKey = (
+  options?: Options<ListAccountingFrameworksData>,
+) => createQueryKey("listAccountingFrameworks", options);
+
+/**
+ * The K2/K3 framework of every räkenskapsår
+ *
+ * The K2/K3 framework of every räkenskapsår of the active company (oldest first), the year a change applies to by
+ * default (the one running today) and the company default the next new year starts from. The settings form reads it;
+ * changes go through PATCH /company/current. Ported early by tenancy.delta.03 (tenancy.api.05's route) for the
+ * settings form at the pin.
+ */
+export const listAccountingFrameworksOptions = (
+  options?: Options<ListAccountingFrameworksData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAccountingFrameworksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAccountingFrameworks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAccountingFrameworksQueryKey(options),
   });
 
 export const getCurrentCompanyQueryKey = (
@@ -3487,31 +4263,6 @@ export const uploadByraLogoMutation = (
   return mutationOptions;
 };
 
-export const listClientsQueryKey = (options?: Options<ListClientsData>) =>
-  createQueryKey("listClients", options);
-
-/**
- * The byrå cockpit's client list
- */
-export const listClientsOptions = (options?: Options<ListClientsData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listClientsQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listClients({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listClientsQueryKey(options),
-  });
-
 export const clientsLandingQueryKey = (options?: Options<ClientsLandingData>) =>
   createQueryKey("clientsLanding", options);
 
@@ -3645,14 +4396,79 @@ export const addSignupAccessMutation = (
   return mutationOptions;
 };
 
+/**
+ * Set or clear the byrå's customer number for a client
+ *
+ * The byrå sets, changes or clears its own customer number for one client company (crm#1279), from the Klienter
+ * list. Body `{client_number: string | null}`; an empty string clears it. Answers `{data: {company_id,
+ * client_number}}`. The caller must be an owner or admin of a byrå team, the roles that may create client companies,
+ * and the company one of that team's non-archived clients (404 otherwise, so other companies' existence does not
+ * leak). The write keeps the companies_update policy's condition (company admin, which team sync makes every byrå
+ * owner/admin): without it the update matches no row, a 403.
+ */
+export const putClientNumberMutation = (
+  options?: Partial<Options<PutClientNumberData>>,
+): UseMutationOptions<
+  unknown,
+  PutClientNumberError,
+  Options<PutClientNumberData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PutClientNumberError,
+    Options<PutClientNumberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putClientNumber({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ask client companies to switch their bank connection
+ *
+ * A byrå asks its client to switch the bank connection. `{company_id}` mails one client's owners and admins the
+ * campaign announcement (at most once per 7 days per client); `{all: true}` does it for every client that has not
+ * switched yet and answers how many went. The caller must belong to a byrå team, the company must be one of that
+ * team's clients, and the caller must hold a write role in it (any company_members role but viewer), which the team
+ * sync grants every byrå member. Refused with a clear code while the campaign or its mails are off, so a byrå never
+ * presses a button that silently does nothing.
+ */
+export const remindBankSwitchMutation = (
+  options?: Partial<Options<RemindBankSwitchData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RemindBankSwitchData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RemindBankSwitchData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await remindBankSwitch({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const byraOverviewQueryKey = (options?: Options<ByraOverviewData>) =>
   createQueryKey("byraOverview", options);
 
 /**
  * The byrå cockpit's client overview, for its pages
  *
- * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company
- * (GET /clients is the withRouteContext route, which needs one).
+ * fetchClientOverview as the cockpit pages (Hem, Klienter) read it: the signed-in user only, no active company.
+ * The Klienter list asks for the attest queues with ?attest=1 (fetchClientOverview's includeAttest) and reads the
+ * bank switch campaign its server page computed (bankSwitchCampaign: null while the campaign is off).
  */
 export const byraOverviewOptions = (options?: Options<ByraOverviewData>) =>
   queryOptions<
@@ -3698,6 +4514,34 @@ export const byraKpiOptions = (options?: Options<ByraKpiData>) =>
     queryKey: byraKpiQueryKey(options),
   });
 
+export const byraTasksQueryKey = (options?: Options<ByraTasksData>) =>
+  createQueryKey("byraTasks", options);
+
+/**
+ * The byrå cockpit's Uppgifter for one week
+ *
+ * loadByraTasksPage as the Uppgifter page read it: the signed-in user's byrå, the week of `?week=` (any day of it,
+ * this week by default). A caller outside a byrå team answers `redirect: "/"`, as the page redirected.
+ */
+export const byraTasksOptions = (options?: Options<ByraTasksData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof byraTasksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await byraTasks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: byraTasksQueryKey(options),
+  });
+
 export const newClientContextQueryKey = (
   options?: Options<NewClientContextData>,
 ) => createQueryKey("newClientContext", options);
@@ -3726,11 +4570,171 @@ export const newClientContextOptions = (
     queryKey: newClientContextQueryKey(options),
   });
 
+/**
+ * Create a recurring byrå task for one or more clients
+ *
+ * A recurring task for one client company or several at once (one rule per client), from Uppgifter in the byrå
+ * cockpit. Body `{company_ids, title, note?, cadence: 'weekly' | 'monthly', weekday (1 = Monday) | month_day,
+ * assignee_user_id}`. The owner must be a member of the byrå team who reaches every chosen client. Answers 201
+ * `{data: {rules}}`; the rules start today.
+ */
+export const createByraTaskRulesMutation = (
+  options?: Partial<Options<CreateByraTaskRulesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateByraTaskRulesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateByraTaskRulesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createByraTaskRules({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a recurring byrå task
+ *
+ * Remove a recurring task. Its rule ends today: it no longer falls due, and the weeks before keep it with their
+ * ticks. Answers `{data: {rule}}`; removing it again changes nothing.
+ */
+export const endByraTaskRuleMutation = (
+  options?: Partial<Options<EndByraTaskRuleData>>,
+): UseMutationOptions<
+  unknown,
+  EndByraTaskRuleError,
+  Options<EndByraTaskRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EndByraTaskRuleError,
+    Options<EndByraTaskRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await endByraTaskRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a recurring byrå task
+ *
+ * Change a recurring task's title, note, owner or schedule. Body: any of `{title, note, assignee_user_id, cadence
+ * with weekday or month_day}`. Another schedule ends this rule today and starts a new one today, so earlier weeks keep
+ * their days and ticks: the answer `{data: {rule, replaced_rule_id}}` then names the new rule and the one it replaced.
+ * 404 for a rule the caller does not reach, 409 for a removed one.
+ */
+export const updateByraTaskRuleMutation = (
+  options?: Partial<Options<UpdateByraTaskRuleData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateByraTaskRuleError,
+  Options<UpdateByraTaskRuleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateByraTaskRuleError,
+    Options<UpdateByraTaskRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateByraTaskRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take back a byrå task's tick for a due date
+ *
+ * Take the tick back, whoever made it. Answers `{data: {done: null}}`, also when the day was not ticked.
+ */
+export const clearByraTaskDoneMutation = (
+  options?: Partial<Options<ClearByraTaskDoneData>>,
+): UseMutationOptions<
+  unknown,
+  ClearByraTaskDoneError,
+  Options<ClearByraTaskDoneData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ClearByraTaskDoneError,
+    Options<ClearByraTaskDoneData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await clearByraTaskDone({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Tick a byrå task done for a due date
+ *
+ * Tick the task of that due date done. The tick records the caller and the time; ticking a day already done keeps
+ * the first tick. Answers `{data: {done: {rule_id, occurrence_date, done_by, done_at}}}`. 400 for a day the task does
+ * not fall due on, 404 for a rule the caller does not reach.
+ */
+export const setByraTaskDoneMutation = (
+  options?: Partial<Options<SetByraTaskDoneData>>,
+): UseMutationOptions<
+  unknown,
+  SetByraTaskDoneError,
+  Options<SetByraTaskDoneData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetByraTaskDoneError,
+    Options<SetByraTaskDoneData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setByraTaskDone({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const getInviteInfoQueryKey = (options?: Options<GetInviteInfoData>) =>
   createQueryKey("getInviteInfo", options);
 
 /**
  * Invite info for an invite token (public)
+ *
+ * Validates an invite token (the X-Invite-Token header) and returns invite info for the invite page. The token is
+ * read from the header only: a request that carries `token` in its query string is refused, so the token never lands
+ * in a URL this application serves (CASA 2.1.1). Every answer is no-store: the URL is the same for every invitation,
+ * so a cache keyed on it must never keep one invitation's answer for the next. An invitation that is no longer pending
+ * answers 410 with a `reason`, or 200 `alreadyMember` for the signed-in person who already joined.
  */
 export const getInviteInfoOptions = (options?: Options<GetInviteInfoData>) =>
   queryOptions<
@@ -3753,6 +4757,10 @@ export const getInviteInfoOptions = (options?: Options<GetInviteInfoData>) =>
 
 /**
  * Accept a company or byrå-team invitation
+ *
+ * Accepts a company or byrå-team invite after the user has signed up. An invitation is used once: both kinds are
+ * spent through the same claim (api.companies.pending_invites), and a second accept of the same token, concurrent or
+ * later, finds nothing to claim, is refused as an invitation that is no longer pending, and creates nothing.
  */
 export const acceptInviteMutation = (
   options?: Partial<Options<AcceptInviteData>>,
@@ -3908,6 +4916,8 @@ export const removeTeamMemberMutation = (
 
 /**
  * Change a byrå team member's role
+ *
+ * Change a byrå team member's role, or, with `{ companyIds }`, which client companies they reach.
  */
 export const updateTeamMemberRoleMutation = (
   options?: Partial<Options<UpdateTeamMemberRoleData>>,

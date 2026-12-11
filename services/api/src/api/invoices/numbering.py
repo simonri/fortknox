@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.db import current_db_context
+from api.common.port_stub import PortStub
 from api.parties.rpc import RpcError
 
 
@@ -187,3 +188,12 @@ async def generate_quote_number(session: AsyncSession, company_id: UUID | str) -
       return "OF-" + digits.rjust(max(3, len(digits)), "0")
   except DBAPIError as e:
     raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e
+
+
+async def invoice_number_series_status(
+  session: AsyncSession, company_id: UUID | str, document_type: str = "invoice", prefix: str | None = None, next_number: int | None = None
+) -> dict[str, Any] | None:
+  """The `invoice_number_series_status` RPC (db_objects: invoicing, python_service): where the company's invoice
+  series stands, or how a proposed prefix and next number would stand ({prefix, next_invoice_number, next_number,
+  highest_number, behind, first_allowed}); None without a settings row."""
+  raise PortStub("function:invoice_number_series_status")

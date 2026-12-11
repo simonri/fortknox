@@ -4,12 +4,17 @@ import { Button } from "@fortknox/ui/components/button";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
 import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { Switch } from "@fortknox/ui/components/switch";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { formatDate } from "@/lib/utils";
 
@@ -37,6 +42,7 @@ interface AccessData {
  */
 export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
   const t = useTranslations("clients");
+  const locale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const [data, setData] = useState<AccessData | null>(null);
   const [loadError, setLoadError] = useState<"no_brand" | "failed" | null>(
@@ -81,6 +87,14 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
       ...data,
       brand: { ...data.brand, signupMode: inviteOnly ? "invite_only" : "open" },
     });
+    const revert = (title: string) => {
+      setData((current) =>
+        current
+          ? { ...current, brand: { ...current.brand, signupMode: previous } }
+          : current,
+      );
+      toast({ title, variant: "destructive" });
+    };
     try {
       const res = await apiFetch("/clients/signup-access", {
         method: "PATCH",
@@ -89,14 +103,19 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
           signup_mode: inviteOnly ? "invite_only" : "open",
         }),
       });
-      if (!res.ok) throw new Error(`PATCH failed: ${res.status}`);
+      if (!res.ok) {
+        // The server's sentence when it refused (not allowed, no domain), else ours.
+        const body = await res.json().catch(() => ({}));
+        revert(
+          getErrorMessage(body, {
+            locale,
+            statusCode: res.status,
+            fallback: t("access_save_failed"),
+          }),
+        );
+      }
     } catch {
-      setData((current) =>
-        current
-          ? { ...current, brand: { ...current.brand, signupMode: previous } }
-          : current,
-      );
-      toast({ title: t("access_save_failed"), variant: "destructive" });
+      revert(t("access_save_failed"));
     } finally {
       setSavingMode(false);
     }
@@ -121,7 +140,11 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
           title:
             res.status === 409
               ? t("access_duplicate")
-              : t("access_save_failed"),
+              : getErrorMessage(json, {
+                  locale,
+                  statusCode: res.status,
+                  fallback: t("access_save_failed"),
+                }),
           variant: "destructive",
         });
         return;
@@ -154,7 +177,18 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      if (!res.ok) throw new Error(`DELETE failed: ${res.status}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast({
+          title: getErrorMessage(body, {
+            locale,
+            statusCode: res.status,
+            fallback: t("access_save_failed"),
+          }),
+          variant: "destructive",
+        });
+        return;
+      }
       // Functional update: see addEntry. Avoids clobbering a concurrent
       // mode toggle or add with a stale snapshot.
       setData((current) =>
@@ -173,22 +207,34 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
   };
 
   if (loadError === "no_brand") {
+    // The domain is set up with the byrå (brands rows are ops-managed): say
+    // what it is for and that support is the way to one.
     return (
-      <p className="text-sm text-muted-foreground">{t("access_no_brand")}</p>
+      <EmptyState
+        title={t("access_no_brand")}
+        description={t("access_no_brand_description")}
+        supportHint
+      />
     );
   }
   if (loadError === "failed") {
     return (
-      <p className="text-sm text-muted-foreground">{t("access_load_failed")}</p>
+      <LoadError
+        title={t("access_load_failed")}
+        onRetry={() => {
+          setLoadError(null);
+          void load();
+        }}
+      />
     );
   }
   if (!data) {
     return (
-      <div className="space-y-4">
+      <LateReveal className="space-y-4">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-24 w-full" />
-      </div>
+      </LateReveal>
     );
   }
 
@@ -196,9 +242,10 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-lg border border-border p-6 space-y-1">
+      {/* A flat row over a hairline, as every settings toggle: no box inside the panel. */}
+      <div className="space-y-1 border-b-hairline pb-4">
         <div className="flex items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-medium">
               {t("access_mode_label", { domain: data.brand.domain })}
             </p>
@@ -221,7 +268,7 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-sm font-medium text-muted-foreground">
           {t("access_list_heading")}
         </h2>
 
@@ -252,7 +299,7 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
               />
             </div>
             <Button type="submit" disabled={!email.trim()} loading={adding}>
-              {!adding && <Plus className="mr-2 h-4 w-4" />}
+              {!adding && <Plus className="h-4 w-4" />}
               {t("access_add")}
             </Button>
           </form>
@@ -261,7 +308,7 @@ export default function SignupAccessManager({ canEdit }: { canEdit: boolean }) {
         {data.entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("access_empty")}</p>
         ) : (
-          <table className="w-full border-collapse text-[13px]">
+          <table className="-mx-2 w-[calc(100%+1rem)] border-collapse text-[13px]">
             <thead>
               <tr>
                 <th className={TH_CLASS}>{t("access_col_email")}</th>

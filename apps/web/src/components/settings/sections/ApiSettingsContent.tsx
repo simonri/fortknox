@@ -12,19 +12,23 @@ import {
   SettingsSectionHeader,
 } from "@/components/settings/SettingsRows";
 import { useApiKeys } from "@/components/settings/useApiKeys";
+import { useByraSettingsScope } from "@/components/settings/useSettingsNavItems";
 import { cn } from "@/lib/utils";
 
 /**
  * Settings → API & MCP. What is connected comes first (or, with nothing
  * connected, how to connect Claude); the developer tools (API keys, OAuth
  * redirect registrations) sit at the bottom, because most people never need
- * them.
+ * them. Opened from the byrå cockpit (?ctx=byra) the list is the person's own
+ * connections across every client, not the open company's.
  */
 export function ApiSettingsContent() {
   const tNav = useTranslations("settings_nav");
   const tIntro = useTranslations("settings_intro");
   const t = useTranslations("settings_api_keys");
-  const { keys, companies, isLoading, refetch, revoke } = useApiKeys();
+  const byraScope = useByraSettingsScope();
+  const { keys, companies, isLoading, loadFailed, refetch, revoke } =
+    useApiKeys({ mine: byraScope });
   const [showOAuthClients, setShowOAuthClients] = useState(false);
 
   return (
@@ -34,6 +38,8 @@ export function ApiSettingsContent() {
         keys={keys}
         companies={companies}
         isLoading={isLoading}
+        loadFailed={loadFailed}
+        onRetry={refetch}
         onRevoke={revoke}
         onKeysChanged={refetch}
       />
@@ -48,7 +54,7 @@ export function ApiSettingsContent() {
           type="button"
           aria-expanded={showOAuthClients}
           onClick={() => setShowOAuthClients(!showOAuthClients)}
-          className="flex w-full items-center gap-2 border-b border-border px-1 py-3 text-left text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="flex w-full items-center gap-2 border-b-hairline px-1 py-3 text-left text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
           <ChevronDown
             className={cn(

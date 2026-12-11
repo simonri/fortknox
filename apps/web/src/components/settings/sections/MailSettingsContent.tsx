@@ -4,7 +4,10 @@ import { GoogleMark } from "@fortknox/ui/components/provider-marks";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { MailConnectionsPanel } from "@/components/extensions/general/MailConnectionsPanel";
+import {
+  MailAccessFacts,
+  MailConnectionsPanel,
+} from "@/components/extensions/general/MailConnectionsPanel";
 import {
   MAIL_SETTINGS_HREF,
   type MailCallbackCode,
@@ -58,7 +61,12 @@ export function MailSettingsContent() {
       />
       <SettingsSectionHeader
         title={tNav("mail")}
-        intro={tIntro("mail", { appName })}
+        intro={
+          <>
+            <p>{tIntro("mail", { appName })}</p>
+            <MailAccessFacts className="mt-3" />
+          </>
+        }
         mark={<GoogleMark className="h-5 w-5" />}
       />
       <MailConnectionsPanel

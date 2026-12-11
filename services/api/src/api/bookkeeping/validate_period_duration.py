@@ -11,7 +11,14 @@ from typing import Literal, NamedTuple
 
 from api.bookkeeping.js_dates import last_day_of_month
 
-type PeriodDurationRule = Literal["end_not_after_start", "start_not_first_of_month", "end_not_month_end", "exceeds_18_months"]
+type PeriodDurationRule = Literal[
+  "end_not_after_start",
+  "not_calendar_year_end",
+  "not_calendar_year_start",
+  "start_not_first_of_month",
+  "end_not_month_end",
+  "exceeds_18_months",
+]
 
 
 class DateParts(NamedTuple):
@@ -45,7 +52,7 @@ class PeriodDurationIssue:
   months: int | None = None
 
 
-def check_period_duration(start: str, end: str, *, is_first_period: bool = False) -> PeriodDurationIssue | None:
+def check_period_duration(start: str, end: str, *, is_first_period: bool = False, calendar_year_only: bool = False) -> PeriodDurationIssue | None:
   """A fiscal period's duration and date constraints, naming the rule that failed; None when valid."""
   start_parts = parse_date_parts(start)
   end_parts = parse_date_parts(end)
@@ -53,6 +60,14 @@ def check_period_duration(start: str, end: str, *, is_first_period: bool = False
   # End must be after start (YYYY-MM-DD strings order lexicographically).
   if end <= start:
     return PeriodDurationIssue("end_not_after_start", "Period end must be after period start")
+
+  # The form is bound to the calendar year (fiscal_year_locked_to_calendar); ported ahead of bookkeeping.delta.22 by
+  # tenancy.delta.07, which creates companies through it.
+  if calendar_year_only:
+    if end_parts.month != 12 or end_parts.day != 31:
+      return PeriodDurationIssue("not_calendar_year_end", "Period end must be 31 December for a calendar-year form (BFL 3 kap.)")
+    if not is_first_period and (start_parts.month != 1 or start_parts.day != 1):
+      return PeriodDurationIssue("not_calendar_year_start", "Period start must be 1 January for a calendar-year form (BFL 3 kap.)")
 
   # Start on the 1st of a month, unless this is the first fiscal period (BFL 3 kap. 1 § for subsequent years,
   # 3 kap. 3 § for the first).
@@ -74,7 +89,7 @@ def check_period_duration(start: str, end: str, *, is_first_period: bool = False
   return None
 
 
-def validate_period_duration(start: str, end: str, *, is_first_period: bool = False) -> str | None:
+def validate_period_duration(start: str, end: str, *, is_first_period: bool = False, calendar_year_only: bool = False) -> str | None:
   """None when valid, else the English message of the broken rule."""
-  issue = check_period_duration(start, end, is_first_period=is_first_period)
+  issue = check_period_duration(start, end, is_first_period=is_first_period, calendar_year_only=calendar_year_only)
   return issue.message if issue is not None else None

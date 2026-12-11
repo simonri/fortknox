@@ -48,9 +48,11 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.observability.timing_headers import should_expose_timing_headers
 from api.common.observability.trace_context import run_request_in_trace, trace_id_from_request
 from api.common.uuid_params import UuidParamCodes, malformed_uuid_param
-from api.companies import package_doors, package_gate, permission_shadow
 from api.companies import service as companies_service
 from api.companies.active_company import ActiveCompanyFacts, CompanyContextError
+from api.companies.member_permissions import shadow as permission_shadow
+from api.companies.member_permissions.shadow import TodayOutcome
+from api.companies.modules import package_doors, package_gate
 from api.companies.scoping import clear_scope, scope_session
 from api.companies.tab_guard import ACTIVE_COMPANY_HEADER, TAB_COMPANY_HEADER, should_refuse_for_tab_company
 from api.logging import Logger
@@ -195,7 +197,7 @@ def with_route_context(
       err_log = log
       # The permission shadow, told what the gates below did. It reads nothing and changes nothing; a no-op until the
       # role is known.
-      record_shadow: permission_shadow.ShadowRecorder = permission_shadow._noop
+      record_shadow: Callable[[TodayOutcome], None] = permission_shadow._noop
       handler_started = False
       # Set once the active company is resolved: every answer from then on names it in x-active-company-id.
       active_company_id: UUID | None = None
@@ -259,7 +261,7 @@ def with_route_context(
           access = invoicer_role.invoicer_route_access(request.method, pathname)
           if not access:
             user_log.warning("invoicer role refused outside its routes")
-            record_shadow({"outcome": "deny", "code": "INVOICER_ROUTE_NOT_ALLOWED", "by": "gate"})
+            record_shadow(TodayOutcome("deny", code="INVOICER_ROUTE_NOT_ALLOWED", by="gate"))
             return stamp(
               error_response_from_code(
                 "FORBIDDEN",
@@ -275,7 +277,7 @@ def with_route_context(
 
         if require_admin:
           if not await auth_service.is_company_admin(route_session, company_id):
-            record_shadow({"outcome": "deny", "code": "ADMIN_REQUIRED", "by": "gate"})
+            record_shadow(TodayOutcome("deny", code="ADMIN_REQUIRED", by="gate"))
             return stamp(auth_service.company_admin_required_response(company_log, request_id))
         elif require_write:
           # The company and role resolved above are handed over so the guard repeats neither the resolution nor the
@@ -283,7 +285,7 @@ def with_route_context(
           check = await auth_service.require_write_permission(route_session, user.id, company_id=company_id, role=resolved.role)
           if not check.ok:
             user_log.warning("write permission denied")
-            record_shadow({"outcome": "deny", "code": "WRITE_REQUIRED", "by": "gate"})
+            record_shadow(TodayOutcome("deny", code="WRITE_REQUIRED", by="gate"))
             refused = check.response or error_response_from_code("FORBIDDEN", user_log, request_id=request_id)
             if "x-request-id" not in refused.headers:
               refused.headers["X-Request-Id"] = request_id
@@ -332,7 +334,7 @@ def with_route_context(
           clear_scope(route_session)
         handler_ms = _ms(handler_start)
         # A 403 from the handler is a check of its own after the gates passed.
-        record_shadow({"outcome": "deny", "code": "HANDLER_FORBIDDEN", "by": "handler"} if response.status_code == 403 else {"outcome": "allow"})
+        record_shadow(TodayOutcome("deny", code="HANDLER_FORBIDDEN", by="handler") if response.status_code == 403 else TodayOutcome("allow"))
 
         if "x-request-id" not in response.headers:
           response.headers["X-Request-Id"] = request_id
@@ -347,7 +349,7 @@ def with_route_context(
         # The envelope first, so the log level follows the mapped status: a 4xx domain error is an expected outcome.
         response = stamp(error_response(e, err_log, request_id=request_id))
         if handler_started:
-          record_shadow({"outcome": "deny", "code": "HANDLER_FORBIDDEN", "by": "handler"} if response.status_code == 403 else {"outcome": "allow"})
+          record_shadow(TodayOutcome("deny", code="HANDLER_FORBIDDEN", by="handler") if response.status_code == 403 else TodayOutcome("allow"))
         if response.status_code < 500:
           err_log.warning("op failed", error=repr(e), durationMs=_ms(start), status=response.status_code)
         else:

@@ -1,9 +1,9 @@
 import type { ModuleId } from "./manifest";
 
 /**
- * Stub of Accounted's src/lib/modules/capabilities.ts (tenancy.api.06): the CapabilitySurface type, copied verbatim,
- * which the dashboard context's navGate carries (GET /dashboard/context resolves it on the server). The resolution
- * itself is tenancy's; until it lands the server answers the empty surface.
+ * Web copy of the CapabilitySurface type of Accounted's src/lib/modules/capabilities.ts, verbatim, which the
+ * dashboard context's navGate carries. The resolution runs on the server (api.companies.modules.capabilities, read by
+ * GET /dashboard/context).
  */
 export interface CapabilitySurface {
   /**

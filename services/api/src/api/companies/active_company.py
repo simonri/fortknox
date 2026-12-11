@@ -11,13 +11,14 @@ the user is always explicit, so one query does both.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, TypeGuard
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.shared_types import CompanyRole
 from api.companies.entitlements import MULTI_USER_GRACE_DAYS, get_multi_user_state, is_membership_dormant, is_multi_user_enforced
 
 
@@ -49,7 +50,7 @@ def _resolution_sql(gated: bool) -> str:
       SELECT up.active_company_id, up.locale FROM user_preferences up WHERE up.user_id = :user_id
     ),
     validated AS (
-      SELECT cm.company_id
+      SELECT cm.company_id, cm.role
       FROM pref p
       JOIN company_members cm ON cm.user_id = :user_id AND cm.company_id = p.active_company_id
       JOIN companies c ON c.id = cm.company_id AND c.archived_at IS NULL
@@ -57,7 +58,7 @@ def _resolution_sql(gated: bool) -> str:
       LIMIT 1
     ),
     fallback AS (
-      SELECT cm.company_id
+      SELECT cm.company_id, cm.role
       FROM company_members cm
       JOIN companies c ON c.id = cm.company_id AND c.archived_at IS NULL
       WHERE cm.user_id = :user_id {gate}
@@ -76,7 +77,8 @@ def _resolution_sql(gated: bool) -> str:
           JOIN companies c ON c.id = cm.company_id AND c.archived_at IS NULL
           WHERE cm.user_id = :user_id AND cm.role <> 'owner' AND NOT {_SEAT_OK}
         )
-      END AS has_locked_membership
+      END AS has_locked_membership,
+      COALESCE((SELECT v.role FROM validated v), (SELECT f.role FROM fallback f)) AS role
   """
 
 
@@ -88,6 +90,25 @@ class GatedActiveCompany:
   locale: str | None
   used_fallback: bool
   has_locked_membership: bool
+  # The caller's role in the resolved company (Accounted migration 20261012101000, appended last to both RPCs).
+  role: str | None = None
+
+
+@dataclass(slots=True)
+class ActiveCompanyFacts:
+  """What active-company resolution learned beyond the company id. Filled only when the resolver answered with it
+  (the role column of resolve_active_company, Accounted migration 20261012101000); a caller treats an absent field as
+  "not known", never as "none"."""
+
+  # The caller's role in the resolved company (same membership row).
+  role: CompanyRole | None = None
+
+
+COMPANY_ROLES: tuple[CompanyRole, ...] = ("owner", "admin", "member", "viewer", "invoicer")
+
+
+def _is_company_role(value: object) -> TypeGuard[CompanyRole]:
+  return isinstance(value, str) and value in COMPANY_ROLES
 
 
 async def _resolve(session: AsyncSession, user_id: UUID, *, gated: bool, grace_days: int) -> GatedActiveCompany:
@@ -97,7 +118,7 @@ async def _resolve(session: AsyncSession, user_id: UUID, *, gated: bool, grace_d
       {"user_id": user_id, "gated": gated, "grace": min(max(grace_days, 0), 20)},
     )
   ).one()
-  return GatedActiveCompany(row.company_id, row.locale, bool(row.used_fallback), bool(row.has_locked_membership))
+  return GatedActiveCompany(row.company_id, row.locale, bool(row.used_fallback), bool(row.has_locked_membership), row.role)
 
 
 async def resolve_active_company(session: AsyncSession) -> GatedActiveCompany | None:
@@ -119,25 +140,18 @@ async def resolve_active_company_gated(session: AsyncSession, grace_days: int) -
   return await _resolve(session, user_id, gated=True, grace_days=grace_days)
 
 
-@dataclass(slots=True)
-class ActiveCompanyFacts:
-  """What a resolution learned beyond the id (ActiveCompanyFacts at the f55bc8614 pin, typed early by
-  platform.delta.03 for with_route_context). A resolution may leave it empty, so a caller treats an absent field as
-  "not known", never as "none"."""
-
-  # The caller's role in the resolved company (same membership row).
-  role: str | None = None
-
-
 async def get_active_company_id(session: AsyncSession, user_id: UUID, facts: ActiveCompanyFacts | None = None) -> UUID | None:
   """The user's active company, or None when they positively have no (accessible) non-archived company. A failed
   query raises CompanyContextError('resolution_failed'): a transient failure must never read as "no companies".
-  `facts` receives what the resolution learned beyond the id; this resolution reports nothing yet (tenancy's
-  active-company.ts at the pin reports the role)."""
+  `facts`, when passed, receives what the resolution learned beyond the id (ActiveCompanyFacts), so a caller does not
+  read it again."""
   try:
     resolved = await _resolve(session, user_id, gated=is_multi_user_enforced(), grace_days=MULTI_USER_GRACE_DAYS)
   except SQLAlchemyError as e:
     raise CompanyContextError(f"Active company resolution failed: {e}", "resolution_failed") from e
+  # A resolution without the role column leaves facts.role unset and the caller reads it.
+  if facts is not None and resolved.company_id and _is_company_role(resolved.role):
+    facts.role = resolved.role
   return resolved.company_id
 
 

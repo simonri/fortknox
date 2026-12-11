@@ -247,9 +247,47 @@ async def apply_grant_door(
   raise PortStub("src/extensions/general/mcp-server/grant-door.ts:applyGrantDoor")
 
 
+class RefreshRotation(TypedDict):
+  """One row of rotate_mcp_refresh_token(_for_client): `outcome` ('rotated', 'replayed', 'reuse_revoked', 'revoked',
+  'client_auth_required', ...), the grant's scopes on success and the grant (api_keys row) it concerns."""
+
+  outcome: str
+  scopes: list[str] | None
+  api_key_id: str | None
+
+
+async def rotate_mcp_refresh_token(
+  session: AsyncSession, presented_hash: str, new_refresh_hash: str, new_key_hash: str, new_key_prefix: str, grace_seconds: int
+) -> RefreshRotation:
+  """The `rotate_mcp_refresh_token(...)` RPC (db_objects: mcp, python_service): the call of a request without client
+  credentials, rotate_mcp_refresh_token_for_client with no client_id and secret. Stub for tenancy.tests.03's refresh
+  rotation cases (oauth-partner-client-secrets.pg.test.ts); mcp.api.01's token route ports it."""
+  raise PortStub("function:rotate_mcp_refresh_token")
+
+
+async def rotate_mcp_refresh_token_for_client(
+  session: AsyncSession,
+  presented_hash: str,
+  new_refresh_hash: str,
+  new_key_hash: str,
+  new_key_prefix: str,
+  grace_seconds: int,
+  client_id: str | None,
+  client_secret_hash: str | None,
+) -> RefreshRotation:
+  """The `rotate_mcp_refresh_token_for_client(...)` RPC (db_objects: mcp, python_service): rotates an MCP OAuth
+  refresh token with reuse detection, and for a confidential client (api.companies.oauth_partner_secrets) only when
+  the request authenticates as the grant's client ('client_auth_required' otherwise, writing nothing). Stub for
+  tenancy.tests.03; mcp.api.01's token route ports it."""
+  raise PortStub("function:rotate_mcp_refresh_token_for_client")
+
+
 __all__: Any = [
   "apply_grant_door",
   "execute_gnubok_tool",
+  "RefreshRotation",
+  "rotate_mcp_refresh_token",
+  "rotate_mcp_refresh_token_for_client",
   "BudgetResult",
   "ConnectorContext",
   "ValidatedConnectorKey",

@@ -1,5 +1,6 @@
 """Tax services. Stubs for the parts other modules need before tax is ported (PLAN 4.10)."""
 
+from collections.abc import Set
 from typing import Any
 
 from api.common.port_stub import PortStub
@@ -33,3 +34,23 @@ def generate_ne_sru_submission(declaration: Any) -> Any:
   """src/lib/reports/ne-bilaga/sru-generator.ts generateNESRUSubmission: the NE-bilaga SRU files, the owner's
   personnummer through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission")
+
+
+# src/lib/tax/ku-signal.ts OWNER_LOAN_ACCOUNTS and DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1; pinned by
+# tests/tenancy/test_owner_value_stubs.py): lån från närstående personer, and outtagen vinstutdelning.
+OWNER_LOAN_ACCOUNTS: tuple[str, ...] = ("2393", "2893")
+DIVIDEND_ACCOUNT = "2898"
+
+
+def is_owner_loan_interest_account(account_number: str) -> bool:
+  """src/lib/tax/ku-signal.ts isOwnerLoanInterestAccount: räntekostnader 8400-8429 without 8422 and 8423. Stub (PLAN
+  4.10) for tenancy.delta.02 (GET /settings/ku-signal)."""
+  raise PortStub("src/lib/tax/ku-signal.ts:isOwnerLoanInterestAccount")
+
+
+def ku_signal_triggers(lines: list[dict[str, Any]], excluded_entry_ids: Set[str] = frozenset()) -> list[dict[str, Any]]:
+  """src/lib/tax/ku-signal.ts kuSignalTriggers: what in these posted, non-storno lines owes kontrolluppgifter
+  (interest on an ägarlån per year from the 100 kr floor, most recent year first; utdelning), the verifikat in
+  `excluded_entry_ids` (the bokslutsverifikat) left out. Line debit_amount/credit_amount and the trigger amounts are
+  Decimal (numeric money columns, RULINGS 2). Stub (PLAN 4.10) for tenancy.delta.02."""
+  raise PortStub("src/lib/tax/ku-signal.ts:kuSignalTriggers")

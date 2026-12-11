@@ -17,9 +17,10 @@ and loadOpenObligations (api.companies.module_capabilities), PACKAGES (api.compa
 from uuid import UUID, uuid4
 
 import pytest
-from api.companies.module_capabilities import load_company_capabilities, load_open_obligations
+from api.companies.module_capabilities import load_open_obligations
+from api.companies.modules.capabilities import load_company_capabilities
+from api.companies.modules.package_gate import package_start_refusal
 from api.companies.package_choice import set_company_package_choice
-from api.companies.package_gate import package_start_refusal
 from api.companies.packages import packages
 from api.companies.scoping import company_scope
 from api.tests.fixtures.pg import seed_company

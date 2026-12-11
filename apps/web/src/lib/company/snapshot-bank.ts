@@ -26,7 +26,7 @@ export function bankgiroFromTicSnapshot(
   const snapshotOrg = (snapshot as { orgNumber?: unknown }).orgNumber;
   if (
     typeof snapshotOrg !== "string" ||
-    !orgNumbersMatch(snapshotOrg, companyOrgNumber)
+    !sameOrgNumber(snapshotOrg, companyOrgNumber)
   ) {
     return null;
   }
@@ -47,17 +47,32 @@ export function bankgiroFromTicSnapshot(
 }
 
 /**
- * Digits-only identity compare. Org numbers appear both with and without the
- * hyphen, and enskild firma personnummer both as 10 and century-prefixed 12
- * digits; a 12-vs-10 pair matches on the trailing 10 digits.
+ * sameOrgNumber, partyOrgKey and orgNumberKey of lib/invariants/org-number.ts
+ * as the pin spells them (platform's; the web copy of that file is still at
+ * the previous pin): whether two written numbers are the same number. A side
+ * with nothing on it is not the same as anything.
  */
-function orgNumbersMatch(a: string, b: string | null | undefined): boolean {
-  if (!b) return false;
-  const da = a.replace(/\D/g, "");
-  const db = b.replace(/\D/g, "");
-  if (!da || !db) return false;
-  if (da === db) return true;
-  if (da.length === 12 && db.length === 10) return da.slice(2) === db;
-  if (da.length === 10 && db.length === 12) return da === db.slice(2);
-  return false;
+function sameOrgNumber(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const key = partyOrgKey(a);
+  return key !== null && key === partyOrgKey(b);
+}
+
+function partyOrgKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return (
+    orgNumberKey(value) ??
+    (value.replace(/[^0-9A-Za-z]/g, "").toUpperCase() || null)
+  );
+}
+
+function orgNumberKey(raw: string): string | null {
+  const cleaned = raw
+    .replace(/[\s-]/g, "")
+    .replace(/^(\d{6})\+(\d{4})$/, "$1$2");
+  if (/^\d{10}$/.test(cleaned)) return cleaned;
+  if (/^(16|18|19|20)\d{10}$/.test(cleaned)) return cleaned.slice(2);
+  return null;
 }

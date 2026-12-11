@@ -21,7 +21,7 @@ class Gate:
   """A recorder over tenancy's package_start_refusal: None (the package is on) unless a refusal is queued."""
 
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    from api.companies import package_gate
+    from api.companies.modules import package_gate
 
     self.module = package_gate
     self.calls: list[tuple[Any, UUID, str]] = []

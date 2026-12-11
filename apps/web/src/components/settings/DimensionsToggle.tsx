@@ -10,6 +10,7 @@ import {
   SettingsRow,
   SettingsRowEnd,
 } from "@/components/settings/SettingsRows";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import { useSettings } from "@/components/settings/useSettings";
 import {
   type ErrorLocale,
@@ -39,6 +40,7 @@ export function DimensionsToggle() {
   const { settings, updateSettings } = useSettings();
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const [isSaving, setIsSaving] = useState(false);
 
   const enabled = settings?.dimensions_enabled ?? false;
@@ -46,20 +48,11 @@ export function DimensionsToggle() {
   async function handleChange(next: boolean) {
     setIsSaving(true);
     try {
-      const res = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dimensions_enabled: next }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        toast({
-          title: t("settings_save_failed_title"),
-          description: getErrorMessage(json, { locale: errorLocale }),
-          variant: "destructive",
-        });
-        return;
-      }
+      const json = await saveSettings(
+        { dimensions_enabled: next },
+        { failedTitle: t("settings_save_failed_title"), refreshNav: true },
+      );
+      if (!json) return;
       updateSettings({ dimensions_enabled: next });
 
       // The save registered the codes already on lines when it turned
@@ -111,12 +104,9 @@ export function DimensionsToggle() {
         }
       }
     } catch (err) {
-      // A rejected fetch (offline, DNS failure, aborted request) never reaches
-      // the !res.ok arm above, and the switch is controlled by the settings
-      // context, so it simply stays where it was: without this toast the click
-      // looks like a dead control rather than a save that did not happen.
-      // One toast per failed click, never two: TOAST_LIMIT is 1
-      // (components/ui/use-toast.tsx) and a second would evict the first.
+      // The save itself reports its own failures (useSaveSettings); this is
+      // for anything else that throws on the way. One toast per failed
+      // click, never two: TOAST_LIMIT is 1 (components/ui/use-toast.tsx).
       toast({
         title: t("settings_save_failed_title"),
         description: getErrorMessage(err, { locale: errorLocale }),

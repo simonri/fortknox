@@ -44,6 +44,7 @@ from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
 from api.teams import page_endpoints as teams_page_endpoints  # noqa: F401 - registers the cockpit page routes on the teams router
+from api.teams import task_endpoints as teams_task_endpoints  # noqa: F401 - registers the /byra/tasks routes on the teams router
 from api.teams import team_endpoints  # noqa: F401 - registers the /team routes on the teams router
 from api.teams.endpoints import router as teams_router
 from api.transactions import batch_endpoints as transaction_batch_endpoints  # noqa: F401 - registers on the transactions router

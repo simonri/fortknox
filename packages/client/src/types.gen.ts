@@ -283,6 +283,286 @@ export type HostBrandResponses = {
 
 export type HostBrandResponse = HostBrandResponses[keyof HostBrandResponses];
 
+export type GetCollectionsSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections";
+};
+
+export type GetCollectionsSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateCollectionsSettingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections";
+};
+
+export type UpdateCollectionsSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsConsentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/consent";
+};
+
+export type CollectionsConsentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsOnboardingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/onboarding";
+};
+
+export type CollectionsOnboardingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsSignatureData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/signature";
+};
+
+export type CollectionsSignatureResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsTermsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/terms";
+};
+
+export type CollectionsTermsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsRefreshData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/refresh";
+};
+
+export type CollectionsRefreshResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsCancelData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/cancel";
+};
+
+export type CollectionsCancelResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CollectionsDisconnectData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/collections/disconnect";
+};
+
+export type CollectionsDisconnectResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAccountingPoliciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-policies";
+};
+
+export type GetAccountingPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateAccountingPoliciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-policies";
+};
+
+export type UpdateAccountingPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAnpassaData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/anpassa";
+};
+
+export type GetAnpassaResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDataSharingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/data-sharing";
+};
+
+export type GetDataSharingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateDataSharingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/data-sharing";
+};
+
+export type UpdateDataSharingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegisteredOfficeFromRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/registered-office/from-register";
+};
+
+export type RegisteredOfficeFromRegisterResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSkattekontoAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account";
+};
+
+export type GetSkattekontoAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetSkattekontoAccountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account";
+};
+
+export type SetSkattekontoAccountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SkattekontoTransferDraftData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/settings/skattekonto-account/transfer-draft";
+};
+
+export type SkattekontoTransferDraftResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SwitchPackageData = {
+  body?: never;
+  path: {
+    /**
+     * Package Id
+     */
+    package_id: string;
+  };
+  query?: never;
+  url: "/packages/{package_id}";
+};
+
+export type SwitchPackageErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SwitchPackageError = SwitchPackageErrors[keyof SwitchPackageErrors];
+
+export type SwitchPackageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type RotRutSignalData = {
   body?: never;
   path?: never;
@@ -381,6 +661,35 @@ export type RemoveMemberResponses = {
   200: unknown;
 };
 
+export type UpdateMemberRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/{id}";
+};
+
+export type UpdateMemberRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMemberRoleError =
+  UpdateMemberRoleErrors[keyof UpdateMemberRoleErrors];
+
+export type UpdateMemberRoleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type InviteMemberData = {
   body?: never;
   path?: never;
@@ -417,6 +726,35 @@ export type RevokeInviteErrors = {
 export type RevokeInviteError = RevokeInviteErrors[keyof RevokeInviteErrors];
 
 export type RevokeInviteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateInviteRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/company/members/invite/{id}";
+};
+
+export type UpdateInviteRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateInviteRoleError =
+  UpdateInviteRoleErrors[keyof UpdateInviteRoleErrors];
+
+export type UpdateInviteRoleResponses = {
   /**
    * Successful Response
    */
@@ -925,6 +1263,20 @@ export type SearchCompaniesData = {
 };
 
 export type SearchCompaniesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListAccountingFrameworksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/company/accounting-framework";
+};
+
+export type ListAccountingFrameworksResponses = {
   /**
    * Successful Response
    */
@@ -1712,20 +2064,6 @@ export type UploadByraLogoResponses = {
   200: unknown;
 };
 
-export type ListClientsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/clients";
-};
-
-export type ListClientsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ClientsLandingData = {
   body?: never;
   path?: never;
@@ -1813,6 +2151,49 @@ export type AddSignupAccessResponses = {
   200: unknown;
 };
 
+export type PutClientNumberData = {
+  body?: never;
+  path: {
+    /**
+     * Company Id
+     */
+    company_id: string;
+  };
+  query?: never;
+  url: "/clients/{company_id}/client-number";
+};
+
+export type PutClientNumberErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PutClientNumberError =
+  PutClientNumberErrors[keyof PutClientNumberErrors];
+
+export type PutClientNumberResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemindBankSwitchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/clients/bank-switch/remind";
+};
+
+export type RemindBankSwitchResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ByraOverviewData = {
   body?: never;
   path?: never;
@@ -1841,6 +2222,20 @@ export type ByraKpiResponses = {
   200: unknown;
 };
 
+export type ByraTasksData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/tasks";
+};
+
+export type ByraTasksResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type NewClientContextData = {
   body?: never;
   path?: never;
@@ -1849,6 +2244,144 @@ export type NewClientContextData = {
 };
 
 export type NewClientContextResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateByraTaskRulesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/byra/tasks/rules";
+};
+
+export type CreateByraTaskRulesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EndByraTaskRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}";
+};
+
+export type EndByraTaskRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EndByraTaskRuleError =
+  EndByraTaskRuleErrors[keyof EndByraTaskRuleErrors];
+
+export type EndByraTaskRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateByraTaskRuleData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}";
+};
+
+export type UpdateByraTaskRuleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateByraTaskRuleError =
+  UpdateByraTaskRuleErrors[keyof UpdateByraTaskRuleErrors];
+
+export type UpdateByraTaskRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ClearByraTaskDoneData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+    /**
+     * Date
+     */
+    date: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}/done/{date}";
+};
+
+export type ClearByraTaskDoneErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ClearByraTaskDoneError =
+  ClearByraTaskDoneErrors[keyof ClearByraTaskDoneErrors];
+
+export type ClearByraTaskDoneResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetByraTaskDoneData = {
+  body?: never;
+  path: {
+    /**
+     * Rule Id
+     */
+    rule_id: string;
+    /**
+     * Date
+     */
+    date: string;
+  };
+  query?: never;
+  url: "/byra/tasks/rules/{rule_id}/done/{date}";
+};
+
+export type SetByraTaskDoneErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetByraTaskDoneError =
+  SetByraTaskDoneErrors[keyof SetByraTaskDoneErrors];
+
+export type SetByraTaskDoneResponses = {
   /**
    * Successful Response
    */

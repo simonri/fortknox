@@ -1,10 +1,11 @@
-"""Ports of src/lib/company/__tests__/compute-fiscal-period.test.ts (12), connection-iban.test.ts (10),
-fiscal-year.test.ts (9), first-year-defaults.test.ts (9), offers-payroll.test.ts (3) and snapshot-bank.test.ts (13).
+"""Ports of src/lib/company/__tests__/compute-fiscal-period.test.ts (21), connection-iban.test.ts (10),
+fiscal-year.test.ts (11), first-year-defaults.test.ts (9), offers-payroll.test.ts (3) and snapshot-bank.test.ts (13).
 vi.useFakeTimers/setSystemTime is the module clock `_today` replaced."""
 
 from datetime import UTC, date, datetime
 
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.companies import company_helpers
 from api.companies.company_helpers import (
   FirstYearDefaults,
@@ -62,6 +63,13 @@ class TestComputeFiscalPeriod:
     assert result.error is None
     assert (result.start_str, result.end_str, result.period_name) == ("2026-03-14", "2026-12-31", "Första räkenskapsåret 2026")
 
+  def test_names_a_first_year_so_the_deadline_schedule_knows_no_year_came_before_it(self) -> None:
+    is_declared_first_fiscal_year_name = company_helpers.is_declared_first_fiscal_year_name
+    first = compute_fiscal_period({"entity_type": "aktiebolag", "is_first_fiscal_year": True, "first_year_start": "2026-04-01", "first_year_end": "2026-12-31"})
+    assert is_declared_first_fiscal_year_name(first.period_name) is True
+    ordinary = compute_fiscal_period({"entity_type": "aktiebolag", "fiscal_year_start_month": 1})
+    assert is_declared_first_fiscal_year_name(ordinary.period_name) is False
+
   def test_allows_a_mid_month_start_date_only_for_the_first_year(self) -> None:
     result = compute_fiscal_period(
       {"entity_type": "aktiebolag", "is_first_fiscal_year": True, "first_year_start": "2026-03-14", "first_year_end": "2027-06-30"}
@@ -106,6 +114,62 @@ class TestComputeFiscalPeriod:
     result = compute_fiscal_period({"entity_type": "aktiebolag", "is_first_fiscal_year": True, "fiscal_year_start_month": 1})
     assert result.error is None
     assert (result.start_str, result.end_str) == ("2026-01-01", "2026-12-31")
+
+
+def set_system_time(monkeypatch: pytest.MonkeyPatch, instant: datetime) -> None:
+  """vi.setSystemTime: the module clock reads this instant (its Stockholm calendar day)."""
+  monkeypatch.setattr(company_helpers, "_today", lambda: date.fromisoformat(today_iso_stockholm(instant)))
+
+
+STOCKHOLM_NOON = {"hour": 11, "tzinfo": UTC}
+
+
+class TestTheRunningYearOfABrokenFiscalYear:
+  """A company past its first räkenskapsår is onboarded into the year that is running today, never one that has not
+  started (crm#2129)."""
+
+  def test_starts_last_calendar_year_when_today_is_before_the_start_month(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2027, 1, 15, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 7, "entity_type": "aktiebolag"})
+    assert result.error is None
+    assert (result.start_str, result.end_str, result.period_name) == ("2026-07-01", "2027-06-30", "Räkenskapsår 2026/2027")
+
+  def test_still_holds_on_the_last_day_of_that_year(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2027, 6, 30, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 7, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str) == ("2026-07-01", "2027-06-30")
+
+  def test_moves_to_the_new_year_on_its_first_day(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2027, 7, 1, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 7, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str, result.period_name) == ("2027-07-01", "2028-06-30", "Räkenskapsår 2027/2028")
+
+  def test_reads_the_date_in_stockholm_not_utc_on_the_night_the_year_turns(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # 22:30 UTC on 30 June is already 1 July in Stockholm.
+    set_system_time(monkeypatch, datetime(2027, 6, 30, 22, 30, tzinfo=UTC))
+    result = compute_fiscal_period({"fiscal_year_start_month": 7, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str) == ("2027-07-01", "2028-06-30")
+
+  def test_gives_a_december_start_the_year_that_began_last_december(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2026, 11, 22, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 12, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str, result.period_name) == ("2025-12-01", "2026-11-30", "Räkenskapsår 2025/2026")
+
+  def test_ends_a_year_that_starts_in_march_on_29_february_in_a_leap_year(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2028, 1, 15, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 3, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str) == ("2027-03-01", "2028-02-29")
+
+  def test_keeps_an_enskild_firma_on_the_running_calendar_year_before_july(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2027, 1, 15, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 7, "entity_type": "enskild_firma"})
+    assert result.error is None
+    assert (result.start_str, result.end_str) == ("2027-01-01", "2027-12-31")
+
+  def test_keeps_the_calendar_year_for_a_january_start(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_system_time(monkeypatch, datetime(2027, 1, 15, **STOCKHOLM_NOON))
+    result = compute_fiscal_period({"fiscal_year_start_month": 1, "entity_type": "aktiebolag"})
+    assert (result.start_str, result.end_str, result.period_name) == ("2027-01-01", "2027-12-31", "Räkenskapsår 2027")
 
 
 # ── connection-iban.test.ts ──────────────────────────────────────────
@@ -154,6 +218,18 @@ class TestFormatIbanGroups:
 # ── fiscal-year.test.ts ──────────────────────────────────────────────
 
 MAY_21 = date(2026, 5, 21)
+
+
+class TestFiscalYearStartMonthFor:
+  def test_reads_the_setting_january_when_there_is_none(self) -> None:
+    fiscal_year_start_month_for = company_helpers.fiscal_year_start_month_for
+    assert fiscal_year_start_month_for({"fiscal_year_start_month": 7, "entity_type": "aktiebolag"}) == 7
+    assert fiscal_year_start_month_for({"entity_type": "aktiebolag"}) == 1
+    assert fiscal_year_start_month_for(None) == 1
+
+  def test_keeps_a_form_bound_to_the_calendar_year_in_january_whatever_the_setting_says(self) -> None:
+    fiscal_year_start_month_for = company_helpers.fiscal_year_start_month_for
+    assert fiscal_year_start_month_for({"fiscal_year_start_month": 7, "entity_type": "enskild_firma"}) == 1
 
 
 class TestGetCurrentFiscalYearStart:
@@ -227,11 +303,11 @@ class TestDeriveFirstYearDefaults:
     assert derive_first_year_defaults(NOW - 13 * MONTH_MS, NOW, no_closed_period=True).is_first_fiscal_year is True
     assert derive_first_year_defaults(NOW - 19 * MONTH_MS, NOW, no_closed_period=True).is_first_fiscal_year is False
 
-  def test_seeds_first_year_start_as_the_1st_of_the_utc_registration_month(self) -> None:
+  def test_seeds_first_year_start_as_the_utc_registration_day_not_the_1st_of_its_month(self) -> None:
     registered = datetime(2026, 3, 14, 10, tzinfo=UTC).timestamp() * 1000
     result = derive_first_year_defaults(registered, NOW)
     assert result.is_first_fiscal_year is True
-    assert result.first_year_start == "2026-03-01"
+    assert result.first_year_start == "2026-03-14"
 
   def test_returns_falsy_defaults_for_missing_or_invalid_registration_dates(self) -> None:
     assert derive_first_year_defaults(None, NOW) == EMPTY
@@ -252,6 +328,8 @@ class TestOffersPayroll:
       ("ideell_forening", True, True),
       ("ekonomisk_forening", False, True),
       ("ekonomisk_forening", True, True),
+      ("bostadsrattsforening", False, True),
+      ("bostadsrattsforening", True, True),
       ("enskild_firma", False, False),
       ("enskild_firma", True, True),
     ],
@@ -260,7 +338,7 @@ class TestOffersPayroll:
     assert offers_payroll(entity_type, pays_salaries) is expected
 
   def test_covers_every_legal_form_in_the_registry(self) -> None:
-    assert sorted(ENTITY_TYPES) == ["aktiebolag", "ekonomisk_forening", "enskild_firma", "ideell_forening"]
+    assert sorted(ENTITY_TYPES) == ["aktiebolag", "bostadsrattsforening", "ekonomisk_forening", "enskild_firma", "ideell_forening"]
 
   @pytest.mark.parametrize("entity_type", [None, "handelsbolag", "AB"])
   def test_leaves_an_unresolved_form_to_the_flag_alone(self, entity_type: str | None) -> None:

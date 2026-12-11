@@ -21,20 +21,21 @@ export const CAPABILITY = {
   multi_user: "multi_user",
   custom_sender_domain: "custom_sender_domain",
   peppol: "peppol",
+  collections: "collections",
+  signing: "signing",
 } as const;
 
 export type CapabilityKey = (typeof CAPABILITY)[keyof typeof CAPABILITY];
 
 /**
  * Extension workspaces whose entire value is a paid service: hidden from the sidebar and the command palette, and
- * blocked at the page, for a company without the capability. invoice-inbox is gated on `ai` (its AI field
- * extraction is the paid chokepoint on every other surface).
+ * blocked at the page, for a company without the capability. invoice-inbox is not in it: the inbox, its own address
+ * and the digital mailboxes (Kivra, Billo) that deliver into it are open on every plan; reading a document with AI is
+ * gated on `ai` where it runs.
  */
 export const EXTENSION_REQUIRED_CAPABILITY: Readonly<
   Partial<Record<string, CapabilityKey>>
-> = {
-  "general/invoice-inbox": CAPABILITY.ai,
-} as const;
+> = {} as const;
 
 /** Which paid capability (if any) an extension workspace requires to be usable. */
 export function requiredCapabilityForExtension(
@@ -42,4 +43,24 @@ export function requiredCapabilityForExtension(
   slug: string,
 ): CapabilityKey | undefined {
   return EXTENSION_REQUIRED_CAPABILITY[`${sector}/${slug}`];
+}
+
+/**
+ * Extension workspaces the sandbox company sees locked although they need no capability, keyed by `sector/slug`:
+ * their point is a connection to the outside (the inbox's own address, Kivra, Billo, Gmail) that an anonymous demo
+ * visitor must not open.
+ */
+const SANDBOX_LOCKED_EXTENSIONS: ReadonlySet<string> = new Set([
+  "general/invoice-inbox",
+]);
+
+/** Whether the sandbox company sees this extension's workspace locked: one that needs a capability, or one listed above. */
+export function extensionLockedInSandbox(
+  sector: string,
+  slug: string,
+): boolean {
+  return (
+    requiredCapabilityForExtension(sector, slug) !== undefined ||
+    SANDBOX_LOCKED_EXTENSIONS.has(`${sector}/${slug}`)
+  );
 }

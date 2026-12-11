@@ -2,7 +2,27 @@ import {
   fiscalYearLockedToCalendar,
   isEntityType,
 } from "@/lib/company/entity-type";
+import { stockholmYearMonth } from "@/lib/dates/iso";
 import type { CompanySettings } from "@/types";
+
+/**
+ * The month (1-12) a company's räkenskapsår starts by its settings. A form
+ * bound to the calendar year starts in January whatever the setting says (BFL
+ * 3 kap.); a recorded year outranks this month (nextFiscalYearRange).
+ */
+export function fiscalYearStartMonthFor(
+  settings:
+    | Partial<Pick<CompanySettings, "fiscal_year_start_month" | "entity_type">>
+    | null
+    | undefined,
+): number {
+  if (
+    isEntityType(settings?.entity_type) &&
+    fiscalYearLockedToCalendar(settings.entity_type)
+  )
+    return 1;
+  return settings?.fiscal_year_start_month || 1;
+}
 
 /**
  * Return the ISO date (YYYY-MM-DD) for the start of the fiscal year that
@@ -15,22 +35,15 @@ import type { CompanySettings } from "@/types";
  */
 export function getCurrentFiscalYearStart(
   settings:
-    | Pick<CompanySettings, "fiscal_year_start_month" | "entity_type">
+    | Partial<Pick<CompanySettings, "fiscal_year_start_month" | "entity_type">>
     | null
     | undefined,
   today: Date = new Date(),
 ): string {
-  let startMonth = settings?.fiscal_year_start_month || 1;
-  if (
-    isEntityType(settings?.entity_type) &&
-    fiscalYearLockedToCalendar(settings.entity_type)
-  )
-    startMonth = 1;
+  const startMonth = fiscalYearStartMonthFor(settings);
 
-  const year =
-    today.getMonth() + 1 >= startMonth
-      ? today.getFullYear()
-      : today.getFullYear() - 1;
+  const { year: currentYear, month } = stockholmYearMonth(today);
+  const year = month >= startMonth ? currentYear : currentYear - 1;
   return `${year}-${String(startMonth).padStart(2, "0")}-01`;
 }
 
@@ -45,17 +58,10 @@ export function getPreviousFiscalYearStart(
     | undefined,
   today: Date = new Date(),
 ): string {
-  let startMonth = settings?.fiscal_year_start_month || 1;
-  if (
-    isEntityType(settings?.entity_type) &&
-    fiscalYearLockedToCalendar(settings.entity_type)
-  )
-    startMonth = 1;
+  const startMonth = fiscalYearStartMonthFor(settings);
 
-  const currentYearStart =
-    today.getMonth() + 1 >= startMonth
-      ? today.getFullYear()
-      : today.getFullYear() - 1;
+  const { year, month } = stockholmYearMonth(today);
+  const currentYearStart = month >= startMonth ? year : year - 1;
   return `${currentYearStart - 1}-${String(startMonth).padStart(2, "0")}-01`;
 }
 

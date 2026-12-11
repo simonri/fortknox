@@ -10,8 +10,16 @@ export interface RefreshCompanyProfileResult {
   ok?: true;
   snapshot?: Record<string, unknown> | null;
   fetchedAt?: string;
+  /**
+   * The day fetching from Bolagsverket works again (YYYY-MM-DD), when this
+   * cycle's fetches are spent: set with error 'paused', and on a success whose
+   * snapshot still has incomplete sections.
+   */
+  resumesOn?: string;
   // Error *codes*, translated by the caller (same pattern as company/actions.ts):
-  //   unauthorized | org_number_invalid | persist_failed | not_found
+  //   unauthorized | org_number_invalid | org_number_locked |
+  //   org_number_personnummer_required | org_number_legal_entity_required |
+  //   persist_failed | not_found | paused | unavailable
   error?: string;
 }
 

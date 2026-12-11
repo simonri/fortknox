@@ -14,7 +14,8 @@ export type EntityType =
   | "enskild_firma"
   | "aktiebolag"
   | "ideell_forening"
-  | "ekonomisk_forening";
+  | "ekonomisk_forening"
+  | "bostadsrattsforening";
 
 // Swedish accounting framework. K2 (BFNAR 2016:10) is the default simplified
 // ruleset for smaller AB; K3 (BFNAR 2012:1) is the principles-based ruleset
@@ -941,9 +942,7 @@ export interface CompanySettings {
   // run books the difference to the computed liability). Changed only
   // through POST /api/salary/vacation-liability/method, which books the
   // catch-up first.
-  // Fortknox web copy: salary's VacationLiabilityMethod (lib/salary/vacation-liability-method.ts), spelled out until
-  // salary's web side has the file.
-  salary_vacation_liability_method?: "accrual" | "remeasure";
+  salary_vacation_liability_method?: import("@/lib/salary/vacation-liability-method").VacationLiabilityMethod;
   /** The ledger account the skattekonto runs on (lib/skatteverket/skattekonto-account.ts); null until chosen or derived. */
   skattekonto_account?: string | null;
 
@@ -6203,3 +6202,4 @@ export interface MileagePeriodSummary {
   rate_per_mil: number;
   amount: number;
 }
+

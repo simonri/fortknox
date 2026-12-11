@@ -14,9 +14,38 @@ import {
   POPOVER_SURFACE_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
 import { Link, useRouter } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import {
+  BadgePercent,
+  Banknote,
+  Bell,
+  BookOpen,
+  Building2,
+  Calendar,
+  CircleCheck,
+  CircleHelp,
+  CircleUser,
+  Copy,
+  CreditCard,
+  FileText,
+  Key,
+  Link as LinkGlyph,
+  type LucideIcon,
+  Mail,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  Users,
+} from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import {
+  NAV_GROUP_LABEL_CLASS,
+  NAV_ROW_ICON_CLASS,
+  navRowClass,
+} from "@/components/dashboard/nav-row-class";
+import { settingsMessageKey } from "@/lib/navigation/settings-sections";
 import {
   usePathname,
   useSearchParams,
@@ -28,10 +57,45 @@ import {
   useSettingsNavItems,
 } from "./useSettingsNavItems";
 
+/**
+ * Fortknox (tenancy.delta.04, at f55bc8614): written on the current kit where the head uses pieces not ported yet:
+ * lucide glyphs for components/icons, TanStack's Link for dashboard/NavLink (its hover-intent prefetch is Next's), and
+ * the search field's look spelled out for components/ui/field-classes (FOLLOWUPS tenancy.delta.04 kit gaps).
+ */
+
 interface SettingsRailProps {
-  /** 'rail' = search plus grouped vertical list (desktop); 'select' = grouped dropdown (mobile). */
+  /**
+   * 'rail' = search plus the grouped list, drawn as the Inställningar area's
+   * sidebar by the shell (DashboardNav); 'select' = grouped dropdown in the
+   * page on a phone, where the shell has no sidebar.
+   */
   display: "rail" | "select";
 }
+
+/** The glyph of each section's row, in the same hand as the other areas' rows. */
+const SECTION_ICON: Readonly<Record<string, LucideIcon>> = {
+  company: Building2,
+  anpassa: SlidersHorizontal,
+  members: Users,
+  billing: CreditCard,
+  bookkeeping: BookOpen,
+  "fiscal-years": Calendar,
+  tax: BadgePercent,
+  salary: Banknote,
+  attest: CircleCheck,
+  templates: Copy,
+  invoicing: FileText,
+  sending: Mail,
+  collections: Bell,
+  connections: LinkGlyph,
+  api: Key,
+  "data-sharing": Sparkles,
+  account: CircleUser,
+  security: ShieldCheck,
+  team: Users,
+  brand: Tag,
+  help: CircleHelp,
+};
 
 /** Case- and diacritic-insensitive match key ("Löner" matches "loner"). */
 function fold(value: string): string {
@@ -41,24 +105,38 @@ function fold(value: string): string {
     .toLowerCase();
 }
 
-/** The rail item for the current URL: /settings/<id>/..., mapped to its hub for off-rail pages. */
+/**
+ * The section of the current URL: /settings/<id>/..., mapped to its hub for
+ * a page without a row of its own. Undefined outside settings (the sidebar
+ * also shows on /help and /extensions, where no section is the current one).
+ */
 function useActiveSettingsSection(
   items: SettingsNavItem[],
 ): string | undefined {
   const pathname = usePathname();
-  const segment = pathname.split("/")[2];
+  const [, root, segment] = pathname.split("/");
+  // Tillägg and an extension's own page are reached from Kopplingar.
+  if (root === "extensions" || root === "e")
+    return items.find((i) => i.id === "connections")?.id;
+  if (root === "help") return "help";
+  if (root !== "settings") return undefined;
   const id = segment
     ? (SETTINGS_SECTION_PARENT[segment] ?? segment)
     : undefined;
-  return items.find((i) => i.id === id)?.id ?? items[0]?.id;
+  return items.find((i) => i.id === id)?.id;
 }
 
 export function SettingsRail({ display }: SettingsRailProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations("settings_nav");
-  const { items, groups, searchLinks } = useSettingsNavItems();
-  const activeId = useActiveSettingsSection(items);
+  const tNav = useTranslations("nav");
+  const pathname = usePathname();
+  const { items, groups, allGroups, searchLinks } = useSettingsNavItems();
+  const allItems = allGroups.flatMap((g) => g.items);
+  const activeId = useActiveSettingsSection(
+    display === "select" ? allItems : items,
+  );
 
   // Byrå settings scope travels as ?ctx=byra: section switches must carry it
   // along or the rail would snap back to the full company section list.
@@ -69,8 +147,28 @@ export function SettingsRail({ display }: SettingsRailProps) {
       : href;
 
   if (display === "select") {
+    // The picker names the page as the top bar does. Koppla en agent belongs
+    // to Agenter inside a company, and a page with no row in this scope (a
+    // byrå section opened inside a company) names itself.
+    const byraScope = searchParams.get("ctx") === "byra";
+    const [, root, segment] = pathname.split("/");
+    const ownKey = segment ? settingsMessageKey(segment) : null;
+    const own =
+      root === "settings" &&
+      segment &&
+      !allItems.some((i) => i.id === segment) &&
+      !(segment in SETTINGS_SECTION_PARENT)
+        ? {
+            href: `/settings/${segment}`,
+            label: ownKey && t.has(ownKey as never) ? t(ownKey as never) : null,
+          }
+        : null;
+    const labelOf = (i: SettingsNavItem) =>
+      i.id === "api" && !byraScope ? tNav("v3_connect_agent") : i.label;
     const activeHref =
-      items.find((i) => i.id === activeId)?.href ?? items[0]?.href;
+      (own?.label ? own.href : undefined) ??
+      allItems.find((i) => i.id === activeId)?.href ??
+      allItems[0]?.href;
     return (
       <Select
         value={activeHref}
@@ -80,12 +178,13 @@ export function SettingsRail({ display }: SettingsRailProps) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {groups.map((g) => (
+          {own?.label && <SelectItem value={own.href}>{own.label}</SelectItem>}
+          {allGroups.map((g) => (
             <SelectGroup key={g.key}>
               <SelectLabel>{g.label}</SelectLabel>
               {g.items.map((i) => (
                 <SelectItem key={i.id} value={i.href}>
-                  {i.label}
+                  {labelOf(i)}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -96,33 +195,32 @@ export function SettingsRail({ display }: SettingsRailProps) {
   }
 
   return (
-    <nav aria-label={t("aria_label")} className="space-y-4">
-      <SettingsSearch
-        items={[...items, ...searchLinks]}
-        groupLabel={(key) => groups.find((g) => g.key === key)?.label ?? ""}
-        onPick={(href) => router.history.push(withCtx(href))}
-      />
-      {groups.map((g) => (
-        <div key={g.key} className="space-y-1">
-          <p className="px-3 pt-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            {g.label}
-          </p>
-          <ul className="space-y-0.5">
+    <nav aria-label={t("aria_label")}>
+      <div className="pb-2">
+        <SettingsSearch
+          items={[...items, ...searchLinks]}
+          groupLabel={(key) => groups.find((g) => g.key === key)?.label ?? ""}
+          onPick={(href) => router.history.push(withCtx(href))}
+        />
+      </div>
+      {groups.map((g, index) => (
+        <div key={g.key} className={index > 0 ? "pt-3.5" : undefined}>
+          <p className={NAV_GROUP_LABEL_CLASS}>{g.label}</p>
+          <ul className="space-y-px">
             {g.items.map((i) => {
               const isActive = i.id === activeId;
+              const SectionIcon = SECTION_ICON[i.id];
               return (
                 <li key={i.id}>
                   <Link
                     to={withCtx(i.href)}
                     aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "flex h-8 items-center rounded-lg px-3 text-[13px] transition-colors duration-150",
-                      isActive
-                        ? "bg-secondary font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                    )}
+                    className={navRowClass(isActive)}
                   >
-                    {i.label}
+                    {SectionIcon && (
+                      <SectionIcon className={NAV_ROW_ICON_CLASS} />
+                    )}
+                    <span className="min-w-0 flex-1 truncate">{i.label}</span>
                   </Link>
                 </li>
               );
@@ -193,7 +291,7 @@ function SettingsSearch({
     <div className="relative">
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-2 h-4 w-4 text-muted-foreground"
+        className="pointer-events-none absolute left-2.5 top-2 z-10 h-4 w-4 text-muted-foreground pointer-coarse:top-3"
       />
       <input
         ref={inputRef}
@@ -225,7 +323,7 @@ function SettingsSearch({
             setOpen(false);
           }
         }}
-        className="h-8 w-full rounded-full border border-border bg-background pl-9 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20"
+        className="flex h-8 w-full rounded-lg border border-border bg-background px-2.5 pl-8 text-[13px] text-foreground transition-shadow duration-150 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20 pointer-coarse:h-10"
       />
       {showList ? (
         <ul
@@ -265,7 +363,7 @@ function SettingsSearch({
                 <span className="block text-foreground">
                   {hit.term ?? hit.item.label}
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   {groupLabel(hit.item.group)} · {hit.item.label}
                 </span>
               </li>

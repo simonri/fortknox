@@ -50,7 +50,6 @@ import {
   fitTextarea,
 } from "@/components/support/composer-fit";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
-import type { ShellCompanyContextValue } from "@/lib/dashboard/company-switches";
 import { stockholmYearMonth } from "@/lib/dates/iso";
 import { shrinkImageForUpload } from "@/lib/documents/shrink-image";
 import { isShrinkableImage } from "@/lib/documents/upload-size";
@@ -205,9 +204,7 @@ export function SupportLink({
   const titleId = useId();
   const locale = useLocale();
   const { toast } = useToast();
-  // supportAssistant is a CompanyProvider field from the f55bc8614 pin that tenancy's CompanyContextValue names once
-  // tenancy.delta.06 lands (lib/dashboard/company-switches.ts).
-  const companyCtx = useCompanyOptional() as ShellCompanyContextValue | null;
+  const companyCtx = useCompanyOptional();
 
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;

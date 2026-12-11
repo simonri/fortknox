@@ -1,8 +1,10 @@
 import { Badge } from "@fortknox/ui/components/badge";
+import { useTranslations } from "use-intl";
 import {
   SettingsRow,
   SettingsRowNote,
 } from "@/components/settings/SettingsRows";
+import { statusesInForce } from "@/lib/company/snapshot-statuses";
 import { formatDate } from "@/lib/utils";
 
 // Read-only "Bolagsuppgifter" view of the cached TIC company profile
@@ -32,6 +34,8 @@ interface SnapshotShape {
     | null;
   purpose?: string | null;
   employeeRange?: string | null;
+  /** Lens's current state, folded by the TIC extension ('ceased' when struck off). */
+  activityStatus?: string | null;
   financials?: {
     periodStart?: number;
     periodEnd?: number;
@@ -63,6 +67,8 @@ interface SnapshotShape {
         positionStart?: string | null;
       }[]
     | null;
+  /** Keys whose detail call failed: empty there means "could not ask" (TICCompanyProfile). */
+  incompleteSections?: string[] | null;
 }
 
 // Clean Bolagsverket signatory text: the source carries ">" list markers
@@ -88,12 +94,13 @@ export function CompanyProfileView({
 }: {
   snapshot: SnapshotShape | null;
 }) {
+  const t = useTranslations("settings_company");
   if (!snapshot) {
     // Dynamic status (nothing fetched yet): stays visible as a quiet line.
+    // Nothing fetches it on its own; the Hämta row below does.
     return (
-      <p className="border-b border-border px-1 py-3 text-sm text-muted-foreground">
-        Inga företagsuppgifter hämtade ännu. Uppgifterna hämtas automatiskt från
-        Bolagsverket via organisationsnumret.
+      <p className="border-b-hairline px-1 py-3 text-sm text-muted-foreground">
+        {t("profile_empty")}
       </p>
     );
   }
@@ -117,11 +124,11 @@ export function CompanyProfileView({
       ? `${snapshot.fiscalYear.startMonthDay} till ${snapshot.fiscalYear.endMonthDay}`
       : null;
 
-  // Only show dated status entries: Bolagsverket emits informational
-  // flags like "Har aldrig varit verksam" with no date that read as
-  // noise next to the real ones. Plain text, no colour: per the
-  // design system, semantic colour is data-only and never chrome.
-  const datedStatuses = (snapshot.statuses ?? []).filter((s) => s.statusDate);
+  // The dated statuses that still describe the firm: a strike-off the firm
+  // has restarted past is history, not its status (lib/company/snapshot-statuses).
+  // Plain text, no colour: per the design system, semantic colour is
+  // data-only and never chrome.
+  const datedStatuses = statusesInForce(snapshot);
 
   // Flatten every signatory row, clean ">" markers, split run-on
   // clauses, and dedupe: the source repeats "Firman tecknas av
@@ -188,7 +195,7 @@ export function CompanyProfileView({
           <SettingsRow label="Bankuppgifter" align="baseline">
             {/* Registry read-out, not a setting: without the note this row makes
               the bankgiro look configured while payment files and invoices
-              read the editable fields under Fakturering. */}
+              read the bank accounts under Fakturor. */}
             <div className="w-full space-y-1">
               <ul className="space-y-1">
                 {snapshot.bankAccounts.map((b, i) => (
@@ -204,7 +211,7 @@ export function CompanyProfileView({
               </ul>
               <SettingsRowNote className="block">
                 Enligt Bolagsverket. Fakturor och betalfiler använder
-                bankuppgifterna under Inställningar → Fakturering.
+                bankkontona under Inställningar → Fakturor.
               </SettingsRowNote>
             </div>
           </SettingsRow>

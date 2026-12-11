@@ -4,9 +4,10 @@ import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Loader2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { AutoLogoutToggle } from "@/components/settings/AutoLogoutToggle";
 import { BankIdSettings } from "@/components/settings/BankIdSettings";
+import { SecurityKeySettings } from "@/components/settings/SecurityKeySettings";
 import {
   SettingsGroup,
   SettingsInput,
@@ -22,7 +23,12 @@ import {
   fetchOwnSecurityStatus,
   unenrollOwnMfaFactor,
 } from "@/lib/auth/mfa-factors";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
+import { passwordSavedDespiteFailure } from "@/lib/auth/password-change-result";
+import { isInsufficientAal } from "@/lib/auth/session-client";
+import {
+  type ErrorLocale,
+  getErrorMessage as getUserErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
 
@@ -32,6 +38,7 @@ const bankIdEnabled = isBankIdEnabled();
 
 export function SecuritySettings() {
   const t = useTranslations("settings_security");
+  const errorLocale = useLocale() as ErrorLocale;
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -99,20 +106,39 @@ export function SecuritySettings() {
 
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {
-          error?: string;
+          error?: unknown;
         };
         // The route rejects a change with GoTrue's exact message when the
         // user has a TOTP factor enrolled but is at AAL1. Send them through
         // /mfa/verify to step up; on return they land back here and can retry.
-        if (body.error?.includes("AAL2")) {
+        if (typeof body.error === "string" && body.error.includes("AAL2")) {
           router.push(
             `/mfa/verify?returnTo=${encodeURIComponent("/settings/account")}`,
           );
           return;
         }
+        // The password IS saved; the auth server did not confirm that the
+        // other devices were signed out. Say that, never "could not update",
+        // and empty the form: the same password sent again is refused as
+        // unchanged. "Logga ut från alla enheter", which the message names,
+        // is on this page under Session.
+        if (passwordSavedDespiteFailure(body)) {
+          toast({
+            title: t("toast_password_saved_unconfirmed_title"),
+            description: getUserErrorMessage(body, { locale: errorLocale }),
+            variant: "destructive",
+          });
+          setNewPassword("");
+          setConfirmPassword("");
+          setHasPassword(true);
+          return;
+        }
         toast({
           title: t("toast_update_failed_title"),
-          description: body.error || t("toast_update_failed_description"),
+          description: getUserErrorMessage(body, {
+            locale: errorLocale,
+            fallback: t("toast_update_failed_description"),
+          }),
           variant: "destructive",
         });
         return;
@@ -146,7 +172,8 @@ export function SecuritySettings() {
       if (error) {
         // mfa.unenroll requires AAL2: for BankID-linked users at AAL1 (the
         // shouldEnforceMfa skip path), this is the only way to step up.
-        if (error.message?.includes("AAL2")) {
+        // unenrollOwnMfaFactor answers GoTrue's message shape, not a status.
+        if (isInsufficientAal({ message: error.message ?? "", status: 0 })) {
           router.push(
             `/mfa/verify?returnTo=${encodeURIComponent("/settings/account")}`,
           );
@@ -189,7 +216,6 @@ export function SecuritySettings() {
         >
           <SettingsRowEnd>
             <Button
-              size="sm"
               onClick={() =>
                 router.push("/account/set-password?returnTo=/settings/account")
               }
@@ -239,7 +265,7 @@ export function SecuritySettings() {
               disabled={isChangingPassword}
             />
             <SettingsRowEnd>
-              <Button type="submit" size="sm" loading={isChangingPassword}>
+              <Button type="submit" loading={isChangingPassword}>
                 {isChangingPassword ? t("saving") : t("update_password_button")}
               </Button>
             </SettingsRowEnd>
@@ -279,13 +305,10 @@ export function SecuritySettings() {
                 ) : (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={handleUnenrollMfa}
                     loading={isUnenrolling}
                   >
-                    {!isUnenrolling && (
-                      <ShieldOff className="mr-2 h-3.5 w-3.5" />
-                    )}
+                    {!isUnenrolling && <ShieldOff className="h-3.5 w-3.5" />}
                     {isUnenrolling ? t("disabling") : t("disable_mfa")}
                   </Button>
                 )}
@@ -298,7 +321,6 @@ export function SecuritySettings() {
                 {hasPassword === false ? (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() =>
                       router.push("/account/set-password?returnTo=/mfa/enroll")
                     }
@@ -308,14 +330,13 @@ export function SecuritySettings() {
                 ) : (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() =>
                       router.push(
                         `/mfa/enroll?returnTo=${encodeURIComponent("/settings/account")}`,
                       )
                     }
                   >
-                    <ShieldCheck className="mr-2 h-3.5 w-3.5" />
+                    <ShieldCheck className="h-3.5 w-3.5" />
                     {t("enable_mfa")}
                   </Button>
                 )}
@@ -324,6 +345,10 @@ export function SecuritySettings() {
           )}
         </SettingsRow>
       )}
+
+      {/* Security keys (crm#1448): renders nothing unless the WebAuthn MFA
+          flag is on, and never on self-hosted (the flag reads it). */}
+      <SecurityKeySettings />
 
       {/* Automatic logout: per-user opt-in, renders nothing on self-hosted */}
       <AutoLogoutToggle />

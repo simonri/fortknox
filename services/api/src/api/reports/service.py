@@ -353,6 +353,19 @@ def build_eskd_file(report: Any, options: Any) -> str:
   raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
 
 
+async def load_vat_declaration_ledger(session: AsyncSession, company_id: UUID | str, start: str, end: str) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts loadVatDeclarationLedger: the momsdeklaration's ledger over [start, end]
+  (`rutor` among its keys), read as the declaration reads it, the company's own momskoder included. Stub (PLAN 4.10)
+  for tenancy.delta.02 (GET /settings/eu-trade-signal)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:loadVatDeclarationLedger")
+
+
+def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+  """src/lib/reports/eu-trade.ts euTradeInRutor (re-exported by lib/vat/eu-trade.ts): the EU-trade boxes ({ruta, amount}) that carry
+  an amount, {purchases (20, 21, 37), sales (35, 38, 39)}. Stub (PLAN 4.10) for tenancy.delta.02."""
+  raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
+
+
 async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
   """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
   realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise

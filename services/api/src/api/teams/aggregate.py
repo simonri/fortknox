@@ -16,6 +16,27 @@ from api.deadlines import service as deadlines
 type DeadlineUrgency = Literal["overdue", "action_needed", "upcoming"]
 
 
+def client_bank_switch_from(state: dict[str, Any] | None) -> dict[str, Any] | None:
+  """The cockpit's view of a company's bank switch campaign state (clientBankSwitchFrom, ported early by
+  tenancy.delta.01): {state ('pending' | 'stopped' | 'uncovered' | 'done'), deadline, daysLeft, banks}. None when the
+  company never had a bank feed to switch (no Enable Banking row left and no Open Payments connection), which the
+  column shows as a dash rather than a false 'done'."""
+  if not state:
+    return None
+  if len(state["pending"]) > 0:
+    return {
+      "state": "stopped" if state["passed"] else "pending",
+      "deadline": state["deadline"],
+      "daysLeft": state["days_left"],
+      "banks": [p["bank_name"] for p in state["pending"]],
+    }
+  if len(state["uncovered"]) > 0:
+    return {"state": "uncovered", "deadline": state["deadline"], "daysLeft": state["days_left"], "banks": [u["bank_name"] for u in state["uncovered"]]}
+  if state["open_payments"] > 0:
+    return {"state": "done", "deadline": state["deadline"], "daysLeft": state["days_left"], "banks": []}
+  return None
+
+
 def count_by_company(rows: Iterable[dict[str, Any]]) -> dict[str, int]:
   counts: dict[str, int] = {}
   for row in rows:
@@ -90,7 +111,7 @@ def group_deadlines_by_company(
 
 
 def filter_client_rows(rows: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
-  """Case-insensitive free-text filter on name and org number; digits also match the org number's digits, so
+  """Case-insensitive free-text filter on name, the byrå's customer number and org number; digits also match the org number's digits, so
   "5560-1257" finds "5560125790"."""
   q = js_trim(query).lower()
   if not q:
@@ -99,6 +120,8 @@ def filter_client_rows(rows: list[dict[str, Any]], query: str) -> list[dict[str,
 
   def matches(row: dict[str, Any]) -> bool:
     if q in row["name"].lower():
+      return True
+    if q in (row.get("clientNumber") or "").lower():
       return True
     org = row.get("orgNumber") or ""
     if q in org.lower():

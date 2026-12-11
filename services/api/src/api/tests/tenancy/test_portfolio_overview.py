@@ -41,7 +41,7 @@ from api.tests.tenancy.conftest import fake_while_stubbed, make_company, new_tea
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-USER_ID = "930abb54-c5ef-4ae0-b274-30fb16e9a295"
+USER_ID = "0d1d0000-0000-4000-8000-000000000003"
 COMPANY_A = "8fd5b1f4-0000-4000-8000-000000000001"
 COMPANY_B = "8fd5b1f4-0000-4000-8000-000000000002"
 COMPANY_C = "8fd5b1f4-0000-4000-8000-000000000003"
@@ -57,6 +57,7 @@ SCOPE = ResolvedCompanyScope(
   truncated=True,
   remaining_company_ids=[COMPANY_C],
   unresolved=[COMPANY_B],
+  dormant=[],
   team={"id": TEAM_ID, "name": "Siffra"},
 )
 
@@ -70,6 +71,7 @@ OVERVIEW = PortfolioOverview(
       "companyId": COMPANY_A,
       "name": "Acme AB",
       "orgNumber": "556677-8899",
+      "clientNumber": "1042",
       "entityType": "aktiebolag",
       "role": "member",
       "teamId": TEAM_ID,
@@ -112,13 +114,14 @@ SNAKE_DEADLINE = {"title": "Momsdeklaration", "due_date": "2026-09-12", "tax_dea
 
 SNAKE_DATA = {
   "team": {"id": TEAM_ID, "name": "Siffra"},
-  "scope": {"truncated": True, "remaining_company_ids": [COMPANY_C], "unresolved": [COMPANY_B]},
+  "scope": {"truncated": True, "remaining_company_ids": [COMPANY_C], "unresolved": [COMPANY_B], "dormant": []},
   "summary": {"companies": 1, "matched": 1, "unbooked_total": 11, "inbox_total": 3, "overdue": 1, "action_needed": 0},
   "companies": [
     {
       "company_id": COMPANY_A,
       "name": "Acme AB",
       "org_number": "556677-8899",
+      "client_number": "1042",
       "entity_type": "aktiebolag",
       "role": "member",
       "team_id": TEAM_ID,
@@ -258,14 +261,28 @@ class TestPortfolioOverview:
 
   @pytest.mark.asyncio
   async def test_serializes_an_empty_scope_with_null_team_and_no_rows(self, calls: Calls) -> None:
-    calls.scope_result = ResolvedCompanyScope(companies=[], truncated=False, remaining_company_ids=[], unresolved=[], team=None)
+    calls.scope_result = ResolvedCompanyScope(companies=[], truncated=False, remaining_company_ids=[], unresolved=[], dormant=[], team=None)
     calls.overview_result = PortfolioOverview(
       team=None, summary={"companies": 0, "matched": 0, "unbooked_total": 0, "inbox_total": 0, "overdue": 0, "action_needed": 0}, companies=[]
     )
     data = await portfolio_overview_data(None, USER_ID, parsed({"team": "true"}), None)  # type: ignore[arg-type]
     assert data["team"] is None
     assert data["companies"] == []
-    assert data["scope"] == {"truncated": False, "remaining_company_ids": [], "unresolved": []}
+    assert data["scope"] == {"truncated": False, "remaining_company_ids": [], "unresolved": [], "dormant": []}
+
+  @pytest.mark.asyncio
+  async def test_reports_companies_paused_by_the_multi_user_seat_gate_in_scope_dormant_never_as_rows(self, calls: Calls) -> None:
+    calls.scope_result = ResolvedCompanyScope(
+      companies=SCOPE.companies,
+      truncated=SCOPE.truncated,
+      remaining_company_ids=SCOPE.remaining_company_ids,
+      unresolved=SCOPE.unresolved,
+      dormant=[COMPANY_B],
+      team=SCOPE.team,
+    )
+    data = await portfolio_overview_data(None, USER_ID, parsed({}), None)  # type: ignore[arg-type]
+    assert data["scope"]["dormant"] == [COMPANY_B]
+    assert COMPANY_B not in [row["company_id"] for row in data["companies"]]
 
 
 @pytest.mark.asyncio
@@ -325,11 +342,12 @@ class TestPortfolioOverviewEnvelopes:
     assert [(str(user_id), kwargs) for user_id, kwargs in calls.scope] == [(str(user.id), {"companies": "all"})]
     body = res.json()
     assert re.match(r"^req_", body["meta"]["request_id"])
-    assert body["data"] == SNAKE_DATA
+    # Typed handle (lib/handles, added by withApiV1) beside the unchanged id; team_id stays a plain UUID.
+    assert body["data"] == {**SNAKE_DATA, "team": {"id": TEAM_ID, "handle": "team_2a7a9e8c4c2e4a689a1a4f0f6f3f2a10", "name": "Siffra"}}
 
   @V1_OK_STUB
   async def test_serializes_an_empty_scope_with_null_team_and_no_rows(self, client: httpx.AsyncClient, session: AsyncSession, user: User, calls: Calls) -> None:
-    calls.scope_result = ResolvedCompanyScope(companies=[], truncated=False, remaining_company_ids=[], unresolved=[], team=None)
+    calls.scope_result = ResolvedCompanyScope(companies=[], truncated=False, remaining_company_ids=[], unresolved=[], dormant=[], team=None)
     calls.overview_result = PortfolioOverview(
       team=None, summary={"companies": 0, "matched": 0, "unbooked_total": 0, "inbox_total": 0, "overdue": 0, "action_needed": 0}, companies=[]
     )
@@ -338,7 +356,7 @@ class TestPortfolioOverviewEnvelopes:
     data = res.json()["data"]
     assert data["team"] is None
     assert data["companies"] == []
-    assert data["scope"] == {"truncated": False, "remaining_company_ids": [], "unresolved": []}
+    assert data["scope"] == {"truncated": False, "remaining_company_ids": [], "unresolved": [], "dormant": []}
 
 
 @pytest.mark.asyncio

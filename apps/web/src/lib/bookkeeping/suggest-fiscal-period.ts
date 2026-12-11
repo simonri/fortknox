@@ -71,6 +71,8 @@ export function isDerivedFiscalYearName(name: string): boolean {
  * in English the Swedish noun sits next to "Fiscal year". Those shapes give
  * "2026" or "2025/2026"; a name the user wrote stays whole.
  *
+ * Copied from the pin's suggest-fiscal-period.ts by tenancy.delta.03 for FiscalYearsManager (bookkeeping brings
+ * the rest of the file to the pin).
  * Accounted's head fiscalYearShortName, verbatim, added ahead of bookkeeping.delta.22 for FyPicker's chip
  * (web_shell.delta.02; stub row web:apps/web/src/lib/bookkeeping/suggest-fiscal-period.ts fiscalYearShortName).
  */

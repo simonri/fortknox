@@ -9,10 +9,11 @@ an org_number, F-skatt is stated explicitly, and an enskild firma stays on the c
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
+from api.bookkeeping.validate_period_duration import check_period_duration
 from api.common.invariants.org_number import normalize_org_number
 from api.common.invariants.zod import SaneIsoDateSchema
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZodModel, ZString, gte, lte, max_len, min_len, trim, uuid, zod_refine
-from api.companies.company_helpers import ComputedFiscalPeriod, compute_fiscal_period
+from api.companies.company_helpers import ComputedFiscalPeriod, compute_fiscal_period, fiscal_year_start_month_for
 from api.companies.entity_type import EntityType, default_accounting_method, fiscal_year_locked_to_calendar, is_entity_type_creatable
 from api.vat import service as vat_service
 
@@ -55,13 +56,19 @@ class CompanySetupSchema(ZodModel):
       )
     if not self.vat_registered and self.moms_period:
       ctx.add("moms_period must be omitted when the company is not VAT-registered.", ["moms_period"])
-    if self.vat_registered and not self.org_number:
+    if vat_service.vat_registered_without_org_number(self.vat_registered, self.org_number):
       ctx.add(
         "org_number is required for a VAT-registered company: the momsregistreringsnummer on every invoice is derived from it (ML 17 kap 24 §).",
         ["org_number"],
       )
     first = self.first_fiscal_year
-    if self.entity_type is not None and fiscal_year_locked_to_calendar(self.entity_type) and first is not None and not (first.end or "").endswith("-12-31"):
+    if (
+      first is not None
+      and self.entity_type is not None
+      and (issue := check_period_duration(first.start, first.end, is_first_period=True, calendar_year_only=fiscal_year_locked_to_calendar(self.entity_type)))
+      is not None
+      and issue.rule == "not_calendar_year_end"
+    ):
       ctx.add(
         (
           "An enskild firma always closes its fiscal year on 31 December (BFL 3 kap. 1 §): the first year may be shorter or up to 18 months, "
@@ -94,6 +101,10 @@ class CreateCompanyInput:
   settings: dict[str, Any]
   fiscal_period: FiscalPeriodInput
   tic_lookup: Any = None
+  # Whether the profile derived from the legal form also becomes the company's profile (companies.profile_id). The
+  # derived profile is always recorded as a suggestion; only public signup with PROFILES_APPLY_ON_SIGNUP on applies it
+  # (api.companies.signup_profile). Default False: the company keeps Standard (allt på).
+  apply_derived_profile: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +135,7 @@ def plan_company_setup(setup: CompanySetupSchema) -> CompanySetupPlan:
   """Resolve validated setup input into the creation payload. The only failure left is an invalid fiscal period."""
   calendar_year_only = fiscal_year_locked_to_calendar(setup.entity_type)
   first_year = setup.first_fiscal_year
-  start_month = 1 if calendar_year_only else (setup.fiscal_year_start_month if setup.fiscal_year_start_month is not None else 1)
+  start_month = fiscal_year_start_month_for({"entity_type": setup.entity_type, "fiscal_year_start_month": setup.fiscal_year_start_month})
   accounting_method = setup.accounting_method if setup.accounting_method is not None else default_accounting_method(setup.entity_type)
 
   settings: dict[str, Any] = {

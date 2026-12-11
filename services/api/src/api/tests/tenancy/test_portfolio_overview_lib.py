@@ -33,6 +33,7 @@ def row(**over: Any) -> dict[str, Any]:
     "companyId": "c-1",
     "name": "Alpha AB",
     "orgNumber": None,
+    "clientNumber": None,
     "unbookedCount": 0,
     "inboxCount": 0,
     "nextDeadline": None,
@@ -198,6 +199,7 @@ SCOPE = ResolvedCompanyScope(
   truncated=False,
   remaining_company_ids=[],
   unresolved=[],
+  dormant=[],
   team={"id": "team-1", "name": "Siffra"},
 )
 
@@ -229,6 +231,7 @@ class TestFetchPortfolioOverview:
           "companyId": "c-2",
           "name": "Beta",
           "orgNumber": None,
+          "clientNumber": "1042",
           "unbookedCount": 12,
           "inboxCount": 0,
           "nextDeadline": deadline(dueDate="2026-09-12", urgency="overdue"),
@@ -239,6 +242,7 @@ class TestFetchPortfolioOverview:
           "companyId": "c-1",
           "name": "Alpha AB",
           "orgNumber": "5560125790",
+          "clientNumber": None,
           "unbookedCount": 2,
           "inboxCount": 1,
           "nextDeadline": None,

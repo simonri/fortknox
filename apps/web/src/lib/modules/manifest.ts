@@ -1,7 +1,7 @@
 /**
- * Owner-module values of Accounted's src/lib/modules/manifest.ts (tenancy.api.07), copied as typed stub values
- * (RULINGS 1) because the menu's gate types (components/dashboard/nav-v2.ts, lib/navigation/nav-gates.ts) name a
- * module before tenancy ports the manifest. Pinned by lib/modules/manifest.test.ts.
+ * Web copy of MODULE_IDS and ModuleId of Accounted's src/lib/modules/manifest.ts, whose manifest is ported on the
+ * server (api.companies.modules.manifest). The menu's gate types (components/dashboard/nav-v2.ts,
+ * lib/navigation/nav-gates.ts) name a module. Pinned by lib/modules/manifest.test.ts.
  */
 export const MODULE_IDS = [
   "platform",

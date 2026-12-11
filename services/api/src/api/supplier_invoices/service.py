@@ -233,3 +233,11 @@ async def complete_bokio_supplier_invoice(
   from api.supplier_invoices.bokio_completion_rpc import complete_bokio_supplier_invoice as complete
 
   return await complete(session, company_id, consent_id, invoice_id, run_id, source, expected, plan, dry_run)
+
+
+async def load_attest_queues(session: AsyncSession, company_ids: list[str], today: str) -> dict[str, dict[str, Any]]:
+  """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues (purchasing.api.09), a stub (PLAN 4.10) for the byrå
+  client list (tenancy.delta.01): each attesting company's AttestQueues {waiting, ready}, each an AttestQueue {count,
+  next_due (ISO date or None), overdue}; a company without an attest step (no policy, policy off, kontantmetoden) is
+  left out. The byrå list passes no leaveOut."""
+  raise PortStub("src/lib/supplier-invoices/attest-queues.ts:loadAttestQueues")

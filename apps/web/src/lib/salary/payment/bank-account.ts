@@ -414,3 +414,22 @@ export function lookupBicByBankName(
   const hit = BANK_NAME_BIC.find((b) => name.includes(b.match));
   return hit ? hit.bic : null;
 }
+
+/**
+ * The BIC of the bank company settings name, by the chain the payment files
+ * use: the saved BIC, else the clearing number, else the bank name. Null when
+ * none of them names a bank. (Of src/lib/payments/bank-account.ts, this
+ * file's successor at f55bc8614, copied by tenancy.web.08 for the Swedbank
+ * and Nordea file-id settings.)
+ */
+export function settingsBankBic(settings: {
+  bic?: string | null;
+  clearing_number?: string | null;
+  bank_name?: string | null;
+}): string | null {
+  return (
+    settings.bic?.trim() ||
+    lookupBicByClearing(normalizeBankNumber(settings.clearing_number)) ||
+    lookupBicByBankName(settings.bank_name)
+  );
+}

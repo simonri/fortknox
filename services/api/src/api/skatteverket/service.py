@@ -16,6 +16,52 @@ SKATTEKONTO_ACCOUNT = "1630"
 stub (RULINGS 2026-11-15 ruling 1) for reconciliation.api.01's skattekonto reconciliation, pinned by
 tests/reconciliation/test_owner_stub_values.py."""
 
+SKATTEKONTO_ACCOUNT_DEFAULT = SKATTEKONTO_ACCOUNT
+"""src/lib/skatteverket/skattekonto-account.ts SKATTEKONTO_ACCOUNT_DEFAULT: the default, and the only account outside
+an enskild firma. Owner-value stub (RULINGS 1) for tenancy.delta.02's booking-template routes."""
+
+
+def template_touches_skattekonto(accounts: list[str | None]) -> bool:
+  """skattekonto-account.ts templateTouchesSkattekonto: whether a template names the skattekonto (1630) at all. Ported
+  ahead by tenancy.delta.02 (stubs/tenancy.csv)."""
+  return any(account == SKATTEKONTO_ACCOUNT_DEFAULT for account in accounts)
+
+
+def template_skattekonto_account(account: str, skattekonto_account: str | None) -> str:
+  """skattekonto-account.ts templateSkattekontoAccount: a template's 1630 on the company's skattekonto account; any
+  other account, and every account without a known skattekonto account, kept. Ported ahead by tenancy.delta.02."""
+  return skattekonto_account if skattekonto_account and account == SKATTEKONTO_ACCOUNT_DEFAULT else account
+
+
+async def resolve_skattekonto_account(session: Any, company_id: Any) -> str:
+  """skattekonto-account.ts resolveSkattekontoAccount: the company's skattekonto account, 2012 for an enskild firma
+  whose company_settings.skattekonto_account is 2012, else 1630; raises when it cannot be read (a reader that guessed
+  1630 for a firm on 2012 would book on the wrong account). Ported ahead by tenancy.delta.02 for GET
+  /settings/booking-templates (stubs/tenancy.csv): every company that holds a seeded skattekonto pack reads it.
+
+  The SQL function it called, company_skattekonto_account() (db_objects disposition python_service, tax's row), is
+  this query; the PGRST202/42883 fallback for a deploy ahead of its migration has nothing to do here."""
+  from sqlalchemy import text
+
+  try:
+    async with session.begin_nested():
+      value = (
+        await session.execute(
+          text("""
+            SELECT COALESCE((
+              SELECT CASE WHEN COALESCE(cs.entity_type, c.entity_type) = 'enskild_firma' AND cs.skattekonto_account = '2012' THEN '2012' ELSE '1630' END
+              FROM companies c LEFT JOIN company_settings cs ON cs.company_id = c.id
+              WHERE c.id = :c LIMIT 1
+            ), '1630')
+          """),
+          {"c": company_id},
+        )
+      ).scalar_one()
+  except Exception as e:
+    raise RuntimeError(f"Kunde inte läsa skattekontots konto: {e}") from e
+  return value if value in (SKATTEKONTO_ACCOUNT_DEFAULT, "2012") else SKATTEKONTO_ACCOUNT_DEFAULT
+
+
 type SkattekontoLinkErrorCode = Literal[
   "TRANSACTION_NOT_FOUND", "ALREADY_BOOKED", "ROW_IGNORED", "ENTRY_NOT_FOUND", "ENTRY_ALREADY_LINKED", "INVALID_CANDIDATE", "NOT_LINKED", "LINK_RACE"
 ]
@@ -71,3 +117,23 @@ def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:
   """src/lib/skatteverket/skattekonto-ocr.ts generateSkattekontoOcr: the OCR of a skattekonto payment, the identity
   through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr")
+
+
+# src/lib/skatteverket/skattekonto-account-service.ts (skatteverket.api.07): the skattekonto account settings
+# operations, needed by /settings/skattekonto-account (tenancy.api.05). Each answers an operation outcome as
+# lib/operations/session.ts shapes it ({ok, dryRun, data | preview} or {ok: false, code, details}).
+
+
+async def get_skattekonto_account_state(ctx: Any) -> Any:
+  """skattekonto-account-service.ts getSkattekontoAccountState({supabase, companyId, userId, log})."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState")
+
+
+async def set_skattekonto_account(ctx: Any, account: str) -> Any:
+  """skattekonto-account-service.ts setSkattekontoAccount(ctx, account)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount")
+
+
+async def create_skattekonto_transfer_draft(ctx: Any, input_: Any) -> Any:
+  """skattekonto-account-service.ts createSkattekontoTransferDraft(ctx, {entry_date?})."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft")

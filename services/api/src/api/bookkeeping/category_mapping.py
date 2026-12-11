@@ -74,7 +74,7 @@ def _get_expense_account(category: str, entity_type: EntityType) -> str:
   if category == "expense_education":
     return by_entity_type(
       entity_type,
-      {"aktiebolag": "7610", "enskild_firma": "6991", "ideell_forening": "6991", "ekonomisk_forening": "7610"},
+      {"aktiebolag": "7610", "enskild_firma": "6991", "ideell_forening": "6991", "ekonomisk_forening": "7610", "bostadsrattsforening": "7610"},
     )
   return EXPENSE_ACCOUNTS.get(category) or "6991"
 
