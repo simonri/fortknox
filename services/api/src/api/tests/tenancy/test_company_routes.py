@@ -1206,7 +1206,7 @@ def archive(monkeypatch: pytest.MonkeyPatch) -> FakeArchive:
       raise fake.estimate_error
     return fake.estimate
 
-  async def stream(session: AsyncSession, company_id: UUID, **kwargs: Any) -> AsyncIterator[bytes]:
+  async def stream(company_id: UUID, **kwargs: Any) -> AsyncIterator[bytes]:
     fake.stream_calls.append((company_id, kwargs))
     for chunk in fake.chunks:
       yield chunk

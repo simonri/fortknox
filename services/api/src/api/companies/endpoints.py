@@ -759,7 +759,7 @@ async def migration_reset_archive(request: Request, ctx: RouteContext, id: str) 
   }
   # Streamed as it is written (as /reports/full-archive): a failure after the headers can only cut the download off,
   # so it is logged here.
-  archive = full_archive_export.stream_full_archive(session, source_id, scope="all", include_documents=include_documents)
+  archive = full_archive_export.stream_full_archive(source_id, scope="all", include_documents=include_documents)
   return file_response(
     streamed_body(
       archive,

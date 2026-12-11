@@ -338,14 +338,3 @@ async def has_pending_invite_for_email(session: AsyncSession, email: str) -> boo
   except Exception as e:
     log.error("[pending-invites] pending lookup failed", e)  # noqa: TRY400 - console.error, as the TS logged it
     return False
-
-
-type InvitationRedeemStatus = Literal["accepted", "already_member", "gone", "error"]
-
-
-async def redeem_company_invitation(session: AsyncSession, user_id: Any, invite: Any) -> InvitationRedeemStatus:
-  """Redeem a company invitation for a user: the single claim-then-join of POST /team/accept, the auth callback and
-  the onboarding recovery (the caller has checked pending, unexpired and the invitee's address). Stub of
-  src/lib/company/pending-invites.ts:redeemCompanyInvitation until tenancy brings this module to f55bc8614
-  (docs/port/manifest/stubs/auth.csv)."""
-  raise PortStub("src/lib/company/pending-invites.ts:redeemCompanyInvitation")
