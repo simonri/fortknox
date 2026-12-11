@@ -91,9 +91,7 @@ def full(session: AsyncSession, seeded: tuple[Seeded, UUID]) -> Full:
 
 
 class TestSuggestionLogDecisionProvenance:
-  async def test_lets_a_member_record_the_whole_provenance_in_the_insert_and_read_it_back(
-    self, session: AsyncSession, seeded: tuple[Seeded, UUID]
-  ) -> None:
+  async def test_lets_a_member_record_the_whole_provenance_in_the_insert_and_read_it_back(self, session: AsyncSession, seeded: tuple[Seeded, UUID]) -> None:
     s, transaction_id = seeded
     operation_id = uuid4()
     async with company_scope(session, s.user_id, s.company_id):
@@ -138,18 +136,14 @@ class TestSuggestionLogDecisionProvenance:
       async with refused(session, "suggestion_log_checks"):
         await full(checks=bad)
 
-  async def test_takes_a_confidence_band_only_from_the_vocabulary_for_an_acted_on_suggestion_under_a_policy(
-    self, session: AsyncSession, full: Full
-  ) -> None:
+  async def test_takes_a_confidence_band_only_from_the_vocabulary_for_an_acted_on_suggestion_under_a_policy(self, session: AsyncSession, full: Full) -> None:
     for overrides in ({"confidence_band": "auto"}, {"confidence_band": "direct", "acted_on": None}, {"confidence_band": "direct", "policy_version": None}):
       async with refused(session, "suggestion_log_confidence_band"):
         await full(**overrides)
     # A policy without a band is fine (nothing was acted on).
     assert await full(confidence_band=None, acted_on=None)
 
-  async def test_refuses_to_change_any_of_it_afterwards_even_for_the_table_owner(
-    self, session: AsyncSession, seeded: tuple[Seeded, UUID], full: Full
-  ) -> None:
+  async def test_refuses_to_change_any_of_it_afterwards_even_for_the_table_owner(self, session: AsyncSession, seeded: tuple[Seeded, UUID], full: Full) -> None:
     s, _ = seeded
     log_id = await full()
     for assignment in (

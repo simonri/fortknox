@@ -296,6 +296,28 @@ async def propose_bank_matches_for_arrived_rows(session: AsyncSession, company_i
   raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows")
 
 
+async def propose_bank_match_for_inbox_item(session: AsyncSession, company_id: UUID | str, inbox_item_id: UUID | str, log: Any = None) -> None:
+  """src/lib/operations/inbox-bank-match.ts proposeBankMatchForInboxItem: match on arrival's look in the bank for
+  one inbox item, never throwing. Stub (PLAN 4.10), needed by platform.tests.12 (suggestion-log-removed-item, which
+  replaces it in the restore)."""
+  raise PortStub("src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem")
+
+
+async def list_removed_inbox_items(ctx: Any) -> dict[str, Any]:
+  """src/lib/operations/inbox-restore.ts listRemovedInboxItems (ctx = OperationContext {session, company_id, user_id,
+  log}): Senast borttagna, the inbox items whose deletion kept a copy on its suggestion_log decision. Answers the
+  OperationOutcome `{ok, data: {removed_items}}`. Stub (PLAN 4.10), needed by platform.tests.12."""
+  raise PortStub("src/lib/operations/inbox-restore.ts:listRemovedInboxItems")
+
+
+async def restore_inbox_item(ctx: Any, inbox_item_id: UUID | str, *, dry_run: bool = False) -> dict[str, Any]:
+  """src/lib/operations/inbox-restore.ts restoreInboxItem: put a deleted inbox item back under its own id from the
+  copy its deletion kept. Answers `{ok, data: {id, document_id, restored}}` or `{ok: false, code, details?}`
+  (INBOX_ITEM_RESTORE_IN_INBOX, INBOX_ITEM_RESTORE_BOOKED, INBOX_ITEM_RESTORE_NOT_FOUND). Stub (PLAN 4.10), needed by
+  platform.tests.12."""
+  raise PortStub("src/lib/operations/inbox-restore.ts:restoreInboxItem")
+
+
 async def follow_receipts_of_supplier_invoice(session: AsyncSession, company_id: str, user_id: str, supplier_invoice_id: str) -> list[dict[str, Any]]:
   """src/lib/operations/inbox-companion.ts followReceiptsOfSupplierInvoice (ctx = {supabase, companyId, userId, log}):
   move each receipt kept as the settled supplier invoice's companion onto the payment's verifikat. Answers the
@@ -311,6 +333,14 @@ async def commit_pending_operation(
   `{status: 'committed', data}` or `{status: 'failed', code, operation_status}`. Stub (PLAN 4.10), needed by
   platform.tests.07 (grants exit check)."""
   raise PortStub("src/lib/pending-operations/commit.ts:commitPendingOperation")
+
+
+async def reject_pending_operations(session: AsyncSession, request: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/pending-operations/reject.ts rejectPendingOperations: the shared reject write of every door. `request` (the TS's input) is
+  `{companyId, ids, category?, reason?, actor: {userId, type, id?, label?}, channel, withdrawn?}`; answers `{ok: true,
+  outcomes: [{id, outcome}]}` or `{ok: false, stage, error}`. Stub (PLAN 4.10), needed by platform.tests.12
+  (suggestions exit check)."""
+  raise PortStub("src/lib/pending-operations/reject.ts:rejectPendingOperations")
 
 
 async def list_open_suggestions(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:

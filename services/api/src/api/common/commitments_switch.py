@@ -1,12 +1,9 @@
 """BOLAGET_COMPANY_IDS, the Bolaget rollout for commitments and holdings (src/lib/env/commitments-switch.ts, platform.api.10).
 
-Stub (PLAN 4.10) for tenancy.api.06: the capabilities loader (api.companies.modules.capabilities) reads whether the
-Avtal och åtaganden part of year-end is on for a company. Platform replaces this file when it ports the switch.
+The capabilities loader (api.companies.modules.capabilities) reads whether the Avtal och åtaganden part of year-end is
+on for a company through this module; the port is api.common.switches.commitments_switch.
 """
 
-from api.common.port_stub import PortStub
+from api.common.switches.commitments_switch import commitments_enabled_for
 
-
-def commitments_enabled_for(company_id: str | None) -> bool:
-  """Whether commitments and holdings are switched on for this company: BOLAGET_COMPANY_IDS lists it, or is `*`."""
-  raise PortStub("src/lib/env/commitments-switch.ts:commitmentsEnabledFor")
+__all__ = ["commitments_enabled_for"]

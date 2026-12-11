@@ -475,3 +475,11 @@ api.reports.kpi.fetch_top_supplier_invoices,reports,platform.tests.11,src/lib/re
 api.reports.kpi.aggregate_top_suppliers,reports,platform.tests.11,src/lib/reports/kpi.ts:aggregateTopSuppliers
 api.reports.invoice_register_coverage.fetch_invoice_register_coverage,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:fetchInvoiceRegisterCoverage (over get_invoice_register_coverage)
 api.reports.invoice_register_coverage.has_pre_register_ar_in_period,reports,platform.tests.11,src/lib/reports/invoice-register-coverage.ts:hasPreRegisterArInPeriod
+api.agent.service.list_removed_inbox_items,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:listRemovedInboxItems
+api.agent.service.restore_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-restore.ts:restoreInboxItem
+api.agent.service.propose_bank_match_for_inbox_item,agent,platform.tests.12,src/lib/operations/inbox-bank-match.ts:proposeBankMatchForInboxItem (the restore's match on arrival's look; replaced by a recorder in suggestion-log-removed-item)
+api.agent.service.reject_pending_operations,agent,platform.tests.12,src/lib/pending-operations/reject.ts:rejectPendingOperations
+api.agent.service.run_event_detectors,agent,platform.tests.12,src/lib/suggestions/handler.ts:runEventDetectors (the employee.created and pos.connected package detectors)
+api.agent.service.list_open_suggestions,agent,platform.tests.12,src/lib/suggestions/list.ts:listOpenSuggestions
+api.agent.service.commit_pending_operation,agent,platform.tests.12,src/lib/pending-operations/commit.ts:commitPendingOperation (the enable_package executor over set_company_package_choice)
+api.reports.service.generate_behandlingshistorik,reports,platform.tests.12,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik (the package.switched_on line)
