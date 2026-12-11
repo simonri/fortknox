@@ -14,6 +14,21 @@ from api.documents.core_receipt_matcher import (
   normalize_merchant_name,
 )
 from api.money import round_ore
+from api.tests.port_manifest import pending_repin
+
+# amountAgreesForMatch is core-receipt-matcher.ts at the pin, which documents.delta.02 ports: these cases wait for it
+# (not strict, so its executor's run stays green while it lands it) and must pass once it closes.
+AT_THE_PIN = pytest.mark.xfail(
+  condition="src/lib/documents/core-receipt-matcher.ts" in pending_repin("files"),
+  reason="core-receipt-matcher.ts at the pin (amount_agrees_for_match) lands with documents.delta.02",
+  strict=False,
+)
+
+
+def amount_agrees_for_match(*args: object) -> bool | None:
+  from api.documents import core_receipt_matcher
+
+  return core_receipt_matcher.amount_agrees_for_match(*args)  # type: ignore[attr-defined]
 
 
 class TestLevenshteinDistance:
@@ -120,6 +135,31 @@ class TestAmountVarianceForMatch:
 
   def test_treats_currency_codes_case_insensitively(self) -> None:
     assert amount_variance_for_match(100, "eur", None, -100, "EUR", -1150) == 0
+
+
+@AT_THE_PIN
+class TestAmountAgreesForMatch:
+  def test_agrees_on_the_same_sum_to_the_ore_in_one_currency_sign_agnostic(self) -> None:
+    assert amount_agrees_for_match(182, "SEK", None, -182, "SEK", -182) is True
+    assert amount_agrees_for_match(182.004, "SEK", None, -182, "SEK", -182) is True
+    assert amount_agrees_for_match(100, "eur", None, -100, "EUR", -1150) is True
+
+  def test_does_not_agree_on_a_near_sum_the_score_still_rewards(self) -> None:
+    # crm#1962: 185 against 182 is inside AMOUNT_TOLERANCE_PERCENT and is another sum.
+    variance = amount_variance_for_match(185, "SEK", None, -182, "SEK", -182)
+    assert variance is not None and variance < 0.05
+    assert amount_agrees_for_match(185, "SEK", None, -182, "SEK", -182) is False
+    assert amount_agrees_for_match(182.01, "SEK", None, -182, "SEK", -182) is False
+
+  def test_agrees_on_a_converted_total_within_the_rate_spread_not_beyond_it(self) -> None:
+    # 750 EUR is about 8625 SEK: -8505 SEK is 1.4% off, -7500 SEK 13% off.
+    assert amount_agrees_for_match(750, "EUR", 8625, -8505, "SEK", -8505) is True
+    assert amount_agrees_for_match(750, "EUR", 8625, -7500, "SEK", -7500) is False
+
+  def test_cannot_say_without_a_comparable_amount(self) -> None:
+    assert amount_agrees_for_match(None, "SEK", None, -100, "SEK", -100) is None
+    assert amount_agrees_for_match(0, "SEK", None, -100, "SEK", -100) is None
+    assert amount_agrees_for_match(750, "EUR", None, -750, "SEK", -750) is None
 
 
 class TestBestProminentAmountVariance:

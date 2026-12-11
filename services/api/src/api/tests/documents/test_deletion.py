@@ -10,6 +10,7 @@ from api.common.structured_errors import get_error_entry
 from api.documents.deletion import DocumentDeletePins, can_delete_document, document_delete_refusal, offers_document_delete, read_document_delete_pins
 from api.tests.documents.conftest import insert_doc, seed
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,15 @@ NEVER_BOOKED = {"created_journal_entry_id": None, "created_supplier_invoice_id":
 
 def pins(**over: Any) -> DocumentDeletePins:
   return DocumentDeletePins(**over)
+
+
+# The signing-request pin and inboxItemsLeftEmpty are deletion.ts at the pin, which documents.delta.02 ports: these
+# cases wait for it (not strict, so its executor's run stays green while it lands them) and must pass once it closes.
+AT_THE_PIN = pytest.mark.xfail(
+  condition="src/lib/documents/deletion.ts" in pending_repin("files"),
+  reason="deletion.ts at the pin (signing request pin, inbox_items_left_empty) lands with documents.delta.02",
+  strict=False,
+)
 
 
 class TestCanDeleteDocument:
@@ -68,6 +78,15 @@ class TestDocumentDeleteRefusal:
     assert refusal.message == entry.message_sv
     assert entry.http_status == 409
 
+  @AT_THE_PIN
+  async def test_refuses_a_signing_request_with_its_own_code_and_the_swedish_text_of_that_code(self) -> None:
+    refusal = document_delete_refusal(UNLINKED, pins(signing_request=True))
+    assert refusal is not None and (refusal.block, refusal.code) == ("signing_request", "SIGNING_DOCUMENT_IN_USE")
+    entry = get_error_entry("SIGNING_DOCUMENT_IN_USE")
+    assert entry is not None
+    assert refusal.message == entry.message_sv
+    assert entry.http_status == 409
+
   async def test_answers_a_verifikat_link_first_whatever_else_holds_the_document(self) -> None:
     held = DocumentDeletePins(supplier_invoice=True, expense_claim=True, bank_transaction=True, inbox_items=[BOOKED])
     refusal = document_delete_refusal({"journal_entry_id": "je-1"}, held)
@@ -75,18 +94,20 @@ class TestDocumentDeleteRefusal:
 
 
 class TestOffersDocumentDelete:
-  async def test_matches_document_delete_refusal_over_all_120_combinations(self) -> None:
+  @AT_THE_PIN
+  async def test_matches_document_delete_refusal_over_all_240_combinations(self) -> None:
     docs: list[dict[str, Any]] = [UNLINKED, {"journal_entry_id": "je-1"}, {"journal_entry_line_id": "line-1"}]
     inbox_sets = [[], [NEVER_BOOKED], [BOOKED], [CONVERTED], [NEVER_BOOKED, CONVERTED]]
     combos = [
-      (doc, DocumentDeletePins(supplier_invoice=si, expense_claim=ec, bank_transaction=bt, inbox_items=items))
+      (doc, DocumentDeletePins(supplier_invoice=si, expense_claim=ec, bank_transaction=bt, inbox_items=items, signing_request=sr))  # type: ignore[call-arg]
       for doc in docs
       for si in (False, True)
       for ec in (False, True)
       for bt in (False, True)
       for items in inbox_sets
+      for sr in (False, True)
     ]
-    assert len(combos) == 120
+    assert len(combos) == 240
     for doc, held in combos:
       assert offers_document_delete(doc, held) is (document_delete_refusal(doc, held) is None)
     assert len([1 for doc, held in combos if offers_document_delete(doc, held)]) == 2
@@ -127,6 +148,28 @@ class TestReadDocumentDeletePins:
     assert (found.supplier_invoice, found.expense_claim, found.bank_transaction) == (True, False, True)
     assert found.inbox_items == [NEVER_BOOKED, {"created_journal_entry_id": entry, "created_supplier_invoice_id": None}]
 
+  @AT_THE_PIN
+  async def test_pins_a_document_an_open_signing_request_covers_without_reading_its_signers(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded)
+    await _signing_request(session, seeded, doc, "open")
+    assert (await read_document_delete_pins(session, seeded.company_id, doc)).signing_request is True
+
+  @AT_THE_PIN
+  async def test_pins_a_closed_request_someone_signed_and_lets_one_nobody_signed_go(self, session: AsyncSession, seeded: Seeded) -> None:
+    signed_doc, unsigned_doc = await insert_doc(session, seeded), await insert_doc(session, seeded)
+    signed = await _signing_request(session, seeded, signed_doc, "cancelled", column="signed_document_id")
+    await session.execute(
+      text("""
+        INSERT INTO signing_request_signers
+          (company_id, signing_request_id, position, name, token_hash, status, signed_at, bankid_given_name, bankid_surname, user_visible_data)
+        VALUES (:c, :r, 1, 'Anna', :t, 'signed', now(), 'Anna', 'Andersson', 'text')
+      """),
+      {"c": seeded.company_id, "r": signed, "t": "d" * 64},
+    )
+    assert (await read_document_delete_pins(session, seeded.company_id, signed_doc)).signing_request is True
+    await _signing_request(session, seeded, unsigned_doc, "cancelled", column="evidence_document_id")
+    assert (await read_document_delete_pins(session, seeded.company_id, unsigned_doc)).signing_request is False
+
   async def test_treats_no_rows_as_no_pin(self, session: AsyncSession, seeded: Seeded) -> None:
     assert await read_document_delete_pins(session, seeded.company_id, uuid4()) == FREE
 
@@ -138,3 +181,62 @@ class TestReadDocumentDeletePins:
     with pytest.raises(Exception) as raised:
       await read_document_delete_pins(session, seeded.company_id, uuid4())
     assert getattr(raised.value, "code", None) == "42501"
+
+
+async def _signing_request(session: AsyncSession, seeded: Seeded, doc: Any, status: str, column: str = "document_id") -> Any:
+  """A signing request covering `doc` through `column` (its own document, or the signed or evidence copy)."""
+  own = doc if column == "document_id" else await insert_doc(session, seeded)
+  covers = "" if column == "document_id" else f", {column}"
+  covered = "" if column == "document_id" else ", :d"
+  sql = (
+    f"INSERT INTO signing_requests (company_id, created_by, created_via, document_id, document_sha256, title, expires_at, status{covers}) "
+    + f"VALUES (:c, :u, 'app', :own, :h, 'Avtal', now() + interval '30 days', :status{covered}) RETURNING id"
+  )
+  params = {"c": seeded.company_id, "u": seeded.user_id, "own": own, "h": "c" * 64, "status": status, "d": doc}
+  return (await session.execute(text(sql), params)).scalar_one()
+
+
+# crm#1565: deleting a document nulls its inbox item's document_id (ON DELETE SET NULL); an item left with nothing goes
+# with the document instead of staying in Behöver dig with a reading and no underlag.
+def _item(**over: Any) -> dict[str, Any]:
+  return {"id": "item-1", "document_id": "doc-1", "peppol_xml_document_id": None, "matched_transaction_id": None, **NEVER_BOOKED, **over}
+
+
+def _left_empty(document_id: str, items: list[dict[str, Any]]) -> list[str]:
+  from api.documents import deletion
+
+  return deletion.inbox_items_left_empty(document_id, items)  # type: ignore[attr-defined]
+
+
+@AT_THE_PIN
+class TestInboxItemsLeftEmpty:
+  async def test_takes_an_unbooked_item_whose_only_file_is_the_document(self) -> None:
+    assert _left_empty("doc-1", [_item()]) == ["item-1"]
+
+  async def test_takes_an_e_invoice_whose_file_and_received_xml_are_both_the_document_once(self) -> None:
+    xml_only = _item(peppol_xml_document_id="doc-1")
+    assert _left_empty("doc-1", [xml_only, xml_only]) == ["item-1"]
+
+  @pytest.mark.parametrize(
+    "over",
+    [
+      {"peppol_xml_document_id": "doc-xml"},
+      {"document_id": "doc-pdf", "peppol_xml_document_id": "doc-1"},
+      {"matched_transaction_id": "tx-1"},
+      BOOKED,
+      CONVERTED,
+    ],
+    ids=[
+      "an e-invoice that keeps its received XML",
+      "an e-invoice that keeps its PDF when the XML goes",
+      "an item matched to a bank transaction",
+      "a booked item",
+      "an item turned into a supplier invoice",
+    ],
+  )
+  async def test_keeps(self, over: dict[str, Any]) -> None:
+    assert _left_empty("doc-1", [_item(**over)]) == []
+
+  async def test_never_takes_an_item_read_without_its_id_or_files_the_refusal_only_shape(self) -> None:
+    assert _left_empty("doc-1", [NEVER_BOOKED]) == []
+    assert _left_empty("doc-1", [{**NEVER_BOOKED, "id": "item-1"}]) == []

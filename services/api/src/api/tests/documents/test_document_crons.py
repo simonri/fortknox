@@ -23,6 +23,7 @@ from api.documents.classify import classify as classify_module
 from api.settings import settings
 from api.tests.documents.conftest import fake_while_stubbed, insert_doc, rows, seed
 from api.tests.fixtures.pg import Seeded
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -248,6 +249,19 @@ class TestReanchorCron:
     monkeypatch.setattr(bookkeeping, "sweep_floating_supplier_invoice_documents", sweep)
     assert await jobs.run_reanchor(session, ctx) == {"data": {"candidates": 3, "anchored": 2}}
     assert calls == [session]
+
+  @pytest.mark.xfail(
+    condition="src/lib/core/documents/supplier-invoice-underlag.ts" in pending_repin("files"),
+    reason="the sweep raising on a failed candidate scan is supplier-invoice-underlag.ts at the pin (bookkeeping.delta.28)",
+    strict=False,
+  )
+  async def test_fails_the_run_when_the_candidate_scan_fails_the_real_sweep_a_failing_read(self, session: AsyncSession, ctx: CronContext) -> None:
+    # Before: the sweep answered zero candidates and the run succeeded, a broken scan looked like a clean night.
+    await session.execute(text("CREATE ROLE test_no_supplier_invoices"))
+    await session.execute(text("GRANT SELECT ON document_attachments TO test_no_supplier_invoices"))
+    await session.execute(text("SET LOCAL ROLE test_no_supplier_invoices"))
+    with pytest.raises(Exception):  # noqa: B017 (the TS asserted only a 5xx)
+      await jobs.run_reanchor(session, ctx)
 
 
 # ── read ────────────────────────────────────────────────────────────────────────────────────────────────────────
