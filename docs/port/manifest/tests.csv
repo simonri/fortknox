@@ -5441,7 +5441,7 @@ tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,purchasing,4,976,to
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,purchasing,4,1504,todo,
 tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,todo,
 tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,todo,
-tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported, all needs_stub on categorize_transaction, the ingest and transaction-entries deltas and the posting-mode stub"
+tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
 tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
 tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,todo,
