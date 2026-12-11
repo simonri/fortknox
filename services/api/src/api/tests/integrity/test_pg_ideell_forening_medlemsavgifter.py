@@ -21,7 +21,8 @@ pytestmark = pytest.mark.asyncio
 SEED_3901 = behind_pin("db_objects", "function:seed_chart_of_accounts", "the ideell förening seed gains 3901 Medlemsavgifter")
 
 BACKFILL = """
-INSERT INTO public.chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group, account_type, normal_balance, plan_type, is_system_account, sru_code)
+INSERT INTO public.chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group,
+  account_type, normal_balance, plan_type, is_system_account, sru_code)
 SELECT
   COALESCE(
     c.created_by,
