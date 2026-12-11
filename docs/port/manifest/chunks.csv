@@ -561,7 +561,7 @@ parties.tests.03,parties,tests,2,3,360,tests/pg/supplier-payee-confirmations.pg.
 platform.tests.04,platform,tests,0,11,3378,tests/pg/anon-definer-functions.pg.test.ts,tests/pg/budget-line-sums.pg.test.ts,done,"11 of 11 file rows closed (6 by part 1, 5 by part 2); cases 92/104 ported (part 2: 47/49, 8 run today, 3 behind_pin on tenancy.delta.07/ledger.delta.02, the rest needs_stub on new stubs in reports, banking, reconciliation and bookkeeping), 12 dropped under PLAN 4.1 step 4 (grants, anon, PostgREST hook)"
 platform.tests.05,platform,tests,0,11,3456,tests/pg/budgets.pg.test.ts,tests/pg/collection-daily-batch.pg.test.ts,done,all 11 rows closed (parts 1-3)
 platform.tests.06,platform,tests,0,10,3492,tests/pg/collection-payment-forwards.pg.test.ts,tests/pg/drop-dead-callable-functions.pg.test.ts,done,10 of 10 file rows closed (parts 1-3); cases 118/122 ported
-platform.tests.07,platform,tests,0,17,3301,tests/pg/drop-redundant-indexes.pg.test.ts,tests/pg/inbox-address-rename.pg.test.ts,todo,
+platform.tests.07,platform,tests,0,17,3301,tests/pg/drop-redundant-indexes.pg.test.ts,tests/pg/inbox-address-rename.pg.test.ts,done,17/17 rows closed over three parts
 platform.tests.08,platform,tests,0,8,3245,tests/pg/inbox-convert-doors.pg.test.ts,tests/pg/legal-acceptances-and-data-choices.pg.test.ts,todo,
 platform.tests.09,platform,tests,0,11,2978,tests/pg/link-basis-sql-writers.pg.test.ts,tests/pg/payment-order-settlement.pg.test.ts,todo,
 platform.tests.10,platform,tests,0,6,3308,tests/pg/payment-orders.pg.test.ts,tests/pg/posting-parity-blocks.pg.test.ts,todo,

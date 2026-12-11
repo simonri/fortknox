@@ -398,3 +398,4 @@ api.mcp.service.execute_gnubok_tool,mcp,platform.tests.07,src/extensions/general
 api.mcp.service.apply_grant_door,mcp,platform.tests.07,src/extensions/general/mcp-server/grant-door.ts:applyGrantDoor
 api.companies.service.create_company_grant,tenancy,platform.tests.07,function:create_company_grant
 api.reports.service.generate_behandlingshistorik,reports,platform.tests.07,src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik
+api.supplier_invoices.service.rename_company_inbox,purchasing,platform.tests.07,function:rename_company_inbox (RPC of migration 20261021001100; db_objects python_service)
