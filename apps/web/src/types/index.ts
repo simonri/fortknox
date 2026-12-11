@@ -6202,4 +6202,3 @@ export interface MileagePeriodSummary {
   rate_per_mil: number;
   amount: number;
 }
-
