@@ -1,12 +1,14 @@
 """Ports of the retro-tagging workbench route tests:
 
-- src/app/api/dimensions/tagging/__tests__/apply.test.ts (9: POST /dimensions/tagging/apply)
-- src/app/api/dimensions/tagging/__tests__/lines.test.ts (12: GET /dimensions/tagging/lines)
+- src/app/api/dimensions/tagging/__tests__/apply.test.ts (10: POST /dimensions/tagging/apply)
+- src/app/api/dimensions/tagging/__tests__/lines.test.ts (14: GET /dimensions/tagging/lines)
 
 The retag_line_dimensions RPC is ported (api.dimensions.retag_service), so the apply cases run it for real against
 posted lines; the TS's queued RPC results ({changed}, a Swedish refusal) are what the retag answers for those rows (a
-line already carrying the bag is unchanged, a locked period refuses). The browse cases insert the vouchers the TS
-queued; a failing query is the module's statement helper made to fail for that one statement.
+line already carrying the bag is unchanged, a draft or a period locked after the lock check refuses). The browse
+cases insert the vouchers the TS queued; a failing query is the module's statement helper made to fail for that one
+statement. Every case that judges a found line's lock (api.dimensions.retag_lock) waits for bookkeeping's
+period_lock_verdict (needs_stub); the lock read failing is answered before that and runs now.
 """
 
 from datetime import date
@@ -17,6 +19,7 @@ import httpx
 import pytest
 from api.accounts.ops import DbResult
 from api.dimensions import endpoints as dimension_endpoints
+from api.dimensions import retag_lock, retag_service
 from api.models.user import User
 from api.tests.ledger.conftest import anonymous, insert_dimension, insert_dimension_value, insert_entry, insert_period
 from api.tests.tenancy.conftest import make_company
@@ -26,6 +29,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+NEEDS_VERDICT = pytest.mark.needs_stub("api.bookkeeping.period_status.period_lock_verdict")
 
 REASON = "Rättelse av projektkod"
 BAG = {"1": "KS01", "6": "P001"}
@@ -79,6 +83,7 @@ class TestTaggingApply:
     res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(uuid4())], "dimensions": {"0": "KS01"}, "reason": REASON})
     assert res.status_code == 400
 
+  @NEEDS_VERDICT
   async def test_retags_once_per_line_and_aggregates_changed_unchanged(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -90,7 +95,7 @@ class TestTaggingApply:
 
     res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(line_a), str(line_b)], "dimensions": BAG, "reason": REASON})
     assert res.status_code == 200
-    assert res.json()["data"] == {"retagged": 1, "unchanged": 1, "failed": []}
+    assert res.json()["data"] == {"outcome": "complete", "retagged": 1, "unchanged": 1, "failed": [], "failed_by_reason": []}
     assert await line_bag(session, line_a) == BAG
     log = (
       (
@@ -104,6 +109,7 @@ class TestTaggingApply:
     # One audit row per changed line, attributed to the caller.
     assert [dict(r) for r in log] == [{"line_id": line_a, "old_dimensions": {}, "new_dimensions": BAG, "actor": user.id, "reason": REASON}]
 
+  @NEEDS_VERDICT
   async def test_accepts_an_empty_dimensions_bag_replace_mode_clears_the_tags(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -115,33 +121,102 @@ class TestTaggingApply:
     assert res.json()["data"]["retagged"] == 1
     assert await line_bag(session, line) == {}
 
-  async def test_returns_200_with_per_line_errors_on_partial_failure(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  @NEEDS_VERDICT
+  async def test_returns_200_with_per_line_errors_on_partial_failure(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     await registry(session, company)
     open_period = await insert_period(session, company, user.id)
-    locked_period = await insert_period(session, company, user.id, start=date(2025, 1, 1), end=date(2025, 12, 31))
+    later_locked = await insert_period(session, company, user.id, start=date(2025, 1, 1), end=date(2025, 12, 31))
     _, (line_a, _) = await insert_entry(session, company, user.id, open_period, [("5010", 100, 0), ("1930", 0, 100)])
-    _, (line_b, _) = await insert_entry(session, company, user.id, locked_period, [("5010", 100, 0), ("1930", 0, 100)], entry_date=date(2025, 3, 1))
-    await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id"), {"id": locked_period})
+    _, (line_b, _) = await insert_entry(session, company, user.id, later_locked, [("5010", 100, 0), ("1930", 0, 100)], entry_date=date(2025, 3, 1))
+    # Locked after the lock check: the lock read saw the period open, and the retag is still the gate.
+    read = retag_service.fetch_retag_lock_facts
+
+    async def lock_after_the_read(*args: Any, **kwargs: Any) -> Any:
+      facts = await read(*args, **kwargs)
+      await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id"), {"id": later_locked})
+      return facts
+
+    monkeypatch.setattr(retag_service, "fetch_retag_lock_facts", lock_after_the_read)
 
     res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(line_a), str(line_b)], "dimensions": BAG, "reason": REASON})
     assert res.status_code == 200
     data = res.json()["data"]
     assert (data["retagged"], data["unchanged"]) == (1, 0)
+    assert data["outcome"] == "partial"
     # The retag's Swedish refusal passes through untouched.
-    assert data["failed"] == [{"line_id": str(line_b), "error": "Perioden är låst: använd rättelseverifikat (storno) för att ändra dimensioner."}]
+    assert data["failed"] == [
+      {
+        "line_id": str(line_b),
+        "error": "Perioden är låst: använd rättelseverifikat (storno) för att ändra dimensioner.",
+        "reason": "refused",
+        "entry_date": "2025-03-01",
+      }
+    ]
     assert await line_bag(session, line_b) == {}
 
+  @NEEDS_VERDICT
+  async def test_leaves_a_line_in_a_closed_period_untagged_without_a_retag_call_and_counts_it_by_reason(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await registry(session, company)
+    open_period = await insert_period(session, company, user.id)
+    closed_period = await insert_period(session, company, user.id, start=date(2025, 1, 1), end=date(2025, 12, 31))
+    _, (line_a, _) = await insert_entry(session, company, user.id, closed_period, [("5010", 100, 0), ("1930", 0, 100)], entry_date=date(2025, 12, 20))
+    _, (line_b, _) = await insert_entry(session, company, user.id, open_period, [("5010", 100, 0), ("1930", 0, 100)])
+    await session.execute(text("UPDATE fiscal_periods SET is_closed = true, locked_at = now() WHERE id = :id"), {"id": closed_period})
+    real = retag_service.retag_line_dimensions
+    retagged_ids: list[str] = []
+
+    async def retag(session_: AsyncSession, company_id: UUID, line_id: str, *args: Any, **kwargs: Any) -> Any:
+      retagged_ids.append(str(line_id))
+      return await real(session_, company_id, line_id, *args, **kwargs)
+
+    monkeypatch.setattr(retag_service, "retag_line_dimensions", retag)
+
+    res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(line_a), str(line_b)], "dimensions": BAG, "reason": REASON})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["outcome"] == "partial"
+    assert data["retagged"] == 1
+    closed = "Perioden är stängd: använd rättelseverifikat (storno) för att ändra dimensioner."
+    assert data["failed"] == [{"line_id": str(line_a), "error": closed, "reason": "period_closed", "entry_date": "2025-12-20"}]
+    assert data["failed_by_reason"] == [{"reason": "period_closed", "lines": 1, "message": closed, "date_from": "2025-12-20", "date_to": "2025-12-20"}]
+    # The retag ran for the open line only.
+    assert retagged_ids == [str(line_b)]
+
+  @NEEDS_VERDICT
   async def test_keeps_processing_after_a_failure(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await registry(session, company)
     period = await insert_period(session, company, user.id)
+    _, (draft_line, _) = await insert_entry(session, company, user.id, period, [("5010", 100, 0), ("1930", 0, 100)], status="draft")
     _, (line_b, _) = await insert_entry(session, company, user.id, period, [("5010", 100, 0), ("1930", 0, 100)])
-    missing = uuid4()
-    res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(missing), str(line_b)], "dimensions": BAG, "reason": REASON})
+    res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(draft_line), str(line_b)], "dimensions": BAG, "reason": REASON})
     assert res.status_code == 200
     data = res.json()["data"]
     assert data["retagged"] == 1
-    assert data["failed"] == [{"line_id": str(missing), "error": "Verifikationsraden hittades inte."}]
+    assert data["failed"] == [
+      {
+        "line_id": str(draft_line),
+        "error": "Endast rader på bokförda verifikat kan taggas om (utkast redigeras direkt).",
+        "reason": "refused",
+        "entry_date": "2026-03-01",
+      }
+    ]
     assert await line_bag(session, line_b) == BAG
+
+  async def test_refuses_the_whole_retag_when_the_period_locks_cannot_be_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Not a TS case: the lock read failing is answered before any line is judged, so nothing is retagged.
+    await registry(session, company)
+    period = await insert_period(session, company, user.id)
+    _, (line, _) = await insert_entry(session, company, user.id, period, [("5010", 100, 0), ("1930", 0, 100)])
+    monkeypatch.setattr(retag_lock, "_SETTINGS", text("SELECT no_such_column FROM company_settings WHERE company_id = :c"))
+    res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(line)], "dimensions": BAG, "reason": REASON})
+    assert res.status_code == 500
+    assert await line_bag(session, line) == {}
 
 
 async def voucher(
@@ -186,6 +261,7 @@ class TestTaggingLines:
   async def test_returns_400_for_a_malformed_date_filter(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get("/dimensions/tagging/lines", params={"date_from": "2026-13-45"})).status_code == 400
 
+  @NEEDS_VERDICT
   async def test_groups_complete_line_sets_under_their_vouchers(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     period = await insert_period(session, company, user.id)
     first, (line_1, line_2) = await voucher(session, company, user, period, [("4010", 100, 0, {"1": "KS01"}), ("1930", 0, 100)], number=42)
@@ -219,6 +295,7 @@ class TestTaggingLines:
     assert v2["journal_entry_id"] == str(second)
     assert [line["id"] for line in v2["lines"]] == [str(line_3), str(line_4)]
 
+  @NEEDS_VERDICT
   async def test_orders_each_vouchers_lines_by_sort_order_regardless_of_fetch_order(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -232,6 +309,7 @@ class TestTaggingLines:
     assert res.status_code == 200
     assert [line["account_number"] for line in res.json()["data"]["vouchers"][0]["lines"]] == ["2641", "1930", "4010"]
 
+  @NEEDS_VERDICT
   async def test_caps_the_result_at_limit_vouchers_and_reports_total_capped(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -251,6 +329,7 @@ class TestTaggingLines:
     assert res.status_code == 200
     assert res.json()["data"] == {"vouchers": [], "total_capped": False}
 
+  @NEEDS_VERDICT
   async def test_include_annulled_pulls_in_a_counter_voucher_that_fell_outside_the_filters(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -268,6 +347,7 @@ class TestTaggingLines:
     default = await client.get("/dimensions/tagging/lines")
     assert default.json()["data"]["vouchers"] == []
 
+  @NEEDS_VERDICT
   async def test_include_annulled_skips_the_counter_fetch_when_both_legs_already_qualified(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -288,6 +368,40 @@ class TestTaggingLines:
     assert all(v["annulled"] for v in vouchers)
     # The browse and the line read, no counter query.
     assert len(statements) == 2
+
+  @NEEDS_VERDICT
+  async def test_marks_the_vouchers_behind_a_period_lock_with_the_reason_and_leaves_the_open_ones_unmarked(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    closed_period = await insert_period(session, company, user.id, start=date(2025, 1, 1), end=date(2025, 12, 31))
+    period = await insert_period(session, company, user.id)
+    closed, _ = await voucher(session, company, user, closed_period, [("4010", 100, 0), ("1930", 0, 100)], entry_date=date(2025, 12, 20), number=1)
+    locked, _ = await voucher(session, company, user, period, [("4010", 100, 0), ("1930", 0, 100)], entry_date=date(2026, 1, 15), number=2)
+    open_, _ = await voucher(session, company, user, period, [("4010", 100, 0), ("1930", 0, 100)], entry_date=date(2026, 3, 10), number=3)
+    await session.execute(text("UPDATE fiscal_periods SET is_closed = true, locked_at = now() WHERE id = :id"), {"id": closed_period})
+    await session.execute(
+      text(
+        "INSERT INTO company_settings (user_id, company_id, bookkeeping_locked_through) VALUES (:u, :c, '2026-01-31')"
+        + " ON CONFLICT (company_id) DO UPDATE SET bookkeeping_locked_through = excluded.bookkeeping_locked_through"
+      ),
+      {"u": user.id, "c": company},
+    )
+
+    res = await client.get("/dimensions/tagging/lines")
+    assert res.status_code == 200
+    assert [(v["journal_entry_id"], v["retag_block"]) for v in res.json()["data"]["vouchers"]] == [
+      (str(closed), {"reason": "period_closed", "message": "Perioden är stängd: använd rättelseverifikat (storno) för att ändra dimensioner."}),
+      (str(locked), {"reason": "company_lock_date", "message": "Bokföringen är låst t.o.m. 2026-01-31: använd rättelseverifikat (storno)."}),
+      (str(open_), None),
+    ]
+
+  async def test_returns_500_when_the_period_locks_cannot_be_read_no_voucher_is_shown_as_taggable_unread(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    period = await insert_period(session, company, user.id)
+    await voucher(session, company, user, period, [("4010", 100, 0), ("1930", 0, 100)])
+    monkeypatch.setattr(retag_lock, "_SETTINGS", text("SELECT no_such_column FROM company_settings WHERE company_id = :c"))
+    assert (await client.get("/dimensions/tagging/lines")).status_code == 500
 
   async def test_returns_500_when_the_entry_query_fails(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     fail_nth_attempt(monkeypatch, 1)

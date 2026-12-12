@@ -31,6 +31,11 @@ from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
 from api.tests.parity.conftest import UNDEFINED
 
+# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
+# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
+# amounts on a half öre. invoicing re-records it at its delta (FOLLOWUPS).
+STALE_PIN = "invoicing fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until invoicing re-records it"
+
 
 def _int(n: Any) -> int:
   # A JSON integer comes back as int; the TS took a number.
@@ -331,6 +336,7 @@ def test_editor_draft_send_lines(parity_fixture, assert_parity) -> None:
   assert_parity(propose_draft_send_lines, parity_fixture("invoicing/editor_draft_send_lines.expected.json.gz"), args=lambda a: [_js_args(a[0])])
 
 
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_editor_credit_note_send_lines(parity_fixture, assert_parity) -> None:
   """proposeCreditNoteSendLines over 800 seeded originals: SEK and foreign with and without SEK twins or a rate,
   unnumbered and imported originals, deductions, dimension bags."""

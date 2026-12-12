@@ -1177,6 +1177,8 @@ import type {
   SetOpeningBalancesData,
   SetOpeningBalancesErrors,
   SetOpeningBalancesResponses,
+  SetOssAccountCountriesData,
+  SetOssAccountCountriesResponses,
   SetPasswordData,
   SetPasswordResponses,
   SetPayeeDefaultData,
@@ -4318,6 +4320,28 @@ export const deactivateAccounts = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Set the EU country of OSS accounts
+ *
+ * Port of src/app/api/bookkeeping/accounts/oss-countries/route.ts (ledger.api.09). Says which EU country each OSS
+ * account is for, from the OSS underlag's "Konton per land": { accounts: [{ account_number, country, vat_rate? }] }.
+ * A sales account with VAT code OSS takes a country and its rate in percent, a 26xx VAT account a country (or EU) and
+ * no rate, and null clears either. The rules live in lib/vat/oss-account-countries.ts (api.vat.service), shared with
+ * the v1 operation accounts.oss-countries and gnubok_set_oss_account_countries.
+ */
+export const setOssAccountCountries = <ThrowOnError extends boolean = false>(
+  options?: Options<SetOssAccountCountriesData, ThrowOnError>,
+): RequestResult<SetOssAccountCountriesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SetOssAccountCountriesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bookkeeping/accounts/oss-countries",
+    ...options,
+  });
+
+/**
  * The BAS 2026 catalogue
  *
  * The full BAS 2026 catalogue projected to what the AccountCombobox searches and renders, so the manual
@@ -4354,8 +4378,8 @@ export const basLookup = <ThrowOnError extends boolean = false>(
  *
  * Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
  *
- * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
- * and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+ * `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,
+ * and no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
  * guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
  * skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
  * are immutable under BFL and their lines must keep resolving to an account.
@@ -4546,7 +4570,7 @@ export const deleteDimensionValue = <ThrowOnError extends boolean = false>(
  * Update a dimension value
  *
  * name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line
- * tagged with it.
+ * tagged with it. Rules and events: registry.update_dimension_value.
  */
 export const updateDimensionValue = <ThrowOnError extends boolean = false>(
   options: Options<UpdateDimensionValueData, ThrowOnError>,
@@ -4667,7 +4691,10 @@ export const updateDimensionRule = <ThrowOnError extends boolean = false>(
  *
  * ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once
  * per map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200
- * {data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.
+ * {data: {outcome, retagged, unchanged, failed: [{line_id, error, reason}], failed_by_reason: [{reason, lines,
+ * message}]}}. outcome says how much went through ('complete', 'partial', 'none'), and failed_by_reason counts the
+ * lines left untagged per reason. A line behind a lock (closed or locked period, the company lock date) is refused
+ * before the retag with that reason; the retag's own Swedish domain errors pass through as is.
  */
 export const taggingApply = <ThrowOnError extends boolean = false>(
   options?: Options<TaggingApplyData, ThrowOnError>,
@@ -4689,7 +4716,9 @@ export const taggingApply = <ThrowOnError extends boolean = false>(
  * "has a line in the account range", "has an untagged line") and every line of each one comes back, so tagging a
  * voucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry
  * and its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1
- * fetched, `total_capped`).
+ * fetched, `total_capped`). retag_block says why a voucher's lines cannot be retagged (a closed or locked period, the
+ * company lock date), else None: the lock check the apply route runs (api.dimensions.retag_lock), asked while
+ * browsing, so the workbench shows what can be tagged before anyone tries.
  */
 export const taggingLines = <ThrowOnError extends boolean = false>(
   options?: Options<TaggingLinesData, ThrowOnError>,

@@ -1,6 +1,4 @@
-import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
+import { createFileRoute } from "@tanstack/react-router";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import DimensionsManager from "@/components/dimensions/DimensionsManager";
 
@@ -21,21 +19,7 @@ export const Route = createFileRoute("/_app/dimensions/")({
 });
 
 function DimensionsPage() {
-  const t = useTranslations("nav");
-  const tDimensions = useTranslations("dimensions");
-  return (
-    <div className="space-y-8">
-      {/* Page header (concept scene 31): title + a quiet link to the
-          retro-tagging workbench. */}
-      <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-          {t("dimensions")}
-        </h1>
-        <Link to="/dimensions/tagging" className={QUIET_LINK_CLASS}>
-          {tDimensions("tag_history")}
-        </Link>
-      </div>
-      <DimensionsManager />
-    </div>
-  );
+  // The manager owns the page chrome (top bar with the primary), since the
+  // primary needs the client state of the active dimension.
+  return <DimensionsManager />;
 }

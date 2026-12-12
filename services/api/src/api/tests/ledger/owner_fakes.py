@@ -10,6 +10,7 @@ from uuid import UUID
 
 import pytest
 from api.agent import service as agent_service
+from api.closing import service as closing_service
 from api.common.errors import error_response, error_response_from_code
 from api.common.zod import UNDEFINED
 from api.invoices import service as invoices_service
@@ -180,7 +181,37 @@ def today_iso_date() -> str:
   return date.today().isoformat()
 
 
+# year_end_chain_entry_ids (20261024140100), its year-end chain: the period's posted or reversed year_end entries and
+# the stornos and rättelser of a reversed year_end entry (company-wide). Its third part, a resultatavslut booked outside
+# the year-end run, reads closing's result_closing_entry_ids (a stub too); no ledger test books one.
+async def year_end_chain_entry_ids(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str) -> list[UUID]:
+  rows = await session.execute(
+    text("""
+      WITH ye_reversed AS (
+        SELECT y.id FROM public.journal_entries y
+        WHERE y.company_id = CAST(:c AS uuid) AND y.source_type = 'year_end' AND y.status = 'reversed'
+      )
+      SELECT DISTINCT e.id
+      FROM public.journal_entries e
+      WHERE e.company_id = CAST(:c AS uuid)
+        AND e.fiscal_period_id = CAST(:p AS uuid)
+        AND e.status IN ('posted', 'reversed')
+        AND e.id IN (
+          SELECT a.id FROM public.journal_entries a WHERE a.company_id = CAST(:c AS uuid) AND a.source_type = 'year_end'
+          UNION
+          SELECT b.id FROM public.journal_entries b WHERE b.reverses_id IN (SELECT id FROM ye_reversed)
+          UNION
+          SELECT x.id FROM public.journal_entries x WHERE x.correction_of_id IN (SELECT id FROM ye_reversed)
+        )
+      ORDER BY e.id
+    """),
+    {"c": str(company_id), "p": str(fiscal_period_id)},
+  )
+  return list(rows.scalars())
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, closing_service, "year_end_chain_entry_ids", year_end_chain_entry_ids)
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
   fake_if_stubbed(monkeypatch, vat_service, "is_vat_treatment_allowed_for_account_class", is_vat_treatment_allowed_for_account_class)
   fake_if_stubbed(monkeypatch, vat_service, "default_rate_for_vat_treatment", default_rate_for_vat_treatment)

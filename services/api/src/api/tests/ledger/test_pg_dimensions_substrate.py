@@ -5,7 +5,9 @@ frozen by the existing line-immutability trigger.
 
 Translated:
 - ensure_company_dimensions is the Python service api.dimensions.ensure (db_objects: ledger, python_service); a
-  signed-in caller (withUserContext) is `as_user`.
+  signed-in caller (withUserContext) is `as_user`. The TS proved a call wrote nothing with txid_current_if_assigned()
+  staying NULL in a transaction of its own; a test here shares the session's transaction with its seed, so the proof
+  is that the call inserted, updated and deleted no dimensions row (pg_stat_xact_user_tables, read before and after).
 - Accounted's RLS cases run inside tenancy's company_scope (PLAN 4.2): ORM statements see only the member's company,
   and an ORM write of another company's row is refused before the database (CrossTenantWriteError).
 - `commitEntry` called commit_journal_entry only to get a posted line; that RPC is bookkeeping's engine commit (a
@@ -20,7 +22,7 @@ import pytest
 from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.dimensions.ensure import EnsureDimensionsError, ensure_company_dimensions
 from api.models.ledger import Dimension, DimensionValue
-from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_draft_journal_entry, refused, scalar, seed_company
+from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_company_member, insert_draft_journal_entry, insert_user, refused, scalar, seed_company
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,6 +60,14 @@ async def insert_dimensioned_lines(session: AsyncSession, entry_id: UUID, dimens
     {"id": line_id, "e": entry_id, "amount": amount, "dims": json.dumps(dimensions)},
   )
   return line_id
+
+
+async def dimensions_writes(session: AsyncSession) -> int:
+  """Rows of dimensions this transaction has inserted, updated or deleted so far."""
+  return await scalar(
+    session,
+    "SELECT n_tup_ins + n_tup_upd + n_tup_del FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND relname = 'dimensions'",
+  )
 
 
 async def commit_entry(session: AsyncSession, company_id: UUID, entry_id: UUID) -> None:
@@ -102,6 +112,67 @@ class TestEnsureCompanyDimensions:
       await ensure_company_dimensions(session, seeded.company_id)
       rows = (await session.execute(text("SELECT sie_dim_no FROM dimensions WHERE company_id = :c ORDER BY sie_dim_no"), {"c": seeded.company_id})).all()
     assert [r[0] for r in rows] == [1, 6]
+
+  # 20261026209000: the registry read (GET /api/dimensions) calls the seed first. A viewer used to get 42501 there even
+  # when both rows existed, because the writer-role BEFORE INSERT trigger runs before ON CONFLICT.
+  async def test_lets_a_viewer_and_the_owner_read_a_seeded_registry_without_writing(self, session: AsyncSession) -> None:
+    seeded = await seed_with_dimensions(session)
+    viewer = await insert_user(session)
+    await insert_company_member(session, seeded.company_id, viewer, "viewer")
+
+    for caller in (viewer, seeded.user_id):
+      async with as_user(session, caller):
+        before = await dimensions_writes(session)
+        await ensure_company_dimensions(session, seeded.company_id)
+        assert await dimensions_writes(session) == before
+        rows = (await session.execute(text("SELECT sie_dim_no FROM dimensions WHERE company_id = :c ORDER BY sie_dim_no"), {"c": seeded.company_id})).all()
+        assert [r[0] for r in rows] == [1, 6]
+
+  async def test_lets_a_viewer_call_it_on_an_unseeded_company_no_error_nothing_seeded(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    viewer = await insert_user(session)
+    await insert_company_member(session, seeded.company_id, viewer, "viewer")
+
+    async with as_user(session, viewer):
+      before = await dimensions_writes(session)
+      await ensure_company_dimensions(session, seeded.company_id)
+      assert await dimensions_writes(session) == before
+      assert await scalar(session, "SELECT count(*)::int FROM dimensions WHERE company_id = :c", c=seeded.company_id) == 0
+
+      # The viewer's own writes stay refused, at the write itself.
+      async with refused(session) as refusal:
+        await session.execute(
+          text("""
+            INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order)
+            VALUES (:c, 20, 'Region', false, false, 30)
+          """),
+          {"c": seeded.company_id},
+        )
+      assert refusal.sqlstate == "42501"
+
+  async def test_seeds_only_the_missing_system_dimension_for_a_writer_and_keeps_the_existing_row(self, session: AsyncSession) -> None:
+    seeded = await seed_company(session)
+    await session.execute(
+      text("""
+        INSERT INTO dimensions (company_id, sie_dim_no, name, resets_annually, is_system, sort_order)
+        VALUES (:c, 1, 'Kostnadsställe', true, true, 10)
+      """),
+      {"c": seeded.company_id},
+    )
+    existing = await dimension_id(session, seeded.company_id, 1)
+    member = await insert_user(session)
+    await insert_company_member(session, seeded.company_id, member, "member")
+
+    async with as_user(session, member):
+      await ensure_company_dimensions(session, seeded.company_id)
+      rows = (
+        await session.execute(
+          text("SELECT id, sie_dim_no, name, is_system FROM dimensions WHERE company_id = :c ORDER BY sie_dim_no"),
+          {"c": seeded.company_id},
+        )
+      ).all()
+    assert [(r.sie_dim_no, r.name, r.is_system) for r in rows] == [(1, "Kostnadsställe", True), (6, "Projekt", True)]
+    assert rows[0].id == existing
 
 
 class TestRegistryTenantScope:

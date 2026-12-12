@@ -15,13 +15,13 @@ Translated:
   callers), so 'agrees with the TypeScript function' checks it against what the TS returned for each input, recorded
   with docs/port/tools/parity/run.mjs (src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag at Accounted
   b0b481b9), and keeps the SQL twin's `?? {}`.
-- needs_stub: match_batch_allocate (reconciliation), link_invoice_to_voucher (invoicing) and
-  link_supplier_invoice_to_voucher (purchasing) are python_service RPCs, PortStubs until their owners port them
-  (PLAN 4.10). match_batch_allocate resolved its actor from auth.uid(), so it runs under `as_user` (the TS's JWT claims
+- match_batch_allocate (reconciliation), link_invoice_to_voucher (invoicing) and link_supplier_invoice_to_voucher
+  (purchasing) are python_service RPCs, ported by their owners. match_batch_allocate resolved its actor from
+  auth.uid(), so it runs under `as_user` (the TS's JWT claims
   and SET ROLE authenticated); the link RPCs run as the trusted server caller. Every test is the session fixture's one
   rolled-back transaction, as the TS's inRolledBackTransaction was.
 - The posted payment voucher the link cases settle against was booked through commit_journal_entry (bookkeeping's
-  engine commit, a PortStub here); it is posted the way the pg fixtures post (draft, lines, then posted), which is all
+  engine commit); it is posted the way the pg fixtures post (draft, lines, then posted), which is all
   the cases need of it.
 """
 
@@ -230,7 +230,6 @@ class TestCoerceDimensionsBag:
     assert (coerce_dimensions_bag(bag) or {}) == (ts_result or {})
 
 
-@pytest.mark.needs_stub("api.reconciliation.service.match_batch_allocate")
 class TestMatchBatchAllocateSettlementLinesCarryTheSettledDocumentDimensions:
   async def test_tags_the_1510_3740_and_bank_legs_of_a_tagged_customer_invoice_paid_a_whole_krona_short(self, session: AsyncSession) -> None:
     seeded = await seed_tenant(session)
@@ -409,7 +408,6 @@ class TestLinkInvoiceToVoucherFxResidualCarriesTheInvoiceDimensions:
       assert line["dimensions"] == {}
 
 
-@pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
 class TestLinkSupplierInvoiceToVoucherFxResidualCarriesTheInvoiceDimensions:
   @pytest.mark.parametrize(
     ("dims", "bank_sek", "expected"),

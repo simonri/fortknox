@@ -18,9 +18,13 @@ export const Route = createFileRoute("/_app/dimensions/tagging")({
 
 function DimensionTaggingPage() {
   const t = useTranslations("dimensions");
+  const tNav = useTranslations("nav");
   return (
     <div className="space-y-8">
-      <PageHeader title={t("tag_history")} />
+      <PageHeader
+        title={t("tag_history")}
+        parent={{ label: tNav("v3_vouchers"), href: "/bookkeeping" }}
+      />
       <BulkTagWorkbench />
     </div>
   );

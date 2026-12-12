@@ -5,7 +5,14 @@ default/fixed/required rule layer, the SEK conversion ladder and the supplier-in
 
 from typing import Any
 
-from api.currency.currency_utils import build_currency_metadata, resolve_sek_amount, resolve_sek_amount_or_null
+from api.currency.currency_utils import (
+  build_currency_metadata,
+  is_kronor_currency,
+  is_ledger_currency,
+  resolve_sek_amount,
+  resolve_sek_amount_or_null,
+  sek_of_foreign,
+)
 from api.currency.supplier_invoice_rate import supplier_invoice_sek_amounts
 from api.dimensions.carry import carries_object_balances, dimension_bag_key, split_balance_lines
 from api.dimensions.errors import (
@@ -107,6 +114,18 @@ def test_resolve_sek_amount(parity_fixture, assert_parity) -> None:
 
 def test_build_currency_metadata(parity_fixture, assert_parity) -> None:
   assert_parity(build_currency_metadata, parity_fixture("ledger/build_currency_metadata.expected.json.gz"), args=_all_none)
+
+
+def test_sek_of_foreign(parity_fixture, assert_parity) -> None:
+  assert_parity(sek_of_foreign, parity_fixture("ledger/sek_of_foreign.expected.json.gz"))
+
+
+def test_is_kronor_currency(parity_fixture, assert_parity) -> None:
+  assert_parity(is_kronor_currency, parity_fixture("ledger/is_kronor_currency.expected.json.gz"), args=_all_none)
+
+
+def test_is_ledger_currency(parity_fixture, assert_parity) -> None:
+  assert_parity(is_ledger_currency, parity_fixture("ledger/is_ledger_currency.expected.json.gz"), args=_all_none)
 
 
 def test_supplier_invoice_sek_amounts(parity_fixture, assert_parity) -> None:

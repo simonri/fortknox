@@ -18,17 +18,24 @@ const fetchers = vi.hoisted(() => ({
   fetchArticles: vi.fn(),
   fetchBookingTemplates: vi.fn(),
   fetchCashAccounts: vi.fn(),
+  fetchCustomer: vi.fn(),
   fetchCustomers: vi.fn(),
   fetchDimensions: vi.fn(),
+  fetchEmployees: vi.fn(),
   fetchFiscalPeriods: vi.fn(),
   fetchSuppliers: vi.fn(),
 }));
-vi.mock("./fetchers", () => fetchers);
+vi.mock("./fetchers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./fetchers")>()),
+  ...fetchers,
+}));
 
 import {
   useAccounts,
   useCashAccounts,
+  useCustomers,
   useDimensions,
+  useEmployees,
   useFiscalPeriods,
 } from "./hooks";
 import {
@@ -105,14 +112,60 @@ describe("reference-data hooks", () => {
     expect(fetchers.fetchCashAccounts).toHaveBeenCalledTimes(1);
   });
 
-  it("keys the chart by its active flag", async () => {
-    fetchers.fetchAccounts.mockResolvedValue([{ account_number: "1930" }]);
-    const { result } = renderHook(() => useAccounts(false), {
+  it("serves the active and the full chart from one entry of the full chart", async () => {
+    fetchers.fetchAccounts.mockResolvedValue([
+      { account_number: "1930", is_active: true },
+      { account_number: "1940", is_active: false },
+    ]);
+    const { result } = renderHook(
+      () => ({ active: useAccounts(), all: useAccounts(false) }),
+      { wrapper: wrapper("c1") },
+    );
+    await waitFor(() => expect(result.current.all.accounts).toHaveLength(2));
+    expect(result.current.active.accounts.map((a) => a.account_number)).toEqual(
+      ["1930"],
+    );
+    expect(fetchers.fetchAccounts).toHaveBeenCalledTimes(1);
+    expect(fetchers.fetchAccounts).toHaveBeenCalledWith(false);
+    expect(client.getQueryData(["ref:accounts", "c1", false])).toHaveLength(2);
+  });
+
+  it("never reads the chart for the invoicing-only role", async () => {
+    const value = {
+      company: { id: "c1" },
+      role: "invoicer",
+    } as unknown as CompanyContextValue;
+    const { result } = renderHook(() => useAccounts(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <CompanyProvider value={value}>{children}</CompanyProvider>
+        </QueryClientProvider>
+      ),
+    });
+    expect(result.current).toMatchObject({ accounts: [], isLoading: false });
+    expect(fetchers.fetchAccounts).not.toHaveBeenCalled();
+  });
+
+  it("keeps an archived customer a form points at, fetched on its own", async () => {
+    fetchers.fetchCustomers.mockResolvedValue([{ id: "a", name: "Anna" }]);
+    fetchers.fetchCustomer.mockResolvedValue({ id: "o", name: "Öla AB" });
+    const { result } = renderHook(() => useCustomers({ keepId: "o" }), {
       wrapper: wrapper("c1"),
     });
-    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
-    expect(fetchers.fetchAccounts).toHaveBeenCalledWith(false);
-    expect(client.getQueryData(["ref:accounts", "c1", false])).toHaveLength(1);
+    await waitFor(() => expect(result.current.customers).toHaveLength(2));
+    expect(result.current.customers.map((c) => c.id)).toEqual(["a", "o"]);
+    expect(fetchers.fetchCustomer).toHaveBeenCalledWith("o");
+  });
+
+  it("keys the roster by its inactive flag", async () => {
+    fetchers.fetchEmployees.mockResolvedValue([{ id: "e1" }]);
+    const { result } = renderHook(
+      () => useEmployees({ includeInactive: true }),
+      { wrapper: wrapper("c1") },
+    );
+    await waitFor(() => expect(result.current.employees).toHaveLength(1));
+    expect(fetchers.fetchEmployees).toHaveBeenCalledWith(true);
+    expect(client.getQueryData(["ref:employees", "c1", true])).toHaveLength(1);
   });
 
   it("refetches a mounted list when its kind is invalidated", async () => {

@@ -20,11 +20,15 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping import posting_port
 from api.bookkeeping import service as bookkeeping_service
+from api.common.dates import today_iso_stockholm
 from api.common.js_error import database_error_fields
 from api.common.shared_types import CreateJournalEntryLineInput, Currency, JournalEntry, RevaluationItem
+from api.companies.accounting_method import SettingsRead, require_accounting_method
 from api.currency import riksbanken
-from api.money import from_double, js_math_round
+from api.currency.currency_utils import sek_of_foreign
+from api.money import from_double, js_math_round, round_ore_double, to_double
 from api.reports import service as reports_service
 
 FX_CLOSING_RATE_UNAVAILABLE = "FX_CLOSING_RATE_UNAVAILABLE"
@@ -156,6 +160,30 @@ async def fetch_fx_exposure_scope(session: AsyncSession, company_id: UUID | str)
   return fx_exposure_scope(dict(row) if row is not None else None)
 
 
+async def require_fx_exposure_scope(session: AsyncSession, company_id: UUID | str) -> FxExposureScope:
+  """The exposure scope for the posting path. Unlike the preview's read above it fails closed (accounted#58): with the
+  settings unreadable or missing, 'all' would revalue a kontantmetod or deferring company's unbooked rows and post a
+  write-down of an account standing at zero. Raises AccountingMethodUnavailableError."""
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text("SELECT accounting_method, defer_invoice_booking FROM company_settings WHERE company_id = :c"),
+            {"c": company_id},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError as err:
+    require_accounting_method(SettingsRead(data=None, error=err))
+    raise
+  data = dict(row) if row is not None else None
+  require_accounting_method(SettingsRead(data=data))
+  return fx_exposure_scope(data)
+
+
 def _row(mapping: Any) -> dict[str, Any]:
   """A table row as PostgREST returned it to the TS: uuids and dates as their text (numerics stay Decimal)."""
   out: dict[str, Any] = {}
@@ -207,7 +235,7 @@ async def get_open_foreign_currency_receivables(session: AsyncSession, company_i
   With `as_of_date` the population is measured as of that date: the date ceiling (`invoice_date <= as_of_date`) is
   unconditional, and the status widening to 'paid' applies only to a historical date (an invoice settled since was
   still open then). The caller recomputes each row's outstanding from the payment history."""
-  historical = as_of_date is not None and as_of_date < reports_service.today_iso_date()
+  historical = as_of_date is not None and as_of_date < today_iso_stockholm()
   statuses = ["sent", "overdue", "partially_paid", "paid"] if historical else ["sent", "overdue", "partially_paid"]
   try:
     return await _fetch_open(session, _RECEIVABLES, company_id, statuses, as_of_date)
@@ -218,7 +246,7 @@ async def get_open_foreign_currency_receivables(session: AsyncSession, company_i
 async def get_open_foreign_currency_payables(session: AsyncSession, company_id: UUID | str, as_of_date: str | None = None) -> list[dict[str, Any]]:
   """Open foreign-currency payables (supplier invoices) with an open status and non-SEK currency, ordered by id,
   INCLUDING rows with no exchange_rate. `as_of_date` behaves as on the receivables side."""
-  historical = as_of_date is not None and as_of_date < reports_service.today_iso_date()
+  historical = as_of_date is not None and as_of_date < today_iso_stockholm()
   statuses = ["registered", "approved", "overdue", "partially_paid", "paid"] if historical else ["registered", "approved", "overdue", "partially_paid"]
   try:
     return await _fetch_open(session, _PAYABLES, company_id, statuses, as_of_date)
@@ -240,6 +268,16 @@ def _empty_preview() -> CurrencyRevaluationPreviewWithExclusions:
   }
 
 
+def _fx_difference_line(gain_sek: float, texts: dict[str, str]) -> CreateJournalEntryLineInput:
+  """fxDifferenceLine (src/lib/bookkeeping/ore-rounding.ts at f55bc8614, bookkeeping's): a gain credits 3960, a loss
+  (gain <= 0) debits 7960, the amount öre-rounded with roundOre. Its body here until bookkeeping brings ore_rounding.py
+  to the pin (FOLLOWUPS)."""
+  amount = from_double(round_ore_double(abs(gain_sek)))
+  if gain_sek > 0:
+    return {"account_number": "3960", "debit_amount": Decimal(0), "credit_amount": amount, "line_description": texts["gain"]}
+  return {"account_number": "7960", "debit_amount": amount, "credit_amount": Decimal(0), "line_description": texts["loss"]}
+
+
 def _line(account_number: str, debit: float, credit: float, description: str) -> CreateJournalEntryLineInput:
   return {
     "account_number": account_number,
@@ -249,7 +287,13 @@ def _line(account_number: str, debit: float, credit: float, description: str) ->
   }
 
 
-async def preview_currency_revaluation(session: AsyncSession, company_id: UUID | str, closing_date: str) -> CurrencyRevaluationPreviewWithExclusions:
+async def preview_currency_revaluation(
+  session: AsyncSession,
+  company_id: UUID | str,
+  closing_date: str,
+  *,
+  scope: FxExposureScope | None = None,
+) -> CurrencyRevaluationPreviewWithExclusions:
   """Preview the revaluation without persisting: per-item differences and the aggregated journal lines.
 
   Receivables (1510): closing > original is a gain (Debit 1510, Credit 3960), closing < original a loss (Credit 1510,
@@ -260,7 +304,9 @@ async def preview_currency_revaluation(session: AsyncSession, company_id: UUID |
   result; execute_currency_revaluation is what refuses to post."""
   preview = _empty_preview()
 
-  scope = await fetch_fx_exposure_scope(session, company_id)
+  # The posting path passes its fail-closed scope; the preview reads its own otherwise.
+  if scope is None:
+    scope = await fetch_fx_exposure_scope(session, company_id)
 
   # Sequential where the TS ran Promise.all: one AsyncSession runs one statement at a time.
   receivables = await get_open_foreign_currency_receivables(session, company_id, closing_date)
@@ -268,7 +314,7 @@ async def preview_currency_revaluation(session: AsyncSession, company_id: UUID |
 
   # For a historical balansdagen the live status/paid_amount columns describe today, not the balance sheet being
   # valued: reconstruct each row's outstanding from the payment history.
-  is_historical = closing_date < reports_service.today_iso_date()
+  is_historical = closing_date < today_iso_stockholm()
   receivable_payments = (
     await reports_service.fetch_payments_as_of(session, "invoice_payments", "invoice_id", company_id, closing_date)
     if is_historical and len(receivables) > 0
@@ -335,7 +381,7 @@ async def preview_currency_revaluation(session: AsyncSession, company_id: UUID |
         {
           "type": "payable",
           "source_id": si["id"],
-          "reference": si["supplier_invoice_number"],
+          "reference": si["supplier_invoice_number"] if si["supplier_invoice_number"] is not None else "",
           "currency": si["currency"],
           "amount_in_currency": from_double(outstanding),
         }
@@ -378,8 +424,8 @@ async def preview_currency_revaluation(session: AsyncSession, company_id: UUID |
         continue
       original_rate = float(original)
       closing = float(closing_rate)
-      original_sek = _round2(outstanding * original_rate)
-      closing_sek = _round2(outstanding * closing)
+      original_sek = to_double(sek_of_foreign(outstanding, original_rate))
+      closing_sek = to_double(sek_of_foreign(outstanding, closing))
       difference = _round2(closing_sek - original_sek)
       if abs(difference) < 0.01:
         continue
@@ -434,10 +480,11 @@ async def preview_currency_revaluation(session: AsyncSession, company_id: UUID |
     lines.append(_line("2440", debit_2440, 0, "Omvärdering leverantörsskulder: orealiserad kursvinst"))
   if credit_2440 > 0:
     lines.append(_line("2440", 0, credit_2440, "Omvärdering leverantörsskulder: orealiserad kursförlust"))
+  unrealised = {"gain": "Orealiserade valutakursvinster", "loss": "Orealiserade valutakursförluster"}
   if credit_3960 > 0:
-    lines.append(_line("3960", 0, credit_3960, "Orealiserade valutakursvinster"))
+    lines.append(_fx_difference_line(credit_3960, unrealised))
   if debit_7960 > 0:
-    lines.append(_line("7960", debit_7960, 0, "Orealiserade valutakursförluster"))
+    lines.append(_fx_difference_line(-debit_7960, unrealised))
 
   total_gain = _round2(credit_3960)
   total_loss = _round2(debit_7960)
@@ -465,15 +512,23 @@ async def execute_currency_revaluation(
 ) -> CurrencyRevaluationResultWithExclusions | None:
   """Post the revaluation for a fiscal period as one verifikat with source_type 'currency_revaluation' (series A).
 
+  The TS goes through the posting port (step 2g), which hands the engine its input unchanged and, only while
+  POSTING_EVENTS is on, records ledger.currency_revaluation first (currency_revaluation_business_event). The port is
+  bookkeeping's and not ported yet; with POSTING_EVENTS off, the default, the engine call is the whole of it.
+
   Returns None when nothing is to be revalued. Raises CurrencyRevaluationAlreadyExistsError when a posted revaluation
-  already exists for the period (idempotency), and ClosingRateUnavailableError when any balansdagen rate is missing:
-  this entry must never be computed from an estimated rate."""
+  already exists for the period (idempotency), AccountingMethodUnavailableError when the settings cannot be read
+  (the scope fails closed, accounted#58), and ClosingRateUnavailableError when any balansdagen rate is missing: this
+  entry must never be computed from an estimated rate."""
+  # The återföring of the previous year's revaluation (source_id set, see sync_currency_revaluation_reversals) sits
+  # in this year too and is not one.
   try:
     count = (
       await session.execute(
         text("""
           SELECT count(*) FROM journal_entries
           WHERE company_id = :c AND fiscal_period_id = :p AND source_type = 'currency_revaluation' AND status = 'posted'
+            AND source_id IS NULL
         """),
         {"c": company_id, "p": fiscal_period_id},
       )
@@ -484,7 +539,8 @@ async def execute_currency_revaluation(
   if (count or 0) > 0:
     raise bookkeeping_service.CurrencyRevaluationAlreadyExistsError()
 
-  preview = await preview_currency_revaluation(session, company_id, closing_date)
+  scope = await require_fx_exposure_scope(session, company_id)
+  preview = await preview_currency_revaluation(session, company_id, closing_date, scope=scope)
 
   # Refuse before anything is posted, ahead of the empty-preview shortcut: when every currency lacks a closing rate
   # the item list is empty too, and None there would say "nothing to revalue" for "we could not value it". A partial
@@ -510,3 +566,190 @@ async def execute_currency_revaluation(
   )
 
   return {"entry": entry, "preview": preview}  # type: ignore[typeddict-item]
+
+
+def currency_revaluation_business_event(*, fiscal_period_id: str, closing_date: str, net_effect: Any, link_basis: dict[str, Any]) -> dict[str, Any]:
+  """The business event of a balansdagen revaluation (kind ledger.currency_revaluation), for the posting port: recorded
+  while POSTING_EVENTS is shadow or strict, never built while it is off. Pure. The subject is the fiscal period valued,
+  dated balansdagen; the amount is the net effect on the result (unrealised gains on 3960 less losses on 7960), a SEK
+  magnitude, filed under finance.banking. No party: one verifikat values every open receivable and payable."""
+  amount = abs(net_effect)
+  return {
+    "kind": "ledger.currency_revaluation",
+    "category": "finance.banking",
+    "occurredOn": closing_date,
+    "subject": {"type": "fiscal_period", "id": fiscal_period_id},
+    "currency": "SEK",
+    "amount": amount,
+    "amountSek": amount,
+    **posting_port.posting_evidence(link_basis),
+    "mappingVersion": posting_port.mapping_version("currencyRevaluation"),
+    "jurisdiction": "SE",
+  }
+
+
+class PostedRevaluationLine(TypedDict):
+  """A revaluation's lines as the återföring reads them back from the ledger."""
+
+  account_number: str
+  debit_amount: Any
+  credit_amount: Any
+  line_description: NotRequired[str | None]
+
+
+def revaluation_reversal_lines(lines: list[PostedRevaluationLine] | list[dict[str, Any]]) -> list[CreateJournalEntryLineInput]:
+  """The lines of a revaluation's återföring: every line of the posted revaluation on the opposite side,
+  öre-rounded. Pure."""
+  return [
+    {
+      "account_number": line["account_number"],
+      "debit_amount": from_double(_round2(_num(line["credit_amount"]))),
+      "credit_amount": from_double(_round2(_num(line["debit_amount"]))),
+      "line_description": f"Återföring: {line.get('line_description') or ''}".strip(),
+    }
+    for line in lines
+  ]
+
+
+def _result_effect(lines: list[CreateJournalEntryLineInput]) -> Decimal:
+  """What the lines do to the result (credit less debit on classes 3-8), öre-rounded, in doubles as the TS."""
+  net = 0.0
+  for line in lines:
+    account_class = line["account_number"][:1]
+    if "3" <= account_class <= "8":
+      net += to_double(line["credit_amount"]) - to_double(line["debit_amount"])
+  return from_double(_round2(net))
+
+
+class CurrencyRevaluationReversals(TypedDict):
+  posted: list[JournalEntry]
+  """Återföringar posted now: one per revaluation that stood without one."""
+  stornoed: list[str]
+  """Återföringar stornoed now, because the revaluation they turned back was stornoed since."""
+
+
+async def sync_currency_revaluation_reversals(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  closed_period_id: UUID | str,
+  next_period: Any,
+  *,
+  link_basis: dict[str, Any] | None = None,
+) -> CurrencyRevaluationReversals:
+  """Turn the year's revaluations back on the first day of the next year (återföring, accounted#58).
+
+  Every revaluation is measured from the ORIGINAL booking rate, and every payment door clears 1510 / 2440 at that
+  rate. A balansdag revaluation left standing into the next year was therefore counted twice on 3960 / 7960. With the
+  återföring the ledger is back on the original rate from the next year's first day: the closed year keeps its
+  balansdag valuation (ÅRL 4 kap. 13 §), and the next year books only the difference that arises in it.
+
+  Not a storno: the valuation was right on balansdagen, and a storno stays in its original's year (BFL 5 kap 5 §).
+  The återföring is an ordinary verifikat in the next year, dated its first day, source_type currency_revaluation,
+  naming the revaluation it turns back in source_id, with every line on the opposite side. Through the engine (the
+  posting port with POSTING_EVENTS off, see execute_currency_revaluation).
+
+  Idempotent, and it keeps the pair in step: a revaluation that already has its återföring gets none again, and the
+  återföring of a revaluation that has been stornoed since is stornoed. `next_period` (an async callable answering
+  {id, period_start}) is resolved only when there is something to post or storno."""
+  from api.bookkeeping import engine
+
+  try:
+    revaluation_rows = (
+      (
+        await session.execute(
+          text("""
+            SELECT id::text AS id, entry_date::text AS entry_date, status FROM journal_entries
+            WHERE company_id = :c AND fiscal_period_id = :p AND source_type = 'currency_revaluation'
+              AND source_id IS NULL AND status IN ('posted', 'reversed')
+          """),
+          {"c": company_id, "p": closed_period_id},
+        )
+      )
+      .mappings()
+      .all()
+    )
+  except DBAPIError as err:
+    raise bookkeeping_service.BookkeepingDatabaseError("check_existing_revaluation", _db_cause(err)) from err
+  if not revaluation_rows:
+    return {"posted": [], "stornoed": []}
+
+  revaluation_ids = [row["id"] for row in revaluation_rows]
+  lines_of: dict[str, list[dict[str, Any]]] = {rid: [] for rid in revaluation_ids}
+  try:
+    for line in (
+      (
+        await session.execute(
+          text("""
+            SELECT journal_entry_id::text AS journal_entry_id, account_number, debit_amount, credit_amount, line_description
+            FROM journal_entry_lines WHERE journal_entry_id = ANY(CAST(:ids AS uuid[]))
+            ORDER BY sort_order, id
+          """),
+          {"ids": revaluation_ids},
+        )
+      )
+      .mappings()
+      .all()
+    ):
+      lines_of[line["journal_entry_id"]].append(dict(line))
+  except DBAPIError as err:
+    raise bookkeeping_service.BookkeepingDatabaseError("check_existing_revaluation", _db_cause(err)) from err
+
+  nxt = await next_period()
+
+  try:
+    reversal_rows = (
+      (
+        await session.execute(
+          text("""
+            SELECT id::text AS id, source_id::text AS source_id FROM journal_entries
+            WHERE company_id = :c AND fiscal_period_id = :p AND source_type = 'currency_revaluation' AND status = 'posted'
+              AND source_id = ANY(CAST(:ids AS uuid[]))
+          """),
+          {"c": company_id, "p": nxt["id"], "ids": revaluation_ids},
+        )
+      )
+      .mappings()
+      .all()
+    )
+  except DBAPIError as err:
+    raise bookkeeping_service.BookkeepingDatabaseError("check_existing_revaluation", _db_cause(err)) from err
+  reversals_of: dict[str, list[str]] = {}
+  for row in reversal_rows:
+    reversals_of.setdefault(row["source_id"], []).append(row["id"])
+
+  result: CurrencyRevaluationReversals = {"posted": [], "stornoed": []}
+
+  for revaluation in revaluation_rows:
+    reversals = reversals_of.get(revaluation["id"], [])
+
+    if revaluation["status"] != "posted":
+      for entry_id in reversals:
+        await engine.reverse_entry(session, company_id, user_id, entry_id)
+        result["stornoed"].append(entry_id)
+      continue
+
+    if reversals:
+      continue
+    lines = revaluation_reversal_lines(lines_of[revaluation["id"]])
+    if not lines:
+      continue
+
+    entry = await bookkeeping_service.create_journal_entry(
+      session,
+      company_id,
+      user_id,
+      {
+        "fiscal_period_id": str(nxt["id"]),
+        "entry_date": str(nxt["period_start"]),
+        "description": f"Återföring omvärdering utländsk valuta {revaluation['entry_date']}",
+        "source_type": "currency_revaluation",
+        "source_id": revaluation["id"],
+        # No voucher_series: the engine takes the company's series for currency_revaluation from its map, as new
+        # year-end vouchers do.
+        "lines": lines,
+      },
+    )
+    result["posted"].append(entry)  # type: ignore[arg-type]
+
+  return result

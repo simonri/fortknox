@@ -45,7 +45,7 @@ gnubok_create_article,src/extensions/general/mcp-server/server.ts,parties,,todo,
 gnubok_create_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
 gnubok_create_company,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_create_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
-gnubok_create_dimension_value,src/extensions/general/mcp-server/server.ts,ledger,,todo,
+gnubok_create_dimension_value,src/extensions/general/mcp-server/server.ts,ledger,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts ledger tools (mcp, wave 6, not on master): the tool definition is mcp's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_create_document_upload,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
 gnubok_create_employee,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_create_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
@@ -80,7 +80,7 @@ gnubok_get_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"block
 gnubok_get_balance_sheet,src/extensions/general/mcp-server/server.ts,reports,,todo,
 gnubok_get_counterparty_templates,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_get_customer,src/extensions/general/mcp-server/server.ts,parties,,todo,
-gnubok_get_dimension_pnl,src/extensions/general/mcp-server/server.ts,ledger,,todo,
+gnubok_get_dimension_pnl,src/extensions/general/mcp-server/server.ts,ledger,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts ledger tools (mcp, wave 6, not on master): the tool definition is mcp's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_get_document_content,src/extensions/general/mcp-server/server.ts,documents,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04)"
 gnubok_get_employee,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_get_general_ledger,src/extensions/general/mcp-server/server.ts,reports,,todo,
@@ -122,8 +122,8 @@ gnubok_list_byra_tasks,src/extensions/general/mcp-server/server.ts,tenancy,,todo
 gnubok_list_cash_accounts,src/extensions/general/mcp-server/server.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_list_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
 gnubok_list_customers,src/extensions/general/mcp-server/server.ts,parties,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
-gnubok_list_dimension_values,src/extensions/general/mcp-server/server.ts,ledger,,todo,
-gnubok_list_dimensions,src/extensions/general/mcp-server/server.ts,ledger,,todo,
+gnubok_list_dimension_values,src/extensions/general/mcp-server/server.ts,ledger,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts ledger tools (mcp, wave 6, not on master): the tool definition is mcp's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_list_dimensions,src/extensions/general/mcp-server/server.ts,ledger,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts ledger tools (mcp, wave 6, not on master): the tool definition is mcp's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_list_employees,src/extensions/general/mcp-server/server.ts,salary,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts salary tools (mcp, wave 6): defined in server.ts (mcp.api.04) over salary's ported services (RULINGS 14)"
 gnubok_list_fiscal_periods,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_list_inbox_items,src/extensions/general/mcp-server/server.ts,mcp,,todo,
@@ -174,7 +174,7 @@ gnubok_remember_fact,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"
 gnubok_reverse_journal_entry,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
 gnubok_revoke_service_account,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_run_across_companies,src/extensions/general/mcp-server/server.ts,tenancy,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, later wave): defined in server.ts (mcp.api.04); the services it calls are tenancy's (api.teams.portfolio/runner, api.companies.create_company, api.companies.facts)"
-gnubok_run_currency_revaluation,src/extensions/general/mcp-server/server.ts,ledger,,todo,
+gnubok_run_currency_revaluation,src/extensions/general/mcp-server/server.ts,ledger,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts ledger tools (mcp, wave 6, not on master): the tool definition is mcp's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_run_year_end,src/extensions/general/mcp-server/server.ts,closing,,todo,
 gnubok_search_tools,src/extensions/general/mcp-server/server.ts,mcp,,todo,
 gnubok_send_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
@@ -318,14 +318,14 @@ gnubok_merge_customers,src/lib/operations/customers.ts,parties,,todo,
 gnubok_complete_deadline,src/lib/operations/deadlines.ts,tax,,todo,
 gnubok_delete_deadline,src/lib/operations/deadlines.ts,tax,,todo,
 gnubok_list_deadlines,src/lib/operations/deadlines.ts,tax,,todo,
-gnubok_list_dimension_retag_log,src/lib/operations/dimension-retag.ts,ledger,,todo,
-gnubok_create_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
-gnubok_delete_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
-gnubok_list_dimension_rules,src/lib/operations/dimension-rules.ts,ledger,,todo,
-gnubok_update_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,
-gnubok_create_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
-gnubok_delete_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
-gnubok_update_dimension,src/lib/operations/dimensions.ts,ledger,,todo,
+gnubok_list_dimension_retag_log,src/lib/operations/dimension-retag.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimension-retag.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_create_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimension-rules.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_delete_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimension-rules.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_list_dimension_rules,src/lib/operations/dimension-rules.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimension-rules.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_update_dimension_rule,src/lib/operations/dimension-rules.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimension-rules.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_create_dimension,src/lib/operations/dimensions.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimensions.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_delete_dimension,src/lib/operations/dimensions.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimensions.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_update_dimension,src/lib/operations/dimensions.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/dimensions.ts operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_attach_document_to_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_delete_document,src/lib/operations/documents.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, wave 6): the operation over api.documents.service.remove_document"
 gnubok_detach_document_from_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, not on master): defined in src/lib/operations/documents.ts (agent.api.07) over banking's ported detach service (RULINGS 14)"
@@ -340,8 +340,8 @@ gnubok_record_expense_payout,src/lib/operations/expense-claims.ts,purchasing,,to
 gnubok_get_behandlingshistorik,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_get_bokslutsbilagor,src/lib/operations/filing-reports.ts,closing,,todo,
 gnubok_get_cash_flow_statement,src/lib/operations/filing-reports.ts,agent,,todo,
-gnubok_get_dimension_cross,src/lib/operations/filing-reports.ts,ledger,,todo,
-gnubok_get_dimension_cross_lines,src/lib/operations/filing-reports.ts,ledger,,todo,
+gnubok_get_dimension_cross,src/lib/operations/filing-reports.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts dimension cross operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
+gnubok_get_dimension_cross_lines,src/lib/operations/filing-reports.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts dimension cross operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_get_ink2_declaration,src/lib/operations/filing-reports.ts,tax,,todo,
 gnubok_get_ink3_underlag,src/lib/operations/filing-reports.ts,documents,,todo,
 gnubok_get_ne_bilaga,src/lib/operations/filing-reports.ts,tax,,todo,

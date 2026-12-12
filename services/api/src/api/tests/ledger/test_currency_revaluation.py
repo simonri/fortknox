@@ -15,9 +15,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
 from api.bookkeeping import service as bookkeeping_service
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
+from api.companies.accounting_method import AccountingMethodUnavailableError
 from api.currency import revaluation, riksbanken
 from api.currency.revaluation import (
   ClosingRateUnavailableError,
@@ -211,6 +213,15 @@ async def set_settings(session: AsyncSession, company: UUID, **values: Any) -> N
   sets = ", ".join(f"{k} = EXCLUDED.{k}" for k in values)
   await session.execute(
     text(f"INSERT INTO company_settings (company_id, {keys}) VALUES (:c, {params}) ON CONFLICT (company_id) DO UPDATE SET {sets}"), {"c": company, **values}
+  )
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def default_settings(session: AsyncSession, company: UUID) -> None:
+  """Every company has a settings row (accounting_method is NOT NULL); the posting path refuses one it cannot read
+  (accounted#58). A case's own set_settings overrides it."""
+  await session.execute(
+    text("INSERT INTO company_settings (company_id, accounting_method) VALUES (:c, 'accrual') ON CONFLICT (company_id) DO NOTHING"), {"c": company}
   )
 
 
@@ -754,6 +765,21 @@ class TestAsOfBalansdagenPopulation:
     preview = await preview_currency_revaluation(session, company, CLOSING)
     assert len(preview["items"]) == 1
     assert preview["totalGain"] == 1000
+
+  async def test_execute_refuses_when_settings_cannot_be_read_and_posts_nothing(
+    self, session: AsyncSession, company: UUID, make: Any, rates: RateFake, posted: EngineFake
+  ) -> None:
+    # accounted#58: the posting path used the preview's lenient scope, so an unreadable settings row revalued a
+    # kontantmetod or deferring company's unbooked rows and posted a write-down of an account standing at zero.
+    await make.invoice(status="sent", currency="EUR", exchange_rate=11.0, total=1000, invoice_date="2024-11-15")
+    rates.set(EUR="12.0")
+    await session.execute(
+      text("CREATE TEMP VIEW company_settings AS SELECT company_id, (1 / 0)::text AS accounting_method, defer_invoice_booking FROM public.company_settings")
+    )
+    with pytest.raises(AccountingMethodUnavailableError) as raised:
+      await execute_currency_revaluation(session, company, CLOSING, uuid4())
+    assert raised.value.code == "SETTINGS_ACCOUNTING_METHOD_UNREADABLE"
+    assert posted.calls == []
 
   async def test_under_deferred_booking_only_revalues_rows_whose_registration_is_booked(
     self, session: AsyncSession, company: UUID, user: User, make: Any, rates: RateFake

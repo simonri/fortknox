@@ -10,11 +10,14 @@ import {
   fetchArticles,
   fetchBookingTemplates,
   fetchCashAccounts,
+  fetchCustomer,
   fetchCustomers,
   fetchDimensions,
+  fetchEmployees,
   fetchFiscalPeriods,
   fetchSuppliers,
   ReferenceFetchError,
+  selectAccounts,
 } from "./fetchers";
 
 function jsonResponse(body: unknown, status = 200) {
@@ -97,6 +100,29 @@ describe("API fetchers", () => {
     ]);
   });
 
+  it("fetchCustomer reads one customer, archived ones included, and null when the body has none", async () => {
+    apiFetch.mockImplementationOnce(async () =>
+      jsonResponse({ data: { id: "c 1", name: "Arkiv AB" } }),
+    );
+    expect(await fetchCustomer("c 1")).toEqual({ id: "c 1", name: "Arkiv AB" });
+    expect(apiFetch.mock.calls[0][0]).toBe("/customers/c%201");
+
+    apiFetch.mockImplementationOnce(async () => jsonResponse({}));
+    expect(await fetchCustomer("c2")).toBeNull();
+  });
+
+  it("fetchEmployees reads the masked roster route, former employees on request", async () => {
+    apiFetch.mockImplementation(async () =>
+      jsonResponse({ data: [{ id: "e1" }] }),
+    );
+    expect(await fetchEmployees()).toEqual([{ id: "e1" }]);
+    expect(await fetchEmployees(true)).toEqual([{ id: "e1" }]);
+    expect(apiFetch.mock.calls.map((c) => c[0])).toEqual([
+      "/salary/employees",
+      "/salary/employees?active=false",
+    ]);
+  });
+
   it("reads the dimensions route from its `dimensions` field", async () => {
     apiFetch.mockImplementation(async () =>
       jsonResponse({ dimensions: [{ id: "d" }] }),
@@ -128,5 +154,24 @@ describe("API fetchers", () => {
     expect(err).toBeInstanceOf(ReferenceFetchError);
     expect(err.status).toBe(502);
     expect(err.body).toBeNull();
+  });
+});
+
+describe("selectAccounts", () => {
+  const chart = [
+    { account_number: "1930", is_active: true },
+    { account_number: "1940", is_active: false },
+    { account_number: "3001", is_active: true },
+  ] as unknown as Parameters<typeof selectAccounts>[0];
+
+  it("keeps only active accounts, in route order, for the active variant", () => {
+    expect(selectAccounts(chart, true).map((a) => a.account_number)).toEqual([
+      "1930",
+      "3001",
+    ]);
+  });
+
+  it("returns the full chart unchanged for the all-accounts variant", () => {
+    expect(selectAccounts(chart, false)).toBe(chart);
   });
 });

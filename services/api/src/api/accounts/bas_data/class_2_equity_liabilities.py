@@ -473,7 +473,7 @@ CLASS_2_ACCOUNTS: list[BASReferenceAccount] = [
     "account_group": "20",
     "account_type": "equity",
     "normal_balance": "credit",
-    "description": "Bundet eget kapital i aktiebolag. Ska vara minst 20% av aktiekapitalet (aldre regler).",
+    "description": "Bundet eget kapital i aktiebolag. Ska vara minst 20% av aktiekapitalet (äldre regler).",
     "sru_code": "7301",
     "k2_excluded": False,
   },
@@ -527,7 +527,7 @@ CLASS_2_ACCOUNTS: list[BASReferenceAccount] = [
     "account_class": 2,
     "account_group": "20",
     "account_type": "equity",
-    "normal_balance": "debit",
+    "normal_balance": "credit",
     "description": "Ackumulerade vinster eller förluster från tidigare är som inte delats ut.",
     "sru_code": "7302",
     "k2_excluded": False,
@@ -2057,7 +2057,7 @@ CLASS_2_ACCOUNTS: list[BASReferenceAccount] = [
     "account_group": "26",
     "account_type": "liability",
     "normal_balance": "credit",
-    "description": "Moms på inköp som företaget har ratt att dra av. Minskar momsskulden.",
+    "description": "Moms på inköp som företaget har rätt att dra av. Minskar momsskulden.",
     "sru_code": "7369",
     "k2_excluded": False,
   },
@@ -2134,7 +2134,7 @@ CLASS_2_ACCOUNTS: list[BASReferenceAccount] = [
     "account_group": "26",
     "account_type": "liability",
     "normal_balance": "credit",
-    "description": "Samlingskonto dit moms bokfors efter varje momsperiod, utgor nettot att betala till Skatteverket.",
+    "description": "Samlingskonto dit moms bokförs efter varje momsperiod, utgör nettot att betala till Skatteverket.",
     "sru_code": "7369",
     "k2_excluded": False,
   },
@@ -2986,3 +2986,9 @@ CLASS_2_ACCOUNTS: list[BASReferenceAccount] = [
     "k2_excluded": False,
   },
 ]
+
+
+def is_bas_equity_group_account(account_number: str) -> bool:
+  """Whether an account lies in BAS kontogrupp 20, Eget kapital. A chart built on BAS keeps all equity there,
+  sub-accounts this reference does not list included, so the group decides where get_bas_reference has no row."""
+  return account_number.startswith("20")

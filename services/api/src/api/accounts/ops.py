@@ -25,7 +25,7 @@ __all__ = ["DbResult", "LedgerOperationContext", "OperationOutcome", "attempt", 
 @dataclass(frozen=True, slots=True)
 class LedgerOperationContext:
   """lib/operations/types.ts OperationContext: who acts, for which company. `user_id` is None for the read paths
-  that take no acting user (the registry list, the import-existing scan)."""
+  that take no acting user (the registry list)."""
 
   session: AsyncSession
   company_id: UUID

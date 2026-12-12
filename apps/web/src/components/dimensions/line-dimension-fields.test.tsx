@@ -4,8 +4,11 @@
  * hook is mocked: the fields fall back to the seeded 1/6 pair while it is empty, and otherwise list the active
  * dimensions by sort_order, then SIE number, under their registry names.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderInDom, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import sv from "@/messages/sv.json";
 
 const registry = vi.hoisted(() => ({ dimensions: [] as unknown[] }));
 vi.mock("@/lib/reference-data/hooks", () => ({
@@ -18,6 +21,15 @@ vi.mock("@/lib/reference-data/hooks", () => ({
 }));
 
 import LineDimensionFields from "./LineDimensionFields";
+
+// The pickers (DimensionCombobox) read the dimensions catalogue.
+function render(ui: ReactNode) {
+  return renderInDom(
+    <IntlProvider locale="sv" messages={sv}>
+      {ui}
+    </IntlProvider>,
+  );
+}
 
 afterEach(() => {
   cleanup();

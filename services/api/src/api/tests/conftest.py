@@ -37,3 +37,14 @@ def _files_in_a_temporary_folder(tmp_path: Path) -> Iterator[None]:
   settings.FILES_DIR, settings.STORAGE_ENDPOINT_URL = str(tmp_path / "files"), ""
   yield
   settings.FILES_DIR, settings.STORAGE_ENDPOINT_URL = original
+
+
+@pytest.fixture(autouse=True)
+def _fresh_exchange_rate_state() -> Iterator[None]:
+  """api.currency.riksbanken keeps a process-wide window memo and cool-off; vitest gave each file a fresh module, so
+  every test here starts with an empty one."""
+  from api.currency.riksbanken import reset_exchange_rate_state_for_tests
+
+  reset_exchange_rate_state_for_tests()
+  yield
+  reset_exchange_rate_state_for_tests()

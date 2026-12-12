@@ -17,6 +17,8 @@ from api.accounts import ops
 from api.accounts.ops import DbResult, LedgerOperationContext
 from api.dimensions import registry_service
 from api.dimensions.registry_service import create_dimension_value
+from api.events.bus import event_bus
+from api.events.types import CoreEvent
 from api.models.user import User
 from api.tests.ledger.conftest import insert_dimension, refuse
 from sqlalchemy import text
@@ -149,3 +151,53 @@ async def test_hands_a_failed_dimension_lookup_to_the_door_as_the_raw_error(
   outcome = await create_dimension_value(context(session, company, user), str(uuid4()), {"code": "P001", "name": "Villa Almgren"})
   assert (outcome.ok, outcome.code) == (False, "UNKNOWN_ERROR")
   assert outcome.error is db_error
+
+
+@pytest.fixture
+def created_events(monkeypatch: pytest.MonkeyPatch) -> list[CoreEvent]:
+  events: list[CoreEvent] = []
+
+  async def emit(ev: CoreEvent, *, session: object) -> None:
+    if ev.type == "dimension_value.created":
+      events.append(ev)
+
+  monkeypatch.setattr(event_bus, "emit", emit)
+  return events
+
+
+class TestCreateDimensionValueEvents:
+  """createDimensionValue events (accounted#193)."""
+
+  async def test_announces_the_new_value_with_its_dimension_dimension_value_created(
+    self, session: AsyncSession, company: UUID, user: User, created_events: list[CoreEvent]
+  ) -> None:
+    dim = await insert_dimension(session, company, 6, "Projekt", resets_annually=False)
+    outcome = await create_dimension_value(context(session, company, user), str(dim), {"code": "P001", "name": "Villa Almgren"})
+
+    assert len(created_events) == 1
+    assert created_events[0].payload.model_dump(by_alias=True) == {
+      "dimensionValue": {
+        "id": str(outcome.data["id"]),
+        "dimension_id": str(dim),
+        "sie_dim_no": 6,
+        "dimension_name": "Projekt",
+        "code": "P001",
+        "name": "Villa Almgren",
+        "is_active": True,
+        "start_date": None,
+        "end_date": None,
+      },
+      "previousName": None,
+      "userId": str(user.id),
+      "companyId": str(company),
+    }
+
+  async def test_announces_nothing_for_a_dry_run_or_a_refused_code(
+    self, session: AsyncSession, company: UUID, user: User, created_events: list[CoreEvent]
+  ) -> None:
+    dim = await insert_dimension(session, company, 6, "Projekt", resets_annually=False)
+    await create_dimension_value(context(session, company, user), str(dim), {"code": "P001", "name": "X"}, dry_run=True)
+    await refuse(session, "dimension_values", "BEFORE INSERT", "duplicate key value", "23505")
+    await create_dimension_value(context(session, company, user), str(dim), {"code": "P001", "name": "X"})
+
+    assert created_events == []

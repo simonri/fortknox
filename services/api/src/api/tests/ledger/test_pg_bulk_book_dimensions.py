@@ -4,8 +4,8 @@ generated from keys '1'/'6'. The bag is normalized as DimensionsBagSchema does (
 dropped, values trimmed); a line without a bag stores {} with NULL mirrors; a present-but-malformed bag (not an object)
 is refused with BULK_BOOK_INVALID_DIMENSIONS before anything is written.
 
-needs_stub: bulk_book_transactions is banking's python_service RPC, a PortStub in api.transactions.service until
-banking ports it (PLAN 4.10). The TS called it as the member (withUserContext): here under `as_user`, and the lines
+bulk_book_transactions is banking's python_service RPC (api.transactions.bulk_book, ported by banking.api.02). The TS
+called it as the member (withUserContext): here under `as_user`, and the lines
 and links are read in the same transaction as the TS did.
 """
 
@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import Uuid
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.transactions.service.bulk_book_transactions")]
+pytestmark = pytest.mark.asyncio
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,8 @@
 - src/app/api/dimensions/__tests__/create-dimension.test.ts (6: POST /dimensions)
 - src/app/api/dimensions/__tests__/id.test.ts (11: PATCH/DELETE /dimensions/{id})
 - src/app/api/dimensions/__tests__/values.test.ts (7: POST /dimensions/{id}/values)
-- src/app/api/dimensions/__tests__/value-id.test.ts (10: PATCH/DELETE /dimensions/{id}/values/{value_id})
+- src/app/api/dimensions/__tests__/value-id.test.ts (11: PATCH/DELETE /dimensions/{id}/values/{value_id}, with the
+  dimension_value.* events the PATCH emits; plus the uuid path guard)
 
 The routes run against the migrated database: the TS's queued rows are inserted, and its queued database errors are
 the real guards (enforce_dimension_registry_guards, enforce_dimension_value_retention, the UNIQUE on the code) or a
@@ -15,6 +16,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.events.bus import event_bus
+from api.events.types import CoreEvent
 from api.models.user import User
 from api.tests.ledger.conftest import anonymous, insert_dimension, insert_dimension_value, insert_entry, insert_period, refuse
 from api.tests.tenancy.conftest import make_company
@@ -28,6 +31,17 @@ pytestmark = pytest.mark.asyncio
 async def dimension_numbers(session: AsyncSession, company: UUID) -> list[int]:
   rows = await session.execute(text("SELECT sie_dim_no FROM dimensions WHERE company_id = :c ORDER BY sie_dim_no"), {"c": company})
   return [r.sie_dim_no for r in rows]
+
+
+@pytest.fixture
+def emitted(monkeypatch: pytest.MonkeyPatch) -> list[CoreEvent]:
+  events: list[CoreEvent] = []
+
+  async def emit(ev: CoreEvent, *, session: AsyncSession | None) -> None:
+    events.append(ev)
+
+  monkeypatch.setattr(event_bus, "emit", emit)
+  return events
 
 
 class TestListDimensions:
@@ -287,8 +301,15 @@ class TestPatchDimensionValue:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "DIMENSION_VALUE_NOT_FOUND"
 
-  async def test_archives_a_value_via_is_active_false(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
-    # The request carries end_date, so the parent's resets_annually is checked first (accumulating: allowed).
+  async def test_answers_404_for_a_path_id_that_is_not_a_uuid_before_any_read(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.patch(f"/dimensions/{uuid4()}/values/v1", json={"name": "Nytt namn"})
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "DIMENSION_VALUE_NOT_FOUND"
+
+  async def test_archives_a_value_via_is_active_false_and_emits_dimension_value_archived(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, emitted: list[CoreEvent]
+  ) -> None:
+    # The request carries end_date: the parent is accumulating, so dates are allowed.
     dim = await insert_dimension(session, company, 6, "Projekt", is_system=True, resets_annually=False)
     value = await insert_dimension_value(session, company, dim, "BUTIK", name="Butiken")
     res = await client.patch(f"/dimensions/{dim}/values/{value}", json={"is_active": False, "end_date": "2026-06-30"})
@@ -298,8 +319,36 @@ class TestPatchDimensionValue:
     assert data["end_date"] == "2026-06-30"
     # The code is untouched: immutable in v1.
     assert data["code"] == "BUTIK"
+    assert [e.type for e in emitted] == ["dimension_value.archived"]
+    payload = emitted[0].payload
+    assert payload.dimension_value.model_dump() == {
+      "id": str(value),
+      "dimension_id": str(dim),
+      "sie_dim_no": 6,
+      "dimension_name": "Projekt",
+      "code": "BUTIK",
+      "name": "Butiken",
+      "is_active": False,
+      "start_date": None,
+      "end_date": "2026-06-30",
+    }
+    assert payload.previous_name is None
+    assert (payload.company_id, payload.user_id) == (str(company), str(user.id))
 
-  async def test_rejects_start_end_dates_on_a_resets_annually_dimension_with_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_a_rename_emits_dimension_value_renamed_with_the_old_name(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, emitted: list[CoreEvent]
+  ) -> None:
+    dim = await insert_dimension(session, company, 6, "Projekt", is_system=True, resets_annually=False)
+    value = await insert_dimension_value(session, company, dim, "BUTIK", name="Butiken")
+    res = await client.patch(f"/dimensions/{dim}/values/{value}", json={"name": "Butiken Södermalm"})
+    assert res.status_code == 200
+    assert [e.type for e in emitted] == ["dimension_value.renamed"]
+    assert emitted[0].payload.dimension_value.name == "Butiken Södermalm"
+    assert emitted[0].payload.previous_name == "Butiken"
+
+  async def test_rejects_start_end_dates_on_a_resets_annually_dimension_with_400_writing_and_emitting_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, emitted: list[CoreEvent]
+  ) -> None:
     kst = await insert_dimension(session, company, 1, "Kostnadsställe", is_system=True, resets_annually=True)
     value = await insert_dimension_value(session, company, kst, "KS01")
     res = await client.patch(f"/dimensions/{kst}/values/{value}", json={"start_date": "2026-01-01"})
@@ -307,13 +356,19 @@ class TestPatchDimensionValue:
     error = res.json()["error"]
     assert error["code"] == "DIMENSION_VALUE_DATES_NOT_ALLOWED"
     assert error["message"] == "Datum kan bara sättas på ackumulerande dimensioner (t.ex. projekt)."
+    assert emitted == []
+    start = (await session.execute(text("SELECT start_date FROM dimension_values WHERE id = :v"), {"v": value})).scalar_one()
+    assert start is None
 
-  async def test_allows_clearing_dates_without_checking_the_dimension(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_allows_clearing_dates_on_any_dimension_emitting_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, emitted: list[CoreEvent]
+  ) -> None:
     # An explicit null clears the field, a harmless no-op on any dimension (a resets-annually one too).
     kst = await insert_dimension(session, company, 1, "Kostnadsställe", is_system=True, resets_annually=True)
     value = await insert_dimension_value(session, company, kst, "KS01")
     res = await client.patch(f"/dimensions/{kst}/values/{value}", json={"start_date": None, "end_date": None})
     assert res.status_code == 200
+    assert emitted == []
 
 
 class TestDeleteDimensionValue:

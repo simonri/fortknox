@@ -67,7 +67,7 @@ export const CLASS_3_ACCOUNTS: BASReferenceAccount[] = [
     account_group: "31",
     account_type: "revenue",
     normal_balance: "credit",
-    description: "Försäljning av varor utanfor Sverige, gruppkonto.",
+    description: "Försäljning av varor utanför Sverige, gruppkonto.",
     sru_code: "7410",
     k2_excluded: false,
   },
@@ -79,7 +79,7 @@ export const CLASS_3_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "revenue",
     normal_balance: "credit",
     description:
-      "Intäkter från försäljning av varor till kunder utanfor EU. Momsfritt.",
+      "Intäkter från försäljning av varor till kunder utanför EU. Momsfritt.",
     sru_code: "7410",
     k2_excluded: false,
   },
@@ -171,7 +171,7 @@ export const CLASS_3_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "revenue",
     normal_balance: "credit",
     description:
-      "Intäkter från försäljning av tjänster till kunder utanfor EU. Momsfritt.",
+      "Intäkter från försäljning av tjänster till kunder utanför EU. Momsfritt.",
     sru_code: "7410",
     k2_excluded: false,
   },
@@ -317,7 +317,7 @@ export const CLASS_3_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "revenue",
     normal_balance: "credit",
     description:
-      "Fraktkostnader som vidarefaktureras till kunder utanfor EU. Momsfritt.",
+      "Fraktkostnader som vidarefaktureras till kunder utanför EU. Momsfritt.",
     sru_code: "7410",
     k2_excluded: false,
   },
@@ -661,7 +661,7 @@ export const CLASS_3_ACCOUNTS: BASReferenceAccount[] = [
     account_type: "revenue",
     normal_balance: "debit",
     description:
-      "Oreskillnad som uppstår vid avrundning av betalningar (oret).",
+      "Öreskillnad som uppstår vid avrundning av betalningar (öret).",
     sru_code: "7410",
     k2_excluded: false,
   },
