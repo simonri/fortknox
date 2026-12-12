@@ -43,6 +43,14 @@ async def year_2024(session: AsyncSession, user: User, company: UUID) -> Seeded:
     {"id": period_id, "u": user.id, "c": company},
   )
   s = Seeded(user.id, company, period_id)
+  # The closing's currency revaluation reads the accounting method and refuses without it (accounted#58).
+  await session.execute(
+    text("""
+      INSERT INTO company_settings (company_id, user_id, accounting_method) VALUES (:c, :u, 'accrual')
+      ON CONFLICT (company_id) DO UPDATE SET accounting_method = EXCLUDED.accounting_method
+    """),
+    {"c": company, "u": user.id},
+  )
   await insert_accounts(session, company, user.id, "1930", "2098", "2099", "3001", "5010")
   await insert_posted_journal_entry(
     session, s, voucher_number=1, entry_date=date(2024, 3, 1), lines=(Line("1930", debit_amount=10000), Line("3001", credit_amount=10000))
