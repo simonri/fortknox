@@ -1,6 +1,6 @@
 """Pair an invoice-inbox item with a supplier or a bank transaction (port of src/lib/documents/inbox-match.ts). One
-implementation behind the invoice-inbox extension routes (/extensions/ext/invoice-inbox/items/:id/match-supplier and
-/match-transaction) and the v1 operations (lib/operations/inbox-items.ts):
+implementation behind the invoice-inbox extension route (/extensions/ext/invoice-inbox/items/:id/match-transaction) and
+the v1 operations (lib/operations/inbox-items.ts):
 
   - both the item and the supplier / transaction must belong to the company (the tenant check);
   - a supplier match only sets the item's matched_supplier_id, a hint the conversion to a supplier invoice uses;
@@ -8,12 +8,17 @@ implementation behind the invoice-inbox extension routes (/extensions/ext/invoic
   - a transaction match sets the item's matched_transaction_id and mirrors the item's document onto the transaction
     only when the transaction has no document yet (an existing pin is never overwritten);
   - when the transaction is already booked, the item is completed against the anchoring verifikat (underlag link +
-    consumed stamp), best-effort.
+    consumed stamp), best-effort;
+  - with fit_check, an item whose document plainly belongs to another purchase is refused before anything is written
+    (crm#1479: a file dropped on the wrong purchase became underlag on its verifikat). The check is passed in
+    (documentFitGate, lib/documents/bank-match/fit.ts): the comparison lives in the inbox block, which this kernel
+    file may not import.
 
 Releasing a transaction match is unmatch_inbox_item_transaction in api.documents.inbox_item_actions. A dry run reads
 and checks; it writes nothing. Outcomes are the TS OperationOutcome objects as dicts.
 """
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from api.common.db_error import error_cause_tag
@@ -23,6 +28,9 @@ from api.documents.inbox_item_actions import NOT_FOUND, failed
 from api.transactions import service as transactions
 
 type Outcome = dict[str, Any]
+# Compares the item's document with the transaction row: a refusal to answer with ({code, details?, messageSv?}), or
+# None to go ahead (documentFitGate).
+type FitCheck = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any] | None]]
 
 
 def _id(value: Any) -> str | None:
@@ -74,13 +82,19 @@ async def match_inbox_item_supplier(ctx: OperationContext, inbox_item_id: str, s
   return {"ok": True, "data": {"id": inbox_item_id, "matched_supplier_id": supplier_id}}
 
 
-async def match_inbox_item_transaction(ctx: OperationContext, inbox_item_id: str, transaction_id: str, *, dry_run: bool = False) -> Outcome:
-  """`{ok: true, data: {id, matched_transaction_id}}`, a dry-run preview, or TX_CATEGORIZE_TX_NOT_FOUND /
-  INBOX_ITEM_NOT_FOUND."""
+async def match_inbox_item_transaction(
+  ctx: OperationContext, inbox_item_id: str, transaction_id: str, *, dry_run: bool = False, fit_check: FitCheck | None = None
+) -> Outcome:
+  """`{ok: true, data: {id, matched_transaction_id}}`, a dry-run preview, TX_CATEGORIZE_TX_NOT_FOUND /
+  INBOX_ITEM_NOT_FOUND, or fit_check's refusal."""
   tx = (
     await repository.fetch(
       ctx.session,
-      "SELECT id, document_id FROM transactions WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
+      """
+        SELECT id, document_id, description, original_description, merchant_name, amount, currency, amount_sek,
+               exchange_rate, instructed_amount, instructed_currency, date
+        FROM transactions WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+      """,
       {"id": transaction_id, "c": ctx.company_id},
     )
   ).first
@@ -89,7 +103,7 @@ async def match_inbox_item_transaction(ctx: OperationContext, inbox_item_id: str
 
   fetched = await repository.fetch(
     ctx.session,
-    "SELECT id, document_id FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
+    "SELECT id, document_id, matched_transaction_id FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
     {"id": inbox_item_id, "c": ctx.company_id},
   )
   inbox_item = fetched.first
@@ -99,6 +113,13 @@ async def match_inbox_item_transaction(ctx: OperationContext, inbox_item_id: str
   item_document_id = _id(inbox_item.get("document_id"))
   tx_document_id = _id(tx.get("document_id"))
   mirrors_document = item_document_id is not None and not tx_document_id
+
+  # The two sides are compared before anything is written: once the row is booked the item's document is underlag for
+  # good. Matching the item to the row it already has changes nothing and is not judged again.
+  if fit_check is not None and item_document_id and _id(inbox_item.get("matched_transaction_id")) != transaction_id:
+    refusal = await fit_check(item_document_id, tx)
+    if refusal:
+      return {"ok": False, **refusal}
 
   if dry_run:
     return {
