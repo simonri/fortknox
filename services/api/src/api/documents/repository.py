@@ -8,6 +8,7 @@ back the error the way supabase-js did.
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -334,6 +335,28 @@ async def claim_document_jobs(session: AsyncSession, batch_size: int | None, wor
       RETURNING {_CLAIMED_COLUMNS}
     """),
     {"n": batch_size, "w": worker},
+  )
+  return _claimed([dict(r) for r in result.mappings().all()])
+
+
+async def fail_abandoned_document_jobs(session: AsyncSession, now: datetime | None = None) -> list[dict[str, Any]]:
+  """The `fail_abandoned_document_jobs(p_now)` function (migration 20261028221500): fails the jobs a worker that died
+  left running on their last attempt (out of attempts, locked longer than the claims' ten-minute takeover window, so
+  no claim takes them over), clearing the lock, and returns them for the worker to report. A failed row is what the
+  last attempt's own except would have written, so enqueue_document_job can queue the step again."""
+  result = await session.execute(
+    text(f"""
+      UPDATE document_jobs j
+         SET status = 'failed',
+             last_error = 'worker stopped during the last attempt',
+             locked_at = NULL,
+             locked_by = NULL
+       WHERE j.status = 'running'
+         AND j.attempts >= j.max_attempts
+         AND j.locked_at < COALESCE(CAST(:now AS timestamptz), now()) - interval '10 minutes'
+      RETURNING {_CLAIMED_COLUMNS}
+    """),
+    {"now": now},
   )
   return _claimed([dict(r) for r in result.mappings().all()])
 

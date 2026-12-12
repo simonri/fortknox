@@ -747,15 +747,15 @@ class TestJobsCron:
     assert calls["run"]["worker"].startswith("cron:")
     assert calls["run"]["commit"] is not None
 
-  async def test_the_deadline_becomes_the_previous_pins_time_budget_until_documents_delta_02(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_the_queue_runs_to_the_deadline_and_the_read_backfill_gets_it_as_the_previous_pins_time_budget(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.documents import job_queue
     from api.documents.read import store
 
     seen: dict[str, Any] = {}
 
     async def run(_session: Any, **kwargs: Any) -> dict[str, int]:
-      seen["jobs"] = kwargs["budget_ms"]
-      return {"claimed": 0, "done": 0, "failed": 0, "returned": 0}
+      seen["jobs"] = kwargs["deadline_at"]
+      return {"claimed": 0, "done": 0, "failed": 0}
 
     async def read(_session: Any, _limit: int, **kwargs: Any) -> dict[str, int]:
       seen["read"] = kwargs["budget_ms"]
@@ -766,7 +766,7 @@ class TestJobsCron:
     monkeypatch.setattr(time, "time", lambda: 1_000.0)
     await documents_service.run_document_jobs(None, worker="cron:local", deadline_at=1_180_000)  # type: ignore[arg-type]
     await documents_service.read_unread_documents(None, 40, deadline_at=999_000, budget_pages_per_day=0, on_read=None)  # type: ignore[arg-type]
-    assert seen == {"jobs": 180_000, "read": 0}
+    assert seen == {"jobs": 1_180_000, "read": 0}
 
   async def test_runs_the_queue_when_the_extraction_top_up_fails(self, session: AsyncSession, ctx: CronContext, monkeypatch: pytest.MonkeyPatch) -> None:
     # One failing RPC used to stop every claim.

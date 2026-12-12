@@ -3013,7 +3013,7 @@ src/lib/documents/inbox-extraction/__tests__/extract-invoice-fields.test.ts,test
 src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,done,ported early by documents.delta.02: services/api/src/api/tests/documents/test_extraction_failure.py; cases 11/11
 src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,documents,10,99,todo,
 src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,test,documents,20,261,todo,
-src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,delta,delta b0b481b9d..f55bc8614: +336/-25; services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
+src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_job_queue.py; cases 36/36 plus two port cases (a step the trigger refuses rolls back to its savepoint; the sweep, each claim and each settle committed as they happen)"
 src/lib/documents/read/__tests__/document-detail.test.ts,test,documents,19,338,todo,
 src/lib/documents/read/__tests__/image.test.ts,test,documents,9,97,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 9/9
 src/lib/documents/read/__tests__/lanes.test.ts,test,documents,10,89,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (lanes); cases 10/10 plus 1 port case (legacy office stamps cured)

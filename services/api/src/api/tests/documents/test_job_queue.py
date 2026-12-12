@@ -1,4 +1,4 @@
-"""Port of src/lib/documents/jobs/__tests__/queue.test.ts (16).
+"""Port of src/lib/documents/jobs/__tests__/queue.test.ts (36).
 
 The TS cases scripted the claim and the writes on a Supabase double. Here the jobs are document_jobs rows claimed by
 the ported claim functions, the next steps are queued by the real enqueue_document_job, and every settle is read back
@@ -19,7 +19,7 @@ from api.documents import service as documents_service
 from api.documents.classify.classify import ClassifyOutcome, CompanyIdentity
 from api.documents.read import store
 from api.documents.read.lanes import ReadPlan
-from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, row, rows
+from api.tests.documents.conftest import ArkivFake, fake_while_stubbed, insert_doc, row, rows, seed
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +40,7 @@ class Steps:
   derive_calls: list[str] = field(default_factory=list)
   facts_calls: list[str] = field(default_factory=list)
   enqueued: list[tuple[str, str, str]] = field(default_factory=list)
+  classify: Any = None
 
 
 @pytest.fixture
@@ -50,8 +51,8 @@ def steps(monkeypatch: pytest.MonkeyPatch, arkiv_fake: ArkivFake) -> Steps:
   async def read_document_by_plan(_session: Any, _doc: dict[str, Any], now: Any = None) -> Any:
     return s.plans.pop(0)
 
-  async def classify_document(_session: Any, _document_id: str, _identity: CompanyIdentity) -> Any:
-    return s.classified
+  async def classify_document(session: Any, document_id: str, identity: CompanyIdentity) -> Any:
+    return await s.classify(session, document_id, identity) if s.classify is not None else s.classified
 
   async def load_company_identity(_session: Any, _company_id: Any) -> CompanyIdentity:
     return CompanyIdentity(name="Exempelbolaget AB", org_number=None)
@@ -70,7 +71,15 @@ def steps(monkeypatch: pytest.MonkeyPatch, arkiv_fake: ArkivFake) -> Steps:
 
   async def recorded_enqueue(session: Any, company_id: Any, document_id: Any, kind: Any) -> bool:
     s.enqueued.append((str(company_id), str(document_id), kind))
-    return await enqueue(session, company_id, document_id, kind)
+    queued = await enqueue(session, company_id, document_id, kind)
+    # Queued for a later run: the run claims until nothing is due, and the TS claim handed out only the scripted jobs.
+    await session.execute(
+      text(
+        "UPDATE document_jobs SET run_after = now() + interval '1 hour' WHERE document_id = CAST(CAST(:d AS text) AS uuid) AND kind = :k AND status = 'queued'"
+      ),
+      {"d": document_id, "k": kind},
+    )
+    return queued
 
   monkeypatch.setattr(store, "read_document_by_plan", read_document_by_plan)
   monkeypatch.setattr(job_queue, "classify_document", classify_document)
@@ -111,7 +120,56 @@ async def queued_kinds(session: AsyncSession, document_id: UUID) -> list[str]:
 
 
 def run(session: AsyncSession, **over: Any) -> Any:
-  return job_queue.run_document_jobs(session, **{"limit": 8, "worker": "test", "budget_ms": 60_000, **over})
+  return job_queue.run_document_jobs(session, **{"worker": "test", "deadline_at": float(2**53 - 1), **over})
+
+
+def now_ms() -> float:
+  """A clock near the database's own now(): a run claims again whatever its settles left due."""
+  return float(int(datetime.now(UTC).timestamp()) * 1000)
+
+
+@dataclass
+class Logged:
+  warn: list[tuple[str, Any]] = field(default_factory=list)
+  error: list[tuple[str, Any]] = field(default_factory=list)
+
+
+@pytest.fixture
+def logged(monkeypatch: pytest.MonkeyPatch) -> Logged:
+  calls = Logged()
+  monkeypatch.setattr(
+    job_queue,
+    "log",
+    SimpleNamespace(
+      info=lambda *_a: None,
+      warn=lambda message, fields=None: calls.warn.append((message, fields)),
+      error=lambda message, fields=None: calls.error.append((message, fields)),
+    ),
+  )
+  return calls
+
+
+def counted(monkeypatch: pytest.MonkeyPatch, owner: Any, name: str) -> list[tuple[Any, ...]]:
+  """The calls to `owner.name`, spied on around the real one."""
+  calls: list[tuple[Any, ...]] = []
+  real = getattr(owner, name)
+
+  async def spy(*args: Any) -> Any:
+    calls.append(args)
+    return await real(*args)
+
+  monkeypatch.setattr(owner, name, spy)
+  return calls
+
+
+OUTAGE = "provider_unavailable: 503 Bedrock is unable to process your request."
+READER_OUTAGE = "reader_unavailable: 503 Bedrock is unable to process your request."
+LIVE = ReadPlan(lane="live", allow_model=True, max_model_pages=None)
+
+
+def steps_classify(steps: Steps, classify: Any) -> None:
+  """The classifier as a function of its own, for a case whose answers change from call to call."""
+  steps.classify = classify
 
 
 def classified(doc_type: str, admission: str = "admitted") -> ClassifyOutcome:
@@ -171,7 +229,7 @@ class TestRunDocumentJobs:
     job = await add_job(session, seeded, doc, "read")
     steps.plans = [(ReadPlan(lane="live", allow_model=True, max_model_pages=None), {"status": "read", "pages": 3, "reader": "pdf_text"})]
 
-    assert await run(session) == {"claimed": 1, "done": 1, "failed": 0, "returned": 0}
+    assert await run(session) == {"claimed": 1, "done": 1, "failed": 0}
     assert steps.enqueued == [(str(seeded.company_id), str(doc), "classify")]
     settled = await job_row(session, job)
     assert (settled["status"], settled["result"], settled["last_error"], settled["locked_at"], settled["locked_by"]) == (
@@ -223,9 +281,9 @@ class TestRunDocumentJobs:
     broken = await add_job(session, seeded, other, "extract", attempts=2)
     steps.classified = classified("agreement.loan")
     steps.extracted = {"status": "error", "reason": "model timeout"}
-    t0 = datetime(2026, 9, 15, 8, 0, tzinfo=UTC)
+    t0 = datetime.fromtimestamp(now_ms() / 1000, UTC)
 
-    assert await run(session, now=lambda: t0.timestamp() * 1000) == {"claimed": 2, "done": 1, "failed": 1, "returned": 0}
+    assert await run(session, now=lambda: t0.timestamp() * 1000) == {"claimed": 2, "done": 1, "failed": 1}
     assert (str(seeded.company_id), str(doc), "extract") in steps.enqueued
     # A classified document counts once; a failed extraction counts nothing.
     assert arkiv_fake.usage == [(str(seeded.company_id), "documents", 1)]
@@ -244,7 +302,7 @@ class TestRunDocumentJobs:
     doc = await insert_doc(session, seeded)
     job = await add_job(session, seeded, doc, "classify")
     steps.classified = ClassifyOutcome(status="error", reason="document update failed: Cannot attach documents to entries in a locked/closed fiscal period")
-    assert await run(session) == {"claimed": 1, "done": 1, "failed": 0, "returned": 0}
+    assert await run(session) == {"claimed": 1, "done": 1, "failed": 0}
     settled = await job_row(session, job)
     assert (settled["status"], settled["result"]) == ("done", "skipped: period_locked")
     assert arkiv_fake.usage == []
@@ -266,7 +324,7 @@ class TestRunDocumentJobs:
 
     monkeypatch.setattr(job_queue, "classify_document", classify_document)
     steps.extracted = {"status": "skipped", "reason": "no_type"}
-    assert await run(session) == {"claimed": 2, "done": 2, "failed": 0, "returned": 0}
+    assert await run(session) == {"claimed": 2, "done": 2, "failed": 0}
     settled = await job_row(session, refused)
     assert (settled["status"], settled["result"], settled["last_error"]) == (
       "done",
@@ -293,20 +351,188 @@ class TestRunDocumentJobs:
     settled = await job_row(session, job)
     assert (settled["status"], settled["last_error"]) == ("failed", "ai_unconfigured")
 
-  async def test_hands_unstarted_jobs_back_without_counting_the_attempt_when_the_budget_is_spent(
+  async def test_settles_a_classification_that_did_not_match_the_schema_on_its_first_attempt_instead_of_asking_the_same_prompt_five_times(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, arkiv_fake: ArkivFake, logged: Logged
+  ) -> None:
+    # Seen 2026-11-09: each such job spent five model calls and gave up with the document still untyped.
+    reason = "classification did not match schema: confidence Too big: expected number to be <=1"
+    doc = await insert_doc(session, seeded)
+    job = await add_job(session, seeded, doc, "classify")
+    asked: list[str] = []
+
+    async def classify_document(_session: Any, document_id: str, _identity: Any) -> Any:
+      asked.append(document_id)
+      return ClassifyOutcome(status="error", reason=reason)
+
+    steps_classify(steps, classify_document)
+    assert await run(session) == {"claimed": 1, "done": 1, "failed": 0}
+    assert asked == [str(doc)]
+    # Done, so no claim takes it again; the backoff untouched, and the validation message kept for whoever looks.
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["result"], settled["last_error"], settled["attempts"], settled["locked_at"], settled["locked_by"]) == (
+      "done",
+      "skipped: schema_mismatch",
+      reason,
+      1,
+      None,
+      None,
+    )
+    assert arkiv_fake.usage == []
+    # Reported once, on the attempt that settles it, not as a retry warning.
+    assert [m for m, _ in logged.error] == ["document classification did not match schema, left for a person"]
+    fields = logged.error[0][1]
+    assert (fields["job"], fields["doc"], fields["attempt"], fields["reason"]) == (str(job), str(doc), 1, reason)
+    assert logged.warn == []
+
+  async def test_keeps_retrying_any_other_classify_failure_with_backoff(self, session: AsyncSession, seeded: Seeded, steps: Steps) -> None:
+    job = await add_job(session, seeded, await insert_doc(session, seeded), "classify")
+    steps.classified = ClassifyOutcome(status="error", reason="insert failed: deadlock detected")
+    assert (await run(session))["failed"] == 1
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["last_error"]) == ("failed", "insert failed: deadlock detected")
+
+  async def test_waits_out_a_provider_outage_with_a_long_backoff_instead_of_spending_the_attempts_in_half_an_hour(
     self, session: AsyncSession, seeded: Seeded, steps: Steps
   ) -> None:
-    first = await insert_doc(session, seeded)
-    second = await insert_doc(session, seeded)
-    await add_job(session, seeded, first, "extract", due_minutes_ago=2)
-    returned = await add_job(session, seeded, second, "extract", attempts=1)
-    steps.extracted = {"status": "extracted", "schemaType": "agreement.loan", "reviewFields": []}
-    ticks = [0, 5, 100]
+    t0 = now_ms()
+    steps.classified = ClassifyOutcome(status="error", reason=OUTAGE)
+    for attempts, minutes in ((1, 30), (2, 60), (3, 120), (4, 240)):
+      job = await add_job(session, seeded, await insert_doc(session, seeded), "classify", attempts=attempts - 1)
+      assert (await run(session, now=lambda: t0))["failed"] == 1
+      settled = await job_row(session, job)
+      assert (settled["status"], settled["run_after"]) == ("failed", datetime.fromtimestamp((t0 + minutes * 60_000) / 1000, UTC))
 
-    assert await run(session, budget_ms=10, now=lambda: ticks.pop(0) if ticks else 100) == {"claimed": 2, "done": 1, "failed": 0, "returned": 1}
-    assert steps.extract_calls == [str(first)]
-    settled = await job_row(session, returned)
-    assert (settled["status"], settled["attempts"], settled["locked_at"], settled["locked_by"]) == ("queued", 1, None, None)
+  async def test_treats_a_missing_reader_like_a_provider_outage(self, session: AsyncSession, seeded: Seeded, steps: Steps) -> None:
+    job = await add_job(session, seeded, await insert_doc(session, seeded), "read", attempts=1)
+    steps.plans = [(LIVE, {"status": "error", "reason": READER_OUTAGE})]
+    t0 = now_ms()
+    assert (await run(session, now=lambda: t0))["failed"] == 1
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["run_after"]) == ("failed", datetime.fromtimestamp((t0 + 60 * 60_000) / 1000, UTC))
+
+  async def test_retries_a_step_the_runs_own_stop_cut_on_the_short_schedule_the_provider_is_not_down_the_step_did_not_fit(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps
+  ) -> None:
+    t0 = now_ms()
+    cut = "reader_unavailable: Request timed out: the run's time was up 95 s into the model call"
+    job = await add_job(session, seeded, await insert_doc(session, seeded), "read")
+    steps.plans = [(LIVE, {"status": "error", "reason": cut})]
+    assert (await run(session, now=lambda: t0))["failed"] == 1
+    # Two minutes, not the outage's thirty: the next run gives it the whole run. The attempt stays spent.
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["last_error"], settled["run_after"], settled["attempts"], settled["locked_at"], settled["locked_by"]) == (
+      "failed",
+      cut,
+      datetime.fromtimestamp((t0 + 2 * 60_000) / 1000, UTC),
+      1,
+      None,
+      None,
+    )
+
+    # The call's own limit running out is the provider not answering: the outage schedule, as before.
+    other = await add_job(session, seeded, await insert_doc(session, seeded), "read")
+    steps.plans = [(LIVE, {"status": "error", "reason": "reader_unavailable: Request timed out: no answer from the model within 120 s"})]
+    await run(session, now=lambda: t0)
+    settled = await job_row(session, other)
+    assert (settled["status"], settled["run_after"]) == ("failed", datetime.fromtimestamp((t0 + 30 * 60_000) / 1000, UTC))
+
+  async def test_ends_the_read_job_out_of_attempts_when_the_reader_gave_the_document_up_and_leaves_the_report_to_the_reader(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged
+  ) -> None:
+    gave_up = "read_failed: gave up after 5 readings without an answer: Request timed out"
+    job = await add_job(session, seeded, await insert_doc(session, seeded), "read", attempts=2)
+    steps.plans = [(LIVE, {"status": "error", "reason": gave_up})]
+    assert await run(session) == {"claimed": 1, "done": 0, "failed": 1}
+    # Failed with no attempts left: no claim takes it again, and the upload surface shows the read as failed.
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["attempts"], settled["last_error"], settled["locked_at"], settled["locked_by"]) == ("failed", 5, gave_up, None, None)
+    assert logged.error == []
+
+  async def test_reports_the_attempt_that_gives_up_as_an_error_and_a_retry_as_a_warning(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged
+  ) -> None:
+    retried = await add_job(session, seeded, await insert_doc(session, seeded), "extract", attempts=3, due_minutes_ago=2)
+    last = await add_job(session, seeded, await insert_doc(session, seeded), "extract", attempts=4)
+    steps.extracted = {"status": "error", "reason": "model timeout"}
+    assert (await run(session))["failed"] == 2
+    assert [(m, f["job"], f["attempt"]) for m, f in logged.warn] == [("document job failed", str(retried), 4)]
+    assert len(logged.error) == 1
+    message, fields = logged.error[0]
+    assert (message, fields["job"], fields["attempt"], fields["company"], fields["reason"]) == (
+      "document job gave up",
+      str(last),
+      5,
+      str(seeded.company_id),
+      "model timeout",
+    )
+
+  async def test_claims_no_job_once_the_deadline_has_passed_the_rest_stays_queued_untouched_for_the_next_tick(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Claimed up front, a killed run left the unstarted jobs running for ten minutes with an attempt spent.
+    claims = counted(monkeypatch, repository, "claim_document_jobs")
+    first = await add_job(session, seeded, await insert_doc(session, seeded), "extract", due_minutes_ago=2)
+    second = await add_job(session, seeded, await insert_doc(session, seeded), "extract", attempts=2)
+    steps.extracted = {"status": "extracted", "schemaType": "agreement.loan", "reviewFields": []}
+    ticks = [0, 100]
+
+    assert await run(session, deadline_at=10, now=lambda: ticks.pop(0) if ticks else 100) == {"claimed": 1, "done": 1, "failed": 0}
+    assert len(steps.extract_calls) == 1
+    assert len(claims) == 1
+    settled = await job_row(session, first)
+    assert (settled["status"], settled["result"], settled["last_error"], settled["locked_at"], settled["locked_by"]) == (
+      "done",
+      "extracted agreement.loan",
+      None,
+      None,
+      None,
+    )
+    # The second job was never claimed: nothing to hand back, no attempt to give back.
+    untouched = await job_row(session, second)
+    assert (untouched["status"], untouched["attempts"], untouched["locked_at"], untouched["locked_by"]) == ("queued", 2, None, None)
+
+  async def test_claims_until_no_job_is_due_while_time_is_left_no_count_ends_the_run(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # A cap of 8 a run held every company's documents behind one import's 17 000 read jobs for about 35 hours (crm#2166).
+    claims = counted(monkeypatch, repository, "claim_document_jobs")
+    for i in range(12):
+      await add_job(session, seeded, await insert_doc(session, seeded), "extract", due_minutes_ago=20 - i)
+    steps.extracted = {"status": "extracted", "schemaType": "generic", "reviewFields": []}
+    assert await run(session) == {"claimed": 12, "done": 12, "failed": 0}
+    assert (await row(session, "SELECT count(*) AS n FROM document_jobs WHERE company_id = :c AND status <> 'done'", c=seeded.company_id)) == {"n": 0}
+    # The thirteenth claim found nothing due and ended the run.
+    assert len(claims) == 13
+
+  async def test_stops_the_run_when_the_provider_fails_three_jobs_in_a_row_instead_of_spending_an_attempt_of_every_due_job(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged
+  ) -> None:
+    for i in range(6):
+      await add_job(session, seeded, await insert_doc(session, seeded), "classify", due_minutes_ago=10 - i)
+    steps.classified = ClassifyOutcome(status="error", reason=OUTAGE)
+    assert await run(session) == {"claimed": 3, "done": 0, "failed": 3}
+    # The other three were never claimed: their attempts are whole for when the provider is back.
+    untouched = await rows(session, "SELECT attempts FROM document_jobs WHERE company_id = :c AND status = 'queued'", c=seeded.company_id)
+    assert [r["attempts"] for r in untouched] == [0, 0, 0]
+    assert [(m, f["inARow"]) for m, f in logged.warn if m.startswith("document jobs stopped")] == [
+      ("document jobs stopped: the reader or the model provider failed jobs in a row", 3)
+    ]
+
+  async def test_keeps_going_past_provider_failures_that_are_not_in_a_row_a_job_that_ran_resets_the_count(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps
+  ) -> None:
+    for i in range(6):
+      await add_job(session, seeded, await insert_doc(session, seeded), "classify", due_minutes_ago=10 - i)
+    outage = ClassifyOutcome(status="error", reason=OUTAGE)
+    answers = [outage, outage, ClassifyOutcome(status="skipped", reason="already_typed")]
+
+    async def classify_document(_session: Any, _document_id: str, _identity: Any) -> Any:
+      return answers.pop(0) if answers else outage
+
+    steps_classify(steps, classify_document)
+    # Two failures, a job that ran, then three failures in a row: the sixth claim is the third in a row.
+    assert await run(session) == {"claimed": 6, "done": 1, "failed": 5}
+    assert (await row(session, "SELECT count(*) AS n FROM document_jobs WHERE company_id = :c AND status = 'queued'", c=seeded.company_id)) == {"n": 0}
 
   async def test_queues_a_derivation_after_extracting_an_agreement_and_runs_it(
     self, session: AsyncSession, seeded: Seeded, steps: Steps, arkiv_fake: ArkivFake
@@ -319,7 +545,7 @@ class TestRunDocumentJobs:
     steps.derived = {"status": "derived", "agreementId": "agr-1", "obligations": 14, "deadlines": 2, "counterparty": "proven", "waitingOn": ["notice_months"]}
     steps.facts = {"status": "recorded", "facts": 9, "subjectKind": "agreement"}
 
-    assert await run(session) == {"claimed": 2, "done": 2, "failed": 0, "returned": 0}
+    assert await run(session) == {"claimed": 2, "done": 2, "failed": 0}
     assert (str(seeded.company_id), str(doc), "derive") in steps.enqueued
     assert steps.derive_calls == [str(other)]
     assert steps.facts_calls == [str(other)]
@@ -348,9 +574,78 @@ class TestRunDocumentJobs:
     assert (await run(session))["done"] == 1
     assert [e for e in steps.enqueued if e[2] == "derive"] == []
 
-  async def test_throws_when_the_claim_fails(self, session: AsyncSession, seeded: Seeded, steps: Steps) -> None:
-    with pytest.raises(RuntimeError, match=r"^claim failed: p_batch_size must be in \(0, 500\]; got 0$"):
-      await run(session, limit=0)
+  async def test_throws_when_the_claim_fails(self, session: AsyncSession, seeded: Seeded, steps: Steps, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def claim(*_args: Any) -> Any:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(repository, "claim_document_jobs", claim)
+    with pytest.raises(RuntimeError, match=r"^claim failed: boom$"):
+      await run(session)
+
+  async def test_fails_jobs_abandoned_on_their_last_attempt_before_claiming_and_reports_them_as_an_error(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    other = await seed(session, name="Annat AB")
+    order: list[str] = []
+    sweep, claim = repository.fail_abandoned_document_jobs, repository.claim_document_jobs
+
+    async def swept(*args: Any) -> Any:
+      order.append("fail_abandoned_document_jobs")
+      return await sweep(*args)
+
+    async def claimed(*args: Any) -> Any:
+      order.append("claim_document_jobs")
+      return await claim(*args)
+
+    monkeypatch.setattr(repository, "fail_abandoned_document_jobs", swept)
+    monkeypatch.setattr(repository, "claim_document_jobs", claimed)
+    dead: list[UUID] = []
+    for owner in (seeded, other):
+      job = await add_job(session, owner, await insert_doc(session, owner), "read", attempts=5)
+      await session.execute(
+        text("UPDATE document_jobs SET status = 'running', locked_at = now() - interval '11 minutes', locked_by = 'cron:dead' WHERE id = :id"), {"id": job}
+      )
+      dead.append(job)
+    # A worker still inside its last attempt is left alone.
+    alive = await add_job(session, seeded, await insert_doc(session, seeded), "read", attempts=5)
+    await session.execute(
+      text("UPDATE document_jobs SET status = 'running', locked_at = now() - interval '2 minutes', locked_by = 'cron:alive' WHERE id = :id"), {"id": alive}
+    )
+
+    assert await run(session) == {"claimed": 0, "done": 0, "failed": 0}
+    assert order == ["fail_abandoned_document_jobs", "claim_document_jobs"]
+    assert len(logged.error) == 1
+    message, fields = logged.error[0]
+    assert message == "document jobs abandoned on their last attempt"
+    assert fields["count"] == 2
+    assert sorted(fields["jobs"]) == sorted(str(j) for j in dead)
+    assert sorted(fields["companies"]) == sorted([str(seeded.company_id), str(other.company_id)])
+    for job in dead:
+      settled = await job_row(session, job)
+      assert (settled["status"], settled["last_error"], settled["locked_at"], settled["locked_by"]) == (
+        "failed",
+        "worker stopped during the last attempt",
+        None,
+        None,
+      )
+    assert (await job_row(session, alive))["status"] == "running"
+
+  async def test_reports_nothing_when_no_job_was_abandoned(self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged) -> None:
+    await run(session)
+    assert logged.error == []
+
+  async def test_still_claims_and_runs_jobs_when_the_sweep_fails(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def sweep(*_args: Any) -> Any:
+      raise RuntimeError("function fail_abandoned_document_jobs does not exist")
+
+    monkeypatch.setattr(repository, "fail_abandoned_document_jobs", sweep)
+    await add_job(session, seeded, await insert_doc(session, seeded), "extract")
+    steps.extracted = {"status": "extracted", "schemaType": "generic", "reviewFields": []}
+    summary = await run(session)
+    assert (summary["claimed"], summary["done"]) == (1, 1)
+    assert logged.error == [("abandoned document job sweep failed", {"reason": "function fail_abandoned_document_jobs does not exist"})]
 
 
 class TestRunDocumentJobsCommits:
@@ -384,7 +679,8 @@ class TestRunDocumentJobsCommits:
     await add_job(session, seeded, await insert_doc(session, seeded), "extract", due_minutes_ago=2)
     await add_job(session, seeded, await insert_doc(session, seeded), "extract")
     assert (await run(session, commit=commit))["done"] == 2
-    assert order == ["claim", "commit", "step", "settle", "commit", "step", "settle", "commit"]
+    # The sweep, then each claim and each settle; the third claim found nothing due.
+    assert order == ["commit", "claim", "commit", "step", "settle", "commit", "claim", "commit", "step", "settle", "commit", "claim", "commit"]
 
 
 class TestRunDocumentJobFor:
@@ -400,3 +696,115 @@ class TestRunDocumentJobFor:
     doc = await insert_doc(session, seeded)
     assert await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1") is None
     assert claims == [(str(doc), "pipeline:user-1")]
+
+
+class TestRunDocumentJobForLeavesToTheWorker:
+  CUT = "reader_unavailable: Request timed out: the run's time was up 48 s into the model call"
+
+  @pytest.fixture
+  def claims(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """claim_document_job_for, answering that nothing is due (the TS queued an empty claim)."""
+    calls: list[tuple[str, str]] = []
+
+    async def claim(_session: Any, document_id: str, worker: str) -> Any:
+      calls.append((document_id, worker))
+      return []
+
+    monkeypatch.setattr(repository, "claim_document_job_for", claim)
+    return calls
+
+  async def step(self, session: AsyncSession, seeded: Seeded, *, status: str, attempts: int, last_error: str, run_after_ms: float) -> UUID:
+    doc = await insert_doc(session, seeded)
+    job = await add_job(session, seeded, doc, "read", attempts=attempts)
+    await session.execute(
+      text("UPDATE document_jobs SET status = :s, last_error = :e, run_after = :r WHERE id = :id"),
+      {"s": status, "e": last_error, "r": datetime.fromtimestamp(run_after_ms / 1000, UTC), "id": job},
+    )
+    return doc
+
+  async def test_leaves_a_step_that_ran_out_of_its_runs_time_to_the_worker_due_or_not_a_watchers_polls_would_spend_every_attempt_on_it(
+    self, session: AsyncSession, seeded: Seeded, claims: list[tuple[str, str]]
+  ) -> None:
+    t0 = now_ms()
+    # Its short wait over or not, the route's minute would cut it again: the worker has five.
+    for run_after in (t0 - 60_000, t0 + 60_000):
+      doc = await self.step(session, seeded, status="failed", attempts=2, last_error=self.CUT, run_after_ms=run_after)
+      assert await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1", lambda: t0) is None
+    # The claim retries a failed step at once, backoff or not: it is never asked.
+    assert claims == []
+
+  async def test_leaves_a_step_that_failed_on_the_provider_to_the_worker_while_its_wait_is_still_ahead(
+    self, session: AsyncSession, seeded: Seeded, claims: list[tuple[str, str]]
+  ) -> None:
+    t0 = now_ms()
+    # A read the reader got no answer for, and a classification the model gave none: both wait out the outage.
+    for last_error in (READER_OUTAGE, OUTAGE):
+      doc = await self.step(session, seeded, status="failed", attempts=1, last_error=last_error, run_after_ms=t0 + 1)
+      assert await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1", lambda: t0) is None
+    # claim_document_job_for takes a failed step at once, backoff or not: asking it would spend an attempt a poll.
+    assert claims == []
+
+  async def test_claims_a_step_that_failed_on_the_provider_once_its_wait_is_over_as_before(
+    self, session: AsyncSession, seeded: Seeded, claims: list[tuple[str, str]]
+  ) -> None:
+    t0 = now_ms()
+    doc = await self.step(session, seeded, status="failed", attempts=1, last_error=READER_OUTAGE, run_after_ms=t0)
+    await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1", lambda: t0)
+    assert claims == [(str(doc), "pipeline:user-1")]
+
+  async def test_still_retries_at_once_a_step_that_failed_for_another_reason_wait_or_not_for_the_person_waiting(
+    self, session: AsyncSession, seeded: Seeded, claims: list[tuple[str, str]]
+  ) -> None:
+    t0 = now_ms()
+    doc = await self.step(session, seeded, status="failed", attempts=2, last_error="insert failed: deadlock detected", run_after_ms=t0 + 4 * 60_000)
+    await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1", lambda: t0)
+    assert claims == [(str(doc), "pipeline:user-1")]
+
+  async def test_does_not_let_a_step_out_of_attempts_hold_the_document_its_other_steps_still_run_for_the_person_waiting(
+    self, session: AsyncSession, seeded: Seeded, claims: list[tuple[str, str]]
+  ) -> None:
+    # Cut by its run on its last attempt: never claimed again, and only re-queueing would clear its last_error.
+    doc = await self.step(session, seeded, status="failed", attempts=5, last_error=self.CUT, run_after_ms=now_ms())
+    await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1")
+    assert claims == [(str(doc), "pipeline:user-1")]
+
+  async def test_spends_one_attempt_a_wait_not_one_a_poll_while_a_person_watches_an_upload_through_a_provider_outage(
+    self, session: AsyncSession, seeded: Seeded, steps: Steps, logged: Logged, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    claims = counted(monkeypatch, repository, "claim_document_job_for")
+    reads: list[str] = []
+
+    async def read_document_by_plan(_session: Any, doc: dict[str, Any], now: Any = None) -> Any:
+      reads.append(str(doc["id"]))
+      return LIVE, {"status": "error", "reason": READER_OUTAGE}
+
+    monkeypatch.setattr(store, "read_document_by_plan", read_document_by_plan)
+    doc = await insert_doc(session, seeded)
+    job = await add_job(session, seeded, doc, "read", due_minutes_ago=0)
+
+    # The upload screen asks every 1.5 s, for a minute at a time.
+    async def watch(start: float) -> None:
+      for poll in range(40):
+        await job_queue.run_document_job_for(session, str(doc), "pipeline:user-1", lambda at=start + poll * 1500: at)
+
+    t0 = now_ms()
+    await watch(t0)
+    # One reading, one attempt, then the outage's half hour: before, five polls spent all five and gave the job up.
+    assert len(reads) == 1
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["attempts"], settled["last_error"], settled["run_after"]) == (
+      "failed",
+      1,
+      READER_OUTAGE,
+      datetime.fromtimestamp((t0 + 30 * 60_000) / 1000, UTC),
+    )
+
+    # Once the wait is over, a poll asks again, as the worker would: one more attempt, and the next wait is an hour.
+    t1 = t0 + 30 * 60_000
+    await watch(t1)
+    assert len(reads) == 2
+    settled = await job_row(session, job)
+    assert (settled["status"], settled["attempts"], settled["run_after"]) == ("failed", 2, datetime.fromtimestamp((t1 + 60 * 60_000) / 1000, UTC))
+    assert len(claims) == 2
+    # A retry is a warning; nothing gave up.
+    assert logged.error == []

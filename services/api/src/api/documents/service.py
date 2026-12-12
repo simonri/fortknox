@@ -311,21 +311,12 @@ async def enqueue_missing_extractions(session: AsyncSession, limit: int) -> int:
   return await job_queue.enqueue_missing_extractions(session, limit)
 
 
-# The batch the queue claims per run until documents.delta.02 brings queue.ts to the pin (one job a claim until the
-# deadline); the deadline already is the run's.
-_PREVIOUS_PIN_JOBS_BATCH = 8
-
-
 async def run_document_jobs(session: AsyncSession, *, worker: str, deadline_at: float, commit: Any = None) -> dict[str, int]:
-  """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs and run them until none is due or `deadline_at`
-  (epoch ms) passes (`{claimed, done, failed}`). The queue behind it is the previous pin's (a batch claimed at once
-  and a time budget) until documents.delta.02: the deadline becomes that budget."""
-  import time
-
+  """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs one at a time and run them until none is due or
+  `deadline_at` (epoch ms) passes (`{claimed, done, failed}`)."""
   from api.documents import job_queue
 
-  budget_ms = max(0, int(deadline_at - time.time() * 1000))
-  return await job_queue.run_document_jobs(session, limit=_PREVIOUS_PIN_JOBS_BATCH, worker=worker, budget_ms=budget_ms, commit=commit)
+  return await job_queue.run_document_jobs(session, worker=worker, deadline_at=deadline_at, commit=commit)
 
 
 async def ensure_document_read(session: AsyncSession, company_id: UUID, document_id: str) -> Any:
