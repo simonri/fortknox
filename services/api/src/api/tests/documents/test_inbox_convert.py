@@ -16,6 +16,7 @@ supplierInvoiceBooksOnRegistration, and its pair guard (refuseWhenPairBooked, mo
 TS) and the company's momskoder (none configured in the TS) come with that port.
 """
 
+import csv
 from typing import Any
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.logger import create_logger
 from api.documents.inbox_convert import OperationContext, convert_inbox_item_to_supplier_invoice
 from api.tests.fixtures.pg import Seeded
+from api.tests.port_manifest import CLOSED, MANIFEST
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +37,19 @@ _WAITS_FOR_OWNERS = (
   pytest.mark.needs_stub("api.currency.service.resolve_supplier_invoice_exchange_rate"),
   pytest.mark.needs_stub("api.bookkeeping.service.books_invoices_on_issue"),
   pytest.mark.needs_stub("api.supplier_invoices.service.get_next_arrival_number"),
+)
+
+
+def _chunk_open(chunk: str) -> bool:
+  with (MANIFEST / "chunks.csv").open() as f:
+    return any(r["chunk"] == chunk and r["status"] not in CLOSED for r in csv.DictReader(f))
+
+
+# The EU goods case needs src/lib/operations/inbox-convert.ts at the pin (supplierInvoiceBooksOnRegistration), which
+# agent.api.20 ports: expected to fail (strict) once the stubs above land and until that chunk closes, then required to
+# pass, so agent.api.20 repoints this test at its port (FOLLOWUPS documents.delta.03).
+_HEAD_CONVERT = pytest.mark.xfail(
+  condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
 )
 
 
@@ -179,6 +194,7 @@ class TestRegistrationVerifikatFollowsBooksInvoicesOnIssue:
 
   # #73: ML 2023:200 7 kap. 26 § puts an EU goods acquisition's moms in the invoice's period whatever the method, so
   # kontantmetoden registers it too.
+  @_HEAD_CONVERT
   async def test_posts_the_registration_for_a_kontantmetoden_company_buying_goods_from_another_eu_country(
     self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]
   ) -> None:
