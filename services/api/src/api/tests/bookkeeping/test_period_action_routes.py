@@ -5,7 +5,7 @@
 - src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts (5)
 - src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts (6)
 - src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/__tests__/route.test.ts (4)
-- src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts (5)
+- src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts (8)
 - src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts (6)
 - src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts (13)
 - src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts (10)
@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.bookkeeping import fiscal_year_reset, period_service, year_end_service
+from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import
 from api.closing import service as closing
 from api.common.refusal import coded_refusal
@@ -297,21 +298,27 @@ REVIEW_ID = "11111111-1111-4111-8111-111111111111"
 REVIEW_TOKEN = "22222222-2222-4222-8222-222222222222"
 
 
-class Refusal(Exception):
-  def __init__(self, sqlstate: str) -> None:
-    super().__init__("Database refusal")
-    self.sqlstate = sqlstate
-
-
 def review(client: httpx.AsyncClient, body: Any = None, period_id: str = REVIEW_ID) -> Any:
   return client.post(
     f"{URL}/{period_id}/opening-balance-review", json=body if body is not None else {"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID}
   )
 
 
+def refused(code: str, **extra: Any) -> OperationOutcome:
+  return OperationOutcome(ok=False, code=code, details={"fiscal_period_id": REVIEW_ID}, **extra)
+
+
+ACKNOWLEDGE = "acknowledge_opening_balance_review"
+
+
 class TestOpeningBalanceReview:
+  """At the pin the route runs lib/import/opening-balance/review.ts (sie_service.acknowledge_opening_balance_review, a
+  stub until import_export lands): the TS cases that fed the service a period row and an RPC error are answered here
+  by the service's outcome for that row and error, so the route's door (status and code) is what is checked; the
+  service's own reads and refusal mapping are review.ts's tests."""
+
   async def test_requires_authentication(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, sie_service, "acknowledge_sie_opening_balance_review")
+    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
     res = await anonymous(app, "POST", f"{URL}/{REVIEW_ID}/opening-balance-review", json={"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID})
     assert res.status_code == 401
     assert calls.args == []
@@ -320,32 +327,78 @@ class TestOpeningBalanceReview:
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await viewer_company(session, user)
-    calls = replace(monkeypatch, sie_service, "acknowledge_sie_opening_balance_review")
+    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
     assert (await review(client)).status_code == 403
     assert calls.args == []
 
   async def test_rejects_malformed_or_actor_forging_input(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, sie_service, "acknowledge_sie_opening_balance_review")
+    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
     assert (await review(client, {"reviewToken": "bad", "expectedEntryId": REVIEW_ID})).status_code == 400
     assert (await review(client, {"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID, "p_actor": "other"})).status_code == 400
     assert (await review(client, period_id="bad")).status_code == 400
     assert calls.args == []
 
-  @pytest.mark.parametrize(("code", "status"), [("42501", 403), ("P0002", 404), ("40001", 409), ("55000", 409), ("55P03", 409), ("XX000", 500)])
-  async def test_maps_database_refusal_to_status(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, code: str, status: int
+  async def test_answers_404_for_a_year_outside_the_company_before_the_rpc(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    replace(monkeypatch, sie_service, "acknowledge_sie_opening_balance_review", raises=Refusal(code))
-    assert (await review(client)).status_code == status
+    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_PERIOD_NOT_FOUND"))
+    res = await review(client)
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "OB_PERIOD_NOT_FOUND"
+
+  async def test_answers_409_when_the_year_has_no_open_review_or_another_one_than_the_dialog_showed(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_REVIEW_NOT_PENDING"))
+    none = await review(client)
+    assert none.status_code == 409
+    assert none.json()["error"]["code"] == "OB_REVIEW_NOT_PENDING"
+    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_REVIEW_CHANGED"))
+    moved = await review(client)
+    assert moved.status_code == 409
+    assert moved.json()["error"]["code"] == "OB_REVIEW_CHANGED"
+
+  @pytest.mark.parametrize(
+    ("sqlstate", "message", "status", "error_code"),
+    [
+      ("42501", "", 403, "FORBIDDEN"),
+      ("P0002", "", 404, "OB_PERIOD_NOT_FOUND"),
+      ("40001", "", 409, "OB_REVIEW_CHANGED"),
+      ("55000", "Opening balance review changed; reload before confirming", 409, "OB_REVIEW_CHANGED"),
+      ("55000", "SIE import is unfinished: review after it completes", 409, "OB_REVIEW_IMPORT_RUNNING"),
+      ("55P03", "", 409, "OB_REVIEW_CHANGED"),
+    ],
+  )
+  async def test_maps_database_refusal_to_status_and_code(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, sqlstate: str, message: str, status: int, error_code: str
+  ) -> None:
+    extra: dict[str, Any] = {"message_sv": "Endast ägare och administratörer kan bekräfta granskningen."} if error_code == "FORBIDDEN" else {}
+    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused(error_code, **extra))
+    res = await review(client)
+    assert res.status_code == status
+    assert res.json()["error"]["code"] == error_code
+
+  async def test_answers_500_for_a_database_failure_that_is_not_a_refusal(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, sie_service, ACKNOWLEDGE, raises=Exception("Database failure"))
+    assert (await review(client)).status_code == 500
 
   async def test_passes_the_authenticated_actor_and_exact_review_snapshot(
     self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    calls = replace(monkeypatch, sie_service, "acknowledge_sie_opening_balance_review")
+    calls = replace(
+      monkeypatch,
+      sie_service,
+      ACKNOWLEDGE,
+      returns=OperationOutcome(ok=True, data={"fiscal_period_id": REVIEW_ID, "period_name": "Räkenskapsår 2026", "reviewed": True}),
+    )
     res = await review(client)
     assert res.status_code == 200
     assert res.json() == {"data": {"reviewed": True}}
-    assert calls.args[0][1:] == (company, UUID(REVIEW_ID), user.id, REVIEW_TOKEN, REVIEW_ID)
+    op_ctx, input_ = calls.args[0]
+    assert (op_ctx.company_id, op_ctx.user_id) == (company, user.id)
+    assert input_ == {"fiscal_period_id": REVIEW_ID, "review_token": REVIEW_TOKEN, "opening_balance_entry_id": REVIEW_ID}
 
 
 # ── GET /period-status ───────────────────────────────────────────────────────────────────────────────────────

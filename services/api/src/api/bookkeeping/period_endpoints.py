@@ -8,7 +8,6 @@ the canonical `{ error: { code, message } }` envelope through the operations' se
 
 import re
 from typing import Annotated, Any
-from uuid import UUID
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -272,11 +271,6 @@ class ReviewSchema(ZodModel):
   expectedEntryId: Annotated[ZString, uuid()] | None
 
 
-def _sqlstate(err: BaseException) -> str | None:
-  code = getattr(err, "sqlstate", None) or getattr(getattr(err, "orig", None), "sqlstate", None)
-  return code if isinstance(code, str) else None
-
-
 _UUID_CHECK = re.compile(
   r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
   re.ASCII,
@@ -286,32 +280,21 @@ _UUID_CHECK = re.compile(
 @router.post(f"{_PERIOD_PREFIX}/{{period_id}}/opening-balance-review", summary="Confirm the manual opening-balance review", response_model=None)
 @with_route_context("period.opening_balance.review", require_write=True)
 async def opening_balance_review(request: Request, ctx: RouteContext, period_id: str) -> Response:
+  """The review dialog's confirmation. An agent's staged proposal (gnubok_acknowledge_opening_balance_review) runs the
+  same service once a person approves it."""
   if not _UUID_CHECK.match(period_id):
     return JSONResponse({"error": "Ogiltigt räkenskapsår."}, status_code=400)
   try:
     body = await validate_body(request, ReviewSchema)
   except ValidationFailed as e:
     return e.response
-  try:
-    async with ctx.session.begin_nested():
-      await sie_service.acknowledge_sie_opening_balance_review(
-        ctx.session, ctx.company_id, UUID(period_id), ctx.user.id, body.reviewToken, body.expectedEntryId
-      )
-  except Exception as err:
-    code = _sqlstate(err)
-    status = 403 if code == "42501" else 404 if code == "P0002" else 409 if code in ("40001", "55000", "55P03") else 500
-    if status == 500:
-      ctx.log.error("Opening balance review failed", error=repr(err))  # noqa: TRY400 - the TS log.error
-    message = (
-      "Endast ägare och administratörer kan bekräfta granskningen."
-      if status == 403
-      else "Räkenskapsåret hittades inte."
-      if status == 404
-      else "Underlaget har ändrats eller en import pågår. Ladda om och granska igen."
-      if status == 409
-      else "Granskningen kunde inte sparas. Försök igen."
-    )
-    return JSONResponse({"error": message}, status_code=status)
+  outcome = await sie_service.acknowledge_opening_balance_review(
+    _operation_context(ctx, ctx.log),
+    {"fiscal_period_id": period_id, "review_token": body.reviewToken, "opening_balance_entry_id": body.expectedEntryId},
+    dry_run=False,
+  )
+  if not outcome.ok:
+    return _session_door(outcome, ctx.log, ctx.request_id)
   return JSONResponse({"data": {"reviewed": True}})
 
 

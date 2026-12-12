@@ -237,3 +237,4 @@ web:apps/web/src/lib/agent-context/ledger-context.ts ExplicitRule,agent,bookkeep
 web:apps/web/src/lib/agent-context/profile-line.ts profileLine,agent,bookkeeping.delta.02,"src/lib/agent-context/profile-line.ts:profileLine and ProfileFacts (agent.api.15; the pure TS body ported early into the owner path for /rules, pinned by apps/web/src/routes/_app/rules/-page.test.tsx; agent closes it with its profile-line.ts port)"
 api.closing.service.bolagsskatt_on_ledger,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger
 api.vat.service.filed_vat_periods_of_dates,vat,bookkeeping.delta.03,src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates
+api.sie.service.acknowledge_opening_balance_review,import_export,bookkeeping.delta.03,src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview

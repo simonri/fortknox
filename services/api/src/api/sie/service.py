@@ -266,3 +266,11 @@ async def cascade_opening_balance_correction(
   later year's IB (its storno mode: commit_opening_balance_replacement per year); `{corrected: [...], skipped: [...]}`.
   Stub (PLAN 4.10), needed by platform.tests.11."""
   raise PortStub("src/lib/import/opening-balance/cascade.ts:cascadeOpeningBalanceCorrection")
+
+
+async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> Any:
+  """Confirm the year's open opening-balance review, or on a dry run preview it (lib/import/opening-balance/review.ts).
+  `input_`: fiscal_period_id, review_token, opening_balance_entry_id. Answers an OperationOutcome: data
+  `{fiscal_period_id, period_name, reviewed}`, or a failure coded OB_PERIOD_NOT_FOUND, OB_REVIEW_NOT_PENDING,
+  OB_REVIEW_CHANGED, OB_REVIEW_IMPORT_RUNNING or FORBIDDEN; a database failure that is not a refusal raises."""
+  raise PortStub("src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview")
