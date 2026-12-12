@@ -41,10 +41,9 @@ import { LoadError } from "@/components/ui/empty-state";
 import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useBranding } from "@/lib/branding/brand-context";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
-import { postDocumentForm } from "@/lib/documents/direct-upload";
 import { useInlineDocument } from "@/lib/documents/inline-object-url";
 import { documentPreviewKind } from "@/lib/documents/preview-kind";
-import { prepareDocumentUpload } from "@/lib/documents/shrink-image";
+import { prepareForMultipartUpload } from "@/lib/documents/shrink-image";
 import { DOCUMENT_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import {
   type ErrorLocale,
@@ -316,7 +315,10 @@ export default function JournalEntryAttachments({
 
     setReplacingDocId(docId);
     try {
-      const prepared = await prepareDocumentUpload(file);
+      // Fortknox: head prepares with prepareDocumentUpload and sends with
+      // postDocumentForm (direct-to-storage past the body limit), which are documents' stubs until documents.api.03
+      // lands; the multipart POST the old pin used stays until then, so uploads keep working.
+      const prepared = await prepareForMultipartUpload(file);
       if (!prepared.ok) {
         toast({
           title: t("replace_failed"),
@@ -325,11 +327,12 @@ export default function JournalEntryAttachments({
         });
         return;
       }
-      const res = await postDocumentForm(
-        `/documents/${docId}/versions`,
-        new FormData(),
-        prepared.file,
-      );
+      const fd = new FormData();
+      fd.append("file", prepared.file);
+      const res = await apiFetch(`/documents/${docId}/versions`, {
+        method: "POST",
+        body: fd,
+      });
       if (!res.ok) {
         const failure = await res.json().catch(() => null);
         toast({

@@ -12,12 +12,12 @@ import {
   SpinnerIcon,
   XMarkIcon,
 } from "@/components/icons";
-import { postDocumentForm } from "@/lib/documents/direct-upload";
-import { prepareDocumentUpload } from "@/lib/documents/shrink-image";
+import { prepareForMultipartUpload } from "@/lib/documents/shrink-image";
 import {
   DOCUMENT_UPLOAD_ACCEPT,
   isAllowedDocumentFile,
 } from "@/lib/documents/upload-types";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn } from "@/lib/utils";
 import {
   addUploads,
@@ -178,22 +178,25 @@ export default function DocumentUploadZone({
 
   const uploadFile = useCallback(
     async (file: UploadedFile): Promise<UploadedFile> => {
-      const prepared = await prepareDocumentUpload(file.file);
+      // Fortknox: head prepares with prepareDocumentUpload and sends with
+      // postDocumentForm (direct-to-storage past the body limit), which are documents' stubs until documents.api.03
+      // lands; the multipart POST the old pin used stays until then, so uploads keep working.
+      const prepared = await prepareForMultipartUpload(file.file);
       if (!prepared.ok) {
         return { ...file, status: "error", error: prepared.message };
       }
       const formData = new FormData();
+      formData.append("file", prepared.file);
       formData.append("upload_source", "file_upload");
       if (journalEntryId) {
         formData.append("journal_entry_id", journalEntryId);
       }
 
       try {
-        const res = await postDocumentForm(
-          "/documents",
-          formData,
-          prepared.file,
-        );
+        const res = await apiFetch("/documents", {
+          method: "POST",
+          body: formData,
+        });
 
         // Try to parse JSON, but tolerate non-JSON responses (auth redirect HTML, 502 etc.)
         let result: { data?: { id?: string }; error?: unknown } = {};
