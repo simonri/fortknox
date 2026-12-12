@@ -1,4 +1,4 @@
-"""Port of src/app/api/rules/__tests__/route.test.ts (14 cases): the Regler list with the one-click switch, one rule
+"""Port of src/app/api/rules/__tests__/route.test.ts (16 cases): the Regler list with the one-click switch, one rule
 with this year's matches and its track record, and the PATCH that moves a rule on the ladder or sets always_review,
 against real categorization_templates, transactions, company_settings and suggestion_log rows. Plus model.ts
 aliasPatterns, which the match query is built from."""
