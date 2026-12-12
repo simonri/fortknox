@@ -19,6 +19,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping import period_service
 from api.bookkeeping.period_service import (
   PeriodServiceError,
   PeriodStatusForDate,
@@ -368,6 +369,43 @@ class TestLockPeriodUnbookedTransactionGuard:
     # Actionable: how many, why, and where to go.
     assert "2 banktransaktion(er)" in message
     assert "Transaktioner" in message
+
+
+class TestLockPeriodUnfinishedSieImport:
+  """sie-import-hold.ts through the head lockPeriod: the pre-check on the row read, and the database guard's refusal
+  (guard_sie_period_hold) answered the same way for a hold taken between the read and the update."""
+
+  async def hold(self, session: AsyncSession, s: Seeded) -> UUID:
+    import_id = uuid4()
+    await session.execute(
+      text("""
+        INSERT INTO sie_imports (id, user_id, company_id, filename, file_hash, sie_type, fiscal_period_id, status, transactions_count)
+        VALUES (:id, :u, :c, 'test.se', :hash, 4, :fp, 'failed', 0)
+      """),
+      {"id": import_id, "u": s.user_id, "c": s.company_id, "hash": uuid4().hex, "fp": s.fiscal_period_id},
+    )
+    await session.execute(text("UPDATE fiscal_periods SET import_hold = :i WHERE id = :p"), {"i": import_id, "p": s.fiscal_period_id})
+    return import_id
+
+  async def test_refuses_with_the_code_and_the_import_to_look_at_before_writing(self, session: AsyncSession) -> None:
+    s = await company(session)
+    import_id = await self.hold(session, s)
+    with pytest.raises(Exception) as raised:
+      await lock_period(session, s.company_id, s.user_id, s.fiscal_period_id)
+    assert getattr(raised.value, "code", None) == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+    assert raised.value.remediation["args"] == {"import_id": str(import_id)}  # type: ignore[attr-defined]
+    assert "SIE-import" in str(raised.value)
+    assert (await row(session, s.fiscal_period_id))["locked_at"] is None
+
+  async def test_answers_the_database_guards_refusal_the_same_way(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The hold was taken after the row was read: the pre-check passes, the guard refuses the update.
+    monkeypatch.setattr(period_service, "assert_no_unfinished_sie_import", lambda *_: None)
+    s = await company(session)
+    await self.hold(session, s)
+    with pytest.raises(Exception) as raised:
+      await lock_period(session, s.company_id, s.user_id, s.fiscal_period_id)
+    assert getattr(raised.value, "code", None) == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+    assert "args" not in raised.value.remediation  # type: ignore[attr-defined]
 
 
 # ── resolvePeriodStatusForDate: the shared lock helper must fail CLOSED ─────────────────────────────────────────

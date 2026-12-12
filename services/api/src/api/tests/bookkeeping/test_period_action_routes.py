@@ -16,6 +16,8 @@ monkeypatch; the routes, the fiscal-year service between them and the error enve
 service against the database too.
 """
 
+import inspect
+import re
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
@@ -26,12 +28,13 @@ from api.bookkeeping import fiscal_year_reset, period_service, year_end_service
 from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import
 from api.closing import service as closing
+from api.common.js_error import error_with
 from api.common.refusal import coded_refusal
 from api.common.user_facing import user_facing
 from api.models.user import User
 from api.sie import service as sie_service
 from api.tests.bookkeeping.conftest import anonymous, insert_period, period_row
-from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
+from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_posted_journal_entry
 from api.tests.tenancy.conftest import make_company
 from api.transactions import service as banking
 from api.vat import service as vat
@@ -298,65 +301,149 @@ REVIEW_ID = "11111111-1111-4111-8111-111111111111"
 REVIEW_TOKEN = "22222222-2222-4222-8222-222222222222"
 
 
-def review(client: httpx.AsyncClient, body: Any = None, period_id: str = REVIEW_ID) -> Any:
-  return client.post(
-    f"{URL}/{period_id}/opening-balance-review", json=body if body is not None else {"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID}
+ADMIN_MESSAGE_SV = "Endast ägare och administratörer kan bekräfta granskningen."
+
+
+async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> OperationOutcome:
+  """The non-dry-run body of lib/import/opening-balance/review.ts acknowledgeOpeningBalanceReview, with its rpcRefusal:
+  used only while sie_service's own is a PortStub (the route never asks for a dry run)."""
+  assert not dry_run
+  row = (
+    (
+      await ctx.session.execute(
+        text(
+          "SELECT id, name, opening_balance_entry_id, opening_balance_review_token FROM fiscal_periods " + "WHERE id = CAST(:id AS uuid) AND company_id = :c"
+        ),
+        {"id": input_["fiscal_period_id"], "c": ctx.company_id},
+      )
+    )
+    .mappings()
+    .one_or_none()
   )
+  if row is None:
+    return OperationOutcome(ok=False, code="OB_PERIOD_NOT_FOUND", details={"fiscal_period_id": input_["fiscal_period_id"]})
+  period_id, entry_id = str(row["id"]), (str(row["opening_balance_entry_id"]) if row["opening_balance_entry_id"] else None)
+  token = str(row["opening_balance_review_token"]) if row["opening_balance_review_token"] else None
+  if not token:
+    return OperationOutcome(ok=False, code="OB_REVIEW_NOT_PENDING", details={"fiscal_period_id": period_id, "period_name": row["name"]})
+  token_moved = input_.get("review_token") is not None and input_["review_token"] != token
+  entry_moved = input_.get("opening_balance_entry_id") is not None and input_["opening_balance_entry_id"] != entry_id
+  if token_moved or entry_moved:
+    return OperationOutcome(ok=False, code="OB_REVIEW_CHANGED", details={"fiscal_period_id": period_id, "period_name": row["name"]})
+  try:
+    await sie_service.acknowledge_sie_opening_balance_review(ctx.session, ctx.company_id, row["id"], ctx.user_id, token, entry_id)
+  except Exception as err:
+    sqlstate, message = getattr(err, "sqlstate", None), str(err)
+    if sqlstate == "42501":
+      return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=ADMIN_MESSAGE_SV, details={"required_roles": ["owner", "admin"]})
+    if sqlstate == "P0002":
+      return OperationOutcome(ok=False, code="OB_PERIOD_NOT_FOUND", details={"fiscal_period_id": period_id})
+    if sqlstate == "55000" and re.search(r"unfinished", message, re.I):
+      return OperationOutcome(ok=False, code="OB_REVIEW_IMPORT_RUNNING", details={"fiscal_period_id": period_id})
+    if sqlstate in ("55000", "40001", "55P03"):
+      return OperationOutcome(ok=False, code="OB_REVIEW_CHANGED", details={"fiscal_period_id": period_id})
+    raise
+  return OperationOutcome(ok=True, data={"fiscal_period_id": period_id, "period_name": row["name"], "reviewed": True})
 
 
-def refused(code: str, **extra: Any) -> OperationOutcome:
-  return OperationOutcome(ok=False, code=code, details={"fiscal_period_id": REVIEW_ID}, **extra)
+class Rpc:
+  """supabase.rpc('acknowledge_sie_opening_balance_review'): records its arguments, answers the queued error."""
+
+  def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.calls: list[tuple[Any, ...]] = []
+    self.error: BaseException | None = None
+
+    async def rpc(*args: Any) -> None:
+      self.calls.append(args[1:])
+      if self.error is not None:
+        raise self.error
+
+    monkeypatch.setattr(sie_service, "acknowledge_sie_opening_balance_review", rpc)
+    if "raise PortStub(" in inspect.getsource(sie_service.acknowledge_opening_balance_review):
+      monkeypatch.setattr(sie_service, "acknowledge_opening_balance_review", acknowledge_opening_balance_review)
+
+  def refuse(self, sqlstate: str, message: str) -> None:
+    self.error = error_with(message, sqlstate=sqlstate)
 
 
-ACKNOWLEDGE = "acknowledge_opening_balance_review"
+@pytest.fixture
+def rpc(monkeypatch: pytest.MonkeyPatch) -> Rpc:
+  return Rpc(monkeypatch)
+
+
+async def open_review(session: AsyncSession, user: User, company: UUID, *, token: str | None = REVIEW_TOKEN, year: int = 2026) -> tuple[str, str]:
+  """The year as review.ts reads it before the RPC: its IB verifikat and the review an SIE import left open."""
+  period = await insert_period(session, company, user.id, f"{year}-01-01", f"{year}-12-31", name=f"Räkenskapsår {year}")
+  entry = await insert_draft_journal_entry(session, Seeded(user.id, company, period), entry_date=date(year, 1, 1), source_type="opening_balance")
+  import_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO sie_imports (id, user_id, company_id, filename, file_hash, sie_type, fiscal_period_id, status, transactions_count)
+      VALUES (:id, :u, :c, 'test.se', :hash, 4, :fp, 'completed', 0)
+    """),
+    {"id": import_id, "u": user.id, "c": company, "hash": uuid4().hex, "fp": period},
+  )
+  await session.execute(
+    text("""
+      UPDATE fiscal_periods SET opening_balance_entry_id = :e, opening_balance_review_token = CAST(:t AS uuid),
+        opening_balance_review_reason = CASE WHEN :t IS NULL THEN NULL ELSE 'import' END,
+        opening_balance_review_import_id = CASE WHEN :t IS NULL THEN NULL ELSE CAST(:i AS uuid) END
+      WHERE id = :p
+    """),
+    {"e": entry, "t": token, "i": str(import_id), "p": period},
+  )
+  return str(period), str(entry)
+
+
+def review(client: httpx.AsyncClient, body: Any = None, period_id: str = REVIEW_ID, entry_id: str = REVIEW_ID) -> Any:
+  return client.post(f"{URL}/{period_id}/opening-balance-review", json=body if body is not None else {"reviewToken": REVIEW_TOKEN, "expectedEntryId": entry_id})
 
 
 class TestOpeningBalanceReview:
   """At the pin the route runs lib/import/opening-balance/review.ts (sie_service.acknowledge_opening_balance_review, a
-  stub until import_export lands): the TS cases that fed the service a period row and an RPC error are answered here
-  by the service's outcome for that row and error, so the route's door (status and code) is what is checked; the
-  service's own reads and refusal mapping are review.ts's tests."""
+  stub until import_export lands; its non-dry-run TS body above stands in while it is one). The year is a real row
+  with its IB verifikat and open review; the RPC is replaced as the TS mocked supabase.rpc."""
 
-  async def test_requires_authentication(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
+  async def test_requires_authentication(self, app: FastAPI, rpc: Rpc) -> None:
     res = await anonymous(app, "POST", f"{URL}/{REVIEW_ID}/opening-balance-review", json={"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID})
     assert res.status_code == 401
-    assert calls.args == []
+    assert rpc.calls == []
 
-  async def test_refuses_viewers_before_invoking_the_rpc(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    await viewer_company(session, user)
-    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
-    assert (await review(client)).status_code == 403
-    assert calls.args == []
+  async def test_refuses_viewers_before_invoking_the_rpc(self, client: httpx.AsyncClient, session: AsyncSession, user: User, rpc: Rpc) -> None:
+    company = await viewer_company(session, user)
+    period, entry = await open_review(session, user, company)
+    assert (await review(client, period_id=period, entry_id=entry)).status_code == 403
+    assert rpc.calls == []
 
-  async def test_rejects_malformed_or_actor_forging_input(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, sie_service, ACKNOWLEDGE)
-    assert (await review(client, {"reviewToken": "bad", "expectedEntryId": REVIEW_ID})).status_code == 400
-    assert (await review(client, {"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID, "p_actor": "other"})).status_code == 400
+  async def test_rejects_malformed_or_actor_forging_input(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc) -> None:
+    period, entry = await open_review(session, user, company)
+    assert (await review(client, {"reviewToken": "bad", "expectedEntryId": entry}, period_id=period)).status_code == 400
+    assert (await review(client, {"reviewToken": REVIEW_TOKEN, "expectedEntryId": entry, "p_actor": "other"}, period_id=period)).status_code == 400
     assert (await review(client, period_id="bad")).status_code == 400
-    assert calls.args == []
+    assert rpc.calls == []
 
   async def test_answers_404_for_a_year_outside_the_company_before_the_rpc(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc
   ) -> None:
-    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_PERIOD_NOT_FOUND"))
-    res = await review(client)
+    other = await make_company(session, user, name="Other AB", active=False)
+    period, entry = await open_review(session, user, other)
+    res = await review(client, period_id=period, entry_id=entry)
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "OB_PERIOD_NOT_FOUND"
+    assert rpc.calls == []
 
   async def test_answers_409_when_the_year_has_no_open_review_or_another_one_than_the_dialog_showed(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc
   ) -> None:
-    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_REVIEW_NOT_PENDING"))
-    none = await review(client)
+    period, entry = await open_review(session, user, company, token=None)
+    none = await review(client, period_id=period, entry_id=entry)
     assert none.status_code == 409
     assert none.json()["error"]["code"] == "OB_REVIEW_NOT_PENDING"
-    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused("OB_REVIEW_CHANGED"))
-    moved = await review(client)
+    period, entry = await open_review(session, user, company, token="44444444-4444-4444-8444-444444444444", year=2027)
+    moved = await review(client, period_id=period, entry_id=entry)
     assert moved.status_code == 409
     assert moved.json()["error"]["code"] == "OB_REVIEW_CHANGED"
+    assert rpc.calls == []
 
   @pytest.mark.parametrize(
     ("sqlstate", "message", "status", "error_code"),
@@ -370,35 +457,29 @@ class TestOpeningBalanceReview:
     ],
   )
   async def test_maps_database_refusal_to_status_and_code(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, sqlstate: str, message: str, status: int, error_code: str
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc, sqlstate: str, message: str, status: int, error_code: str
   ) -> None:
-    extra: dict[str, Any] = {"message_sv": "Endast ägare och administratörer kan bekräfta granskningen."} if error_code == "FORBIDDEN" else {}
-    replace(monkeypatch, sie_service, ACKNOWLEDGE, returns=refused(error_code, **extra))
-    res = await review(client)
+    period, entry = await open_review(session, user, company)
+    rpc.refuse(sqlstate, message or "Database refusal")
+    res = await review(client, period_id=period, entry_id=entry)
     assert res.status_code == status
     assert res.json()["error"]["code"] == error_code
 
   async def test_answers_500_for_a_database_failure_that_is_not_a_refusal(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc
   ) -> None:
-    replace(monkeypatch, sie_service, ACKNOWLEDGE, raises=Exception("Database failure"))
-    assert (await review(client)).status_code == 500
+    period, entry = await open_review(session, user, company)
+    rpc.refuse("XX000", "Database failure")
+    assert (await review(client, period_id=period, entry_id=entry)).status_code == 500
 
   async def test_passes_the_authenticated_actor_and_exact_review_snapshot(
-    self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, rpc: Rpc
   ) -> None:
-    calls = replace(
-      monkeypatch,
-      sie_service,
-      ACKNOWLEDGE,
-      returns=OperationOutcome(ok=True, data={"fiscal_period_id": REVIEW_ID, "period_name": "Räkenskapsår 2026", "reviewed": True}),
-    )
-    res = await review(client)
+    period, entry = await open_review(session, user, company)
+    res = await review(client, period_id=period, entry_id=entry)
     assert res.status_code == 200
     assert res.json() == {"data": {"reviewed": True}}
-    op_ctx, input_ = calls.args[0]
-    assert (op_ctx.company_id, op_ctx.user_id) == (company, user.id)
-    assert input_ == {"fiscal_period_id": REVIEW_ID, "review_token": REVIEW_TOKEN, "opening_balance_entry_id": REVIEW_ID}
+    assert rpc.calls == [(company, UUID(period), user.id, REVIEW_TOKEN, entry)]
 
 
 # ── GET /period-status ───────────────────────────────────────────────────────────────────────────────────────

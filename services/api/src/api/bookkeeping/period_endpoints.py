@@ -364,7 +364,9 @@ async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
     # bolagsskatt. A failed check keeps the line: it is advisory and never blocks Verkställ.
     if preview.get("bolagsskattMissing"):
       try:
-        if await closing.bolagsskatt_on_ledger(ctx.session, ctx.company_id, period_id) == 0:
+        async with ctx.session.begin_nested():
+          on_ledger = await closing.bolagsskatt_on_ledger(ctx.session, ctx.company_id, period_id)
+        if on_ledger == 0:
           preview["bolagsskattMissing"] = False
       except Exception as tax_error:
         op_log.warning("bolagsskatt check for the year-end preview failed", error=str(tax_error))
