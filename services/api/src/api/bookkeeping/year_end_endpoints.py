@@ -25,7 +25,7 @@ from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response, error_response_from_code
+from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
 from api.common.file_response import file_response
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.js_json import json_parse
@@ -55,8 +55,7 @@ from api.companies import context as company_context
 from api.companies.entity_type import resolve_company_entity_type, supports_corporate_tax_dispositions
 from api.dimensions.service import DimensionsBagSchema
 from api.logging import Logger
-from api.money import js_math_round, round_ore, to_double
-from api.reports import service as reports
+from api.money import round_ore, to_double
 
 _P = "/bookkeeping/fiscal-periods/{period_id}"
 
@@ -792,6 +791,11 @@ DISPOSITION_ORDER = {
   "sarskild_loneskatt": 2,
   "periodiseringsfond_avsattning": 3,
   "bolagsskatt": 4,
+  # After bolagsskatt: the loss carried forward it may recognise is the bolagsskatt computation's closing underskott
+  # (K3 years only).
+  "uppskjuten_skatt_kap29": 5,
+  # An equity transfer (ÅRL 4 kap. 2 §): no effect on the items above.
+  "fond_for_utvecklingsutgifter": 6,
 }
 
 
@@ -853,7 +857,7 @@ async def dispositioner_adjustments(request: Request, ctx: RouteContext, period_
     await closing.save_tax_adjustments(ctx.session, ctx.company_id, period_id, ctx.user.id, body)
     return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
   except Exception as err:
-    if re.search(r"locked for tax adjustments", str(err), re.I):
+    if is_period_lock_refusal(err):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
     op_log.error("bokslutsdispositioner adjustments failed", error=repr(err))
     return error_response(err, op_log, request_id=ctx.request_id)
@@ -863,6 +867,22 @@ class _Bolagsskatt(ZodModel):
   model_config = ConfigDict(extra="forbid")
 
   kind: Literal["bolagsskatt"]
+
+
+class _UppskjutenSkattKap29(ZodModel):
+  """Uppskjuten skatt (K3 kap. 29): computed from the saved inputs, nothing to send."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  kind: Literal["uppskjuten_skatt_kap29"]
+
+
+class _FondForUtvecklingsutgifter(ZodModel):
+  """Fond för utvecklingsutgifter (K3): computed from the ledger, nothing to send."""
+
+  model_config = ConfigDict(extra="forbid")
+
+  kind: Literal["fond_for_utvecklingsutgifter"]
 
 
 class _Slp(ZodModel):
@@ -893,7 +913,10 @@ class _Overavskrivningar(ZodModel):
   category: Literal["machinery_equipment", "building", "immaterial", "group"] = OMIT
 
 
-type _DispositionItem = Annotated[_Bolagsskatt | _Slp | _Avsattning | _Ateforing | _Overavskrivningar, Field(discriminator="kind")]
+type _DispositionItem = Annotated[
+  _Bolagsskatt | _UppskjutenSkattKap29 | _FondForUtvecklingsutgifter | _Slp | _Avsattning | _Ateforing | _Overavskrivningar,
+  Field(discriminator="kind"),
+]
 
 
 class DispositionsPostBodySchema(ZodModel):
@@ -924,100 +947,61 @@ def _d(value: Any) -> Decimal:
   return Decimal(str(value))
 
 
-def _schablonintakt(existing: list[dict[str, Any]], rate: Any) -> Decimal:
-  """Σ max(0, opening_balance) × rate, in the doubles JS summed, then Math.round (whole kronor)."""
-  total = 0.0
-  for fund in existing:
-    total += max(0.0, to_double(_d(fund["opening_balance"]))) * to_double(_d(rate))
-  return Decimal(int(js_math_round(total)))
+def _bolagsskatt_now(state: Any) -> Any:
+  """The preview's own bolagsskatt computation on the ledger as it stands: nothing of the batch is pending."""
+  return closing.bolagsskatt_disposition(
+    state,
+    {
+      "pendingResultEffect": 0,
+      "schablonintaktAmount": closing.ateforing_dispositions(state)["schablonintaktAmount"],
+      "uppraekningAmount": closing.fond_uppraekning(state)["amount"],
+    },
+  )
 
 
-async def _compute_disposition(ctx: RouteContext, item: Any, period: dict[str, Any], fiscal_year: int) -> dict[str, Any] | None:
+async def _compute_disposition(ctx: RouteContext, item: Any, period: dict[str, Any]) -> dict[str, Any] | None:
   session, company_id, period_id = ctx.session, ctx.company_id, period["id"]
   match item.kind:
+    case "uppskjuten_skatt_kap29":
+      # Posted by post_deferred_tax in the POST loop, never here.
+      return None
+    case "fond_for_utvecklingsutgifter":
+      form = await resolve_company_entity_type(session, company_id)
+      fund = await closing.build_development_fund_proposal(session, company_id, period_id, form)
+      return (fund or {}).get("proposal")
     case "bolagsskatt":
-      # Dispositions are booked as source_type 'year_end', which the income statement excludes: add the posted ones
-      # back (bolagsskatt is sorted last, so they are committed by now).
-      income_statement = await reports.generate_income_statement(session, company_id, period_id)
-      dispositions_effect = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      tax_adjustments = await closing.load_tax_adjustment_snapshot(session, company_id, period_id)
-      booked_tax = _d(await closing.get_booked_bolagsskatt(session, company_id, period_id))
-      existing_fonder = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      rate = closing.resolve_schablonintakt_rate(fiscal_year, existing_fonder)
-      schablonintakt = _schablonintakt(existing_fonder, rate)
-      manually_booked_tax = max(Decimal(0), booked_tax - _d(dispositions_effect["taxProvisionPortion"]))
-      proposal = await closing.calculate_bolagsskatt(
-        session,
-        company_id,
-        period_id,
-        {
-          "resultBeforeTaxOverride": _d(income_statement["net_result"]) + _d(dispositions_effect["total"]) + manually_booked_tax,
-          "manualAdjustments": {
-            "nonDeductibleExpenses": _d(tax_adjustments["nonDeductibleExpenses"]),
-            "nonTaxableIncome": _d(tax_adjustments["nonTaxableIncome"]),
-            "deficitCarryforward": _d(tax_adjustments.get("deficitCarryforward")),
-            "schablonintaktPeriodiseringsfond": schablonintakt,
-          },
-        },
-      )
-      expected_tax = _d(proposal["amount"]) if proposal else Decimal(0)
+      # The preview's own computation (bolagsskatt_disposition) on the ledger as it stands now: bolagsskatt is sorted
+      # LAST, so every disposition of this batch is posted and in the year's result, nothing is pending.
+      state = await closing.load_disposition_state(session, company_id, period)
+      proposal = _bolagsskatt_now(state)
+      booked_tax, expected_tax = _d(state["bookedTax"]), _d(proposal["amount"])
       if booked_tax > 0 and booked_tax == expected_tax:
         return None
       if booked_tax > 0:
         raise TaxProvisionConflictError(booked_tax, expected_tax)
-      return proposal if proposal and _d(proposal["amount"]) > 0 else None
+      return proposal if expected_tax > 0 else None
     case "sarskild_loneskatt":
-      # Already posted (a resumed run or a duplicate POST): the calculator is not posted-aware.
-      posted = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      if _d(posted["slpPortion"]) != 0:
-        return None
+      # A resumed run or a duplicate POST proposes nothing: the calculator subtracts what is already on 7533.
       return await closing.calculate_sarskild_loneskatt(session, company_id, period_id, {"manualAdjustment": item.manualAdjustment})
     case "periodiseringsfond_avsattning":
-      # Re-derive the cap base from current state so a desiredAmount above 25 % of the skattemässigt resultat is
-      # impossible.
-      income_statement = await reports.generate_income_statement(session, company_id, period_id)
-      existing = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      rate = closing.resolve_schablonintakt_rate(fiscal_year, existing, item.schablonintaktRate)
-      # Schablonintäkt applies to the fond balance at the START of the tax year (IL 30 kap 6a §).
-      schablonintakt = _schablonintakt(existing, rate)
-      # A previous avsättning in this bokslut consumes cap headroom: the current cohort account's growth in the period.
-      cohort = closing.get_periodiseringsfond_cohort_account(fiscal_year)
-      current = next((f for f in existing if f["account_number"] == cohort), None)
-      already_provisioned = max(Decimal(0), _d(current["balance"]) - max(Decimal(0), _d(current["opening_balance"]))) if current else Decimal(0)
-      # A posted current-year allocation is a completed user decision: never propose an unsolicited increment.
-      if already_provisioned > 0:
-        return None
-      posted_effect = await closing.sum_posted_year_end_dispositions(session, company_id, period_id)
-      tax_adjustments = await closing.load_tax_adjustment_snapshot(session, company_id, period_id)
-      base = (
-        _d(income_statement["net_result"])
-        + _d(posted_effect["total"])
-        + already_provisioned
-        + schablonintakt
-        + _d(tax_adjustments["nonDeductibleExpenses"])
-        - _d(tax_adjustments["nonTaxableIncome"])
-        - _d(tax_adjustments.get("deficitCarryforward"))
-      )
-      return closing.propose_avsattning(
+      # The preview's cap base (avsattning_disposition), re-derived from the current ledger so the user cannot sneak
+      # in a higher desiredAmount than 25 % of the actual skattemässigt resultat. Återföring, överavskrivningar and
+      # SLP are sorted before avsättning, so they are posted and in the year's result: nothing is pending. A posted
+      # current-year avsättning is a completed decision: never topped up (None).
+      state = await closing.load_disposition_state(session, company_id, period)
+      return closing.avsattning_disposition(
+        state,
         {
-          "skattemassigtResultatBeforeAvsattning": base,
+          "pendingResultEffect": 0,
+          "schablonintaktAmount": closing.ateforing_dispositions(state, {"schablonintaktRate": item.schablonintaktRate})["schablonintaktAmount"],
+          "uppraekningAmount": closing.fond_uppraekning(state)["amount"],
           "desiredAmount": item.desiredAmount,
-          "fiscalYear": fiscal_year,
-          "alreadyProvisioned": already_provisioned,
-        }
+        },
       )
     case "periodiseringsfond_ateforing":
       # Recomputed server-side so nobody returns more than is on the books.
-      existing = await closing.list_existing_periodiseringsfonder(
-        session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
-      )
-      result = closing.propose_ateforing(
-        existing, {"returns": item.returns, "schablonintakt_rate": closing.resolve_schablonintakt_rate(fiscal_year, existing, item.schablonintaktRate)}
-      )
+      state = await closing.load_disposition_state(session, company_id, period)
+      result = closing.ateforing_dispositions(state, {"returns": item.returns, "schablonintaktRate": item.schablonintaktRate})
       if not result["proposals"]:
         return None
       return _merge_ateforing(result["proposals"])
@@ -1080,14 +1064,28 @@ async def dispositioner_post(request: Request, ctx: RouteContext, period_id: str
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
 
-    fiscal_year = int(period["period_end"][0:4])
     created: list[dict[str, Any]] = []
     # Canonical bokslut order regardless of the client's array order. Not one transaction (Accounted's known
     # limitation, SOC 2 PI1.3): each item posts its own verifikat; a re-POST omitting committed kinds recovers.
     for item in sorted(body.items, key=lambda i: DISPOSITION_ORDER[i.kind]):
-      proposal = await _compute_disposition(ctx, item, period, fiscal_year)
+      if item.kind == "uppskjuten_skatt_kap29":
+        # Its own posting function: the voucher and the items it was computed from in one transaction
+        # (commit_deferred_tax).
+        state = await closing.load_disposition_state(ctx.session, ctx.company_id, period)
+        deferred = await closing.post_deferred_tax(
+          ctx.session, ctx.company_id, ctx.user.id, period, {"closingDeficit": closing.closing_deficit_of(_bolagsskatt_now(state))}
+        )
+        if deferred:
+          created.append({"kind": item.kind, "entry": deferred})
+        continue
+      proposal = await _compute_disposition(ctx, item, period)
       if not proposal:
         continue
+      # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the disposition's
+      # year_end.closing event (yearEndDispositionBusinessEvent, basis user_created) is recorded first and linked to
+      # the draft before a number is drawn. The port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode
+      # is still a stub) and the event closing's, so this is the port's `off` path, the TS default: createJournalEntry
+      # with no business event.
       entry = await engine.create_journal_entry(
         ctx.session,
         ctx.company_id,
@@ -1097,8 +1095,7 @@ async def dispositioner_post(request: Request, ctx: RouteContext, period_id: str
           "entry_date": period["period_end"],
           "description": f"Bokslutsdisposition: {proposal['label']}",
           "source_type": "year_end",
-          "source_id": period_id if item.kind == "bolagsskatt" else None,
-          "voucher_series": "A",
+          **({"source_id": period_id} if item.kind == "bolagsskatt" else {}),
           "lines": proposal["lines"],
         },
       )

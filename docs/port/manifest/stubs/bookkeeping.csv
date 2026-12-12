@@ -238,3 +238,11 @@ web:apps/web/src/lib/agent-context/profile-line.ts profileLine,agent,bookkeeping
 api.closing.service.bolagsskatt_on_ledger,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger
 api.vat.service.filed_vat_periods_of_dates,vat,bookkeeping.delta.03,src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates
 api.sie.service.acknowledge_opening_balance_review,import_export,bookkeeping.delta.03,src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview
+api.closing.service.load_disposition_state,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:loadDispositionState
+api.closing.service.fond_uppraekning,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:fondUppraekning
+api.closing.service.ateforing_dispositions,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:ateforingDispositions
+api.closing.service.avsattning_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:avsattningDisposition
+api.closing.service.bolagsskatt_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattDisposition
+api.closing.service.closing_deficit_of,closing,bookkeeping.delta.03,src/lib/bokslut/tax-provision/deferred-tax-service.ts:closingDeficitOf
+api.closing.service.post_deferred_tax,closing,bookkeeping.delta.03,src/lib/bokslut/tax-provision/deferred-tax-service.ts:postDeferredTax
+api.closing.service.build_development_fund_proposal,closing,bookkeeping.delta.03,src/lib/bokslut/development-fund.ts:buildDevelopmentFundProposal

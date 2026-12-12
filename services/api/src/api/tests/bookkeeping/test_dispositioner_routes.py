@@ -1,10 +1,12 @@
-"""Port of src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts (30).
+"""Port of src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts (32).
 
-The period and the legal form are database rows. What the TS mocked (the proposal builder, the tax-adjustment service,
-the bolagsskatt calculator's reads, the income statement, the fond list, the överavskrivningar calculator and the
-engine's createJournalEntry) is replaced with monkeypatch; the closing functions the TS ran for real
+The period and the legal form are database rows. What the TS mocked (the preview builder, the tax-adjustment service,
+the bolagsskatt calculator, the year's result, the fond list, the överavskrivningar calculator, postDeferredTax and the
+engine's createJournalEntry) is replaced with monkeypatch. The closing functions the TS ran for real
 (resolveSchablonintaktRate, getPeriodiseringsfondCohortAccount, proposeOveravskrivningar) are their TS bodies here, used
-only while closing's stubs still raise PortStub.
+only while closing's stubs still raise PortStub; so are the builder's per-kind functions the POST computes each item
+with (loadDispositionState on the mocked readers, bolagsskattDisposition, ateforingDispositions and fondUppraekning on
+no fonder, closingDeficitOf), which replace the stubs outright: they read the mocked calculators, not the ledger.
 """
 
 from decimal import Decimal
@@ -14,10 +16,10 @@ from uuid import UUID
 import httpx
 import pytest
 from api.bookkeeping import engine
+from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
 from api.models.user import User
 from api.money import round_ore
-from api.reports import service as reports
 from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
@@ -88,6 +90,67 @@ def propose_overavskrivningar(input_: dict[str, Any]) -> dict[str, Any] | None:
   }
 
 
+# ── TS bodies of the builder's per-kind functions (dispositions-proposal-builder.ts) ──────────────────────────
+
+NO_UPPRAEKNING = {"amount": 0, "reversed": 0, "rows": [], "warnings": []}
+
+
+def _builder(monkeypatch: pytest.MonkeyPatch, mocks: "Mocks") -> None:
+  async def load_disposition_state(session: Any, company_id: Any, period: dict[str, Any], form: Any = None) -> dict[str, Any]:
+    mocks.calls.setdefault("load_disposition_state", []).append((company_id, period))
+    existing = await closing.list_existing_periodiseringsfonder(
+      session, company_id, period["period_end"], period["period_start"], period["opening_balance_entry_id"]
+    )
+    return {
+      "fiscalPeriodId": period["id"],
+      "fiscalYear": int(period["period_end"][0:4]),
+      "result": mocks.returns["read_year_result"],
+      "taxAdjustments": await closing.load_tax_adjustment_snapshot(session, company_id, period["id"]),
+      "bookedTax": await closing.get_booked_bolagsskatt(session, company_id, period["id"]),
+      "existingFonder": existing,
+      # INK2S 4.9 (loadBuildingTaxAdjustment, mocked in the TS): no buildings here.
+      "buildingTaxAdjustment": 0,
+      "periodStart": period["period_start"],
+      "taxYears": [],
+    }
+
+  def fond_uppraekning(state: dict[str, Any], pending_returns: Any = None) -> dict[str, Any]:
+    # hasFondReversal is false without fonder: no uppräkning.
+    assert state["existingFonder"] == [], "the fake covers no fonder"
+    return NO_UPPRAEKNING
+
+  def ateforing_dispositions(state: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
+    # proposeAteforing on no fonder: nothing to return, no schablonintäkt.
+    assert state["existingFonder"] == [], "the fake covers no fonder"
+    return {"proposals": [], "schablonintaktAmount": 0, "uppraekning": fond_uppraekning(state)}
+
+  def bolagsskatt_disposition(state: dict[str, Any], options: dict[str, Any]) -> Any:
+    tax = state["taxAdjustments"]
+    return closing.calculate_bolagsskatt(  # type: ignore[call-arg]
+      {
+        "resultBeforeTax": state["result"]["beforeTax"] + options["pendingResultEffect"],
+        "manualAdjustments": {
+          "nonDeductibleExpenses": tax["nonDeductibleExpenses"],
+          "nonTaxableIncome": tax["nonTaxableIncome"],
+          "deficitCarryforward": tax.get("deficitCarryforward") or 0,
+          "schablonintaktPeriodiseringsfond": options["schablonintaktAmount"],
+          "uppraekningPeriodiseringsfond": options.get("uppraekningAmount") or 0,
+          "other": state["buildingTaxAdjustment"],
+        },
+      }
+    )
+
+  def closing_deficit_of(bolagsskatt: dict[str, Any] | None) -> Any:
+    taxable = ((bolagsskatt or {}).get("computation") or {}).get("taxableResult")
+    return round_ore(-taxable) if isinstance(taxable, int | float | Decimal) and taxable < 0 else 0
+
+  monkeypatch.setattr(closing, "load_disposition_state", load_disposition_state)
+  monkeypatch.setattr(closing, "fond_uppraekning", fond_uppraekning)
+  monkeypatch.setattr(closing, "ateforing_dispositions", ateforing_dispositions)
+  monkeypatch.setattr(closing, "bolagsskatt_disposition", bolagsskatt_disposition)
+  monkeypatch.setattr(closing, "closing_deficit_of", closing_deficit_of)
+
+
 # ── The mocks of the TS test ─────────────────────────────────────────────────────────────────────────────────
 
 
@@ -135,22 +198,21 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
     (closing, "build_dispositions_proposal"),
     (closing, "save_tax_adjustments"),
     (closing, "load_tax_adjustment_snapshot"),
-    (closing, "calculate_bolagsskatt"),
     (closing, "get_booked_bolagsskatt"),
-    (closing, "sum_posted_year_end_dispositions"),
     (closing, "list_existing_periodiseringsfonder"),
     (closing, "calculate_overavskrivningar"),
     (closing, "calculate_sarskild_loneskatt"),
-    (reports, "generate_income_statement"),
+    (closing, "post_deferred_tax"),
     (engine, "create_journal_entry"),
   ):
     _mock(monkeypatch, m, module, name)
+  _mock(monkeypatch, m, closing, "calculate_bolagsskatt", sync=True)
+  _builder(monkeypatch, m)
   m.returns.update(
     {
       "build_dispositions_proposal": {"entityType": "aktiebolag", "fiscalPeriod": {"id": "period-1", "name": "2025"}, "netResultBefore": 592_722.21},
       "load_tax_adjustment_snapshot": {"items": [], "nonDeductibleExpenses": 5_244, "nonTaxableIncome": 0, "deficitCarryforward": 0},
-      "generate_income_statement": {"net_result": Decimal("592722.21")},
-      "sum_posted_year_end_dispositions": {"total": 0, "slpPortion": 0, "taxProvisionPortion": 0},
+      "read_year_result": {"beforeDispositions": 592_722.21, "beforeTax": 592_722.21},
       "get_booked_bolagsskatt": 0,
       "list_existing_periodiseringsfonder": [],
       "calculate_overavskrivningar": {
@@ -175,6 +237,10 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
 async def ab_with_period(session: AsyncSession, user: User, *, entity_type: str = "aktiebolag", start: str = "2024-10-07", locked: bool = False) -> UUID:
   company = await make_company(session, user, entity_type=entity_type)
   return await insert_period(session, company, user.id, start, "2025-12-31", name="2025", locked=locked)
+
+
+async def company_of(session: AsyncSession, period: UUID) -> UUID:
+  return (await session.execute(text("SELECT company_id FROM fiscal_periods WHERE id = :p"), {"p": period})).scalar_one()
 
 
 def url(period_id: UUID | str) -> str:
@@ -326,7 +392,13 @@ class TestPost:
     res = await client.post(url(period), json={"items": [{"kind": "bolagsskatt"}]})
     assert res.status_code == 200
     assert len(res.json()["data"]["created"]) == 1
+    # The tax the door books rests on the year's result, read once for every door.
+    [(tax_input,)] = mocks.called("calculate_bolagsskatt")
+    assert tax_input["resultBeforeTax"] == 592_722.21
     [call] = mocks.called("create_journal_entry")
+    # The posting port's off path: the engine's four arguments (the TS's trailing commitMethod and rubricVersion are
+    # undefined, so there are none here).
+    assert len(call) == 4
     assert call[2] == user.id
     assert call[3]["source_id"] == str(period)
 
@@ -477,6 +549,44 @@ class TestPost:
     assert res.status_code == 200
     assert res.json()["data"]["created"] == [{"kind": "bolagsskatt", "entry": {"id": "entry-tax"}}]
     assert len(mocks.called("create_journal_entry")) == 1
+
+  async def test_posts_the_k3_deferred_tax_on_temporary_differences_last_from_the_bolagsskatt_computations_underskott(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mocks: Mocks
+  ) -> None:
+    # Not the removed kind below: uppskjuten_skatt_kap29 is deferred tax on temporary differences and a recognised loss
+    # (K3 29.19), never on obeskattade reserver (29.37).
+    period = await ab_with_period(session, user)
+    mocks.returns["calculate_bolagsskatt"] = {
+      "kind": "bolagsskatt",
+      "label": "Bolagsskatt 20,6 %",
+      "description": "Ingen skatt.",
+      "amount": 0,
+      "lines": [],
+      "warnings": [],
+      "computation": {"taxableResult": -100_000},
+    }
+    mocks.returns["post_deferred_tax"] = {"id": "entry-deferred"}
+    res = await client.post(url(period), json={"items": [{"kind": "uppskjuten_skatt_kap29"}, {"kind": "bolagsskatt"}]})
+    assert res.status_code == 200
+    assert res.json()["data"]["created"] == [{"kind": "uppskjuten_skatt_kap29", "entry": {"id": "entry-deferred"}}]
+    [(_, company_id, user_id, period_row, options)] = mocks.called("post_deferred_tax")
+    assert (company_id, user_id) == (await company_of(session, period), user.id)
+    assert (period_row["id"], period_row["period_end"]) == (str(period), "2025-12-31")
+    assert options == {"closingDeficit": 100_000}
+
+  # The pin's BookkeepingDatabaseError reads a lock refusal in its cause as PERIOD_LOCKED (lib/bookkeeping/errors.ts,
+  # bookkeeping.delta.20); the Fortknox class still answers BOOKKEEPING_DATABASE_ERROR.
+  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts:BookkeepingDatabaseError (bookkeeping.delta.20)")
+  async def test_answers_deferred_tax_that_commit_deferred_tax_refuses_behind_a_lock_as_400_period_locked_not_a_500(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, mocks: Mocks
+  ) -> None:
+    # The year was open when the route read it and locked before the commit: the function's own lock check refuses it
+    # (23514), and a retry meets it again.
+    period = await ab_with_period(session, user)
+    mocks.raises["post_deferred_tax"] = BookkeepingDatabaseError("commit_deferred_tax", "Cannot post deferred tax in a locked or closed fiscal period", "23514")
+    res = await client.post(url(period), json={"items": [{"kind": "uppskjuten_skatt_kap29"}]})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "PERIOD_LOCKED"
 
   async def test_rejects_the_removed_uppskjuten_skatt_kind_as_a_validation_error(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, mocks: Mocks

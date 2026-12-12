@@ -263,6 +263,58 @@ async def bolagsskatt_on_ledger(session: Any, company_id: Any, fiscal_period_id:
   raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger")
 
 
+_BUILDER = "src/lib/bokslut/dispositions-proposal-builder.ts:"
+
+
+async def load_disposition_state(session: Any, company_id: Any, period: dict[str, Any], form: Any = None) -> dict[str, Any]:
+  """DispositionState of the period `{id, period_start, period_end, opening_balance_entry_id}`: fiscalPeriodId,
+  fiscalYear, result {beforeDispositions, beforeTax}, taxAdjustments, bookedTax, existingFonder, buildingTaxAdjustment,
+  periodStart, taxYears."""
+  raise PortStub(_BUILDER + "loadDispositionState")
+
+
+def fond_uppraekning(state: dict[str, Any], pending_returns: dict[str, Any] | None = None) -> dict[str, Any]:
+  """INK2S 4.6d on the fonder as booked plus the pending återföringar: `{amount, reversed, rows, warnings}`."""
+  raise PortStub(_BUILDER + "fondUppraekning")
+
+
+def ateforing_dispositions(state: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
+  """The återföringar and the schablonintäkt (options: returns, schablonintaktRate): proposeAteforing's result
+  (proposals, schablonintaktAmount, ...) plus `uppraekning`."""
+  raise PortStub(_BUILDER + "ateforingDispositions")
+
+
+def avsattning_disposition(state: dict[str, Any], options: dict[str, Any]) -> dict[str, Any] | None:
+  """The avsättning to periodiseringsfond (options: pendingResultEffect, schablonintaktAmount, uppraekningAmount,
+  desiredAmount), or None when this year's avsättning is already booked."""
+  raise PortStub(_BUILDER + "avsattningDisposition")
+
+
+def bolagsskatt_disposition(state: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+  """Bolagsskatt on the result after every disposition (options: pendingResultEffect, schablonintaktAmount,
+  uppraekningAmount): a ProposedDisposition with its `computation`."""
+  raise PortStub(_BUILDER + "bolagsskattDisposition")
+
+
+_DEFERRED_TAX = "src/lib/bokslut/tax-provision/deferred-tax-service.ts:"
+
+
+def closing_deficit_of(bolagsskatt: dict[str, Any] | None) -> Any:
+  """The closing underskott of a bolagsskatt computation (its negative taxableResult), 0 when there is none."""
+  raise PortStub(_DEFERRED_TAX + "closingDeficitOf")
+
+
+async def post_deferred_tax(session: Any, company_id: Any, user_id: Any, period: dict[str, Any], options: dict[str, Any]) -> Any:
+  """Post the K3 kap. 29 uppskjuten skatt (options: closingDeficit) through commit_deferred_tax: the journal entry,
+  or None when there is nothing to book."""
+  raise PortStub(_DEFERRED_TAX + "postDeferredTax")
+
+
+async def build_development_fund_proposal(session: Any, company_id: Any, fiscal_period_id: str, form: Any) -> dict[str, Any] | None:
+  """Fond för utvecklingsutgifter (K3): `{proposal, ...}` or None."""
+  raise PortStub("src/lib/bokslut/development-fund.ts:buildDevelopmentFundProposal")
+
+
 async def load_tax_adjustment_snapshot(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
   """{items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward} (amounts as Decimal)."""
   raise PortStub("src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot")

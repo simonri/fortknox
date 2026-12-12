@@ -5444,8 +5444,9 @@ export const deleteFiscalPeriod = <ThrowOnError extends boolean = false>(
 /**
  * Rename or re-date an open räkenskapsår
  *
- * Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma
- * calendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool.
+ * Closed/locked years never change except the earliest year's start within its month, dates never move under
+ * posted verifikat, BFL 3 kap. shape, enskild firma calendar year, overlap 409: fiscal_year_service, shared with the
+ * v1 operation and the MCP tool.
  */
 export const updateFiscalPeriod = <ThrowOnError extends boolean = false>(
   options: Options<UpdateFiscalPeriodData, ThrowOnError>,
@@ -5566,6 +5567,9 @@ export const entryCount = <ThrowOnError extends boolean = false>(
 
 /**
  * Confirm the manual opening-balance review
+ *
+ * The review dialog's confirmation. An agent's staged proposal (gnubok_acknowledge_opening_balance_review) runs the
+ * same service once a person approves it.
  */
 export const openingBalanceReview = <ThrowOnError extends boolean = false>(
   options: Options<OpeningBalanceReviewData, ThrowOnError>,

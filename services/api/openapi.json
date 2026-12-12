@@ -7086,7 +7086,7 @@
           "bookkeeping"
         ],
         "summary": "Rename or re-date an open r\u00e4kenskaps\u00e5r",
-        "description": "Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma\ncalendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool.",
+        "description": "Closed/locked years never change except the earliest year's start within its month, dates never move under\nposted verifikat, BFL 3 kap. shape, enskild firma calendar year, overlap 409: fiscal_year_service, shared with the\nv1 operation and the MCP tool.",
         "operationId": "update_fiscal_period",
         "security": [
           {
@@ -7401,6 +7401,7 @@
           "bookkeeping"
         ],
         "summary": "Confirm the manual opening-balance review",
+        "description": "The review dialog's confirmation. An agent's staged proposal (gnubok_acknowledge_opening_balance_review) runs the\nsame service once a person approves it.",
         "operationId": "opening_balance_review",
         "security": [
           {
