@@ -443,3 +443,10 @@ tests,src/lib/documents/bank-match/__tests__/facts.test.ts,done,services/api/src
 tests,src/lib/documents/bank-match/__tests__/decide.test.ts,done,services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)
 tests,src/lib/documents/bank-match/__tests__/fit.test.ts,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
 tests,src/lib/documents/bank-match/__tests__/known-cards.test.ts,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)
+files,src/lib/documents/archive-upload.ts,done,apps/web/src/lib/documents/archive-upload.ts (browser code: verbatim)
+files,src/lib/documents/__tests__/archive-upload.test.ts,done,apps/web/src/lib/documents/archive-upload.test.ts; cases 11/11 (FORTKNOX_SELF_HOSTED for NEXT_PUBLIC_SELF_HOSTED)
+files,src/lib/documents/underlag-upload-route.ts,done,ported early by documents.api.04 (archive-upload.ts imports it): apps/web/src/lib/documents/underlag-upload-route.ts (verbatim; PLAIN_DOCUMENT_UPLOAD_URL is the API path /documents)
+files,src/lib/documents/__tests__/underlag-upload-route.test.ts,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6
+files,src/lib/documents/underlag-bank-candidates.ts,todo,"bankAmountGoesTheWay and directionWhenNamed ported early by documents.api.04 into services/api/src/api/documents/underlag_bank_candidates.py (bank-match decide/fit import them); the rest is documents.api.06's, in that module"
+tests,src/lib/documents/__tests__/archive-upload.test.ts,done,apps/web/src/lib/documents/archive-upload.test.ts; cases 11/11 (FORTKNOX_SELF_HOSTED for NEXT_PUBLIC_SELF_HOSTED)
+tests,src/lib/documents/__tests__/underlag-upload-route.test.ts,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6

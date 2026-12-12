@@ -2950,7 +2950,7 @@ src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,todo,
 src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,todo,
 src/lib/docs/__tests__/nav.test.ts,test,public_api,5,71,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
-src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,todo,
+src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,done,apps/web/src/lib/documents/archive-upload.test.ts; cases 11/11 (FORTKNOX_SELF_HOSTED for NEXT_PUBLIC_SELF_HOSTED)
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,44,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 44/44 (amountAgreesForMatch cases xfail until documents.delta.02 closes)
 src/lib/documents/__tests__/deletion.test.ts,test,documents,17,186,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_deletion.py; cases 17/17 (signing-request and inbox_items_left_empty cases xfail until documents.delta.02 closes)
@@ -2980,7 +2980,7 @@ src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,todo,
 src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6 (real rows and a real period lock in place of the queued mock; the read and write failures are a repository.fetch answering an error)
 src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,todo,
 src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
-src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,todo,
+src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6
 src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
 src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,todo,

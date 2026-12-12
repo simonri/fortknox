@@ -11,6 +11,7 @@ from typing import Any, Literal, TypedDict
 
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
+from api.money import to_double
 from api.payment_files.luhn import validate_bankgiro_number, validate_plusgiro_number
 
 type GiroScheme = Literal["bankgiro", "plusgiro"]
@@ -51,7 +52,7 @@ _BARE_REFERENCE = js_re(r"^\s*0*\d{7,8}\s*$")
 
 
 def _amount(row: Mapping[str, Any]) -> float:
-  return float(row.get("amount") or 0)
+  return to_double(row.get("amount") or 0)
 
 
 def _own_phrase(row: Mapping[str, Any]) -> bool:

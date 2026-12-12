@@ -7229,7 +7229,7 @@ src/lib/docs/content/versioning.ts,lib,api,196,public_api,public_api.api.13,todo
 src/lib/docs/content/webhooks.ts,lib,api,282,public_api,public_api.api.13,todo,
 src/lib/docs/markdown.tsx,lib,web,114,public_api,public_api.web.01,todo,
 src/lib/docs/nav.ts,lib,api,99,public_api,public_api.api.13,todo,
-src/lib/documents/__tests__/archive-upload.test.ts,test,api,132,documents,documents.api.04,todo,
+src/lib/documents/__tests__/archive-upload.test.ts,test,api,132,documents,documents.api.04,done,apps/web/src/lib/documents/archive-upload.test.ts; cases 11/11 (FORTKNOX_SELF_HOSTED for NEXT_PUBLIC_SELF_HOSTED)
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,api,210,documents,documents.api.01,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
 src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,api,349,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 44/44 (TestAmountAgreesForMatch xfails until documents.delta.02 lands amount_agrees_for_match, then must pass)"
 src/lib/documents/__tests__/deletion.test.ts,test,api,186,documents,documents.api.02,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_deletion.py; cases 17/17 (the pin reads run against real rows; the signing-request pin and inbox_items_left_empty cases xfail until documents.delta.02 lands deletion.ts, then must pass)"
@@ -7259,7 +7259,7 @@ src/lib/documents/__tests__/queued-inbox-item.test.ts,test,api,131,documents,doc
 src/lib/documents/__tests__/reading-correction.test.ts,test,api,93,documents,documents.api.05,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6
 src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,api,167,documents,documents.api.06,todo,
 src/lib/documents/__tests__/underlag-import.test.ts,test,api,378,documents,documents.api.03,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
-src/lib/documents/__tests__/underlag-upload-route.test.ts,test,api,44,documents,documents.api.06,todo,
+src/lib/documents/__tests__/underlag-upload-route.test.ts,test,api,44,documents,documents.api.06,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6
 src/lib/documents/__tests__/unlinked-documents.test.ts,test,api,113,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,documents.api.03,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
 src/lib/documents/__tests__/upload-pacing.test.ts,test,api,102,documents,documents.api.06,todo,
@@ -7267,7 +7267,7 @@ src/lib/documents/__tests__/upload-size.test.ts,test,api,154,documents,documents
 src/lib/documents/__tests__/upload-types.test.ts,test,api,87,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_upload_names.py; cases 8/8
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,260,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
 src/lib/documents/archive-only.ts,lib,api,27,documents,documents.api.04,done,services/api/src/api/documents/archive_only.py (no TS test)
-src/lib/documents/archive-upload.ts,lib,api,66,documents,documents.api.04,todo,
+src/lib/documents/archive-upload.ts,lib,api,66,documents,documents.api.04,done,apps/web/src/lib/documents/archive-upload.ts (browser code: verbatim)
 src/lib/documents/bank-match/__tests__/card-token.test.ts,test,api,44,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_card_token.py; cases 5/5
 src/lib/documents/bank-match/__tests__/decide.test.ts,test,api,535,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)
 src/lib/documents/bank-match/__tests__/facts.test.ts,test,api,137,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
@@ -7388,9 +7388,9 @@ src/lib/documents/reading/schema.ts,lib,api,80,documents,documents.api.05,todo,
 src/lib/documents/reading/types.ts,lib,api,190,documents,documents.api.06,todo,
 src/lib/documents/reading-correction.ts,lib,api,77,documents,documents.api.05,done,"ported early by documents.delta.01: services/api/src/api/documents/reading_correction.py (re-exported as api.documents.service.mirror_corrected_reading_to_document; each statement in a savepoint, extracted_at compared as its to_json text)"
 src/lib/documents/shrink-image.ts,lib,api,97,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02, with upload-size.test.ts): apps/web/src/lib/documents/shrink-image.ts (prepareDocumentUpload refuses only over the archive ceiling); the previous pin's prepareForMultipartUpload stays beside it for bookkeeping.delta.05's components (AttachmentPreviewSheet, DocumentUploadZone, JournalEntryAttachments), which move to prepareDocumentUpload and delete it (FOLLOWUPS)"
-src/lib/documents/underlag-bank-candidates.ts,lib,api,192,documents,documents.api.06,todo,
+src/lib/documents/underlag-bank-candidates.ts,lib,api,192,documents,documents.api.06,todo,"bankAmountGoesTheWay and directionWhenNamed ported early by documents.api.04 into services/api/src/api/documents/underlag_bank_candidates.py (bank-match decide/fit import them); the rest is documents.api.06's, in that module"
 src/lib/documents/underlag-import.ts,lib,api,293,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
-src/lib/documents/underlag-upload-route.ts,lib,api,36,documents,documents.api.06,todo,
+src/lib/documents/underlag-upload-route.ts,lib,api,36,documents,documents.api.06,done,ported early by documents.api.04 (archive-upload.ts imports it): apps/web/src/lib/documents/underlag-upload-route.ts (verbatim; PLAIN_DOCUMENT_UPLOAD_URL is the API path /documents)
 src/lib/documents/unlinked-documents.ts,lib,api,162,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02, with its test file): services/api/src/api/documents/unlinked_documents.py (invoice_attachments and invoice_underlag join the referencing tables: ten)"
 src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
 src/lib/documents/upload-pacing.ts,lib,api,82,documents,documents.api.06,todo,
