@@ -1,11 +1,16 @@
 "use client";
 
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ExternalLink, FileText } from "lucide-react";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { type MouseEvent, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { DocumentPreview } from "@/components/bookkeeping/DocumentPreview";
+import {
+  ArrowTopRightOnSquareIcon,
+  DocumentTextIcon,
+} from "@/components/icons";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
 import { useInlineDocument } from "@/lib/documents/inline-object-url";
+import { documentPreviewKind } from "@/lib/documents/preview-kind";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +19,7 @@ import { cn } from "@/lib/utils";
  * read the figures off a receipt/invoice while filling in the journal entry.
  *
  * Renders by document id through the same-origin inline proxy
- * (/api/documents/:id/inline). PDFs use <object type="application/pdf"> rather
- * than <iframe>: Chrome intermittently blocks PDFs in a frame even with a
- * permissive CSP (see the note in AttachmentPreviewSheet), and <object>
- * invokes the PDF plugin directly. Images use <img>.
+ * (/api/documents/:id/inline), with the shared DocumentPreview body.
  *
  * Unlike AttachmentPreviewSheet this is keyed off a document id, not a
  * journal_entry_id: during manual booking the entry does not exist yet.
@@ -25,28 +27,10 @@ import { cn } from "@/lib/utils";
  * Fortknox: the inline proxy is GET /documents/{id}/inline on the API's origin and takes the bearer token, which an
  * <object>/<img>/<a> cannot send. The preview reads the bytes with apiFetch into an object URL (useInlineDocument,
  * the bookkeeping.web.01 precedent) and shows the skeleton until they are in; a refused or failed read shows the
- * not-previewable fallback, which is what Accounted's <object> rendered when its data did not load. Without a
+ * DocumentPreview fallback, which is what Accounted's <object> rendered when its data did not load. Without a
  * downloadUrl, "open in new tab" opens the tab in the click and points it at the `?original=1` bytes as an object
  * URL (the DocumentViewButton precedent).
  */
-
-function isImageType(type: string | null, fileName?: string | null): boolean {
-  if (type?.startsWith("image/")) return true;
-  // Legacy uploads sometimes leave mime_type null or application/octet-stream:
-  // fall back to the filename extension.
-  if (type === null || type === "application/octet-stream") {
-    return /\.(jpe?g|png|gif|webp|svg|heic|heif)$/i.test(fileName ?? "");
-  }
-  return false;
-}
-
-function isPdfType(type: string | null, fileName?: string | null): boolean {
-  if (type === "application/pdf") return true;
-  if (type === null || type === "application/octet-stream") {
-    return fileName?.toLowerCase().endsWith(".pdf") ?? false;
-  }
-  return false;
-}
 
 interface DocumentViewerPaneProps {
   /** Document id. Bytes are served via the same-origin inline proxy. */
@@ -110,24 +94,22 @@ export default function DocumentViewerPane({
   const mime = mimeProp ?? fetchedForThis?.mime ?? null;
   const downloadUrl = downloadUrlProp ?? fetchedForThis?.url ?? null;
   const loadingMeta = !!documentId && !mimeProp && !fetchedForThis;
-  const showAsImage = isImageType(mime, fileName);
-  const showAsPdf = isPdfType(mime, fileName);
+  const kind = documentPreviewKind(mime, fileName);
+  const previewable = kind === "pdf" || kind === "image";
 
   const inline = useInlineDocument(
-    documentId && !loadingMeta && (showAsPdf || showAsImage)
-      ? documentId
-      : null,
+    documentId && !loadingMeta && previewable ? documentId : null,
   );
 
   if (!documentId) {
     return (
       <div
         className={cn(
-          "flex h-full w-full items-center justify-center rounded-lg border bg-muted/20 text-sm text-muted-foreground",
+          "flex h-full w-full items-center justify-center rounded-lg text-sm text-muted-foreground bg-control shadow-raised",
           className,
         )}
       >
-        <FileText className="mr-2 h-5 w-5" />
+        <DocumentTextIcon className="mr-2 h-5 w-5" />
         {t("empty")}
       </div>
     );
@@ -137,6 +119,7 @@ export default function DocumentViewerPane({
     ? `${inline.url}${page && page > 1 ? `#page=${page}` : ""}`
     : null;
   const loadingBytes = !inline.url && !inline.failed;
+  const label = fileName ?? t("header_label");
 
   // The pane shows a sized preview of a photo; a new tab opens the file itself, from the same origin.
   const openOriginal = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -168,7 +151,7 @@ export default function DocumentViewerPane({
       onClick={openOriginal}
       className={linkClassName}
     >
-      {withIcon && <ExternalLink className="h-3.5 w-3.5" />}
+      {withIcon && <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />}
       {t("open_in_new_tab")}
     </a>
   );
@@ -176,7 +159,7 @@ export default function DocumentViewerPane({
   return (
     <div
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden rounded-lg border bg-muted/20",
+        "flex h-full w-full flex-col overflow-hidden",
         className,
       )}
     >
@@ -191,32 +174,28 @@ export default function DocumentViewerPane({
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto bg-background">
-        {loadingMeta || ((showAsPdf || showAsImage) && loadingBytes) ? (
-          <div className="p-3">
+        {loadingMeta || (previewable && loadingBytes) ? (
+          <LateReveal className="p-3">
             <Skeleton className="h-full min-h-[40vh] w-full" />
-          </div>
-        ) : showAsPdf && inlineSrc ? (
-          <object
-            data={inlineSrc}
-            type="application/pdf"
-            aria-label={fileName ?? t("header_label")}
-            className="h-full w-full"
-          >
-            <div className="flex h-full w-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-              {t("not_previewable")}
-              {": "}
-              {openInNewTab("ml-1 underline", false)}
-            </div>
-          </object>
-        ) : showAsImage && inlineSrc ? (
-          <img
+          </LateReveal>
+        ) : previewable && inlineSrc ? (
+          <DocumentPreview
             src={inlineSrc}
-            alt={fileName ?? t("header_label")}
-            className="mx-auto max-w-full object-contain"
+            kind={kind}
+            label={label}
+            className="h-full w-full"
+            imageClassName="mx-auto max-w-full object-contain"
+            fallback={
+              <div className="flex h-full w-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+                {t("not_previewable")}
+                {": "}
+                {openInNewTab("ml-1 underline", false)}
+              </div>
+            }
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-muted-foreground">
-            <FileText className="h-6 w-6" />
+            <DocumentTextIcon className="h-6 w-6" />
             <span>{t("not_previewable")}</span>
             {openInNewTab("underline", false)}
           </div>
