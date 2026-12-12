@@ -108,6 +108,14 @@ class TestEnsurePreview:
     assert await ensure_preview(Storage({}).bucket, DOC) is None
     assert await ensure_preview(None, DOC) is None
 
+  async def test_reads_no_original_whose_key_is_not_inside_the_document_company_and_keeps_nothing(self) -> None:
+    elsewhere = {**DOC, "storage_path": "documents/co-2/u/doc-9.jpg"}
+    storage = Storage({elsewhere["storage_path"]: photo(3000, 2000)})
+    assert await ensure_preview(storage.bucket, elsewhere) is None
+    # Only the company's own previews/ key was looked at.
+    assert storage.downloads == ["previews/co-1/doc-1-v1.jpg"]
+    assert storage.uploads == []
+
 
 class TestPortExtras:
   """Python-only checks of what the TS took from sharp and heic-convert as given."""
