@@ -2946,7 +2946,7 @@ src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,7
 src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,todo,
 src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 11/11 (the two accounted#193 event cases added by ledger.delta.02)
-src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,todo,
+src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,todo,ledger.api.09; its two cases on what a door says about the lines left untagged (describeRetagFailureGroup
 src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
 src/lib/docs/__tests__/nav.test.ts,test,public_api,5,71,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
