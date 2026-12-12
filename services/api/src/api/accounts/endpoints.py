@@ -7,6 +7,7 @@
   DELETE /bookkeeping/accounts/{number}     hard-delete an unused, non-system account
   POST   /bookkeeping/accounts/activate     batch-activate BAS accounts
   POST   /bookkeeping/accounts/deactivate   batch-deactivate accounts
+  POST   /bookkeeping/accounts/oss-countries the EU country (and rate) of OSS accounts (ledger.api.09)
   GET    /bookkeeping/accounts/bas-catalog  the BAS 2026 catalogue for the account picker
   GET    /bookkeeping/accounts/bas-lookup   resolve numbers against the chart, then BAS
   POST   /bookkeeping/accounts/prune        preview or delete unused accounts
@@ -39,7 +40,13 @@ from api.accounts.ops import LedgerOperationContext, OperationOutcome, attempt, 
 from api.accounts.schemas import AccountListQuerySchema, ActivateAccountsSchema, DeactivateAccountsSchema
 from api.accounts.usage import get_account_usage_counts
 from api.agent import service as operations
-from api.common.api_schemas.periods import AccountBalancesQuerySchema, CreateAccountSchema, PruneAccountsSchema, UpdateAccountSchema
+from api.common.api_schemas.periods import (
+  AccountBalancesQuerySchema,
+  CreateAccountSchema,
+  PruneAccountsSchema,
+  SetOssAccountCountriesSchema,
+  UpdateAccountSchema,
+)
 from api.common.error_messages import get_error_message
 from api.common.gl_lines import get_account_period_activity
 from api.common.js_json import json_parse
@@ -50,6 +57,7 @@ from api.common.zod import ZodValidationError, parse, zod_output
 from api.companies.accounts import list_company_accounts
 from api.money import js_round2
 from api.reports import service as reports
+from api.vat import service as vat_service
 
 router = APIRouter(tags=["accounts"])
 
@@ -264,6 +272,22 @@ async def deactivate_accounts(request: Request, ctx: RouteContext) -> Response:
     return shaped
   accounts, counts = outcome.data["accounts"], {k: v for k, v in outcome.data.items() if k != "accounts"}
   return _json({"data": accounts, **counts})
+
+
+@router.post("/bookkeeping/accounts/oss-countries", summary="Set the EU country of OSS accounts", response_model=None)
+@with_route_context("bookkeeping.accounts.oss_countries", require_write=True)
+async def set_oss_account_countries(request: Request, ctx: RouteContext) -> Response:
+  """Port of src/app/api/bookkeeping/accounts/oss-countries/route.ts (ledger.api.09). Says which EU country each OSS
+  account is for, from the OSS underlag's "Konton per land": { accounts: [{ account_number, country, vat_rate? }] }.
+  A sales account with VAT code OSS takes a country and its rate in percent, a 26xx VAT account a country (or EU) and
+  no rate, and null clears either. The rules live in lib/vat/oss-account-countries.ts (api.vat.service), shared with
+  the v1 operation accounts.oss-countries and gnubok_set_oss_account_countries."""
+  try:
+    body = zod_output(await validate_body(request, SetOssAccountCountriesSchema, log=ctx.log, operation="bookkeeping.accounts.oss_countries"))
+  except ValidationFailed as failed:
+    return failed.response
+  outcome = await vat_service.set_oss_account_countries(_op_ctx(ctx), body["accounts"])
+  return _outcome_response(outcome, ctx) or _json({"data": outcome.data})
 
 
 # ── BAS catalogue and lookup ─────────────────────────────────────────────────────────────────────────────────

@@ -265,3 +265,11 @@ async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID 
     if f["period_start"] <= before and (after is None or f["period_end"] > after)
   ]
   return sorted(reopened, key=lambda p: p["period_start"])
+
+
+async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dry_run: bool = False) -> Any:
+  """src/lib/vat/oss-account-countries.ts setOssAccountCountries: which EU country (and, on a sales account, which
+  rate) each OSS account is for. `ctx` is an operation context (session, company_id, log, user_id); the outcome an
+  OperationOutcome of {accounts, updated, unchanged}. Stub added by ledger.api.09 for POST
+  /bookkeeping/accounts/oss-countries."""
+  raise PortStub("src/lib/vat/oss-account-countries.ts:setOssAccountCountries")
