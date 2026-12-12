@@ -53,3 +53,5 @@ api.reports.ledger_tagset_days.compact_ledger_tagset_days,reports,ledger.tests.0
 api.reports.ledger_tagset_days.ledger_tagset_days_ready,reports,ledger.tests.02,"function:ledger_tagset_days_ready (helper; tests/pg/dimension-cross)"
 api.reports.ledger_tagset_days.ledger_tagset_days_pending,reports,ledger.tests.02,"function:ledger_tagset_days_pending (RPC of the build cron; tests/pg/dimension-cross)"
 api.reports.ledger_tagset_days.ledger_tagset_days_unfolded,reports,ledger.tests.02,"function:ledger_tagset_days_unfolded (RPC of the compaction cron; tests/pg/dimension-cross)"
+api.closing.service.year_end_chain_entry_ids,closing,ledger (module gate),"function:year_end_chain_entry_ids (RPC, db_objects closing python_service; the exclusion set of get_dimension_cross_buckets, get_dimension_cross_lines and get_dimension_pnl_buckets)"
+agent:src/lib/operations/filing-reports.ts dimension cross operations,agent,ledger (mcp_tools rows),the operation registry entries (agent.api.08) gnubok_get_dimension_cross and gnubok_get_dimension_cross_lines over reports' dimension-cross.ts (reports.api.12) and api.dimensions.cross_report

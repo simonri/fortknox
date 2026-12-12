@@ -16,9 +16,11 @@ pages the lines behind one cell.
      JavaScript trims them and NULL the untagged row or column
   5. another company's member reads nothing
 
-The two drift cases run. The rest need_stub: build_ledger_tagset_days and its cron helpers are reports' (api.reports.
-ledger_tagset_days), and the three report RPCs (api.dimensions.cross_report) wait on closing's year_end_chain_entry_ids
-(DECISIONS). The owner reads run as the member under `as_user` with the TS's companies-table switch in a savepoint
+The two drift cases and the refusal run. The cases that build a company need_stub: build_ledger_tagset_days and its
+cron helpers are reports' (api.reports.ledger_tagset_days). The three report RPCs (api.dimensions.cross_report) are
+ported; they read closing's year_end_chain_entry_ids, a stub here, which owner_fakes stands in for with the SQL's
+year-end chain. Until the build lands, TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes
+before its build (the ledger_dimension_entries locator and the lines). The owner reads run as the member under `as_user` with the TS's companies-table switch in a savepoint
 that is rolled back (Fortknox has no database roles, PLAN 4.1 step 4). Case 5's reads run inside tenancy's
 company_scope; its "no API role writes the rows or builds them" asserts (42501 on role grants) have no counterpart
 without database roles and are dropped: only the kept SQL writes ledger_tagset_days.
@@ -54,7 +56,6 @@ pytestmark = pytest.mark.asyncio
 D = Decimal
 
 NEEDS_BUILD = pytest.mark.needs_stub("api.reports.ledger_tagset_days.build_ledger_tagset_days")
-NEEDS_BUCKETS = pytest.mark.needs_stub("api.dimensions.cross_report.get_dimension_cross_buckets")
 
 ACCOUNTS = ["1229", "1510", "1930", "2081", "2099", "2611", "3001", "3041", "5010", "5420", "7832"]
 
@@ -488,7 +489,6 @@ class TestGetDimensionCrossBuckets:
           pnl = {f"{r['account_number']}|{r['code']}": (D(str(r["debit"])), D(str(r["credit"]))) for r in pnl_rows if "3000" <= r["account_number"] < "9000"}
           assert summed == pnl, f"{a}x{b} {from_}-{to}"
 
-  @NEEDS_BUCKETS
   async def test_refuses_one_dimension_on_both_axes(self, session: AsyncSession) -> None:
     w = await world(session)
     async with as_owner(session, w, "rows"):
@@ -580,3 +580,150 @@ class TestDimensionCrossApiRoles:
       assert (await session.execute(select(LedgerTagsetDay.id).where(LedgerTagsetDay.company_id == w.company_id))).all() == []
     async with company_scope(session, w.user_id, w.company_id):
       assert len((await session.execute(select(LedgerTagsetDay.id).where(LedgerTagsetDay.company_id == w.company_id))).all()) > 0
+
+
+EXPECTED_1X6 = [
+  {"account_number": "3001", "code_a": " KS01 ", "code_b": None, "debit": "0.5", "credit": "0"},
+  {"account_number": "3001", "code_a": "KS01", "code_b": "P1", "debit": "0", "credit": "1000.5"},
+  {"account_number": "5010", "code_a": "KS01", "code_b": "P2", "debit": "200", "credit": "200"},
+  {"account_number": "5010", "code_a": "KS02", "code_b": "P1", "debit": "800", "credit": "0"},
+  {"account_number": "5010", "code_a": None, "code_b": "P2", "debit": "300", "credit": "0"},
+  {"account_number": "5420", "code_a": "  ", "code_b": None, "debit": "40", "credit": "0"},
+]
+
+LINE_PATHS: list[Path] = ["locator", "lines"]
+
+
+class TestTheLinePathsBeforeTheBuild:
+  """Cases 3-5 on the paths a company is read from before build_ledger_tagset_days lists it."""
+
+  async def test_the_locator_and_the_lines_answer_the_same(self, session: AsyncSession) -> None:
+    w = await world(session)
+    async with as_owner(session, w, "locator"):
+      located = await all_buckets(session, w)
+    async with as_owner(session, w, "lines"):
+      lines = await all_buckets(session, w)
+    assert len(located) == 40
+    assert located == lines
+    assert any(located.values())
+
+  @pytest.mark.parametrize("path", LINE_PATHS)
+  async def test_is_the_tagged_result_lines_of_the_period_without_the_ib_entry_the_year_end_chain_and_balance_lines(
+    self, session: AsyncSession, path: Path
+  ) -> None:
+    w = await world(session)
+    async with as_owner(session, w, path):
+      full = await buckets(session, w, "1", "6")
+      swapped = await buckets(session, w, "6", "1")
+      prior = await buckets(session, w, "1", "6", None, None, w.prior_period_id)
+    assert sorted_buckets(full) == sorted_buckets(EXPECTED_1X6)
+    assert sorted_buckets(swapped) == sorted_buckets([{**r, "code_a": r["code_b"], "code_b": r["code_a"]} for r in full])
+    assert sorted_buckets(prior) == sorted_buckets([{"account_number": "3001", "code_a": "KS01", "code_b": "P1", "debit": "0", "credit": "100"}])
+    assert all(isinstance(r["debit"], Decimal) and isinstance(r["credit"], Decimal) for r in full)
+
+  @pytest.mark.parametrize("path", LINE_PATHS)
+  async def test_summed_over_the_other_axis_is_get_dimension_pnl_buckets(self, session: AsyncSession, path: Path) -> None:
+    w = await world(session)
+    async with as_owner(session, w, path):
+      for from_, to in RANGES:
+        for a, b in (("1", "6"), ("6", "1")):
+          summed: dict[str, tuple[D, D]] = {}
+          for r in await buckets(session, w, a, b, from_, to):
+            if r["code_a"] is None:
+              continue
+            key = f"{r['account_number']}|{r['code_a']}"
+            debit, credit = summed.get(key, (D(0), D(0)))
+            summed[key] = (debit + r["debit"], credit + r["credit"])
+          pnl_rows = await get_dimension_pnl_buckets(session, w.company_id, w.period_id, a, d(from_), d(to))
+          pnl = {f"{r['account_number']}|{r['code']}": (r["debit"], r["credit"]) for r in pnl_rows if "3000" <= r["account_number"] < "9000"}
+          assert summed == pnl, f"{path} {a}x{b} {from_}-{to}"
+
+  @pytest.mark.parametrize("path", LINE_PATHS)
+  async def test_get_dimension_pnl_buckets_keeps_balance_accounts_and_leaves_out_the_ib_entry_and_the_year_end_chain(
+    self, session: AsyncSession, path: Path
+  ) -> None:
+    w = await world(session)
+    async with as_owner(session, w, path):
+      rows = await get_dimension_pnl_buckets(session, w.company_id, w.period_id, "1", None, None)
+    assert sorted((r["account_number"], r["code"], r["debit"], r["credit"]) for r in rows) == [
+      ("1930", "KS01", D(0), D(90)),
+      ("3001", " KS01 ", D("0.5"), D(0)),
+      ("3001", "KS01", D(0), D("1000.5")),
+      ("5010", "KS01", D(200), D(200)),
+      ("5010", "KS02", D(800), D(0)),
+      ("5420", "  ", D(40), D(0)),
+    ]
+
+  @pytest.mark.parametrize("path", LINE_PATHS)
+  async def test_pages_each_cell_to_its_end_and_the_lines_sum_to_its_bucket(self, session: AsyncSession, path: Path) -> None:
+    w = await world(session)
+    for i in range(7):
+      await post_entry(
+        session,
+        w,
+        on="2026-08-10" if i < 4 else "2026-08-11",
+        voucher=40 + i,
+        lines=[L("3041", credit=10 + i, dims={"1": "KS03", "6": "P3"}), L("1930", debit=10 + i)],
+      )
+    await post_entry(session, w, on="2026-08-12", voucher=47, lines=[L("3041", credit=5, dims={"1": "KS03 ", "6": "P3"}), L("1930", debit=5)])
+    async with as_owner(session, w, path):
+      cells: dict[str, dict[str, Any]] = {}
+      for r in await buckets(session, w, "1", "6"):
+        a, b = trimmed(r["code_a"]), trimmed(r["code_b"])
+        if a is None and b is None:
+          continue
+        cell = cells.setdefault(f"{a}|{b}", {"a": a, "b": b, "debit": D(0), "credit": D(0)})
+        cell["debit"] += r["debit"]
+        cell["credit"] += r["credit"]
+      assert len(cells) == 6
+      for cell in cells.values():
+        lines, pages = await cell_lines(session, w, "1", cell["a"], "6", cell["b"], limit=3)
+        assert sum(D(str(x["debit_amount"])) for x in lines) == cell["debit"], f"{cell['a']}x{cell['b']}"
+        assert sum(D(str(x["credit_amount"])) for x in lines) == cell["credit"], f"{cell['a']}x{cell['b']}"
+        order = [f"{x['entry_date']}|{str(x['voucher_number']).rjust(6, '0')}|{x['line_id']}" for x in lines]
+        assert order == sorted(order)
+        assert len({x["line_id"] for x in lines}) == len(lines)
+        assert pages == max(1, -(-len(lines) // 3))
+      busy, busy_pages = await cell_lines(session, w, "1", "KS03", "6", "P3", limit=3)
+      assert len(busy) == 8
+      assert busy_pages == 3
+
+  @pytest.mark.parametrize("path", LINE_PATHS)
+  async def test_reads_the_untagged_cell_as_the_result_lines_with_neither_tag_blank_codes_included(self, session: AsyncSession, path: Path) -> None:
+    w = await world(session)
+    async with as_owner(session, w, path):
+      lines, _ = await cell_lines(session, w, "1", None, "6", None)
+      assert sorted((x["account_number"], D(str(x["debit_amount"])), D(str(x["credit_amount"]))) for x in lines) == [
+        ("5010", D(50), D(0)),
+        ("5420", D(40), D(0)),
+      ]
+      padded, _ = await cell_lines(session, w, "1", "KS01", "6", None)
+      assert [(x["account_number"], D(str(x["debit_amount"]))) for x in padded] == [("3001", D("0.5"))]
+      # The requested codes are trimmed the same way (dimension_code_trim), a blank one is the untagged row.
+      asked_padded, _ = await cell_lines(session, w, "1", " KS01 ", "6", " ")
+      assert asked_padded == padded
+      costs, _ = await cell_lines(session, w, "1", "KS01", "6", "P2", account_from="4000", account_to="7999")
+      assert len(costs) == 2
+      revenue, _ = await cell_lines(session, w, "1", "KS01", "6", "P2", account_from="3000", account_to="3999")
+      assert len(revenue) == 0
+      q1, _ = await cell_lines(session, w, "1", "KS01", "6", "P1", from_="2026-01-01", to="2026-03-31")
+      assert [D(str(x["credit_amount"])) for x in q1] == [D("1000.5")]
+      dec, _ = await cell_lines(session, w, "1", "KS01", "6", "P1", from_="2026-12-01", to="2026-12-31")
+      assert dec == []
+
+  async def test_refuses_one_dimension_on_both_axes_for_the_lines_too(self, session: AsyncSession) -> None:
+    w = await world(session)
+    with pytest.raises(Exception) as raised:
+      await get_dimension_cross_lines(session, w.company_id, w.period_id, "1", "KS01", "1", None, None, None, None, None, None, None, None, 10)
+    assert getattr(raised.value, "sqlstate", None) == "22023"
+
+  async def test_another_companys_member_reads_nothing(self, session: AsyncSession) -> None:
+    w = await world(session)
+    stranger = await seed_company(session)
+    async with as_user(session, stranger.user_id, stranger.company_id):
+      assert await get_dimension_cross_buckets(session, w.company_id, w.period_id, "1", "6", None, None) == []
+      assert await get_dimension_pnl_buckets(session, w.company_id, w.period_id, "1", None, None) == []
+      page = await get_dimension_cross_lines(session, w.company_id, w.period_id, "1", "KS01", "6", "P1", None, None, None, None, None, None, None, 50)
+      assert page == {"lines": [], "has_more": False}
+    async with as_user(session, w.user_id, w.company_id):
+      assert await get_dimension_cross_buckets(session, w.company_id, w.period_id, "1", "6", None, None) != []
