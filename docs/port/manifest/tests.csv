@@ -3015,8 +3015,8 @@ src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,docu
 src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,test,documents,20,261,todo,
 src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,delta,delta b0b481b9d..f55bc8614: +336/-25; services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
 src/lib/documents/read/__tests__/document-detail.test.ts,test,documents,19,338,todo,
-src/lib/documents/read/__tests__/image.test.ts,test,documents,9,97,delta,delta b0b481b9d..f55bc8614: +55/-0; services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
-src/lib/documents/read/__tests__/lanes.test.ts,test,documents,10,89,delta,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
+src/lib/documents/read/__tests__/image.test.ts,test,documents,9,97,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 9/9
+src/lib/documents/read/__tests__/lanes.test.ts,test,documents,10,89,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (lanes); cases 10/10 plus 1 port case (legacy office stamps cured)
 src/lib/documents/read/__tests__/office.test.ts,test,documents,2,24,todo,
 src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,4,72,delta,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
 src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)

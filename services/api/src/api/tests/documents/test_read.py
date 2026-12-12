@@ -113,12 +113,24 @@ class TestNeedsReadOnDemand:
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": None}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "download_failed: gone"}) is False
 
-  async def test_reads_again_what_an_earlier_reader_could_not_and_a_later_one_can_an_oversized_photo_a_heic(self) -> None:
+  async def test_reads_again_what_an_earlier_reader_could_not_and_a_later_one_can_an_oversized_photo_a_heic_a_csv(self) -> None:
     oversized = "read_failed: 400 messages.0.content.0.image.source.base64: image exceeds 5 MB maximum: 6721660 bytes > 5242880 bytes"
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": oversized, "mime_type": "image/jpeg"}) is True
+    too_wide = "read_failed: 400 messages.0.content.0.image.source.base64.data: At least one of the image dimensions exceed max allowed size: 8000 pixels"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": too_wide, "mime_type": "image/png"}) is True
+    # Only an image goes through the fitter; any other file with that refusal is not cured by it.
+    pdf_refusal = "read_failed: 400 At least one of the image dimensions exceed max allowed size: 8000 pixels"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": pdf_refusal, "mime_type": "application/pdf"}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "image/heic"}) is True
+    undetected = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": undetected, "mime_type": "text/csv"}) is True
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "application/zip"}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "read_failed: Invalid PDF structure.", "mime_type": "application/pdf"}) is False
+
+  async def test_leaves_a_detection_failure_alone_where_the_reader_still_detects_and_a_csv_that_failed_for_another_reason(self) -> None:
+    undetected = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": undetected, "mime_type": "application/octet-stream"}) is False
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": "read_failed: invalid CSV: unequal row lengths", "mime_type": "text/csv"}) is False
 
   async def test_port_reads_again_the_legacy_office_and_rtf_files_the_first_office_reader_stamped(self) -> None:
     for stamp in LEGACY_OFFICE_STAMPS:
@@ -476,6 +488,19 @@ def _size(data: bytes) -> tuple[str | None, int, int]:
     return img.format, img.width, img.height
 
 
+# The model API refuses an image with a side over 8000 px, whatever its size in bytes
+# ("At least one of the image dimensions exceed max allowed size: 8000 pixels").
+_MODEL_MAX_SIDE_PX = 8000
+
+
+def _striped_png(width: int, height: int) -> bytes:
+  """A receipt-like PNG: white with a dark line every 24 rows, so it compresses to a small file."""
+  raw = bytearray(b"\xff" * (width * height))
+  for y in range(0, height, 24):
+    raw[y * width : (y + 1) * width] = b"\x1e" * width
+  return _encode(Image.frombytes("L", (width, height), bytes(raw)), "PNG")
+
+
 class TestFitImageForModel:
   async def test_leaves_a_small_image_as_it_is(self) -> None:
     small = _encode(Image.new("RGB", (40, 30), (0x88, 0x88, 0x88)), "JPEG")
@@ -491,6 +516,46 @@ class TestFitImageForModel:
     assert fmt == "JPEG"
     assert max(width, height) == image.IMAGE_MAX_DIMENSION
     assert len(out.data) < 5 * 1024 * 1024 * 0.75
+
+  async def test_shrinks_a_long_receipt_strip_that_is_a_small_file_but_taller_than_the_model_takes(self) -> None:
+    strip = _striped_png(600, 9000)
+    assert len(strip) < image.IMAGE_DOWNSCALE_THRESHOLD_BYTES
+    out = await image.fit_image_for_model(strip, "image/png")
+    assert out is not None and out.media_type == "image/jpeg"
+    _, width, height = _size(out.data)
+    assert max(width, height) <= _MODEL_MAX_SIDE_PX
+    # Fitted like every other photo, the aspect ratio kept: 600 x 9000 becomes 133 x 2000.
+    assert height == image.IMAGE_MAX_DIMENSION
+    assert width == round(600 * image.IMAGE_MAX_DIMENSION / 9000)
+
+  async def test_shrinks_an_image_wider_than_the_model_takes_the_same_way(self) -> None:
+    out = await image.fit_image_for_model(_striped_png(9000, 600), "image/png")
+    assert out is not None
+    assert _size(out.data) == ("JPEG", image.IMAGE_MAX_DIMENSION, round(600 * image.IMAGE_MAX_DIMENSION / 9000))
+
+  async def test_fits_a_transparent_strip_onto_white_not_black(self) -> None:
+    # A generated e-receipt: dark lines on a transparent background. JPEG has no alpha.
+    width, height = 600, 9000
+    strip = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    for y in range(0, height, 24):
+      strip.paste((0x1E, 0x1E, 0x1E, 0xFF), (0, y, width, y + 1))
+    out = await image.fit_image_for_model(_encode(strip, "PNG"), "image/png")
+    assert out is not None
+    with Image.open(io.BytesIO(out.data)) as fitted:
+      red = fitted.convert("RGB").getchannel("R")
+      assert sum(red.getdata()) / (red.width * red.height) > 200
+
+  async def test_sends_nothing_for_an_image_with_a_side_over_the_limit_that_cannot_be_fitted(self) -> None:
+    # The model refuses it as it is, so the original is not sent: a cut-off file whose header still reads 9000 px wide.
+    noise = bytes(((i * 2654435761) & 0xFFFFFFFF) >> 24 for i in range(9000 * 600 * 3))
+    jpeg = _encode(Image.frombytes("RGB", (9000, 600), noise), "JPEG")
+    cut = jpeg[: int(len(jpeg) * 0.6)]
+    assert _size(cut)[1] == 9000
+    assert await image.fit_image_for_model(cut, "image/jpeg") is None
+
+  async def test_leaves_a_small_image_exactly_at_the_model_limit_as_it_is(self) -> None:
+    tall = _striped_png(100, _MODEL_MAX_SIDE_PX)
+    assert await image.fit_image_for_model(tall, "image/png") == image.FittedImage(data=tall, media_type="image/png")
 
   async def test_decodes_a_heic_phone_photo_to_jpeg_when_the_image_library_cannot(self) -> None:
     heic = receipt_image("heic")

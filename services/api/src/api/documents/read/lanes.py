@@ -68,7 +68,7 @@ class ReadPlan:
 def history_reader_tier() -> AiTier:
   """The model that reads history. Benchmarked 2026-09-18 on the trial set (21 pages): Sonnet 4.6 recovered every one
   of 29 checked facts, Haiku 4.5 28 at a third of the price, Nova 2 Lite 22 with organisation numbers dropped. The
-  founder chose accuracy first, so history reads with the extraction tier like everything else;
+  operator chose accuracy first, so history reads with the extraction tier like everything else;
   ARKIV_HISTORY_READER_TIER=cheap moves it to Haiku when the volume makes that worth it."""
   return "cheap" if settings.ARKIV_HISTORY_READER_TIER == "cheap" else "extraction"
 
@@ -81,7 +81,7 @@ def is_booked(doc: dict[str, Any]) -> bool:
 def read_plan_for(*, lane: ReadLane, in_rollout: bool, doc_type: str | None, pages_read: bool, tied: bool = False) -> ReadPlan | None:
   """What to read now, or None when nothing more is read up front. `pages_read`: the document has been through a read
   pass before (pages_read_at is set). `tied`: it sits on a verifikat, already booked; read lazily whatever its age
-  (founder, 2026-09-25: the goal is agents answering correctly when asked, and 88 % of background model reads were
+  (2026-09-25: the goal is agents answering correctly when asked, and 88 % of background model reads were
   booked imports nobody opened). The free text layer is read up front; the model reads the rest when someone opens
   it."""
   if lane == "live":
@@ -111,12 +111,19 @@ LEGACY_OFFICE_STAMPS: tuple[str, ...] = (
 
 
 def is_cured_failure(doc: dict[str, Any]) -> bool:
-  """Failures a later reader cures: a photo over the model's 5 MB limit (read before downscaling existed) and a HEIC
-  stamped unsupported (read before it was decoded). Stamped once, they were never tried again, so an agent asking for
-  the page got nothing (prod 2026-09-24: 5 photos on verifikat, 4 HEICs). Also the legacy Office and RTF files this
-  port's first office reader stamped (LEGACY_OFFICE_STAMPS)."""
+  """Failures a later reader cures: a photo over the model's 5 MB limit (read before downscaling existed) or with a
+  side over its 8000 px limit (read before the fitter checked sides), a HEIC stamped unsupported (read before it was
+  decoded) and a CSV whose format AnyDoc could not detect (read before the reader named it). Stamped once, they were
+  never tried again, so an agent asking for the page got nothing (seen 2026-09-24: 5 photos on verifikat, 4 HEICs;
+  2026-10-28: 403 CSVs on verifikat). Also the legacy Office and RTF files this port's first office reader stamped
+  (LEGACY_OFFICE_STAMPS)."""
   reason = doc.get("read_error") or ""
+  mime_type = doc.get("mime_type") or ""
   if _OVERSIZED_RE.search(reason) or reason in LEGACY_OFFICE_STAMPS:
+    return True
+  if mime_type.startswith("image/") and "image dimensions exceed max allowed size" in reason:
+    return True
+  if mime_type == "text/csv" and reason.startswith("read_failed: unsupported input: unrecognized file content"):
     return True
   return reason == "unsupported_mime" and doc.get("mime_type") in ("image/heic", "image/heif")
 
