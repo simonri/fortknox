@@ -2,8 +2,9 @@
 status for a date, and the next period's creation (port of lib/core/bookkeeping/period-service.ts, whole; ported early
 by bookkeeping.api.01, createNextPeriod with the year-end service).
 
-The functions raise a plain error with the TS's message on a refusal; the callers (the lock route, the
-fiscal-year service) match on those messages, so their wording is load-bearing.
+The functions raise a plain error with the TS's message on a refusal; the fiscal-year service matches on those
+messages, so their wording is load-bearing. lock_period is at the f55bc8614 pin (brought there early by
+bookkeeping.delta.03 for the lock route): its refusals carry their codes, as codedRefusal/userFacing did.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
@@ -21,8 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.js_dates import civil_from_days, days_from_civil
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
+from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import, sie_hold_refusal
 from api.bookkeeping.validate_period_duration import validate_period_duration
 from api.common.dates import add_days_iso, today_iso_utc
+from api.common.user_facing import user_facing
 from api.events.bus import event_bus
 from api.events.types import PeriodLocked, PeriodUnlocked, event
 from api.transactions import service as banking
@@ -35,6 +38,13 @@ type PeriodRow = dict[str, Any]
 
 class PeriodServiceError(Exception):
   """A period transition refused (the TS's `throw new Error(message)`)."""
+
+
+def _coded(code: str, message_en: str) -> PeriodServiceError:
+  """codedRefusal(code, message_en), keeping the PeriodServiceError type the callers catch."""
+  err = PeriodServiceError(message_en)
+  err.code = code  # type: ignore[attr-defined]
+  return err
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,11 +162,13 @@ async def lock_period(session: AsyncSession, company_id: UUID | str, user_id: UU
   company, not already locked/closed, and no bank transaction in it still owes a verifikation."""
   period = await fetch_period(session, company_id, fiscal_period_id)
   if period is None:
-    raise PeriodServiceError("Fiscal period not found")
+    raise _coded("PERIOD_NOT_FOUND", "Fiscal period not found")
   if period["is_closed"]:
-    raise PeriodServiceError("Period is already closed")
+    raise _coded("PERIOD_ALREADY_CLOSED", "Period is already closed")
   if period["locked_at"]:
-    raise PeriodServiceError("Period is already locked")
+    raise _coded("PERIOD_LOCK_ALREADY_LOCKED", "Period is already locked")
+
+  assert_no_unfinished_sie_import(period, "lock")
 
   # Refuse to lock while the period still holds bank transactions that would be stranded (BFL 5 kap 2 §). Hard
   # block, fail closed when the guard cannot run.
@@ -173,15 +185,24 @@ async def lock_period(session: AsyncSession, company_id: UUID | str, user_id: UU
 
   blocking_count = unbooked.untriaged + unbooked.business_unbooked
   if blocking_count > 0:
-    # The wording is load-bearing for two matchers: "saknar bokföring" (the lock routes' 400) and
-    # /Kan inte låsa period:.*affärstransaktion/ (inferCode for the MCP/agent surfaces).
-    raise PeriodServiceError(
-      f"Kan inte låsa period: {blocking_count} banktransaktion(er) i perioden saknar bokföring "
-      + f"({_breakdown(unbooked)}). Alla affärstransaktioner måste vara bokförda innan perioden låses. "
-      + "Gå till Transaktioner, bokför dem eller markera dem som privata eller ignorerade, och lås perioden därefter."
+    # Coded, so every door answers PERIOD_HAS_UNBOOKED_TRANSACTIONS with this sentence. The infra failure above
+    # carries no code on purpose: an unreachable database must not send an agent off booking transactions.
+    raise user_facing(
+      PeriodServiceError(
+        f"Kan inte låsa period: {blocking_count} banktransaktion(er) i perioden saknar bokföring "
+        + f"({_breakdown(unbooked)}). Alla affärstransaktioner måste vara bokförda innan perioden låses. "
+        + "Gå till Transaktioner, bokför dem eller markera dem som privata eller ignorerade, och lås perioden därefter."
+      ),
+      "PERIOD_HAS_UNBOOKED_TRANSACTIONS",
     )
 
-  updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": datetime.now(UTC)}, failure="Failed to lock period")
+  try:
+    updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": datetime.now(UTC)}, failure="Failed to lock period")
+  except PeriodServiceError as err:
+    refusal = sie_hold_refusal(str(err), period["name"], "lock")
+    if refusal is None:
+      raise
+    raise refusal from err
 
   await event_bus.emit(event(PeriodLocked(period=updated, company_id=str(company_id), user_id=str(user_id))), session=session)
   return updated

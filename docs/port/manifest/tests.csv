@@ -29,7 +29,7 @@ src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done
 src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
-src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,todo,"open after bookkeeping.delta.02 part 1: pins the page's agent-picture reads (profile line, written rules, invoicer redirect); ported with rules/page.tsx once bookkeeping.web.11 and the agent reads land"
+src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
 src/app/(dashboard)/skills/__tests__/pages.test.ts,test,agent,12,201,todo,
 src/app/(dashboard)/wiki/__tests__/page.test.ts,test,agent,9,137,todo,
 src/app/(onboarding)/onboarding/__tests__/agent-page-redirect.test.ts,test,onboarding,1,27,todo,
@@ -167,20 +167,20 @@ src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/__tests__/ro
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness/__tests__/route.test.ts,test,bookkeeping,4,93,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py TestBokslutReadiness; cases 4/4 (replaces the Fortknox-only readiness case)
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.engine-input.test.ts,test,bookkeeping,4,270,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts,test,bookkeeping,32,919,delta,delta b0b481b9d..f55bc8614: +78/-20; services/api/src/api/tests/bookkeeping/test_dispositioner_routes.py; cases 30/30
-src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts,test,bookkeeping,5,101,delta,delta b0b481b9d..f55bc8614: +7/-2; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5
-src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/__tests__/route.test.ts,test,bookkeeping,10,260,delta,delta b0b481b9d..f55bc8614: +1/-0; services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 10/10
+src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts,test,bookkeeping,5,101,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5; delta.03: the service mocks raise coded_refusal/user_facing as at the pin
+src/app/api/bookkeeping/fiscal-periods/[id]/depreciation/__tests__/route.test.ts,test,bookkeeping,10,260,done,"services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 10/10; delta.03: takenOverAdditions only extends the TS tax-view fixture, which the Python TAX fixture abbreviates (the route passes it through)"
 src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/__tests__/route.test.ts,test,bookkeeping,12,261,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/inputs/__tests__/route.test.ts,test,bookkeeping,9,156,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/__tests__/route.test.ts,test,bookkeeping,4,74,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
-src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts,test,bookkeeping,5,104,delta,delta b0b481b9d..f55bc8614: +31/-5; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts,test,bookkeeping,5,104,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5; plus an unmocked lock_period refusal case (TestPeriodServiceThroughTheRoutes)
 src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts,test,bookkeeping,8,92,delta,delta b0b481b9d..f55bc8614: +41/-3; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 5/5
 src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/sie-file/__tests__/route.test.ts,test,bookkeeping,16,180,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.test.ts,test,bookkeeping,5,220,todo,
 src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.test.ts,test,bookkeeping,11,269,todo,
-src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts,test,bookkeeping,6,112,delta,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 6/6
-src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts,test,bookkeeping,13,265,delta,delta b0b481b9d..f55bc8614: +13/-10; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 13/13
-src/app/api/bookkeeping/fiscal-periods/[id]/unlock/__tests__/route.test.ts,test,bookkeeping,4,76,delta,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
-src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts,test,bookkeeping,10,188,delta,delta b0b481b9d..f55bc8614: +97/-5; services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4
+src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts,test,bookkeeping,6,112,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 6/6; delta.03: the service mocks raise coded_refusal as at the pin
+src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts,test,bookkeeping,13,265,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 13/13; plus TestUuidPathIds for the non-uuid path id
+src/app/api/bookkeeping/fiscal-periods/[id]/unlock/__tests__/route.test.ts,test,bookkeeping,4,76,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 4/4; delta.03: the service mocks raise coded_refusal as at the pin
+src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts,test,bookkeeping,10,188,done,services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 10/10; the POST case's expect.any(Function) posting-context argument is not asserted: execute_year_end_closing takes no posting context until bookkeeping.delta.26
 src/app/api/bookkeeping/fiscal-periods/__tests__/bokslut-checklist-route.test.ts,test,bookkeeping,4,110,delta,delta b0b481b9d..f55bc8614: +19/-15; services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 4/4
 src/app/api/bookkeeping/fiscal-periods/__tests__/deferred-tax-route.test.ts,test,bookkeeping,6,116,todo,
 src/app/api/bookkeeping/fiscal-periods/__tests__/forenklat-arsbokslut-route.test.ts,test,bookkeeping,5,133,todo,

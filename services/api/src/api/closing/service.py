@@ -258,6 +258,11 @@ async def build_dispositions_proposal(session: Any, company_id: Any, fiscal_peri
   raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal")
 
 
+async def bolagsskatt_on_ledger(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
+  """Bolagsskatt on the ledger as it stands, no proposal pending (a number of kronor; 0 when nothing to book)."""
+  raise PortStub("src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger")
+
+
 async def load_tax_adjustment_snapshot(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
   """{items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward} (amounts as Decimal)."""
   raise PortStub("src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot")

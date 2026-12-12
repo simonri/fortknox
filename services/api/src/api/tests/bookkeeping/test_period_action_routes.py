@@ -1,6 +1,6 @@
 """Ports of the fiscal-period action route tests:
 
-- src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts (4)
+- src/app/api/bookkeeping/fiscal-periods/[id]/lock/__tests__/route.test.ts (5)
 - src/app/api/bookkeeping/fiscal-periods/[id]/unlock/__tests__/route.test.ts (4)
 - src/app/api/bookkeeping/fiscal-periods/[id]/close-external/__tests__/route.test.ts (5)
 - src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts (6)
@@ -8,7 +8,7 @@
 - src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts (5)
 - src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts (3)
 - src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts (13)
-- src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts (4)
+- src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts (10)
 
 Where the TS mocked period-service, fiscal-year-reset or year-end-service, the same functions are replaced with
 monkeypatch; the routes, the fiscal-year service between them and the error envelopes run for real. The TS's 403
@@ -23,6 +23,10 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.bookkeeping import fiscal_year_reset, period_service, year_end_service
+from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import
+from api.closing import service as closing
+from api.common.refusal import coded_refusal
+from api.common.user_facing import user_facing
 from api.models.user import User
 from api.sie import service as sie_service
 from api.tests.bookkeeping.conftest import anonymous, insert_period, period_row
@@ -78,8 +82,9 @@ class TestLock:
       monkeypatch,
       period_service,
       "lock_period",
-      raises=period_service.PeriodServiceError(
-        "Kan inte låsa period: 3 affärstransaktion(er) saknar bokföring. Bokför alla transaktioner innan perioden låses."
+      raises=user_facing(
+        Exception("Kan inte låsa period: 3 affärstransaktion(er) saknar bokföring. Bokför alla transaktioner innan perioden låses."),
+        "PERIOD_HAS_UNBOOKED_TRANSACTIONS",
       ),
     )
     res = await client.post(f"{URL}/p1/lock")
@@ -87,13 +92,31 @@ class TestLock:
     assert res.json()["error"]["code"] == "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
 
   async def test_maps_an_already_locked_period_to_a_409(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "lock_period", raises=period_service.PeriodServiceError("Period is already locked"))
+    replace(monkeypatch, period_service, "lock_period", raises=coded_refusal("PERIOD_LOCK_ALREADY_LOCKED", "Period is already locked"))
     res = await client.post(f"{URL}/p1/lock")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "PERIOD_LOCK_ALREADY_LOCKED"
 
+  # crm#1029: a year an SIE import still holds. The refusal is written for the reader; the route must keep its sentence
+  # and code instead of the 500 "Något gick fel" the database guard's English message used to become.
+  async def test_answers_a_year_an_sie_import_holds_with_409_and_the_swedish_refusal(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    refusal: Exception | None = None
+    try:
+      assert_no_unfinished_sie_import({"name": "Räkenskapsår 2024", "import_hold": "imp-1"}, "lock")
+    except Exception as e:
+      refusal = e
+    replace(monkeypatch, period_service, "lock_period", raises=refusal)
+    res = await client.post(f"{URL}/p1/lock")
+    assert res.status_code == 409
+    body = res.json()
+    assert body["error"]["code"] == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+    assert "Räkenskapsår 2024 kan inte låsas" in body["error"]["message"]
+    assert "Ångra import" in body["error"]["message"]
+
   async def test_maps_a_missing_period_to_a_404(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "lock_period", raises=period_service.PeriodServiceError("Fiscal period not found"))
+    replace(monkeypatch, period_service, "lock_period", raises=coded_refusal("PERIOD_NOT_FOUND", "Fiscal period not found"))
     res = await client.post(f"{URL}/p1/lock")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
@@ -110,19 +133,19 @@ class TestUnlock:
     assert res.json()["data"]["id"] == "p1"
 
   async def test_maps_a_not_locked_period_to_a_409(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "unlock_period", raises=period_service.PeriodServiceError("Period is not locked"))
+    replace(monkeypatch, period_service, "unlock_period", raises=coded_refusal("PERIOD_UNLOCK_NOT_LOCKED", "Period is not locked"))
     res = await client.post(f"{URL}/p1/unlock")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "PERIOD_UNLOCK_NOT_LOCKED"
 
   async def test_maps_a_closed_period_to_a_409(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "unlock_period", raises=period_service.PeriodServiceError("Cannot unlock a closed period"))
+    replace(monkeypatch, period_service, "unlock_period", raises=coded_refusal("PERIOD_UNLOCK_CLOSED", "Cannot unlock a closed period"))
     res = await client.post(f"{URL}/p1/unlock")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "PERIOD_UNLOCK_CLOSED"
 
   async def test_maps_a_missing_period_to_a_404(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "unlock_period", raises=period_service.PeriodServiceError("Fiscal period not found"))
+    replace(monkeypatch, period_service, "unlock_period", raises=coded_refusal("PERIOD_NOT_FOUND", "Fiscal period not found"))
     res = await client.post(f"{URL}/p1/unlock")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
@@ -145,7 +168,12 @@ class TestCloseExternal:
     assert calls.args == []
 
   async def test_maps_a_service_refusal_to_its_registry_code(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "mark_period_closed_externally", raises=period_service.PeriodServiceError("Period is already closed"))
+    replace(
+      monkeypatch,
+      period_service,
+      "mark_period_closed_externally",
+      raises=coded_refusal("FISCAL_PERIOD_CLOSE_EXTERNAL_ALREADY_CLOSED", "Period is already closed"),
+    )
     res = await client.post(f"{URL}/period-1/close-external", json={})
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "FISCAL_PERIOD_CLOSE_EXTERNAL_ALREADY_CLOSED"
@@ -158,7 +186,10 @@ class TestCloseExternal:
       monkeypatch,
       period_service,
       "mark_period_closed_externally",
-      raises=period_service.PeriodServiceError("Kan inte klarmarkera period: 2 banktransaktion(er) i perioden saknar bokföring (2 ej hanterade)."),
+      raises=user_facing(
+        Exception("Kan inte klarmarkera period: 2 banktransaktion(er) i perioden saknar bokföring (2 ej hanterade)."),
+        "PERIOD_HAS_UNBOOKED_TRANSACTIONS",
+      ),
     )
     res = await client.post(f"{URL}/period-1/close-external", json={})
     assert res.status_code == 400
@@ -204,13 +235,13 @@ class TestReopenExternal:
     assert calls.args[0][1:] == (company, user.id, "p1")
 
   async def test_maps_a_missing_period_to_404(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "reopen_externally_closed_period", raises=period_service.PeriodServiceError("Fiscal period not found"))
+    replace(monkeypatch, period_service, "reopen_externally_closed_period", raises=coded_refusal("PERIOD_NOT_FOUND", "Fiscal period not found"))
     res = await client.post(f"{URL}/p1/reopen-external")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
 
   async def test_maps_an_open_period_to_a_409(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    replace(monkeypatch, period_service, "reopen_externally_closed_period", raises=period_service.PeriodServiceError("Period is not closed"))
+    replace(monkeypatch, period_service, "reopen_externally_closed_period", raises=coded_refusal("PERIOD_REOPEN_NOT_CLOSED", "Period is not closed"))
     res = await client.post(f"{URL}/p1/reopen-external")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "PERIOD_REOPEN_NOT_CLOSED"
@@ -220,7 +251,7 @@ class TestReopenExternal:
       monkeypatch,
       period_service,
       "reopen_externally_closed_period",
-      raises=period_service.PeriodServiceError("Period was closed with a year-end run in Accounted and cannot be reopened here"),
+      raises=coded_refusal("PERIOD_REOPEN_NOT_EXTERNAL", "Period was closed with a year-end run in Accounted and cannot be reopened here"),
     )
     res = await client.post(f"{URL}/p1/reopen-external")
     assert res.status_code == 409
@@ -348,10 +379,13 @@ class TestPeriodStatus:
 
 # ── GET / POST /{id}/reset ───────────────────────────────────────────────────────────────────────────────────
 
+# Route path ids are uuids: the route answers its 404 to anything else before it reads.
+PERIOD_1 = "967b285e-2dcb-5661-91f6-68a799845858"
+
 ELIGIBILITY = {
   "eligible": True,
   "blockers": [],
-  "period": {"id": "period-1", "name": "2026", "period_start": "2026-01-01", "period_end": "2026-12-31"},
+  "period": {"id": PERIOD_1, "name": "2026", "period_start": "2026-01-01", "period_end": "2026-12-31"},
   "counts": {"vouchers": 42, "documents_to_detach": 3},
 }
 
@@ -359,7 +393,7 @@ ELIGIBILITY = {
 class TestResetPreview:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = replace(monkeypatch, fiscal_year_reset, "get_fiscal_year_reset_eligibility")
-    assert (await anonymous(app, "GET", f"{URL}/period-1/reset")).status_code == 401
+    assert (await anonymous(app, "GET", f"{URL}/{PERIOD_1}/reset")).status_code == 401
     assert calls.args == []
 
   async def test_returns_the_eligibility_preview(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -369,10 +403,10 @@ class TestResetPreview:
       "get_fiscal_year_reset_eligibility",
       returns=fiscal_year_reset.FiscalYearResetEligibilityOutcome(ok=True, eligibility=ELIGIBILITY),
     )
-    res = await client.get(f"{URL}/period-1/reset")
+    res = await client.get(f"{URL}/{PERIOD_1}/reset")
     assert res.status_code == 200
     assert res.json()["data"] == ELIGIBILITY
-    assert calls.args[0][1:] == (company, "period-1")
+    assert calls.args[0][1:] == (company, PERIOD_1)
 
   async def test_returns_404_when_the_period_does_not_exist(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(
@@ -381,7 +415,7 @@ class TestResetPreview:
       "get_fiscal_year_reset_eligibility",
       returns=fiscal_year_reset.FiscalYearResetEligibilityOutcome(ok=False, code="FISCAL_YEAR_RESET_NOT_FOUND"),
     )
-    res = await client.get(f"{URL}/period-1/reset")
+    res = await client.get(f"{URL}/{PERIOD_1}/reset")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "FISCAL_YEAR_RESET_NOT_FOUND"
 
@@ -392,7 +426,7 @@ class TestResetPreview:
       "get_fiscal_year_reset_eligibility",
       returns=fiscal_year_reset.FiscalYearResetEligibilityOutcome(ok=False, code="FISCAL_YEAR_RESET_FORBIDDEN"),
     )
-    res = await client.get(f"{URL}/period-1/reset")
+    res = await client.get(f"{URL}/{PERIOD_1}/reset")
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "FISCAL_YEAR_RESET_FORBIDDEN"
 
@@ -403,19 +437,19 @@ class TestResetPreview:
       "get_fiscal_year_reset_eligibility",
       returns=fiscal_year_reset.FiscalYearResetEligibilityOutcome(ok=False, code="SOMETHING_ELSE"),
     )
-    res = await client.get(f"{URL}/period-1/reset")
+    res = await client.get(f"{URL}/{PERIOD_1}/reset")
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "FISCAL_YEAR_RESET_FAILED"
 
 
 def reset_post(client: httpx.AsyncClient, body: Any = None) -> Any:
-  return client.post(f"{URL}/period-1/reset", json=body if body is not None else {"confirm_name": "2026"})
+  return client.post(f"{URL}/{PERIOD_1}/reset", json=body if body is not None else {"confirm_name": "2026"})
 
 
 class TestResetExecute:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = replace(monkeypatch, fiscal_year_reset, "reset_fiscal_year")
-    assert (await anonymous(app, "POST", f"{URL}/period-1/reset", json={"confirm_name": "2026"})).status_code == 401
+    assert (await anonymous(app, "POST", f"{URL}/{PERIOD_1}/reset", json={"confirm_name": "2026"})).status_code == 401
     assert calls.args == []
 
   async def test_returns_403_for_a_viewer(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -439,7 +473,7 @@ class TestResetExecute:
     res = await reset_post(client)
     assert res.status_code == 200
     assert res.json()["data"] == {"deleted": 42, "detachedDocuments": 3, "periodName": "2026"}
-    assert calls.args[0][1:] == (company, "period-1", user.id, "2026")
+    assert calls.args[0][1:] == (company, PERIOD_1, user.id, "2026")
 
   async def test_returns_409_with_blockers_when_the_year_is_ineligible(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(
@@ -482,33 +516,97 @@ class TestResetExecute:
 # ── POST /{id}/year-end ──────────────────────────────────────────────────────────────────────────────────────
 
 
+class TestYearEndPreview:
+  """The preview's "no tax booked" line is real state only (accounted#180): a profit year whose ledger, as it stands,
+  computes to 0 kr bolagsskatt (underskottsavdrag) has nothing to book and gets no warning."""
+
+  @pytest.fixture(autouse=True)
+  def _preview(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
+    replace(monkeypatch, year_end_service, "validate_year_end_readiness", returns={"ready": True})
+    return replace(monkeypatch, year_end_service, "preview_year_end_closing", returns={"netResult": 9_112.36, "bolagsskattMissing": True})
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", f"{URL}/{PERIOD_1}/year-end")).status_code == 401
+
+  async def test_keeps_the_line_when_the_ledger_as_it_stands_carries_tax(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    calls = replace(monkeypatch, closing, "bolagsskatt_on_ledger", returns=1_976)
+    res = await client.get(f"{URL}/{PERIOD_1}/year-end")
+    assert res.status_code == 200
+    assert res.json()["data"]["preview"]["bolagsskattMissing"] is True
+    assert calls.args[0][1:] == (company, PERIOD_1)
+
+  async def test_drops_the_line_when_the_tax_on_the_ledger_is_0_kr(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, closing, "bolagsskatt_on_ledger", returns=0)
+    res = await client.get(f"{URL}/{PERIOD_1}/year-end")
+    assert res.json()["data"]["preview"]["bolagsskattMissing"] is False
+
+  async def test_keeps_the_advisory_line_when_the_tax_check_fails(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, closing, "bolagsskatt_on_ledger", raises=Exception("trial balance unavailable"))
+    res = await client.get(f"{URL}/{PERIOD_1}/year-end")
+    assert res.status_code == 200
+    assert res.json()["data"]["preview"]["bolagsskattMissing"] is True
+
+  async def test_does_not_compute_the_tax_when_the_preview_raises_no_tax_line(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, year_end_service, "preview_year_end_closing", returns={"netResult": -100, "bolagsskattMissing": False})
+    calls = replace(monkeypatch, closing, "bolagsskatt_on_ledger", returns=0)
+    await client.get(f"{URL}/{PERIOD_1}/year-end")
+    assert calls.args == []
+
+  async def test_returns_404_when_the_fiscal_period_is_missing(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    replace(monkeypatch, year_end_service, "preview_year_end_closing", raises=ValueError("Fiscal period not found"))
+    res = await client.get(f"{URL}/{PERIOD_1}/year-end")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
+
+
+class TestUuidPathIds:
+  """Route path ids are uuids: the reset and year-end routes answer their 404 to anything else before they read."""
+
+  async def test_a_path_id_that_is_not_a_uuid_is_the_routes_own_404(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, fiscal_year_reset, "get_fiscal_year_reset_eligibility")
+    for method, path, code in [
+      ("GET", "reset", "FISCAL_YEAR_RESET_NOT_FOUND"),
+      ("POST", "reset", "FISCAL_YEAR_RESET_NOT_FOUND"),
+      ("GET", "year-end", "PERIOD_NOT_FOUND"),
+      ("POST", "year-end", "PERIOD_NOT_FOUND"),
+    ]:
+      res = await client.request(method, f"{URL}/period-1/{path}", json={"confirm_name": "2026"} if method == "POST" else None)
+      assert res.status_code == 404, (method, path)
+      assert res.json()["error"]["code"] == code
+    assert calls.args == []
+
+
 class TestYearEnd:
   @pytest.fixture(autouse=True)
   def _executed(self, monkeypatch: pytest.MonkeyPatch) -> Calls:
     return replace(monkeypatch, year_end_service, "execute_year_end_closing", returns={"closingEntry": {"id": "closing-1"}, "nextPeriod": {"id": "period-2"}})
 
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "POST", f"{URL}/period-1/year-end")).status_code == 401
+    assert (await anonymous(app, "POST", f"{URL}/{PERIOD_1}/year-end")).status_code == 401
 
   async def test_returns_a_specific_409_for_a_period_without_posted_result_activity(
     self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     replace(monkeypatch, year_end_service, "execute_year_end_closing", raises=ValueError("No result accounts to close: period has no activity"))
-    res = await client.post(f"{URL}/period-1/year-end")
+    res = await client.post(f"{URL}/{PERIOD_1}/year-end")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "YEAR_END_NO_ACTIVITY"
 
   async def test_returns_404_when_the_fiscal_period_is_missing(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, year_end_service, "execute_year_end_closing", raises=ValueError("Fiscal period not found"))
-    res = await client.post(f"{URL}/period-1/year-end")
+    res = await client.post(f"{URL}/{PERIOD_1}/year-end")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "PERIOD_NOT_FOUND"
 
   async def test_returns_the_completed_year_end_result(self, client: httpx.AsyncClient, user: User, company: UUID, _executed: Calls) -> None:
-    res = await client.post(f"{URL}/period-1/year-end")
+    res = await client.post(f"{URL}/{PERIOD_1}/year-end")
     assert res.status_code == 200
     assert res.json()["data"]["closingEntry"]["id"] == "closing-1"
-    assert _executed.args[0][1:] == (company, user.id, "period-1")
+    assert _executed.args[0][1:] == (company, user.id, PERIOD_1)
 
 
 # ── The ported period service behind the routes, against the database (no TS counterpart in this chunk) ────
@@ -542,6 +640,23 @@ class TestPeriodServiceThroughTheRoutes:
       )
     ).scalar_one()
     assert description == "Period unlocked: FY 2025 (2025-01-01 to 2025-12-31)"
+
+  async def test_lock_answers_the_service_refusals_with_their_codes(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    no_unbooked(monkeypatch)
+    period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="FY 2025")
+    assert (await client.post(f"{URL}/{period}/lock")).status_code == 200
+    again = await client.post(f"{URL}/{period}/lock")
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "PERIOD_LOCK_ALREADY_LOCKED"
+    missing = await client.post(f"{URL}/{uuid4()}/lock")
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "PERIOD_NOT_FOUND"
+    await session.execute(text("UPDATE fiscal_periods SET is_closed = true, closed_at = now() WHERE id = :p"), {"p": period})
+    closed = await client.post(f"{URL}/{period}/lock")
+    assert closed.status_code == 409
+    assert closed.json()["error"]["code"] == "PERIOD_ALREADY_CLOSED"
 
   async def test_lock_refuses_while_bank_transactions_owe_a_verifikation(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch

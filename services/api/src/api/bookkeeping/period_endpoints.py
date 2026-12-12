@@ -22,6 +22,7 @@ from api.bookkeeping import fiscal_year_reset, fiscal_year_service, period_servi
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
+from api.closing import service as closing
 from api.common.api_schemas.periods import CreateFiscalPeriodSchema
 from api.common.api_schemas.tail import FiscalYearResetSchema
 from api.common.error_messages import get_error_message
@@ -172,19 +173,8 @@ async def lock_fiscal_period(ctx: RouteContext, period_id: str) -> Response:
     period = await period_service.lock_period(ctx.session, ctx.company_id, ctx.user.id, period_id)
     return JSONResponse({"data": period})
   except Exception as err:
-    op_log.error("failed to lock period", error=repr(err))
-    # The service raises plain errors ("Fiscal period not found", "Period is already locked", ...): translate them
-    # to envelope codes.
-    message = str(err) if isinstance(err, Exception) else ""
-    if re.search(r"not found", message, re.I):
-      return error_response_from_code("PERIOD_NOT_FOUND", op_log, request_id=ctx.request_id)
-    if re.search(r"already locked|already closed", message, re.I):
-      return error_response_from_code("PERIOD_LOCK_ALREADY_LOCKED", op_log, request_id=ctx.request_id)
-    if re.search(r"draft", message, re.I):
-      return error_response_from_code("PERIOD_LOCK_HAS_DRAFTS", op_log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
-    # A period that still has uncategorized business transactions: a clear 400, not a generic 500.
-    if re.search(r"saknar bokföring|okategoriserade affärstransaktion", message, re.I):
-      return error_response_from_code("PERIOD_HAS_UNBOOKED_TRANSACTIONS", op_log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
+    # lock_period's refusals carry their codes (PERIOD_NOT_FOUND, PERIOD_ALREADY_CLOSED, PERIOD_LOCK_ALREADY_LOCKED,
+    # and PERIOD_HAS_UNBOOKED_TRANSACTIONS with the count in its sentence).
     return error_response(err, op_log, request_id=ctx.request_id)
 
 
@@ -327,7 +317,7 @@ def _known_reset_code(code: str | None) -> str:
 
 
 @router.get(f"{_PERIOD_PREFIX}/{{period_id}}/reset", summary="Fiscal-year reset eligibility preview", response_model=None)
-@with_route_context("period.reset.preview")
+@with_route_context("period.reset.preview", uuid_params={"period_id": "FISCAL_YEAR_RESET_NOT_FOUND"})
 async def reset_preview(ctx: RouteContext, period_id: str) -> Response:
   """Owner/admin-only, fail-closed preview: which guards block the reset, and what it would delete (voucher count)
   and detach (document links; the documents themselves are never deleted, BFL 7 kap)."""
@@ -339,7 +329,7 @@ async def reset_preview(ctx: RouteContext, period_id: str) -> Response:
 
 
 @router.post(f"{_PERIOD_PREFIX}/{{period_id}}/reset", summary="Reset a fiscal year: delete all its vouchers", response_model=None)
-@with_route_context("period.reset.execute", require_write=True)
+@with_route_context("period.reset.execute", require_write=True, uuid_params={"period_id": "FISCAL_YEAR_RESET_NOT_FOUND"})
 async def reset_execute(request: Request, ctx: RouteContext, period_id: str) -> Response:
   """Hard-deletes ALL vouchers in the open fiscal year. Requires the year's label restated as typed confirmation
   (confirm_name); every guard is enforced inside the reset service."""
@@ -364,7 +354,7 @@ async def reset_execute(request: Request, ctx: RouteContext, period_id: str) -> 
 
 
 @router.get(f"{_PERIOD_PREFIX}/{{period_id}}/year-end", summary="Year-end readiness and preview", response_model=None)
-@with_route_context("period.year_end_preview")
+@with_route_context("period.year_end_preview", uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
@@ -373,6 +363,14 @@ async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
     # (DECISIONS 2026-11-16, year-end port).
     validation = await year_end_service.validate_year_end_readiness(ctx.session, ctx.company_id, ctx.user.id, period_id)
     preview = await year_end_service.preview_year_end_closing(ctx.session, ctx.company_id, ctx.user.id, period_id)
+    # Real state only (accounted#180): "no tax booked" is for a profit year whose ledger, as it stands, carries
+    # bolagsskatt. A failed check keeps the line: it is advisory and never blocks Verkställ.
+    if preview.get("bolagsskattMissing"):
+      try:
+        if await closing.bolagsskatt_on_ledger(ctx.session, ctx.company_id, period_id) == 0:
+          preview["bolagsskattMissing"] = False
+      except Exception as tax_error:
+        op_log.warning("bolagsskatt check for the year-end preview failed", error=str(tax_error))
     return JSONResponse({"data": {"validation": validation, "preview": preview}})
   except Exception as err:
     op_log.error("year-end preview failed", error=repr(err))
@@ -382,10 +380,13 @@ async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
 
 
 @router.post(f"{_PERIOD_PREFIX}/{{period_id}}/year-end", summary="Run the year-end closing", response_model=None)
-@with_route_context("period.year_end", require_write=True)
+@with_route_context("period.year_end", require_write=True, uuid_params={"period_id": "PERIOD_NOT_FOUND"})
 async def year_end_execute(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
+    # The TS passes the posting port's events context here (`() => ({linkBasis: linkBasisColumns('user_created')})`),
+    # read only while POSTING_EVENTS is on. The port and link_basis_columns are bookkeeping.api.18 and the parameter
+    # is year-end-service's (bookkeeping.delta.26), so this is the port's `off` path, the TS default.
     result = await year_end_service.execute_year_end_closing(ctx.session, ctx.company_id, ctx.user.id, period_id)
     return JSONResponse({"data": result})
   except Exception as err:
