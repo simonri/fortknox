@@ -1,7 +1,7 @@
 """Ports of the verifikat DELETE / PATCH / notes route tests (bookkeeping.api.02):
 
-- journal-entries/[id]/__tests__/route.test.ts (13: the DELETE; the it.each over utlägg/supplier vouchers is 1, the one over
-  the SIE trigger refusals 2)
+- journal-entries/[id]/__tests__/route.test.ts (12: the DELETE; the it.each over utlägg/supplier vouchers is 1, so is the one
+  over the SIE trigger refusals)
 - journal-entries/[id]/notes/__tests__/route.test.ts (5)
 
 The DELETE runs the ported delete_last_voucher against real rows; where the TS asserted calls to the payment sync and
