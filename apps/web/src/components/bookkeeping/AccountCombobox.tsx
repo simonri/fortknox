@@ -6,22 +6,17 @@ import {
   POPOVER_ENTER_UP_CLASS,
   POPOVER_SURFACE_CLASS,
 } from "@fortknox/ui/lib/popover-surface";
-import { Plus } from "lucide-react";
 import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import {
-  computeDropdownPosition,
-  type DropdownPosition,
-  isSameDropdownPosition,
-} from "@/components/bookkeeping/account-combobox-position";
+import { useAnchoredDropdown } from "@/components/bookkeeping/use-anchored-dropdown";
+import { PlusIcon } from "@/components/icons";
 import { getAccountClassName } from "@/lib/bookkeeping/account-descriptions";
 import {
   type AccountSearchItem,
@@ -29,18 +24,11 @@ import {
   type SearchableAccount,
   searchAccounts,
 } from "@/lib/bookkeeping/account-search";
+import { useComboboxNavigation } from "@/lib/hooks/use-combobox-navigation";
 import { cn } from "@/lib/utils";
 import type { BASAccount } from "@/types";
 
-// Fortknox: ported by bookkeeping.web.03, replacing the integrations_core stub. The chart index and search
-// (buildAccountIndex, searchAccounts) and the class headings (getAccountClassName) are ledger's and still stubs
-// (lib/bookkeeping/account-search.ts, account-descriptions.ts), so rendering throws until ledger.api.01 lands.
-
-// Shared by every portaled panel instance: only stops propagation so the
-// browser's default scrolling still runs on the panel itself.
-function stopScrollPropagation(e: Event) {
-  e.stopPropagation();
-}
+// Fortknox: ported by bookkeeping.web.03, replacing the integrations_core stub; at head by bookkeeping.delta.05.
 
 interface AccountComboboxProps {
   value: string;
@@ -74,12 +62,21 @@ interface AccountComboboxProps {
   // Optional always-visible label for compact editors where the selected
   // account name must remain readable after the dropdown closes.
   selectedName?: string;
+  // The picked account's name inside the field, after the number, for rows
+  // that must keep one height (the kontering grid). Hidden while the person
+  // types, like selectedName; the full name is the field's title.
+  inlineName?: string;
   // Renders the trigger in the flat row language (SettingsRows): no box, a
   // dashed underline on hover, solid on focus. For hosts that compose
   // SettingsRow, where a bordered Input would be the only box in the form.
   // The dropdown also narrows to the row's width so it cannot overflow a
   // dialog. Default (false) keeps the boxed Input every existing caller uses.
   flat?: boolean;
+  // Text shown while the field is empty. Hosts where empty means "use the
+  // default" show that default here instead of the search prompt.
+  placeholder?: string;
+  // id of the <input>, for a host <Label htmlFor>.
+  id?: string;
 }
 
 export default function AccountCombobox({
@@ -94,18 +91,25 @@ export default function AccountCombobox({
   inputRef,
   disabled = false,
   selectedName,
+  inlineName,
   flat = false,
+  placeholder = "Sök konto…",
+  id,
 }: AccountComboboxProps) {
   const [search, setSearch] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const internalInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  // The portaled (non-flat) dropdown panel. It is not a DOM descendant of
-  // containerRef, so outside-click detection must check it separately.
-  const portalPanelRef = useRef<HTMLDivElement | null>(null);
-  const [dropdownPos, setDropdownPos] = useState<DropdownPosition | null>(null);
+  // The portaled (non-flat) dropdown panel, glued to the trigger. It is not a
+  // DOM descendant of containerRef, so outside-click detection must check it
+  // separately.
+  const {
+    pos: dropdownPos,
+    style: portalPanelStyle,
+    panelRef: portalPanelRef,
+    attachPanel: attachPortalPanel,
+  } = useAnchoredDropdown(containerRef, isOpen && !flat);
   const selectedNameId = useId();
   // Whether the user has typed or arrow-navigated since the field was focused.
   // Enter only selects the highlighted item after an actual interaction: a
@@ -164,85 +168,6 @@ export default function AccountCombobox({
   // Flat list for keyboard navigation
   const flatList = useMemo(() => filteredAccounts, [filteredAccounts]);
 
-  // Reset highlight when filtered results change
-  useEffect(() => {
-    setHighlightedIndex(0);
-  }, [filteredAccounts]);
-
-  // Scroll highlighted item into view
-  useEffect(() => {
-    if (!isOpen || !listRef.current) return;
-    const highlighted = listRef.current.querySelector(
-      '[data-highlighted="true"]',
-    );
-    if (highlighted) {
-      highlighted.scrollIntoView({ block: "nearest" });
-    }
-  }, [highlightedIndex, isOpen]);
-
-  // Keep the portaled (non-flat) dropdown glued to the trigger: measure off
-  // containerRef when it opens, and re-measure while anything scrolls or the
-  // window resizes underneath it. The capture-phase scroll listener also
-  // catches scrolling ancestors such as DialogContent's overflow-y-auto body.
-  const updateDropdownPosition = useCallback(() => {
-    if (flat || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const next = computeDropdownPosition(
-      {
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        width: rect.width,
-      },
-      { width: window.innerWidth, height: window.innerHeight },
-    );
-    // Bail out when nothing moved (e.g. scroll ticks that did not shift the
-    // anchor): returning the previous reference lets React skip the re-render.
-    setDropdownPos((prev) =>
-      isSameDropdownPosition(prev, next) ? prev : next,
-    );
-  }, [flat]);
-
-  useLayoutEffect(() => {
-    if (!isOpen || flat) return;
-    updateDropdownPosition();
-    const handleScroll = (e: Event) => {
-      // Scrolling the portaled panel's own list never moves the anchor (the
-      // panel is position: fixed): repositioning on it would just churn state
-      // while the user scrolls the account list.
-      if (
-        e.target instanceof Node &&
-        portalPanelRef.current?.contains(e.target)
-      )
-        return;
-      updateDropdownPosition();
-    };
-    window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", updateDropdownPosition);
-    return () => {
-      window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", updateDropdownPosition);
-    };
-  }, [isOpen, flat, updateDropdownPosition]);
-
-  // react-remove-scroll (active inside every modal dialog) preventDefaults
-  // wheel/touchmove events that reach document from outside the dialog's DOM
-  // tree, and the portaled panel lives outside that tree. Stopping the events
-  // at the panel lets the browser scroll it natively; overscroll-contain on
-  // the panel stops chained page scrolling at the list's edges.
-  const attachPortalPanel = useCallback((el: HTMLDivElement | null) => {
-    const prev = portalPanelRef.current;
-    if (prev) {
-      prev.removeEventListener("wheel", stopScrollPropagation);
-      prev.removeEventListener("touchmove", stopScrollPropagation);
-    }
-    portalPanelRef.current = el;
-    if (el) {
-      el.addEventListener("wheel", stopScrollPropagation);
-      el.addEventListener("touchmove", stopScrollPropagation);
-    }
-  }, []);
-
   const attachPortalListPanel = useCallback(
     (el: HTMLDivElement | null) => {
       listRef.current = el;
@@ -250,28 +175,6 @@ export default function AccountCombobox({
     },
     [attachPortalPanel],
   );
-
-  // Close dropdown when clicking/tapping outside
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent | TouchEvent) {
-      const target = e.target as Node;
-      // The non-flat dropdown is portaled to document.body, so it is not a
-      // DOM descendant of containerRef: check the portaled panel too.
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(target) &&
-        !portalPanelRef.current?.contains(target)
-      ) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-    };
-  }, []);
 
   const selectAccount = useCallback(
     (accountNumber: string) => {
@@ -283,53 +186,58 @@ export default function AccountCombobox({
     [onChange, onCommit],
   );
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        hasInteractedRef.current = true;
-        setIsOpen(true);
-        e.preventDefault();
-      } else if (e.key === "Enter" && /^\d{4}$/.test(search)) {
-        // Dropdown closed but a full account number sits in the field: treat
-        // Enter as a re-commit so focus advances to the amount field.
-        e.preventDefault();
-        onCommit?.(search);
+  const close = useCallback(() => setIsOpen(false), []);
+  // The non-flat dropdown is portaled to document.body, so it is not a DOM
+  // descendant of containerRef: a press inside the panel is inside too.
+  const insideRefs = useMemo(() => [containerRef, portalPanelRef], []);
+  const navigation = useComboboxNavigation({
+    count: flatList.length,
+    isOpen,
+    open: () => {
+      hasInteractedRef.current = true;
+      setIsOpen(true);
+    },
+    close,
+    activate: (index) => {
+      if (hasInteractedRef.current && flatList[index]) {
+        selectAccount(flatList[index].account_number);
+        return;
       }
+      if (/^\d{4}$/.test(search)) {
+        // Committed number, no new interaction: advance without re-selecting.
+        setIsOpen(false);
+        onCommit?.(search);
+        return;
+      }
+      // Nothing actively chosen: close the list and let the event bubble so
+      // the host form decides (the verifikat form opens the review from an
+      // empty row's empty account field).
+      setIsOpen(false);
+      return false;
+    },
+    onNavigate: () => {
+      hasInteractedRef.current = true;
+    },
+    listRef,
+    insideRefs,
+  });
+  const { highlightedIndex, setHighlightedIndex, resetHighlight } = navigation;
+
+  // Reset highlight when filtered results change. Through resetHighlight:
+  // this runs after every keystroke in the search.
+  useEffect(() => {
+    resetHighlight(0);
+  }, [filteredAccounts, resetHighlight]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen && e.key === "Enter" && /^\d{4}$/.test(search)) {
+      // Dropdown closed but a full account number sits in the field: treat
+      // Enter as a re-commit so focus advances to the amount field.
+      e.preventDefault();
+      onCommit?.(search);
       return;
     }
-
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        hasInteractedRef.current = true;
-        setHighlightedIndex((prev) => Math.min(prev + 1, flatList.length - 1));
-        break;
-      case "ArrowUp":
-        e.preventDefault();
-        hasInteractedRef.current = true;
-        setHighlightedIndex((prev) => Math.max(prev - 1, 0));
-        break;
-      case "Enter":
-        if (hasInteractedRef.current && flatList[highlightedIndex]) {
-          e.preventDefault();
-          selectAccount(flatList[highlightedIndex].account_number);
-        } else if (/^\d{4}$/.test(search)) {
-          // Committed number, no new interaction: advance without re-selecting.
-          e.preventDefault();
-          setIsOpen(false);
-          onCommit?.(search);
-        } else {
-          // Nothing actively chosen: close the list and let the event bubble
-          // so the host form decides (the verifikat form opens the review from
-          // an empty row's empty account field).
-          setIsOpen(false);
-        }
-        break;
-      case "Escape":
-        e.preventDefault();
-        setIsOpen(false);
-        break;
-    }
+    navigation.handleKeyDown(e);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -389,6 +297,9 @@ export default function AccountCombobox({
   };
 
   const showSelectedName = Boolean(selectedName && value && search === value);
+  const showInlineName = Boolean(
+    !flat && inlineName && value && search === value,
+  );
 
   // Flat mode keeps the dropdown as an absolute child that follows the
   // trigger's width: inside a SettingsRow a fixed width would overflow the
@@ -399,16 +310,6 @@ export default function AccountCombobox({
   // TooltipContent, extended to this dropdown).
   const flatListWidthClass = "w-full min-w-0";
 
-  const portalPanelStyle: React.CSSProperties | undefined = dropdownPos
-    ? {
-        left: dropdownPos.left,
-        width: dropdownPos.width,
-        maxHeight: dropdownPos.maxHeight,
-        ...(dropdownPos.top !== undefined
-          ? { top: dropdownPos.top }
-          : { bottom: dropdownPos.bottom }),
-      }
-    : undefined;
   // A portal panel flips above the input when there is no room below.
   const portalEnterClass =
     dropdownPos?.top !== undefined
@@ -451,7 +352,7 @@ export default function AccountCombobox({
               {item.account_name}
             </span>
             {!item.isActive && (
-              <span className="shrink-0 self-center text-[11px] text-muted-foreground whitespace-nowrap">
+              <span className="shrink-0 self-center text-xs text-muted-foreground whitespace-nowrap">
                 {notActivatedLabel}
               </span>
             )}
@@ -485,7 +386,7 @@ export default function AccountCombobox({
             onCreateAccount(search.trim());
           }}
         >
-          <Plus className="h-3.5 w-3.5 shrink-0" />
+          <PlusIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">
             Skapa konto &quot;{search.trim()}&quot;
           </span>
@@ -495,16 +396,19 @@ export default function AccountCombobox({
   );
 
   const triggerProps = {
+    id,
     ref: setInputRef,
     value: search,
     onChange: handleInputChange,
     onFocus: handleFocus,
     onBlur: handleBlur,
     onKeyDown: handleKeyDown,
-    placeholder: "Sök konto…",
+    placeholder,
     autoComplete: "off",
     disabled,
-    "aria-describedby": showSelectedName ? selectedNameId : undefined,
+    "aria-describedby":
+      showSelectedName || showInlineName ? selectedNameId : undefined,
+    title: showInlineName ? inlineName : undefined,
     className: flat
       ? cn(
           "min-w-0 flex-1 rounded-none border-0 border-b border-dashed border-transparent bg-transparent px-0 py-1 font-mono text-sm text-foreground",
@@ -519,6 +423,25 @@ export default function AccountCombobox({
   return (
     <div ref={containerRef} className="relative">
       {flat ? <input {...triggerProps} /> : <Input {...triggerProps} />}
+
+      {/* The name sits after the number on the field's own line: an
+          invisible copy of the number in the field's font keeps it aligned. */}
+      {showInlineName ? (
+        <span className="pointer-events-none absolute inset-x-0 top-0 flex h-8 items-center overflow-hidden px-2.5 text-[13px] pointer-coarse:h-10">
+          <span
+            aria-hidden="true"
+            className="invisible shrink-0 whitespace-pre font-mono"
+          >
+            {search}
+          </span>
+          <span
+            id={selectedNameId}
+            className="ml-2 min-w-0 truncate text-muted-foreground"
+          >
+            {inlineName}
+          </span>
+        </span>
+      ) : null}
 
       {showSelectedName ? (
         <p

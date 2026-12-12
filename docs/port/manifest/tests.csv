@@ -1033,7 +1033,7 @@ src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
 src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo,
 src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
-src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,delta,delta b0b481b9d..f55bc8614: +68/-0; apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 15/15
+src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,done,apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 25/25; at head by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/accrual-period-control.test.ts,test,bookkeeping,7,80,todo,
 src/components/bookkeeping/__tests__/booking-screen-page.test.ts,test,bookkeeping,1,16,todo,
 src/components/bookkeeping/__tests__/correction-doors-wiring.test.ts,test,bookkeeping,4,47,todo,

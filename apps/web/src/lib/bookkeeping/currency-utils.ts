@@ -1,3 +1,5 @@
+import { multiplyOre } from "@/lib/money";
+
 /**
  * Currency conversion helpers for journal entry generators.
  *
@@ -114,4 +116,18 @@ export function buildCurrencyMetadata(
       ? { exchange_rate: exchangeRate }
       : {}),
   };
+}
+
+/**
+ * sekOfForeign of Accounted's head currency-utils.ts (ledger; the server port is
+ * services/api/src/api/currency/currency_utils.py), added to this web copy by bookkeeping.delta.05 for
+ * accrual-k2-hint. Row: docs/port/manifest/stubs/bookkeeping.csv.
+ *
+ * A foreign amount in kronor at `rate` (SEK per unit), to the öre: the magnitude
+ * converted, the sign kept outside it, so a credit note cancels its invoice to the öre.
+ * The rate is the caller's and must be positive: resolveSekAmountOrNull is the
+ * ladder for a row that may have none.
+ */
+export function sekOfForeign(amount: number, rate: number): number {
+  return multiplyOre(amount, rate);
 }

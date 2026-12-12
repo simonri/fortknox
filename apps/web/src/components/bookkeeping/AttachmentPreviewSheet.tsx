@@ -9,22 +9,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import {
-  AlertTriangle,
-  ExternalLink,
-  FileText,
-  ImageIcon,
-  Lock,
-  Paperclip,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { DocumentPreview } from "@/components/bookkeeping/DocumentPreview";
+import {
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  DocumentTextIcon,
+  ExclamationTriangleIcon,
+  LockClosedIcon,
+  PaperClipIcon,
+  PhotoIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { EmptyState } from "@/components/ui/empty-state";
+import { postDocumentForm } from "@/lib/documents/direct-upload";
 import { useInlineDocumentUrls } from "@/lib/documents/inline-object-url";
-import { prepareForMultipartUpload } from "@/lib/documents/shrink-image";
+import { documentPreviewKind } from "@/lib/documents/preview-kind";
+import { prepareDocumentUpload } from "@/lib/documents/shrink-image";
+import { DOCUMENT_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 interface DocumentRecord {
@@ -52,24 +61,6 @@ interface AttachmentPreviewSheetProps {
 type IntegrityState = "valid" | "invalid" | "error";
 const integrityCache = new Map<string, IntegrityState>();
 
-function isImageType(type: string | null, fileName?: string): boolean {
-  if (type?.startsWith("image/")) return true;
-  // Legacy uploads and browsers that fail to sniff sometimes leave mime_type
-  // null or set it to application/octet-stream: fall back to filename.
-  if (type === null || type === "application/octet-stream") {
-    return /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName ?? "");
-  }
-  return false;
-}
-
-function isPdfType(type: string | null, fileName?: string): boolean {
-  if (type === "application/pdf") return true;
-  if (type === null || type === "application/octet-stream") {
-    return fileName?.toLowerCase().endsWith(".pdf") ?? false;
-  }
-  return false;
-}
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -83,6 +74,7 @@ export default function AttachmentPreviewSheet({
 }: AttachmentPreviewSheetProps) {
   const t = useTranslations("attachment_preview_sheet");
   const tj = useTranslations("journal_attachments");
+  const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -98,11 +90,10 @@ export default function AttachmentPreviewSheet({
   // bearer token); Accounted pointed each element at its same-origin /api/documents/:id/inline.
   const inlineUrls = useInlineDocumentUrls(
     documents
-      .filter(
-        (doc) =>
-          isImageType(doc.mime_type, doc.file_name) ||
-          isPdfType(doc.mime_type, doc.file_name),
-      )
+      .filter((doc) => {
+        const kind = documentPreviewKind(doc.mime_type, doc.file_name);
+        return kind === "pdf" || kind === "image";
+      })
       .map((doc) => doc.id),
   );
 
@@ -218,7 +209,7 @@ export default function AttachmentPreviewSheet({
 
     setReplacingDocId(docId);
     try {
-      const prepared = await prepareForMultipartUpload(file);
+      const prepared = await prepareDocumentUpload(file);
       if (!prepared.ok) {
         toast({
           title: tj("replace_failed"),
@@ -227,17 +218,19 @@ export default function AttachmentPreviewSheet({
         });
         return;
       }
-      const fd = new FormData();
-      fd.append("file", prepared.file);
-      const res = await apiFetch(`/documents/${docId}/versions`, {
-        method: "POST",
-        body: fd,
-      });
+      const res = await postDocumentForm(
+        `/documents/${docId}/versions`,
+        new FormData(),
+        prepared.file,
+      );
       if (!res.ok) {
-        const { error } = await res.json().catch(() => ({ error: undefined }));
+        const failure = await res.json().catch(() => null);
         toast({
           title: tj("replace_failed"),
-          description: error || undefined,
+          description: getErrorMessage(failure, {
+            statusCode: res.status,
+            locale: errorLocale,
+          }),
           variant: "destructive",
         });
       } else {
@@ -253,7 +246,7 @@ export default function AttachmentPreviewSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-[95vw] max-w-4xl overflow-y-auto">
+      <DialogContent size="document">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
@@ -261,7 +254,7 @@ export default function AttachmentPreviewSheet({
         <input
           ref={replaceFileInputRef}
           type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp"
+          accept={DOCUMENT_UPLOAD_ACCEPT}
           className="hidden"
           onChange={(e) =>
             handleReplaceFileSelected(e.target.files?.[0] ?? null)
@@ -269,33 +262,27 @@ export default function AttachmentPreviewSheet({
         />
 
         {loading ? (
-          <div className="space-y-3">
+          <LateReveal className="space-y-3">
             <Skeleton className="h-5 w-2/3" />
             <Skeleton className="h-[60vh] w-full rounded-lg" />
-          </div>
+          </LateReveal>
         ) : documents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="mb-3 rounded-full bg-muted p-3">
-              <Paperclip className="h-5 w-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm text-muted-foreground">{t("empty")}</p>
-          </div>
+          <EmptyState icon={PaperClipIcon} title={t("empty")} />
         ) : (
           <div className="space-y-6">
             {documents.map((doc) => {
-              const inlineSrc = inlineUrls[doc.id];
-              const previewable =
-                isImageType(doc.mime_type, doc.file_name) ||
-                isPdfType(doc.mime_type, doc.file_name);
+              const inlineSrc = inlineUrls[doc.id] ?? "";
+              const kind = documentPreviewKind(doc.mime_type, doc.file_name);
+              const previewable = kind === "pdf" || kind === "image";
               const isReplacing = replacingDocId === doc.id;
               return (
                 <div key={doc.id} className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-2">
-                      {isImageType(doc.mime_type, doc.file_name) ? (
-                        <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      {kind === "image" ? (
+                        <PhotoIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                       ) : (
-                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                        <DocumentTextIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
@@ -309,22 +296,24 @@ export default function AttachmentPreviewSheet({
                     <div className="flex shrink-0 items-center gap-1">
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         onClick={() => handleOpenReplacePicker(doc.id)}
                         loading={isReplacing}
                         title={t("replace")}
                         aria-label={t("replace")}
                       >
-                        {!isReplacing && <RefreshCw className="h-3.5 w-3.5" />}
+                        {!isReplacing && (
+                          <ArrowPathIcon className="h-3.5 w-3.5" />
+                        )}
                       </Button>
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         onClick={() => setBlockedDoc(doc)}
                         title={t("remove")}
                         aria-label={t("remove")}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <TrashIcon className="h-3.5 w-3.5" />
                       </Button>
                       {doc.download_url && (
                         <a
@@ -333,66 +322,58 @@ export default function AttachmentPreviewSheet({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
                           {t("open_in_new_tab")}
                         </a>
                       )}
                     </div>
                   </div>
 
-                  {isPdfType(doc.mime_type, doc.file_name) &&
-                    integrity[doc.id] === "invalid" && (
-                      <div className="flex h-[70vh] w-full flex-col items-center justify-center gap-4 rounded-lg border border-border bg-muted/30 p-6 text-center">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                          <AlertTriangle className="h-5 w-5 text-attn" />
-                        </div>
-                        <div className="max-w-md space-y-2">
-                          <p className="text-sm font-medium">
-                            {t("corrupt_title")}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {t("corrupt_body")}
-                          </p>
-                        </div>
-                        <Button
-                          onClick={() => handleOpenReplacePicker(doc.id)}
-                          loading={isReplacing}
-                        >
-                          {isReplacing
-                            ? tj("replace_uploading")
-                            : t("corrupt_replace_cta")}
-                        </Button>
+                  {kind === "pdf" && integrity[doc.id] === "invalid" && (
+                    <div className="flex h-[70vh] w-full flex-col items-center justify-center gap-4 rounded-lg p-6 text-center bg-control shadow-raised">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                        <ExclamationTriangleIcon className="h-5 w-5 text-attn" />
                       </div>
-                    )}
+                      <div className="max-w-md space-y-2">
+                        <p className="text-sm font-medium">
+                          {t("corrupt_title")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {t("corrupt_body")}
+                        </p>
+                      </div>
+                      <Button
+                        onClick={() => handleOpenReplacePicker(doc.id)}
+                        loading={isReplacing}
+                      >
+                        {isReplacing
+                          ? tj("replace_uploading")
+                          : t("corrupt_replace_cta")}
+                      </Button>
+                    </div>
+                  )}
 
-                  {isPdfType(doc.mime_type, doc.file_name) &&
-                    integrity[doc.id] !== "invalid" && (
-                      // <object> + type="application/pdf" invokes Chrome's PDF
-                      // plugin directly. <iframe> went through Chrome's frame
-                      // pipeline first and intermittently surfaced
-                      // "Det här innehållet har blockerats" even with a
-                      // permissive CSP. Firefox/Edge handled both fine; Chrome
-                      // is the odd one. See crbug.com/271452.
-                      <>
-                        {integrity[doc.id] === "error" && (
-                          // Non-blocking indicator when the integrity probe
-                          // could not complete (network blip, 5xx). The PDF
-                          // preview still renders; the user can fall back to
-                          // Chrome's own viewer error UI if the bytes are
-                          // also corrupt. Surfacing this rather than falling
-                          // through silently to "valid" satisfies SOC 2 CC8.1:
-                          // failed checks must not be masked.
-                          <p className="text-xs text-muted-foreground">
-                            {t("integrity_unknown")}
-                          </p>
-                        )}
-                        <object
-                          data={inlineSrc}
-                          type="application/pdf"
-                          aria-label={doc.file_name}
-                          className="h-[70vh] w-full rounded-lg border border-border"
-                        >
-                          <div className="flex h-[70vh] w-full items-center justify-center rounded-lg border border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
+                  {kind === "pdf" && integrity[doc.id] !== "invalid" && (
+                    <>
+                      {integrity[doc.id] === "error" && (
+                        // Non-blocking indicator when the integrity probe
+                        // could not complete (network blip, 5xx). The PDF
+                        // preview still renders; the user can fall back to
+                        // Chrome's own viewer error UI if the bytes are
+                        // also corrupt. Surfacing this rather than falling
+                        // through silently to "valid" satisfies SOC 2 CC8.1:
+                        // failed checks must not be masked.
+                        <p className="text-xs text-muted-foreground">
+                          {t("integrity_unknown")}
+                        </p>
+                      )}
+                      <DocumentPreview
+                        src={inlineSrc}
+                        kind="pdf"
+                        label={doc.file_name}
+                        className="h-[70vh] w-full rounded-lg bg-control shadow-raised"
+                        fallback={
+                          <div className="flex h-[70vh] w-full items-center justify-center rounded-lg p-4 text-center text-sm text-muted-foreground bg-control shadow-raised">
                             {t("not_previewable")}
                             {doc.download_url && (
                               <>
@@ -408,22 +389,25 @@ export default function AttachmentPreviewSheet({
                               </>
                             )}
                           </div>
-                        </object>
-                      </>
-                    )}
+                        }
+                      />
+                    </>
+                  )}
 
-                  {isImageType(doc.mime_type, doc.file_name) && (
-                    <div className="overflow-hidden rounded-lg border border-border bg-muted/30">
-                      <img
+                  {kind === "image" && (
+                    <div className="overflow-hidden">
+                      <DocumentPreview
                         src={inlineSrc}
-                        alt={doc.file_name}
+                        kind="image"
+                        label={doc.file_name}
                         className="mx-auto max-h-[70vh] w-full object-contain"
+                        fallback={null}
                       />
                     </div>
                   )}
 
                   {!previewable && (
-                    <p className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                    <p className="rounded-lg p-4 text-sm text-muted-foreground bg-control shadow-raised">
                       {t("not_previewable")}
                     </p>
                   )}
@@ -443,7 +427,7 @@ export default function AttachmentPreviewSheet({
             <DialogHeader>
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted shrink-0">
-                  <Lock className="h-5 w-5 text-attn" />
+                  <LockClosedIcon className="h-5 w-5 text-attn" />
                 </div>
                 <DialogTitle>{tj("remove_blocked_title")}</DialogTitle>
               </div>
@@ -452,9 +436,9 @@ export default function AttachmentPreviewSheet({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+            <div className="rounded-lg p-3 text-sm bg-control shadow-raised">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                <ExclamationTriangleIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                 <p className="text-muted-foreground">
                   {tj("remove_blocked_hint")}
                 </p>
