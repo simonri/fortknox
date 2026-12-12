@@ -16,7 +16,8 @@ Translated:
   with docs/port/tools/parity/run.mjs (src/lib/bookkeeping/dimension-resolver.ts coerceDimensionsBag at Accounted
   b0b481b9), and keeps the SQL twin's `?? {}`.
 - match_batch_allocate (reconciliation), link_invoice_to_voucher (invoicing) and link_supplier_invoice_to_voucher
-  (purchasing) are python_service RPCs, ported by their owners. match_batch_allocate resolved its actor from auth.uid(), so it runs under `as_user` (the TS's JWT claims
+  (purchasing) are python_service RPCs, ported by their owners. match_batch_allocate resolved its actor from
+  auth.uid(), so it runs under `as_user` (the TS's JWT claims
   and SET ROLE authenticated); the link RPCs run as the trusted server caller. Every test is the session fixture's one
   rolled-back transaction, as the TS's inRolledBackTransaction was.
 - The posted payment voucher the link cases settle against was booked through commit_journal_entry (bookkeeping's

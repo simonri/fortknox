@@ -172,7 +172,9 @@ class TestUpdateAccount:
     row = await account_row(session, company, "5410")
     assert (row["description"], row["sru_code"], row["account_name"]) == (None, "7513", "Förbrukningsinventarier")
 
-  async def test_a_dry_run_reads_the_current_row_and_writes_nothing(self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_a_dry_run_reads_the_current_row_and_writes_nothing(
+    self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     await insert_account(session, company, user.id, "5410", account_name="Förbrukningsinventarier")
     async with statements(session) as seen:
       outcome = await update_account(ctx, "5410", {"is_active": False}, dry_run=True)
@@ -184,7 +186,9 @@ class TestUpdateAccount:
 
 @pytest.mark.asyncio
 class TestDeleteAccount:
-  async def test_refuses_an_account_with_journal_lines_in_this_company(self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_refuses_an_account_with_journal_lines_in_this_company(
+    self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     await insert_account(session, company, user.id, "5410", account_name="X")
     period = await insert_period(session, company, user.id)
     await insert_entry(session, company, user.id, period, [("5410", 1, 0), ("5410", 1, 0), ("1930", 0, 2)])
@@ -194,7 +198,9 @@ class TestDeleteAccount:
     assert outcome.details["usage_count"] == 2
     assert writes(seen) == []
 
-  async def test_refuses_an_account_a_budget_uses_though_no_verifikat_does(self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_refuses_an_account_a_budget_uses_though_no_verifikat_does(
+    self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     await insert_account(session, company, user.id, "5410", account_name="X")
     period = await insert_period(session, company, user.id)
     budget = (
@@ -214,7 +220,9 @@ class TestDeleteAccount:
     assert outcome.details == {"account_number": "5410", "usage_count": 0, "budget_id": str(budget)}
     assert writes(seen) == []
 
-  async def test_deletes_an_account_no_verifikat_and_no_budget_uses(self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_deletes_an_account_no_verifikat_and_no_budget_uses(
+    self, ctx: LedgerOperationContext, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     await insert_account(session, company, user.id, "5410", account_name="X")
     async with statements(session) as seen:
       outcome = await delete_account(ctx, "5410")

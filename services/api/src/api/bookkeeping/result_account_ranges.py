@@ -2,7 +2,7 @@
 
 Typed stub: only what lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
 (stubs/platform.csv); RESULTATKONTO_FIRST/LAST copied as value stubs by ledger.api.09 for
-api.accounts.bas_data.result_accounts (stubs/ledger.csv, pinned by tests/parity/ledger/test_parity_api09.py); the owner
+api.accounts.bas_data.result_accounts (stubs/ledger.csv, pinned by tests/parity/ledger/test_parity_ledger_api09.py); the owner
 ports the rest of the file.
 """
 

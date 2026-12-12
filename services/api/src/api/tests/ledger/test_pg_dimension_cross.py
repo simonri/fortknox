@@ -20,7 +20,8 @@ The two drift cases and the refusal run. The cases that build a company need_stu
 cron helpers are reports' (api.reports.ledger_tagset_days). The three report RPCs (api.dimensions.cross_report) are
 ported; they read closing's year_end_chain_entry_ids, a stub here, which owner_fakes stands in for with the SQL's
 year-end chain. Until the build lands, TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes
-before its build (the ledger_dimension_entries locator and the lines). The owner reads run as the member under `as_user` with the TS's companies-table switch in a savepoint
+before its build (the ledger_dimension_entries locator and the lines). The owner reads run as the member under
+`as_user` with the TS's companies-table switch in a savepoint
 that is rolled back (Fortknox has no database roles, PLAN 4.1 step 4). Case 5's reads run inside tenancy's
 company_scope; its "no API role writes the rows or builds them" asserts (42501 on role grants) have no counterpart
 without database roles and are dropped: only the kept SQL writes ledger_tagset_days.

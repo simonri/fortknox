@@ -7,7 +7,8 @@ refuses with BULK_BOOK_MIXED_CURRENCY. A HOMOGENEOUS non-SEK batch is refused to
 line debit/credit columns are always kronor and the booking has no exchange rate. A NULL currency reads as the column
 default SEK.
 
-bulk_book_transactions is banking's python_service RPC (api.transactions.bulk_book, ported by banking.api.02). The TS called it as the member (withUserContext): here under `as_user`.
+bulk_book_transactions is banking's python_service RPC (api.transactions.bulk_book, ported by banking.api.02). The TS
+called it as the member (withUserContext): here under `as_user`.
 """
 
 from datetime import date
