@@ -566,6 +566,7 @@ def inbox_merge_cases(rng: random.Random) -> list[list[object]]:
          "legibility": "good", "totalSource": "prominent"},
     {"supplier": None, "invoice": None, "totals": None, "lineItems": None, "confidence": None},
     {"confidence": 0, "totalSource": "prominent", "extra": {"nested": True}},
+    {"totals": {"total": 900, "prepaidAmount": 100}, "personFields": ["supplier.name", "bogus", 7]},
   ]  # fmt: skip
   bodies: list[object] = [
     {}, {"documentKind": None}, {"documentKind": "credit_note"}, {"supplier": {"name": "Ny AB"}}, {"supplier": {"name": None}},

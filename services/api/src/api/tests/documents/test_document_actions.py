@@ -9,6 +9,7 @@ behavior while they raise PortStub.
 
 import base64
 import json
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -339,6 +340,72 @@ class TestInboxItems:
     unprocessed = await list_inbox_items_page(ctx, {"unprocessed_only": "true"})
     assert [i["inbox_item_id"] for i in unprocessed["data"]["inbox_items"]] == [open_item]
 
+  async def test_the_open_filter_drops_an_item_a_verifikat_holds_the_document_of_and_the_page_runs_short_with_a_cursor(
+    self, session: AsyncSession, seeded: Seeded
+  ) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    held_doc = await insert_doc(session, seeded, journal_entry_id=entry)
+    older = await insert_item(session, seeded, created_at=datetime(2026, 3, 1, tzinfo=UTC))
+    held = await insert_item(session, seeded, document_id=held_doc, created_at=datetime(2026, 3, 3, tzinfo=UTC))
+    newest = await insert_item(session, seeded, created_at=datetime(2026, 3, 4, tzinfo=UTC))
+    routed = await insert_item(session, seeded, routed_to_arkiv_at=datetime(2026, 3, 5, tzinfo=UTC), created_at=datetime(2026, 3, 2, tzinfo=UTC))
+    ctx = ctx_of(session, seeded)
+
+    # The item's own columns pass it; the verifikat holding its document leaves a page of two with one item.
+    first = (await list_inbox_items_page(ctx, {"unprocessed_only": "true", "limit": 2}))["data"]
+    assert [i["inbox_item_id"] for i in first["inbox_items"]] == [newest]
+    assert first["next_cursor"] is not None
+    rest = (await list_inbox_items_page(ctx, {"unprocessed_only": "true", "limit": 2, "cursor": first["next_cursor"]}))["data"]
+    assert [i["inbox_item_id"] for i in rest["inbox_items"]] == [older]
+    # Unfiltered, both list; the held and the routed item read as processed.
+    everything = {i["inbox_item_id"]: i["processed"] for i in (await list_inbox_items_page(ctx, {}))["data"]["inbox_items"]}
+    assert everything == {newest: False, held: True, routed: True, older: False}
+
+  async def test_answers_the_door_the_purchase_category_and_the_bank_match_of_an_item(
+    self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.documents import inbox_item_actions
+
+    mcp_doc = await insert_doc(session, seeded, upload_source="api")
+    via_mcp = await insert_item(session, seeded, document_id=mcp_doc)
+    by_mail = await insert_item(session, seeded, source="email")
+    stamped = await insert_item(session, seeded, source="upload", channel_context=json.dumps({"intake_source": "kivra"}))
+    plain = await insert_item(session, seeded)
+    ctx = ctx_of(session, seeded)
+    doors = {item: (await get_inbox_item(ctx, str(item)))["data"]["intake_source"] for item in (via_mcp, by_mail, stamped, plain)}
+    assert doors == {via_mcp: "mcp", by_mail: "intake_email", stamped: "kivra", plain: "upload"}
+
+    # No category until purchasing reads one; a bank match that cannot be read is no proposal, never a failed read.
+    data = (await get_inbox_item(ctx, str(plain)))["data"]
+    assert (data["purchase_category"], data["bank_match"]) == (None, None)
+    assert "reading" not in data
+
+    async def proposal(_session: Any, _company_id: Any, item: dict[str, Any]) -> dict[str, Any]:
+      return {"transaction_id": "tx-1", "for": item["id"]}
+
+    monkeypatch.setattr(inbox_item_actions, "read_inbox_bank_match", proposal)
+    assert (await get_inbox_item(ctx, str(plain)))["data"]["bank_match"] == {"transaction_id": "tx-1", "for": plain}
+
+  async def test_answers_the_one_reading_when_the_caller_passes_its_loader_and_fails_with_it(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded, extracted_data={"supplier": {"name": "ICA"}})
+    item = await insert_item(session, seeded, document_id=doc)
+    asked: list[dict[str, Any]] = []
+
+    async def reading(_session: Any, _company_id: Any, of: dict[str, Any]) -> dict[str, Any]:
+      asked.append(of)
+      return {"source": "document"}
+
+    data = (await get_inbox_item(ctx_of(session, seeded), str(item), reading=reading))["data"]
+    assert data["reading"] == {"source": "document"}
+    # The item as stored: the document's reading has not stood in for its own yet.
+    assert asked[0]["item"]["extracted_data"] is None
+
+    async def broken(*_args: Any) -> dict[str, Any]:
+      raise RuntimeError("reading failed")
+
+    out = await get_inbox_item(ctx_of(session, seeded), str(item), reading=broken)
+    assert out["ok"] is False
+
   async def test_refuses_to_delete_a_booked_item_previews_and_deletes_a_loose_one(self, session: AsyncSession, seeded: Seeded) -> None:
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     booked = await insert_item(session, seeded, created_journal_entry_id=entry)
@@ -409,7 +476,20 @@ class TestInboxItems:
       "vatBreakdown": [],
       "confidence": 0,
       "documentKind": "credit_note",
+      # The paths the correction named, beside the reading (person-corrections.ts), in PERSON_FIELD_PATHS order.
+      "personFields": ["documentKind", "supplier.name", "totals.total"],
     }
+
+  async def test_a_hand_set_total_is_the_amount_due_and_drops_a_read_prepaid_deduction(self, session: AsyncSession, seeded: Seeded) -> None:
+    reading = {"totals": {"total": 900, "prepaidAmount": 100}, "personFields": ["supplier.name"]}
+    item = await insert_item(session, seeded, extracted_data=reading)
+    out = await update_inbox_item_fields(ctx_of(session, seeded), str(item), {"totals": {"total": 1000}}, dry_run=True)
+    merged = out["preview"]["extracted_data"]
+    assert merged["totals"] == {"total": 1000, "prepaidAmount": None}
+    assert merged["personFields"] == ["supplier.name", "totals.total"]
+    # A correction that leaves the total alone keeps the deduction.
+    out = await update_inbox_item_fields(ctx_of(session, seeded), str(item), {"totals": {"vatAmount": 20}}, dry_run=True)
+    assert out["preview"]["extracted_data"]["totals"] == {"total": 900, "prepaidAmount": 100, "vatAmount": 20}
 
   @pytest.mark.parametrize(
     ("reading", "spread"),
@@ -429,4 +509,5 @@ class TestInboxItems:
       "lineItems": [],
       "vatBreakdown": [],
       "confidence": 0,
+      "personFields": ["supplier.name"],
     }
