@@ -7344,7 +7344,7 @@ src/lib/documents/jobs/queue.ts,lib,api,349,documents,documents.api.03,delta,del
 src/lib/documents/link-document.ts,lib,api,471,documents,documents.api.05,done,ported early by documents.delta.01: services/api/src/api/documents/link_document.py (link basis and the copy's doc_type wait for bookkeeping's link_to_journal_entry / upload_document deltas; inbox stamp is the behaving stub api.transactions.service.stamp_inbox_items_for_linked_document)
 src/lib/documents/link-documents.ts,lib,api,140,documents,documents.api.03,done,ported early by documents.api.01: apps/web/src/lib/documents/link-documents.ts (a browser helper; POST /documents/{id}/link through apiFetch)
 src/lib/documents/link-holder.ts,lib,api,87,documents,documents.api.05,todo,
-src/lib/documents/locked-period.ts,lib,api,116,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +75/-10; ported early by documents.api.01: services/api/src/api/documents/locked_period.py
+src/lib/documents/locked-period.ts,lib,api,116,documents,documents.api.03,delta,"delta b0b481b9d..f55bc8614: +75/-10; ported early by documents.api.01: services/api/src/api/documents/locked_period.py; documents.delta.02 part 1 (for document-actions.ts) brought fillTypeFromClassification (strict, ID_READ_CHUNK slices) and whereEffectiveType (where_effective_type, SQL) to head; left: the isPeriodLockRefusal re-export from get-structured-error and the comment"
 src/lib/documents/model-reading.ts,lib,api,72,documents,documents.api.05,done,ported early by documents.delta.01: services/api/src/api/documents/model_reading.py
 src/lib/documents/person-corrections.ts,lib,api,162,documents,documents.api.05,todo,
 src/lib/documents/preview-kind.ts,lib,api,39,documents,documents.api.05,todo,

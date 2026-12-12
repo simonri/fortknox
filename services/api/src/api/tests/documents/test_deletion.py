@@ -169,6 +169,9 @@ class TestReadDocumentDeletePins:
   async def test_pins_a_closed_request_someone_signed_and_lets_one_nobody_signed_go(self, session: AsyncSession, seeded: Seeded) -> None:
     signed_doc, unsigned_doc = await insert_doc(session, seeded), await insert_doc(session, seeded)
     signed = await _signing_request(session, seeded, signed_doc, "completed", column="signed_document_id")
+    # The same request's evidence package is held by the same signature.
+    evidence_doc = await insert_doc(session, seeded)
+    await session.execute(text("UPDATE signing_requests SET evidence_document_id = :d WHERE id = :r"), {"d": evidence_doc, "r": signed})
     # The signature record_signing_signature would have made: seeded with the signer guards off (a signer is created
     # pending and only that RPC signs it), not a path the code under test takes.
     await session.execute(text("SET LOCAL session_replication_role = replica"))
@@ -182,6 +185,7 @@ class TestReadDocumentDeletePins:
     )
     await session.execute(text("SET LOCAL session_replication_role = origin"))
     assert (await read_document_delete_pins(session, seeded.company_id, signed_doc)).signing_request is True
+    assert (await read_document_delete_pins(session, seeded.company_id, evidence_doc)).signing_request is True
     await _signing_request(session, seeded, unsigned_doc, "cancelled")
     assert (await read_document_delete_pins(session, seeded.company_id, unsigned_doc)).signing_request is False
 
