@@ -484,3 +484,62 @@ async def document_retry_candidates(session: AsyncSession, reasons: list[str], l
     {"reasons": reasons, "n": limit},
   )
   return Fetched(rows=[readable_row(r) for r in fetched.rows], error=fetched.error)
+
+
+async def note_document_read_unavailable(session: AsyncSession, document_id: str, backoff_minutes: list[int]) -> Fetched:
+  """The `note_document_read_unavailable(p_document_id, p_backoff_minutes)` RPC: one reading of the document that the
+  model provider did not answer, counted once its last wait is over; a row (failures, counted), or none when the
+  document is gone."""
+  return await fetch(
+    session,
+    """
+      WITH cur AS (
+        SELECT a.id, a.read_failures, a.read_retry_after, a.pages_read_at,
+               -- When the last unanswered reading was noted: the end of its wait, less that wait.
+               a.read_retry_after - make_interval(mins => coalesce(
+                 b.p[least(greatest(a.read_failures, 1), cardinality(b.p))], 30)) AS last_noted_at
+        FROM document_attachments a, (SELECT CAST(:backoff AS integer[]) AS p) b
+        WHERE a.id = CAST(CAST(:d AS text) AS uuid)
+        FOR UPDATE OF a
+      ),
+      next AS (
+        SELECT cur.id,
+               CASE
+                 WHEN cur.read_retry_after IS NULL THEN 1
+                 -- The last wait ended more than a day ago: a new episode.
+                 WHEN cur.read_retry_after < now() - interval '1 day' THEN 1
+                 -- Stamped after the last unanswered reading (a later pass got an answer): the row is broken, and this
+                 -- is the first failure of a new one, not the next of the old.
+                 WHEN cur.pages_read_at IS NOT NULL AND cur.pages_read_at > cur.last_noted_at THEN 1
+                 ELSE cur.read_failures + 1
+               END AS n
+        FROM cur
+        -- Inside the wait of the last one it is not counted: however often the document is tried meanwhile (the
+        -- upload screen every 1.5 s, the worker every few minutes), five take the whole schedule.
+        WHERE cur.read_retry_after IS NULL OR cur.read_retry_after <= now()
+      ),
+      noted AS (
+        UPDATE document_attachments d
+           SET read_failures = next.n,
+               -- The wait of this failure; past the end of the list, its last entry. Half an hour when none was passed.
+               read_retry_after = now() + make_interval(mins => coalesce(b.p[least(next.n, cardinality(b.p))], 30))
+          FROM next, (SELECT CAST(:backoff AS integer[]) AS p) b
+         WHERE d.id = next.id
+        RETURNING d.read_failures
+      )
+      SELECT noted.read_failures AS failures, true AS counted FROM noted
+      UNION ALL
+      -- Not counted: the count as it stands, its wait unchanged.
+      SELECT cur.read_failures, false FROM cur WHERE NOT EXISTS (SELECT 1 FROM next)
+    """,
+    {"d": document_id, "backoff": backoff_minutes},
+  )
+
+
+async def give_up_document_read(session: AsyncSession, document_id: str, read_error: str, *, write: bool) -> Fetched:
+  """store.ts giveUp's conditional write: read_error set on a document nothing has been read from (pages_read_at still
+  NULL), or, with `write` False, only whether it is still unread. The ids it found."""
+  doc = "id = CAST(CAST(:d AS text) AS uuid) AND pages_read_at IS NULL"
+  if write:
+    return await fetch(session, f"UPDATE document_attachments SET read_error = :e WHERE {doc} RETURNING id", {"d": document_id, "e": read_error})
+  return await fetch(session, f"SELECT id FROM document_attachments WHERE {doc}", {"d": document_id})

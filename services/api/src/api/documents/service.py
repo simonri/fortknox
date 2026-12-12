@@ -330,14 +330,10 @@ async def read_unread_documents(
   session: AsyncSession, limit: int, *, deadline_at: float, budget_pages_per_day: int, on_read: Any, commit: Any = None
 ) -> dict[str, Any]:
   """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc, outcome)`
-  after each document read, no document started past `deadline_at` (epoch ms); the counts. The store behind it takes
-  a time budget until documents.delta.02 brings it to the pin: the deadline becomes that budget."""
-  import time
-
+  after each document read, no document started past `deadline_at` (epoch ms); the counts."""
   from api.documents.read import store
 
-  budget_ms = max(0, int(deadline_at - time.time() * 1000))
-  return await store.read_unread_documents(session, limit, budget_ms=budget_ms, budget_pages_per_day=budget_pages_per_day, on_read=on_read, commit=commit)
+  return await store.read_unread_documents(session, limit, deadline_at=deadline_at, budget_pages_per_day=budget_pages_per_day, on_read=on_read, commit=commit)
 
 
 def is_booked(doc: dict[str, Any]) -> bool:

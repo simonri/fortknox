@@ -25,13 +25,20 @@ async def map_limit[T, R](items: list[T], limit: int, fn: Callable[[T], Awaitabl
   message and tells a missing reader (ReaderUnavailableError) from a broken document by its type."""
   out: list[R | None] = [None] * len(items)
   position = 0
+  # One failed item fails the whole map, so the other workers take no new items after it: a reading that is already
+  # lost (a page the provider did not answer) went on sending the pages behind it to the model.
+  failed = False
 
   async def worker() -> None:
-    nonlocal position
-    while position < len(items):
+    nonlocal position, failed
+    while position < len(items) and not failed:
       i = position
       position += 1
-      out[i] = await fn(items[i])
+      try:
+        out[i] = await fn(items[i])
+      except BaseException:
+        failed = True
+        raise
 
   try:
     async with anyio.create_task_group() as tg:
@@ -115,7 +122,7 @@ async def read_document_bytes(data: bytes, mime_type: str | None, opts: ReadOpti
     return ReadOk(pages=read.pages, reader="claude_vision", page_count=1)
 
   if reader == "office":
-    office_pages = await office.read_office_document(data)
+    office_pages = await office.read_office_document(data, mime_type)
     if not office_pages:
       return ReadSkipped(skipped="empty")
     return ReadOk(pages=office_pages, reader="office", page_count=len(office_pages))

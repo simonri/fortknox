@@ -1,4 +1,4 @@
-"""Arkiv reading layer (dev_docs/arkiv_plan.md, phase 1): every document gets page text, read locally when a text
+"""Arkiv reading layer: every document gets page text, read locally when a text
 layer exists and by the model otherwise (port of src/lib/documents/read/types.ts)."""
 
 from dataclasses import dataclass
@@ -74,7 +74,6 @@ class ReadOptions:
 # MIME types the reading layer understands. Kept in one place so the upload allowlist and the router agree.
 OFFICE_MIME_TYPES: tuple[str, ...] = OFFICE_DOCUMENT_TYPES
 IMAGE_MIME_TYPES: tuple[str, ...] = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif")
-TEXT_MIME_TYPES: tuple[str, ...] = ("text/plain", "text/html", "application/xhtml+xml")
 # Archived as-is, never read into pages: the file IS the structured record.
 STRUCTURED_MIME_TYPES: tuple[str, ...] = ("application/xml", "text/xml", "application/json")
 
