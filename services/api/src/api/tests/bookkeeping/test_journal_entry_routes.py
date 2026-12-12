@@ -1,7 +1,7 @@
 """Ports of the verifikat route tests that read and move single entries (bookkeeping.api.02):
 
 - journal-entries/[id]/chain/__tests__/route.test.ts (6)
-- journal-entries/[id]/commit/__tests__/route.test.ts (4)
+- journal-entries/[id]/commit/__tests__/route.test.ts (13)
 - journal-entries/[id]/reverse/__tests__/route.test.ts (6)
 - journal-entries/[id]/retag-log/__tests__/route.test.ts (3)
 - journal-entries/rattelse-flags/__tests__/route.test.ts (5)
@@ -21,8 +21,8 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_rpc
-from api.bookkeeping.service import EntryAlreadyReversedError, JournalEntryNotBalancedError
+from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_plausibility
+from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
 from api.tests.bookkeeping.conftest import anonymous
@@ -30,6 +30,7 @@ from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
 from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, seed_company
 from api.tests.tenancy.conftest import make_company, new_team
+from api.reconciliation import voucher_bank_link
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -154,6 +155,140 @@ class TestCommit:
     res = await client.post(f"{URL}/{uuid4()}/commit")
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_BALANCED"
+
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_it_reads_or_commits(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """The draft read and the commit both filter a uuid column: Postgres refused `new` there (a 500)."""
+    reads = replace(monkeypatch, journal_entry_endpoints, "_draft_for_commit", returns=None)
+    calls = replace(monkeypatch, engine, "commit_entry", returns={})
+    res = await client.post(f"{URL}/new/commit")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+    assert reads.args == []
+    assert calls.args == []
+
+  @pytest.mark.needs_stub("api.bookkeeping.service.AccrualDraftPostedByScheduleError")
+  async def test_refuses_a_periodisering_draft_with_409_and_the_swedish_reason(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    """A draft a killed accrual run left behind: the engine's generic commit refuses it (bookkeeping.delta.20 ports
+    the error and the refusal)."""
+    draft = await entry(session, s, number=0, status="draft", source_type="accrual", description="Periodisering 2026-03")
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
+    assert error["message"].startswith("Periodiseringens verifikat bokförs av periodiseringen själv")
+    assert error["details"] == {"journal_entry_id": str(draft)}
+
+  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts BANK_BOOKING_CONTEXT_REQUIRED mapping (bookkeeping.delta.20)")
+  async def test_answers_a_bank_row_draft_without_its_bank_link_with_409_and_where_to_book_it(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """2026-11-16: guard_bank_booking_context refused it (23514) and the person read "Verifikationen kunde inte
+    sparas. Försök igen.", twice."""
+    draft = await entry(session, s, number=0, status="draft", source_type="bank_transaction", description="Kortköp")
+    replace(monkeypatch, engine, "commit_entry", raises=BookkeepingDatabaseError("commit_entry", "BANK_BOOKING_CONTEXT_REQUIRED", "23514"))
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "BANK_BOOKING_CONTEXT_REQUIRED"
+    assert error["message"] == (
+      "Utkastet kommer från en banktransaktion men saknar kopplingen till den, så det kan inte bokföras härifrån. "
+      "Öppna transaktionen under Transaktioner och bokför den där. Är den redan bokförd behövs inte utkastet."
+    )
+
+
+TYPED_LINES = (Line("5460", debit_amount="195.7"), Line("2641", debit_amount="135.3"), Line("1930", credit_amount=331))
+INPUT_VAT_ABOVE_RATE = {
+  "code": "INPUT_VAT_ABOVE_RATE",
+  "message_sv": "Ingående moms överstiger 25 %.",
+  "message_en": "Input VAT exceeds 25 %.",
+  "details": {},
+}
+
+
+class TestCommitVoucherWarnings:
+  """Booking-time voucher warnings on a typed draft. check_voucher_plausibility is bookkeeping.api.16's (a stub
+  answering none): the cases fake its answer for these lines, INPUT_VAT_ABOVE_RATE, as the TS computed it."""
+
+  @pytest.fixture(autouse=True)
+  def _plausibility(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def check(lines: Any) -> list[dict[str, Any]]:
+      return [dict(INPUT_VAT_ABOVE_RATE)] if any(ln["account_number"] == "2641" for ln in lines) else []
+
+    monkeypatch.setattr(voucher_plausibility, "check_voucher_plausibility", check)
+
+  async def test_refuses_with_the_warnings_and_commits_nothing(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-07-05", description="Dryck till kontoret", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "VOUCHER_NEEDS_CONFIRMATION"
+    assert [w["code"] for w in error["details"]["warnings"]] == ["INPUT_VAT_ABOVE_RATE"]
+    status = (await session.execute(text("SELECT status FROM journal_entries WHERE id = :id"), {"id": draft})).scalar_one()
+    assert status == "draft"
+
+  async def test_commits_once_the_warnings_are_confirmed_and_records_it(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-07-05", description="Dryck till kontoret", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit", json={"acknowledged_warnings": ["INPUT_VAT_ABOVE_RATE"]})
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "posted"
+    recorded = (
+      await session.execute(
+        text("SELECT event_type, aggregate_id::text, payload FROM processing_history WHERE company_id = :c AND aggregate_id = :id"),
+        {"c": s.company_id, "id": draft},
+      )
+    ).one()
+    assert recorded[0] == "VoucherWarningsAcknowledged"
+    assert recorded[1] == str(draft)
+    assert recorded[2]["door"] == "dashboard_draft_commit"
+    assert recorded[2]["codes"] == ["INPUT_VAT_ABOVE_RATE"]
+
+  async def test_leaves_a_draft_another_flow_generated_to_its_own_checks(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    draft = await entry(session, s, number=0, status="draft", source_type="system", lines=TYPED_LINES)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+
+  async def test_answers_400_to_a_body_that_is_not_json(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = replace(monkeypatch, engine, "commit_entry", returns={})
+    res = await client.post(f"{URL}/{uuid4()}/commit", content=b"{nope", headers={"Content-Type": "application/json"})
+    assert res.status_code == 400
+    assert res.json()["error"]["message"] == "Ogiltig JSON i förfrågan."
+    assert calls.args == []
+
+
+BANK_PAYMENT = (Line("1930", credit_amount="61.25"), Line("2890", debit_amount="61.25"))
+
+
+class TestCommitMeetsItsBankRow:
+  """A committed typed draft meets its open bank row (crm#1958). The matcher is reconciliation's (a stub here); the
+  cases watch what the route hands it, as the TS mocked it."""
+
+  async def test_hands_the_posted_verifikat_its_date_and_its_lines_to_the_bank_matcher(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    s = await ledger(session, user, company, "2890")
+    link = replace(monkeypatch, voucher_bank_link, "link_open_bank_rows_to_voucher", returns={"linked": 0, "suggested": 0})
+    draft = await entry(session, s, number=0, status="draft", entry_date="2026-09-01", description="Bank till kortskuld", lines=BANK_PAYMENT)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+    assert len(link.args) == 1
+    _, company_id, user_id, voucher, _ = link.args[0]
+    assert (str(company_id), str(user_id)) == (str(s.company_id), str(s.user_id))
+    assert voucher["journalEntryId"] == str(draft)
+    assert voucher["entryDate"] == "2026-09-01"
+    assert sorted((ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in voucher["lines"]) == [("1930", 0, 61.25), ("2890", 61.25, 0)]
+
+  async def test_leaves_a_draft_another_flow_generated_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """That flow anchors its own bank row."""
+    s = await ledger(session, user, company, "2890")
+    link = replace(monkeypatch, voucher_bank_link, "link_open_bank_rows_to_voucher", returns={"linked": 0, "suggested": 0})
+    draft = await entry(session, s, number=0, status="draft", source_type="system", lines=BANK_PAYMENT)
+    res = await client.post(f"{URL}/{draft}/commit")
+    assert res.status_code == 200
+    assert link.args == []
 
 
 # ── reverse ──────────────────────────────────────────────────────────────────────────────────────────────────

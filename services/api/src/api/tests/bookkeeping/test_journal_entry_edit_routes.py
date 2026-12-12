@@ -1,7 +1,7 @@
 """Ports of the verifikat DELETE / PATCH / notes route tests (bookkeeping.api.02):
 
 - journal-entries/[id]/__tests__/route.test.ts (7: the DELETE; the it.each over utlägg/supplier vouchers is 1)
-- journal-entries/[id]/notes/__tests__/route.test.ts (4)
+- journal-entries/[id]/notes/__tests__/route.test.ts (5)
 
 The DELETE runs the ported delete_last_voucher against real rows; where the TS asserted calls to the payment sync and
 the re-anchoring, the Python test records them with the real functions behind. Extra cases pin the draft PATCH.
@@ -199,6 +199,18 @@ class TestNotes:
     res = await client.patch(f"{URL}/{uuid4()}/notes", json={"notes": "En anteckning"})
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+
+  @pytest.mark.needs_stub("journal_entry_edits.set_journal_entry_note period-lock refusal (bookkeeping.delta.26, journal-entry-edits.ts)")
+  async def test_returns_409_with_a_sentence_about_the_note_when_the_period_is_closed_or_locked(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
+  ) -> None:
+    """crm#1234: the period-lock trigger refuses the write (P0001); the route answers a sentence about the note."""
+    entry_id = await entry(session, s, number=1)
+    await session.execute(text("UPDATE fiscal_periods SET is_closed = true, closed_at = now() WHERE id = :id"), {"id": s.fiscal_period_id})
+    res = await client.patch(f"{URL}/{entry_id}/notes", json={"notes": "En anteckning"})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOTE_PERIOD_LOCKED"
+    assert res.json()["error"]["message"] == "Perioden är stängd eller låst, anteckningen kan inte ändras."
 
   async def test_updates_the_note_on_the_happy_path(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     # A posted entry: the immutability trigger allows a notes-only update.
