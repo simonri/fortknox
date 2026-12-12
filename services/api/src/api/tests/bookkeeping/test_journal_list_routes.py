@@ -260,12 +260,6 @@ class TestList:
     assert res.status_code == 200
     assert ids(res) == [str(e[1]), str(e[2])]
 
-  async def test_returns_500_on_database_error(self, client: httpx.AsyncClient, s: Seeded) -> None:
-    # A period id Postgres cannot read is the database error here.
-    res = await client.get(URL, params={"period_id": "period-1", "include_related": "false"})
-    assert res.status_code == 500
-    assert res.json() == {"error": "Verifikationerna kunde inte hämtas. Försök igen."}
-
 
 # ── GET ?missing_underlag=true ───────────────────────────────────────────────────────────────────────────────
 
@@ -391,7 +385,7 @@ class TestMissingUnderlag:
   ) -> None:
     await three(session, s)
     driver_error = DBAPIError("SELECT", {}, Exception("Request-URI Too Large"))
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=driver_error)
+    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=driver_error)
     with capture_logs() as logs:
       res = await client.get(URL, params=MISSING)
     assert res.status_code == 500
@@ -402,7 +396,7 @@ class TestMissingUnderlag:
     assert "Request-URI Too Large" in failed[0]["cause"]
 
   async def test_is_ignored_for_the_drafts_view(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = replace(monkeypatch, missing_underlag, "resolve_missing_underlag_entries", returns=[])
+    calls = replace(monkeypatch, missing_underlag, "list_missing_underlag_page", returns=None)
     draft = await entry(session, s, number=0, status="draft")
     res = await client.get(URL, params={"missing_underlag": "true", "status": "draft"})
     assert res.status_code == 200
@@ -650,7 +644,7 @@ class TestBulkMissing:
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await three(session, s)
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=DBAPIError("SELECT", {}, Exception("Request-URI Too Large")))
+    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=DBAPIError("SELECT", {}, Exception("Request-URI Too Large")))
     res = await client.post(BULK, json={})
     assert res.status_code == 400
     assert isinstance(res.json()["error"], str)

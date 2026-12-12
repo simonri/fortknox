@@ -18,7 +18,7 @@ import pytest
 from api.bookkeeping import engine, missing_underlag, no_doc_required
 from api.bookkeeping.cash_account_voucher_series import cash_account_series_override, resolve_cash_account_voucher_series
 from api.bookkeeping.line_side import credit_natural, debit_natural
-from api.bookkeeping.missing_underlag import MissingUnderlagQueryError, resolve_missing_underlag_entries
+from api.bookkeeping.missing_underlag import MissingUnderlagFilters, MissingUnderlagQueryError, list_all_missing_underlag_ids, list_missing_underlag_page
 from api.bookkeeping.service import CannotEditNonDraftError, JournalEntryNotBalancedError, JournalEntryNotFoundError
 from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
@@ -235,15 +235,14 @@ class TestMissingUnderlag:
     await supplier_invoice(session, s, document_id=anchored, payment=e[1])  # payment lookup
     floating = await insert_document(session, s, None)
     await supplier_invoice(session, s, document_id=floating, registration=e[2])  # unanchored: neither
-    missing = await resolve_missing_underlag_entries(session, s.company_id, id_only=True)
-    assert [m["id"] for m in missing] == [str(e[2])]
+    assert await list_all_missing_underlag_ids(session, s.company_id, MissingUnderlagFilters()) == [str(e[2])]
 
   async def test_carries_the_driver_error_as_cause_alongside_the_user_facing_swedish_text(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
     await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
     driver = DBAPIError("SELECT", {}, Exception("Request-URI Too Large"))
-    replace(monkeypatch, missing_underlag, "get_invoice_references_for_journal_entries", raises=driver)
+    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=driver)
     with pytest.raises(MissingUnderlagQueryError) as raised:
-      await resolve_missing_underlag_entries(session, s.company_id)
+      await list_missing_underlag_page(session, s.company_id, MissingUnderlagFilters(), limit=50)
     assert raised.value.cause is driver
     assert "Request-URI" not in raised.value.user_message

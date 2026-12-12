@@ -235,7 +235,7 @@ async def test_a_member_of_another_company_never_sees_its_rows_in_a_list(client:
 
 
 def test_the_list_route_table_holds_the_main_reads() -> None:
-  assert {"/bookkeeping/journal-entries", "/bookkeeping/fiscal-periods", "/bookkeeping/accruals", "/rules", "/bookkeeping/no-doc-required"} <= set(LIST_ROUTES)
+  assert {"/bookkeeping/journal-entries", "/bookkeeping/fiscal-periods", "/bookkeeping/accruals", "/rules"} <= set(LIST_ROUTES)
 
 
 # ── booking_template_library: btl_insert / btl_update / btl_delete (company or the caller's team, never system) ──

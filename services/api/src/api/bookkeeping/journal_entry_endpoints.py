@@ -822,20 +822,3 @@ class _MultipleRows(Exception):
 
   def __init__(self) -> None:
     super().__init__(self.message)
-
-
-# ── GET /bookkeeping/no-doc-required ─────────────────────────────────────────────────────────────────────────
-
-
-@router.get("/bookkeeping/no-doc-required", summary="The verifikat flagged as needing no underlag", response_model=None)
-@with_route_context("journal_entry.no_doc_required.list")
-async def list_no_doc_required(ctx: RouteContext) -> Response:
-  """The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
-  "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap)."""
-  rows = (
-    await ctx.session.execute(
-      text("SELECT journal_entry_id, reason FROM journal_entry_no_doc_required WHERE company_id = :c ORDER BY journal_entry_id ASC"),
-      {"c": ctx.company_id},
-    )
-  ).mappings()
-  return JSONResponse({"data": [pg_row(r) for r in rows]})

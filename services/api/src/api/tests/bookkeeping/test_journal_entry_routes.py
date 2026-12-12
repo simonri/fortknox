@@ -800,24 +800,3 @@ class TestVoucherSequenceNext:
 
   async def test_rejects_a_malformed_series_with_400(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.get(f"{NEXT}?series=AB")).status_code == 400
-
-
-# ── GET /no-doc-required ─────────────────────────────────────────────────────────────────────────────────────
-
-
-class TestNoDocRequiredList:
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    assert (await anonymous(app, "GET", "/bookkeeping/no-doc-required")).status_code == 401
-
-  async def test_lists_exemptions_with_a_stable_paging_order(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
-    ids = [await entry(session, s, number=n, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100))) for n in (1, 2, 3)]
-    for entry_id, reason in zip(ids, ("Bankavgift", None, "Ränta"), strict=True):
-      await session.execute(
-        text("INSERT INTO journal_entry_no_doc_required (company_id, journal_entry_id, reason, user_id) VALUES (:c, :e, :r, :u)"),
-        {"c": s.company_id, "e": entry_id, "r": reason, "u": s.user_id},
-      )
-    res = await client.get("/bookkeeping/no-doc-required")
-    assert res.status_code == 200
-    data = res.json()["data"]
-    assert [r["journal_entry_id"] for r in data] == sorted(str(i) for i in ids)
-    assert {r["journal_entry_id"]: r["reason"] for r in data}[str(ids[1])] is None

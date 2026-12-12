@@ -8,7 +8,6 @@ are the legacy `{ data, count }` / `{ error: string }` the verifikat list UI rea
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
-import functools
 import re
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -20,33 +19,42 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine, journal_queries, missing_underlag, no_doc_required
+from api.bookkeeping import (
+  engine,
+  journal_queries,
+  missing_underlag,
+  no_doc_required,
+  underlag_counts,
+  verifikat_list_rpc,
+  verifikat_search,
+  voucher_warnings_guard,
+)
 from api.bookkeeping.fiscal_year_service import OperationContext
-from api.bookkeeping.missing_underlag import MissingUnderlagFilters, MissingUnderlagQueryError, total_amount_sql
+from api.bookkeeping.missing_underlag import MissingUnderlagFilters, MissingUnderlagQueryError
 from api.bookkeeping.router import router
 from api.bookkeeping.service import bookkeeping_error_response, list_fiscal_period_entries_with_related
-from api.bookkeeping.voucher_series_resolver import parse_voucher
 from api.common.api_schemas.journal import CreateDashboardJournalEntrySchema
+from api.common.db_error import db_error
 from api.common.error_messages import get_error_message
-from api.common.js_json import utf16_sort_key
+from api.common.errors import error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, min_len, refine, regex, trim, uuid, zod_output
-from api.invoices import service as invoicing
 from api.reconciliation import voucher_bank_link
+from api.reconciliation.limits import MAX_ROWS_PER_REQUEST
+from api.reports import vat_settlement_booking
 
 _LIST_FAILED = "Verifikationerna kunde inte hämtas. Försök igen."
 
-# Bound DB work against oversized inputs (compliance A.8.28 / ASVS V1.2.5); the UI's "Alla" page size sends a large
-# limit, capped here.
-MAX_LIMIT = 100000
+# Bound DB work against oversized inputs (compliance A.8.28 / ASVS V1.2.5). The ceiling is what one list response
+# carries; the list UI collects "Alla" in chunks of this size (lib/lists/collect-pages).
+MAX_LIMIT = MAX_ROWS_PER_REQUEST
 MAX_SORT_KEYS = 3
 _SORT_TOKEN = re.compile(r"^(date|voucher|total|description)_(asc|desc)$")
 _SERIES = re.compile(r"^[A-Z]$")
 # JS StrWhiteSpaceChar: what parseInt skips before the digits.
 _JS_WS = " \t\n\v\f\r                 　﻿"
 _PARSE_INT = re.compile(r"[+-]?[0-9]+")
-_TOTAL = total_amount_sql("journal_entries")
 
 
 def js_parse_int(value: str) -> int | None:
@@ -68,27 +76,21 @@ def _ctx(ctx: RouteContext) -> OperationContext:
 # ── GET /bookkeeping/journal-entries ─────────────────────────────────────────────────────────────────────────
 
 
-def _cmp(a: Any, b: Any) -> int:
-  return -1 if a < b else 1 if a > b else 0
-
-
-def _compare_voucher(a: dict[str, Any], b: dict[str, Any]) -> int:
-  series_a, series_b = a.get("voucher_series") or "", b.get("voucher_series") or ""
-  if series_a != series_b:
-    return _cmp(utf16_sort_key(series_a), utf16_sort_key(series_b))
-  return _cmp(a.get("voucher_number") or 0, b.get("voucher_number") or 0)
-
-
-def _compare_by(column: str, a: dict[str, Any], b: dict[str, Any]) -> int:
-  match column:
-    case "date":
-      return _cmp(a.get("entry_date") or "", b.get("entry_date") or "")
-    case "voucher":
-      return _compare_voucher(a, b)
-    case "total":
-      return _cmp(a.get("total_amount") or 0, b.get("total_amount") or 0)
-    case _:
-      return _cmp(utf16_sort_key(a.get("description") or ""), utf16_sort_key(b.get("description") or ""))
+async def _list_response(ctx: RouteContext, data: list[Any], count: int | None, include_counts: bool) -> Response:
+  """The verifikat list asks for its rows' underlag counts with the rows (include_counts=true) instead of a second
+  request to /documents/counts per page. Best effort: when the count reads fail the counts are left out and the list
+  asks the counts route as before."""
+  if not include_counts or not data:
+    return JSONResponse({"data": data, "count": count})
+  try:
+    async with ctx.session.begin_nested():
+      found = await underlag_counts.count_underlag_for_journal_entries(ctx.session, ctx.company_id, [e["id"] for e in data])
+  except DBAPIError as err:
+    ctx.log.warning("underlag counts for the verifikat list failed", error=repr(err))
+    return JSONResponse({"data": data, "count": count})
+  return JSONResponse(
+    {"data": data, "count": count, "attachment_counts": found.counts, "invoice_references": found.invoice_references, "no_doc_required": found.no_doc_required}
+  )
 
 
 @router.get("/bookkeeping/journal-entries", summary="The verifikat list", response_model=None)
@@ -101,6 +103,9 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
   exclude_draft = _param(request, "exclude_draft") == "true"
   # Collapse a correction group to the live correction (a storno with no correction stays visible, #3149).
   collapse_corrections = _param(request, "collapse_corrections") == "true"
+  # Hide every makulerad pair, not only corrected groups: each reversed original (Omförd) and each storno, with or
+  # without a correction (PH 231). Opt-in; the default stays gapless (#3149). Subsumes collapse_corrections.
+  hide_reversed = _param(request, "hide_reversed") == "true"
   raw_limit = js_parse_int(_param(request, "limit") or "50")
   limit = min(max(raw_limit, 1), MAX_LIMIT) if raw_limit is not None else 50
   raw_offset = js_parse_int(_param(request, "offset") or "0")
@@ -114,7 +119,7 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
   # Free-text search over the verifikationstext, scoped to the selected period (never widens it).
   search = js_trim(_param(request, "search") or "") or None
   # sort_by: a comma-separated priority list of `${column}_${direction}` tokens; unknown tokens ignored, repeated
-  # columns deduped, capped at 3 keys.
+  # columns deduped, capped at 3 keys. Amount keys order by the amount the Belopp column shows (crm#1280).
   sort_keys: list[tuple[str, bool]] = []
   for token in (_param(request, "sort_by") or "").split(","):
     m = _SORT_TOKEN.match(js_trim(token))
@@ -128,59 +133,66 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
   solo_date_key = sort_keys[0] if len(sort_keys) == 1 and sort_keys[0][0] == "date" else None
   include_related = _param(request, "include_related") != "false"
   missing = _param(request, "missing_underlag") == "true" and status != "draft"
+  # What the needle is besides text (verifikat_search): a voucher label, an account number (crm#1847), an amount
+  # (only inside a fiscal period) or a bokföringsdatum.
+  needle = verifikat_search.read_verifikat_query_search(search, period_id=period_id) if search else None
+  # The request's shape on its failure log lines, never the needle itself.
+  list_log = log.bind(
+    list_query={
+      "sort_by": ",".join(f"{c}_{'asc' if a else 'desc'}" for c, a in sort_keys) or None,
+      "period": bool(period_id),
+      "search": verifikat_search.verifikat_search_readings(needle) if needle else None,
+      "offset": offset,
+      "limit": limit,
+    }
+  )
+  include_counts = _param(request, "include_counts") == "true"
 
-  date_ascending = sort_date == "asc"
-  sort_date_param = ("asc" if solo_date_key[1] else "desc") if solo_date_key else ("asc" if sort_date == "asc" else "desc")
+  def db_failure(err: BaseException, context: str) -> Response:
+    # A statement timeout answers 503 TRANSIENT_ERROR (retryable), any other database failure 500.
+    return error_response(db_error(err, context), list_log, request_id=ctx.request_id)
 
-  if missing:
-    # The missing-underlag predicate spans three tables, so the FULL missing set is resolved by the shared helper
-    # (the bulk route's), sorted with the active sort stack, paged, and only the page's rows fetched. count is the
-    # full filtered total. collapse_corrections is deliberately not applied: the dashboard badge has no collapse.
-    try:
-      entries = await missing_underlag.resolve_missing_underlag_entries(
-        session,
-        company_id,
-        MissingUnderlagFilters(period_id=period_id, series=series_filter, date_from=date_from, date_to=date_to, search=search),
-      )
-    except MissingUnderlagQueryError as err:
-      log.error("failed to resolve missing-underlag entries", error=str(err), cause=repr(err.cause))
-      return JSONResponse({"error": _LIST_FAILED}, status_code=500)
-
-    keys = sort_keys if sort_keys else [("date", date_ascending)] if sort_date in ("asc", "desc") else []
-    last_ascending = keys[-1][1] if keys else True
-
-    def compare(a: dict[str, Any], b: dict[str, Any]) -> int:
-      for column, ascending in keys:
-        c = _compare_by(column, a, b)
-        if c != 0:
-          return c if ascending else -c
-      if not any(column == "voucher" for column, _ in keys):
-        c = _compare_voucher(a, b)
-        if c != 0:
-          return c if last_ascending else -c
-      c = _cmp(a["id"], b["id"])
-      return c if last_ascending else -c
-
-    ordered = sorted(entries, key=functools.cmp_to_key(compare))
-    total = len(ordered)
-    page_ids = [e["id"] for e in ordered[offset : offset + limit]]
+  async def page_response(page_ids: list[str], total: int, context: str) -> Response:
+    """The rows of a page an RPC resolved to ids, put back in the page's order."""
     if not page_ids:
       return JSONResponse({"data": [], "count": total})
     try:
       async with session.begin_nested():
         rows = await journal_queries.entries_with_lines(session, company_id, page_ids)
-    except DBAPIError as e:
-      log.error("failed to fetch missing-underlag page rows", error=repr(e))
-      return JSONResponse({"error": _LIST_FAILED}, status_code=500)
+    except DBAPIError as err:
+      return db_failure(err, context)
     by_id = {r["id"]: r for r in rows}
-    return JSONResponse({"data": [by_id[i] for i in page_ids if i in by_id], "count": total})
+    return await _list_response(ctx, [by_id[i] for i in page_ids if i in by_id], total, include_counts)
+
+  date_ascending = sort_date == "asc"
+  sort_date_param = ("asc" if solo_date_key[1] else "desc") if solo_date_key else ("asc" if sort_date == "asc" else "desc")
+
+  if missing:
+    # The missing-underlag predicate spans documents, anchored supplier-invoice references, issued customer invoices
+    # and exemptions: list_verifikat_missing_underlag resolves, sorts and pages the set in one statement and returns
+    # the page's ids with the full filtered total; only the page's rows are then fetched (crm#1390).
+    # collapse_corrections is deliberately not applied: the dashboard badge has no collapse notion.
+    try:
+      page = await missing_underlag.list_missing_underlag_page(
+        session,
+        company_id,
+        MissingUnderlagFilters(period_id=period_id, series=series_filter, date_from=date_from, date_to=date_to, search=search),
+        order=missing_underlag.missing_underlag_order(sort_keys, sort_date),
+        limit=limit,
+        offset=offset,
+      )
+    except MissingUnderlagQueryError as err:
+      list_log.error("failed to resolve missing-underlag entries", error=str(err), cause=repr(err.cause))
+      return JSONResponse({"error": _LIST_FAILED}, status_code=500)
+    return await page_response(page.ids, page.total, "Missing-underlag page rows")
 
   # Non-date and stacked sorts, and search, take the direct query (strict by fiscal_period_id): the include_related
   # query only orders by date. Voucher numbers are series-scoped within a fiscal year (BFL 5 kap 6-7 §§).
-  if period_id and include_related and (not sort_keys or solo_date_key) and not search:
+  # hide_reversed takes the direct path too: the RPC has no such filter.
+  if period_id and include_related and (not sort_keys or solo_date_key) and not search and not hide_reversed:
     try:
       async with session.begin_nested():
-        page = await list_fiscal_period_entries_with_related(
+        rows = await list_fiscal_period_entries_with_related(
           session,
           company_id,
           period_id,  # type: ignore[arg-type]
@@ -195,10 +207,39 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
           collapse_corrections=collapse_corrections,
           series=series_filter,
         )
-    except DBAPIError as e:
-      log.error("failed to list fiscal period entries via RPC", error=repr(e))
-      return JSONResponse({"error": _LIST_FAILED}, status_code=500)
-    return JSONResponse({"data": [entry for entry, _ in page], "count": int(page[0][1]) if page else 0})
+    except DBAPIError as err:
+      return db_failure(err, "Fiscal period entries")
+    return await _list_response(ctx, [entry for entry, _ in rows], int(rows[0][1]) if rows else 0, include_counts)
+
+  if any(column == "total" for column, _ in sort_keys):
+    # Sorted by Belopp: the amount is a rule over each verifikat's lines and the company's cash ledgers, so a page
+    # needs it for every verifikat in scope. list_verifikat_by_amount applies this direct query's filters one for one,
+    # computes the amounts of the matching set in one pass and returns the page's ids in the full sort with the total.
+    try:
+      async with session.begin_nested():
+        result = await verifikat_list_rpc.list_verifikat_by_amount(
+          session,
+          company_id,
+          period_id=period_id or None,
+          status=status or None,
+          exclude_draft=exclude_draft,
+          date_from=date_from or None,
+          date_to=date_to or None,
+          series=series_filter,
+          **verifikat_search.verifikat_search_params(search, needle),
+          hide_reversed=hide_reversed,
+          # Folded only when not hidden, as in the direct query below.
+          collapse_corrections=collapse_corrections and not hide_reversed,
+          order=missing_underlag.order_tokens(missing_underlag.missing_underlag_order(sort_keys, sort_date)),
+          limit=limit,
+          offset=offset,
+        )
+    except DBAPIError as err:
+      return db_failure(err, "Journal entries by amount")
+    if not result.get("ok"):
+      refusal = Exception(f"Journal entries by amount: refused, {result.get('code') or 'no result'}")
+      return error_response(refusal, list_log, request_id=ctx.request_id)
+    return await page_response(result.get("ids") or [], int(result.get("total_count") or 0), "Journal entries by amount page rows")
 
   where = ["company_id = :c"]
   params: dict[str, Any] = {"c": company_id}
@@ -221,20 +262,15 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
   if series_filter:
     where.append("voucher_series = :series")
     params["series"] = series_filter
-  if search:
-    # Wildcards escaped and the needle capped (escapeLikePattern). A label-shaped needle ("A209") also matches the
-    # voucher's own series+number.
-    params["needle"] = f"%{invoicing.escape_like_pattern(search)}%"
-    voucher = parse_voucher(search)
-    if voucher:
-      where.append("(description ILIKE :needle OR (voucher_series = :vs AND voucher_number = :vn))")
-      params["vs"], params["vn"] = voucher
-    else:
-      where.append("description ILIKE :needle")
+  if search and needle:
+    condition, search_params = verifikat_search.verifikat_search_sql(search, needle)
+    where.append(condition)
+    params.update(search_params)
 
   order: list[str] = []
   direction = {True: "ASC", False: "DESC"}
   if sort_keys:
+    # An amount key never gets here: the Belopp sort is the RPC above.
     for column, ascending in sort_keys:
       d = direction[ascending]
       match column:
@@ -242,8 +278,6 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
           order += [f"voucher_series {d}", f"voucher_number {d}"]
         case "date":
           order.append(f"entry_date {d}")
-        case "total":
-          order.append(f"{_TOTAL} {d}")
         case _:
           order.append(f"description {d}")
     last = direction[sort_keys[-1][1]]
@@ -258,7 +292,10 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
 
   try:
     async with session.begin_nested():
-      if collapse_corrections:
+      if hide_reversed:
+        # Both halves of every makulerad pair, by their own columns; the correction (posted) stays.
+        where += ["status <> 'reversed'", "source_type <> 'storno'"]
+      elif collapse_corrections:
         # Fold the reversed originals a posted correction replaced, and their stornos, leaving the live correction.
         # A storno with no correction stays visible (#3149): an unlinked storno (reverses_id null) is kept.
         corrected = [
@@ -288,10 +325,9 @@ async def list_journal_entries(request: Request, ctx: RouteContext) -> Response:
         .all()
       )
       data = await journal_queries.with_lines(session, headers)
-  except DBAPIError as e:
-    log.error("failed to list journal entries", error=repr(e))
-    return JSONResponse({"error": _LIST_FAILED}, status_code=500)
-  return JSONResponse({"data": data, "count": count})
+  except DBAPIError as err:
+    return db_failure(err, "Journal entries")
+  return await _list_response(ctx, data, count, include_counts)
 
 
 # ── POST /bookkeeping/journal-entries ────────────────────────────────────────────────────────────────────────
@@ -306,34 +342,73 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
     body = zod_output(await validate_body(request, CreateDashboardJournalEntrySchema))
   except ValidationFailed as e:
     return e.response
-  # "Inget underlag krävs" chosen in the form is the route's, never the engine's (ported early by bookkeeping.delta.04
-  # part 1 from route.ts; the rest of the head handler is that chunk's route row).
+  acknowledged_warnings = body.pop("acknowledged_warnings", None)
+  vat_settlement_period = body.pop("vat_settlement_period", None)
   no_document_required = body.pop("no_document_required", None)
   as_draft = _param(request, "as_draft") == "true"
+
+  # A reviewed momsredovisning (the Moms page sends its period) passes the same gates as the v1 and MCP booking: a
+  # period already settled refuses, and the verifikat is keyed on the period, so a second settlement racing this one
+  # from any door fails at the draft insert (accounted#58). A VAT template applied in the plain form names no period
+  # and books as before.
+  settlement_ctx = _ctx(ctx)
+  settlement_source_id: str | None = None
+  if body.get("source_type") == "vat_settlement" and vat_settlement_period:
+    gate = await vat_settlement_booking.gate_reviewed_vat_settlement(settlement_ctx, vat_settlement_period)
+    if not gate["ok"]:
+      return error_response_from_code(gate["code"], ctx.log, details=gate.get("details"), request_id=ctx.request_id)
+    settlement_source_id = gate["sourceId"]
+    body = {**body, "source_id": gate["sourceId"]}
+
+  # Booking-time warnings on typed lines: a draft is checked when it is committed, a posting now.
+  guard = (
+    None
+    if as_draft
+    else await voucher_warnings_guard.run_voucher_warnings_guard(ctx.session, ctx.company_id, body, ctx.log, acknowledged=acknowledged_warnings)  # type: ignore[arg-type]
+  )
+  if guard is not None and not guard["ok"]:
+    return error_response_from_code(guard["code"], ctx.log, details=guard["details"], request_id=ctx.request_id)
+
+  # Posting port (step 2i): off, the TS default until bookkeeping.api.18 ports the port and its POSTING_EVENTS modes,
+  # it hands the engine the body unchanged.
   try:
     if as_draft:
       entry = await engine.create_draft_entry(ctx.session, ctx.company_id, ctx.user.id, body)
     else:
       entry = await engine.create_journal_entry(ctx.session, ctx.company_id, ctx.user.id, body)
+    if guard is not None and guard["ok"] and guard["acknowledged"]:
+      await voucher_warnings_guard.record_voucher_warnings_acknowledged(
+        ctx.session,
+        company_id=ctx.company_id,
+        user_id=ctx.user.id,
+        journal_entry_id=entry["id"],
+        warnings=guard["acknowledged"],
+        door="dashboard_voucher",
+        log=ctx.log,
+      )
+    # A posted typed verifikat meets the open bank row it books; a draft does when it is committed.
+    if not as_draft:
+      await voucher_bank_link.link_open_bank_rows_to_voucher(
+        ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry.get("id"), "entryDate": body["entry_date"], "lines": body["lines"]}, ctx.log
+      )
+    # "Inget underlag krävs" chosen in the form: marked on the verifikat just posted, answered beside it. The
+    # verifikat stands either way, so a mark that failed is no_document_required: false next to the entry, never a
+    # failed booking the form would send again.
+    if not as_draft and no_document_required is not None:
+      marked = await _mark_posted_no_document_required(_ctx(ctx), entry["id"], no_document_required.get("reason") or None)
+      return JSONResponse({"data": entry, "no_document_required": marked})
+    return JSONResponse({"data": entry})
   except Exception as err:
+    if settlement_source_id:
+      race_lost = await vat_settlement_booking.reviewed_vat_settlement_race_lost(settlement_ctx, err, settlement_source_id)
+      if race_lost:
+        return error_response_from_code(race_lost["code"], ctx.log, details=race_lost.get("details"), request_id=ctx.request_id)
     typed = bookkeeping_error_response(err)
     if typed is not None:
       return typed
     # Untyped errors map to Swedish: the raw message is logged and never reaches the user verbatim (#337).
     ctx.log.error("failed to create journal entry", error=repr(err))
     return JSONResponse({"error": get_error_message(err, context="journal_entry")}, status_code=400)
-  # A posted typed verifikat meets the open bank row it books; a draft does when it is committed.
-  if not as_draft:
-    await voucher_bank_link.link_open_bank_rows_to_voucher(
-      ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry.get("id"), "entryDate": body["entry_date"], "lines": body["lines"]}, ctx.log
-    )
-  # "Inget underlag krävs" chosen in the form: marked on the verifikat just posted, answered beside it. The verifikat
-  # stands either way, so a mark that failed is no_document_required: false next to the entry, never a failed booking
-  # the form would send again.
-  if not as_draft and no_document_required is not None:
-    marked = await _mark_posted_no_document_required(_ctx(ctx), entry["id"], no_document_required.get("reason") or None)
-    return JSONResponse({"data": entry, "no_document_required": marked})
-  return JSONResponse({"data": entry})
 
 
 async def _mark_posted_no_document_required(ctx: OperationContext, journal_entry_id: str, reason: str | None) -> bool:
@@ -439,25 +514,21 @@ class BulkMissingSchema(ZodModel):
 async def bulk_missing_no_document_required(request: Request, ctx: RouteContext) -> Response:
   """Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
   date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
-  The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter."""
+  The predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run
+  reads only the total; marking reads the ids a page of 1,000 at a time (crm#1390)."""
   try:
     body = await validate_body(request, BulkMissingSchema)
   except ValidationFailed as e:
     return e.response
+  filters = MissingUnderlagFilters(period_id=body.period_id, series=body.series, date_from=body.date_from, date_to=body.date_to, search=body.search)
   try:
-    # No sorting here, so skip the per-row total_amount on what can be a full post-import candidate scan.
-    entries = await missing_underlag.resolve_missing_underlag_entries(
-      ctx.session,
-      ctx.company_id,
-      MissingUnderlagFilters(period_id=body.period_id, series=body.series, date_from=body.date_from, date_to=body.date_to, search=body.search),
-      id_only=True,
-    )
+    if body.dry_run:
+      page = await missing_underlag.list_missing_underlag_page(ctx.session, ctx.company_id, filters, limit=1)
+      return JSONResponse({"data": {"count": page.total}})
+    missing_ids = await missing_underlag.list_all_missing_underlag_ids(ctx.session, ctx.company_id, filters)
   except MissingUnderlagQueryError as err:
     ctx.log.error("failed to resolve missing-underlag entries", error=str(err), cause=repr(err.cause))
     return JSONResponse({"error": err.user_message}, status_code=400)
-  missing_ids = [e["id"] for e in entries]
-  if body.dry_run:
-    return JSONResponse({"data": {"count": len(missing_ids)}})
   if not missing_ids:
     return JSONResponse({"data": {"exempted": 0}})
   exempted = await no_doc_required.mark_entries_no_doc_required(ctx.session, ctx.company_id, ctx.user.id, missing_ids, body.reason)
