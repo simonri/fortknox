@@ -1,5 +1,6 @@
-"""Port of src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts (3 cases): when converting an inbox item
-posts the 2440 registration verifikat, with the core event subscribers wired as in production.
+"""Port of src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts (5 cases; renamed upstream from
+src/lib/documents/__tests__/): when converting an inbox item posts the 2440 registration verifikat, with the core event
+subscribers wired as in production.
 
 convert_inbox_item_to_supplier_invoice decides with books_invoices_on_issue() and then emits
 supplier_invoice.registered and supplier_invoice.confirmed. A core subscriber on .confirmed (bookkeeping's
@@ -9,7 +10,10 @@ skipped on purpose. These tests therefore run the real bus, with only the regist
 createSupplierInvoiceRegistrationEntry) and real rows for the item, the supplier and the settings.
 
 The convert path calls stubs of modules that are not ported yet (the body schema's VAT default, the FX rate, the
-booking moment, the arrival number, and bookkeeping's handler with them), so the cases wait for those owners.
+booking moment, the arrival number, and bookkeeping's handler with them), so the cases wait for those owners. The two
+EU cases (#73) also need the convert at the pin: src/lib/operations/inbox-convert.ts (agent.api.20) decides with
+supplierInvoiceBooksOnRegistration, and its pair guard (refuseWhenPairBooked, mocked to let the convert through in the
+TS) and the company's momskoder (none configured in the TS) come with that port.
 """
 
 from typing import Any
@@ -53,6 +57,21 @@ def body(supplier_id: UUID) -> CreateSupplierInvoiceSchema:
   )
 
 
+def eu_goods_body(supplier_id: UUID, kind: str = "eu_goods") -> CreateSupplierInvoiceSchema:
+  """An EU goods acquisition (ruta 20): reverse charge, no seller moms."""
+  return CreateSupplierInvoiceSchema.model_validate(
+    {
+      "supplier_id": str(supplier_id),
+      "supplier_invoice_number": "EU-2026-001",
+      "invoice_date": "2026-09-15",
+      "due_date": "2026-11-15",
+      "reverse_charge": True,
+      "reverse_charge_kind": kind,
+      "items": [{"description": "Varor", "amount": 10000, "account_number": "4010", "vat_rate": 0}],
+    }
+  )
+
+
 @pytest.fixture
 def registration_entries(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   calls: list[dict[str, Any]] = []
@@ -65,7 +84,7 @@ def registration_entries(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]
   return calls
 
 
-async def convert(session: AsyncSession, seeded: Seeded, settings: dict[str, Any]) -> Any:
+async def convert(session: AsyncSession, seeded: Seeded, settings: dict[str, Any], kind: str | None = None, supplier_type: str = "swedish_business") -> Any:
   params = {"c": seeded.company_id, "u": seeded.user_id}
   await session.execute(
     text("""
@@ -77,7 +96,8 @@ async def convert(session: AsyncSession, seeded: Seeded, settings: dict[str, Any
   )
   supplier = (
     await session.execute(
-      text("INSERT INTO suppliers (company_id, user_id, name, supplier_type) VALUES (:c, :u, 'Konsult AB', 'swedish_business') RETURNING id"), params
+      text("INSERT INTO suppliers (company_id, user_id, name, supplier_type) VALUES (:c, :u, 'Konsult AB', :t) RETURNING id"),
+      {**params, "t": supplier_type},
     )
   ).scalar_one()
   item = (
@@ -86,7 +106,7 @@ async def convert(session: AsyncSession, seeded: Seeded, settings: dict[str, Any
     )
   ).scalar_one()
   ctx = OperationContext(session=session, company_id=seeded.company_id, user_id=seeded.user_id, log=create_logger("inbox-convert-test"))
-  return await convert_inbox_item_to_supplier_invoice(ctx, str(item), body(supplier))
+  return await convert_inbox_item_to_supplier_invoice(ctx, str(item), body(supplier) if kind is None else eu_goods_body(supplier, kind))
 
 
 class TestRefusalsBeforeTheOwnersRules:
@@ -153,6 +173,24 @@ class TestRegistrationVerifikatFollowsBooksInvoicesOnIssue:
 
   async def test_posts_nothing_for_a_kontantmetoden_company(self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]) -> None:
     outcome = await convert(session, seeded, {"accounting_method": "cash", "defer_invoice_booking": False})
+    assert outcome.ok is True
+    assert outcome.data["registration_journal_entry_id"] is None
+    assert registration_entries == []
+
+  # #73: ML 2023:200 7 kap. 26 § puts an EU goods acquisition's moms in the invoice's period whatever the method, so
+  # kontantmetoden registers it too.
+  async def test_posts_the_registration_for_a_kontantmetoden_company_buying_goods_from_another_eu_country(
+    self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]
+  ) -> None:
+    outcome = await convert(session, seeded, {"accounting_method": "cash", "defer_invoice_booking": False}, "eu_goods", "eu_business")
+    assert outcome.ok is True
+    assert outcome.data["registration_journal_entry_id"] == "je-1"
+    assert len(registration_entries) == 1
+
+  async def test_still_posts_nothing_for_a_kontantmetoden_company_buying_eu_services_paid_then_reported(
+    self, session: AsyncSession, seeded: Seeded, registration_entries: list[Any]
+  ) -> None:
+    outcome = await convert(session, seeded, {"accounting_method": "cash", "defer_invoice_booking": False}, "eu_services", "eu_business")
     assert outcome.ok is True
     assert outcome.data["registration_journal_entry_id"] is None
     assert registration_entries == []

@@ -32,7 +32,8 @@ async def create_document_version(
 ) -> UUID:
   """The `create_document_version(...)` RPC (db_objects: documents, python_service): a new current version of a
   document, returning its id. Refuses a non-member, a viewer (sqlstate 42501) and a storage path outside
-  `documents/<company_id>/` or the caller's own legacy `documents/<user_id>/` (42501, 20260902093000).
+  `documents/<company_id>/` or the caller's own legacy `documents/<user_id>/` (42501, 20260902093000). The new version
+  takes over the current one's verifikat link with its link basis and evidence (20261016180700): the same link, moved.
 
   The RPC's caller was auth.uid(), checked against p_user_id; here the caller is `user_id`, the authenticated user the
   route passes (no JWT reaches the database). The RPC's SECURITY_EVENT audit row for a non-member was written just
@@ -44,7 +45,8 @@ async def create_document_version(
     (
       await session.execute(
         text("""
-          SELECT id, company_id, original_id, version, upload_source, journal_entry_id, journal_entry_line_id, sha256_hash
+          SELECT id, company_id, original_id, version, upload_source, journal_entry_id, journal_entry_line_id, sha256_hash,
+                 link_basis
           FROM document_attachments
           WHERE id = CAST(CAST(:d AS text) AS uuid) AND is_current_version = true
           FOR UPDATE
@@ -81,10 +83,12 @@ async def create_document_version(
             user_id, company_id, storage_path, file_name, file_size_bytes,
             mime_type, sha256_hash, version, original_id, is_current_version,
             uploaded_by, upload_source, digitization_date,
-            journal_entry_id, journal_entry_line_id, prev_version_hash
+            journal_entry_id, journal_entry_line_id, prev_version_hash,
+            link_basis, link_evidence
           ) VALUES (
             :u, :c, :path, :name, :size, :mime, :hash, :version, :root, true,
-            :u, :source, now(), :je, :jel, :prev_hash
+            :u, :source, now(), :je, :jel, :prev_hash,
+            :link_basis, (SELECT link_evidence FROM document_attachments WHERE id = :current_id)
           )
           RETURNING id
         """),
@@ -102,6 +106,8 @@ async def create_document_version(
           "je": current["journal_entry_id"],
           "jel": current["journal_entry_line_id"],
           "prev_hash": current["sha256_hash"],
+          "link_basis": current["link_basis"],
+          "current_id": current["id"],
         },
       )
     ).scalar_one()
