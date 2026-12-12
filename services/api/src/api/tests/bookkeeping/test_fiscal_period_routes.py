@@ -1,6 +1,7 @@
 """Ports of the fiscal-period create and edit route tests:
 
-- src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts (25)
+- src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts (33; the pin's 8 long-gap cases wait for createFiscalPeriod at
+  the pin, bookkeeping.delta.26)
 - src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts (30; the pin's 18 re-date cases wait for
   redate_fiscal_period and fiscal-year-service.ts's delta, bookkeeping.delta.26)
 
@@ -252,6 +253,158 @@ class TestCreateFiscalPeriod:
     created_id = UUID(body["data"]["id"])
     assert (await period_row(session, created_id))["previous_period_id"] == p2024
     assert (await period_row(session, p2026))["previous_period_id"] == created_id
+
+
+# ── POST /bookkeeping/fiscal-periods: a gap longer than one räkenskapsår (crm#1982) ─────────────────────────────
+# An SIE import of an old year beside the year onboarding created leaves a hole of several years. One year can never
+# close it (the 18 month cap, BFL 3 kap.), so "reach the successor" refused every create. At the pin the rule lives in
+# createFiscalPeriod (fiscal-year-service.ts), whose delta is bookkeeping.delta.26: these cases wait for it. The TS ran
+# them against an in-memory fiscal_periods table; here the rows are real.
+
+GAP_FILL = "src/lib/core/bookkeeping/fiscal-year-service.ts:createFiscalPeriod (bookkeeping.delta.26)"
+
+
+async def gap_years(session: AsyncSession, company: UUID, user: User, *, linked: bool = False) -> tuple[UUID, UUID]:
+  """A year ending 2023-09-30 and one starting 2026-10-01: a hole of 36 months."""
+  old = await insert_period(session, company, user.id, "2022-10-01", "2023-09-30", name="old")
+  current = await insert_period(session, company, user.id, "2026-10-01", "2027-09-30", name="current", previous_period_id=old if linked else None)
+  return old, current
+
+
+async def period_count(session: AsyncSession, company: UUID) -> int:
+  return (await session.execute(text("SELECT count(*) FROM fiscal_periods WHERE company_id = :c"), {"c": company})).scalar_one()
+
+
+async def created_id(client: httpx.AsyncClient, start: str, end: str) -> UUID:
+  status, body = await create(client, f"FY {start}", start, end)
+  assert status == 200, body
+  return UUID(body["data"]["id"])
+
+
+class TestCreateFiscalPeriodAcrossALongGap:
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_accepts_the_first_fill_year_without_it_reaching_the_successor_and_leaves_the_successor_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    old, current = await gap_years(session, company, user)
+    fill = await created_id(client, "2023-10-01", "2024-09-30")
+    row = await period_row(session, fill)
+    assert (str(row["period_start"]), str(row["period_end"]), row["previous_period_id"]) == ("2023-10-01", "2024-09-30", old)
+    # 24 months of the hole remain: nothing ends the day before the successor starts, so it gets no previous year yet.
+    assert (await period_row(session, current))["previous_period_id"] is None
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_fills_the_hole_year_by_year_and_the_year_that_closes_it_becomes_the_successors_previous_year(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    # The successor still carries a link across the hole (older SIE imports linked the nearest year): it is not
+    # followed, and it is replaced only by the year that ends the day before the successor starts.
+    old, current = await gap_years(session, company, user, linked=True)
+    fill1 = await created_id(client, "2023-10-01", "2024-09-30")
+    assert (await period_row(session, fill1))["previous_period_id"] == old
+    assert (await period_row(session, current))["previous_period_id"] == old
+    fill2 = await created_id(client, "2024-10-01", "2025-09-30")
+    assert (await period_row(session, fill2))["previous_period_id"] == fill1
+    assert (await period_row(session, current))["previous_period_id"] == old
+    fill3 = await created_id(client, "2025-10-01", "2026-09-30")
+    assert (await period_row(session, fill3))["previous_period_id"] == fill2
+    assert (await period_row(session, current))["previous_period_id"] == fill3
+    assert (await period_row(session, old))["previous_period_id"] is None
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_once_18_months_or_less_remain_the_year_must_close_the_hole(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await gap_years(session, company, user)
+    await created_id(client, "2023-10-01", "2024-09-30")
+    await created_id(client, "2024-10-01", "2025-09-30")
+    # 12 months remain: a six month year would leave a new hole.
+    status, body = await create(client, "FY short", "2025-10-01", "2026-03-31")
+    assert status == 400
+    assert body["error"]["code"] == "FISCAL_PERIOD_NOT_CONTIGUOUS"
+    assert body["error"]["details"]["expected_end"] == "2026-09-30"
+    assert await period_count(session, company) == 4
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_a_hole_of_exactly_18_months_keeps_the_rule_one_year_ending_the_day_before_the_successor(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await insert_period(session, company, user.id, "2024-01-01", "2024-12-31", name="old")
+    current = await insert_period(session, company, user.id, "2026-07-01", "2027-06-30", name="current")
+    status, body = await create(client, "FY 2025", "2025-01-01", "2025-12-31")
+    assert status == 400
+    assert body["error"]["code"] == "FISCAL_PERIOD_NOT_CONTIGUOUS"
+    assert body["error"]["details"]["expected_end"] == "2026-06-30"
+    assert body["error"]["message"] == "Räkenskapsåret måste sluta 2026-06-30, dagen innan nästa räkenskapsår börjar."
+    fill = await created_id(client, "2025-01-01", "2026-06-30")
+    assert (await period_row(session, current))["previous_period_id"] == fill
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_still_refuses_one_year_over_the_whole_hole_naming_where_to_start(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    _, current = await gap_years(session, company, user)
+    status, body = await create(client, "FY all", "2023-10-01", "2026-09-30")
+    assert status == 400
+    assert body["error"]["code"] == "FISCAL_PERIOD_TOO_LONG"
+    details = body["error"]["details"]
+    assert {k: details.get(k) for k in ("months", "max_months", "expected_start", "gap_end", "following_period_id")} == {
+      "months": 36,
+      "max_months": 18,
+      "expected_start": "2023-10-01",
+      "gap_end": "2026-09-30",
+      "following_period_id": str(current),
+    }
+    assert "högst 18 månader" in body["error"]["message"]
+    assert "fylls ett räkenskapsår i taget" in body["error"]["message"]
+    assert "börjar 2023-10-01" in body["error"]["message"]
+    assert await period_count(session, company) == 2
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_still_refuses_a_fill_year_longer_than_18_months_that_stays_inside_the_hole(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    await gap_years(session, company, user)
+    status, body = await create(client, "FY long", "2023-10-01", "2025-04-30")
+    assert status == 400
+    assert body["error"]["code"] == "FISCAL_PERIOD_TOO_LONG"
+    assert await period_count(session, company) == 2
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_refuses_a_year_in_the_middle_of_the_hole_saying_which_start_continues_the_chain(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    old, current = await gap_years(session, company, user)
+    # The year next to the successor, before the ones in front of it exist.
+    status, body = await create(client, "FY mid", "2025-10-01", "2026-09-30")
+    assert status == 400
+    assert body["error"]["code"] == "FISCAL_PERIOD_NOT_CONTIGUOUS"
+    details = body["error"]["details"]
+    assert {k: details.get(k) for k in ("expected_start", "preceding_period_id", "gap_end", "following_period_id")} == {
+      "expected_start": "2023-10-01",
+      "preceding_period_id": str(old),
+      "gap_end": "2026-09-30",
+      "following_period_id": str(current),
+    }
+    assert "måste börja 2023-10-01" in body["error"]["message"]
+    assert "fylls ett räkenskapsår i taget" in body["error"]["message"]
+    assert await period_count(session, company) == 2
+
+  @pytest.mark.needs_stub(GAP_FILL)
+  async def test_still_refuses_a_fill_year_that_runs_into_the_successor(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    _, current = await gap_years(session, company, user)
+    await created_id(client, "2023-10-01", "2024-09-30")
+    # 24 months remain, so an 18 month year is a legal fill: 6 months are left.
+    await created_id(client, "2024-10-01", "2026-03-31")
+    assert (await period_row(session, current))["previous_period_id"] is None
+    # Starts where it should and ends three months into the successor.
+    status, body = await create(client, "FY over", "2026-04-01", "2026-12-31")
+    assert status == 409
+    assert body["error"]["code"] == "FISCAL_PERIOD_OVERLAP"
+    assert body["error"]["details"]["overlapping_period_id"] == str(current)
+    assert await period_count(session, company) == 4
 
 
 # ── GET /bookkeeping/fiscal-periods (no TS test file; the list the settings page reads) ──────────────────────

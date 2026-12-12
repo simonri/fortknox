@@ -32,6 +32,7 @@ from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZodModel, ZString, min_len, regex, uuid, zod_output
 from api.logging import Logger
 from api.sie import service as sie_service
+from api.vat import service as vat
 
 _PERIOD_PREFIX = "/bookkeeping/fiscal-periods"
 
@@ -113,7 +114,19 @@ async def period_status(request: Request, ctx: RouteContext) -> Response:
       except DBAPIError:
         period_name = None
 
-    return JSONResponse({"data": {"status": status.status, "period_id": status.period_id, "lock_date": status.lock_date, "period_name": period_name}})
+    # The momsperiod the date lies in when its declaration is on record as filed: filing locks nothing, so an open
+    # date there still posts and changes a declaration already filed. None when none is, and when the filing record
+    # could not be read: the lock verdict is the answer, this is what the screen adds to it.
+    filed_vat: Any = None
+    try:
+      async with ctx.session.begin_nested():
+        filed_vat = (await vat.filed_vat_periods_of_dates(ctx.session, ctx.company_id, [date])).get(date)
+    except Exception as e:
+      ctx.log.warning("filed VAT period lookup failed for a period status", date=date, error=str(e))
+
+    return JSONResponse(
+      {"data": {"status": status.status, "period_id": status.period_id, "lock_date": status.lock_date, "period_name": period_name, "filed_vat": filed_vat}}
+    )
   except Exception as err:
     return JSONResponse({"error": {"code": "PERIOD_STATUS_ERROR", "message": get_error_message(err)}}, status_code=500)
 
@@ -130,8 +143,9 @@ class UpdateFiscalPeriodSchema(ZodModel):
 @router.patch(f"{_PERIOD_PREFIX}/{{period_id}}", summary="Rename or re-date an open räkenskapsår", response_model=None)
 @with_route_context("period.update", require_write=True)
 async def update_fiscal_period(request: Request, ctx: RouteContext, period_id: str) -> Response:
-  """Closed/locked years never change, dates never move under posted verifikat, BFL 3 kap. shape, enskild firma
-  calendar year, overlap 409: fiscal_year_service, shared with the v1 operation and the MCP tool."""
+  """Closed/locked years never change except the earliest year's start within its month, dates never move under
+  posted verifikat, BFL 3 kap. shape, enskild firma calendar year, overlap 409: fiscal_year_service, shared with the
+  v1 operation and the MCP tool."""
   op_log = ctx.log.bind(periodId=period_id)
   try:
     body = zod_output(await validate_body(request, UpdateFiscalPeriodSchema))

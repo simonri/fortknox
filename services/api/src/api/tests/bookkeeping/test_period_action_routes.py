@@ -6,7 +6,7 @@
 - src/app/api/bookkeeping/fiscal-periods/[id]/reopen-external/__tests__/route.test.ts (6)
 - src/app/api/bookkeeping/fiscal-periods/[id]/entry-count/__tests__/route.test.ts (4)
 - src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/__tests__/route.test.ts (5)
-- src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts (3)
+- src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts (6)
 - src/app/api/bookkeeping/fiscal-periods/[id]/reset/__tests__/route.test.ts (13)
 - src/app/api/bookkeeping/fiscal-periods/[id]/year-end/__tests__/route.test.ts (10)
 
@@ -33,6 +33,7 @@ from api.tests.bookkeeping.conftest import anonymous, insert_period, period_row
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
 from api.tests.tenancy.conftest import make_company
 from api.transactions import service as banking
+from api.vat import service as vat
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -377,6 +378,49 @@ class TestPeriodStatus:
     assert calls.args[0][1:] == (company, "2026-01-15")
 
 
+Q3 = {"tax_period": "2026-Q3", "period_start": "2026-07-01", "period_end": "2026-09-30", "filed_on": "2026-11-11"}
+
+
+class TestPeriodStatusFiledVat:
+  """filed_vat: the filed momsperiod the date lies in (vat.filed_vat_periods_of_dates, a stub until vat lands)."""
+
+  async def ask(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch, date: str) -> Any:
+    period = await insert_period(session, company, user.id, "2026-01-01", "2026-12-31", name="Räkenskapsår 2026")
+    replace(
+      monkeypatch,
+      period_service,
+      "resolve_period_status_for_date",
+      returns=period_service.PeriodStatusForDate(period_id=str(period), status="open", lock_date=None),
+    )
+    return await client.get(f"{URL}/period-status", params={"date": date})
+
+  async def test_names_the_period_and_its_filing_date_for_an_open_date_in_a_filed_period(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    filed = replace(monkeypatch, vat, "filed_vat_periods_of_dates", returns={"2026-09-27": Q3})
+    res = await self.ask(client, session, user, company, monkeypatch, "2026-09-27")
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "open"
+    assert res.json()["data"]["filed_vat"] == Q3
+    assert filed.args[0][1:] == (company, ["2026-09-27"])
+
+  async def test_is_null_for_a_date_in_no_filed_period(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, vat, "filed_vat_periods_of_dates", returns={})
+    res = await self.ask(client, session, user, company, monkeypatch, "2026-10-20")
+    assert res.json()["data"]["filed_vat"] is None
+
+  async def test_answers_the_lock_verdict_with_filed_vat_null_when_the_filing_record_cannot_be_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, vat, "filed_vat_periods_of_dates", raises=Exception("deadlines unreadable"))
+    res = await self.ask(client, session, user, company, monkeypatch, "2026-09-27")
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "open"
+    assert res.json()["data"]["filed_vat"] is None
+
+
 # ── GET / POST /{id}/reset ───────────────────────────────────────────────────────────────────────────────────
 
 # Route path ids are uuids: the route answers its 404 to anything else before it reads.
@@ -714,11 +758,17 @@ class TestPeriodServiceThroughTheRoutes:
       text("INSERT INTO company_settings (company_id, user_id, bookkeeping_locked_through) VALUES (:c, :u, DATE '2025-06-30')"), {"c": company, "u": user.id}
     )
     res = await client.get(f"{URL}/period-status", params={"date": "2025-03-01"})
-    assert res.json()["data"] == {"status": "locked", "period_id": res.json()["data"]["period_id"], "lock_date": "2025-06-30", "period_name": "FY 2025"}
+    assert res.json()["data"] == {
+      "status": "locked",
+      "period_id": res.json()["data"]["period_id"],
+      "lock_date": "2025-06-30",
+      "period_name": "FY 2025",
+      "filed_vat": None,
+    }
     res = await client.get(f"{URL}/period-status", params={"date": "2025-09-01"})
     assert res.json()["data"]["status"] == "open"
     res = await client.get(f"{URL}/period-status", params={"date": "2030-01-01"})
-    assert res.json()["data"] == {"status": "open", "period_id": None, "lock_date": None, "period_name": None}
+    assert res.json()["data"] == {"status": "open", "period_id": None, "lock_date": None, "period_name": None, "filed_vat": None}
 
   async def test_entry_count_for_an_unknown_id_is_404(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get(f"{URL}/{uuid4()}/entry-count")).status_code == 404

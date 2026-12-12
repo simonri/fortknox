@@ -408,6 +408,7 @@ web:apps/web/src/lib/agent-context/rules-picture.ts readRulesPicture,agent,bookk
 web:apps/web/src/lib/agent-context/ledger-context.ts ExplicitRule,agent,bookkeeping.delta.02,"src/lib/agent-context/ledger-context.ts:ExplicitRule (agent.api.02; owner-value type, RULINGS 1; /rules and HandWrittenRules)",todo,
 web:apps/web/src/lib/agent-context/profile-line.ts profileLine,agent,bookkeeping.delta.02,"src/lib/agent-context/profile-line.ts:profileLine and ProfileFacts (agent.api.15; the pure TS body ported early into the owner path for /rules, pinned by apps/web/src/routes/_app/rules/-page.test.tsx; agent closes it with its profile-line.ts port)",todo,
 api.closing.service.bolagsskatt_on_ledger,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger,todo,
+api.vat.service.filed_vat_periods_of_dates,vat,bookkeeping.delta.03,src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates,todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
