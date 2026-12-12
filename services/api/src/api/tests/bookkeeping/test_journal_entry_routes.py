@@ -25,12 +25,12 @@ from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, vouche
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
+from api.reconciliation import voucher_bank_link
 from api.tests.bookkeeping.conftest import anonymous
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
 from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, seed_company
 from api.tests.tenancy.conftest import make_company, new_team
-from api.reconciliation import voucher_bank_link
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -194,7 +194,7 @@ class TestCommit:
     assert error["code"] == "BANK_BOOKING_CONTEXT_REQUIRED"
     assert error["message"] == (
       "Utkastet kommer från en banktransaktion men saknar kopplingen till den, så det kan inte bokföras härifrån. "
-      "Öppna transaktionen under Transaktioner och bokför den där. Är den redan bokförd behövs inte utkastet."
+      + "Öppna transaktionen under Transaktioner och bokför den där. Är den redan bokförd behövs inte utkastet."
     )
 
 

@@ -33,13 +33,13 @@ from api.common.composition import voucher_block_warnings
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.models.user import User
+from api.reconciliation import voucher_bank_link
 from api.reports import service as reports
 from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import entry, ledger, replace
 from api.tests.fixtures.pg import Line, Seeded, insert_document, insert_transaction
 from api.tests.tenancy.conftest import make_company
-from api.reconciliation import voucher_bank_link
 from api.vat import moved_correction_vat
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -428,7 +428,8 @@ class TestCorrectMetadata:
     run_id = uuid4()
     await session.execute(
       text(
-        "INSERT INTO salary_runs (id, company_id, user_id, period_year, period_month, payment_date, status) VALUES (:id, :c, :u, 2026, 6, DATE '2026-06-25', 'booked')"
+        "INSERT INTO salary_runs (id, company_id, user_id, period_year, period_month, payment_date, status)"
+        + " VALUES (:id, :c, :u, 2026, 6, DATE '2026-06-25', 'booked')"
       ),
       {"id": run_id, "c": s.company_id, "u": s.user_id},
     )
