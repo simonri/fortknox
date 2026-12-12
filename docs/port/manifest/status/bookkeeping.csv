@@ -1006,7 +1006,7 @@ files,src/app/api/bookkeeping/journal-entries/__tests__/route.vat-settlement.tes
 tests,src/app/api/bookkeeping/journal-entries/__tests__/route.vat-settlement.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_create_head.py; cases 10/10 (6 needs_stub on api.reports.vat_settlement_booking)
 files,src/app/api/bookkeeping/journal-entries/__tests__/route.voucher-warnings.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_create_head.py; cases 6/6
 tests,src/app/api/bookkeeping/journal-entries/__tests__/route.voucher-warnings.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_create_head.py; cases 6/6
-files,src/lib/bookkeeping/verifikat-search.ts,done,services/api/src/api/bookkeeping/verifikat_search.py; ported early by bookkeeping.delta.04 (bookkeeping.api.16)
+files,src/lib/bookkeeping/verifikat-search.ts,done,"services/api/src/api/bookkeeping/verifikat_search.py; ported early by bookkeeping.delta.04 (bookkeeping.api.16); verifikatSearchJoins and applyVerifikatSearch (PostgREST builder pieces) are one SQL condition, verifikat_search_sql"
 files,src/lib/core/documents/underlag-counts.ts,done,services/api/src/api/bookkeeping/underlag_counts.py; ported early by bookkeeping.delta.04 (bookkeeping.api.17)
 files,src/lib/core/bookkeeping/voucher-gaps.ts,done,services/api/src/api/bookkeeping/voucher_gaps.py; ported early by bookkeeping.delta.04 (bookkeeping.api.17)
 db_objects,function:list_verifikat_missing_underlag,done,"services/api/src/api/bookkeeping/verifikat_list_rpc.py; ported early by bookkeeping.delta.04; services/api/src/api/tests/bookkeeping/test_journal_list_head.py, test_api02_lib_subjects.py"
