@@ -1165,3 +1165,9 @@ async def download_document_object_of_company(storage_path: str, company_id: UUI
       return DocumentObjectDownload(blob.data, None, candidate, blob.type)
     errors.append(error or "download returned no data")
   return DocumentObjectDownload(None, errors[0], None, errors=tuple(storage_error_shape(e) for e in errors))
+
+
+def to_same_origin_storage_request(signed_url: str, app_base_url: str | None = None) -> dict[str, Any]:
+  """storage-proxy.ts toSameOriginStorageRequest ({url, headers}: the proxy URL without the token, the token as a Bearer
+  header). Stub (PLAN 4.10) until bookkeeping.delta.28 ports it; document_actions hands it to a document-detail reader."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:toSameOriginStorageRequest")

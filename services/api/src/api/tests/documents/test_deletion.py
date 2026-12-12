@@ -7,10 +7,16 @@ from uuid import uuid4
 
 import pytest
 from api.common.structured_errors import get_error_entry
-from api.documents.deletion import DocumentDeletePins, can_delete_document, document_delete_refusal, offers_document_delete, read_document_delete_pins
+from api.documents.deletion import (
+  DocumentDeletePins,
+  can_delete_document,
+  document_delete_refusal,
+  inbox_items_left_empty,
+  offers_document_delete,
+  read_document_delete_pins,
+)
 from api.tests.documents.conftest import insert_doc, seed
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
-from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,15 +31,6 @@ NEVER_BOOKED = {"created_journal_entry_id": None, "created_supplier_invoice_id":
 
 def pins(**over: Any) -> DocumentDeletePins:
   return DocumentDeletePins(**over)
-
-
-# The signing-request pin and inboxItemsLeftEmpty are deletion.ts at the pin, which documents.delta.02 ports: these
-# cases wait for it (not strict, so its executor's run stays green while it lands them) and must pass once it closes.
-AT_THE_PIN = pytest.mark.xfail(
-  condition="src/lib/documents/deletion.ts" in pending_repin("files"),
-  reason="deletion.ts at the pin (signing request pin, inbox_items_left_empty) lands with documents.delta.02",
-  strict=False,
-)
 
 
 class TestCanDeleteDocument:
@@ -78,7 +75,6 @@ class TestDocumentDeleteRefusal:
     assert refusal.message == entry.message_sv
     assert entry.http_status == 409
 
-  @AT_THE_PIN
   async def test_refuses_a_signing_request_with_its_own_code_and_the_swedish_text_of_that_code(self) -> None:
     refusal = document_delete_refusal(UNLINKED, pins(signing_request=True))
     assert refusal is not None and (refusal.block, refusal.code) == ("signing_request", "SIGNING_DOCUMENT_IN_USE")
@@ -94,12 +90,11 @@ class TestDocumentDeleteRefusal:
 
 
 class TestOffersDocumentDelete:
-  @AT_THE_PIN
   async def test_matches_document_delete_refusal_over_all_240_combinations(self) -> None:
     docs: list[dict[str, Any]] = [UNLINKED, {"journal_entry_id": "je-1"}, {"journal_entry_line_id": "line-1"}]
     inbox_sets = [[], [NEVER_BOOKED], [BOOKED], [CONVERTED], [NEVER_BOOKED, CONVERTED]]
     combos = [
-      (doc, DocumentDeletePins(supplier_invoice=si, expense_claim=ec, bank_transaction=bt, inbox_items=items, signing_request=sr))  # type: ignore[call-arg]
+      (doc, DocumentDeletePins(supplier_invoice=si, expense_claim=ec, bank_transaction=bt, inbox_items=items, signing_request=sr))
       for doc in docs
       for si in (False, True)
       for ec in (False, True)
@@ -127,17 +122,23 @@ class TestReadDocumentDeletePins:
     )
     tx = await insert_transaction(session, seeded.company_id, seeded.user_id)
     await session.execute(text("UPDATE transactions SET document_id = :d WHERE id = :t"), {"d": doc, "t": tx})
-    await session.execute(
-      text("INSERT INTO invoice_inbox_items (company_id, user_id, document_id, status, source) VALUES (:c, :u, :d, 'received', 'upload')"), params
-    )
+    file_item = (
+      await session.execute(
+        text("INSERT INTO invoice_inbox_items (company_id, user_id, document_id, status, source) VALUES (:c, :u, :d, 'received', 'upload') RETURNING id"),
+        params,
+      )
+    ).scalar_one()
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
-    await session.execute(
-      text("""
-        INSERT INTO invoice_inbox_items (company_id, user_id, created_journal_entry_id, status, source, channel_context)
-        VALUES (:c, :u, :e, 'received', 'peppol', jsonb_build_object('peppol_xml_document_id', CAST(:d AS text)))
-      """),
-      {**params, "e": entry, "d": str(doc)},
-    )
+    xml_item = (
+      await session.execute(
+        text("""
+          INSERT INTO invoice_inbox_items (company_id, user_id, created_journal_entry_id, status, source, channel_context)
+          VALUES (:c, :u, :e, 'received', 'peppol', jsonb_build_object('peppol_xml_document_id', CAST(:d AS text)))
+          RETURNING id
+        """),
+        {**params, "e": entry, "d": str(doc)},
+      )
+    ).scalar_one()
     # Another company's pin on the same document id never counts.
     other = await seed(session, name="Annat AB")
     await session.execute(
@@ -146,18 +147,31 @@ class TestReadDocumentDeletePins:
     )
     found = await read_document_delete_pins(session, seeded.company_id, doc)
     assert (found.supplier_invoice, found.expense_claim, found.bank_transaction) == (True, False, True)
-    assert found.inbox_items == [NEVER_BOOKED, {"created_journal_entry_id": entry, "created_supplier_invoice_id": None}]
+    # Each item with what inbox_items_left_empty weighs: its id, its files and its bank match.
+    unmatched = {"matched_transaction_id": None}
+    assert found.inbox_items == [
+      {"id": file_item, "document_id": doc, "peppol_xml_document_id": None, **unmatched, **NEVER_BOOKED},
+      {
+        "id": xml_item,
+        "document_id": None,
+        "peppol_xml_document_id": str(doc),
+        **unmatched,
+        "created_journal_entry_id": entry,
+        "created_supplier_invoice_id": None,
+      },
+    ]
 
-  @AT_THE_PIN
   async def test_pins_a_document_an_open_signing_request_covers_without_reading_its_signers(self, session: AsyncSession, seeded: Seeded) -> None:
     doc = await insert_doc(session, seeded)
     await _signing_request(session, seeded, doc, "open")
     assert (await read_document_delete_pins(session, seeded.company_id, doc)).signing_request is True
 
-  @AT_THE_PIN
   async def test_pins_a_closed_request_someone_signed_and_lets_one_nobody_signed_go(self, session: AsyncSession, seeded: Seeded) -> None:
     signed_doc, unsigned_doc = await insert_doc(session, seeded), await insert_doc(session, seeded)
-    signed = await _signing_request(session, seeded, signed_doc, "cancelled", column="signed_document_id")
+    signed = await _signing_request(session, seeded, signed_doc, "completed", column="signed_document_id")
+    # The signature record_signing_signature would have made: seeded with the signer guards off (a signer is created
+    # pending and only that RPC signs it), not a path the code under test takes.
+    await session.execute(text("SET LOCAL session_replication_role = replica"))
     await session.execute(
       text("""
         INSERT INTO signing_request_signers
@@ -166,8 +180,9 @@ class TestReadDocumentDeletePins:
       """),
       {"c": seeded.company_id, "r": signed, "t": "d" * 64},
     )
+    await session.execute(text("SET LOCAL session_replication_role = origin"))
     assert (await read_document_delete_pins(session, seeded.company_id, signed_doc)).signing_request is True
-    await _signing_request(session, seeded, unsigned_doc, "cancelled", column="evidence_document_id")
+    await _signing_request(session, seeded, unsigned_doc, "cancelled")
     assert (await read_document_delete_pins(session, seeded.company_id, unsigned_doc)).signing_request is False
 
   async def test_treats_no_rows_as_no_pin(self, session: AsyncSession, seeded: Seeded) -> None:
@@ -188,9 +203,13 @@ async def _signing_request(session: AsyncSession, seeded: Seeded, doc: Any, stat
   own = doc if column == "document_id" else await insert_doc(session, seeded)
   covers = "" if column == "document_id" else f", {column}"
   covered = "" if column == "document_id" else ", :d"
+  # A closed request carries the time it closed (signing_requests_check1..3); only a completed one has copies (check4).
+  closed_at = {"completed": "completed_at", "declined": "declined_at", "cancelled": "cancelled_at"}.get(status)
+  stamp = f", {closed_at}" if closed_at else ""
+  stamped = ", now()" if closed_at else ""
   sql = (
-    f"INSERT INTO signing_requests (company_id, created_by, created_via, document_id, document_sha256, title, expires_at, status{covers}) "
-    + f"VALUES (:c, :u, 'app', :own, :h, 'Avtal', now() + interval '30 days', :status{covered}) RETURNING id"
+    f"INSERT INTO signing_requests (company_id, created_by, created_via, document_id, document_sha256, title, expires_at, status{covers}{stamp}) "
+    + f"VALUES (:c, :u, 'app', :own, :h, 'Avtal', now() + interval '30 days', :status{covered}{stamped}) RETURNING id"
   )
   params = {"c": seeded.company_id, "u": seeded.user_id, "own": own, "h": "c" * 64, "status": status, "d": doc}
   return (await session.execute(text(sql), params)).scalar_one()
@@ -203,12 +222,9 @@ def _item(**over: Any) -> dict[str, Any]:
 
 
 def _left_empty(document_id: str, items: list[dict[str, Any]]) -> list[str]:
-  from api.documents import deletion
-
-  return deletion.inbox_items_left_empty(document_id, items)  # type: ignore[attr-defined]
+  return inbox_items_left_empty(document_id, items)
 
 
-@AT_THE_PIN
 class TestInboxItemsLeftEmpty:
   async def test_takes_an_unbooked_item_whose_only_file_is_the_document(self) -> None:
     assert _left_empty("doc-1", [_item()]) == ["item-1"]
