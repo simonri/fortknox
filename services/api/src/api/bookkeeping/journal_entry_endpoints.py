@@ -54,6 +54,9 @@ _PREFIX = "/bookkeeping/journal-entries"
 
 _NOT_FOUND = "Verifikationen kunde inte hittas."
 
+# lib/bookkeeping/rattelse-flags.ts: what one rattelse-flags request may ask about; the list asks in batches of this size.
+RATTELSE_FLAGS_MAX_IDS = 200
+
 
 def _operation_context(ctx: RouteContext) -> OperationContext:
   return OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log)
@@ -69,8 +72,8 @@ async def rattelse_flags(request: Request, ctx: RouteContext) -> Response:
   ids = [js_trim(s) for s in (values[0] if values else "").split(",") if js_trim(s)]
   if not ids:
     return JSONResponse({"data": []})
-  if len(ids) > 200:
-    return JSONResponse({"error": "Högst 200 verifikat per anrop."}, status_code=400)
+  if len(ids) > RATTELSE_FLAGS_MAX_IDS:
+    return JSONResponse({"error": f"Högst {RATTELSE_FLAGS_MAX_IDS} verifikat per anrop."}, status_code=400)
   try:
     async with ctx.session.begin_nested():
       rows = (
