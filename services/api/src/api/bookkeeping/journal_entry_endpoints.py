@@ -25,6 +25,7 @@ from api.bookkeeping import (
   payment_sync,
   supplier_invoice_underlag,
   voucher_delete_guard,
+  voucher_owner,
   voucher_warnings_guard,
 )
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
@@ -39,6 +40,7 @@ from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQ
 from api.common.dates import today_iso_utc
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
@@ -116,7 +118,10 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
       row = (
         (
           await session.execute(
-            text("SELECT id, source_type, source_id FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"),
+            text(
+              "SELECT id, source_type, source_id, import_batch_id, reverses_id FROM journal_entries"
+              " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+            ),
             {"id": entry_id, "c": company_id},
           )
         )
@@ -126,6 +131,15 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
     entry_before = pg_row(row) if row is not None else None
   except DBAPIError:
     entry_before = None
+
+  # An SIE-imported verifikat, or the storno of an undone SIE import, is never deletable: the database refuses it
+  # (retain_sie_batch_entry, retain_sie_undo_reversal). Refuse here, before anything is read or reverted, with a typed
+  # 409 that names the way out (PH 212, crm#1438).
+  sie_block = await voucher_delete_guard.read_sie_delete_block(session, company_id, entry_before) if entry_before else None
+  if sie_block:
+    return error_response_from_code(
+      voucher_delete_guard.SIE_DELETE_BLOCK_CODE[sie_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id}
+    )
 
   customer_payment_entry = entry_before if entry_before and payment_sync.is_customer_payment_source_type(entry_before["source_type"]) else None
   # Read now: after the delete the FKs are cleared and the rows can no longer be found by entry id. A failed read
@@ -147,6 +161,13 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
   try:
     data = await engine.delete_last_voucher(session, company_id, entry_id)
   except journal_rpc.RpcError as error:
+    # The same refusals raised by the triggers themselves (the state changed since the read above): an expected
+    # answer, not a failure.
+    raised_block = voucher_delete_guard.sie_delete_block_from_db_error(error)
+    if raised_block:
+      return error_response_from_code(
+        voucher_delete_guard.SIE_DELETE_BLOCK_CODE[raised_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id}
+      )
     ctx.log.error("delete_last_voucher failed", entryId=entry_id, error=error.message)
     return JSONResponse({"error": get_error_message(error, context="journal_entry", status_code=400)}, status_code=400)
 
@@ -467,8 +488,12 @@ async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: s
         status_code=400,
       )
     allow_deep_chain = parsed.data.allow_deep_chain is True
+  # The posting port (bookkeeping.api.18) is off: the TS default, a plain engine storno.
   reversal = await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, None, allow_deep_chain=allow_deep_chain)
-  return JSONResponse({"data": reversal})
+  # The object the verifikat books, if any: a storno leaves it as it was (an invoice stays open), so the answer names
+  # it and its own action.
+  owned_by = await voucher_owner.voucher_owner_or_null(ctx.session, ctx.company_id, {"id": entry_id})
+  return JSONResponse({"data": reversal, "owned_by": owned_by})
 
 
 # ── GET /bookkeeping/journal-entries/{id}/retag-log ──────────────────────────────────────────────────────────
@@ -477,6 +502,10 @@ async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: s
 @router.get(f"{_PREFIX}/{{entry_id}}/retag-log", summary="The verifikat's dimension retag history", response_model=None)
 @with_route_context("bookkeeping.journal_entry.retag_log")
 async def retag_log(ctx: RouteContext, entry_id: str) -> Response:
+  # An id that is not a uuid names no verifikat: 404 before the query, which Postgres refused with a uuid parse error
+  # (answered as a 500).
+  if not is_uuid(entry_id):
+    return error_response_from_code("JOURNAL_ENTRY_NOT_FOUND", ctx.log, request_id=ctx.request_id)
   try:
     async with ctx.session.begin_nested():
       rows = (

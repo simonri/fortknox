@@ -2,7 +2,7 @@
 
 - journal-entries/[id]/correct/__tests__/route.test.ts (21)
 - journal-entries/[id]/correct-metadata/__tests__/route.test.ts (9; the it.each is 1)
-- journal-entries/[id]/strike-lines/__tests__/route.test.ts (7; the it.each is 1)
+- journal-entries/[id]/strike-lines/__tests__/route.test.ts (8; the it.each is 1)
 - journal-entries/[id]/recordate/__tests__/route.test.ts (6)
 - journal-entries/[id]/rattelse-log/__tests__/route.test.ts (9)
 - journal-entries/[id]/references/__tests__/route.test.ts (7)
@@ -506,7 +506,9 @@ class TestStrikeLines:
     assert (await client.post(f"{URL}/{entry_id}/strike-lines", json=body)).status_code == 400
     assert await rattelse_count(session, entry_id) == 0
 
-  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+  async def test_passes_rule_violations_through_as_409_with_the_swedish_message(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, meet_bank_rows: Any
+  ) -> None:
     entry_id = await entry(session, s, number=1)
     revenue = (await line_ids(session, entry_id))["3001"]
     body = {"strike_line_ids": [revenue], "lines": [{"account_number": "3001", "debit_amount": 0, "credit_amount": 500}]}
@@ -514,6 +516,30 @@ class TestStrikeLines:
     assert res.status_code == 409
     assert res.json()["error"]["message"] == "Verifikationen balanserar inte efter rättelsen (debet 1000.00, kredit 500.00)."
     assert set((await line_ids(session, entry_id)).values()) >= {revenue}
+    # A refused rättelse changed nothing: no bank row is met.
+    assert meet_bank_rows.args == []
+
+  @pytest.mark.needs_stub("correct_entry_lines_inline's booked salary run branch (migration 20261128170000, bookkeeping.delta.29) and its refusal mapping (bookkeeping.delta.26)")
+  async def test_answers_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, meet_bank_rows: Any
+  ) -> None:
+    """correct_entry_lines_inline refuses a booked salary run's verifikat while Korrigera lönekörning can act."""
+    run_id = uuid4()
+    await session.execute(
+      text(
+        "INSERT INTO salary_runs (id, company_id, user_id, period_year, period_month, payment_date, status)"
+        + " VALUES (:id, :c, :u, 2026, 6, DATE '2026-06-25', 'booked')"
+      ),
+      {"id": run_id, "c": s.company_id, "u": s.user_id},
+    )
+    entry_id = await entry(session, s, number=1, source_type="salary_payment", source_id=run_id)
+    res = await client.post(f"{URL}/{entry_id}/strike-lines", json={"strike_line_ids": [(await line_ids(session, entry_id))["3001"]]})
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "SALARY_RUN_CORRECTION_OWN_FLOW"
+    assert error["details"] == {"salaryRunId": str(run_id)}
+    assert "Korrigera lönekörning" in error["message"]
+    assert meet_bank_rows.args == []
 
   async def test_maps_the_tenant_guard_42501_to_403(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     entry_id = await entry(session, s, number=1)
@@ -546,7 +572,7 @@ class TestStrikeLines:
     assert any(rec.get("event") == "correct_entry_lines_inline failed" for rec in logs)
 
   async def test_strikes_and_replaces_via_the_rpc_backfilling_bas_accounts_first(
-    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, meet_bank_rows: Any
   ) -> None:
     entry_id = await entry(session, s, number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
     cost = (await line_ids(session, entry_id))["6110"]
@@ -587,6 +613,9 @@ class TestStrikeLines:
       )
     ).one()
     assert tuple(log) == (data["log_id"], "lines", s.user_id, 1, "5420")
+    # The TS case also pins p_actor_type 'user' / p_actor_label null: that RPC signature is bookkeeping.delta.29's.
+    # The verifikat as the rättelse left it meets the open bank row it books.
+    assert [a[1:4] for a in meet_bank_rows.args] == [(s.company_id, s.user_id, str(entry_id))]
 
   async def test_accepts_a_strike_only_rattelse_without_new_lines(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch

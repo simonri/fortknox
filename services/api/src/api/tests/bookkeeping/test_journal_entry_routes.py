@@ -2,8 +2,8 @@
 
 - journal-entries/[id]/chain/__tests__/route.test.ts (6)
 - journal-entries/[id]/commit/__tests__/route.test.ts (13)
-- journal-entries/[id]/reverse/__tests__/route.test.ts (6)
-- journal-entries/[id]/retag-log/__tests__/route.test.ts (3)
+- journal-entries/[id]/reverse/__tests__/route.test.ts (8)
+- journal-entries/[id]/retag-log/__tests__/route.test.ts (4)
 - journal-entries/rattelse-flags/__tests__/route.test.ts (5)
 - journal-entry-lines/[lineId]/retag/__tests__/route.test.ts (9: the it.each is 4)
 - voucher-gaps/__tests__/route.test.ts (9)
@@ -21,7 +21,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_plausibility
+from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_owner, voucher_plausibility
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
@@ -354,6 +354,32 @@ class TestReverse:
     assert res.status_code == 200
     assert calls.kwargs[0] == {"allow_deep_chain": False}
 
+  # Advice, never a refusal: an agent or a bulk flow may mean to reverse an invoice's verifikat on its own, so the storno
+  # is posted and the answer names the invoice and its own action.
+  async def test_reverses_an_owned_verifikat_and_names_its_owner_in_owned_by(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "reverses_id": "entry-1", "source_type": "storno"})
+    owner = replace(
+      monkeypatch, voucher_owner, "voucher_owner_or_null", returns={"kind": "supplier_invoice", "owner_id": "si-1", "action": "credit_supplier_invoice"}
+    )
+    res = await client.post(f"{URL}/entry-1/reverse")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["data"]["id"] == "reversal-1"
+    assert body["owned_by"]["kind"] == "supplier_invoice"
+    assert body["owned_by"]["owner_id"] == "si-1"
+    assert [a[1:] for a in owner.args] == [(s.company_id, {"id": "entry-1"})]
+
+  async def test_answers_owned_by_null_for_a_verifikat_no_object_owns(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "reverses_id": "entry-1", "source_type": "storno"})
+    replace(monkeypatch, voucher_owner, "voucher_owner_or_null", returns=None)
+    res = await client.post(f"{URL}/entry-1/reverse")
+    assert res.status_code == 200
+    assert res.json()["owned_by"] is None
+
   async def test_maps_a_typed_concurrent_reversal_error_to_the_canonical_envelope_409(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -388,8 +414,31 @@ class TestRetagLog:
     assert set(data[0]) == {"id", "line_id", "old_dimensions", "new_dimensions", "actor", "reason", "created_at"}
     assert data[0]["new_dimensions"] == {"6": "P002"}
 
-  async def test_returns_500_with_a_swedish_message_when_the_query_fails(self, client: httpx.AsyncClient, s: Seeded) -> None:
-    res = await client.get(f"{URL}/not-a-uuid/retag-log")
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_any_query(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """/bookkeeping/new opened by hand: Postgres refused the id with a uuid parse error, which the route answered as a
+    500."""
+    queried: list[str] = []
+    real_text = journal_entry_endpoints.text
+
+    def watch(sql: str) -> Any:
+      queried.append(sql)
+      return real_text(sql)
+
+    monkeypatch.setattr(journal_entry_endpoints, "text", watch)
+    res = await client.get(f"{URL}/new/retag-log")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
+    assert queried == []
+
+  async def test_returns_500_with_a_swedish_message_when_the_query_fails(
+    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    real_text = journal_entry_endpoints.text
+    # The query fails: its table stops resolving, as the TS mocked a query error.
+    monkeypatch.setattr(journal_entry_endpoints, "text", lambda sql: real_text(sql.replace("dimension_retag_log", "no_such_retag_log")))
+    res = await client.get(f"{URL}/{uuid4()}/retag-log")
     assert res.status_code == 500
     assert "historik" in res.json()["error"]
 

@@ -185,7 +185,15 @@ async def strike_lines(request: Request, ctx: RouteContext, entry_id: str) -> Re
     body = zod_output(await validate_body(request, StrikeLinesSchema))
   except ValidationFailed as e:
     return e.response
-  return _answer(await journal_entry_corrections.strike_journal_entry_lines(_ctx(ctx), entry_id, body), ctx)
+  outcome = await journal_entry_corrections.strike_journal_entry_lines(_ctx(ctx), entry_id, body)
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if outcome.dry_run:
+    return JSONResponse({"data": outcome.preview})
+  # The verifikat as the rättelse left it meets an open bank row it books, as a posting does: a line added on a bank
+  # account books one from now on.
+  await voucher_bank_link.link_open_bank_rows_to_corrected_voucher(ctx.session, ctx.company_id, ctx.user.id, entry_id, ctx.log)
+  return JSONResponse({"data": outcome.data})
 
 
 @router.post(f"{_PREFIX}/recordate", summary="Move a posted verifikat to another date (storno + re-post)", response_model=None)
