@@ -25,6 +25,7 @@ from api.bookkeeping import (
   payment_sync,
   supplier_invoice_underlag,
   voucher_delete_guard,
+  voucher_gaps,
   voucher_owner,
   voucher_warnings_guard,
 )
@@ -43,6 +44,7 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
+from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, zod_output
 from api.dimensions import service as dimensions
@@ -573,65 +575,31 @@ async def list_voucher_gaps(request: Request, ctx: RouteContext) -> Response:
     query = validate_query(request.query_params, VoucherGapQuerySchema, log=ctx.log, operation="voucher_gaps.list")
   except ValidationFailed as e:
     return e.response
-  fiscal_period_id = str(query.fiscal_period_id)
-  voucher_series = query.voucher_series or None
 
+  # The listing every door shares (voucher_gaps): series A is checked when the year has no sequence row, and any
+  # failed read is a 500, never "no gaps" on a compliance view whose check did not run.
   try:
-    async with ctx.session.begin_nested():
-      series_rows = (
-        await ctx.session.execute(
-          text(
-            "SELECT voucher_series FROM voucher_sequences WHERE company_id = :c AND fiscal_period_id = CAST(:fp AS uuid)"
-            + (" AND voucher_series = :s" if voucher_series else "")
-          ),
-          {"c": ctx.company_id, "fp": fiscal_period_id, **({"s": voucher_series} if voucher_series else {})},
-        )
-      ).all()
-  except DBAPIError as e:
-    ctx.log.error("voucher series lookup failed", error=repr(e))
-    return JSONResponse({"error": get_error_message(e)}, status_code=500)
+    listing = await voucher_gaps.list_voucher_gaps(
+      ctx.session, ctx.company_id, str(query.fiscal_period_id), series=query.voucher_series or None, with_cancelled=True
+    )
+  except voucher_gaps.VoucherGapCheckError as err:
+    ctx.log.error("voucher gap listing failed", error=str(err))
+    return JSONResponse({"error": get_error_message(err)}, status_code=500)
 
-  if not series_rows:
-    return JSONResponse({"data": {"gaps": [], "totalGaps": 0, "unexplainedGaps": 0}})
-
-  all_gaps: list[dict[str, Any]] = []
-  for (series,) in series_rows:
-    try:
-      gaps = await journal_rpc.detect_voucher_gaps(ctx.session, ctx.company_id, fiscal_period_id, series)
-    except journal_rpc.RpcError as e:
-      # A failing detection MUST surface: dropping the series would render "no gaps" on a compliance view when the
-      # check did not run.
-      ctx.log.error("detect_voucher_gaps failed", error=e.message, series=series)
-      return JSONResponse({"error": get_error_message(e)}, status_code=500)
-    all_gaps.extend({"series": series, "gap_start": g["gap_start"], "gap_end": g["gap_end"], "explanation": None} for g in gaps)
-
-  if all_gaps:
-    try:
-      async with ctx.session.begin_nested():
-        explanations = (
-          (
-            await ctx.session.execute(
-              text("""
-                SELECT id, voucher_series, gap_start, gap_end, explanation, user_id, created_at FROM voucher_gap_explanations
-                 WHERE company_id = :c AND fiscal_period_id = CAST(:fp AS uuid)
-              """),
-              {"c": ctx.company_id, "fp": fiscal_period_id},
-            )
-          )
-          .mappings()
-          .all()
-        )
-    except DBAPIError:
-      explanations = []
-    # new Map(entries): a later row with the same key wins.
-    by_key = {f"{e['voucher_series']}:{e['gap_start']}:{e['gap_end']}": pg_row(e) for e in explanations}
-    for gap in all_gaps:
-      match = by_key.get(f"{gap['series']}:{gap['gap_start']}:{gap['gap_end']}")
-      if match:
-        gap["explanation"] = {k: match[k] for k in ("id", "explanation", "user_id", "created_at")}
-
+  all_gaps = listing.gaps
   unexplained = sum(1 for g in all_gaps if not g["explanation"])
-  return JSONResponse({"data": {"gaps": all_gaps, "totalGaps": len(all_gaps), "unexplainedGaps": unexplained}})
+  return JSONResponse(
+    {
+      "data": {
+        "gaps": all_gaps,
+        "totalGaps": len(all_gaps),
+        "unexplainedGaps": unexplained,
+        # Numbers held by a cancelled verifikat: used, so no gap, but shown in no journal list; the gap notice lists
+        # them as makulerade.
+        "cancelled": listing.cancelled or [],
+      }
+    }
+  )
 
 
 async def _is_team_admin(ctx: RouteContext) -> bool:
@@ -658,39 +626,22 @@ async def explain_voucher_gap(request: Request, ctx: RouteContext) -> Response:
   except ValidationFailed as e:
     return e.response
 
-  # What RLS enforced (owner/admin of the company's team): its refusal was 42501.
-  if not await _is_team_admin(ctx):
-    return JSONResponse({"error": "Only company owners and admins can document gap explanations"}, status_code=403)
-
-  try:
-    async with ctx.session.begin_nested():
-      row = (
-        (
-          await ctx.session.execute(
-            text("""
-              INSERT INTO voucher_gap_explanations (company_id, user_id, fiscal_period_id, voucher_series, gap_start, gap_end, explanation)
-              VALUES (:c, :u, CAST(:fp AS uuid), :s, :gs, :ge, :ex)
-              ON CONFLICT (company_id, fiscal_period_id, voucher_series, gap_start, gap_end)
-              DO UPDATE SET user_id = EXCLUDED.user_id, explanation = EXCLUDED.explanation
-              RETURNING *
-            """),
-            {
-              "c": ctx.company_id,
-              "u": ctx.user.id,
-              "fp": str(body.fiscal_period_id),
-              "s": body.voucher_series,
-              "gs": body.gap_start,
-              "ge": body.gap_end,
-              "ex": body.explanation,
-            },
-          )
-        )
-        .mappings()
-        .one()
-      )
-  except DBAPIError as e:
-    return JSONResponse({"error": get_error_message(e)}, status_code=500)
-  return JSONResponse({"data": pg_row(row)})
+  # Insert only, through the write every door shares: an explanation is write-once (DECISIONS 2026-10-01), so an
+  # explained gap answers 409 instead of being overwritten without a trace. The service also refuses a series outside
+  # A-Z and a reversed range. What RLS enforced on the insert (owner/admin of the company's team, its refusal 42501)
+  # is the write_allowed flag.
+  result = await voucher_gaps.save_voucher_gap_explanation(ctx.session, ctx.company_id, ctx.user.id, zod_output(body), write_allowed=await _is_team_admin(ctx))
+  if not result["ok"]:
+    if result["code"] == "FORBIDDEN":
+      return JSONResponse({"error": "Only company owners and admins can document gap explanations"}, status_code=403)
+    if result["status"] == 500:
+      ctx.log.error("voucher gap explanation save failed", details=result.get("details"))
+    entry = get_error_entry(result["code"])
+    return JSONResponse(
+      {"error": entry.message_sv if entry is not None else get_error_message(result["code"]), "code": result["code"], "details": result.get("details")},
+      status_code=result["status"],
+    )
+  return JSONResponse({"data": result["data"]})
 
 
 # ── GET /bookkeeping/voucher-sequences ───────────────────────────────────────────────────────────────────────

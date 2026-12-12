@@ -20,3 +20,9 @@ async def reviewed_vat_settlement_race_lost(ctx: Any, err: BaseException, source
   """reviewedVatSettlementRaceLost: the Failure of a reviewed settlement that lost the race on the live-unique index,
   None for any other failure."""
   raise PortStub("src/lib/reports/vat-settlement-booking.ts:reviewedVatSettlementRaceLost")
+
+
+def vat_settlement_source_id(company_id: str, period: Mapping[str, Any]) -> str:
+  """vatSettlementSourceId: the deterministic source_id a period's settlement verifikat is keyed on (read by the
+  needs_stub cases of the dashboard door's tests)."""
+  raise PortStub("src/lib/reports/vat-settlement-booking.ts:vatSettlementSourceId")

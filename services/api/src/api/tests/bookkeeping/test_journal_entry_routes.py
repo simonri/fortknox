@@ -21,7 +21,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
-from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_owner, voucher_plausibility
+from api.bookkeeping import engine, journal_entry_endpoints, journal_rpc, voucher_gaps, voucher_owner, voucher_plausibility
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError, JournalEntryNotBalancedError
 from api.dimensions import service as dimensions
 from api.models.user import User
@@ -597,6 +597,24 @@ async def sequence(session: AsyncSession, s: Seeded, series: str = "A", last_num
   )
 
 
+def failing_read(monkeypatch: pytest.MonkeyPatch, marker: str) -> None:
+  """The voucher_gaps read whose SQL holds `marker` fails in the database, as the TS queued an error result for it."""
+
+  def fake(sql: str) -> Any:
+    return text("SELECT 1 / 0") if marker in sql else text(sql)
+
+  monkeypatch.setattr(voucher_gaps, "text", fake)
+
+
+async def cancelled_entry(session: AsyncSession, s: Seeded, number: int, description: str) -> UUID:
+  """A numbered verifikat later made cancelled (cancel_orphaned_entry's end state), written past the triggers."""
+  entry_id = await entry(session, s, number=number, entry_date="2026-05-12", description=description)
+  await session.execute(text("SET LOCAL session_replication_role = replica"))
+  await session.execute(text("UPDATE journal_entries SET status = 'cancelled' WHERE id = :id"), {"id": entry_id})
+  await session.execute(text("SET LOCAL session_replication_role = origin"))
+  return entry_id
+
+
 class TestVoucherGapsList:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "GET", f"{GAPS}?fiscal_period_id={uuid4()}")).status_code == 401
@@ -604,10 +622,31 @@ class TestVoucherGapsList:
   async def test_returns_400_when_fiscal_period_id_is_missing(self, client: httpx.AsyncClient, s: Seeded) -> None:
     assert (await client.get(GAPS)).status_code == 400
 
-  async def test_returns_empty_result_when_no_voucher_sequences_exist(self, client: httpx.AsyncClient, s: Seeded) -> None:
+  async def test_checks_series_a_when_the_year_has_no_voucher_sequence(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A year with vouchers but no voucher_sequences row was reported as having no gaps without being checked.
+    detect = replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[{"gap_start": 2, "gap_end": 2}])
     res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
     assert res.status_code == 200
-    assert res.json() == {"data": {"gaps": [], "totalGaps": 0, "unexplainedGaps": 0}}
+    assert detect.args[0][3] == "A"
+    assert res.json()["data"]["totalGaps"] == 1
+    assert res.json()["data"]["unexplainedGaps"] == 1
+
+  async def test_returns_500_when_the_explanations_cannot_be_read_instead_of_calling_every_gap_unexplained(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[{"gap_start": 5, "gap_end": 7}])
+    failing_read(monkeypatch, "FROM voucher_gap_explanations")
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
+
+  async def test_returns_500_when_gap_detection_fails(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", raises=journal_rpc.RpcError("statement timeout", "57014"))
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
 
   async def test_returns_gaps_with_explanations(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     await sequence(session, s)
@@ -637,6 +676,34 @@ class TestVoucherGapsList:
     assert data["totalGaps"] == 1
     assert data["unexplainedGaps"] == 1
     assert data["gaps"] == [{"series": "A", "gap_start": 3, "gap_end": 5, "explanation": None}]
+    assert data["cancelled"] == []
+
+  async def test_returns_the_numbers_held_by_a_cancelled_verifikat_apart_from_the_gaps(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
+  ) -> None:
+    # A cancelled numbered verifikat is no gap (the detection counts its number as used) and the journal list hides it.
+    await entry(session, s, number=97)
+    cancelled = await cancelled_entry(session, s, 98, "Betalning")
+    await entry(session, s, number=0, status="draft")
+    for number in range(1, 97):
+      await entry(session, s, number=number)
+    await sequence(session, s, last_number=98)
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["totalGaps"] == 0
+    assert data["cancelled"] == [
+      {"id": str(cancelled), "series": "A", "voucher_number": 98, "entry_date": "2026-05-12", "description": "Betalning", "explanation": None}
+    ]
+
+  async def test_returns_500_when_the_cancelled_verifikat_cannot_be_read(
+    self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await sequence(session, s)
+    replace(monkeypatch, journal_rpc, "detect_voucher_gaps", returns=[])
+    failing_read(monkeypatch, "status = 'cancelled'")
+    res = await client.get(f"{GAPS}?fiscal_period_id={s.fiscal_period_id}")
+    assert res.status_code == 500
 
 
 @pytest_asyncio.fixture
@@ -648,6 +715,10 @@ async def admin_s(session: AsyncSession, user: User) -> Seeded:
 
 
 GAP_BODY = {"gap_start": 5, "gap_end": 7, "explanation": "Failed commit during bank sync"}
+
+
+async def explanations(session: AsyncSession, s: Seeded) -> list[Any]:
+  return list((await session.execute(text("SELECT explanation FROM voucher_gap_explanations WHERE company_id = :c"), {"c": s.company_id})).all())
 
 
 class TestVoucherGapsExplain:
@@ -664,17 +735,39 @@ class TestVoucherGapsExplain:
     assert res.status_code == 200
     data = res.json()["data"]
     assert data["explanation"] == "Failed commit during bank sync"
-    assert (data["voucher_series"], data["gap_start"], data["gap_end"]) == ("A", 5, 7)
-    # The upsert: a second save of the same gap replaces the text.
-    again = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY, "explanation": "Ny text"})
-    assert again.json()["data"]["id"] == data["id"]
-    assert again.json()["data"]["explanation"] == "Ny text"
+    assert (data["fiscal_period_id"], data["voucher_series"], data["gap_start"], data["gap_end"]) == (str(admin_s.fiscal_period_id), "A", 5, 7)
 
   async def test_returns_403_when_user_lacks_permission(self, client: httpx.AsyncClient, s: Seeded) -> None:
     # A company member who is not an owner/admin of the company's team (here: the company has no team).
     res = await client.post(GAPS, json={"fiscal_period_id": str(s.fiscal_period_id), **GAP_BODY})
     assert res.status_code == 403
     assert "owners and admins" in res.json()["error"]
+
+  async def test_returns_409_for_a_gap_that_already_has_an_explanation_and_never_upserts(
+    self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession
+  ) -> None:
+    # Förklara is write-once (DECISIONS 2026-10-01): the route used to upsert, overwriting a saved explanation.
+    first = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY})
+    assert first.status_code == 200
+    res = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), **GAP_BODY, "explanation": "A second explanation"})
+    assert res.status_code == 409
+    assert res.json()["code"] == "VOUCHER_GAP_ALREADY_EXPLAINED"
+    assert await explanations(session, admin_s) == [("Failed commit during bank sync",)]
+
+  async def test_returns_400_for_a_series_outside_a_z_or_a_reversed_range_before_any_write(
+    self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession
+  ) -> None:
+    for patch in ({"voucher_series": "a1"}, {"gap_start": 9, "gap_end": 7}):
+      res = await client.post(GAPS, json={"fiscal_period_id": str(admin_s.fiscal_period_id), "voucher_series": "A", **GAP_BODY, **patch})
+      assert res.status_code == 400, patch
+    assert await explanations(session, admin_s) == []
+
+  async def test_returns_404_for_a_year_that_is_not_the_company_s(self, client: httpx.AsyncClient, admin_s: Seeded, session: AsyncSession) -> None:
+    """Extra: the year's ownership, checked before the write (the foreign key alone accepted another company's year)."""
+    other = await seed_company(session)
+    res = await client.post(GAPS, json={"fiscal_period_id": str(other.fiscal_period_id), **GAP_BODY})
+    assert res.status_code == 404
+    assert res.json()["code"] == "NOT_FOUND"
 
 
 # ── voucher-sequences/next ───────────────────────────────────────────────────────────────────────────────────
