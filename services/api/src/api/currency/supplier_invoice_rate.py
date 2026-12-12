@@ -27,10 +27,11 @@ from api.common.format import _civil_from_days
 from api.common.pdf.number_text import js_date_parse_ms
 from api.common.shared_types import CURRENCIES
 from api.currency import riksbanken
-from api.money import Number, round_ore, to_double
+from api.currency.currency_utils import sek_of_foreign
+from api.money import Number, to_double
 
 SUPPORTED_CURRENCIES: frozenset[str] = frozenset(CURRENCIES)
-"""Currencies Riksbanken's SWEA series cover (mirrors api.currency.riksbanken)."""
+"""Currencies a supplier invoice can be registered in; each has a Riksbanken series (test_riksbanken.py TestCurrencies)."""
 
 MAX_PLAUSIBLE_FX_RATE = 100000
 """Upper plausibility bound for a caller-supplied rate (the match_batch_allocate RPC's 0 < rate < 100000 guard): a
@@ -57,12 +58,15 @@ class ResolvedSupplierInvoiceRate(TypedDict):
 
 @dataclass(frozen=True, slots=True)
 class SupplierInvoiceRateResult:
-  """`{ ok: true, rate }` or `{ ok: false, currency, invoiceDate }`."""
+  """`{ ok: true, rate }` or `{ ok: false, currency, invoiceDate, temporary? }`."""
 
   ok: bool
   rate: ResolvedSupplierInvoiceRate | None = None
   currency: str | None = None
   invoiceDate: str | None = None
+  temporary: bool | None = None
+  """True when the lookup failed because Riksbanken rate-limited or failed the request: the rate exists and the same
+  call works a minute later. A staged operation is then handed back instead of consumed."""
 
 
 def _finite(value: Number) -> bool:
@@ -120,6 +124,8 @@ async def resolve_supplier_invoice_exchange_rate(
     fetched = None
 
   if not fetched or not _finite(fetched["rate"]) or to_double(fetched["rate"]) <= 0:
+    if riksbanken.is_exchange_rate_temporarily_unavailable(currency):
+      return SupplierInvoiceRateResult(ok=False, currency=currency, invoiceDate=invoice_date, temporary=True)
     return refused
 
   return SupplierInvoiceRateResult(
@@ -143,13 +149,12 @@ class SupplierInvoiceSekAmounts(TypedDict):
 def supplier_invoice_sek_amounts(rate: ResolvedSupplierInvoiceRate, *, subtotal: Number, vat_amount: Number, total: Number) -> SupplierInvoiceSekAmounts:
   """The three SEK columns on supplier_invoices, from one resolved rate, so every write path produces identical
   numbers. A SEK invoice resolves to rate 1, so total_sek == total (an ordinary Swedish supplier invoice used to
-  keep total_sek NULL, and SEK-reporting readers saw nothing). Each product is the double the TS multiplied, rounded
-  with roundOre."""
-  factor = to_double(rate["rate"])
+  keep total_sek NULL, and SEK-reporting readers saw nothing). Each is sek_of_foreign: the one öre rounding of
+  amount x rate on their decimals."""
   return {
-    "subtotal_sek": round_ore(to_double(subtotal) * factor),
-    "vat_amount_sek": round_ore(to_double(vat_amount) * factor),
-    "total_sek": round_ore(to_double(total) * factor),
+    "subtotal_sek": sek_of_foreign(subtotal, rate["rate"]),
+    "vat_amount_sek": sek_of_foreign(vat_amount, rate["rate"]),
+    "total_sek": sek_of_foreign(total, rate["rate"]),
   }
 
 

@@ -5,8 +5,7 @@ the writer replaces the row in place (INSERT ... ON CONFLICT DO UPDATE), while a
 served as stored. Riksbanken is stubbed at api.common.fetch; postgrest-over-pg.ts's service-role writer is the test's
 AsyncSession (Fortknox has no client roles, PLAN 4.1 step 4).
 
-api.currency.riksbanken is at the previous pin until its delta row closes (src/lib/currency/riksbanken.ts,
-ledger.delta): the settled-row check, the upsert and NZD arrive with it, so both cases are held behind the pin.
+api.currency.riksbanken is at f55bc8614 (ledger.delta.02): the settled-row check, the in-place upsert and NZD.
 """
 
 import json
@@ -19,14 +18,10 @@ import httpx
 import pytest
 from api.common import fetch as fetch_module
 from api.currency import riksbanken
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/currency/riksbanken.ts", "the settled-row cache check and in-place upsert of crm#1740"),
-]
+pytestmark = pytest.mark.asyncio
 
 # A currency and year no other pg suite seeds, so the rows are this file's own.
 CURRENCY = "NZD"

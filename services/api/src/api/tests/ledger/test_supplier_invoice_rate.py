@@ -2,14 +2,19 @@
 path shares, and the SEK columns it yields. fetch_exchange_rate is replaced on api.currency.riksbanken, the attribute
 the resolver reads, as the TS mocked the module export."""
 
+from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
 
+import httpx
 import pytest
+import pytest_asyncio
+from api.common import fetch as fetch_module
 from api.currency import riksbanken
 from api.currency.supplier_invoice_rate import resolve_supplier_invoice_exchange_rate, supplier_invoice_sek_amounts
 
 D = Decimal
+REAL_FETCH_EXCHANGE_RATE = riksbanken.fetch_exchange_rate
 # The resolver only hands the session through to fetch_exchange_rate, so a sentinel proves it was passed (that is what
 # turns the shared exchange_rates table into a read-through cache).
 SESSION: Any = object()
@@ -33,6 +38,21 @@ def fetch(monkeypatch: pytest.MonkeyPatch) -> FetchSpy:
   spy = FetchSpy()
   monkeypatch.setattr(riksbanken, "fetch_exchange_rate", spy)
   return spy
+
+
+@pytest_asyncio.fixture
+async def riksbanken_refused(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
+  """The real module, behind the replaced fetch_exchange_rate: it holds the cool-off the resolver asks about."""
+  riksbanken.reset_exchange_rate_state_for_tests()
+
+  async def network_error(url: str, init: Any = None) -> Any:
+    raise httpx.ConnectError("Network error")
+
+  with monkeypatch.context() as patch:
+    patch.setattr(fetch_module, "fetch", network_error)
+    await REAL_FETCH_EXCHANGE_RATE("EUR", "2026-03-02")
+  yield
+  riksbanken.reset_exchange_rate_state_for_tests()
 
 
 @pytest.mark.asyncio
@@ -100,6 +120,19 @@ class TestResolveSupplierInvoiceExchangeRate:
     result = await resolve_supplier_invoice_exchange_rate(SESSION, currency="EUR", invoice_date="2026-03-02", supplied_rate=100000)
     assert (result.ok, result.currency, result.invoiceDate) == (False, "EUR", "2026-03-02")
     assert fetch.calls == []
+
+  async def test_when_riksbanken_has_just_refused_a_request_marks_a_failed_fetch_temporary(self, fetch: FetchSpy, riksbanken_refused: None) -> None:
+    # A staged invoice is then handed back and not consumed.
+    fetch.result = None
+    result = await resolve_supplier_invoice_exchange_rate(SESSION, currency="EUR", invoice_date="2026-03-02")
+    assert (result.ok, result.currency, result.invoiceDate, result.temporary) == (False, "EUR", "2026-03-02", True)
+
+  async def test_when_riksbanken_has_just_refused_a_request_does_not_mark_a_refused_supplied_rate_temporary(
+    self, fetch: FetchSpy, riksbanken_refused: None
+  ) -> None:
+    # Waiting will not fix it.
+    result = await resolve_supplier_invoice_exchange_rate(SESSION, currency="EUR", invoice_date="2026-03-02", supplied_rate=100000)
+    assert (result.ok, result.currency, result.invoiceDate, result.temporary) == (False, "EUR", "2026-03-02", None)
 
   async def test_still_trusts_a_large_supplied_rate_just_below_the_plausibility_bound(self, fetch: FetchSpy) -> None:
     result = await resolve_supplier_invoice_exchange_rate(SESSION, currency="EUR", invoice_date="2026-03-02", supplied_rate=D("99999.9999"))

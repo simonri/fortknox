@@ -2902,8 +2902,8 @@ src/lib/cron/__tests__/watch.test.ts,test,events,28,470,done,"services/api/src/a
 src/lib/crypto/__tests__/aes-gcm.test.ts,test,platform,11,119,done,services/api/src/api/tests/platform/test_aes_gcm.py; cases 11/11
 src/lib/currency/__tests__/currencies.test.ts,test,ledger,4,53,done,delta b0b481b9d..f55bc8614: +13/-12; services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 4/4
 src/lib/currency/__tests__/ecb.test.ts,test,ledger,10,100,todo,
-src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,50,865,delta,delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py (27) + test_ledger_services.py TestConvertAndFormat (5); cases 32/32
-src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,17,279,delta,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 15/15
+src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,50,865,done,"delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py; cases 71/71 (it.each expanded; global fetch a fake api.common.fetch.fetch, fake timers a fake clock on riksbanken.now_ms, the user-session client the migrated database, the two fetched_at values exchange_rates cannot hold asked of _is_settled_cache_row); plus the Swedish-day lookup of ledger.delta.01"
+src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,17,279,done,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 17/17
 src/lib/customer-loss/__tests__/amounts.test.ts,test,invoicing,14,232,todo,
 src/lib/customer-loss/__tests__/business-event.test.ts,test,invoicing,3,46,todo,
 src/lib/customer-loss/__tests__/reversal.test.ts,test,invoicing,4,107,todo,
