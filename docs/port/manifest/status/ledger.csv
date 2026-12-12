@@ -339,3 +339,6 @@ routes,/api/bookkeeping/accounts/oss-countries,done,services/api/src/api/account
 files,src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,done,services/api/src/api/tests/ledger/test_oss_countries_route.py
 tests,src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,done,"services/api/src/api/tests/ledger/test_oss_countries_route.py; cases 5/5 (404, bad country and success needs_stub on api.vat.service.set_oss_account_countries)"
 chunks,ledger.api.09,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_api09.py)"
+files,src/components/accounts/AddCardAccountDialog.tsx,done,"apps/web/src/components/accounts/AddCardAccountDialog.tsx (apiFetch, useAppRouter); suggestCardLedger and CARD_LEDGER_ORDER added to the banking web stub lib/cash-accounts/card-ledger.ts; no original tests, 3 new (AddCardAccountDialog.test.tsx)"
+stubs,web:apps/web/src/components/accounts/AddCardAccountDialog.tsx,done,ported: apps/web/src/components/accounts/AddCardAccountDialog.tsx (ledger.web.02)
+chunks,ledger.web.02,done,"1/1 file rows closed; 0 original cases, 3 new (AddCardAccountDialog.test.tsx)"
