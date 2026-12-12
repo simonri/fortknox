@@ -359,3 +359,8 @@ tests,tests/pg/dimension-cross.pg.test.ts,done,"services/api/src/api/tests/ledge
 db_objects,function:get_dimension_cross_buckets,todo,"PortStub api.dimensions.cross_report.get_dimension_cross_buckets (ledger.tests.02); ported with or after closing's year_end_chain_entry_ids, before reports.api.12 (DECISIONS)"
 db_objects,function:get_dimension_cross_lines,todo,"PortStub api.dimensions.cross_report.get_dimension_cross_lines (ledger.tests.02); ported with or after closing's year_end_chain_entry_ids, before reports.api.12 (DECISIONS)"
 db_objects,function:get_dimension_pnl_buckets,todo,"PortStub api.dimensions.cross_report.get_dimension_pnl_buckets (ledger.tests.02); ported with or after closing's year_end_chain_entry_ids, before reports.api.04 (DECISIONS)"
+files,tests/pg/seed-chart-of-accounts.pg.test.ts,done,"services/api/src/api/tests/ledger/test_pg_seed_chart_of_accounts.py; cases 9/9 against the Python seed_chart_of_accounts (ported by the module gate; the test file is unchanged between pins, only moved from supabase/migrations/__tests__)"
+tests,tests/pg/seed-chart-of-accounts.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_seed_chart_of_accounts.py; cases 9/9
+files,tests/pg/supplier-default-dimensions.pg.test.ts,done,"services/api/src/api/tests/ledger/test_pg_supplier_default_dimensions.py; cases 3/3 (it.each as 9 parametrizations); the RLS case runs under company_scope (PLAN 4.2): the outsider's ORM update touches no row"
+tests,tests/pg/supplier-default-dimensions.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_supplier_default_dimensions.py; cases 3/3
+chunks,ledger.tests.02,done,"9/9 rows closed (8 done, 1 dropped: dimension-switch-off-where-import-left-nothing replays a one-time data migration)"

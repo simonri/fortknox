@@ -1,4 +1,4 @@
-"""Port of the seed_chart_of_accounts pg tests: supabase/migrations/__tests__/seed-chart-of-accounts.pg.test.ts (9 cases),
+"""Port of the seed_chart_of_accounts pg tests: tests/pg/seed-chart-of-accounts.pg.test.ts (9 cases),
 the seed blocks of ideell-forening-entity-type.pg.test.ts (2 cases) and ekonomisk-forening-foundation.pg.test.ts
 (1 case plus 3 parametrizations).
 

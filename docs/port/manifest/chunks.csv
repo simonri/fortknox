@@ -553,7 +553,7 @@ invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices
 invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,todo,
 invoicing.tests.05,invoicing,tests,3,4,3150,tests/pg/migrated-invoice-deduction.pg.test.ts,tests/pg/posting-parity-invoices.pg.test.ts,todo,
 invoicing.tests.06,invoicing,tests,3,7,3140,tests/pg/posting-parity-rot-rut.pg.test.ts,tests/pg/vat-invoice-deferral.pg.test.ts,todo,
-ledger.tests.02,ledger,tests,1,9,1979,tests/pg/chart-of-accounts-oss-country.pg.test.ts,tests/pg/supplier-default-dimensions.pg.test.ts,todo,
+ledger.tests.02,ledger,tests,1,9,1979,tests/pg/chart-of-accounts-oss-country.pg.test.ts,tests/pg/supplier-default-dimensions.pg.test.ts,done,"9/9 rows closed (8 done, 1 dropped: dimension-switch-off-where-import-left-nothing replays a one-time data migration)"
 mcp.tests.02,mcp,tests,6,4,659,tests/pg/bank-connect-invites.pg.test.ts,tests/pg/oauth-partner-clients.pg.test.ts,todo,
 onboarding.tests.02,onboarding,tests,5,1,278,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,todo,
 parties.tests.02,parties,tests,2,14,3446,tests/pg/counterparty-setoff.pg.test.ts,tests/pg/supplier-auto-debit.pg.test.ts,todo,
