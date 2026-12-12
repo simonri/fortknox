@@ -306,6 +306,9 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
     body = zod_output(await validate_body(request, CreateDashboardJournalEntrySchema))
   except ValidationFailed as e:
     return e.response
+  # "Inget underlag krävs" chosen in the form is the route's, never the engine's (ported early by bookkeeping.delta.04
+  # part 1 from route.ts; the rest of the head handler is that chunk's route row).
+  no_document_required = body.pop("no_document_required", None)
   as_draft = _param(request, "as_draft") == "true"
   try:
     if as_draft:
@@ -324,7 +327,28 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
     await voucher_bank_link.link_open_bank_rows_to_voucher(
       ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry.get("id"), "entryDate": body["entry_date"], "lines": body["lines"]}, ctx.log
     )
+  # "Inget underlag krävs" chosen in the form: marked on the verifikat just posted, answered beside it. The verifikat
+  # stands either way, so a mark that failed is no_document_required: false next to the entry, never a failed booking
+  # the form would send again.
+  if not as_draft and no_document_required is not None:
+    marked = await _mark_posted_no_document_required(_ctx(ctx), entry["id"], no_document_required.get("reason") or None)
+    return JSONResponse({"data": entry, "no_document_required": marked})
   return JSONResponse({"data": entry})
+
+
+async def _mark_posted_no_document_required(ctx: OperationContext, journal_entry_id: str, reason: str | None) -> bool:
+  """markPostedNoDocumentRequired: mark a verifikat this request has posted "Inget underlag krävs" through the same
+  function as POST /journal-entries/{id}/no-document-required. True when the mark is stored; a refusal or a raise is
+  logged and answered False, never raised: the verifikat is already posted."""
+  try:
+    outcome = await no_doc_required.set_no_document_required(ctx, journal_entry_id, reason)
+  except Exception as err:
+    ctx.log.error("posted verifikat could not be marked no-document-required", error=repr(err), journal_entry_id=journal_entry_id)
+    return False
+  if outcome.ok:
+    return True
+  ctx.log.error("posted verifikat could not be marked no-document-required", journal_entry_id=journal_entry_id, code=outcome.code)
+  return False
 
 
 # ── POST / DELETE /bookkeeping/journal-entries/{id}/no-document-required ─────────────────────────────────────
