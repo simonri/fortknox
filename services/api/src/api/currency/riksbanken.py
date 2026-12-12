@@ -402,16 +402,18 @@ async def _read_latest_cached_rate(session: AsyncSession, currency: str, on_or_b
   return {"currency": currency, "rate": from_double(float(row.rate)), "date": _day_text(row.observation_date)}  # type: ignore[typeddict-item]
 
 
-def exchange_rate_date(day: str | datetime | None = None) -> str:
+def exchange_rate_date(day: str | date | None = None) -> str:
   """The day a rate is read for, the rate cache's key: the date asked for (an instant's UTC day, as toISOString),
   else the Swedish today."""
   if isinstance(day, datetime):
     instant = day if day.tzinfo is not None else day.replace(tzinfo=UTC)
     return instant.astimezone(UTC).date().isoformat()
+  if isinstance(day, date):
+    return day.isoformat()
   return day or today_iso_stockholm()
 
 
-async def fetch_exchange_rate(currency: str, day: str | None = None, session: AsyncSession | None = None) -> ExchangeRate | None:
+async def fetch_exchange_rate(currency: str, day: str | date | None = None, session: AsyncSession | None = None) -> ExchangeRate | None:
   """The exchange rate for a currency on a day (the Swedish today when None), from Riksbanken's public API. A date
   without an observation (weekend, holiday, not published yet) takes the latest earlier one, at most LOOKBACK_DAYS
   back.
