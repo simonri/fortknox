@@ -474,6 +474,7 @@ import {
   setLocale,
   setNoDocumentRequired,
   setOpeningBalances,
+  setOssAccountCountries,
   setPassword,
   setPayeeDefault,
   setProfile,
@@ -1269,6 +1270,7 @@ import type {
   SetNoDocumentRequiredError,
   SetOpeningBalancesData,
   SetOpeningBalancesError,
+  SetOssAccountCountriesData,
   SetPasswordData,
   SetPayeeDefaultData,
   SetProfileData,
@@ -6153,6 +6155,39 @@ export const deactivateAccountsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await deactivateAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the EU country of OSS accounts
+ *
+ * Port of src/app/api/bookkeeping/accounts/oss-countries/route.ts (ledger.api.09). Says which EU country each OSS
+ * account is for, from the OSS underlag's "Konton per land": { accounts: [{ account_number, country, vat_rate? }] }.
+ * A sales account with VAT code OSS takes a country and its rate in percent, a 26xx VAT account a country (or EU) and
+ * no rate, and null clears either. The rules live in lib/vat/oss-account-countries.ts (api.vat.service), shared with
+ * the v1 operation accounts.oss-countries and gnubok_set_oss_account_countries.
+ */
+export const setOssAccountCountriesMutation = (
+  options?: Partial<Options<SetOssAccountCountriesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetOssAccountCountriesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetOssAccountCountriesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setOssAccountCountries({
         ...options,
         ...fnOptions,
         throwOnError: true,

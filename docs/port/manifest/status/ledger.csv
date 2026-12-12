@@ -312,8 +312,8 @@ tests,src/lib/reference-data/__tests__/keep-row.test.ts,done,apps/web/src/lib/re
 files,src/lib/bookkeeping/account-roles/index.ts,done,also web: apps/web/src/lib/bookkeeping/account-roles/index.ts (copied by ledger.delta.02 for usePaymentBankLedger); services/api/src/api/accounts/account_roles/__init__.py (ledger.api.09)
 files,src/lib/bookkeeping/account-roles/roles.ts,done,also web: apps/web/src/lib/bookkeeping/account-roles/roles.ts (copied by ledger.delta.02 for usePaymentBankLedger); services/api/src/api/accounts/account_roles/roles.py (ledger.api.09)
 files,src/lib/bookkeeping/account-roles/se-bas.ts,done,also web: apps/web/src/lib/bookkeeping/account-roles/se-bas.ts (copied by ledger.delta.02 for usePaymentBankLedger); services/api/src/api/accounts/account_roles/se_bas.py (ledger.api.09)
-files,src/lib/dimensions/__tests__/retag-lock.test.ts,todo,ledger.api.09; its two cases on what a door says about the lines left untagged (describeRetagFailureGroup, partialRetagWarning) are already in services/api/src/api/tests/ledger/test_retag_service.py (ledger.delta.02)
-tests,src/lib/dimensions/__tests__/retag-lock.test.ts,todo,ledger.api.09; its two cases on what a door says about the lines left untagged (describeRetagFailureGroup, partialRetagWarning) are already in services/api/src/api/tests/ledger/test_retag_service.py (ledger.delta.02)
+files,src/lib/dimensions/__tests__/retag-lock.test.ts,done,"services/api/src/api/tests/ledger/test_retag_lock.py (fetchRetagLockFacts on real rows, the grouping cases; the seven retagBlockOf cases needs_stub on period_lock_verdict) and test_retag_service.py (the sentence and warning cases, ledger.delta.02)"
+tests,src/lib/dimensions/__tests__/retag-lock.test.ts,done,services/api/src/api/tests/ledger/test_retag_lock.py + test_retag_service.py; cases 15/15 (7 needs_stub on api.bookkeeping.period_status.period_lock_verdict)
 chunks,ledger.delta.02,done,"all 33 rows closed in three parts (the tests rows that follow a file closed with it); cases ported at head: account-usage-counts 6/6, dimensions-substrate 22/22, dimension-retag 17/17 (comment only)"
 files,src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,done,services/api/src/api/tests/ledger/test_account_roles.py; parity tests/parity/ledger/test_parity_api09.py
 tests,src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,done,services/api/src/api/tests/ledger/test_account_roles.py; cases 12/12
@@ -328,3 +328,14 @@ files,src/lib/bookkeeping/bas-data/result-accounts.ts,done,services/api/src/api/
 files,src/lib/currency/ecb.ts,done,services/api/src/api/currency/ecb.py (rate as Decimal of the parsed double; fetch through api.common.fetch); parity tests/parity/ledger/test_parity_api09.py (parseEcbCsv)
 files,src/lib/currency/__tests__/ecb.test.ts,done,services/api/src/api/tests/ledger/test_ecb.py
 tests,src/lib/currency/__tests__/ecb.test.ts,done,services/api/src/api/tests/ledger/test_ecb.py; cases 10/10
+files,src/lib/bookkeeping/account-balance.ts,done,"services/api/src/api/accounts/account_balance.py (floor through api.common.account_ib_floor, lines through api.reconciliation.gl_balance.sum_account_balance; DECISIONS 2026-12-12)"
+files,src/lib/bookkeeping/__tests__/account-balance.test.ts,done,services/api/src/api/tests/ledger/test_account_balance.py
+tests,src/lib/bookkeeping/__tests__/account-balance.test.ts,done,services/api/src/api/tests/ledger/test_account_balance.py; cases 4/4 (real rows instead of queued answers)
+files,src/lib/bookkeeping/currency-revaluation-monthly.ts,done,"services/api/src/api/currency/revaluation_monthly.py (posting port as the engine calls, POSTING_EVENTS off); parity tests/parity/ledger/test_parity_api09.py (isMonthEnd)"
+files,src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py
+tests,src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py; cases 4/4
+files,src/app/api/bookkeeping/accounts/oss-countries/route.ts,done,"services/api/src/api/accounts/endpoints.py (set_oss_account_countries; the rules are vat's PortStub api.vat.service.set_oss_account_countries, stubs/ledger.csv)"
+routes,/api/bookkeeping/accounts/oss-countries,done,services/api/src/api/accounts/endpoints.py POST /bookkeeping/accounts/oss-countries (rules behind vat's PortStub)
+files,src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,done,services/api/src/api/tests/ledger/test_oss_countries_route.py
+tests,src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,done,"services/api/src/api/tests/ledger/test_oss_countries_route.py; cases 5/5 (404, bad country and success needs_stub on api.vat.service.set_oss_account_countries)"
+chunks,ledger.api.09,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_api09.py)"

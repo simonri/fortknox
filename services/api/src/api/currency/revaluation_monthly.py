@@ -17,6 +17,7 @@ year_end_storno_business_event). The port is bookkeeping's and not ported yet; w
 the engine calls are the whole of it (as in api.currency.revaluation.execute_currency_revaluation).
 """
 
+from datetime import date
 from typing import Any, Literal, TypedDict
 from uuid import UUID
 
@@ -102,9 +103,9 @@ async def execute_monthly_currency_revaluation(
     """
     SELECT count(*) AS n FROM journal_entries
      WHERE company_id = :c AND fiscal_period_id = CAST(:p AS uuid) AND source_type = 'currency_revaluation'
-       AND entry_date = CAST(:d AS date) AND status IN ('posted', 'reversed')
+       AND entry_date = :d AND status IN ('posted', 'reversed')
     """,
-    {"c": str(company_id), "p": str(fiscal_period_id), "d": month_end},
+    {"c": str(company_id), "p": str(fiscal_period_id), "d": date.fromisoformat(month_end)},
   )
   if (existing[0]["n"] or 0) > 0:
     raise MonthlyRevaluationError("FX_MONTHLY_REVALUATION_EXISTS", f"Valutaomvärdering per {month_end} finns redan")

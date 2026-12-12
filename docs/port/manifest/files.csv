@@ -511,7 +511,7 @@ src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,le
 src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
 src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
 src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,api,878,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
-src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,api,95,ledger,ledger.api.09,todo,
+src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,api,95,ledger,ledger.api.09,done,services/api/src/api/tests/ledger/test_oss_countries_route.py
 src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,api,313,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py
 src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,api,201,ledger,ledger.api.01,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/activate/route.ts,route,api,47,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/activate)
@@ -519,7 +519,7 @@ src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,api,63
 src/app/api/bookkeeping/accounts/bas-catalog/route.ts,route,api,31,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-catalog)
 src/app/api/bookkeeping/accounts/bas-lookup/route.ts,route,api,104,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/bas-lookup); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
 src/app/api/bookkeeping/accounts/deactivate/route.ts,route,api,56,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/deactivate)
-src/app/api/bookkeeping/accounts/oss-countries/route.ts,route,api,31,ledger,ledger.api.09,todo,
+src/app/api/bookkeeping/accounts/oss-countries/route.ts,route,api,31,ledger,ledger.api.09,done,"services/api/src/api/accounts/endpoints.py (set_oss_account_countries; the rules are vat's PortStub api.vat.service.set_oss_account_countries, stubs/ledger.csv)"
 src/app/api/bookkeeping/accounts/prune/route.ts,route,api,183,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (POST /bookkeeping/accounts/prune); delta b0b481b9d..f55bc8614: budget lines keep an account (get_account_budget_line_counts, services/api/src/api/accounts/budget_line_counts.py); used rows carry budget_line_count"
 src/app/api/bookkeeping/accounts/reference/route.ts,route,api,39,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/accounts/reference)
 src/app/api/bookkeeping/accounts/route.ts,route,api,114,ledger,ledger.api.01,done,"services/api/src/api/accounts/endpoints.py (GET/POST /bookkeeping/accounts); delta b0b481b9d..f55bc8614: comments only (and ensureInitialized dropped, no Fortknox counterpart)"
@@ -6103,7 +6103,7 @@ src/lib/booking-review/rules.ts,lib,api,142,bookkeeping,bookkeeping.api.13,todo,
 src/lib/booking-review/stage-categorization.ts,lib,api,95,bookkeeping,bookkeeping.api.13,todo,
 src/lib/bookkeeping/__tests__/__snapshots__/reverse-entry-hooks-characterisation.test.ts.snap,test,api,0,bookkeeping,bookkeeping.delta.08,todo,
 src/lib/bookkeeping/__tests__/account-backfill.test.ts,test,api,132,bookkeeping,ledger.api.01,todo,"blocked by open stub api.accounts.account_backfill.backfill_standard_bas_accounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/account-balance.test.ts,test,api,70,bookkeeping,ledger.api.09,todo,
+src/lib/bookkeeping/__tests__/account-balance.test.ts,test,api,70,bookkeeping,ledger.api.09,done,services/api/src/api/tests/ledger/test_account_balance.py
 src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,api,38,bookkeeping,ledger.api.01,todo,"blocked by open stub ledger:src/lib/bookkeeping/account-classifier.ts classifyAccount (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/account-descriptions.test.ts,test,api,78,bookkeeping,ledger.api.01,done,apps/web/src/lib/bookkeeping/account-descriptions.test.ts (ported early by ledger.delta.01 with accountNameForRow); cases 9/9
 src/lib/bookkeeping/__tests__/account-override.test.ts,test,api,225,bookkeeping,ledger.api.01,todo,"blocked by open stub ledger:src/lib/bookkeeping/account-override.ts applyAccountOverride (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
@@ -6159,7 +6159,7 @@ src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,api,3672,bookk
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,api,41,bookkeeping,bookkeeping.api.04,done,apps/web/src/lib/bookkeeping/create-account-prefill.test.ts; cases 7/7
 src/lib/bookkeeping/__tests__/credit-note-lines-mirror.test.ts,test,api,177,bookkeeping,bookkeeping.delta.10,todo,
 src/lib/bookkeeping/__tests__/credit-note-state.test.ts,test,api,78,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,test,api,112,bookkeeping,ledger.api.09,todo,
+src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,test,api,112,bookkeeping,ledger.api.09,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py
 src/lib/bookkeeping/__tests__/currency-revaluation-reversal.test.ts,test,api,340,bookkeeping,bookkeeping.delta.10,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation.engine-input.json,test,api,110,bookkeeping,bookkeeping.delta.10,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation.engine-input.test.ts,test,api,250,bookkeeping,bookkeeping.delta.10,todo,
@@ -6330,7 +6330,7 @@ src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,api,416,bookk
 src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,test,api,104,bookkeeping,bookkeeping.api.16,todo,
 src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,test,api,39,bookkeeping,bookkeeping.api.16,todo,
 src/lib/bookkeeping/account-backfill.ts,lib,api,95,ledger,ledger.api.01,done,services/api/src/api/accounts/account_backfill.py
-src/lib/bookkeeping/account-balance.ts,lib,api,34,ledger,ledger.api.09,todo,
+src/lib/bookkeeping/account-balance.ts,lib,api,34,ledger,ledger.api.09,done,"services/api/src/api/accounts/account_balance.py (floor through api.common.account_ib_floor, lines through api.reconciliation.gl_balance.sum_account_balance; DECISIONS 2026-12-12)"
 src/lib/bookkeeping/account-classifier-client.ts,lib,api,15,ledger,ledger.api.01,done,apps/web/src/lib/bookkeeping/account-classifier-client.ts (browser-only: AddAccountDialog; copied verbatim)
 src/lib/bookkeeping/account-classifier-heuristic.ts,lib,api,52,ledger,ledger.api.01,done,services/api/src/api/accounts/account_classifier.py classify_account_heuristic; also web: apps/web/src/lib/bookkeeping/account-classifier-heuristic.ts; parity tests/parity/ledger/classify_account_heuristic.expected.json.gz
 src/lib/bookkeeping/account-classifier.ts,lib,api,22,ledger,ledger.api.01,done,services/api/src/api/accounts/account_classifier.py classify_account; parity tests/parity/ledger/classify_account.expected.json.gz
@@ -6411,7 +6411,7 @@ src/lib/bookkeeping/counterparty-templates.ts,lib,api,2792,bookkeeping,bookkeepi
 src/lib/bookkeeping/create-account-prefill.ts,lib,api,22,bookkeeping,bookkeeping.api.04,done,apps/web/src/lib/bookkeeping/create-account-prefill.ts (browser-only helper of the account pickers)
 src/lib/bookkeeping/credit-note-state.ts,lib,api,80,bookkeeping,bookkeeping.api.14,todo,
 src/lib/bookkeeping/creditable-statuses.ts,lib,api,29,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/currency-revaluation-monthly.ts,lib,api,150,ledger,ledger.api.09,todo,
+src/lib/bookkeeping/currency-revaluation-monthly.ts,lib,api,150,ledger,ledger.api.09,done,"services/api/src/api/currency/revaluation_monthly.py (posting port as the engine calls, POSTING_EVENTS off); parity tests/parity/ledger/test_parity_api09.py (isMonthEnd)"
 src/lib/bookkeeping/currency-revaluation.ts,lib,api,851,ledger,ledger.api.07,done,"delta b0b481b9d..f55bc8614: +283/-46; services/api/src/api/currency/revaluation.py (createJournalEntry is a bookkeeping stub; fetchPaymentsAsOf/outstandingAsOf/todayIsoDate are reports stubs); parity tests/parity/ledger/currency_revaluation_preview.expected.json.gz + fx_exposure_scope.expected.json.gz (docs/port/tools/parity/record_ledger_revaluation.py); ledger.delta.01: requireFxExposureScope (fails closed), sekOfForeign, todayIsoStockholm, the fxDifferenceLine legs, source_id-null idempotency, currencyRevaluationBusinessEvent (over api.bookkeeping.posting_port stubs), revaluationReversalLines and syncCurrencyRevaluationReversals; engine direct for the posting port (DECISIONS); parity re-recorded; tests test_currency_revaluation.py and test_currency_revaluation_reversal.py"
 src/lib/bookkeeping/currency-utils.ts,lib,api,153,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +45/-3; services/api/src/api/currency/currency_utils.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py; also web: apps/web/src/lib/bookkeeping/currency-utils.ts; ledger.delta.01: sekOfForeign (multiply_ore), isKronorCurrency, isLedgerCurrency, roundOre on the stored SEK; parity sek_of_foreign/is_kronor_currency/is_ledger_currency; web copy refreshed, the currency-ledger.ts stub deleted and its importers repointed"
 src/lib/bookkeeping/customer-receivable-lines.ts,lib,api,77,bookkeeping,bookkeeping.api.14,todo,
@@ -7196,7 +7196,7 @@ src/lib/digital-mailboxes/sending-status.ts,lib,api,71,channels,channels.api.06,
 src/lib/digital-mailboxes/sweep.ts,lib,api,181,channels,channels.api.06,todo,
 src/lib/digital-mailboxes/types.ts,lib,api,192,channels,channels.api.06,todo,
 src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,api,214,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; ledger.delta.02: the two accounted#193 event cases added
-src/lib/dimensions/__tests__/retag-lock.test.ts,test,api,172,ledger,ledger.api.09,todo,ledger.api.09; its two cases on what a door says about the lines left untagged (describeRetagFailureGroup
+src/lib/dimensions/__tests__/retag-lock.test.ts,test,api,172,ledger,ledger.api.09,done,"services/api/src/api/tests/ledger/test_retag_lock.py (fetchRetagLockFacts on real rows, the grouping cases; the seven retagBlockOf cases needs_stub on period_lock_verdict) and test_retag_service.py (the sentence and warning cases, ledger.delta.02)"
 src/lib/dimensions/__tests__/value-events.test.ts,test,api,113,ledger,ledger.api.09,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
 src/lib/dimensions/import-existing.ts,lib,api,186,ledger,ledger.api.08,done,services/api/src/api/dimensions/import_existing.py; ported early by ledger.api.01; delta b0b481b9d..f55bc8614: dimension_value.created per registered code; ported early by ledger.delta.01
 src/lib/dimensions/registry-service.ts,lib,api,512,ledger,ledger.api.08,done,services/api/src/api/dimensions/registry_service.py; ported early by ledger.api.01; delta b0b481b9d..f55bc8614: update_dimension_value and the create/update events (value_events); ported early by ledger.delta.01

@@ -393,7 +393,7 @@ documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,script
 documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,todo,
 documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,todo,
 documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,todo,
-ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,todo,
+ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_api09.py)"
 ledger.web.02,ledger,web,1,1,430,src/components/accounts/AddCardAccountDialog.tsx,src/components/accounts/AddCardAccountDialog.tsx,todo,
 banking.api.10,banking,api,2,64,3495,src/app/api/bank/connections/[id]/ledgers/route.ts,src/lib/bank-feed/cron.ts,todo,
 banking.api.11,banking,api,2,13,2085,src/lib/bank-feed/door.ts,src/lib/bank-feed/return-url.ts,todo,
