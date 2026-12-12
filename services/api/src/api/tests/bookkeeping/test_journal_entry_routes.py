@@ -1,6 +1,6 @@
 """Ports of the verifikat route tests that read and move single entries (bookkeeping.api.02):
 
-- journal-entries/[id]/chain/__tests__/route.test.ts (4)
+- journal-entries/[id]/chain/__tests__/route.test.ts (6)
 - journal-entries/[id]/commit/__tests__/route.test.ts (4)
 - journal-entries/[id]/reverse/__tests__/route.test.ts (6)
 - journal-entries/[id]/retag-log/__tests__/route.test.ts (3)
@@ -87,6 +87,35 @@ class TestChain:
     assert len(data["chain"]) == 2
     # A reversed entry is not "posted": the last-in-series probe does not run.
     assert data["is_last_in_series"] is False
+    assert data["delete_block"] is None
+
+  # PH 212, crm#1438: "Radera verifikat" is offered on the last verifikat of a series, but the database never deletes
+  # an SIE-imported one. The page reads delete_block and offers no delete then.
+  async def test_flags_an_sie_imported_verifikat_that_is_last_in_its_series(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    batch = (
+      await session.execute(
+        text("""
+          INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status)
+          VALUES (:c, :u, 'chain.se', md5(gen_random_uuid()::text), 4, 'completed') RETURNING id
+        """),
+        {"c": s.company_id, "u": s.user_id},
+      )
+    ).scalar_one()
+    sie_columns: dict[str, Any] = {"import_batch_id": batch, "source_ordinal": 0, "source_content_hash": "a" * 64}
+    entry_id = await entry(session, s, number=1, source_type="import", **sie_columns)
+
+    res = await client.get(f"{URL}/{entry_id}/chain")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["is_last_in_series"] is True
+    assert data["delete_block"] == "sie_batch_entry"
+
+  async def test_leaves_delete_block_empty_for_an_ordinary_last_verifikat(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
+    entry_id = await entry(session, s, number=1)
+    res = await client.get(f"{URL}/{entry_id}/chain")
+    data = res.json()["data"]
+    assert data["is_last_in_series"] is True
+    assert data["delete_block"] is None
 
 
 # ── commit ───────────────────────────────────────────────────────────────────────────────────────────────────

@@ -94,6 +94,12 @@ async def correct_journal_entry_metadata(ctx: OperationContext, entry_id: str, i
   return OperationOutcome(ok=True, data=data or {})
 
 
+def rattelse_moved_date(data: dict[str, Any]) -> bool:
+  """rattelseMovedDate (ported early by bookkeeping.delta.03 for the correct-metadata route): the metadata rättelse
+  changed the verifikat's date."""
+  return data.get("changed") is True and data.get("new_entry_date") != data.get("old_entry_date")
+
+
 async def strike_journal_entry_lines(ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
   if dry_run:
     return await _preview_line_rattelse(ctx, entry_id, input_)

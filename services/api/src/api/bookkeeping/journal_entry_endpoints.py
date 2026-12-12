@@ -17,7 +17,16 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine, journal_entry_edits, journal_queries, journal_rpc, payment_sync, supplier_invoice_underlag
+from api.bookkeeping import (
+  engine,
+  journal_entry_edits,
+  journal_queries,
+  journal_rpc,
+  payment_sync,
+  supplier_invoice_underlag,
+  voucher_delete_guard,
+  voucher_warnings_guard,
+)
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.router import router
@@ -25,11 +34,11 @@ from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
 from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_source
 from api.common.api_schemas.enums import VoucherSequenceNextQuerySchema
-from api.common.api_schemas.journal import CreateJournalEntrySchema, RetagLineDimensionsSchema
+from api.common.api_schemas.journal import DASHBOARD_VOUCHER_SOURCE_TYPES, CommitJournalEntryDraftSchema, CreateJournalEntrySchema, RetagLineDimensionsSchema
 from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQuerySchema
 from api.common.dates import today_iso_utc
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response
+from api.common.errors import error_response, error_response_from_code
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
@@ -37,6 +46,7 @@ from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, saf
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryDeleted, event
+from api.reconciliation import voucher_bank_link
 
 _PREFIX = "/bookkeeping/journal-entries"
 
@@ -307,16 +317,114 @@ async def journal_entry_chain(ctx: RouteContext, entry_id: str) -> Response:
       max_number = None
     is_last_in_series = max_number is not None and max_number == entry["voucher_number"]
 
-  return JSONResponse({"data": {"entry": entry, "chain": chain, "is_last_in_series": is_last_in_series}})
+  # Where the page would offer "Radera verifikat", whether the database refuses that delete whatever the user does:
+  # an SIE-imported verifikat or the storno of an undone SIE import (PH 212, crm#1438). The page then offers no
+  # delete. The reversed original is in the chain already.
+  delete_block: str | None = None
+  if entry["status"] == "draft" or is_last_in_series:
+    original = next((linked for linked in chain if linked["id"] == entry["reverses_id"]), None) if entry["reverses_id"] else None
+    # `chain.find` answered undefined when the original is not in it: the guard reads it then.
+    delete_block = (
+      await voucher_delete_guard.read_sie_delete_block(ctx.session, ctx.company_id, entry, original)
+      if original is not None
+      else await voucher_delete_guard.read_sie_delete_block(ctx.session, ctx.company_id, entry)
+    )
+
+  return JSONResponse({"data": {"entry": entry, "chain": chain, "is_last_in_series": is_last_in_series, "delete_block": delete_block}})
 
 
 # ── POST /bookkeeping/journal-entries/{id}/commit ────────────────────────────────────────────────────────────
 
 
+async def _draft_for_commit(ctx: RouteContext, entry_id: str) -> dict[str, Any] | None:
+  """`.select('entry_date, description, source_type, lines:journal_entry_lines(account_number, debit_amount,
+  credit_amount)').maybeSingle()`, whose error the TS ignored (the commit answers for a draft that is not there)."""
+  try:
+    async with ctx.session.begin_nested():
+      head = (
+        (
+          await ctx.session.execute(
+            text("""
+              SELECT id, entry_date, description, source_type FROM journal_entries
+               WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+            """),
+            {"id": entry_id, "c": ctx.company_id},
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+      if head is None:
+        return None
+      lines = (
+        await ctx.session.execute(
+          text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = :id"), {"id": head["id"]}
+        )
+      ).mappings()
+      draft = pg_row(head)
+      del draft["id"]
+      return {**draft, "lines": [pg_row(line) for line in lines]}
+  except DBAPIError:
+    return None
+
+
 @router.post(f"{_PREFIX}/{{entry_id}}/commit", summary="Commit a draft verifikat", response_model=None)
-@with_route_context("bookkeeping.journal-entry.commit", require_write=True)
-async def commit_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
+@with_route_context("bookkeeping.journal-entry.commit", require_write=True, uuid_params={"entry_id": "JOURNAL_ENTRY_NOT_FOUND"})
+async def commit_journal_entry(request: Request, ctx: RouteContext, entry_id: str) -> Response:
+  # The body is optional (older callers POST none): its one field is the warnings the person confirmed. Malformed
+  # JSON is a caller bug: 400.
+  acknowledged: list[str] | None = None
+  raw_text = (await request.body()).decode("utf-8", errors="replace")
+  if raw_text.strip():
+    try:
+      parsed_json = json_parse(raw_text)
+    except (ValueError, RecursionError):
+      return error_response_from_code(
+        "VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, message_sv="Ogiltig JSON i förfrågan.", message_en="Body is not valid JSON."
+      )
+    parsed = safe_parse(CommitJournalEntryDraftSchema, parsed_json)
+    if not parsed.success:
+      assert parsed.error is not None
+      issues = [{"code": i.code, **i.params, "path": list(i.path), "message": i.message} for i in parsed.error.issues]
+      return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"issues": issues})
+    acknowledged = zod_output(parsed.data).get("acknowledged_warnings")
+
+  # A typed draft (the voucher form's "spara som utkast", an agent's or an API draft) meets the same booking-time
+  # warnings as a direct posting; drafts other flows generate keep their own checks.
+  draft = await _draft_for_commit(ctx, entry_id)
+  typed = draft is not None and draft["source_type"] in DASHBOARD_VOUCHER_SOURCE_TYPES
+  guard = (
+    await voucher_warnings_guard.run_voucher_warnings_guard(
+      ctx.session,
+      ctx.company_id,
+      {"entry_date": draft["entry_date"], "description": draft["description"] or "", "lines": draft["lines"]},
+      ctx.log,
+      acknowledged=acknowledged,
+      exclude_journal_entry_id=entry_id,
+    )
+    if draft is not None and typed
+    else None
+  )
+  if guard is not None and not guard["ok"]:
+    return error_response_from_code(guard["code"], ctx.log, details=guard["details"], request_id=ctx.request_id)
+
+  # Posting port off path (the TS default until bookkeeping.api.18): the plain commit.
   posted = await engine.commit_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, "user_accept")
+  if guard is not None and guard["ok"] and guard["acknowledged"]:
+    await voucher_warnings_guard.record_voucher_warnings_acknowledged(
+      ctx.session,
+      company_id=ctx.company_id,
+      user_id=ctx.user.id,
+      journal_entry_id=entry_id,
+      warnings=guard["acknowledged"],
+      door="dashboard_draft_commit",
+      log=ctx.log,
+    )
+  # A posted typed verifikat meets the open bank row it books.
+  if draft is not None and typed:
+    await voucher_bank_link.link_open_bank_rows_to_voucher(
+      ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry_id, "entryDate": draft["entry_date"], "lines": draft["lines"]}, ctx.log
+    )
   return JSONResponse({"data": posted})
 
 
