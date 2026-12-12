@@ -278,7 +278,7 @@ async def get_inbox_item(ctx: OperationContext, inbox_item_id: str, *, reading: 
           "document_file_name": file_name,
         }
       ),
-      **({"reading": the_reading} if the_reading else {}),
+      **({"reading": the_reading} if the_reading is not None else {}),
       "bank_match": bank_match,
     },
   }

@@ -87,4 +87,4 @@ api.supplier_invoices.mirror_extraction.extraction_stamp,purchasing,documents.de
 api.supplier_invoices.mirror_extraction.provider_unavailable_stamp,purchasing,documents.delta.02,src/lib/documents/inbox-extraction/mirror-extraction.ts:providerUnavailableStamp
 api.supplier_invoices.mirror_extraction.provider_unavailable_attempt,purchasing,documents.delta.02,src/lib/documents/inbox-extraction/mirror-extraction.ts:providerUnavailableAttempt
 api.supplier_invoices.inbox_purchase_category.resolve_inbox_purchase_categories,purchasing,documents.delta.02,src/lib/categories/inbox-purchase-category.ts:resolveInboxPurchaseCategories (non-throwing: every row answers null until purchasing.api.07)
-api.documents.inbox_bank_match.read_inbox_bank_match,documents,documents.delta.02,src/lib/documents/inbox-bank-match.ts:readInboxBankMatch (documents.api.04; get_inbox_item catches it as the TS did and answers no proposal)
+api.bookkeeping.link_basis.RULE_LINK_BASES,bookkeeping,documents.delta.02,src/lib/links/link-basis.ts:RULE_LINK_BASES (typed value stub for the inbox bank match; pinned by tests/parity/documents/test_parity_bank_match.py)
