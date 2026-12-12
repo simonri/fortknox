@@ -4,7 +4,9 @@ src/lib/documents/voucher-ref-resolver.ts, ported early by documents.api.01).
 The SIE importer renumbers vouchers per target series (source `A31` may land as `A47` here), but it preserves the
 source identity on every entry: `journal_entries.source_voucher_series` + `source_voucher_number`, written straight
 from #VER. That pair is the only safe join key back to the old system. Matching on our own `voucher_number` instead
-silently attaches underlag to the wrong verifikat as soon as the import skipped an empty or unbalanced voucher.
+silently attaches underlag to the wrong verifikat as soon as the numbers differ: an import written before crm#1599
+closed the gap of every voucher it skipped (empty, voided, unbalanced), and an append or a replacement continues the
+series.
 
 Two consumers, one resolution truth: the provider migration sweep (Bokio/Fortnox), which knows each attachment's
 voucher ref AND its date, and the underlag file import, which only knows what the filename says. Hence
@@ -16,7 +18,7 @@ Rows are dicts with PostgREST's shapes: ids and dates as strings, so a date comp
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +49,10 @@ class VoucherRow(TypedDict):
   entry_date: str
   source_voucher_series: str | None
   source_voucher_number: int | None
+  # 'posted' or 'reversed', the only statuses the fetchers read. The registration linker and the provider underlag
+  # sweep resolve from live copies alone (is_live_copy): an SIE re-sync leaves the first copy of every verifikat
+  # reversed beside the live one. The filename underlag plan lists both for a human to pick and does not read it.
+  status: NotRequired[str | None]
   # Display-only, and fetched only by the reads that need them.
   description: NotRequired[str | None]
   voucher_series: NotRequired[str | None]
@@ -115,16 +121,91 @@ def build_voucher_index(vouchers: Iterable[VoucherRow]) -> VoucherIndex:
   return index
 
 
+def _candidates_in_window(index: VoucherIndex, ref: DatedSourceVoucherRef, date_to: str) -> list[VoucherRow]:
+  """The entries carrying a ref whose entry date falls inside its year window."""
+  return [v for v in index.by_source_ref.get(source_ref_key(ref["series"], ref["number"]), []) if ref["date"] <= v["entry_date"] <= date_to]
+
+
 def resolve_dated_ref(index: VoucherIndex, periods: Iterable[FiscalPeriodRow], ref: DatedSourceVoucherRef) -> str | None:
   """Resolve a ref that carries date information; None when it matches nothing or is ambiguous (callers count it as
   unmatched, never guess)."""
   date_to = ref.get("dateTo")
   if date_to:
     # The source pinned the attachment to a financial year, not a day: accept only exactly one verifikat in the window.
-    candidates = [v for v in index.by_source_ref.get(source_ref_key(ref["series"], ref["number"]), []) if ref["date"] <= v["entry_date"] <= date_to]
+    candidates = _candidates_in_window(index, ref, date_to)
     return candidates[0]["id"] if len(candidates) == 1 else None
   period_id = period_id_for_date(periods, ref["date"])
   return index.by_period_key.get(voucher_key(period_id, ref["series"], ref["number"])) if period_id else None
+
+
+def is_live_copy(row: VoucherRow) -> bool:
+  """Whether an entry is the live copy of its source voucher, the only copy a ref may resolve to. Replacing a fiscal
+  year by an SIE re-sync reverses every verifikat the previous import brought in (Makulering) and imports the year
+  again, so each source ref is then carried twice in that year: by the reversed first copy and by the live second one.
+  A reversed copy is never a registration voucher and never takes a provider file; counting it made every re-synced ref
+  ambiguous. The fetchers read posted and reversed entries only; a row without a status stays a candidate. The
+  Makulering and a rättelse never carry a source ref, so they never enter the index."""
+  return row.get("status") != "reversed"
+
+
+@dataclass(frozen=True, slots=True)
+class CopyIndexes:
+  """The live and the reversed copies, indexed apart (see is_live_copy)."""
+
+  # Live copies: the only ones a ref resolves to.
+  live: VoucherIndex
+  # Reversed copies: they only explain why a ref did not resolve.
+  reversed: VoucherIndex
+
+
+def build_copy_indexes(vouchers: Iterable[VoucherRow]) -> CopyIndexes:
+  rows = list(vouchers)
+  return CopyIndexes(
+    live=build_voucher_index([v for v in rows if is_live_copy(v)]),
+    reversed=build_voucher_index([v for v in rows if not is_live_copy(v)]),
+  )
+
+
+# Why a dated ref resolved to no live verifikat: no fiscal period covers the ref's date; no migrated verifikat, live or
+# reversed, carries the ref there; only reversed copies carry it there (never a target); more than one live verifikat
+# carries it there (never guessed).
+type UnresolvedRefReason = Literal["no_fiscal_year", "no_verifikat", "only_reversed", "several_posted"]
+
+
+class LiveRefResolved(TypedDict):
+  resolved: Literal[True]
+  entryId: str
+
+
+class LiveRefUnresolved(TypedDict):
+  resolved: Literal[False]
+  reason: UnresolvedRefReason
+
+
+type LiveRefResolution = LiveRefResolved | LiveRefUnresolved
+
+
+def resolve_live_dated_ref(copies: CopyIndexes, periods: list[FiscalPeriodRow], ref: DatedSourceVoucherRef) -> LiveRefResolution:
+  """resolve_dated_ref over the live copies, with the reason when it finds none: the one live verifikat that carries
+  the ref in its year, whatever reversed copies sit beside it."""
+  entry_id = resolve_dated_ref(copies.live, periods, ref)
+  if entry_id:
+    return {"resolved": True, "entryId": entry_id}
+
+  date_to = ref.get("dateTo")
+  if date_to:
+    if len(_candidates_in_window(copies.live, ref, date_to)) > 1:
+      return {"resolved": False, "reason": "several_posted"}
+    return {"resolved": False, "reason": "only_reversed" if _candidates_in_window(copies.reversed, ref, date_to) else "no_verifikat"}
+
+  period_id = period_id_for_date(periods, ref["date"])
+  if not period_id:
+    return {"resolved": False, "reason": "no_fiscal_year"}
+  key = voucher_key(period_id, ref["series"], ref["number"])
+  if key in copies.live.ambiguous_period_keys:
+    return {"resolved": False, "reason": "several_posted"}
+  only_reversed = key in copies.reversed.by_period_key or key in copies.reversed.ambiguous_period_keys
+  return {"resolved": False, "reason": "only_reversed" if only_reversed else "no_verifikat"}
 
 
 def candidates_for_ref(index: VoucherIndex, ref: SourceVoucherRef) -> list[VoucherRow]:
@@ -138,13 +219,14 @@ def candidates_for_number(index: VoucherIndex, number: int) -> list[VoucherRow]:
   return index.by_number.get(number, [])
 
 
-# Statuses a resolved verifikat may have to receive underlag. Posted is the normal case; reversed stays in, because a
-# storno'd original remains räkenskapsinformation. Draft and cancelled are excluded.
+# Statuses the fetchers read. Posted is the normal case. Reversed stays in the read: the filename underlag plan lists a
+# storno'd original for a human to pick, and the callers that resolve from live copies only (is_live_copy) use the
+# reversed rows to explain a ref that did not resolve. Draft and cancelled are excluded.
 ATTACHABLE_STATUSES = ("posted", "reversed")
 
 _RESOLUTION_COLUMNS = """
   CAST(id AS text) AS id, CAST(fiscal_period_id AS text) AS fiscal_period_id, CAST(entry_date AS text) AS entry_date,
-  source_voucher_series, source_voucher_number
+  source_voucher_series, source_voucher_number, status
 """
 
 

@@ -1,10 +1,10 @@
 """Documents in the archive that are attached to nothing (port of src/lib/documents/unlinked-documents.ts, ported
 early by documents.api.01).
 
-A `document_attachments` row is reachable from a journal entry (its own `journal_entry_id`), a bank transaction, a
-receipt, an inbox item, a supplier invoice, an invoice delivery, an inbound Peppol document, an årsredovisning
-submission and a ROT/RUT payout request. A row referenced by none of them is stored, retained for seven years under
-BFL, and connected to no bookkeeping at all.
+A `document_attachments` row is reachable from eleven places: a journal entry (its own `journal_entry_id`), a bank
+transaction, a receipt, an inbox item, a supplier invoice, an invoice delivery, an invoice attachment, an invoice's
+underlag, an inbound Peppol document, an årsredovisning submission and a ROT/RUT payout request. A row referenced by
+none of them is stored, retained for seven years under BFL, and connected to no bookkeeping at all.
 
 The mime allow-list is the whole design: the archived PSD2 bank-API responses (`application/json`) are unlinked BY
 DESIGN, and putting them on an attention surface would hand an agent thousands of items it must not action. An
@@ -23,7 +23,7 @@ from api.documents import repository
 # invoice. Everything else on this surface is a machine payload that is unlinked by design.
 UNDERLAG_MIME_TYPES: tuple[str, ...] = ("application/pdf", "image/png", "image/jpeg", "image/heic", "image/webp", "image/tiff")
 
-# The candidate scan is bounded. In the TS the bound was set by URL length (each candidate id went back through eight
+# The candidate scan is bounded. In the TS the bound was set by URL length (each candidate id went back through ten
 # PostgREST `.in()` lookups); the same cap is kept, and when it is hit `capped` says so and `count` is a floor.
 UNLINKED_DOCUMENT_SCAN_CAP = 300
 
@@ -44,7 +44,7 @@ class UnlinkedDocumentsResult:
   capped: bool = False
 
 
-# The eight tables that can claim a document, as (table, column). `journal_entry_id` is deliberately absent: it lives
+# The ten tables that can claim a document, as (table, column). `journal_entry_id` is deliberately absent: it lives
 # on the document row itself and is already excluded by the candidate filter.
 REFERENCING_COLUMNS: tuple[tuple[str, str], ...] = (
   ("transactions", "document_id"),
@@ -52,6 +52,9 @@ REFERENCING_COLUMNS: tuple[tuple[str, str], ...] = (
   ("invoice_inbox_items", "document_id"),
   ("supplier_invoices", "document_id"),
   ("invoice_deliveries", "document_attachment_id"),
+  ("invoice_attachments", "document_id"),
+  # Underlag a customer invoice rests on (accounted#42): filed, not waiting for a verifikat.
+  ("invoice_underlag", "document_id"),
   ("peppol_inbound_documents", "xml_document_id"),
   ("arsredovisning_submissions", "dokument_id"),
   ("rot_rut_payout_requests", "file_document_id"),

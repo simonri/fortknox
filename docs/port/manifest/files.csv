@@ -7260,12 +7260,12 @@ src/lib/documents/__tests__/reading-correction.test.ts,test,api,93,documents,doc
 src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,api,167,documents,documents.api.06,todo,
 src/lib/documents/__tests__/underlag-import.test.ts,test,api,378,documents,documents.api.03,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
 src/lib/documents/__tests__/underlag-upload-route.test.ts,test,api,44,documents,documents.api.06,todo,
-src/lib/documents/__tests__/unlinked-documents.test.ts,test,api,113,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +8/-8; services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+src/lib/documents/__tests__/unlinked-documents.test.ts,test,api,113,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,api,28,documents,documents.api.03,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
 src/lib/documents/__tests__/upload-pacing.test.ts,test,api,102,documents,documents.api.06,todo,
 src/lib/documents/__tests__/upload-size.test.ts,test,api,154,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +27/-14; apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
 src/lib/documents/__tests__/upload-types.test.ts,test,api,87,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +27/-1; services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
-src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,260,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +67/-0; services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
+src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,260,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
 src/lib/documents/archive-only.ts,lib,api,27,documents,documents.api.04,todo,
 src/lib/documents/archive-upload.ts,lib,api,66,documents,documents.api.04,todo,
 src/lib/documents/bank-match/__tests__/card-token.test.ts,test,api,44,documents,documents.api.04,todo,
@@ -7391,12 +7391,12 @@ src/lib/documents/shrink-image.ts,lib,api,97,documents,documents.api.03,delta,de
 src/lib/documents/underlag-bank-candidates.ts,lib,api,192,documents,documents.api.06,todo,
 src/lib/documents/underlag-import.ts,lib,api,293,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
 src/lib/documents/underlag-upload-route.ts,lib,api,36,documents,documents.api.06,todo,
-src/lib/documents/unlinked-documents.ts,lib,api,162,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +13/-9; ported early by documents.api.01: services/api/src/api/documents/unlinked_documents.py
+src/lib/documents/unlinked-documents.ts,lib,api,162,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02, with its test file): services/api/src/api/documents/unlinked_documents.py (invoice_attachments and invoice_underlag join the referencing tables: ten)"
 src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
 src/lib/documents/upload-pacing.ts,lib,api,82,documents,documents.api.06,todo,
 src/lib/documents/upload-size.ts,lib,api,123,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +18/-2; ported early by documents.api.01: apps/web/src/lib/documents/upload-size.ts (browser only; isSelfHosted from lib/analytics/enabled: FORTKNOX_SELF_HOSTED)
 src/lib/documents/upload-types.ts,lib,api,145,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +45/-2; ported early by documents.api.01: services/api/src/api/documents/upload_types.py
-src/lib/documents/voucher-ref-resolver.ts,lib,api,405,documents,documents.api.03,delta,delta b0b481b9d..f55bc8614: +101/-10; ported early by documents.api.01: services/api/src/api/documents/voucher_ref_resolver.py
+src/lib/documents/voucher-ref-resolver.ts,lib,api,405,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported early by documents.delta.02 (row of documents.delta.03; its test file is documents.delta.02's): services/api/src/api/documents/voucher_ref_resolver.py (status on VoucherRow and the fetchers' select, is_live_copy, build_copy_indexes, resolve_live_dated_ref, candidates_in_window)"
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,api,30,tenancy,tenancy.api.04,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,api,196,tenancy,tenancy.api.04,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,api,187,tenancy,tenancy.api.04,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"
