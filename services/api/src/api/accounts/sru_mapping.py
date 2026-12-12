@@ -10,6 +10,7 @@ never reads sru_code.
 
 import re
 
+from api.accounts.bas_data.result_accounts import is_arets_resultat_account
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.reports import service as reports
 
@@ -22,16 +23,12 @@ _JS_TRIM = "\t\n\v\f\r                  　﻿"
 _ACCOUNT_NUMBER = re.compile(ACCOUNT_NUMBER_RE)
 
 
-def _is_arets_resultat_account(num: str) -> bool:
-  return "8990" <= num <= "8999"
-
-
 def compute_sru_code(account_number: str) -> str | None:
   """The INK2R SRU code for a BAS account number; None for numbers no INK2R post covers (e.g. malformed input)."""
   num = str(account_number).strip(_JS_TRIM)
   if not _ACCOUNT_NUMBER.search(num):
     return None
-  if _is_arets_resultat_account(num):
+  if is_arets_resultat_account(num):
     return ARETS_RESULTAT_SRU
   for mapping in reports.ink2r_account_mappings():
     if reports.is_account_in_mapping(num, mapping):
