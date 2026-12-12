@@ -2820,7 +2820,7 @@ src/components/bookkeeping/CorrectMetadataDialog.tsx,component,web,179,bookkeepi
 src/components/bookkeeping/CorrectOpeningBalanceDialog.tsx,component,web,382,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/CorrectOpeningBalanceDialog.tsx; ported early by bookkeeping.web.01; at head by bookkeeping.delta.05
 src/components/bookkeeping/CorrectionAffordance.tsx,component,web,97,bookkeeping,bookkeeping.web.04,done,"apps/web/src/components/bookkeeping/CorrectionAffordance.tsx (GET /bookkeeping/journal-entries/{id} over apiFetch; mounted by invoicing's invoice detail and banking's transaction rows when they land); at head by bookkeeping.delta.05 (journal_correction messages, locale)"
 src/components/bookkeeping/CorrectionChain.tsx,component,web,85,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionChain.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
-src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,594,bookkeeping,bookkeeping.web.04,delta,"delta b0b481b9d..f55bc8614: +207/-104; apps/web/src/components/bookkeeping/CorrectionEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); AccountCombobox is ported (bookkeeping.web.03) but renders through ledger's buildAccountIndex/searchAccounts/getAccountClassName stubs (lib/bookkeeping/account-search.ts, account-descriptions.ts), so the dialog still throws on open until ledger.api.01, so the dialog throws on open until it lands"
+src/components/bookkeeping/CorrectionEntryDialog.tsx,component,web,594,bookkeeping,bookkeeping.web.04,done,"apps/web/src/components/bookkeeping/CorrectionEntryDialog.tsx; ported early by bookkeeping.web.01 (the verifikat page imports it); at head by bookkeeping.delta.05 (KonteringLinesEditor rows, the rättelse date over GET /bookkeeping/fiscal-periods/period-status, the second-reversal and voucher-warnings confirms). sides_swapped reaches correct_entry with storno-service's delta (bookkeeping.delta.28); until then the server ignores it"
 src/components/bookkeeping/CorrectionPreview.tsx,component,web,132,bookkeeping,bookkeeping.web.04,done,apps/web/src/components/bookkeeping/CorrectionPreview.tsx; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it); at head by bookkeeping.delta.05
 src/components/bookkeeping/CreatePeriodDialog.tsx,component,web,215,bookkeeping,bookkeeping.web.04,done,"apps/web/src/components/bookkeeping/CreatePeriodDialog.tsx (POST /bookkeeping/fiscal-periods over apiFetch; replaces tenancy.web.01's stub; invalidateReferenceData is ledger's stub and rejects fire-and-forget until ledger.api.08); at head by bookkeeping.delta.05 (keyed copy, getErrorMessage on the failure body)"
 src/components/bookkeeping/DocumentPreview.tsx,component,web,90,bookkeeping,bookkeeping.web.09,todo,
@@ -2837,7 +2837,7 @@ src/components/bookkeeping/JournalEntryList.tsx,component,web,2372,bookkeeping,b
 src/components/bookkeeping/JournalEntryReviewContent.tsx,component,web,107,bookkeeping,bookkeeping.web.06,delta,delta b0b481b9d..f55bc8614: +24/-82; apps/web/src/components/bookkeeping/JournalEntryReviewContent.tsx; ported early by bookkeeping.web.05 (JournalEntryForm imports it); formatAmount of src/lib/utils.ts (platform) copied into apps/web/src/lib/utils.ts for it
 src/components/bookkeeping/JournalEntryStatusBadge.tsx,component,web,97,bookkeeping,bookkeeping.web.06,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/bookkeeping/JournalEntryStatusBadge.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
 src/components/bookkeeping/JournalEntryTransactionLinks.tsx,component,web,131,bookkeeping,bookkeeping.web.06,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/bookkeeping/JournalEntryTransactionLinks.tsx; ported early by bookkeeping.web.01 (the verifikat pages import it)
-src/components/bookkeeping/KonteringLinesEditor.tsx,component,web,383,bookkeeping,bookkeeping.web.09,todo,
+src/components/bookkeeping/KonteringLinesEditor.tsx,component,web,383,bookkeeping,bookkeeping.web.09,done,apps/web/src/components/bookkeeping/KonteringLinesEditor.tsx; ported early by bookkeeping.delta.05 (CorrectionEntryDialog renders it)
 src/components/bookkeeping/LineVatCodeMenu.tsx,component,web,147,bookkeeping,bookkeeping.web.09,todo,
 src/components/bookkeeping/ManualAccrualDialog.tsx,component,web,317,bookkeeping,bookkeeping.web.09,todo,
 src/components/bookkeeping/MatchTransactionInvoicePreview.tsx,component,web,96,bookkeeping,bookkeeping.web.06,delta,"delta b0b481b9d..f55bc8614: +8/-14; apps/web/src/components/bookkeeping/MatchTransactionInvoicePreview.tsx; no Accounted test, MatchTransactionInvoicePreview.test.tsx added (4 vitest cases); its importer OperationPreview (pending_operations) mounts it when that module lands"
@@ -2866,7 +2866,7 @@ src/components/bookkeeping/__tests__/booking-screen-page.test.ts,test,web,16,boo
 src/components/bookkeeping/__tests__/correction-doors-wiring.test.ts,test,web,47,bookkeeping,bookkeeping.delta.07,todo,
 src/components/bookkeeping/__tests__/correction-entry-description.test.ts,test,web,40,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-entry-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/correction-line-description.test.ts,test,web,50,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-line-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
-src/components/bookkeeping/__tests__/correction-negation.test.ts,test,web,85,bookkeeping,bookkeeping.web.10,todo,
+src/components/bookkeeping/__tests__/correction-negation.test.ts,test,web,85,bookkeeping,bookkeeping.web.10,done,apps/web/src/components/bookkeeping/correction-negation.test.ts; cases 11/11; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,web,177,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-preview-rows.test.ts (vitest); cases 12/12; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/fiscal-year-short-name.test.ts,test,web,44,bookkeeping,bookkeeping.delta.07,todo,
 src/components/bookkeeping/__tests__/journal-entry-attachments-affordances.test.ts,test,web,67,bookkeeping,bookkeeping.delta.07,todo,
@@ -2875,7 +2875,7 @@ src/components/bookkeeping/__tests__/journal-entry-list-correction-view.test.ts,
 src/components/bookkeeping/__tests__/journal-entry-list-density.test.ts,test,web,72,bookkeeping,bookkeeping.delta.07,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-search-reach.test.ts,test,web,130,bookkeeping,bookkeeping.delta.07,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-series-filter.test.ts,test,web,25,bookkeeping,bookkeeping.delta.07,todo,
-src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,web,122,bookkeeping,bookkeeping.web.10,todo,
+src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,web,122,bookkeeping,bookkeeping.web.10,done,apps/web/src/components/bookkeeping/kontering-grid.test.ts; cases 9/9; ported early by bookkeeping.delta.05 (the button pin reads @fortknox/ui's button.tsx)
 src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,web,27,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/payment-line-dimensions.test.ts (vitest); cases 3/3
 src/components/bookkeeping/__tests__/payment-preview-lines.test.ts,test,web,205,bookkeeping,bookkeeping.web.10,todo,
 src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,web,129,bookkeeping,bookkeeping.delta.07,todo,
@@ -2900,9 +2900,9 @@ src/components/bookkeeping/assets/TaxPlanSection.tsx,component,web,127,bookkeepi
 src/components/bookkeeping/assets/VoucherLinesTable.tsx,component,web,76,bookkeeping,bookkeeping.web.10,todo,
 src/components/bookkeeping/correction-entry-description.ts,component,web,34,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-entry-description.ts; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
 src/components/bookkeeping/correction-line-description.ts,component,web,32,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/correction-line-description.ts; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
-src/components/bookkeeping/correction-negation.ts,component,web,54,bookkeeping,bookkeeping.web.10,todo,
+src/components/bookkeeping/correction-negation.ts,component,web,54,bookkeeping,bookkeeping.web.10,done,apps/web/src/components/bookkeeping/correction-negation.ts; ported early by bookkeeping.delta.05 (CorrectionEntryDialog imports it)
 src/components/bookkeeping/correction-preview-rows.ts,component,web,100,bookkeeping,bookkeeping.web.07,delta,delta b0b481b9d..f55bc8614: +5/-8; apps/web/src/components/bookkeeping/correction-preview-rows.ts; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
-src/components/bookkeeping/kontering-grid.ts,component,web,61,bookkeeping,bookkeeping.web.10,todo,
+src/components/bookkeeping/kontering-grid.ts,component,web,61,bookkeeping,bookkeeping.web.10,done,apps/web/src/components/bookkeeping/kontering-grid.ts; ported early by bookkeeping.delta.05 (KonteringLinesEditor imports it)
 src/components/bookkeeping/payment-line-dimensions.ts,component,web,24,bookkeeping,bookkeeping.web.07,done,apps/web/src/components/bookkeeping/payment-line-dimensions.ts
 src/components/bookkeeping/payment-preview-lines.ts,component,web,158,bookkeeping,bookkeeping.web.10,todo,
 src/components/bookkeeping/underlag-pane.ts,component,web,57,bookkeeping,bookkeeping.web.10,todo,
@@ -6214,7 +6214,7 @@ src/lib/bookkeeping/__tests__/invoice-rounding.test.ts,test,api,149,invoicing,in
 src/lib/bookkeeping/__tests__/journal-entry-batch.test.ts,test,api,254,bookkeeping,bookkeeping.api.06,delta,delta b0b481b9d..f55bc8614: +47/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_batch.py; cases 12/12
 src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts,pg_test,api,139,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 6/6
 src/lib/bookkeeping/__tests__/kontantmetod-carry-guard.test.ts,test,api,281,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,test,api,146,bookkeeping,bookkeeping.api.14,todo,
+src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,test,api,146,bookkeeping,bookkeeping.api.14,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05), cases 18/19: the JournalEntryForm balancingProposalSide door is it.skip until bookkeeping.delta.06 brings the form to the pin; the api row stays with bookkeeping.api.14"
 src/lib/bookkeeping/__tests__/kontering-editor-doors.test.ts,test,api,49,bookkeeping,bookkeeping.delta.12,todo,
 src/lib/bookkeeping/__tests__/learned-template-bank-leg.test.ts,test,api,255,bookkeeping,bookkeeping.delta.12,todo,
 src/lib/bookkeeping/__tests__/ledger-carried-sek.test.ts,test,api,168,bookkeeping,bookkeeping.api.15,todo,
@@ -6448,7 +6448,7 @@ src/lib/bookkeeping/invoice-payment-lines.ts,lib,api,522,bookkeeping,bookkeeping
 src/lib/bookkeeping/invoice-rounding.ts,lib,api,114,invoicing,invoicing.api.12,delta,"delta b0b481b9d..f55bc8614: +19/-1; renamed upstream from src/lib/invoices/rounding.ts (b0b481b9d..f55bc8614, similarity 78%); services/api/src/api/invoices/rounding.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/rounding.ts (in part: getDisplayTotal by parties.web.03, getAmountToPay by invoicing.web.01)"
 src/lib/bookkeeping/journal-entry-batch.ts,lib,api,161,bookkeeping,bookkeeping.api.06,delta,delta b0b481b9d..f55bc8614: +32/-2; services/api/src/api/bookkeeping/journal_entry_batch.py
 src/lib/bookkeeping/kontantmetod-carry-guard.ts,lib,api,147,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/kontering-amount-entry.ts,lib,api,99,bookkeeping,bookkeeping.api.14,todo,
+src/lib/bookkeeping/kontering-amount-entry.ts,lib,api,99,bookkeeping,bookkeeping.api.14,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.ts (whole file at the pin, by bookkeeping.delta.05 for KonteringLinesEditor); the api row stays with bookkeeping.api.14"
 src/lib/bookkeeping/ledger-balance.ts,lib,api,124,bookkeeping,bookkeeping.api.14,todo,
 src/lib/bookkeeping/ledger-business-events.ts,lib,api,156,bookkeeping,bookkeeping.api.14,todo,
 src/lib/bookkeeping/ledger-carried-sek.ts,lib,api,178,bookkeeping,bookkeeping.api.15,todo,
@@ -7034,7 +7034,7 @@ src/lib/core/bookkeeping/correction-chain.ts,lib,api,225,bookkeeping,bookkeeping
 src/lib/core/bookkeeping/correction-column-policy.ts,lib,api,90,bookkeeping,bookkeeping.api.16,todo,
 src/lib/core/bookkeeping/correction-paths.ts,lib,api,87,bookkeeping,bookkeeping.api.16,todo,"also web: apps/web/src/lib/bookkeeping/correction-paths.ts (copied by bookkeeping.delta.01 for the verifikat page, with DATE_FIXED_SOURCE_TYPES and PeriodStatusValue inlined); the server port is bookkeeping.api.16's"
 src/lib/core/bookkeeping/correction-payment-relink.ts,lib,api,138,bookkeeping,bookkeeping.api.16,todo,
-src/lib/core/bookkeeping/correction-shape.ts,lib,api,48,bookkeeping,bookkeeping.api.16,todo,
+src/lib/core/bookkeeping/correction-shape.ts,lib,api,48,bookkeeping,bookkeeping.api.16,todo,"also web: apps/web/src/lib/core/bookkeeping/correction-shape.ts (whole file at the pin, by bookkeeping.delta.05 for correction-negation); the engine side stays with bookkeeping.api.16"
 src/lib/core/bookkeeping/counterparty-setoff-voucher-lock.ts,lib,api,20,bookkeeping,bookkeeping.api.16,todo,
 src/lib/core/bookkeeping/customer-loss-voucher-lock.ts,lib,api,19,bookkeeping,bookkeeping.api.16,todo,
 src/lib/core/bookkeeping/date-fixed-source-types.ts,lib,api,9,bookkeeping,bookkeeping.api.16,todo,also web: inlined in apps/web/src/lib/bookkeeping/correction-paths.ts (bookkeeping.delta.01); the server port is bookkeeping.api.16's

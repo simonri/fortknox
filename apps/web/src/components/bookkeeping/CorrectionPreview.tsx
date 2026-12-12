@@ -58,9 +58,7 @@ export default function CorrectionPreview({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">Effekt per konto</p>
-        <p className="text-xs text-muted-foreground">
-          Debet − Kredit
-        </p>
+        <p className="text-xs text-muted-foreground">Debet − Kredit</p>
       </div>
 
       <div className="hidden sm:block overflow-hidden">

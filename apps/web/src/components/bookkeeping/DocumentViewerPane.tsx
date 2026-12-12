@@ -158,10 +158,7 @@ export default function DocumentViewerPane({
 
   return (
     <div
-      className={cn(
-        "flex h-full w-full flex-col overflow-hidden",
-        className,
-      )}
+      className={cn("flex h-full w-full flex-col overflow-hidden", className)}
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
         <span className="truncate text-xs text-muted-foreground">

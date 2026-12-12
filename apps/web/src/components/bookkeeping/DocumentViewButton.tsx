@@ -2,10 +2,7 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import {
-  ArrowTopRightOnSquareIcon,
-  PaperClipIcon,
-} from "@/components/icons";
+import { ArrowTopRightOnSquareIcon, PaperClipIcon } from "@/components/icons";
 import { useBranding } from "@/lib/branding/brand-context";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
 import { apiFetch } from "@/lib/extensions/api-fetch";

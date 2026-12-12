@@ -23,13 +23,13 @@ import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { AccountVatBoxSelect } from "@/components/bookkeeping/AccountVatBoxSelect";
-import { PlusIcon, XMarkIcon } from "@/components/icons";
 import DimensionCombobox from "@/components/dimensions/DimensionCombobox";
 import type {
   AccountDimensionRuleDto,
   DimensionDto,
   DimensionRuleType,
 } from "@/components/dimensions/types";
+import { PlusIcon, XMarkIcon } from "@/components/icons";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { fetchDimensions } from "@/lib/reference-data/fetchers";

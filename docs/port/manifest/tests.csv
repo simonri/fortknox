@@ -1039,7 +1039,7 @@ src/components/bookkeeping/__tests__/booking-screen-page.test.ts,test,bookkeepin
 src/components/bookkeeping/__tests__/correction-doors-wiring.test.ts,test,bookkeeping,4,47,todo,
 src/components/bookkeeping/__tests__/correction-entry-description.test.ts,test,bookkeeping,6,40,done,apps/web/src/components/bookkeeping/correction-entry-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/correction-line-description.test.ts,test,bookkeeping,6,50,done,apps/web/src/components/bookkeeping/correction-line-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
-src/components/bookkeeping/__tests__/correction-negation.test.ts,test,bookkeeping,11,85,todo,
+src/components/bookkeeping/__tests__/correction-negation.test.ts,test,bookkeeping,11,85,done,apps/web/src/components/bookkeeping/correction-negation.test.ts; cases 11/11; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,bookkeeping,12,177,done,apps/web/src/components/bookkeeping/correction-preview-rows.test.ts (vitest); cases 12/12; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/fiscal-year-short-name.test.ts,test,bookkeeping,4,44,todo,
 src/components/bookkeeping/__tests__/journal-entry-attachments-affordances.test.ts,test,bookkeeping,6,67,todo,
@@ -1048,7 +1048,7 @@ src/components/bookkeeping/__tests__/journal-entry-list-correction-view.test.ts,
 src/components/bookkeeping/__tests__/journal-entry-list-density.test.ts,test,bookkeeping,6,72,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-search-reach.test.ts,test,bookkeeping,6,130,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-series-filter.test.ts,test,bookkeeping,2,25,todo,
-src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,bookkeeping,9,122,todo,
+src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,bookkeeping,9,122,done,apps/web/src/components/bookkeeping/kontering-grid.test.ts; cases 9/9; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookkeeping,3,27,done,apps/web/src/components/bookkeeping/payment-line-dimensions.test.ts (vitest); cases 3/3
 src/components/bookkeeping/__tests__/payment-preview-lines.test.ts,test,bookkeeping,15,205,todo,
 src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,todo,
