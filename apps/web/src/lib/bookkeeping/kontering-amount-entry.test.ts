@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { ownerAtPin } from "@/routes/_app/-source-pins";
 import {
   balancingProposalSide,
   konteringAmountText,
@@ -176,10 +177,13 @@ describe("the doors", () => {
     expect(editor).not.toMatch(/type="number"/);
   });
 
-  // Fortknox: JournalEntryForm is at the old pin until bookkeeping.delta.06, which un-skips this door.
-  it.skip("the verifikat form proposes through balancingProposalSide", () => {
-    expect(read("components/bookkeeping/JournalEntryForm.tsx")).toContain(
-      "balancingProposalSide(",
-    );
-  });
+  // Fortknox: JournalEntryForm is at the old pin until bookkeeping.delta.06; closing it in the ledger runs this door.
+  it.skipIf(!ownerAtPin("bookkeeping.delta.06"))(
+    "the verifikat form proposes through balancingProposalSide",
+    () => {
+      expect(read("components/bookkeeping/JournalEntryForm.tsx")).toContain(
+        "balancingProposalSide(",
+      );
+    },
+  );
 });
