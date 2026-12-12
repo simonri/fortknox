@@ -63,8 +63,40 @@ _EXTENSION_TYPES: dict[str, str] = {
 # installed, and some systems call it plain text. The declared type is corrected to text/csv.
 _CSV_ALIASES = frozenset({"application/vnd.ms-excel", "text/plain", "application/csv", "text/x-csv", "text/comma-separated-values"})
 
-# The input `accept` attribute that matches ALLOWED_DOCUMENT_TYPES.
-DOCUMENT_UPLOAD_ACCEPT = ",".join(f".{ext}" for ext in _EXTENSION_TYPES)
+# What the invoice inbox takes, and with it every flow that hands a receipt or an invoice to its extraction (Utlägg, a
+# new supplier invoice's underlag): PDFs and photos, never office files. The inbox upload route checks this list
+# (extensions/general/invoice-inbox/lib/upload-and-extract.ts).
+INBOX_UPLOAD_TYPES: tuple[str, ...] = (
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/heic",
+  "image/heif",
+  "image/webp",
+)
+
+# Taken by every route, never offered in a file picker: when `accept` leaves HEIC out, iOS Safari transcodes a
+# photo-library pick to JPEG, which every reader handles and which is smaller (DECISIONS.md 2026-08-13). A HEIC that is
+# dropped, mailed or sent over WhatsApp is still taken and decoded.
+_PICKER_HIDDEN_TYPES = frozenset({"image/heic", "image/heif"})
+
+
+def _picker_accept(types: tuple[str, ...]) -> str:
+  """The `accept` attribute that offers exactly the extensions of `types`, minus the picker-hidden ones."""
+  return ",".join(f".{ext}" for ext, kind in _EXTENSION_TYPES.items() if kind in types and kind not in _PICKER_HIDDEN_TYPES)
+
+
+# The input `accept` attribute for every picker whose file is stored as a document (POST /api/documents, a new
+# version, reconciliation and import underlag): it offers only what ALLOWED_DOCUMENT_TYPES takes.
+DOCUMENT_UPLOAD_ACCEPT = _picker_accept(ALLOWED_DOCUMENT_TYPES)
+
+# The input `accept` attribute for every picker whose file goes to the inbox upload.
+INBOX_UPLOAD_ACCEPT = _picker_accept(INBOX_UPLOAD_TYPES)
+
+
+def is_allowed_inbox_file(file: dict[str, Any]) -> bool:
+  """True when the inbox upload route would take this file's declared type. `file`: {type}."""
+  return (file.get("type") or "") in INBOX_UPLOAD_TYPES
 
 
 def _js_lower(value: str) -> str:

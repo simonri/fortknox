@@ -2984,8 +2984,8 @@ src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,to
 src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
 src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,todo,
-src/lib/documents/__tests__/upload-size.test.ts,test,documents,16,154,delta,delta b0b481b9d..f55bc8614: +27/-14; apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
-src/lib/documents/__tests__/upload-types.test.ts,test,documents,8,87,delta,delta b0b481b9d..f55bc8614: +27/-1; services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
+src/lib/documents/__tests__/upload-size.test.ts,test,documents,16,154,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 16/16
+src/lib/documents/__tests__/upload-types.test.ts,test,documents,8,87,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_upload_names.py; cases 8/8
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,22,260,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
 src/lib/documents/bank-match/__tests__/card-token.test.ts,test,documents,5,44,todo,
 src/lib/documents/bank-match/__tests__/decide.test.ts,test,documents,68,535,todo,
