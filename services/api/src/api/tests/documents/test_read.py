@@ -864,10 +864,11 @@ class TestReadOfficeDocument:
       await office.read_office_document(b"a;b\n1;2\n", DOCX)
 
   async def test_port_reads_a_csv_as_anydoc_does(self) -> None:
-    """AnyDoc 0.2.4 at the pin, run on the same bytes: the delimiter is the most frequent of ; , tab and | (ties to ;
-    then ,), quoted fields keep theirs, a line break inside one becomes a space, a BOM and blank lines go, and bytes
-    that are not UTF-8 are Windows-1252. Its header heuristics and Markdown escapes are AnyDoc's own (the module
-    docstring): this port takes the first row as the header, as for a workbook."""
+    """AnyDoc 0.2.4 at the pin, run on the same bytes: the delimiter is the one of , ; tab and | that splits the most
+    rows alike (then into the most fields, then in that order), quoted fields keep theirs, a line break inside one
+    becomes a space, a BOM and blank lines go, and bytes that are not UTF-8 are Windows-1252. Its header heuristics
+    and Markdown escapes are AnyDoc's own (the module docstring): this port takes the first row as the header, as for
+    a workbook."""
 
     async def read(data: bytes) -> str:
       found = await office.read_office_document(data, "text/csv")
@@ -875,7 +876,11 @@ class TestReadOfficeDocument:
 
     assert await read(b"a,b,c\n1,2,3\n") == "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |"
     assert await read(b"a\tb\r\n1\t2\r\n") == "| a | b |\n| --- | --- |\n| 1 | 2 |"
-    assert await read(b"a,b;c\n1,2;3\n") == "| a,b | c |\n| --- | --- |\n| 1,2 | 3 |"
+    assert await read(b"a,b;c\n1,2;3\n") == "| a | b;c |\n| --- | --- |\n| 1 | 2;3 |"
+    # A semicolon export with decimal-comma amounts: more commas than semicolons, and only the semicolon splits alike.
+    assert await read(b"Belopp;Moms\n1,25;0,25\n2,50;0,50\n") == "| Belopp | Moms |\n| --- | --- |\n| 1,25 | 0,25 |\n| 2,50 | 0,50 |"
+    assert await read(b"a;b\n1,5;2,5\n3,5;4\n") == "| a | b |\n| --- | --- |\n| 1,5 | 2,5 |\n| 3,5 | 4 |"
+    assert await read(b"x,y\n1;2;3;4;5\n") == "| x,y |  |  |  |  |\n| --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 |"
     assert await read('\ufeffa;b\n\n"x\ny";"he said ""hi"""\n"1;5";2'.encode()) == '| a | b |\n| --- | --- |\n| x y | he said "hi" |\n| 1;5 | 2 |'
     assert await read(b"a;\xe5\n\x80;2\n") == "| a | \u00e5 |\n| --- | --- |\n| \u20ac | 2 |"
     assert await read(b"a;b;c\n1;2\n") == "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 |  |"

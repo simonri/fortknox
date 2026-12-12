@@ -634,8 +634,8 @@ def _epub(archive: zipfile.ZipFile) -> str:
   return "\n\n".join(parts)
 
 
-# The delimiters a CSV is told by, in the order AnyDoc prefers them when two are as frequent.
-_CSV_DELIMITERS = (";", ",", "\t", "|")
+# The delimiters a CSV is told by, in the order AnyDoc prefers them when two fit the rows as well.
+_CSV_DELIMITERS = (",", ";", "\t", "|")
 
 
 def _csv_rows(text: str, delimiter: str) -> list[list[str]]:
@@ -678,13 +678,28 @@ def _csv_rows(text: str, delimiter: str) -> list[list[str]]:
 
 def _csv(data: bytes) -> str:
   """A CSV as one pipe table. UTF-8 (a BOM dropped), else Windows-1252 as Swedish bank and accounting exports write
-  it; the delimiter is the most frequent of ; , tab and |."""
+  it. The delimiter is the one of , ; tab and | that splits the most rows into the same number of fields (more than
+  one), then into the most fields, then the first in that order: a semicolon export with decimal-comma amounts holds
+  more commas than semicolons, and only the semicolon splits every row alike."""
   try:
     text = data.decode("utf-8-sig")
   except UnicodeDecodeError:
     text = data.decode("cp1252", errors="ignore")
-  delimiter = max(_CSV_DELIMITERS, key=text.count)
-  return _table([[_cell(c) for c in row] for row in _csv_rows(text, delimiter)])
+  parsed = {d: [r for r in _csv_rows(text, d) if r != [""]] for d in _CSV_DELIMITERS}
+  delimiter = max(_CSV_DELIMITERS, key=lambda d: _csv_fit(parsed[d]))
+  return _table([[_cell(c) for c in row] for row in parsed[delimiter]])
+
+
+def _csv_fit(rows: list[list[str]]) -> tuple[int, int]:
+  """(rows sharing the most common field count, that count), the larger count when two are as common; (0, 0) when
+  the delimiter splits no row."""
+  tally: dict[int, int] = {}
+  for row in rows:
+    if len(row) > 1:
+      tally[len(row)] = tally.get(len(row), 0) + 1
+  if not tally:
+    return (0, 0)
+  return max((n, width) for width, n in tally.items())
 
 
 def _to_markdown(data: bytes) -> str:
