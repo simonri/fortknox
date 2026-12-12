@@ -2922,7 +2922,7 @@
     "/inkorg/expectations": {
       "get": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "What the Inkorg expects to arrive",
         "description": "What the Saknar underlag view needs beyond the purchases: the next document from each supplier that bills on a\nregular cadence, due within the next 45 days (V\u00e4ntas senare), and the purchases whose document usually arrives by\nitself and is still within the days it usually takes (P\u00e5 v\u00e4g). Each expectation carries the vendor's stored icon as\nlogo_url (none stored: None). Computed from the company's own bank rows and supplier invoices, never from extracted\nagreements; the open purchases are the same read GET /purchases lists. Read only: nothing is stored, nobody is\nnotified.",
@@ -2947,7 +2947,7 @@
     "/inkorg/items/{id}/book": {
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Book an inbox item by its plan",
         "operationId": "book_item",
@@ -2992,7 +2992,7 @@
     "/inkorg/items/{id}/booking-plan": {
       "get": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "The one-click booking plan",
         "operationId": "booking_plan",
@@ -3037,7 +3037,7 @@
     "/inkorg/items/{id}/companion": {
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "The receipt follows its invoice",
         "operationId": "follow_companion",
@@ -3082,7 +3082,7 @@
     "/inkorg/items/{id}/register-and-settle": {
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Register an item and settle it on a bank row",
         "operationId": "register_and_settle",
@@ -3127,7 +3127,7 @@
     "/inkorg/items/remove": {
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Take inbox items out of the Inkorg",
         "operationId": "remove_items",
@@ -3151,7 +3151,7 @@
     "/inkorg/items/removed": {
       "get": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "The removed inbox items",
         "operationId": "removed_items",
@@ -3175,7 +3175,7 @@
     "/inkorg/items/restore": {
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Put a removed inbox item back",
         "operationId": "restore_item",
@@ -3199,7 +3199,7 @@
     "/inkorg/portals": {
       "get": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "The company's supplier portals",
         "operationId": "list_portals",
@@ -3221,7 +3221,7 @@
       },
       "post": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Store a supplier's portal",
         "operationId": "create_portal",
@@ -3245,7 +3245,7 @@
     "/inkorg/portals/{id}": {
       "patch": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "A new link for a portal",
         "operationId": "update_portal",
@@ -3288,7 +3288,7 @@
       },
       "delete": {
         "tags": [
-          "inkorg"
+          "documents"
         ],
         "summary": "Take a portal away",
         "operationId": "delete_portal",

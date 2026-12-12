@@ -14,13 +14,13 @@
   PATCH  /inkorg/portals/{id}                    a new link for a portal
   DELETE /inkorg/portals/{id}                    take a portal away
 
-The operations behind them are called through their modules (agent's lib/operations, the documents block's own), so
-their owners replace the stubs in place.
+They register on the documents router (api.documents.endpoints). The operations behind them are called through their
+modules (agent's lib/operations, the documents block's own), so their owners replace the stubs in place.
 """
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -43,11 +43,10 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.documents import expectations, expectations_read, inbox_item_actions, portal_service
+from api.documents.endpoints import router
 from api.documents.inbox_convert import OperationContext
 from api.parties import vendor_logos
 from api.transactions import purchases_without_underlag
-
-router = APIRouter(tags=["inkorg"])
 
 
 def _json(body: Any, status_code: int = 200) -> JSONResponse:

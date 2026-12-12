@@ -7,6 +7,7 @@ TS queued from the migrated database once it lands (needs_stub).
 
 import json
 import re
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -155,10 +156,10 @@ class TestArrivals:
     [arrival] = res.json()["data"]
     original_url = arrival.pop("original_url")
     assert isinstance(original_url, str) and original_url
+    assert datetime.fromisoformat(arrival.pop("received_at")) == datetime(2026, 10, 15, 8, 0, tzinfo=UTC)
     assert arrival == {
       "id": str(arrival_id),
       "source": "intake_email",
-      "received_at": arrival["received_at"],
       "sender": {"from": "faktura@leverantor.example", "to": ["acme@inbox.example"]},
       "subject": "Faktura 1001",
       "message_text": "Hej!",
