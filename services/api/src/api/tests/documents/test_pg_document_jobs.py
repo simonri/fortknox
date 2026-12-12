@@ -14,6 +14,7 @@ UPDATE of document_extractions touching nothing (no member write path exists; ap
 agent's policy row (agents.view software agents and your own), and is left to agent's port.
 """
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -52,8 +53,9 @@ async def insert_document(session: AsyncSession, s: Seeded, doc_type: str | None
   return document_id
 
 
-async def claim(session: AsyncSession, batch_size: int, worker: str) -> list[dict[str, Any]]:
-  return await claim_document_jobs(session, batch_size, worker)
+async def claim(session: AsyncSession, batch_size: int, worker: str, as_of: datetime | None = None) -> list[dict[str, Any]]:
+  """As of now, or as of `as_of`: then only jobs due by that time are claimed."""
+  return await claim_document_jobs(session, batch_size, worker, as_of)
 
 
 @pytest_asyncio.fixture
@@ -82,13 +84,41 @@ class TestDocumentJobs:
       """),
       {"c": s.company_id, "a": older, "b": newer, "l": later},
     )
-    first = await claim(session, 1, "worker-1")
+    # As of 2000-01-03, so no other company's due job is drawn instead (the claim draws a company per job;
+    # document-jobs-fair-claim): within one company the longest-due job goes first.
+    as_of = datetime(2000, 1, 3, tzinfo=UTC)
+    first = await claim(session, 1, "worker-1", as_of)
     assert [(r["document_id"], r["attempts"]) for r in first] == [(str(older), 1)]
-    second = await claim(session, 1, "worker-2")
+    second = await claim(session, 1, "worker-2", as_of)
     assert [r["document_id"] for r in second] == [str(newer)]
     row = (await session.execute(text("SELECT status, locked_by FROM document_jobs WHERE document_id = :d"), {"d": older})).one()
     assert tuple(row) == ("running", "worker-1")
+    # Settled, as the worker would settle them: locked as of 2000-01-03, a claim as of now would take them over as abandoned.
+    await session.execute(
+      text("UPDATE document_jobs SET status = 'done', locked_at = NULL, locked_by = NULL WHERE document_id = ANY(:ids)"), {"ids": [older, newer]}
+    )
     assert [r for r in await claim(session, 500, "worker-3") if r["document_id"] == str(later)] == []
+
+  async def test_fills_a_batch_one_job_per_company_a_round_and_only_with_jobs_due_by_the_claims_time(self, session: AsyncSession, s: Seeded) -> None:
+    """Python-only, the shape of 20261123093100 (the fairness itself is document-jobs-fair-claim's, documents.tests.02):
+    a company that queued three jobs first does not take a batch of two from a company with one job due later."""
+    other = await seed_company(session)
+    bulk = [await insert_document(session, s) for _ in range(3)]
+    lone = await insert_document(session, other)
+    not_due = await insert_document(session, other)
+    await session.execute(
+      text("""
+        INSERT INTO document_jobs (company_id, document_id, kind, run_after) VALUES
+          (:c, :a, 'read', '2000-01-01'), (:c, :b, 'read', '2000-01-01 00:01'), (:c, :d, 'read', '2000-01-01 00:02'),
+          (:o, :l, 'read', '2000-01-02'), (:o, :n, 'read', '2000-01-05')
+      """),
+      {"c": s.company_id, "a": bulk[0], "b": bulk[1], "d": bulk[2], "o": other.company_id, "l": lone, "n": not_due},
+    )
+    claimed = await claim(session, 2, "worker-1", datetime(2000, 1, 3, tzinfo=UTC))
+    assert sorted(r["document_id"] for r in claimed) == sorted([str(bulk[0]), str(lone)])
+    # Rounds until the batch is full: the company with jobs left gives one a round, and the job due later stays.
+    rest = await claim(session, 5, "worker-2", datetime(2000, 1, 3, tzinfo=UTC))
+    assert [r["document_id"] for r in rest] == [str(bulk[1]), str(bulk[2])]
 
   async def test_takes_over_a_job_whose_worker_died_and_gives_up_after_max_attempts(self, session: AsyncSession, s: Seeded) -> None:
     doc = await insert_document(session, s)

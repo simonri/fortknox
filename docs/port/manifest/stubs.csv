@@ -467,6 +467,7 @@ api.supplier_invoices.mirror_extraction.provider_unavailable_stamp,purchasing,do
 api.supplier_invoices.mirror_extraction.provider_unavailable_attempt,purchasing,documents.delta.02,src/lib/documents/inbox-extraction/mirror-extraction.ts:providerUnavailableAttempt,todo,
 api.supplier_invoices.inbox_purchase_category.resolve_inbox_purchase_categories,purchasing,documents.delta.02,src/lib/categories/inbox-purchase-category.ts:resolveInboxPurchaseCategories (non-throwing: every row answers null until purchasing.api.07),todo,
 api.bookkeeping.link_basis.RULE_LINK_BASES,bookkeeping,documents.delta.02,src/lib/links/link-basis.ts:RULE_LINK_BASES (typed value stub for the inbox bank match; pinned by tests/parity/documents/test_parity_bank_match.py),todo,
+api.bookkeeping.service.list_verifikat_missing_underlag,bookkeeping,documents.delta.03,function:list_verifikat_missing_underlag,todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)

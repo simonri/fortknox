@@ -974,6 +974,27 @@ async def create_journal_entry(session: AsyncSession, company_id: UUID | str, us
   return await port(session, company_id, user_id, input_)  # type: ignore[return-value]
 
 
+async def list_verifikat_missing_underlag(
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  period_id: UUID | str | None = None,
+  series: str | None = None,
+  date_from: str | None = None,
+  date_to: str | None = None,
+  search_pattern: str | None = None,
+  search_voucher_series: str | None = None,
+  search_voucher_number: int | None = None,
+  order: list[str] | None = None,
+  limit: int | None = 50,
+  offset: int | None = 0,
+) -> dict[str, Any]:
+  """The `list_verifikat_missing_underlag(...)` RPC (crm#1390): the verifikat list's "saknar underlag" filter, the
+  missing-document predicate narrowed by the list's filters; answers `{ok, total_count, ids, ...}`. Stub (PLAN 4.10),
+  needed by documents.delta.03 (tests/pg/document-surfaces-unification)."""
+  raise PortStub("function:list_verifikat_missing_underlag")
+
+
 async def commit_k3_transition(
   session: AsyncSession,
   company_id: UUID | str,
