@@ -427,3 +427,19 @@ tests,src/lib/documents/__tests__/html-markup.test.ts,done,"ported early by docu
 db_objects,function:note_document_read_unavailable,done,"ported by documents.delta.02 (read/store.ts calls it): services/api/src/api/documents/repository.py note_document_read_unavailable, the function's statement run from the service; tested in services/api/src/api/tests/documents/test_read_store.py"
 chunks,documents.delta.02,done,"all 55 rows closed across 3 parts; part 3 ported html-markup.ts (with its test) and the note_document_read_unavailable RPC early for read/text.ts and read/store.ts"
 chunks,documents.delta.03,done,all 17 rows closed (voucher-ref-resolver.ts ported early by documents.delta.02); new stub api.bookkeeping.service.list_verifikat_missing_underlag (bookkeeping)
+files,src/lib/documents/archive-only.ts,done,services/api/src/api/documents/archive_only.py (no TS test)
+files,src/lib/documents/bank-match/card-token.ts,done,services/api/src/api/documents/bank_match/card_token.py
+files,src/lib/documents/bank-match/facts.ts,done,services/api/src/api/documents/bank_match/facts.py (keys snake_case; SearchRange keeps from/to)
+files,src/lib/documents/bank-match/decide.ts,done,services/api/src/api/documents/bank_match/decide.py (rules injected as BankMatchRules; bankAmountGoesTheWay ported early into documents/underlag_bank_candidates.py)
+files,src/lib/documents/bank-match/fit.ts,done,services/api/src/api/documents/bank_match/fit.py (loadDocumentReading is documents.api.05's stub; directionWhenNamed ported early into documents/underlag_bank_candidates.py)
+files,src/lib/documents/bank-match/known-cards.ts,done,services/api/src/api/documents/bank_match/known_cards.py (the per-card bank reads run one after another on the one session)
+files,src/lib/documents/bank-match/__tests__/card-token.test.ts,done,services/api/src/api/tests/documents/test_bank_match_card_token.py; cases 5/5
+files,src/lib/documents/bank-match/__tests__/facts.test.ts,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
+files,src/lib/documents/bank-match/__tests__/decide.test.ts,done,"services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)"
+files,src/lib/documents/bank-match/__tests__/fit.test.ts,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
+files,src/lib/documents/bank-match/__tests__/known-cards.test.ts,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)
+tests,src/lib/documents/bank-match/__tests__/card-token.test.ts,done,services/api/src/api/tests/documents/test_bank_match_card_token.py; cases 5/5
+tests,src/lib/documents/bank-match/__tests__/facts.test.ts,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
+tests,src/lib/documents/bank-match/__tests__/decide.test.ts,done,services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)
+tests,src/lib/documents/bank-match/__tests__/fit.test.ts,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
+tests,src/lib/documents/bank-match/__tests__/known-cards.test.ts,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)

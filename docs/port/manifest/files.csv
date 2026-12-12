@@ -7266,19 +7266,19 @@ src/lib/documents/__tests__/upload-pacing.test.ts,test,api,102,documents,documen
 src/lib/documents/__tests__/upload-size.test.ts,test,api,154,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 16/16
 src/lib/documents/__tests__/upload-types.test.ts,test,api,87,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_upload_names.py; cases 8/8
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,api,260,documents,documents.api.03,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
-src/lib/documents/archive-only.ts,lib,api,27,documents,documents.api.04,todo,
+src/lib/documents/archive-only.ts,lib,api,27,documents,documents.api.04,done,services/api/src/api/documents/archive_only.py (no TS test)
 src/lib/documents/archive-upload.ts,lib,api,66,documents,documents.api.04,todo,
-src/lib/documents/bank-match/__tests__/card-token.test.ts,test,api,44,documents,documents.api.04,todo,
-src/lib/documents/bank-match/__tests__/decide.test.ts,test,api,535,documents,documents.api.04,todo,
-src/lib/documents/bank-match/__tests__/facts.test.ts,test,api,137,documents,documents.api.04,todo,
-src/lib/documents/bank-match/__tests__/fit.test.ts,test,api,244,documents,documents.api.04,todo,
-src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,api,44,documents,documents.api.04,todo,
+src/lib/documents/bank-match/__tests__/card-token.test.ts,test,api,44,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_card_token.py; cases 5/5
+src/lib/documents/bank-match/__tests__/decide.test.ts,test,api,535,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)
+src/lib/documents/bank-match/__tests__/facts.test.ts,test,api,137,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
+src/lib/documents/bank-match/__tests__/fit.test.ts,test,api,244,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
+src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,api,44,documents,documents.api.04,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)
 src/lib/documents/bank-match/__tests__/refresh.test.ts,test,api,684,documents,documents.api.04,todo,
-src/lib/documents/bank-match/card-token.ts,lib,api,60,documents,documents.api.04,todo,
-src/lib/documents/bank-match/decide.ts,lib,api,366,documents,documents.api.04,todo,
-src/lib/documents/bank-match/facts.ts,lib,api,189,documents,documents.api.04,todo,
-src/lib/documents/bank-match/fit.ts,lib,api,278,documents,documents.api.04,todo,
-src/lib/documents/bank-match/known-cards.ts,lib,api,88,documents,documents.api.04,todo,
+src/lib/documents/bank-match/card-token.ts,lib,api,60,documents,documents.api.04,done,services/api/src/api/documents/bank_match/card_token.py
+src/lib/documents/bank-match/decide.ts,lib,api,366,documents,documents.api.04,done,services/api/src/api/documents/bank_match/decide.py (rules injected as BankMatchRules; bankAmountGoesTheWay ported early into documents/underlag_bank_candidates.py)
+src/lib/documents/bank-match/facts.ts,lib,api,189,documents,documents.api.04,done,services/api/src/api/documents/bank_match/facts.py (keys snake_case; SearchRange keeps from/to)
+src/lib/documents/bank-match/fit.ts,lib,api,278,documents,documents.api.04,done,services/api/src/api/documents/bank_match/fit.py (loadDocumentReading is documents.api.05's stub; directionWhenNamed ported early into documents/underlag_bank_candidates.py)
+src/lib/documents/bank-match/known-cards.ts,lib,api,88,documents,documents.api.04,done,services/api/src/api/documents/bank_match/known_cards.py (the per-card bank reads run one after another on the one session)
 src/lib/documents/bank-match/refresh.ts,lib,api,441,documents,documents.api.04,todo,
 src/lib/documents/channel-context-notes.ts,lib,api,119,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/documents/channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.ts (verbatim); parity: services/api/src/api/tests/parity/documents/channel_context_notes; comments only, Python and web"
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,api,127,documents,documents.api.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain; cases 7/7; the queue-held and schema-miss cases with document_jobs rows

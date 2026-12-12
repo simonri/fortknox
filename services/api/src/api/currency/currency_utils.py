@@ -8,12 +8,29 @@ from the currency fields on invoices, transactions and supplier invoices. Roundi
 from typing import NotRequired, TypedDict
 
 from api.common.port_stub import PortStub
-from api.money import Number, js_round2, to_double
+from api.money import Number, js_round2, multiply_ore, to_double
 
 
 def _is_sek(currency: str | None) -> bool:
   """`!currency || currency === 'SEK'`: unset (legacy data) means SEK."""
   return not currency or currency == "SEK"
+
+
+def sek_of_foreign(amount: Number, rate: Number) -> Number:
+  """A foreign amount in kronor, in whole öre: the one rounding of amount x rate.
+
+  On the decimals the two numbers are written with, half away from zero, as PostgreSQL's round(amount * rate, 2)
+  answers on numeric: the double product lands on the wrong side of a half öre (30 x 10.9455 is 328.36499... as a
+  double, 328.365 in decimals: 328.37). The sign stays outside the magnitude, so minus an amount converts to minus its
+  SEK and a credit note cancels its invoice to the öre. The rate is the caller's and must be positive:
+  resolve_sek_amount_or_null is the ladder for a row that may have none."""
+  return multiply_ore(amount, rate)
+
+
+def is_kronor_currency(currency: str | None) -> bool:
+  """Whether an amount in `currency` is already kronor: SEK in any case, or no code at all (transactions.currency
+  defaults to SEK, and a legacy row may carry none). The first step of resolve_sek_amount_or_null."""
+  return not currency or currency.upper() == "SEK"
 
 
 def resolve_sek_amount_or_null(amount: Number, amount_sek: Number | None, currency: str | None, exchange_rate: Number | None) -> Number | None:
