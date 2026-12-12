@@ -371,9 +371,7 @@ class TestReverse:
     assert body["owned_by"]["owner_id"] == "si-1"
     assert [a[1:] for a in owner.args] == [(s.company_id, {"id": "entry-1"})]
 
-  async def test_answers_owned_by_null_for_a_verifikat_no_object_owns(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_owned_by_null_for_a_verifikat_no_object_owns(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, engine, "reverse_entry", returns={"id": "reversal-1", "reverses_id": "entry-1", "source_type": "storno"})
     replace(monkeypatch, voucher_owner, "voucher_owner_or_null", returns=None)
     res = await client.post(f"{URL}/entry-1/reverse")
@@ -414,9 +412,7 @@ class TestRetagLog:
     assert set(data[0]) == {"id", "line_id", "old_dimensions", "new_dimensions", "actor", "reason", "created_at"}
     assert data[0]["new_dimensions"] == {"6": "P002"}
 
-  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_any_query(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_any_query(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     """/bookkeeping/new opened by hand: Postgres refused the id with a uuid parse error, which the route answered as a
     500."""
     queried: list[str] = []
@@ -432,9 +428,7 @@ class TestRetagLog:
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
     assert queried == []
 
-  async def test_returns_500_with_a_swedish_message_when_the_query_fails(
-    self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_returns_500_with_a_swedish_message_when_the_query_fails(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     real_text = journal_entry_endpoints.text
     # The query fails: its table stops resolving, as the TS mocked a query error.
     monkeypatch.setattr(journal_entry_endpoints, "text", lambda sql: real_text(sql.replace("dimension_retag_log", "no_such_retag_log")))

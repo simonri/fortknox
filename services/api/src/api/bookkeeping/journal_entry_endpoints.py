@@ -120,7 +120,7 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
           await session.execute(
             text(
               "SELECT id, source_type, source_id, import_batch_id, reverses_id FROM journal_entries"
-              " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+              + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
             ),
             {"id": entry_id, "c": company_id},
           )
@@ -137,9 +137,7 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
   # 409 that names the way out (PH 212, crm#1438).
   sie_block = await voucher_delete_guard.read_sie_delete_block(session, company_id, entry_before) if entry_before else None
   if sie_block:
-    return error_response_from_code(
-      voucher_delete_guard.SIE_DELETE_BLOCK_CODE[sie_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id}
-    )
+    return error_response_from_code(voucher_delete_guard.SIE_DELETE_BLOCK_CODE[sie_block], ctx.log, request_id=ctx.request_id, details={"entry_id": entry_id})
 
   customer_payment_entry = entry_before if entry_before and payment_sync.is_customer_payment_source_type(entry_before["source_type"]) else None
   # Read now: after the delete the FKs are cleared and the rows can no longer be found by entry id. A failed read

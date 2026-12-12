@@ -519,7 +519,9 @@ class TestStrikeLines:
     # A refused rättelse changed nothing: no bank row is met.
     assert meet_bank_rows.args == []
 
-  @pytest.mark.needs_stub("correct_entry_lines_inline's booked salary run branch (migration 20261128170000, bookkeeping.delta.29) and its refusal mapping (bookkeeping.delta.26)")
+  @pytest.mark.needs_stub(
+    "correct_entry_lines_inline's booked salary run branch (migration 20261128170000, bookkeeping.delta.29) and its refusal mapping (bookkeeping.delta.26)"
+  )
   async def test_answers_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, meet_bank_rows: Any
   ) -> None:

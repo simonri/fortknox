@@ -33,6 +33,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, min_len, refine, regex, trim, uuid, zod_output
 from api.invoices import service as invoicing
+from api.reconciliation import voucher_bank_link
 
 _LIST_FAILED = "Verifikationerna kunde inte hämtas. Försök igen."
 
@@ -318,6 +319,11 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
     # Untyped errors map to Swedish: the raw message is logged and never reaches the user verbatim (#337).
     ctx.log.error("failed to create journal entry", error=repr(err))
     return JSONResponse({"error": get_error_message(err, context="journal_entry")}, status_code=400)
+  # A posted typed verifikat meets the open bank row it books; a draft does when it is committed.
+  if not as_draft:
+    await voucher_bank_link.link_open_bank_rows_to_voucher(
+      ctx.session, ctx.company_id, ctx.user.id, {"journalEntryId": entry.get("id"), "entryDate": body["entry_date"], "lines": body["lines"]}, ctx.log
+    )
   return JSONResponse({"data": entry})
 
 
