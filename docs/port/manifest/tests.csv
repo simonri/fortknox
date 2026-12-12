@@ -5197,7 +5197,7 @@ tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"serv
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 7 needs_stub (closing)"
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
-tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,todo,
+tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10 (2 run, 8 needs_stub)"
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
 tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3

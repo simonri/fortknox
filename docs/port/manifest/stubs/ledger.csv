@@ -45,3 +45,11 @@ api.vat.service.set_oss_account_countries,vat,ledger.api.09,src/lib/vat/oss-acco
 web:apps/web/src/lib/cash-accounts/card-ledger.ts suggestCardLedger,banking,ledger.web.02,"src/lib/cash-accounts/card-ledger.ts:CARD_LEDGER_ORDER, CardLedgerUsage, CardLedgerSuggestion, suggestCardLedger (owner-value stub, RULINGS 1: TS bodies added to the banking web stub; AddCardAccountDialog)"
 api.invoices.sek_booked_settlement.sek_booked_settlement,invoicing,ledger.tests.02,src/lib/invoices/voucher-matching-shared.ts:sekBookedSettlement (tests/pg/fx-settlement-doors; added upstream after the old pin)
 api.documents.carried_sek.document_carried_sek,documents,ledger.tests.02,"function:document_carried_sek (RPC, db_objects python_service; tests/pg/fx-settlement-doors)"
+api.dimensions.cross_report.get_dimension_cross_buckets,ledger,ledger.tests.02,"function:get_dimension_cross_buckets (RPC, db_objects python_service; tests/pg/dimension-cross; needs closing's year_end_chain_entry_ids)"
+api.dimensions.cross_report.get_dimension_cross_lines,ledger,ledger.tests.02,"function:get_dimension_cross_lines (RPC, db_objects python_service; tests/pg/dimension-cross; needs closing's year_end_chain_entry_ids)"
+api.dimensions.cross_report.get_dimension_pnl_buckets,ledger,ledger.tests.02,"function:get_dimension_pnl_buckets (RPC, db_objects python_service; tests/pg/dimension-cross; needs closing's year_end_chain_entry_ids)"
+api.reports.ledger_tagset_days.build_ledger_tagset_days,reports,ledger.tests.02,"function:build_ledger_tagset_days (RPC of the ledger-account-days build cron; tests/pg/dimension-cross)"
+api.reports.ledger_tagset_days.compact_ledger_tagset_days,reports,ledger.tests.02,"function:compact_ledger_tagset_days (RPC of the ledger-account-days build cron; tests/pg/dimension-cross)"
+api.reports.ledger_tagset_days.ledger_tagset_days_ready,reports,ledger.tests.02,"function:ledger_tagset_days_ready (helper; tests/pg/dimension-cross)"
+api.reports.ledger_tagset_days.ledger_tagset_days_pending,reports,ledger.tests.02,"function:ledger_tagset_days_pending (RPC of the build cron; tests/pg/dimension-cross)"
+api.reports.ledger_tagset_days.ledger_tagset_days_unfolded,reports,ledger.tests.02,"function:ledger_tagset_days_unfolded (RPC of the compaction cron; tests/pg/dimension-cross)"
