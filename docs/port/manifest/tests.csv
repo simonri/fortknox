@@ -301,7 +301,7 @@ src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,10,269,delta,
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,14,375,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 12/12
 src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,19,501,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument, TestDeleteDocumentFiles); cases 19/19 (the GET it.each over keys outside the company runs; the 3 new DELETE file-cleanup cases are needs_stub delete_document like the other DELETE cases, and the second half of the repointed-key case, a failed read of the rows naming a key, is left to document-service.test.ts: a real database does not fail that read)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
-src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,documents,5,138,todo,
+src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,documents,5,138,done,"services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestArrivals); cases 5/5 (2 needs_stub on api.documents.arrivals.list_arrivals_for_outputs, reading the arrival rows from the database)"
 src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,7,103,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 7/7
 src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,128,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the TS change is uuid ids only; the cases already used uuids; the ported RPC runs for real)
 src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,62,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
@@ -320,7 +320,7 @@ src/app/api/documents/inbox-available/__tests__/route.test.ts,test,documents,4,1
 src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,4,69,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 3/4; dropped 1 (CRON_SECRET 401)
 src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,6,92,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 5/6; dropped 1 (CRON_SECRET 401)
 src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,4,76,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 2/4; dropped 2 (CRON_SECRET 401; missing Supabase config)
-src/app/api/documents/uploads/__tests__/route.test.ts,test,documents,7,138,todo,
+src/app/api/documents/uploads/__tests__/route.test.ts,test,documents,7,138,done,services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestUploads); cases 7/7
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,27,646,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 25/27; dropped 2 (CRON_SECRET 401; maxDuration declaration)
 src/app/api/events/__tests__/route.test.ts,test,events,47,898,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,10,260,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup, TestEventsCleanupActor, TestCleanupCommitsEachCall); cases 10/10 (remove_event_personal_details and rollup_agent_telemetry replaced per test, both tested on real Postgres in tests/events/test_retention.py; real telemetry deletes; a failed step raises in the actor instead of a 500, keeping every call it committed; TestCleanupCommitsEachCall on a scratch database shows a kill keeps the finished batches); closed by events.delta.01 at f55bc8614"
@@ -410,15 +410,15 @@ src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_
 src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,todo,
 src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,23,404,todo,
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,4,101,todo,
-src/app/api/inkorg/expectations/__tests__/route.test.ts,test,documents,5,164,todo,
-src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,documents,28,445,todo,
-src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,documents,7,88,todo,
-src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,documents,13,304,todo,
-src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,documents,7,108,todo,
-src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,documents,3,66,todo,
-src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,documents,6,89,todo,
-src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,documents,9,125,todo,
-src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,todo,
+src/app/api/inkorg/expectations/__tests__/route.test.ts,test,documents,5,164,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestExpectations); cases 5/5 (the three reads faked as the TS mocked them; the planners run for real)
+src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,documents,28,445,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestBook); cases 6/28: the route-level cases of book and booking-plan; the other 22 test bookInkorgItem/readInkorgBookingPlan with their collaborators mocked (readOneClickInput, bookInboxItemDirectly, convert, pair guard, createSupplier) and port with inkorg-book.ts (agent.api.21)"
+src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,documents,7,88,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestCompanion); cases 7/7
+src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,documents,13,304,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRegisterAndSettle); cases 3/13: the route-level cases; the other 10 test registerAndSettleInboxItem with the convert and the settlement mocked and port with inbox-register-and-settle.ts (agent.api.20)
+src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,documents,7,108,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemove); cases 7/7
+src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,documents,3,66,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemoved); cases 3/3
+src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,documents,6,89,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRestore); cases 5/5 (the it.each of 4 as one parametrized test)
+src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,documents,9,125,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortal); cases 9/9 (5 needs_stub on api.documents.portal_service, read from the database)"
+src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortals); cases 11/11 (7 needs_stub on api.documents.portal_service, read from the database)"
 src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,invoicing,6,165,todo,
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,19,426,delta,delta b0b481b9d..f55bc8614: +79/-0; cases 14/14 (test_invoice_id_route.py TestPatch; the narrowed VAT rates are patched as the TS mocked them)
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from api.common.zod import OMIT, ZNumber, ZodModel, ZString, max_len, min_len, refine, trim
+from api.common.zod import OMIT, ZInt, ZNumber, ZodModel, ZString, gte, max_len, min_len, refine, trim
 from api.documents.classify.taxonomy import DocType
 
 
@@ -31,3 +31,13 @@ class ExtractionFieldsBody(ZodModel):
 
 class PipelineQuery(ZodModel):
   advance: Literal["1", "0"] = OMIT
+
+
+class CreateUploadBody(ZodModel):
+  """POST /documents/uploads. size_bytes is the browser's own report: the route that takes the upload re-measures the
+  bytes, so this only refuses the obviously oversized or unsupported before a URL is handed out. file_name must be
+  sent identically here and to that route: it is part of the reserved storage key."""
+
+  file_name: Annotated[ZString, trim(), min_len(1), max_len(255)]
+  mime_type: Annotated[ZString, trim(), max_len(120)]
+  size_bytes: Annotated[ZInt, gte(1)]

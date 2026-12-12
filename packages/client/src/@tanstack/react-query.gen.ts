@@ -60,7 +60,9 @@ import {
   bokslutChecklistSet,
   bokslutReadiness,
   bookedCoverage,
+  bookingPlan,
   bookInvoiceRoute,
+  bookItem,
   bookMileage,
   bookResidual,
   bookRun,
@@ -125,6 +127,7 @@ import {
   createPaymentBatch,
   createPayout,
   createPayoutFile,
+  createPortal,
   createRecurringLine,
   createRecurringSchedule,
   createRunRoute,
@@ -167,6 +170,7 @@ import {
   deleteLink,
   deleteLogo,
   deleteOrder,
+  deletePortal,
   deleteRecurringLine,
   deleteRecurringSchedule,
   deleteRun,
@@ -187,6 +191,7 @@ import {
   dispositionerPost,
   dispositionerPreview,
   dissolve,
+  documentArrivals,
   documentCounts,
   documentText,
   downloadPaymentBatchFile,
@@ -210,6 +215,7 @@ import {
   extractionFields,
   extractionStatus,
   finalizeInvoice,
+  followCompanion,
   getAccountingPolicies,
   getAgiXml,
   getAnalyticsConsent,
@@ -225,6 +231,7 @@ import {
   getDocument,
   getDossier,
   getEmployee,
+  getExpectations,
   getExtensionData,
   getHeartbeat,
   getInviteInfo,
@@ -335,6 +342,7 @@ import {
   listPayouts,
   listPeppolDeliveries,
   listPeppolFailedInvoices,
+  listPortals,
   listRecurringLines,
   listRecurringSchedules,
   listRules,
@@ -426,6 +434,7 @@ import {
   refreshCompanyProfile,
   refreshExchangeRate,
   refreshInvoiceExchangeRate,
+  registerAndSettle,
   registeredExpenseClaims,
   registeredOfficeFromRegister,
   registerPeppol,
@@ -433,6 +442,8 @@ import {
   remindBankSwitch,
   removeAttachment,
   removeCashAccount,
+  removedItems,
+  removeItems,
   removeMember,
   removeSignupAccess,
   removeTeamMember,
@@ -442,10 +453,12 @@ import {
   requestPeppolAccess,
   resendInvite,
   resendTeamInvite,
+  reserveDocumentUpload,
   resetExecute,
   resetPreview,
   resolverRun,
   respondToReminder,
+  restoreItem,
   retagLine,
   retagLog,
   retryWebhookDelivery,
@@ -536,6 +549,7 @@ import {
   updateMe,
   updateMemberRole,
   updateOrder,
+  updatePortal,
   updateRecurringLine,
   updateRecurringSchedule,
   updateRun,
@@ -642,8 +656,12 @@ import type {
   BokslutReadinessData,
   BokslutReadinessError,
   BookedCoverageData,
+  BookingPlanData,
+  BookingPlanError,
   BookInvoiceRouteData,
   BookInvoiceRouteError,
+  BookItemData,
+  BookItemError,
   BookMileageData,
   BookResidualData,
   BookResidualError,
@@ -733,6 +751,7 @@ import type {
   CreatePaymentBatchData,
   CreatePayoutData,
   CreatePayoutFileData,
+  CreatePortalData,
   CreateRecurringLineData,
   CreateRecurringLineError,
   CreateRecurringScheduleData,
@@ -800,6 +819,8 @@ import type {
   DeleteLogoData,
   DeleteOrderData,
   DeleteOrderError,
+  DeletePortalData,
+  DeletePortalError,
   DeleteRecurringLineData,
   DeleteRecurringLineError,
   DeleteRecurringScheduleData,
@@ -839,6 +860,8 @@ import type {
   DispositionerPreviewError,
   DissolveData,
   DissolveError,
+  DocumentArrivalsData,
+  DocumentArrivalsError,
   DocumentCountsData,
   DocumentTextData,
   DocumentTextError,
@@ -875,6 +898,8 @@ import type {
   ExtractionStatusError,
   FinalizeInvoiceData,
   FinalizeInvoiceError,
+  FollowCompanionData,
+  FollowCompanionError,
   GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
@@ -897,6 +922,7 @@ import type {
   GetDossierError,
   GetEmployeeData,
   GetEmployeeError,
+  GetExpectationsData,
   GetExtensionDataData,
   GetExtensionDataError,
   GetHeartbeatData,
@@ -1059,6 +1085,7 @@ import type {
   ListPeppolDeliveriesData,
   ListPeppolDeliveriesError,
   ListPeppolFailedInvoicesData,
+  ListPortalsData,
   ListRecurringLinesData,
   ListRecurringLinesError,
   ListRecurringSchedulesData,
@@ -1185,6 +1212,8 @@ import type {
   RefreshExchangeRateError,
   RefreshInvoiceExchangeRateData,
   RefreshInvoiceExchangeRateError,
+  RegisterAndSettleData,
+  RegisterAndSettleError,
   RegisteredExpenseClaimsData,
   RegisteredOfficeFromRegisterData,
   RegisterPeppolData,
@@ -1194,6 +1223,8 @@ import type {
   RemoveAttachmentError,
   RemoveCashAccountData,
   RemoveCashAccountError,
+  RemovedItemsData,
+  RemoveItemsData,
   RemoveMemberData,
   RemoveMemberError,
   RemoveSignupAccessData,
@@ -1209,12 +1240,14 @@ import type {
   ResendInviteError,
   ResendTeamInviteData,
   ResendTeamInviteError,
+  ReserveDocumentUploadData,
   ResetExecuteData,
   ResetExecuteError,
   ResetPreviewData,
   ResetPreviewError,
   ResolverRunData,
   RespondToReminderData,
+  RestoreItemData,
   RetagLineData,
   RetagLineError,
   RetagLogData,
@@ -1364,6 +1397,8 @@ import type {
   UpdateMeResponse,
   UpdateOrderData,
   UpdateOrderError,
+  UpdatePortalData,
+  UpdatePortalError,
   UpdateRecurringLineData,
   UpdateRecurringLineError,
   UpdateRecurringScheduleData,
@@ -4064,6 +4099,382 @@ export const createVersionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createVersion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reserve a direct-to-storage upload
+ *
+ * Reserve a direct-to-storage upload for a document too large for a request body on hosted
+ * (lib/documents/upload-size.ts). Answers a short-lived signed storage URL. The browser PUTs the bytes there, then
+ * posts its usual multipart form to the route that takes the file, with `upload_id`, `file_name` and `mime_type` in
+ * place of `file`. The URL is the raw storage URL on purpose: a proxy would buffer the body and hit the same
+ * ceiling.
+ */
+export const reserveDocumentUploadMutation = (
+  options?: Partial<Options<ReserveDocumentUploadData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ReserveDocumentUploadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ReserveDocumentUploadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reserveDocumentUpload({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const documentArrivalsQueryKey = (
+  options: Options<DocumentArrivalsData>,
+) => createQueryKey("documentArrivals", options);
+
+/**
+ * How the document came in
+ *
+ * Every arrival (mail, chat message, e-invoice, upload, API) that produced the document, oldest first, with the
+ * sender, subject and message text, and a short-lived signed URL of the original as it came. The Inkorg reads it for
+ * "Visa originalet" and "Kom även via". A later version answers for the arrivals of the first one too: a new version
+ * does not arrive, it replaces. The answer carries signed URLs and sender addresses: never cached.
+ */
+export const documentArrivalsOptions = (
+  options: Options<DocumentArrivalsData>,
+) =>
+  queryOptions<
+    unknown,
+    DocumentArrivalsError,
+    unknown,
+    ReturnType<typeof documentArrivalsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await documentArrivals({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: documentArrivalsQueryKey(options),
+  });
+
+export const getExpectationsQueryKey = (
+  options?: Options<GetExpectationsData>,
+) => createQueryKey("getExpectations", options);
+
+/**
+ * What the Inkorg expects to arrive
+ *
+ * What the Saknar underlag view needs beyond the purchases: the next document from each supplier that bills on a
+ * regular cadence, due within the next 45 days (Väntas senare), and the purchases whose document usually arrives by
+ * itself and is still within the days it usually takes (På väg). Each expectation carries the vendor's stored icon as
+ * logo_url (none stored: None). Computed from the company's own bank rows and supplier invoices, never from extracted
+ * agreements; the open purchases are the same read GET /purchases lists. Read only: nothing is stored, nobody is
+ * notified.
+ */
+export const getExpectationsOptions = (
+  options?: Options<GetExpectationsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getExpectationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getExpectations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getExpectationsQueryKey(options),
+  });
+
+/**
+ * Book an inbox item by its plan
+ */
+export const bookItemMutation = (
+  options?: Partial<Options<BookItemData>>,
+): UseMutationOptions<unknown, BookItemError, Options<BookItemData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookItemError,
+    Options<BookItemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const bookingPlanQueryKey = (options: Options<BookingPlanData>) =>
+  createQueryKey("bookingPlan", options);
+
+/**
+ * The one-click booking plan
+ */
+export const bookingPlanOptions = (options: Options<BookingPlanData>) =>
+  queryOptions<
+    unknown,
+    BookingPlanError,
+    unknown,
+    ReturnType<typeof bookingPlanQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await bookingPlan({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: bookingPlanQueryKey(options),
+  });
+
+/**
+ * The receipt follows its invoice
+ */
+export const followCompanionMutation = (
+  options?: Partial<Options<FollowCompanionData>>,
+): UseMutationOptions<
+  unknown,
+  FollowCompanionError,
+  Options<FollowCompanionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    FollowCompanionError,
+    Options<FollowCompanionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await followCompanion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register an item and settle it on a bank row
+ */
+export const registerAndSettleMutation = (
+  options?: Partial<Options<RegisterAndSettleData>>,
+): UseMutationOptions<
+  unknown,
+  RegisterAndSettleError,
+  Options<RegisterAndSettleData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RegisterAndSettleError,
+    Options<RegisterAndSettleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await registerAndSettle({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take inbox items out of the Inkorg
+ */
+export const removeItemsMutation = (
+  options?: Partial<Options<RemoveItemsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RemoveItemsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RemoveItemsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeItems({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const removedItemsQueryKey = (options?: Options<RemovedItemsData>) =>
+  createQueryKey("removedItems", options);
+
+/**
+ * The removed inbox items
+ */
+export const removedItemsOptions = (options?: Options<RemovedItemsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof removedItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await removedItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: removedItemsQueryKey(options),
+  });
+
+/**
+ * Put a removed inbox item back
+ */
+export const restoreItemMutation = (
+  options?: Partial<Options<RestoreItemData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RestoreItemData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RestoreItemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restoreItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPortalsQueryKey = (options?: Options<ListPortalsData>) =>
+  createQueryKey("listPortals", options);
+
+/**
+ * The company's supplier portals
+ */
+export const listPortalsOptions = (options?: Options<ListPortalsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPortalsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPortals({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPortalsQueryKey(options),
+  });
+
+/**
+ * Store a supplier's portal
+ */
+export const createPortalMutation = (
+  options?: Partial<Options<CreatePortalData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreatePortalData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreatePortalData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createPortal({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take a portal away
+ */
+export const deletePortalMutation = (
+  options?: Partial<Options<DeletePortalData>>,
+): UseMutationOptions<
+  unknown,
+  DeletePortalError,
+  Options<DeletePortalData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeletePortalError,
+    Options<DeletePortalData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deletePortal({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * A new link for a portal
+ */
+export const updatePortalMutation = (
+  options?: Partial<Options<UpdatePortalData>>,
+): UseMutationOptions<
+  unknown,
+  UpdatePortalError,
+  Options<UpdatePortalData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdatePortalError,
+    Options<UpdatePortalData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updatePortal({
         ...options,
         ...fnOptions,
         throwOnError: true,

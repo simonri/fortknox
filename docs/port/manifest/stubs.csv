@@ -474,6 +474,17 @@ api.transactions.giro_counterparty.counterparty_giro_digits,banking,documents.ap
 api.currency.currency_utils.sek_of_foreign,ledger,documents.api.04,"src/lib/bookkeeping/currency-utils.ts:sekOfForeign (behaving stub: port/ledger's text at the pin, multiply_ore)",todo,
 api.currency.currency_utils.is_kronor_currency,ledger,documents.api.04,src/lib/bookkeeping/currency-utils.ts:isKronorCurrency (behaving stub: port/ledger's text at the pin),todo,
 api.invoices.supplier_invoice_matching.find_supplier_invoice_match (invoicing.delta.17),invoicing,documents.api.04,src/lib/invoices/supplier-invoice-matching.ts:findSupplierInvoiceMatch at the pin (pass 2's counterpartyGiroDigits/payee giro; 18 cases of tests/documents/test_bank_match_decide.py are needs_stub until the delta lands),todo,
+api.agent.service.book_inkorg_item,agent,documents.api.04,src/lib/operations/inkorg-book.ts:bookInkorgItem,todo,
+api.agent.service.read_inkorg_booking_plan,agent,documents.api.04,src/lib/operations/inkorg-book.ts:readInkorgBookingPlan,todo,
+api.agent.service.register_and_settle_inbox_item,agent,documents.api.04,src/lib/operations/inbox-register-and-settle.ts:registerAndSettleInboxItem,todo,
+api.documents.arrivals.list_arrivals_for_outputs,documents,documents.api.04,src/lib/intake/arrivals.ts:listArrivalsForOutputs,todo,
+api.documents.arrivals.summarise_arrivals,documents,documents.api.04,src/lib/intake/arrivals.ts:summariseArrivals,todo,
+api.documents.expectations_read.load_expectations,documents,documents.api.04,src/lib/inkorg/expectations-read.ts:loadExpectations,todo,
+api.documents.portal_service.list_company_portals,documents,documents.api.04,src/lib/inkorg/portal-service.ts:listCompanyPortals,todo,
+api.documents.portal_service.create_company_portal,documents,documents.api.04,src/lib/inkorg/portal-service.ts:createCompanyPortal,todo,
+api.documents.portal_service.update_company_portal,documents,documents.api.04,src/lib/inkorg/portal-service.ts:updateCompanyPortal,todo,
+api.documents.portal_service.delete_company_portal,documents,documents.api.04,src/lib/inkorg/portal-service.ts:deleteCompanyPortal,todo,
+api.parties.vendor_logos.vendor_logo_urls,parties,documents.api.04,src/lib/vendor-logos/read.ts:vendorLogoUrls,todo,
 api.auth.service.extract_bearer_token,auth,events.api.01,src/lib/auth/api-keys.ts:extractBearerToken,done,implemented by auth.api.01 as api.api_keys.service.extract_bearer_token (events/endpoints.py imports it there)
 api.auth.service.validate_api_key,auth,events.api.01,src/lib/auth/api-keys.ts:validateApiKey,done,implemented by auth.api.01 as api.api_keys.service.validate_api_key (events/endpoints.py imports it there)
 api.auth.service.has_scope,auth,events.api.01,src/lib/auth/api-keys.ts:hasScope,done,implemented by auth.api.01 as api.api_keys.service.has_scope (events/endpoints.py imports it there)

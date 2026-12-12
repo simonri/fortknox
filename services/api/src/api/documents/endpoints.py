@@ -21,6 +21,8 @@
   GET    /documents/{id}/text                    the pages as Arkiv read them
   GET    /documents/{id}/versions                the version chain
   POST   /documents/{id}/versions                a new version
+  POST   /documents/uploads                      reserve a direct-to-storage upload (documents.api.04)
+  GET    /documents/{id}/arrivals                how the document came in (documents.api.04)
 
 Accounted read through the user's Supabase client (RLS plus an explicit company filter) and wrote through the service
 role. Here every statement is the request's, filtered on the active company as the TS filtered it. A read that fails
@@ -30,6 +32,7 @@ in the database answers as the TS's `{ error }` branch did (repository.fetch kee
 import math
 import re
 import time
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -45,15 +48,18 @@ from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
 from api.common.api_schemas.salary import LinkDocumentSchema
 from api.common.content_disposition import content_disposition
+from api.common.db_error import db_error
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
+from api.common.http import PRIVATE_NO_STORE_HEADERS
+from api.common.invariants.uuid import is_uuid
 from api.common.js_error import database_error_fields
 from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import safe_parse
-from api.documents import inkorg_flag, preview, repository, service
+from api.documents import arrivals, inkorg_flag, preview, repository, service
 from api.documents.classify.classify import record_human_classification
 from api.documents.classify.set_type import set_document_type_by_person
 from api.documents.classify.taxonomy import is_doc_type
@@ -62,7 +68,7 @@ from api.documents.inbox_available import read_available_inbox_docs
 from api.documents.js_number import js_parse_int
 from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, link_document_to_voucher
 from api.documents.read import image
-from api.documents.schemas import AdmissionBody, ClassificationBody, ExtractionFieldsBody, PipelineQuery
+from api.documents.schemas import AdmissionBody, ClassificationBody, CreateUploadBody, ExtractionFieldsBody, PipelineQuery
 from api.documents.upload_types import declared_document_type
 from api.events import bus
 from api.events.types import DocumentAccessed, DocumentRef, event
@@ -991,3 +997,64 @@ async def list_versions(ctx: RouteContext, id: str) -> Response:
   if versions.error is not None:
     return _error(_message(versions.error), 500)
   return _json({"data": versions.rows})
+
+
+# ── POST /documents/uploads, GET /documents/{id}/arrivals (documents.api.04) ─────────────────────────────────────
+
+
+@router.post("/documents/uploads", summary="Reserve a direct-to-storage upload", response_model=None)
+@with_route_context("document.upload.reserve", require_write=True)
+async def reserve_document_upload(request: Request, ctx: RouteContext) -> Response:
+  """Reserve a direct-to-storage upload for a document too large for a request body on hosted
+  (lib/documents/upload-size.ts). Answers a short-lived signed storage URL. The browser PUTs the bytes there, then
+  posts its usual multipart form to the route that takes the file, with `upload_id`, `file_name` and `mime_type` in
+  place of `file`. The URL is the raw storage URL on purpose: a proxy would buffer the body and hit the same
+  ceiling."""
+  try:
+    body = await validate_body(request, CreateUploadBody)
+  except ValidationFailed as failed:
+    return failed.response
+  file_name, mime_type, size_bytes = body.file_name, body.mime_type, body.size_bytes
+
+  declared_type = declared_document_type({"name": file_name, "type": mime_type})
+  validation_error = bookkeeping.validate_document_file({"size": size_bytes, "type": declared_type})
+  if validation_error:
+    code = "DOC_UPLOAD_TOO_LARGE" if _SIZE_REFUSAL.search(validation_error) else "DOC_UPLOAD_UNSUPPORTED_TYPE"
+    return error_response_from_code(
+      code, ctx.log, request_id=ctx.request_id, details={"reason": validation_error, "sizeBytes": size_bytes, "mimeType": declared_type}
+    )
+
+  try:
+    reservation = await bookkeeping.create_pending_document_upload(ctx.company_id, ctx.user.id, str(uuid.uuid4()), file_name)
+  except Exception as err:
+    ctx.log.error("document upload reservation failed", error=str(err))  # noqa: TRY400 - log.error, as the TS logged it
+    return error_response_from_code("DOC_UPLOAD_STORAGE_FAILED", ctx.log, request_id=ctx.request_id)
+  return _json({"data": {"upload_id": reservation["uploadId"], "upload_url": reservation["signedUrl"], "expires_at": reservation["expiresAt"]}})
+
+
+@router.get("/documents/{id}/arrivals", summary="How the document came in", response_model=None)
+@with_route_context("document.arrivals")
+async def document_arrivals(ctx: RouteContext, id: str) -> Response:
+  """Every arrival (mail, chat message, e-invoice, upload, API) that produced the document, oldest first, with the
+  sender, subject and message text, and a short-lived signed URL of the original as it came. The Inkorg reads it for
+  "Visa originalet" and "Kom även via". A later version answers for the arrivals of the first one too: a new version
+  does not arrive, it replaces. The answer carries signed URLs and sender addresses: never cached."""
+  if not is_uuid(id):
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": "id", "message": "must be a UUID"})
+  fetched = await repository.fetch(
+    ctx.session,
+    "SELECT id, original_id FROM document_attachments WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c",
+    {"id": id, "c": ctx.company_id},
+  )
+  if fetched.error is not None:
+    raise db_error(fetched.error)
+  doc = fetched.first
+  if doc is None:
+    return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id, details={"resource": "document"})
+
+  document_ids = [str(doc["id"])]
+  if doc["original_id"] and doc["original_id"] != doc["id"]:
+    document_ids.append(str(doc["original_id"]))
+  found = await arrivals.list_arrivals_for_outputs(ctx.session, ctx.company_id, [{"kind": "document", "id": document_id} for document_id in document_ids])
+  summaries = await arrivals.summarise_arrivals(found)
+  return JSONResponse(jsonable_encoder({"data": summaries}), headers=PRIVATE_NO_STORE_HEADERS)

@@ -374,6 +374,29 @@ async def find_underlag_candidates(session: AsyncSession, company_id: UUID | str
   raise PortStub("src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates")
 
 
+async def book_inkorg_item(ctx: Any, inbox_item_id: str, body: Any, *, request_id: str) -> dict[str, Any]:
+  """src/lib/operations/inkorg-book.ts bookInkorgItem (ctx = OperationContext {session, company_id, user_id, log} with
+  request_id), behind POST /api/inkorg/items/{id}/book: book the item by the plan its preview token pins (one
+  verifikat against the bank row, or register the invoice, or register and settle it). Answers `{ok: true, data}` or
+  `{ok: false, response}` (the refusal already rendered). Stub (PLAN 4.10), needed by documents.api.04."""
+  raise PortStub("src/lib/operations/inkorg-book.ts:bookInkorgItem")
+
+
+async def read_inkorg_booking_plan(ctx: Any, inbox_item_id: str, query: Any) -> dict[str, Any]:
+  """src/lib/operations/inkorg-book.ts readInkorgBookingPlan, behind GET /api/inkorg/items/{id}/booking-plan: the
+  one-click plan for the item and the preview token that pins it. Answers the OperationOutcome (`{ok, data}`,
+  `{ok, dryRun, preview}` or a failure for session_failure_response). Stub (PLAN 4.10), needed by documents.api.04."""
+  raise PortStub("src/lib/operations/inkorg-book.ts:readInkorgBookingPlan")
+
+
+async def register_and_settle_inbox_item(ctx: Any, inbox_item_id: str, body: Any, *, request_id: str) -> dict[str, Any]:
+  """src/lib/operations/inbox-register-and-settle.ts registerAndSettleInboxItem, behind POST
+  /api/inkorg/items/{id}/register-and-settle: register the item as a supplier invoice and book its payment on the
+  bank row. Answers `{ok: true, data, warnings}` or `{ok: false, response}`. Stub (PLAN 4.10), needed by
+  documents.api.04."""
+  raise PortStub("src/lib/operations/inbox-register-and-settle.ts:registerAndSettleInboxItem")
+
+
 async def follow_invoice_with_receipt(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, invoice_item_id: str, receipt_item_id: str
 ) -> dict[str, Any]:

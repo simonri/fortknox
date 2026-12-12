@@ -144,9 +144,15 @@ import type {
   BokslutReadinessResponses,
   BookedCoverageData,
   BookedCoverageResponses,
+  BookingPlanData,
+  BookingPlanErrors,
+  BookingPlanResponses,
   BookInvoiceRouteData,
   BookInvoiceRouteErrors,
   BookInvoiceRouteResponses,
+  BookItemData,
+  BookItemErrors,
+  BookItemResponses,
   BookMileageData,
   BookMileageResponses,
   BookResidualData,
@@ -300,6 +306,8 @@ import type {
   CreatePayoutFileData,
   CreatePayoutFileResponses,
   CreatePayoutResponses,
+  CreatePortalData,
+  CreatePortalResponses,
   CreateRecurringLineData,
   CreateRecurringLineErrors,
   CreateRecurringLineResponses,
@@ -409,6 +417,9 @@ import type {
   DeleteOrderData,
   DeleteOrderErrors,
   DeleteOrderResponses,
+  DeletePortalData,
+  DeletePortalErrors,
+  DeletePortalResponses,
   DeleteRecurringLineData,
   DeleteRecurringLineErrors,
   DeleteRecurringLineResponses,
@@ -468,6 +479,9 @@ import type {
   DissolveData,
   DissolveErrors,
   DissolveResponses,
+  DocumentArrivalsData,
+  DocumentArrivalsErrors,
+  DocumentArrivalsResponses,
   DocumentCountsData,
   DocumentCountsResponses,
   DocumentTextData,
@@ -527,6 +541,9 @@ import type {
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
+  FollowCompanionData,
+  FollowCompanionErrors,
+  FollowCompanionResponses,
   GetAccountingPoliciesData,
   GetAccountingPoliciesResponses,
   GetAgiXmlData,
@@ -564,6 +581,8 @@ import type {
   GetEmployeeData,
   GetEmployeeErrors,
   GetEmployeeResponses,
+  GetExpectationsData,
+  GetExpectationsResponses,
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
@@ -833,6 +852,8 @@ import type {
   ListPeppolDeliveriesResponses,
   ListPeppolFailedInvoicesData,
   ListPeppolFailedInvoicesResponses,
+  ListPortalsData,
+  ListPortalsResponses,
   ListRecurringLinesData,
   ListRecurringLinesErrors,
   ListRecurringLinesResponses,
@@ -1049,6 +1070,9 @@ import type {
   RefreshInvoiceExchangeRateData,
   RefreshInvoiceExchangeRateErrors,
   RefreshInvoiceExchangeRateResponses,
+  RegisterAndSettleData,
+  RegisterAndSettleErrors,
+  RegisterAndSettleResponses,
   RegisteredExpenseClaimsData,
   RegisteredExpenseClaimsResponses,
   RegisteredOfficeFromRegisterData,
@@ -1065,6 +1089,10 @@ import type {
   RemoveCashAccountData,
   RemoveCashAccountErrors,
   RemoveCashAccountResponses,
+  RemovedItemsData,
+  RemovedItemsResponses,
+  RemoveItemsData,
+  RemoveItemsResponses,
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
@@ -1089,6 +1117,8 @@ import type {
   ResendTeamInviteData,
   ResendTeamInviteErrors,
   ResendTeamInviteResponses,
+  ReserveDocumentUploadData,
+  ReserveDocumentUploadResponses,
   ResetExecuteData,
   ResetExecuteErrors,
   ResetExecuteResponses,
@@ -1099,6 +1129,8 @@ import type {
   ResolverRunResponses,
   RespondToReminderData,
   RespondToReminderResponses,
+  RestoreItemData,
+  RestoreItemResponses,
   RetagLineData,
   RetagLineErrors,
   RetagLineResponses,
@@ -1337,6 +1369,9 @@ import type {
   UpdateOrderData,
   UpdateOrderErrors,
   UpdateOrderResponses,
+  UpdatePortalData,
+  UpdatePortalErrors,
+  UpdatePortalResponses,
   UpdateRecurringLineData,
   UpdateRecurringLineErrors,
   UpdateRecurringLineResponses,
@@ -3069,6 +3104,250 @@ export const createVersion = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/documents/{id}/versions",
+    ...options,
+  });
+
+/**
+ * Reserve a direct-to-storage upload
+ *
+ * Reserve a direct-to-storage upload for a document too large for a request body on hosted
+ * (lib/documents/upload-size.ts). Answers a short-lived signed storage URL. The browser PUTs the bytes there, then
+ * posts its usual multipart form to the route that takes the file, with `upload_id`, `file_name` and `mime_type` in
+ * place of `file`. The URL is the raw storage URL on purpose: a proxy would buffer the body and hit the same
+ * ceiling.
+ */
+export const reserveDocumentUpload = <ThrowOnError extends boolean = false>(
+  options?: Options<ReserveDocumentUploadData, ThrowOnError>,
+): RequestResult<ReserveDocumentUploadResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReserveDocumentUploadResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/uploads",
+    ...options,
+  });
+
+/**
+ * How the document came in
+ *
+ * Every arrival (mail, chat message, e-invoice, upload, API) that produced the document, oldest first, with the
+ * sender, subject and message text, and a short-lived signed URL of the original as it came. The Inkorg reads it for
+ * "Visa originalet" and "Kom även via". A later version answers for the arrivals of the first one too: a new version
+ * does not arrive, it replaces. The answer carries signed URLs and sender addresses: never cached.
+ */
+export const documentArrivals = <ThrowOnError extends boolean = false>(
+  options: Options<DocumentArrivalsData, ThrowOnError>,
+): RequestResult<
+  DocumentArrivalsResponses,
+  DocumentArrivalsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DocumentArrivalsResponses,
+    DocumentArrivalsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/documents/{id}/arrivals",
+    ...options,
+  });
+
+/**
+ * What the Inkorg expects to arrive
+ *
+ * What the Saknar underlag view needs beyond the purchases: the next document from each supplier that bills on a
+ * regular cadence, due within the next 45 days (Väntas senare), and the purchases whose document usually arrives by
+ * itself and is still within the days it usually takes (På väg). Each expectation carries the vendor's stored icon as
+ * logo_url (none stored: None). Computed from the company's own bank rows and supplier invoices, never from extracted
+ * agreements; the open purchases are the same read GET /purchases lists. Read only: nothing is stored, nobody is
+ * notified.
+ */
+export const getExpectations = <ThrowOnError extends boolean = false>(
+  options?: Options<GetExpectationsData, ThrowOnError>,
+): RequestResult<GetExpectationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetExpectationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/expectations",
+    ...options,
+  });
+
+/**
+ * Book an inbox item by its plan
+ */
+export const bookItem = <ThrowOnError extends boolean = false>(
+  options: Options<BookItemData, ThrowOnError>,
+): RequestResult<BookItemResponses, BookItemErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookItemResponses,
+    BookItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/items/{id}/book",
+    ...options,
+  });
+
+/**
+ * The one-click booking plan
+ */
+export const bookingPlan = <ThrowOnError extends boolean = false>(
+  options: Options<BookingPlanData, ThrowOnError>,
+): RequestResult<BookingPlanResponses, BookingPlanErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    BookingPlanResponses,
+    BookingPlanErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/items/{id}/booking-plan",
+    ...options,
+  });
+
+/**
+ * The receipt follows its invoice
+ */
+export const followCompanion = <ThrowOnError extends boolean = false>(
+  options: Options<FollowCompanionData, ThrowOnError>,
+): RequestResult<
+  FollowCompanionResponses,
+  FollowCompanionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    FollowCompanionResponses,
+    FollowCompanionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/items/{id}/companion",
+    ...options,
+  });
+
+/**
+ * Register an item and settle it on a bank row
+ */
+export const registerAndSettle = <ThrowOnError extends boolean = false>(
+  options: Options<RegisterAndSettleData, ThrowOnError>,
+): RequestResult<
+  RegisterAndSettleResponses,
+  RegisterAndSettleErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RegisterAndSettleResponses,
+    RegisterAndSettleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/items/{id}/register-and-settle",
+    ...options,
+  });
+
+/**
+ * Take inbox items out of the Inkorg
+ */
+export const removeItems = <ThrowOnError extends boolean = false>(
+  options?: Options<RemoveItemsData, ThrowOnError>,
+): RequestResult<RemoveItemsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<RemoveItemsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/inkorg/items/remove",
+      ...options,
+    },
+  );
+
+/**
+ * The removed inbox items
+ */
+export const removedItems = <ThrowOnError extends boolean = false>(
+  options?: Options<RemovedItemsData, ThrowOnError>,
+): RequestResult<RemovedItemsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<RemovedItemsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/inkorg/items/removed",
+      ...options,
+    },
+  );
+
+/**
+ * Put a removed inbox item back
+ */
+export const restoreItem = <ThrowOnError extends boolean = false>(
+  options?: Options<RestoreItemData, ThrowOnError>,
+): RequestResult<RestoreItemResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<RestoreItemResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/inkorg/items/restore",
+      ...options,
+    },
+  );
+
+/**
+ * The company's supplier portals
+ */
+export const listPortals = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPortalsData, ThrowOnError>,
+): RequestResult<ListPortalsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListPortalsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/portals",
+    ...options,
+  });
+
+/**
+ * Store a supplier's portal
+ */
+export const createPortal = <ThrowOnError extends boolean = false>(
+  options?: Options<CreatePortalData, ThrowOnError>,
+): RequestResult<CreatePortalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreatePortalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/portals",
+    ...options,
+  });
+
+/**
+ * Take a portal away
+ */
+export const deletePortal = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePortalData, ThrowOnError>,
+): RequestResult<DeletePortalResponses, DeletePortalErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeletePortalResponses,
+    DeletePortalErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/portals/{id}",
+    ...options,
+  });
+
+/**
+ * A new link for a portal
+ */
+export const updatePortal = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePortalData, ThrowOnError>,
+): RequestResult<UpdatePortalResponses, UpdatePortalErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdatePortalResponses,
+    UpdatePortalErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/portals/{id}",
     ...options,
   });
 

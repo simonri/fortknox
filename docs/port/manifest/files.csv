@@ -873,8 +873,8 @@ src/app/api/dimensions/tagging/lines/route.ts,route,api,243,ledger,ledger.api.01
 src/app/api/documents/[id]/__tests__/route.test.ts,test,api,501,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument, TestDeleteDocumentFiles); cases 19/19 (the GET it.each over keys outside the company runs; the 3 new DELETE file-cleanup cases are needs_stub delete_document like the other DELETE cases, and the second half of the repointed-key case, a failed read of the rows naming a key, is left to document-service.test.ts: a real database does not fail that read)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,api,81,documents,documents.api.01,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 src/app/api/documents/[id]/admission/route.ts,route,api,53,documents,documents.api.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission; the arkiv shelf gate is gone upstream)
-src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,api,138,documents,documents.api.04,todo,
-src/app/api/documents/[id]/arrivals/route.ts,route,api,61,documents,documents.api.04,todo,
+src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,api,138,documents,documents.api.04,done,"services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestArrivals); cases 5/5 (2 needs_stub on api.documents.arrivals.list_arrivals_for_outputs, reading the arrival rows from the database)"
+src/app/api/documents/[id]/arrivals/route.ts,route,api,61,documents,documents.api.04,done,"services/api/src/api/documents/endpoints.py (GET /documents/{id}/arrivals; listArrivalsForOutputs/summariseArrivals stubs in api/documents/arrivals.py, documents.api.07)"
 src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,api,103,documents,documents.api.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 7/7
 src/app/api/documents/[id]/classification/route.ts,route,api,32,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification, through setDocumentTypeByPerson: services/api/src/api/documents/classify/set_type.py, ported early)"
 src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,api,128,documents,documents.api.01,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the TS change is uuid ids only; the cases already used uuids; the ported RPC runs for real)
@@ -912,8 +912,8 @@ src/app/api/documents/read/cron/route.ts,route,api,58,documents,documents.api.01
 src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,api,76,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 2/4; dropped 2 (CRON_SECRET 401; missing Supabase config); the failing-scan case xfails until bookkeeping.delta.28 lands the sweep's raise, then must pass"
 src/app/api/documents/reanchor/cron/route.ts,route,api,28,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): withServiceCronContext only (the actor already runs on the worker's session); Dramatiq actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 src/app/api/documents/route.ts,route,api,202,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents: staged uploads through bookkeeping.read_uploaded_file, dedupe_by_content with repository.reached_the_books, linkBasis from the bookkeeping.link_basis_columns stub, is_period_lock_refusal without details.reason; GET /documents unchanged)"
-src/app/api/documents/uploads/__tests__/route.test.ts,test,api,138,documents,documents.api.04,todo,
-src/app/api/documents/uploads/route.ts,route,api,63,documents,documents.api.04,todo,
+src/app/api/documents/uploads/__tests__/route.test.ts,test,api,138,documents,documents.api.04,done,services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestUploads); cases 7/7
+src/app/api/documents/uploads/route.ts,route,api,63,documents,documents.api.04,done,services/api/src/api/documents/endpoints.py (POST /documents/uploads)
 src/app/api/documents/verify/cron/__tests__/route.test.ts,test,api,646,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 25/27; dropped 2 (CRON_SECRET 401; maxDuration declaration); storage errors are the bucket's S3 messages, the 503 stop raises; plus the port's commit-per-document case"
 src/app/api/documents/verify/cron/route.ts,route,api,456,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/jobs.py run_verify (company-scoped download through the bookkeeping.download_document_object_of_company stub with per-key storage-js errors, one retry, is_object_not_found/is_transient_storage_error, unreadable results, 240 s budget, stop after 5 storage failures raising DocumentVerifyStopped with the counts); Dramatiq actor documents.verify, 0 3 * * * UTC"
 src/app/api/events/__tests__/route.test.ts,test,api,898,events,events.api.01,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
@@ -1094,25 +1094,25 @@ src/app/api/import/suppliers/__tests__/execute.test.ts,test,api,404,import_expor
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,api,101,import_export,import_export.api.02,todo,
 src/app/api/import/suppliers/execute/route.ts,route,api,208,import_export,import_export.api.02,todo,
 src/app/api/import/suppliers/parse/route.ts,route,api,44,import_export,import_export.api.02,todo,
-src/app/api/inkorg/expectations/__tests__/route.test.ts,test,api,164,documents,documents.api.04,todo,
-src/app/api/inkorg/expectations/route.ts,route,api,49,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,api,445,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/book/route.ts,route,api,46,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/booking-plan/route.ts,route,api,35,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,api,88,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/companion/route.ts,route,api,39,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,api,304,documents,documents.api.04,todo,
-src/app/api/inkorg/items/[id]/register-and-settle/route.ts,route,api,44,documents,documents.api.04,todo,
-src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,api,108,documents,documents.api.04,todo,
-src/app/api/inkorg/items/remove/route.ts,route,api,42,documents,documents.api.04,todo,
-src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,api,66,documents,documents.api.04,todo,
-src/app/api/inkorg/items/removed/route.ts,route,api,23,documents,documents.api.04,todo,
-src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,api,89,documents,documents.api.04,todo,
-src/app/api/inkorg/items/restore/route.ts,route,api,35,documents,documents.api.04,todo,
-src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,api,125,documents,documents.api.04,todo,
-src/app/api/inkorg/portals/[id]/route.ts,route,api,52,documents,documents.api.04,todo,
-src/app/api/inkorg/portals/__tests__/route.test.ts,test,api,159,documents,documents.api.04,todo,
-src/app/api/inkorg/portals/route.ts,route,api,48,documents,documents.api.04,todo,
+src/app/api/inkorg/expectations/__tests__/route.test.ts,test,api,164,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestExpectations); cases 5/5 (the three reads faked as the TS mocked them; the planners run for real)
+src/app/api/inkorg/expectations/route.ts,route,api,49,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/expectations; loadExpectations stub, documents.api.06; vendorLogoUrls stub, parties)"
+src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,api,445,documents,documents.api.04,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestBook); cases 6/28: the route-level cases of book and booking-plan; the other 22 test bookInkorgItem/readInkorgBookingPlan with their collaborators mocked (readOneClickInput, bookInboxItemDirectly, convert, pair guard, createSupplier) and port with inkorg-book.ts (agent.api.21)"
+src/app/api/inkorg/items/[id]/book/route.ts,route,api,46,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/book; bookInkorgItem stub, agent.api.21)"
+src/app/api/inkorg/items/[id]/booking-plan/route.ts,route,api,35,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/{id}/booking-plan; readInkorgBookingPlan stub, agent.api.21)"
+src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,api,88,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestCompanion); cases 7/7
+src/app/api/inkorg/items/[id]/companion/route.ts,route,api,39,documents,documents.api.04,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/companion)
+src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,api,304,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRegisterAndSettle); cases 3/13: the route-level cases; the other 10 test registerAndSettleInboxItem with the convert and the settlement mocked and port with inbox-register-and-settle.ts (agent.api.20)
+src/app/api/inkorg/items/[id]/register-and-settle/route.ts,route,api,44,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/register-and-settle; registerAndSettleInboxItem stub, agent.api.20)"
+src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,api,108,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemove); cases 7/7
+src/app/api/inkorg/items/remove/route.ts,route,api,42,documents,documents.api.04,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/remove)
+src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,api,66,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemoved); cases 3/3
+src/app/api/inkorg/items/removed/route.ts,route,api,23,documents,documents.api.04,done,services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/removed)
+src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,api,89,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRestore); cases 5/5 (the it.each of 4 as one parametrized test)
+src/app/api/inkorg/items/restore/route.ts,route,api,35,documents,documents.api.04,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/restore)
+src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,api,125,documents,documents.api.04,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortal); cases 9/9 (5 needs_stub on api.documents.portal_service, read from the database)"
+src/app/api/inkorg/portals/[id]/route.ts,route,api,52,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (PATCH/DELETE /inkorg/portals/{id}; portal-service stubs in api/documents/portal_service.py, documents.api.07)"
+src/app/api/inkorg/portals/__tests__/route.test.ts,test,api,159,documents,documents.api.04,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortals); cases 11/11 (7 needs_stub on api.documents.portal_service, read from the database)"
+src/app/api/inkorg/portals/route.ts,route,api,48,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (GET/POST /inkorg/portals; portal-service stubs, documents.api.07)"
 src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,api,165,invoicing,invoicing.delta.02,todo,
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,api,426,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +79/-0; services/api/src/api/tests/invoicing/test_invoice_id_route.py
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,api,289,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_invoice_id_route.py
@@ -8027,7 +8027,7 @@ src/lib/inkorg/dates.ts,lib,api,54,documents,documents.api.06,todo,
 src/lib/inkorg/decision.ts,lib,api,617,documents,documents.api.06,todo,
 src/lib/inkorg/digital-mailbox-row.ts,lib,api,77,documents,documents.api.06,todo,
 src/lib/inkorg/expectations-read.ts,lib,api,159,documents,documents.api.06,todo,
-src/lib/inkorg/expectations.ts,lib,api,736,documents,documents.api.06,todo,
+src/lib/inkorg/expectations.ts,lib,api,736,documents,documents.api.06,todo,"the wire shapes, HORIZON_DAYS, ON_THE_WAY_DOORS, isOnTheWayDoor, bankKeyOf, upcomingExpectations, nameInBankText and purchasesOnTheWay ported early by documents.api.04 into services/api/src/api/documents/expectations.py (PatternExpectation keys snake_case); the pattern finding is documents.api.06's, in that module"
 src/lib/inkorg/fields.ts,lib,api,334,documents,documents.api.06,todo,
 src/lib/inkorg/flag.ts,lib,api,72,documents,documents.api.06,done,ported early by documents.delta.01: services/api/src/api/documents/inkorg_flag.py (INKORG_V2_COMPANY_IDS setting)
 src/lib/inkorg/focus.ts,lib,api,119,documents,documents.api.06,todo,

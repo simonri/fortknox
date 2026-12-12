@@ -2848,6 +2848,488 @@
         }
       }
     },
+    "/documents/uploads": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Reserve a direct-to-storage upload",
+        "description": "Reserve a direct-to-storage upload for a document too large for a request body on hosted\n(lib/documents/upload-size.ts). Answers a short-lived signed storage URL. The browser PUTs the bytes there, then\nposts its usual multipart form to the route that takes the file, with `upload_id`, `file_name` and `mime_type` in\nplace of `file`. The URL is the raw storage URL on purpose: a proxy would buffer the body and hit the same\nceiling.",
+        "operationId": "reserve_document_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/{id}/arrivals": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "How the document came in",
+        "description": "Every arrival (mail, chat message, e-invoice, upload, API) that produced the document, oldest first, with the\nsender, subject and message text, and a short-lived signed URL of the original as it came. The Inkorg reads it for\n\"Visa originalet\" and \"Kom \u00e4ven via\". A later version answers for the arrivals of the first one too: a new version\ndoes not arrive, it replaces. The answer carries signed URLs and sender addresses: never cached.",
+        "operationId": "document_arrivals",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/expectations": {
+      "get": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "What the Inkorg expects to arrive",
+        "description": "What the Saknar underlag view needs beyond the purchases: the next document from each supplier that bills on a\nregular cadence, due within the next 45 days (V\u00e4ntas senare), and the purchases whose document usually arrives by\nitself and is still within the days it usually takes (P\u00e5 v\u00e4g). Each expectation carries the vendor's stored icon as\nlogo_url (none stored: None). Computed from the company's own bank rows and supplier invoices, never from extracted\nagreements; the open purchases are the same read GET /purchases lists. Read only: nothing is stored, nobody is\nnotified.",
+        "operationId": "get_expectations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/{id}/book": {
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Book an inbox item by its plan",
+        "operationId": "book_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/booking-plan": {
+      "get": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "The one-click booking plan",
+        "operationId": "booking_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/companion": {
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "The receipt follows its invoice",
+        "operationId": "follow_companion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/register-and-settle": {
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Register an item and settle it on a bank row",
+        "operationId": "register_and_settle",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/remove": {
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Take inbox items out of the Inkorg",
+        "operationId": "remove_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/removed": {
+      "get": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "The removed inbox items",
+        "operationId": "removed_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/restore": {
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Put a removed inbox item back",
+        "operationId": "restore_item",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/portals": {
+      "get": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "The company's supplier portals",
+        "operationId": "list_portals",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Store a supplier's portal",
+        "operationId": "create_portal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/portals/{id}": {
+      "patch": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "A new link for a portal",
+        "operationId": "update_portal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inkorg"
+        ],
+        "summary": "Take a portal away",
+        "operationId": "delete_portal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/byra/brand": {
       "get": {
         "tags": [

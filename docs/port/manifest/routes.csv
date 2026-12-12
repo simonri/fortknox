@@ -338,7 +338,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/dimensions/tagging/apply,POST,src/app/api/dimensions/tagging/apply/route.ts,ledger,,route_context,,66,delta,delta b0b481b9d..f55bc8614: +11/-8; services/api/src/api/dimensions/endpoints.py (POST /dimensions/tagging/apply)
 /api/dimensions/tagging/lines,GET,src/app/api/dimensions/tagging/lines/route.ts,ledger,,route_context,,243,delta,delta b0b481b9d..f55bc8614: +20/-6; services/api/src/api/dimensions/endpoints.py (GET /dimensions/tagging/lines)
 /api/documents/[id]/admission,POST,src/app/api/documents/[id]/admission/route.ts,documents,,route_context,,53,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/admission)
-/api/documents/[id]/arrivals,GET,src/app/api/documents/[id]/arrivals/route.ts,documents,,route_context,,61,todo,
+/api/documents/[id]/arrivals,GET,src/app/api/documents/[id]/arrivals/route.ts,documents,,route_context,,61,done,"services/api/src/api/documents/endpoints.py (GET /documents/{id}/arrivals; listArrivalsForOutputs/summariseArrivals stubs in api/documents/arrivals.py, documents.api.07)"
 /api/documents/[id]/classification,POST,src/app/api/documents/[id]/classification/route.ts,documents,,route_context,,32,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/classification)
 /api/documents/[id]/detach,POST,src/app/api/documents/[id]/detach/route.ts,documents,,route_context,,48,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/detach)
 /api/documents/[id]/extraction/fields,POST,src/app/api/documents/[id]/extraction/fields/route.ts,documents,,route_context,,57,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST /documents/{id}/extraction/fields)
@@ -358,7 +358,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/documents/read/cron,GET,src/app/api/documents/read/cron/route.ts,documents,,custom,,58,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): Dramatiq actor documents.read (services/api/src/api/documents/jobs.py)
 /api/documents/reanchor/cron,GET,src/app/api/documents/reanchor/cron/route.ts,documents,,custom,,28,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): Dramatiq actor documents.reanchor (services/api/src/api/documents/jobs.py)
 /api/documents,GET POST,src/app/api/documents/route.ts,documents,,route_context,,202,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/endpoints.py (POST/GET /documents)
-/api/documents/uploads,POST,src/app/api/documents/uploads/route.ts,documents,,route_context,,63,todo,
+/api/documents/uploads,POST,src/app/api/documents/uploads/route.ts,documents,,route_context,,63,done,services/api/src/api/documents/endpoints.py (POST /documents/uploads)
 /api/documents/verify/cron,GET,src/app/api/documents/verify/cron/route.ts,documents,,custom,,456,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): Dramatiq actor documents.verify (services/api/src/api/documents/jobs.py)
 /api/events/cleanup/cron,GET,src/app/api/events/cleanup/cron/route.ts,events,,custom,,181,done,"Dramatiq actor events.cleanup, 0 2 * * * UTC (services/api/src/api/events/jobs.py, services/api/src/api/events/service.py); steps 1 and 2 call remove_event_personal_details and rollup_agent_telemetry, ported into services/api/src/api/events/retention.py; each call commits on its own as each PostgREST request did, steps 1 and 3 under the role's 8 s statement_timeout; closed by events.delta.01 at f55bc8614"
 /api/events/dispatch/cron,GET,src/app/api/events/dispatch/cron/route.ts,events,,custom,,47,replaced,"Dramatiq actor events.dispatch, * * * * * UTC (services/api/src/api/events/jobs.py)"
@@ -449,16 +449,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,todo,
 /api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,todo,
 /api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,todo,
-/api/inkorg/expectations,GET,src/app/api/inkorg/expectations/route.ts,documents,,route_context,,49,todo,
-/api/inkorg/items/[id]/book,POST,src/app/api/inkorg/items/[id]/book/route.ts,documents,,route_context,,46,todo,
-/api/inkorg/items/[id]/booking-plan,GET,src/app/api/inkorg/items/[id]/booking-plan/route.ts,documents,,route_context,,35,todo,
-/api/inkorg/items/[id]/companion,POST,src/app/api/inkorg/items/[id]/companion/route.ts,documents,,route_context,,39,todo,
-/api/inkorg/items/[id]/register-and-settle,POST,src/app/api/inkorg/items/[id]/register-and-settle/route.ts,documents,,route_context,,44,todo,
-/api/inkorg/items/remove,POST,src/app/api/inkorg/items/remove/route.ts,documents,,route_context,,42,todo,
-/api/inkorg/items/removed,GET,src/app/api/inkorg/items/removed/route.ts,documents,,route_context,,23,todo,
-/api/inkorg/items/restore,POST,src/app/api/inkorg/items/restore/route.ts,documents,,route_context,,35,todo,
-/api/inkorg/portals/[id],DELETE PATCH,src/app/api/inkorg/portals/[id]/route.ts,documents,,route_context,,52,todo,
-/api/inkorg/portals,GET POST,src/app/api/inkorg/portals/route.ts,documents,,route_context,,48,todo,
+/api/inkorg/expectations,GET,src/app/api/inkorg/expectations/route.ts,documents,,route_context,,49,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/expectations; loadExpectations stub, documents.api.06; vendorLogoUrls stub, parties)"
+/api/inkorg/items/[id]/book,POST,src/app/api/inkorg/items/[id]/book/route.ts,documents,,route_context,,46,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/book; bookInkorgItem stub, agent.api.21)"
+/api/inkorg/items/[id]/booking-plan,GET,src/app/api/inkorg/items/[id]/booking-plan/route.ts,documents,,route_context,,35,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/{id}/booking-plan; readInkorgBookingPlan stub, agent.api.21)"
+/api/inkorg/items/[id]/companion,POST,src/app/api/inkorg/items/[id]/companion/route.ts,documents,,route_context,,39,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/companion)
+/api/inkorg/items/[id]/register-and-settle,POST,src/app/api/inkorg/items/[id]/register-and-settle/route.ts,documents,,route_context,,44,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/register-and-settle; registerAndSettleInboxItem stub, agent.api.20)"
+/api/inkorg/items/remove,POST,src/app/api/inkorg/items/remove/route.ts,documents,,route_context,,42,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/remove)
+/api/inkorg/items/removed,GET,src/app/api/inkorg/items/removed/route.ts,documents,,route_context,,23,done,services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/removed)
+/api/inkorg/items/restore,POST,src/app/api/inkorg/items/restore/route.ts,documents,,route_context,,35,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/restore)
+/api/inkorg/portals/[id],DELETE PATCH,src/app/api/inkorg/portals/[id]/route.ts,documents,,route_context,,52,done,"services/api/src/api/documents/inkorg_endpoints.py (PATCH/DELETE /inkorg/portals/{id}; portal-service stubs in api/documents/portal_service.py, documents.api.07)"
+/api/inkorg/portals,GET POST,src/app/api/inkorg/portals/route.ts,documents,,route_context,,48,done,"services/api/src/api/documents/inkorg_endpoints.py (GET/POST /inkorg/portals; portal-service stubs, documents.api.07)"
 /api/invoices/[id]/archived-pdf,GET,src/app/api/invoices/[id]/archived-pdf/route.ts,invoicing,,route_context,,82,todo,
 /api/invoices/[id]/attachments/[documentId],DELETE,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,invoicing,,route_context,,33,todo,
 /api/invoices/[id]/attachments,GET POST,src/app/api/invoices/[id]/attachments/route.ts,invoicing,,route_context,,69,todo,
