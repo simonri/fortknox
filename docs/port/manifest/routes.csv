@@ -242,7 +242,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/bookkeeping/tax-loss-carryforwards/proposal,GET,src/app/api/bookkeeping/tax-loss-carryforwards/proposal/route.ts,bookkeeping,,route_context,,24,todo,
 /api/bookkeeping/tax-loss-carryforwards,GET POST,src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,bookkeeping,,route_context,,44,todo,
 /api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,87,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; ported early by bookkeeping.delta.04
-/api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,108,delta,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,108,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; at head by bookkeeping.delta.05
 /api/budgets/[id]/copy-actuals,POST,src/app/api/budgets/[id]/copy-actuals/route.ts,reports,,route_context,,25,todo,
 /api/budgets/[id]/grid,GET,src/app/api/budgets/[id]/grid/route.ts,reports,,route_context,,22,todo,
 /api/budgets/[id]/import/preview,POST,src/app/api/budgets/[id]/import/preview/route.ts,reports,,route_context,,17,todo,
@@ -712,10 +712,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,done,PATCH /rot-rut/payout-requests/{request_id}
 /api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +2/-5; POST /rot-rut/payout-requests/{request_id}/settle
 /api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
-/api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,83,delta,delta b0b481b9d..f55bc8614: +27/-9; services/api/src/api/bookkeeping/rules_endpoints.py
+/api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,83,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
 /api/rules/blocks/[ruleId],DELETE,src/app/api/rules/blocks/[ruleId]/route.ts,bookkeeping,,route_context,,38,todo,
 /api/rules/blocks,GET POST,src/app/api/rules/blocks/route.ts,bookkeeping,,route_context,,50,todo,
-/api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/bookkeeping/rules_endpoints.py
+/api/rules,GET,src/app/api/rules/route.ts,bookkeeping,,route_context,,21,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
 /api/salary/employees/[id]/absence,DELETE GET POST,src/app/api/salary/employees/[id]/absence/route.ts,salary,,route_context,,136,delta,delta b0b481b9d..f55bc8614: +12/-5; GET/POST/DELETE /salary/employees/{employee_id}/absence
 /api/salary/employees/[id]/benefits/[benefitId],DELETE PATCH,src/app/api/salary/employees/[id]/benefits/[benefitId]/route.ts,salary,,route_context,,53,delta,delta b0b481b9d..f55bc8614: +3/-35; PATCH/DELETE /salary/employees/{employee_id}/benefits/{benefit_id}
 /api/salary/employees/[id]/benefits,GET POST,src/app/api/salary/employees/[id]/benefits/route.ts,salary,,route_context,,51,delta,delta b0b481b9d..f55bc8614: +3/-39; GET/POST /salary/employees/{employee_id}/benefits

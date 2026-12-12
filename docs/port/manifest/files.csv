@@ -696,7 +696,7 @@ src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,route,api,44,bookkeeping
 src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,api,382,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 15/15 (+1 extra)
 src/app/api/bookkeeping/voucher-gaps/route.ts,route,api,87,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py over voucher_gaps (the RLS owner/admin team gate is the service's write_allowed); ported early by bookkeeping.delta.04
 src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,api,340,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
-src/app/api/bookkeeping/voucher-sequences/next/route.ts,route,api,108,bookkeeping,bookkeeping.api.02,delta,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py (cash_account_voucher_series ported early)
+src/app/api/bookkeeping/voucher-sequences/next/route.ts,route,api,108,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_entry_endpoints.py (today is todayIsoStockholm, api.common.dates.today_iso_stockholm; at head by bookkeeping.delta.05)"
 src/app/api/budgets/[id]/copy-actuals/route.ts,route,api,25,reports,reports.api.10,todo,
 src/app/api/budgets/[id]/grid/route.ts,route,api,22,reports,reports.api.10,todo,
 src/app/api/budgets/[id]/import/preview/route.ts,route,api,17,reports,reports.api.10,todo,
@@ -1551,12 +1551,12 @@ src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,route,api,63,invoicing
 src/app/api/rot-rut/payout-requests/[id]/route.ts,route,api,139,invoicing,invoicing.api.02,done,services/api/src/api/invoices/rot_rut_endpoints.py (PATCH /rot-rut/payout-requests/{request_id})
 src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,route,api,74,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +2/-5; services/api/src/api/invoices/rot_rut_endpoints.py (POST /rot-rut/payout-requests/{request_id}/settle)
 src/app/api/rot-rut/payout-requests/route.ts,route,api,45,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
-src/app/api/rules/[id]/route.ts,route,api,83,bookkeeping,bookkeeping.api.02,delta,delta b0b481b9d..f55bc8614: +27/-9; services/api/src/api/bookkeeping/rules_endpoints.py (rules_service ported early)
-src/app/api/rules/__tests__/route.test.ts,test,api,208,bookkeeping,bookkeeping.api.02,delta,delta b0b481b9d..f55bc8614: +84/-2; services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
+src/app/api/rules/[id]/route.ts,route,api,83,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/rules_endpoints.py (GET adds direct_booking and track_record, the track record read in its own savepoint and null on failure; PATCH takes mode and/or always_review over rules_service.update_rule, ported early from lib/rules/service.ts with always_review in RULE_COLUMNS; setRuleMode removed as upstream); at head by bookkeeping.delta.05"
+src/app/api/rules/__tests__/route.test.ts,test,api,208,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 14/14 (at head by bookkeeping.delta.05)
 src/app/api/rules/blocks/[ruleId]/route.ts,route,api,38,bookkeeping,bookkeeping.api.13,todo,
 src/app/api/rules/blocks/__tests__/route.test.ts,test,api,194,bookkeeping,bookkeeping.api.13,todo,
 src/app/api/rules/blocks/route.ts,route,api,50,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/rules/route.ts,route,api,21,bookkeeping,bookkeeping.api.02,delta,delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/bookkeeping/rules_endpoints.py
+src/app/api/rules/route.ts,route,api,21,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/rules_endpoints.py (direct_booking from api.transactions.direct_booking_settings, banking's readDirectBookingSettings ported ahead, stubs/bookkeeping.csv); at head by bookkeeping.delta.05"
 src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,api,183,salary,salary.api.01,delta,delta b0b481b9d..f55bc8614: +11/-7; services/api/src/api/tests/salary/test_employee_route.py
 src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,api,903,salary,salary.api.01,delta,delta b0b481b9d..f55bc8614: +297/-10; services/api/src/api/tests/salary/test_employee_route.py
 src/app/api/salary/employees/[id]/__tests__/sammaloneregeln.test.ts,test,api,177,salary,salary.delta.01,todo,
@@ -9983,10 +9983,10 @@ src/lib/reports/xlsx-export.ts,lib,api,308,reports,reports.api.09,todo,
 src/lib/reports/zip-writer.ts,lib,api,255,reports,reports.api.15,todo,
 src/lib/rules/__tests__/model.test.ts,test,api,119,bookkeeping,bookkeeping.api.12,delta,delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
 src/lib/rules/__tests__/service.test.ts,test,api,75,bookkeeping,bookkeeping.delta.29,todo,
-src/lib/rules/__tests__/track-record.test.ts,test,api,90,bookkeeping,bookkeeping.api.18,todo,
+src/lib/rules/__tests__/track-record.test.ts,test,api,90,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
 src/lib/rules/model.ts,lib,api,193,bookkeeping,bookkeeping.api.12,delta,"delta b0b481b9d..f55bc8614: +50/-2; services/api/src/api/bookkeeping/rules_model.py (aliasPatterns, USER_SETTABLE_MODES, RuleMode early by bookkeeping.api.02 in rules_service.py, re-exported); parity: services/api/src/api/tests/parity/bookkeeping/test_parity_api12.py; also web: apps/web/src/lib/rules/model.ts (whole file, by bookkeeping.web.02, with model.test.ts run as vitest)"
 src/lib/rules/service.ts,lib,api,287,bookkeeping,bookkeeping.api.12,delta,"delta b0b481b9d..f55bc8614: +184/-29; ported early by bookkeeping.api.02 in services/api/src/api/bookkeeping/rules_service.py (the pre-ladder 42703 fallback not ported: the baseline has the ladder columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
-src/lib/rules/track-record.ts,lib,api,105,bookkeeping,bookkeeping.api.18,todo,
+src/lib/rules/track-record.ts,lib,api,105,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/rule_track_record.py; ported early by bookkeeping.delta.05 (GET /rules/{id}); the 42703 no-version-column fallback not ported: the baseline has categorization_templates.version
 src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap,test,api,0,salary,salary.delta.04,todo,
 src/lib/salary/__tests__/absence.test.ts,test,api,637,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +206/-11; services/api/src/api/tests/salary/test_absence.py
 src/lib/salary/__tests__/account-mapping.test.ts,test,api,231,salary,salary.delta.04,todo,

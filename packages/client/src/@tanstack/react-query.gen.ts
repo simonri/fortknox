@@ -8024,6 +8024,9 @@ export const listRulesQueryKey = (options?: Options<ListRulesData>) =>
 
 /**
  * The company's rules, most used first
+ *
+ * Every rule of the active company, most used first, with its ladder mode and counters, and the company's one-click
+ * switch the page reads each rule's Ett klick under (ruleOneClick).
  */
 export const listRulesOptions = (options?: Options<ListRulesData>) =>
   queryOptions<
@@ -8050,7 +8053,9 @@ export const getRuleQueryKey = (options: Options<GetRuleData>) =>
 /**
  * One rule with this year's matches
  *
- * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).
+ * One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias), the
+ * company's one-click switch, and the rule's track record from the decision receipts (null when it could not be read:
+ * the page shows the rule without it).
  */
 export const getRuleOptions = (options: Options<GetRuleData>) =>
   queryOptions<
@@ -8072,10 +8077,10 @@ export const getRuleOptions = (options: Options<GetRuleData>) =>
   });
 
 /**
- * Move a rule on the ladder
+ * Move a rule on the ladder, or set whether it always asks for a review
  *
- * Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier
- * (rule-driven auto-commit under the autonomy envelope) ships.
+ * Body: { mode?: 'propose' | 'paused', always_review?: boolean }, at least one. 'auto' is on the ladder but not
+ * settable until the autopilot tier (rule-driven auto-commit under the autonomy envelope) ships.
  */
 export const patchRuleMutation = (
   options?: Partial<Options<PatchRuleData>>,

@@ -38,7 +38,7 @@ from api.bookkeeping.voucher_series_resolver import resolve_default_series_for_s
 from api.common.api_schemas.enums import VoucherSequenceNextQuerySchema
 from api.common.api_schemas.journal import DASHBOARD_VOUCHER_SOURCE_TYPES, CommitJournalEntryDraftSchema, CreateJournalEntrySchema, RetagLineDimensionsSchema
 from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQuerySchema
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.invariants.uuid import is_uuid
@@ -686,9 +686,9 @@ async def next_voucher_number(request: Request, ctx: RouteContext) -> Response:
   source_type = query.source_type or None
   cash_account_id = str(query.cash_account_id) if query.cash_account_id else None
 
-  # new Date().toISOString(): the UTC date. Vouchers are numbered per fiscal period, so the preview reflects the
-  # period of the entry's date (a back-dated payment, say), not today's.
-  date = query.date or today_iso_utc()
+  # todayIsoStockholm(): the Swedish calendar day. Vouchers are numbered per fiscal period, so the preview reflects
+  # the period of the entry's date (a back-dated payment, say), not today's.
+  date = query.date or today_iso_stockholm()
 
   try:
     async with ctx.session.begin_nested():

@@ -603,7 +603,7 @@ src/app/api/rot-rut/__tests__/routes.test.ts,test,invoicing,27,575,delta,"delta 
 src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,done,"cases 4/4 (test_rot_rut_beslut_and_link_routes.py TestBeslutImport, over the real import and apply_rot_rut_beslut)"
 src/app/api/rot-rut/payout-requests/[id]/link-voucher/__tests__/route.test.ts,test,invoicing,10,166,delta,delta b0b481b9d..f55bc8614: +13/-3; cases 9/9 (test_rot_rut_beslut_and_link_routes.py TestLinkVoucherPost/TestLinkVoucherGet; the mocked link outcomes are reached through the real RPC port)
 src/app/api/rot-rut/payout-requests/[id]/reclaim/__tests__/route.test.ts,test,invoicing,6,130,done,cases 6/6 (test_rot_rut_reclaim_route.py; the mocked reclaim outcomes are reached through the real service and engine)
-src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,16,208,delta,delta b0b481b9d..f55bc8614: +84/-2; services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
+src/app/api/rules/__tests__/route.test.ts,test,bookkeeping,16,208,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 14/14 (at head by bookkeeping.delta.05)
 src/app/api/rules/blocks/__tests__/route.test.ts,test,bookkeeping,15,194,todo,
 src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,test,salary,4,183,delta,delta b0b481b9d..f55bc8614: +11/-7; cases 4/4 (test_employee_route.py TestPersonnummerWriteGuard)
 src/app/api/salary/employees/[id]/__tests__/route.test.ts,test,salary,49,903,delta,delta b0b481b9d..f55bc8614: +297/-10; cases 30/30 (test_employee_route.py)
@@ -4300,7 +4300,7 @@ src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,tax,27,301,todo,
 src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,todo,
 src/lib/rules/__tests__/model.test.ts,test,bookkeeping,13,119,delta,delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 8/8
 src/lib/rules/__tests__/service.test.ts,test,bookkeeping,4,75,todo,
-src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,todo,
+src/lib/rules/__tests__/track-record.test.ts,test,bookkeeping,6,90,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
 src/lib/salary/__tests__/absence.test.ts,test,salary,29,637,delta,delta b0b481b9d..f55bc8614: +206/-11; cases 23/23 (test_absence.py)
 src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,todo,
 src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,todo,

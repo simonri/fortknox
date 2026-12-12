@@ -290,11 +290,11 @@ tests,src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,done,services
 files,src/app/api/bookkeeping/voucher-gaps/route.ts,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py over voucher_gaps (the RLS owner/admin team gate is the service's write_allowed); ported early by bookkeeping.delta.04
 files,src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
 tests,src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
-files,src/app/api/bookkeeping/voucher-sequences/next/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py (cash_account_voucher_series ported early)
-files,src/app/api/rules/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-9; services/api/src/api/bookkeeping/rules_endpoints.py (rules_service ported early)
-files,src/app/api/rules/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +84/-2; services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
-tests,src/app/api/rules/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +84/-2; services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 9/9
-files,src/app/api/rules/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/bookkeeping/rules_endpoints.py
+files,src/app/api/bookkeeping/voucher-sequences/next/route.ts,done,"services/api/src/api/bookkeeping/journal_entry_endpoints.py (today is todayIsoStockholm, api.common.dates.today_iso_stockholm; at head by bookkeeping.delta.05)"
+files,src/app/api/rules/[id]/route.ts,done,"services/api/src/api/bookkeeping/rules_endpoints.py (GET adds direct_booking and track_record, the track record read in its own savepoint and null on failure; PATCH takes mode and/or always_review over rules_service.update_rule, ported early from lib/rules/service.ts with always_review in RULE_COLUMNS; setRuleMode removed as upstream); at head by bookkeeping.delta.05"
+files,src/app/api/rules/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 14/14 (at head by bookkeeping.delta.05)
+tests,src/app/api/rules/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_rules_routes.py; cases 14/14 (at head by bookkeeping.delta.05)
+files,src/app/api/rules/route.ts,done,"services/api/src/api/bookkeeping/rules_endpoints.py (direct_booking from api.transactions.direct_booking_settings, banking's readDirectBookingSettings ported ahead, stubs/bookkeeping.csv); at head by bookkeeping.delta.05"
 files,src/lib/bookkeeping/__tests__/actor-context.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 4/4
 tests,src/lib/bookkeeping/__tests__/actor-context.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 4/4
 files,src/lib/bookkeeping/__tests__/bank-booking-context.test.ts,delta,delta b0b481b9d..f55bc8614: +102/-1; services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 4/4
@@ -347,9 +347,9 @@ routes,src/app/api/bookkeeping/no-doc-required/batch/route.ts,done,services/api/
 routes,src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
 routes,src/app/api/bookkeeping/no-doc-required/route.ts,dropped,deleted upstream; GET /bookkeeping/no-doc-required removed from journal_entry_endpoints.py
 routes,src/app/api/bookkeeping/voucher-gaps/route.ts,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; ported early by bookkeeping.delta.04
-routes,src/app/api/bookkeeping/voucher-sequences/next/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py
-routes,src/app/api/rules/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-9; services/api/src/api/bookkeeping/rules_endpoints.py
-routes,src/app/api/rules/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-3; services/api/src/api/bookkeeping/rules_endpoints.py
+routes,src/app/api/bookkeeping/voucher-sequences/next/route.ts,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; at head by bookkeeping.delta.05
+routes,src/app/api/rules/[id]/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
+routes,src/app/api/rules/route.ts,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
 db_objects,function:list_fiscal_period_entries_with_related,delta,delta b0b481b9d..f55bc8614: +62/-44; services/api/src/api/bookkeeping/journal_list_rpc.py (the SQL body run as a statement; re-exported from api.bookkeeping.service)
 db_objects,function:delete_last_voucher,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/bookkeeping/journal_rpc.py delete_last_voucher (gnubok.allow_delete via sanctioned(); reached through engine.delete_last_voucher)
 db_objects,function:correct_entry_metadata,delta,delta b0b481b9d..f55bc8614: +66/-3; services/api/src/api/bookkeeping/journal_rpc.py correct_entry_metadata (gnubok.allow_metadata_rattelse via sanctioned(); reached through engine.correct_entry_metadata)
@@ -1012,3 +1012,6 @@ files,src/lib/core/bookkeeping/voucher-gaps.ts,done,services/api/src/api/bookkee
 db_objects,function:list_verifikat_missing_underlag,done,"services/api/src/api/bookkeeping/verifikat_list_rpc.py; ported early by bookkeeping.delta.04; services/api/src/api/tests/bookkeeping/test_journal_list_head.py, test_api02_lib_subjects.py"
 db_objects,function:list_verifikat_by_amount,done,services/api/src/api/bookkeeping/verifikat_list_rpc.py; ported early by bookkeeping.delta.04; services/api/src/api/tests/bookkeeping/test_journal_list_head.py
 chunks,bookkeeping.delta.04,done,"all rows closed (parts 1-3); part 3: the journal-entries list and create at head (route.test.ts 70/70, vat-settlement 10/10 with 6 needs_stub, voucher-warnings 6/6), bulk-missing 9/9, voucher-gaps 15/15; the no-doc-required list route dropped (deleted upstream)"
+files,src/lib/rules/track-record.ts,done,services/api/src/api/bookkeeping/rule_track_record.py; ported early by bookkeeping.delta.05 (GET /rules/{id}); the 42703 no-version-column fallback not ported: the baseline has categorization_templates.version
+files,src/lib/rules/__tests__/track-record.test.ts,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05
+tests,src/lib/rules/__tests__/track-record.test.ts,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05

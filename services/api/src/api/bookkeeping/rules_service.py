@@ -8,6 +8,7 @@ the ladder columns from its baseline, so that fallback has nothing to do and is 
 
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -42,6 +43,7 @@ RULE_COLUMNS = ", ".join(
     "source",
     "mode",
     "paused_at",
+    "always_review",
     "created_at",
     "updated_at",
   )
@@ -130,14 +132,17 @@ async def list_rule_matches(
   return [pg_row(r) for r in rows.mappings()]
 
 
-async def set_rule_mode(session: AsyncSession, company_id: UUID, rule_id: str, mode: RuleMode) -> dict[str, Any] | None:
-  """Change the ladder position. The BEFORE trigger on the table keeps is_active in step, so the booking engine sees
-  the change immediately."""
+async def update_rule(session: AsyncSession, company_id: UUID, rule_id: str, change: Mapping[str, Any]) -> dict[str, Any] | None:
+  """updateRule (ported early by bookkeeping.delta.05 for PATCH /rules/{id}): move a rule on the ladder and/or set
+  whether it always asks for a review. Only the keys present in `change` (mode, always_review) are written; the BEFORE
+  trigger keeps is_active in step with mode and the audit trigger logs both."""
+  sets = [f"{key} = :{key}" for key in ("mode", "always_review") if key in change]
+  params: dict[str, Any] = {key: change[key] for key in ("mode", "always_review") if key in change}
   row = (
     (
       await session.execute(
-        text(f"UPDATE categorization_templates SET mode = :m WHERE company_id = :c AND id = CAST(:id AS uuid) RETURNING {RULE_COLUMNS}"),
-        {"m": mode, "c": company_id, "id": rule_id},
+        text(f"UPDATE categorization_templates SET {', '.join(sets)} WHERE company_id = :c AND id = CAST(:id AS uuid) RETURNING {RULE_COLUMNS}"),
+        {**params, "c": company_id, "id": rule_id},
       )
     )
     .mappings()

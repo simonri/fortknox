@@ -7554,6 +7554,7 @@
           "bookkeeping"
         ],
         "summary": "The company's rules, most used first",
+        "description": "Every rule of the active company, most used first, with its ladder mode and counters, and the company's one-click\nswitch the page reads each rule's Ett klick under (ruleOneClick).",
         "operationId": "list_rules",
         "responses": {
           "200": {
@@ -7578,7 +7579,7 @@
           "bookkeeping"
         ],
         "summary": "One rule with this year's matches",
-        "description": "One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias).",
+        "description": "One rule with this year's matches (booked transactions whose bank text matches the counterparty or an alias), the\ncompany's one-click switch, and the rule's track record from the decision receipts (null when it could not be read:\nthe page shows the rule without it).",
         "operationId": "get_rule",
         "security": [
           {
@@ -7621,8 +7622,8 @@
         "tags": [
           "bookkeeping"
         ],
-        "summary": "Move a rule on the ladder",
-        "description": "Body: { mode: 'propose' | 'paused' }. 'auto' is on the ladder but not settable until the autopilot tier\n(rule-driven auto-commit under the autonomy envelope) ships.",
+        "summary": "Move a rule on the ladder, or set whether it always asks for a review",
+        "description": "Body: { mode?: 'propose' | 'paused', always_review?: boolean }, at least one. 'auto' is on the ladder but not\nsettable until the autopilot tier (rule-driven auto-commit under the autonomy envelope) ships.",
         "operationId": "patch_rule",
         "security": [
           {
