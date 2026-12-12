@@ -4379,20 +4379,6 @@ export type NextVoucherNumberResponses = {
   200: unknown;
 };
 
-export type ListNoDocRequiredData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bookkeeping/no-doc-required";
-};
-
-export type ListNoDocRequiredResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ListJournalEntriesData = {
   body?: never;
   path?: never;

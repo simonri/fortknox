@@ -230,18 +230,18 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/bookkeeping/journal-entries/[id]/strike-lines,POST,src/app/api/bookkeeping/journal-entries/[id]/strike-lines/route.ts,bookkeeping,,route_context,,44,done,delta b0b481b9d..f55bc8614: +5/-3; services/api/src/api/bookkeeping/journal_correction_endpoints.py
 /api/bookkeeping/journal-entries/[id]/transactions,GET,src/app/api/bookkeeping/journal-entries/[id]/transactions/route.ts,bookkeeping,,route_context,,27,done,services/api/src/api/bookkeeping/journal_correction_endpoints.py
 /api/bookkeeping/journal-entries/rattelse-flags,GET,src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,bookkeeping,,route_context,,40,done,"delta b0b481b9d..f55bc8614: +5/-3; services/api/src/api/bookkeeping/journal_entry_endpoints.py; the cap is RATTELSE_FLAGS_MAX_IDS there (lib/bookkeeping/rattelse-flags.ts, bookkeeping.api.15, ports the client batching and reuses this value)"
-/api/bookkeeping/journal-entries,GET POST,src/app/api/bookkeeping/journal-entries/route.ts,bookkeeping,,route_context,,550,delta,delta b0b481b9d..f55bc8614: +284/-168; services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/journal-entries,GET POST,src/app/api/bookkeeping/journal-entries/route.ts,bookkeeping,,route_context,,550,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
 /api/bookkeeping/journal-entry-lines/[lineId]/retag,POST,src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,bookkeeping,,route_context,,55,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py
 /api/bookkeeping/k3-transition/commit,POST,src/app/api/bookkeeping/k3-transition/commit/route.ts,bookkeeping,,route_context,,26,todo,
 /api/bookkeeping/k3-transition/preview,POST,src/app/api/bookkeeping/k3-transition/preview/route.ts,bookkeeping,,route_context,,21,todo,
 /api/bookkeeping/k3-transition,DELETE GET PATCH POST,src/app/api/bookkeeping/k3-transition/route.ts,bookkeeping,,route_context,,85,todo,
 /api/bookkeeping/no-doc-required/batch,POST,src/app/api/bookkeeping/no-doc-required/batch/route.ts,bookkeeping,,route_context,,41,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
-/api/bookkeeping/no-doc-required/bulk-missing,POST,src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,bookkeeping,,route_context,,108,delta,delta b0b481b9d..f55bc8614: +23/-26; services/api/src/api/bookkeeping/journal_list_endpoints.py
+/api/bookkeeping/no-doc-required/bulk-missing,POST,src/app/api/bookkeeping/no-doc-required/bulk-missing/route.ts,bookkeeping,,route_context,,108,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
 /api/bookkeeping/proposal-preview,POST,src/app/api/bookkeeping/proposal-preview/route.ts,bookkeeping,,route_context,,28,todo,
 /api/bookkeeping/tax-loss-carryforwards/[id],GET,src/app/api/bookkeeping/tax-loss-carryforwards/[id]/route.ts,bookkeeping,,route_context,,16,todo,
 /api/bookkeeping/tax-loss-carryforwards/proposal,GET,src/app/api/bookkeeping/tax-loss-carryforwards/proposal/route.ts,bookkeeping,,route_context,,24,todo,
 /api/bookkeeping/tax-loss-carryforwards,GET POST,src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,bookkeeping,,route_context,,44,todo,
-/api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,87,delta,delta b0b481b9d..f55bc8614: +35/-106; services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,87,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; ported early by bookkeeping.delta.04
 /api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,108,delta,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py
 /api/budgets/[id]/copy-actuals,POST,src/app/api/budgets/[id]/copy-actuals/route.ts,reports,,route_context,,25,todo,
 /api/budgets/[id]/grid,GET,src/app/api/budgets/[id]/grid/route.ts,reports,,route_context,,22,todo,
@@ -1333,7 +1333,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/usage,GET,src/app/api/arkiv/usage/route.ts,arkiv,,route_context,,19,dropped,deleted upstream at f55bc8614
 /api/audit-trail,GET,src/app/api/audit-trail/route.ts,platform,,route_context,,30,dropped,deleted upstream at f55bc8614; GET /audit-trail removed (Breaking-API trailer)
 /api/bookkeeping/fix-cash-mismatch,GET POST,src/app/api/bookkeeping/fix-cash-mismatch/route.ts,bookkeeping,,route_context,yes,264,dropped,"deleted upstream (d1fdf1559), no successor at the pin: removed services/api/src/api/bookkeeping/fix_cash_mismatch_endpoints.py and its route"
-/api/bookkeeping/no-doc-required,GET,src/app/api/bookkeeping/no-doc-required/route.ts,bookkeeping,,route_context,,27,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/bookkeeping/journal_entry_endpoints.py
+/api/bookkeeping/no-doc-required,GET,src/app/api/bookkeeping/no-doc-required/route.ts,bookkeeping,,route_context,,27,dropped,deleted upstream; GET /bookkeeping/no-doc-required removed from journal_entry_endpoints.py
 /api/clients,GET,src/app/api/clients/route.ts,tenancy,,route_context,,35,dropped,deleted upstream (tenancy.delta.01): GET /clients removed from services/api/src/api/teams/endpoints.py; fetch_client_overview stays for GET /byra/overview
 /api/connect/bank/[...path],DELETE GET POST,src/app/api/connect/bank/[...path]/route.ts,banking,,custom,,359,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET/POST/DELETE /connect/bank/{path:path} (services/api/src/api/open_banking/connect_proxy.py)
 /api/connect/entitlements,GET POST,src/app/api/connect/entitlements/route.ts,billing,,custom,,99,dropped,deleted upstream at f55bc8614

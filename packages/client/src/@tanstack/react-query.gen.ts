@@ -330,7 +330,6 @@ import {
   listLinks,
   listLinkVoucherCandidates,
   listMembers,
-  listNoDocRequired,
   listPayeeDefaults,
   listPaymentBatches,
   listPayoutRequests,
@@ -1060,7 +1059,6 @@ import type {
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesError,
   ListMembersData,
-  ListNoDocRequiredData,
   ListPayeeDefaultsData,
   ListPaymentBatchesData,
   ListPayoutRequestsData,
@@ -7425,37 +7423,6 @@ export const nextVoucherNumberOptions = (
     queryKey: nextVoucherNumberQueryKey(options),
   });
 
-export const listNoDocRequiredQueryKey = (
-  options?: Options<ListNoDocRequiredData>,
-) => createQueryKey("listNoDocRequired", options);
-
-/**
- * The verifikat flagged as needing no underlag
- *
- * The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
- * "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).
- */
-export const listNoDocRequiredOptions = (
-  options?: Options<ListNoDocRequiredData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listNoDocRequiredQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listNoDocRequired({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listNoDocRequiredQueryKey(options),
-  });
-
 export const listJournalEntriesQueryKey = (
   options?: Options<ListJournalEntriesData>,
 ) => createQueryKey("listJournalEntries", options);
@@ -7603,7 +7570,8 @@ export const batchNoDocumentRequiredMutation = (
  *
  * Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
  * date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
- * The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.
+ * The predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run
+ * reads only the total; marking reads the ids a page of 1,000 at a time (crm#1390).
  */
 export const bulkMissingNoDocumentRequiredMutation = (
   options?: Partial<Options<BulkMissingNoDocumentRequiredData>>,

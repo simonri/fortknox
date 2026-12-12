@@ -825,8 +825,6 @@ import type {
   ListLinkVoucherCandidatesResponses,
   ListMembersData,
   ListMembersResponses,
-  ListNoDocRequiredData,
-  ListNoDocRequiredResponses,
   ListPayeeDefaultsData,
   ListPayeeDefaultsResponses,
   ListPaymentBatchesData,
@@ -5190,25 +5188,6 @@ export const nextVoucherNumber = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * The verifikat flagged as needing no underlag
- *
- * The client uses this set to exclude exempted entries from the "Saknade underlag" filter and to show a muted
- * "no doc needed" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).
- */
-export const listNoDocRequired = <ThrowOnError extends boolean = false>(
-  options?: Options<ListNoDocRequiredData, ThrowOnError>,
-): RequestResult<ListNoDocRequiredResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListNoDocRequiredResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/no-doc-required",
-    ...options,
-  });
-
-/**
  * The verifikat list
  */
 export const listJournalEntries = <ThrowOnError extends boolean = false>(
@@ -5307,7 +5286,8 @@ export const batchNoDocumentRequired = <ThrowOnError extends boolean = false>(
  *
  * Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,
  * date, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.
- * The predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.
+ * The predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run
+ * reads only the total; marking reads the ids a page of 1,000 at a time (crm#1390).
  */
 export const bulkMissingNoDocumentRequired = <
   ThrowOnError extends boolean = false,

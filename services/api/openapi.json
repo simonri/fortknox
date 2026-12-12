@@ -6752,31 +6752,6 @@
         ]
       }
     },
-    "/bookkeeping/no-doc-required": {
-      "get": {
-        "tags": [
-          "bookkeeping"
-        ],
-        "summary": "The verifikat flagged as needing no underlag",
-        "description": "The client uses this set to exclude exempted entries from the \"Saknade underlag\" filter and to show a muted\n\"no doc needed\" indicator instead of the warning triangle. All rows (fetchAllRows paged past the row cap).",
-        "operationId": "list_no_doc_required",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/bookkeeping/journal-entries": {
       "get": {
         "tags": [
@@ -6943,7 +6918,7 @@
           "bookkeeping"
         ],
         "summary": "Mark every matching verifikat without underlag \"Inget underlag kr\u00e4vs\"",
-        "description": "Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,\ndate, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.\nThe predicate is resolve_missing_underlag_entries, shared with the list's missing_underlag filter.",
+        "description": "Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,\ndate, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.\nThe predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run\nreads only the total; marking reads the ids a page of 1,000 at a time (crm#1390).",
         "operationId": "bulk_missing_no_document_required",
         "responses": {
           "200": {
