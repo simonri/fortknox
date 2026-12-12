@@ -345,7 +345,23 @@ class TestInboxItems:
     loose = await insert_item(session, seeded)
     ctx = ctx_of(session, seeded)
     assert await delete_inbox_item(ctx, str(booked)) == {"ok": False, "code": "INBOX_ITEM_DELETE_BOOKED", "details": {"journal_entry_id": entry}}
-    assert (await delete_inbox_item(ctx, str(loose), dry_run=True))["preview"] == {"inbox_item_id": loose, "document_id": None, "would_delete": True}
+    preview = (await delete_inbox_item(ctx, str(loose), dry_run=True))["preview"]
+    assert preview == {
+      "inbox_item_id": loose,
+      "document_id": None,
+      "inbox_item_deleted": True,
+      "document_kept": True,
+      "can_be_put_back": False,
+      "file_name": None,
+      "supplier_name": None,
+      "amount": None,
+      "currency": None,
+      "invoice_date": None,
+      "email_from": None,
+      "email_subject": None,
+      "received_at": preview["received_at"],
+    }
+    assert preview["received_at"] is not None
     assert await delete_inbox_item(ctx, str(loose)) == {"ok": True, "data": {"id": str(loose), "deleted": True}}
     assert await row(session, "SELECT id FROM invoice_inbox_items WHERE id = :i", i=loose) is None
     assert await delete_inbox_item(ctx, str(uuid4())) == {"ok": False, "code": "INBOX_ITEM_NOT_FOUND"}

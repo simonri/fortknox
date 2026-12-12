@@ -1226,7 +1226,7 @@ api.bookkeeping.service.commit_k3_transition,bookkeeping,platform.tests.08,funct
 api.agent.service.count_inbox_documents,agent,platform.tests.08,src/lib/worklist/categories.ts:countInboxDocuments,todo,
 api.agent.service.find_underlag_candidates,agent,platform.tests.08,src/lib/agent-context/underlag-candidates.ts:findUnderlagCandidates,todo,
 api.agent.service.follow_invoice_with_receipt,agent,platform.tests.08,src/lib/operations/inbox-companion.ts:followInvoiceWithReceipt (POST /api/inkorg/items/[id]/companion),todo,
-api.documents.service.item_stage,documents,platform.tests.08,src/lib/documents/inbox-item-state.ts:itemStage,todo,
+api.documents.service.item_stage,documents,platform.tests.08,src/lib/documents/inbox-item-state.ts:itemStage,done,documents.delta.02: delegates to api.documents.inbox_item_state.item_stage; the Inkorg open-doors case now waits on api.arkiv.service.is_arkiv_section_enabled
 route:POST /api/v1/companies/[companyId]/inbox-items/[id]/convert,public_api,platform.tests.08,src/app/api/v1/companies/[companyId]/inbox-items/[id]/convert/route.ts,todo,
 api.mcp.service.execute_gnubok_tool,mcp,platform.tests.08,src/extensions/general/mcp-server/server.ts:tools (gnubok_create_supplier_invoice_from_inbox; gnubok_list_inbox_items; gnubok_list_unmatched_documents),todo,
 api.agent.service.commit_pending_operation,agent,platform.tests.08,src/lib/pending-operations/commit.ts:commitPendingOperation,todo,

@@ -30,6 +30,7 @@ from api.documents import repository
 from api.documents import service as documents_service
 from api.documents.document_actions import cursor_row, keyset_before
 from api.documents.inbox_convert import OperationContext
+from api.documents.inbox_item_state import removal_can_be_put_back, with_document_hold
 from api.documents.inbox_kind import InboxDocumentKind
 from api.public_v1 import service as public_v1
 from api.transactions import service as transactions
@@ -230,10 +231,57 @@ async def get_inbox_item(ctx: OperationContext, inbox_item_id: str) -> Outcome:
 # ── Delete ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+async def delete_preview(ctx: OperationContext, item: dict[str, Any]) -> dict[str, Any]:
+  """What approving a delete removes, and how the approver recognises the item (crm#1411, crm#1412): the item goes,
+  the document stays in the archive, and the preview says both outright, with the file name, supplier, amount and
+  sender to tell one item from another. A file name that cannot be read is left out, never a reason to refuse.
+
+  can_be_put_back is removal_can_be_put_back on the row and on the verifikat that holds its document: the approval
+  sentence of a staged removal promises Senast borttagna only when it is true. A document that cannot be read answers
+  False: nothing is promised on a guess."""
+  file_name = None
+  can_be_put_back = False
+  if item.get("document_id"):
+    fetched = await repository.fetch(
+      ctx.session,
+      """
+        SELECT d.file_name, d.journal_entry_id,
+          CASE WHEN e.id IS NULL THEN NULL ELSE jsonb_build_object('status', e.status) END AS entry
+        FROM document_attachments d
+        LEFT JOIN journal_entries e ON e.id = d.journal_entry_id
+        WHERE d.id = CAST(CAST(:d AS text) AS uuid) AND d.company_id = :c
+      """,
+      {"d": str(item["document_id"]), "c": ctx.company_id},
+    )
+    document = fetched.first
+    file_name = document.get("file_name") if document else None
+    can_be_put_back = document is not None and removal_can_be_put_back(
+      with_document_hold({**item, "document_hold": {"journal_entry_id": document.get("journal_entry_id"), "entry": document.get("entry")}})
+    )
+  reading = reading_summary(item.get("extracted_data"))
+  return {
+    "inbox_item_id": item["id"],
+    "document_id": item.get("document_id"),
+    "inbox_item_deleted": True,
+    "document_kept": True,
+    "can_be_put_back": can_be_put_back,
+    "file_name": file_name,
+    "supplier_name": reading["vendor_name"],
+    "amount": reading["amount"],
+    "currency": reading["currency"],
+    "invoice_date": reading["invoice_date"],
+    "email_from": item.get("email_from"),
+    "email_subject": item.get("email_subject"),
+    "received_at": item.get("created_at"),
+  }
+
+
 async def delete_inbox_item(ctx: OperationContext, inbox_item_id: str, *, dry_run: bool = False) -> Outcome:
   """Discard an inbox item. Refused once it became a supplier invoice or was booked. The document it carried stays in
   the archive (a separate row with its own deletion rule), and the decision row keeps the item as it was, so it can be
-  put back (restoreInboxItem, lib/operations/inbox-restore.ts)."""
+  put back (restoreInboxItem, lib/operations/inbox-restore.ts). An item without a document leaves no decision row and
+  cannot be put back; whether a removal can be undone is removal_can_be_put_back (api.documents.inbox_item_state), and
+  the dry run answers it as can_be_put_back."""
   fetched = await repository.fetch(
     ctx.session,
     # The whole row: the decision keeps it as it was deleted.
@@ -250,7 +298,7 @@ async def delete_inbox_item(ctx: OperationContext, inbox_item_id: str, *, dry_ru
     return {"ok": False, "code": "INBOX_ITEM_DELETE_BOOKED", "details": {"journal_entry_id": item["created_journal_entry_id"]}}
 
   if dry_run:
-    return {"ok": True, "dryRun": True, "preview": {"inbox_item_id": item["id"], "document_id": item.get("document_id"), "would_delete": True}}
+    return {"ok": True, "dryRun": True, "preview": await delete_preview(ctx, item)}
 
   # Deleting the item dismisses the model's reading of its underlag.
   extraction_snapshot = await agent.snapshot_inbox_extraction(ctx.session, ctx.company_id, item)
