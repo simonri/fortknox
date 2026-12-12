@@ -4149,12 +4149,12 @@ src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,14,332,
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,12,299,delta,delta b0b481b9d..f55bc8614: +50/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
 src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,reconciliation,25,572,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
-src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,13,179,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
-src/lib/reference-data/__tests__/first-load.test.ts,test,ledger,4,22,todo,
-src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,19,148,delta,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
-src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,todo,
-src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 5/5
-src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 3/3
+src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,13,179,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 13/13
+src/lib/reference-data/__tests__/first-load.test.ts,test,ledger,4,22,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02; cases 4/4
+src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,19,148,done,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 19/19
+src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02; cases 4/4
+src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 6/6
+src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 4/4
 src/lib/reminders/__tests__/answer.test.ts,test,invoicing,10,158,todo,
 src/lib/reminders/__tests__/automatic.test.ts,test,invoicing,9,98,todo,
 src/lib/reminders/__tests__/batch-commit.test.ts,test,invoicing,6,133,todo,

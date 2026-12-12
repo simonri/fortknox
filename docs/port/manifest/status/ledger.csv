@@ -129,19 +129,19 @@ files,src/lib/bookkeeping/dimension-rule-policy.ts,done,"delta b0b481b9d..f55bc8
 files,src/lib/bookkeeping/dimension-rules.ts,done,"delta b0b481b9d..f55bc8614: +7/-7 (comments only, dashes); services/api/src/api/dimensions/rules.py; parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py"
 files,src/lib/currency/supplier-invoice-rate.ts,done,"delta b0b481b9d..f55bc8614: +20/-8; services/api/src/api/currency/supplier_invoice_rate.py at head (temporary on a refused lookup while Riksbanken is cooling off, SEK columns through currency_utils.sek_of_foreign; api.currency.service passes temporary through); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py (supplierInvoiceSekAmounts)"
 files,src/lib/dimensions/retag-log.ts,done,services/api/src/api/dimensions/retag_log.py
-files,src/lib/reference-data/fetchers.ts,delta,"delta b0b481b9d..f55bc8614: +22/-0; apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16)"
-files,src/lib/reference-data/fiscal-scope.ts,delta,delta b0b481b9d..f55bc8614: +65/-4; apps/web/src/lib/reference-data/fiscal-scope.ts
+files,src/lib/reference-data/fetchers.ts,done,"delta b0b481b9d..f55bc8614: +22/-0; apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16); ledger.delta.02: selectAccounts, fetchCustomer, fetchEmployees"
+files,src/lib/reference-data/fiscal-scope.ts,done,"delta b0b481b9d..f55bc8614: +65/-4; apps/web/src/lib/reference-data/fiscal-scope.ts; ledger.delta.02: todayIsoStockholm and hasEnded, closableFiscalPeriods, resolveAppFiscalChoice, effectiveFiscalScope"
 files,src/lib/reference-data/invalidate.ts,done,apps/web/src/lib/reference-data/invalidate.ts (TanStack invalidateQueries over the QueryClient ReactQueryProvider registers)
-files,src/lib/reference-data/keys.ts,delta,delta b0b481b9d..f55bc8614: +9/-0; apps/web/src/lib/reference-data/keys.ts (copied verbatim)
-files,src/lib/reference-data/seed.ts,delta,delta b0b481b9d..f55bc8614: +12/-5; apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize)
+files,src/lib/reference-data/keys.ts,done,"delta b0b481b9d..f55bc8614: +9/-0; apps/web/src/lib/reference-data/keys.ts (copied verbatim); ledger.delta.02: ref:employees, customer and employees keys"
+files,src/lib/reference-data/seed.ts,done,delta b0b481b9d..f55bc8614: +12/-5; apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize); ledger.delta.02: a list whose read failed is not seeded
 files,src/lib/currency/__tests__/currencies.test.ts,done,"delta b0b481b9d..f55bc8614: +13/-12; services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 4/4 (RIKSBANKEN_CURRENCIES from riksbanken-currencies.ts, ported early)"
 files,src/lib/currency/__tests__/riksbanken.test.ts,done,"delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py; cases 71/71 (it.each expanded; global fetch a fake api.common.fetch.fetch, fake timers a fake clock on riksbanken.now_ms, the user-session client the migrated database, the two fetched_at values exchange_rates cannot hold asked of _is_settled_cache_row); plus the Swedish-day lookup of ledger.delta.01"
 files,src/lib/currency/__tests__/supplier-invoice-rate.test.ts,done,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 17/17
 files,src/lib/dimensions/__tests__/create-dimension-value.test.ts,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; ledger.delta.02: the two accounted#193 event cases added
-files,src/lib/reference-data/__tests__/fetchers.test.ts,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts
-files,src/lib/reference-data/__tests__/fiscal-scope.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts
-files,src/lib/reference-data/__tests__/keys.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts
-files,src/lib/reference-data/__tests__/seed.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts
+files,src/lib/reference-data/__tests__/fetchers.test.ts,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts
+files,src/lib/reference-data/__tests__/fiscal-scope.test.ts,done,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts
+files,src/lib/reference-data/__tests__/keys.test.ts,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts
+files,src/lib/reference-data/__tests__/seed.test.ts,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts
 files,src/lib/bookkeeping/__tests__/currency-utils.test.ts,done,delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08 (its subject is ledger's); ledger.delta.01: head cases added to test_currency_utils.py and the web apps/web/src/lib/bookkeeping/currency-utils.test.ts
 files,src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; ported early by ledger.api.08 (its subject is ledger's)
 files,src/lib/bookkeeping/__tests__/dimension-rules.test.ts,done,delta b0b481b9d..f55bc8614: +17/-10; services/api/src/api/tests/ledger/test_dimension_rules.py; ported early by ledger.api.08 (its subject is ledger's); brought to head with its subject by ledger.delta.01 (its delta row is bookkeeping.delta.10's)
@@ -150,10 +150,10 @@ tests,src/lib/currency/__tests__/currencies.test.ts,done,delta b0b481b9d..f55bc8
 tests,src/lib/currency/__tests__/riksbanken.test.ts,done,"delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py; cases 71/71 (it.each expanded; global fetch a fake api.common.fetch.fetch, fake timers a fake clock on riksbanken.now_ms, the user-session client the migrated database, the two fetched_at values exchange_rates cannot hold asked of _is_settled_cache_row); plus the Swedish-day lookup of ledger.delta.01"
 tests,src/lib/currency/__tests__/supplier-invoice-rate.test.ts,done,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 17/17
 tests,src/lib/dimensions/__tests__/create-dimension-value.test.ts,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 11/11 (the two accounted#193 event cases added by ledger.delta.02)
-tests,src/lib/reference-data/__tests__/fetchers.test.ts,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
-tests,src/lib/reference-data/__tests__/fiscal-scope.test.ts,delta,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
-tests,src/lib/reference-data/__tests__/keys.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 5/5
-tests,src/lib/reference-data/__tests__/seed.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 3/3
+tests,src/lib/reference-data/__tests__/fetchers.test.ts,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 13/13
+tests,src/lib/reference-data/__tests__/fiscal-scope.test.ts,done,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 19/19
+tests,src/lib/reference-data/__tests__/keys.test.ts,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 6/6
+tests,src/lib/reference-data/__tests__/seed.test.ts,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 4/4
 tests,src/lib/bookkeeping/__tests__/currency-utils.test.ts,done,"delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08; ledger.delta.01: cases 44/44 (sekOfForeign, isKronorCurrency, isLedgerCurrency added)"
 tests,src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; cases 29/29; ported early by ledger.api.08
 tests,src/lib/bookkeeping/__tests__/dimension-rules.test.ts,done,delta b0b481b9d..f55bc8614: +17/-10; services/api/src/api/tests/ledger/test_dimension_rules.py; cases 21/21; ported early by ledger.api.08; brought to head with its subject by ledger.delta.01 (its delta row is bookkeeping.delta.10's)
@@ -190,7 +190,7 @@ files,src/components/dimensions/__tests__/dimension-order.test.ts,done,apps/web/
 files,src/components/dimensions/dimension-label.ts,done,apps/web/src/components/dimensions/dimension-label.ts
 files,src/components/dimensions/dimension-order.ts,done,apps/web/src/components/dimensions/dimension-order.ts
 files,src/lib/bookkeeping/bas-catalog-client.ts,done,delta b0b481b9d..f55bc8614: +60/-0; apps/web/src/lib/bookkeeping/bas-catalog-client.ts (replaces the web stub; GET /bookkeeping/accounts/bas-catalog through apiFetch); ledger.delta.01: pickNeedsActivation and activateBasAccounts (POST /bookkeeping/accounts/activate through apiFetcher); test apps/web/src/lib/bookkeeping/bas-catalog-client.test.ts
-files,src/lib/reference-data/hooks.ts,delta,delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
+files,src/lib/reference-data/hooks.ts,done,"delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx; ledger.delta.02: isFirstLoadPending, usePaymentBankLedger (over the paymentBankRow stub and the web copy of account-roles), one full-chart entry for useAccounts with the invoicer skip, useCustomers keepId, useEmployees; hooks.test.tsx brought along"
 tests,src/components/dimensions/__tests__/dimension-label.test.ts,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
 tests,src/components/dimensions/__tests__/dimension-order.test.ts,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
 pages,src/app/(dashboard)/accounts/page.tsx,done,apps/web/src/routes/_app/accounts.tsx; its rows load from GET /reconciliation/accounts (reconciliation; load_failed until it lands; RULINGS 14); delta b0b481b9d..f55bc8614: ?autorun=1 read with useSearchParams and passed to AccountsOverview
@@ -303,3 +303,12 @@ tests,src/components/accounts/__tests__/accounts-overview-layout.test.ts,done,ap
 files,src/lib/currency/riksbanken-currencies.ts,done,services/api/src/api/currency/riksbanken_currencies.py (RIKSBANKEN_CURRENCIES); ported early by ledger.delta.01 for currencies.test.ts
 files,src/lib/dimensions/retag-lock.ts,done,services/api/src/api/dimensions/retag_lock.py; ported early by ledger.delta.01 (periodLockVerdict behind PortStub api.bookkeeping.period_status.period_lock_verdict)
 chunks,ledger.delta.01,done,all 59 rows closed; the tagging routes' lock verdict waits on bookkeeping's period_lock_verdict stub (RULINGS 14)
+files,src/lib/reference-data/first-load.ts,done,apps/web/src/lib/reference-data/first-load.ts; ported early by ledger.delta.02 (the head hooks.ts reads it)
+files,src/lib/reference-data/keep-row.ts,done,apps/web/src/lib/reference-data/keep-row.ts; ported early by ledger.delta.02 (the head hooks.ts reads it)
+files,src/lib/reference-data/__tests__/first-load.test.ts,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02
+tests,src/lib/reference-data/__tests__/first-load.test.ts,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02; cases 4/4
+files,src/lib/reference-data/__tests__/keep-row.test.ts,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02
+tests,src/lib/reference-data/__tests__/keep-row.test.ts,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02; cases 4/4
+files,src/lib/bookkeeping/account-roles/index.ts,todo,also web: apps/web/src/lib/bookkeeping/account-roles/index.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09
+files,src/lib/bookkeeping/account-roles/roles.ts,todo,also web: apps/web/src/lib/bookkeeping/account-roles/roles.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09
+files,src/lib/bookkeeping/account-roles/se-bas.ts,todo,also web: apps/web/src/lib/bookkeeping/account-roles/se-bas.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09

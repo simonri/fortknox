@@ -6339,9 +6339,9 @@ src/lib/bookkeeping/account-override.ts,lib,api,112,ledger,ledger.api.01,done,"d
 src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,test,api,128,ledger,ledger.api.09,todo,
 src/lib/bookkeeping/account-roles/__tests__/migrated-sites.test.ts,test,api,61,ledger,ledger.api.09,todo,
 src/lib/bookkeeping/account-roles/__tests__/partial-pack.test.ts,test,api,41,ledger,ledger.api.09,todo,
-src/lib/bookkeeping/account-roles/index.ts,lib,api,87,ledger,ledger.api.09,todo,
-src/lib/bookkeeping/account-roles/roles.ts,lib,api,94,ledger,ledger.api.09,todo,
-src/lib/bookkeeping/account-roles/se-bas.ts,lib,api,62,ledger,ledger.api.09,todo,
+src/lib/bookkeeping/account-roles/index.ts,lib,api,87,ledger,ledger.api.09,todo,also web: apps/web/src/lib/bookkeeping/account-roles/index.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09
+src/lib/bookkeeping/account-roles/roles.ts,lib,api,94,ledger,ledger.api.09,todo,also web: apps/web/src/lib/bookkeeping/account-roles/roles.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09
+src/lib/bookkeeping/account-roles/se-bas.ts,lib,api,62,ledger,ledger.api.09,todo,also web: apps/web/src/lib/bookkeeping/account-roles/se-bas.ts (copied by ledger.delta.02 for usePaymentBankLedger); the Python port stays for ledger.api.09
 src/lib/bookkeeping/account-search.ts,lib,api,170,ledger,ledger.api.01,done,apps/web/src/lib/bookkeeping/account-search.ts (browser-only: comboboxes and customer search; copied verbatim)
 src/lib/bookkeeping/account-validation.ts,lib,api,95,ledger,ledger.api.01,done,services/api/src/api/accounts/account_validation.py
 src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,api,246,bookkeeping,bookkeeping.api.02,delta,delta b0b481b9d..f55bc8614: +215/-2; services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 3/3
@@ -9665,20 +9665,20 @@ src/lib/reconciliation/suggestions.ts,lib,api,299,reconciliation,reconciliation.
 src/lib/reconciliation/unattended-sweep.ts,lib,api,253,reconciliation,reconciliation.api.04,delta,delta b0b481b9d..f55bc8614: +21/-3; services/api/src/api/reconciliation/unattended_sweep.py; ported early by reconciliation.api.01
 src/lib/reconciliation/voucher-bank-link.ts,lib,api,280,reconciliation,reconciliation.api.05,todo,
 src/lib/reconciliation/voucher-search.ts,lib,api,42,reconciliation,reconciliation.api.04,delta,delta b0b481b9d..f55bc8614: +1/-2; apps/web/src/lib/reconciliation/voucher-search.ts (web only: its one importer is MatchVerifikationPicker; parseAmountTerm is invoicing's web stub)
-src/lib/reference-data/__tests__/fetchers.test.ts,test,api,179,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts
-src/lib/reference-data/__tests__/first-load.test.ts,test,api,22,ledger,ledger.api.09,todo,
-src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,api,148,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts
-src/lib/reference-data/__tests__/keep-row.test.ts,test,api,34,ledger,ledger.api.09,todo,
-src/lib/reference-data/__tests__/keys.test.ts,test,api,68,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts
-src/lib/reference-data/__tests__/seed.test.ts,test,api,49,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts
-src/lib/reference-data/fetchers.ts,lib,api,142,ledger,ledger.api.08,delta,"delta b0b481b9d..f55bc8614: +22/-0; apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16)"
-src/lib/reference-data/first-load.ts,lib,api,21,ledger,ledger.api.09,todo,
-src/lib/reference-data/fiscal-scope.ts,lib,api,133,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +65/-4; apps/web/src/lib/reference-data/fiscal-scope.ts
-src/lib/reference-data/hooks.ts,lib,web,223,ledger,ledger.web.01,delta,delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx
+src/lib/reference-data/__tests__/fetchers.test.ts,test,api,179,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts
+src/lib/reference-data/__tests__/first-load.test.ts,test,api,22,ledger,ledger.api.09,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02
+src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,api,148,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts
+src/lib/reference-data/__tests__/keep-row.test.ts,test,api,34,ledger,ledger.api.09,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02
+src/lib/reference-data/__tests__/keys.test.ts,test,api,68,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts
+src/lib/reference-data/__tests__/seed.test.ts,test,api,49,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts
+src/lib/reference-data/fetchers.ts,lib,api,142,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +22/-0; apps/web/src/lib/reference-data/fetchers.ts (every list through apiFetch; fiscal periods and cash accounts via their API routes, DECISIONS 2026-11-16); ledger.delta.02: selectAccounts, fetchCustomer, fetchEmployees"
+src/lib/reference-data/first-load.ts,lib,api,21,ledger,ledger.api.09,done,apps/web/src/lib/reference-data/first-load.ts; ported early by ledger.delta.02 (the head hooks.ts reads it)
+src/lib/reference-data/fiscal-scope.ts,lib,api,133,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +65/-4; apps/web/src/lib/reference-data/fiscal-scope.ts; ledger.delta.02: todayIsoStockholm and hasEnded, closableFiscalPeriods, resolveAppFiscalChoice, effectiveFiscalScope"
+src/lib/reference-data/hooks.ts,lib,web,223,ledger,ledger.web.01,done,"delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/reference-data/hooks.ts (replaces the web stub; SWR -> TanStack Query on the refKeys keys); test lib/reference-data/hooks.test.tsx; ledger.delta.02: isFirstLoadPending, usePaymentBankLedger (over the paymentBankRow stub and the web copy of account-roles), one full-chart entry for useAccounts with the invoicer skip, useCustomers keepId, useEmployees; hooks.test.tsx brought along"
 src/lib/reference-data/invalidate.ts,lib,api,17,ledger,ledger.api.08,done,apps/web/src/lib/reference-data/invalidate.ts (TanStack invalidateQueries over the QueryClient ReactQueryProvider registers)
-src/lib/reference-data/keep-row.ts,lib,api,28,ledger,ledger.api.09,todo,
-src/lib/reference-data/keys.ts,lib,api,75,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +9/-0; apps/web/src/lib/reference-data/keys.ts (copied verbatim)
-src/lib/reference-data/seed.ts,lib,api,48,ledger,ledger.api.08,delta,delta b0b481b9d..f55bc8614: +12/-5; apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize)
+src/lib/reference-data/keep-row.ts,lib,api,28,ledger,ledger.api.09,done,apps/web/src/lib/reference-data/keep-row.ts; ported early by ledger.delta.02 (the head hooks.ts reads it)
+src/lib/reference-data/keys.ts,lib,api,75,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +9/-0; apps/web/src/lib/reference-data/keys.ts (copied verbatim); ledger.delta.02: ref:employees, customer and employees keys"
+src/lib/reference-data/seed.ts,lib,api,48,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +12/-5; apps/web/src/lib/reference-data/seed.ts (hashKey in place of unstable_serialize); ledger.delta.02: a list whose read failed is not seeded
 src/lib/reminders/__tests__/answer.test.ts,test,api,158,invoicing,invoicing.api.27,todo,
 src/lib/reminders/__tests__/automatic.test.ts,test,api,98,invoicing,invoicing.api.27,todo,
 src/lib/reminders/__tests__/batch-commit.test.ts,test,api,133,invoicing,invoicing.api.27,todo,
