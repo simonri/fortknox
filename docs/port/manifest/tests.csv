@@ -5116,8 +5116,8 @@ tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,platform,18,198,done,"
 tests/pg/categorization-templates-learning.pg.test.ts,pg_test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_learning.py; cases 4/4
 tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,bookkeeping,5,86,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_rules_ladder.py; cases 5/5
 tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
-tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,todo,
-tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,todo,
+tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
+tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,todo,
@@ -5135,7 +5135,7 @@ tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
 tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
 tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
-tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,ledger,4,107,todo,
+tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,ledger,4,107,done,services/api/src/api/tests/ledger/test_pg_companies_jurisdiction_currency.py; cases 3/4; dropped the migration replay case (PLAN 1 Data)
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-announcement-mails.pg.test.ts,pg_test,tenancy,1,15,done,services/api/src/api/tests/integrity/test_pg_company_announcement_mails.py; cases 1/1
 tests/pg/company-formations.pg.test.ts,pg_test,corporate,5,69,todo,
@@ -5199,7 +5199,7 @@ tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
 tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,todo,
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
-tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,todo,
+tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
 tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,22,549,done,"delta b0b481b9d..f55bc8614: +78/-1; services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 22/22 (ledger.delta.02: the viewer/owner pure-read, viewer-on-unseeded and missing-dimension cases of 20261026209000, the TS's txid_current_if_assigned() proof as no dimensions writes in pg_stat_xact_user_tables since the test shares its seed's transaction; ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
 tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,17,494,delta,"delta b0b481b9d..f55bc8614: +399/-1; services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
@@ -5254,7 +5254,7 @@ tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,todo,
 tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,todo,
 tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,platform,3,68,done,"services/api/src/api/tests/integrity/test_pg_fortnox_terms_backfill_progress.py; cases 2/3, 1 dropped (RLS/grants, PLAN 4.1 step 4)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
-tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,ledger,1,15,todo,
+tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,ledger,1,15,done,services/api/src/api/tests/ledger/test_pg_fx_revaluation_monthly_setting.py; cases 1/1
 tests/pg/fx-settlement-doors.pg.test.ts,pg_test,ledger,12,368,todo,
 tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,reconciliation,12,577,delta,delta b0b481b9d..f55bc8614: +30/-11; cases 12/12 (services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py against api.reconciliation.gl_lines; the historical NULL-link reads clone the SQL onto a pg_temp transactions table as withHistoricalBankLink did)
 tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,banking,4,209,done,cases 4/4 (services/api/src/api/tests/banking/test_pg_get_unlinked_1930_lines.py; api.common.gl_lines.get_unlinked_gl_lines)

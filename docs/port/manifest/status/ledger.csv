@@ -342,3 +342,13 @@ chunks,ledger.api.09,done,"all 27 rows closed (account roles, bas-data maps, ECB
 files,src/components/accounts/AddCardAccountDialog.tsx,done,"apps/web/src/components/accounts/AddCardAccountDialog.tsx (apiFetch, useAppRouter); suggestCardLedger and CARD_LEDGER_ORDER added to the banking web stub lib/cash-accounts/card-ledger.ts; no original tests, 3 new (AddCardAccountDialog.test.tsx)"
 stubs,web:apps/web/src/components/accounts/AddCardAccountDialog.tsx,done,ported: apps/web/src/components/accounts/AddCardAccountDialog.tsx (ledger.web.02)
 chunks,ledger.web.02,done,"1/1 file rows closed; 0 original cases, 3 new (AddCardAccountDialog.test.tsx)"
+files,tests/pg/chart-of-accounts-oss-country.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
+tests,tests/pg/chart-of-accounts-oss-country.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
+files,tests/pg/chart-of-accounts-vat-box.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
+tests,tests/pg/chart-of-accounts-vat-box.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
+files,tests/pg/companies-jurisdiction-currency.pg.test.ts,done,"services/api/src/api/tests/ledger/test_pg_companies_jurisdiction_currency.py; cases 3/4 (the owner case under as_user, no roles or RLS, PLAN 4.1 step 4); dropped 1: 'fill the rows that existed before the migration' replays Accounted's migration file, Fortknox starts fresh with a schema-only baseline (PLAN 1 Data, the banking.tests.03 backfill precedent)"
+tests,tests/pg/companies-jurisdiction-currency.pg.test.ts,done,"services/api/src/api/tests/ledger/test_pg_companies_jurisdiction_currency.py; cases 3/4; dropped the migration replay case (PLAN 1 Data)"
+files,tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,dropped,"cases 0/17; every case runs the one-time data migration 20261124200100 (an UPDATE of company_settings with its audit rows, no function or trigger) over seeded companies; Fortknox starts fresh with no ETL and ships no counterpart of that SQL (PLAN 1 Data, the banking.tests.03 backfill precedent)"
+tests,tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
+files,tests/pg/fx-revaluation-monthly-setting.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_fx_revaluation_monthly_setting.py; cases 1/1
+tests,tests/pg/fx-revaluation-monthly-setting.pg.test.ts,done,services/api/src/api/tests/ledger/test_pg_fx_revaluation_monthly_setting.py; cases 1/1
