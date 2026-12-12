@@ -22,7 +22,6 @@ import {
   addSignupAccess,
   admission,
   aliases,
-  applyCashMismatchFix,
   approveRun,
   approveSupplierInvoice,
   arsredovisningComplianceGet,
@@ -304,7 +303,6 @@ import {
   listBenefits,
   listBookingTemplates,
   listCashAccounts,
-  listCashMismatch,
   listChartAccounts,
   listCompanies,
   listCounterpartyTemplates,
@@ -586,7 +584,6 @@ import type {
   AdmissionData,
   AdmissionError,
   AliasesData,
-  ApplyCashMismatchFixData,
   ApproveRunData,
   ApproveRunError,
   ApproveSupplierInvoiceData,
@@ -1027,7 +1024,6 @@ import type {
   ListBenefitsError,
   ListBookingTemplatesData,
   ListCashAccountsData,
-  ListCashMismatchData,
   ListChartAccountsData,
   ListCompaniesData,
   ListCounterpartyTemplatesData,
@@ -6846,61 +6842,6 @@ export const dissolveMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await dissolve({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-export const listCashMismatchQueryKey = (
-  options?: Options<ListCashMismatchData>,
-) => createQueryKey("listCashMismatch", options);
-
-/**
- * Payments booked on the cash path for an accrued invoice
- */
-export const listCashMismatchOptions = (
-  options?: Options<ListCashMismatchData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof listCashMismatchQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listCashMismatch({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: listCashMismatchQueryKey(options),
-  });
-
-/**
- * Re-book cash-path payments of accrued invoices
- */
-export const applyCashMismatchFixMutation = (
-  options?: Partial<Options<ApplyCashMismatchFixData>>,
-): UseMutationOptions<
-  unknown,
-  DefaultError,
-  Options<ApplyCashMismatchFixData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<ApplyCashMismatchFixData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await applyCashMismatchFix({
         ...options,
         ...fnOptions,
         throwOnError: true,

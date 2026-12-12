@@ -217,7 +217,6 @@ _QUERIES: dict[str, str] = {
   "/bookkeeping/voucher-sequences/next": "date=2026-06-01&period_id={period_id}",
   "/bookkeeping/fiscal-periods/period-status": "date=2026-06-01",
   "/bookkeeping/accruals": "status=all",
-  "/bookkeeping/fix-cash-mismatch": "period_id={period_id}",
 }
 
 

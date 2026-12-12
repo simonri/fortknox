@@ -44,8 +44,6 @@ import type {
   AdmissionResponses,
   AliasesData,
   AliasesResponses,
-  ApplyCashMismatchFixData,
-  ApplyCashMismatchFixResponses,
   ApproveRunData,
   ApproveRunErrors,
   ApproveRunResponses,
@@ -764,8 +762,6 @@ import type {
   ListBookingTemplatesResponses,
   ListCashAccountsData,
   ListCashAccountsResponses,
-  ListCashMismatchData,
-  ListCashMismatchResponses,
   ListChartAccountsData,
   ListChartAccountsResponses,
   ListCompaniesData,
@@ -4793,38 +4789,6 @@ export const dissolve = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bookkeeping/accruals/{schedule_id}/dissolve",
-    ...options,
-  });
-
-/**
- * Payments booked on the cash path for an accrued invoice
- */
-export const listCashMismatch = <ThrowOnError extends boolean = false>(
-  options?: Options<ListCashMismatchData, ThrowOnError>,
-): RequestResult<ListCashMismatchResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    ListCashMismatchResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/fix-cash-mismatch",
-    ...options,
-  });
-
-/**
- * Re-book cash-path payments of accrued invoices
- */
-export const applyCashMismatchFix = <ThrowOnError extends boolean = false>(
-  options?: Options<ApplyCashMismatchFixData, ThrowOnError>,
-): RequestResult<ApplyCashMismatchFixResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    ApplyCashMismatchFixResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/bookkeeping/fix-cash-mismatch",
     ...options,
   });
 

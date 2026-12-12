@@ -3852,34 +3852,6 @@ export type DissolveResponses = {
   200: unknown;
 };
 
-export type ListCashMismatchData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bookkeeping/fix-cash-mismatch";
-};
-
-export type ListCashMismatchResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type ApplyCashMismatchFixData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/bookkeeping/fix-cash-mismatch";
-};
-
-export type ApplyCashMismatchFixResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type CorrectJournalEntryData = {
   body?: never;
   path: {

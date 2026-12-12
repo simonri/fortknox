@@ -5912,52 +5912,6 @@
         }
       }
     },
-    "/bookkeeping/fix-cash-mismatch": {
-      "get": {
-        "tags": [
-          "bookkeeping"
-        ],
-        "summary": "Payments booked on the cash path for an accrued invoice",
-        "operationId": "list_cash_mismatch",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "bookkeeping"
-        ],
-        "summary": "Re-book cash-path payments of accrued invoices",
-        "operationId": "apply_cash_mismatch_fix",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/bookkeeping/journal-entries/{entry_id}/correct": {
       "post": {
         "tags": [
