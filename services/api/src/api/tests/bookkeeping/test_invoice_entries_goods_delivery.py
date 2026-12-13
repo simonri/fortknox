@@ -2,13 +2,14 @@
 revenue accounts 3105 (ruta 36) / 3108 (ruta 35) instead of 3305 / 3308; every invoice without a delivery country books
 as before."""
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_cash_entry, create_invoice_journal_entry, get_revenue_account
 from api.money import to_double
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import Captured
+from api.tests.port_manifest import behind_pin
 
 
 def make_item(**overrides: Any) -> dict[str, Any]:
@@ -69,20 +70,27 @@ def line(input_: dict[str, Any], account: str) -> dict[str, Any]:
   return next(entry for entry in input_["lines"] if entry["account_number"] == account)
 
 
+# invoice-accounts.ts at f55bc8614 (bookkeeping.delta.20) takes `{ goods }` in place of the delivery country; the
+# options object is passed as the TS passes it, so `{"goods": False}` books the services account only from that chunk on.
+INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount takes { goods }")
+revenue_account = cast(Any, get_revenue_account)
+
+
 class TestGetRevenueAccountWithAGoodsDeliveryAbroad:
+  @INVOICE_ACCOUNTS_HEAD
   def test_books_goods_on_3105_3108_and_services_on_3305_3308(self) -> None:
-    assert get_revenue_account("export", "aktiebolag", "NO") == "3105"
-    assert get_revenue_account("reverse_charge", "aktiebolag", "DE") == "3108"
-    assert get_revenue_account("export", "aktiebolag", None) == "3305"
-    assert get_revenue_account("reverse_charge", "aktiebolag") == "3308"
+    assert revenue_account("export", "aktiebolag", {"goods": True}) == "3105"
+    assert revenue_account("reverse_charge", "aktiebolag", {"goods": True}) == "3108"
+    assert revenue_account("export", "aktiebolag", {"goods": False}) == "3305"
+    assert revenue_account("reverse_charge", "aktiebolag") == "3308"
 
   def test_does_not_touch_the_domestic_treatments(self) -> None:
-    assert get_revenue_account("standard_25", "aktiebolag", "NO") == "3001"
-    assert get_revenue_account("exempt", "aktiebolag", "NO") == "3004"
+    assert revenue_account("standard_25", "aktiebolag", {"goods": True}) == "3001"
+    assert revenue_account("exempt", "aktiebolag", {"goods": True}) == "3004"
 
   def test_lands_each_account_in_the_box_the_invoice_header_names(self) -> None:
-    assert ACCOUNT_RUTA[get_revenue_account("export", "aktiebolag", "NO")]["box"] == "ruta36"
-    assert ACCOUNT_RUTA[get_revenue_account("reverse_charge", "aktiebolag", "DE")]["box"] == "ruta35"
+    assert ACCOUNT_RUTA[revenue_account("export", "aktiebolag", {"goods": True})]["box"] == "ruta36"
+    assert ACCOUNT_RUTA[revenue_account("reverse_charge", "aktiebolag", {"goods": True})]["box"] == "ruta35"
 
 
 @pytest.mark.asyncio
@@ -158,7 +166,7 @@ async def test_the_credit_note_reverses_the_goods_account(captured: Captured) ->
 
 @pytest.mark.asyncio
 async def test_kontantmetoden_recognises_the_goods_export_on_3105_at_payment(captured: Captured) -> None:
-  await create_invoice_cash_entry(None, "company-1", "user-1", make_invoice(delivery_country="NO"), "2026-10-15", "aktiebolag")  # type: ignore[arg-type]
+  await create_invoice_cash_entry(None, "company-1", "user-1", make_invoice(delivery_country="NO"), "2026-10-15", "aktiebolag", None, "1930")  # type: ignore[arg-type]
   input_ = captured.input
   assert revenue_accounts(input_) == ["3105"]
   expect_balanced(input_)
