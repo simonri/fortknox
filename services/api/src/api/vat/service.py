@@ -273,3 +273,10 @@ async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dr
   OperationOutcome of {accounts, updated, unchanged}. Stub added by ledger.api.09 for POST
   /bookkeeping/accounts/oss-countries."""
   raise PortStub("src/lib/vat/oss-account-countries.ts:setOssAccountCountries")
+
+
+def swedish_vat_number_abroad(identity: dict[str, Any] | None) -> str | None:
+  """src/lib/vat/seller-country.ts swedishVatNumberAbroad: the country the address names when the VAT number is
+  Swedish and the address ends abroad (`identity` is `{vatNumber, address}`, the extraction's supplier block), else
+  None. Stub (PLAN 4.10) for documents.api.05 (reading/assemble.ts projectExtraction's seller country)."""
+  raise PortStub("src/lib/vat/seller-country.ts:swedishVatNumberAbroad")

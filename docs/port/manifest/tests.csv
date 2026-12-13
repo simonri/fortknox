@@ -3027,11 +3027,11 @@ src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,7,158,done,"
 src/lib/documents/read/__tests__/store.test.ts,test,documents,33,437,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestReadingsTheProviderDidNotAnswer, TestStorableText, TestReadUnreadDocuments); cases 33/33 plus 3 port cases; the RPC note_document_read_unavailable runs for real on rows set to each count"
 src/lib/documents/read/__tests__/text.test.ts,test,documents,6,60,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestHtmlToText, TestHtmlToTextOnMailAsSendersWriteIt); cases 6/6"
 src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
-src/lib/documents/reading/__tests__/assemble-vat.test.ts,test,documents,4,39,todo,
-src/lib/documents/reading/__tests__/fixtures.ts,test,documents,0,159,todo,
-src/lib/documents/reading/__tests__/load.test.ts,test,documents,6,121,todo,
-src/lib/documents/reading/__tests__/prepaid-amount.test.ts,test,documents,11,131,todo,
-src/lib/documents/reading/__tests__/resolve.test.ts,test,documents,24,421,todo,
+src/lib/documents/reading/__tests__/assemble-vat.test.ts,test,documents,4,39,done,services/api/src/api/tests/documents/test_reading_assemble_vat.py; cases 4/4 (1 needs_stub)
+src/lib/documents/reading/__tests__/fixtures.ts,test,documents,0,159,done,services/api/src/api/tests/documents/reading_fixtures.py; cases 0/0
+src/lib/documents/reading/__tests__/load.test.ts,test,documents,6,121,done,services/api/src/api/tests/documents/test_reading_load.py; cases 6/6
+src/lib/documents/reading/__tests__/prepaid-amount.test.ts,test,documents,11,131,done,services/api/src/api/tests/documents/test_reading_prepaid_amount.py; cases 11/11 (1 needs_stub)
+src/lib/documents/reading/__tests__/resolve.test.ts,test,documents,24,421,done,services/api/src/api/tests/documents/test_reading_resolve.py; cases 24/24
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,tenancy,14,196,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,tenancy,12,187,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"

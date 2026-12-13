@@ -99,7 +99,8 @@ class Reader:
 @pytest.fixture
 def reader(monkeypatch: pytest.MonkeyPatch) -> Reader:
   fake = Reader()
-  fake_while_stubbed(monkeypatch, reading_load, "load_document_reading", fake)
+  # The TS vi.mock'ed lib/documents/reading/load for the whole file.
+  monkeypatch.setattr(reading_load, "load_document_reading", fake)
   return fake
 
 
