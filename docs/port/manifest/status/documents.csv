@@ -518,3 +518,8 @@ files,src/lib/documents/inbox-extraction/own-share.ts,done,"services/api/src/api
 files,src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,done,"services/api/src/api/tests/documents/test_own_share.py; cases 22/22 (tests.csv counts the it.each of 3 once: 20; 6 needs_stub on extract_invoice_fields at head, purchasing.delta.08: the reading through FakeBackend as tests/purchasing does)"
 tests,src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,done,"services/api/src/api/tests/documents/test_own_share.py; cases 22/22 (6 needs_stub on extract_invoice_fields at head, purchasing.delta.08)"
 chunks,documents.api.04,done,"all 31 rows closed (parts 1-3); part 3: own-share.ts and its test"
+files,src/lib/documents/preview-kind.ts,done,"web only: apps/web/src/lib/documents/preview-kind.ts (every importer is a viewer component; the integrations_core web copy became the owner's port, DECISIONS)"
+files,src/lib/documents/__tests__/preview-kind.test.ts,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans of the it.each skipIf until bookkeeping.delta.05 closes)
+tests,src/lib/documents/__tests__/preview-kind.test.ts,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans skipIf until bookkeeping.delta.05 closes)
+stubs,web:apps/web/src/lib/documents/preview-kind.ts,done,implemented by documents.api.05: apps/web/src/lib/documents/preview-kind.ts is the port
+files,src/lib/documents/link-holder.ts,done,"services/api/src/api/documents/link_holder.py (no TS test; the refusal texts pinned by tests/parity/documents/test_parity_link_holder.py, recorded with docs/port/tools/parity/record_documents_api05.py; tests/documents/test_link_holder.py)"

@@ -2973,7 +2973,7 @@ src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"po
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
 src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
 src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,todo,
-src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,todo,
+src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans skipIf until bookkeeping.delta.05 closes)
 src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_preview.py; cases 8/8
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
 src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,todo,
