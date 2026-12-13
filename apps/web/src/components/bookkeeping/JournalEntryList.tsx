@@ -431,7 +431,7 @@ export default function JournalEntryList({
   // Unexplained voucher gaps the VoucherGapNotice attn line is showing. The
   // page has one attn slot (convention 6) and a missing BFNAR 2013:2
   // explanation outranks the SIE import pointer, so that line yields.
-  const [unexplainedGapCount, _setUnexplainedGapCount] = useState(0);
+  const [unexplainedGapCount, setUnexplainedGapCount] = useState(0);
   // Radix' onCheckedChange carries no mouse event: the click that precedes it
   // records whether shift was held, for range selection.
   const shiftHeld = useRef(false);
@@ -1913,8 +1913,7 @@ export default function JournalEntryList({
             }
             series={seriesFilter !== "all" ? seriesFilter : null}
             refreshToken={refreshToken}
-            // Fortknox: VoucherGapNotice is at the old pin until bookkeeping.delta.07, which adds
-            // onUnexplainedCountChange={setUnexplainedGapCount} here; until then the count stays 0.
+            onUnexplainedCountChange={setUnexplainedGapCount}
           />
         )
       )}
