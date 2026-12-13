@@ -122,3 +122,4 @@ web:apps/web/src/lib/vendor-marks/index.ts,parties,documents.api.06,"src/lib/ven
 api.bookkeeping.to_book.TO_BOOK_RETURN_PARAM,bookkeeping,documents.api.06,"src/lib/bookkeeping/to-book.ts:TO_BOOK_RETURN_PARAM (owner-value stub, RULINGS 1, pinned by test_inbox_page.py)"
 api.expenses.receipt_hunt.company_portals.resolve_portal,purchasing,documents.api.06,"src/lib/receipt-hunt/company-portals.ts:resolvePortal (with the CompanyPortal and ResolvedPortal shapes as owner values; expectations find_patterns and expectations_from)"
 api.expenses.receipt_hunt.company_portals_read.read_company_portals,purchasing,documents.api.06,src/lib/receipt-hunt/company-portals-read.ts:readCompanyPortals (load_expectations)
+web:apps/web/src/lib/links/link-basis.ts RULE_LINK_BASES,bookkeeping,documents.api.06,"src/lib/links/link-basis.ts:RULE_LINK_BASES (owner-value stub, RULINGS 1, pinned by apps/web/src/lib/links/link-basis.test.ts; the web BankMatch basis)"

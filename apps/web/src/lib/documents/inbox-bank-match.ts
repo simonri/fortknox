@@ -1,9 +1,9 @@
 /**
  * The proposal shape of Accounted's src/lib/documents/inbox-bank-match.ts (documents.api.04, whose server port is
  * services/api/src/api/documents/inbox_bank_match.py), copied to the web by documents.api.06 for the Inkorg's
- * items.ts: the browser reads the proposal off GET /items and never searches bank rows itself. RULE_LINK_BASES is
- * spelled here as lib/links/link-basis.ts spells it (bookkeeping), the one value the proposal reads from there.
+ * items.ts: the browser reads the proposal off GET /items and never searches bank rows itself.
  */
+import { RULE_LINK_BASES } from "@/lib/links/link-basis";
 
 /** How far a proposal can be trusted: never a score, always what agreed. */
 export const BANK_MATCH_EVIDENCE_LEVELS = ["exakt", "stark", "trolig"] as const;
@@ -11,12 +11,8 @@ export type BankMatchEvidenceLevel =
   (typeof BANK_MATCH_EVIDENCE_LEVELS)[number];
 
 /** What paired the proposal, in the link-basis vocabulary (lib/links/link-basis.ts). */
-export const BANK_MATCH_BASES = [
-  "rule_ocr_reference",
-  "rule_amount_date",
-  "rule_counterparty",
-] as const;
-export type BankMatchBasis = (typeof BANK_MATCH_BASES)[number];
+export const BANK_MATCH_BASES = RULE_LINK_BASES;
+export type BankMatchBasis = (typeof RULE_LINK_BASES)[number];
 
 export function isBankMatchEvidenceLevel(
   value: unknown,
