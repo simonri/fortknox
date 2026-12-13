@@ -390,7 +390,7 @@ documents.api.06,documents,api,1,15,3236,src/lib/documents/reading/types.ts,src/
 documents.api.07,documents,api,1,16,3436,src/lib/inkorg/missing.ts,src/lib/intake/partner-delivery.ts,done,"part 1: missing, names, owner-paid, page-drop, pairs-read, pairs, pay-in-bank, portal-service, portals, remove-items, same-invoice; part 2: startable, arrival-display, arrivals, backfill, partner-delivery"
 documents.api.08,documents,api,1,1,278,src/lib/intake/sources.ts,src/lib/intake/sources.ts,done,
 documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,scripts/backfill-arrivals.ts,done,1 of 1 file rows closed; no original tests
-documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,todo,
+documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,done,11/11 files and 4 tests closed (parts 1 and 2)
 documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,todo,
 documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,todo,
 ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_ledger_api09.py)"

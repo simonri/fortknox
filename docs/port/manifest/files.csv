@@ -3193,11 +3193,11 @@ src/components/inkorg/AddMailboxDialog.tsx,component,web,1117,documents,document
 src/components/inkorg/DocumentFieldsPanel.tsx,component,web,318,documents,documents.web.01,done,apps/web/src/components/inkorg/DocumentFieldsPanel.tsx (PATCH /extensions/ext/invoice-inbox/items/{id}/fields through apiFetch; no original tests)
 src/components/inkorg/ExpectedLaterList.tsx,component,web,81,documents,documents.web.01,done,apps/web/src/components/inkorg/ExpectedLaterList.tsx (BrandMark variant=mark/logoUrl as the parties.delta.02 stub; no original tests)
 src/components/inkorg/FetchWithAiButton.tsx,component,web,141,documents,documents.web.01,done,apps/web/src/components/inkorg/FetchWithAiButton.tsx (components/skills/claude-target and run as agent.web.05 stubs; no original tests)
-src/components/inkorg/FocusDecision.tsx,component,web,896,documents,documents.web.01,todo,
-src/components/inkorg/FocusDocumentFields.tsx,component,web,44,documents,documents.web.01,todo,
-src/components/inkorg/FocusDocumentPreview.tsx,component,web,131,documents,documents.web.01,todo,
-src/components/inkorg/FocusStage.tsx,component,web,484,documents,documents.web.01,todo,
-src/components/inkorg/InkorgFocus.tsx,component,web,188,documents,documents.web.01,todo,
+src/components/inkorg/FocusDecision.tsx,component,web,896,documents,documents.web.01,done,"apps/web/src/components/inkorg/FocusDecision.tsx (apiFetch for every route; the invoice-inbox item routes wait on purchasing and answer 404, read as each answer's failure toast; NewSupplierInvoiceDialog's head props documentId/settleWith/prefillAccount pass as a spread until purchasing.delta.04; PayFromDocumentDialog and PayInBankTarget from documents.web.02 stubs)"
+src/components/inkorg/FocusDocumentFields.tsx,component,web,44,documents,documents.web.01,done,apps/web/src/components/inkorg/FocusDocumentFields.tsx (no original tests)
+src/components/inkorg/FocusDocumentPreview.tsx,component,web,131,documents,documents.web.01,done,"apps/web/src/components/inkorg/FocusDocumentPreview.tsx (GET /documents/{id} then the bearer-authenticated /documents/{id}/inline as an object URL, revoked per document and generation; DocumentPreview as bookkeeping's stub; no original tests)"
+src/components/inkorg/FocusStage.tsx,component,web,484,documents,documents.web.01,done,"apps/web/src/components/inkorg/FocusStage.tsx (item detail and suggest-booking through apiFetch, 404 until purchasing ports the invoice-inbox item routes; PurchaseCategoryChip, BookingWhy, BrandMark/GlyphMark as owner stubs; no original tests)"
+src/components/inkorg/InkorgFocus.tsx,component,web,188,documents,documents.web.01,done,apps/web/src/components/inkorg/InkorgFocus.tsx (no original tests)
 src/components/inkorg/InkorgList.tsx,component,web,237,documents,documents.web.02,todo,
 src/components/inkorg/InkorgPage.tsx,component,web,1000,documents,documents.web.02,todo,
 src/components/inkorg/InkorgToolbar.tsx,component,web,116,documents,documents.web.02,todo,
@@ -3210,21 +3210,21 @@ src/components/inkorg/RemoveSeveralBar.tsx,component,web,103,documents,documents
 src/components/inkorg/RemovedItems.tsx,component,web,175,documents,documents.web.02,todo,
 src/components/inkorg/UploadButton.tsx,component,web,160,documents,documents.web.02,todo,
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,web,133,documents,documents.web.02,todo,
-src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,web,69,documents,documents.web.01,todo,
-src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,todo,
+src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,web,69,documents,documents.web.01,done,cases 6/6: apps/web/src/components/inkorg/focus-decision-remove-label.test.ts (patterns allow biome's double quotes and line breaks)
+src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,done,"cases 3/3 needs_stub on documents.web.02: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, describe.skipIf while InkorgPage.tsx is the stub (switches on with the port)"
 src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,documents.web.02,todo,
-src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,todo,
+src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,done,"cases 2/2 needs_stub on documents.web.02: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, describe.skipIf until InkorgList.tsx is ported (switches on with the port)"
 src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,todo,
 src/components/inkorg/company-portals-client.ts,component,web,39,documents,documents.web.02,todo,
 src/components/inkorg/door-icon.tsx,component,web,113,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/door-icon.tsx (BrandMark mark props and GlyphMark as parties.delta.02 stubs)
-src/components/inkorg/follow-companion.ts,component,web,31,documents,documents.web.02,todo,
+src/components/inkorg/follow-companion.ts,component,web,31,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/follow-companion.ts
 src/components/inkorg/frame.ts,component,web,7,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/frame.ts
 src/components/inkorg/motion.tsx,component,web,82,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/motion.tsx
 src/components/inkorg/remove-items-client.ts,component,web,43,documents,documents.web.02,todo,
 src/components/inkorg/removed-items-client.ts,component,web,37,documents,documents.web.02,todo,
 src/components/inkorg/row-parts.tsx,component,web,67,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/row-parts.tsx
 src/components/inkorg/use-attach-underlag.tsx,component,web,159,documents,documents.web.03,todo,
-src/components/inkorg/use-booking-plan.ts,component,web,58,documents,documents.web.03,todo,
+src/components/inkorg/use-booking-plan.ts,component,web,58,documents,documents.web.03,done,ported early by documents.web.01: apps/web/src/components/inkorg/use-booking-plan.ts (OneClickPlan from the agent.api.21 type stub apps/web/src/lib/operations/inkorg-one-click.ts)
 src/components/inkorg/use-expectations.ts,component,web,65,documents,documents.web.03,todo,
 src/components/inkorg/use-inkorg-data.ts,component,web,128,documents,documents.web.03,todo,
 src/components/inkorg/use-missing-context.ts,component,web,91,documents,documents.web.03,todo,

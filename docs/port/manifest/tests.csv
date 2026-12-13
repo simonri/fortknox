@@ -1099,10 +1099,10 @@ src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_exp
 src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
 src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,todo,
-src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,todo,
-src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,todo,
+src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
+src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,done,cases 3/3 needs_stub on documents.web.02 (apps/web/src/components/inkorg/inkorg-return-to-list.test.ts)
 src/components/inkorg/__tests__/remove-several.test.ts,test,documents,9,213,todo,
-src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,documents,2,30,todo,
+src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,documents,2,30,done,cases 2/2 needs_stub on documents.web.02 (apps/web/src/components/inkorg/waiting-row-is-text.test.ts)
 src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,done,"apps/web/src/components/invoices/entry-row-pointer-targets.test.ts; cases 10/10, all running since invoicing.web.04 (the editor patterns accept the formatter's line breaks)"
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,done,apps/web/src/components/invoices/invoice-editor-flow-gron-teknik.test.ts; cases 4/4 (ported early by invoicing.web.04)
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,404,delta,delta b0b481b9d..f55bc8614: +7/-122; apps/web/src/components/invoices/invoice-editor-flow.test.ts; cases 49/49 (ported early by invoicing.web.04)

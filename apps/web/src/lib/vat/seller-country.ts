@@ -12,6 +12,14 @@ import {
   vatNumberCountryPrefix,
 } from "./country-codes";
 
+// Added by documents.web.01 for the Inkorg's focus view (its seller-country chips, the one-click plan's types).
+export type SellerRegion = "se" | "eu" | "non_eu";
+
+export type SupplierTypeForRegion =
+  | "swedish_business"
+  | "eu_business"
+  | "non_eu_business";
+
 /** What the reading says about the seller, as far as the country goes (the extraction's supplier block fits). */
 export interface SellerIdentity {
   vatNumber?: string | null;
