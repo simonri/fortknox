@@ -6214,7 +6214,7 @@ src/lib/bookkeeping/__tests__/invoice-rounding.test.ts,test,api,149,invoicing,in
 src/lib/bookkeeping/__tests__/journal-entry-batch.test.ts,test,api,254,bookkeeping,bookkeeping.api.06,delta,delta b0b481b9d..f55bc8614: +47/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_batch.py; cases 12/12
 src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts,pg_test,api,139,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 6/6
 src/lib/bookkeeping/__tests__/kontantmetod-carry-guard.test.ts,test,api,281,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,test,api,146,bookkeeping,bookkeeping.api.14,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05), cases 18/19: the JournalEntryForm balancingProposalSide door is it.skip until bookkeeping.delta.06 brings the form to the pin; the api row stays with bookkeeping.api.14"
+src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,test,api,146,bookkeeping,bookkeeping.api.14,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05), cases 19/19 (the JournalEntryForm balancingProposalSide door runs since bookkeeping.delta.06 closed); the api row stays with bookkeeping.api.14"
 src/lib/bookkeeping/__tests__/kontering-editor-doors.test.ts,test,api,49,bookkeeping,bookkeeping.delta.12,todo,
 src/lib/bookkeeping/__tests__/learned-template-bank-leg.test.ts,test,api,255,bookkeeping,bookkeeping.delta.12,todo,
 src/lib/bookkeeping/__tests__/ledger-carried-sek.test.ts,test,api,168,bookkeeping,bookkeeping.api.15,todo,
