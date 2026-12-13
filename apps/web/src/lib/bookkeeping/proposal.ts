@@ -26,6 +26,7 @@ import {
   templateGroupHue,
 } from "./template-group-colors";
 import { isLibraryTemplateId } from "./template-library";
+import type { ReverseChargeKind } from "./vat-entries";
 
 /**
  * One booking proposal, whoever made it.
@@ -47,7 +48,11 @@ export type ProposalSource =
   | "catalog"
   | "counterparty"
   | "assistant"
-  | "manual";
+  | "manual"
+  // f55bc8614's sources, brought in by bookkeeping.delta.08 for the direct-booking policy; bookkeeping.delta.22
+  // brings the rest of the file (ClearingEvidence, the precedent proposals) to head.
+  | "clearing"
+  | "precedent";
 
 export type ProposalBooking =
   /** A catalog template: the server books the template's lines (entity-resolved). */
@@ -85,7 +90,73 @@ export interface BookingProposal {
   rule_mode?: CategorizationTemplate["mode"];
   rule_own?: boolean;
   rule_requires_review?: boolean;
+  /** A learned counterpart rule a person set to always ask (categorization_templates.always_review). */
+  rule_always_review?: boolean;
+  /**
+   * A learned counterpart rule from an imported history (source 'sie_import')
+   * that no booking here has confirmed yet: it asks once
+   * (lib/transactions/direct-booking.ts ruleReviewFlags).
+   */
+  rule_import_unconfirmed?: boolean;
+  /**
+   * A booking review rule of the company matches this booking of the row
+   * (lib/booking-review, accounted#130 step 2): it is never booked without
+   * a person's review, on any path. Set by proposeForTransactions.
+   */
+  review_blocked?: boolean;
   has_underlag?: boolean;
+  /**
+   * A weak learned-counterpart match that the assistant's stored read had on
+   * its slate and booked on another account (lib/transactions/propose.ts).
+   * Still offered in the picker and to an agent, never the row's
+   * recommendation and never booked without a review.
+   */
+  contested?: boolean;
+  /**
+   * A learned counterpart matched on money moving against its learned
+   * direction (contradictsLearnedDirection in counterparty-templates.ts):
+   * money in from a counterpart booked as a cost, likely a refund or credit.
+   * The legs are shown mirrored, as the booking mirrors them, and it never
+   * books without a review (crm#1598).
+   */
+  direction_mismatch?: boolean;
+  /**
+   * The box the assistant's fresh read reports this reverse-charge purchase
+   * in, set only when it is not a box the proposal books (ruta 22 read,
+   * ruta 21 learned: accounted#37). Which box is right depends on the
+   * company that invoices, which is on the invoice, not in the history or
+   * the bank text. Also set on a purchase the proposal books with Swedish
+   * ingående moms when the read says the seller is abroad (crm#1498): a
+   * seller abroad charges no Swedish moms unless the invoice shows it. Never
+   * booked without a review; the review opens on the read's box with the
+   * proposal's one click away.
+   */
+  read_reverse_charge_kind?: ReverseChargeKind;
+  /**
+   * A learned counterpart of one pair that books reverse charge in the box it
+   * replays by default (ruta 21, an EU service), which neither its cost
+   * account nor the company's posted bookings of the counterparty confirm
+   * (lib/transactions/reverse-charge-box-evidence.ts). Ruta 22 is a seller
+   * outside the EU, and the pair never learned where the seller is, so it is
+   * never booked without a review.
+   */
+  reverse_charge_box_unconfirmed?: boolean;
+  /**
+   * A learned counterpart whose bookings carried moms that is no one Swedish
+   * rate of the net, such as a mixed invoice's (hasUnknownVat in
+   * counterparty-templates.ts). It books no moms of its own, so the
+   * underlag's moms is stated in a review: it is never booked without one,
+   * and never offered as momsfri.
+   */
+  vat_unknown?: boolean;
+  /**
+   * Set on the assistant's proposal for a row that one of the company's
+   * auto-learned mapping rows would have proposed for, where those rows are
+   * not read (lib/bookkeeping/mapping-engine.ts readsAutoLearnedMappingRules):
+   * the read stands where the rule stood, and never books without a review.
+   * Set by proposeForTransactions.
+   */
+  replaces_learned_rule?: boolean;
 }
 
 /** The leg that is not the bank: what the chip, the assistant and Claude call "the account". */
