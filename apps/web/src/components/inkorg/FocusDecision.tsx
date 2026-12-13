@@ -3,9 +3,7 @@
 // Port of Accounted's src/components/inkorg/FocusDecision.tsx (documents.web.01). Fortknox: next-intl is use-intl,
 // next/navigation's router is useAppRouter (refresh re-reads the dashboard context, where the Utlägg row's gate
 // lives), next/link is TanStack's Link (the Anpassa link, which carries a query string, is HrefLink), and every
-// fetch('/api/...') is apiFetch with Accounted's path without /api. The invoice-inbox item routes
-// (/extensions/ext/invoice-inbox/items/{id}/...) are not ported yet and answer 404, which each answer already
-// reads as a failure (its toast).
+// fetch('/api/...') is apiFetch with Accounted's path without /api.
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -55,6 +53,7 @@ import {
 } from "@/lib/inkorg/owner-paid";
 import type { PackageId } from "@/lib/modules/packages";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
+import { markPortStub } from "@/lib/port-stub";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { InvoiceExtractionResult } from "@/types";
@@ -799,6 +798,12 @@ export function FocusDecision({
           counterparty: decision.evidence.counterparty,
         }
       : null;
+  // Fortknox: the old pin's NewSupplierInvoiceDialog registers without settling until purchasing.delta.04.
+  if (open === "settle" && settleWith) {
+    markPortStub(
+      "src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx:settleWith",
+    );
+  }
 
   const evidence = decision.evidence;
   // A reading the AI provider could not take is said as such, not as "not read".

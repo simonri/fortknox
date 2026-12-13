@@ -1,9 +1,9 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/FocusStage.tsx (documents.web.01). Fortknox: next-intl is use-intl, and
-// every fetch('/api/...') is apiFetch with Accounted's path without /api. The invoice-inbox item reads
-// (/extensions/ext/invoice-inbox/items/{id}, its suggest-booking) are not ported yet and answer 404: the detail then
-// reads as failed and no proposal comes, as the TS reads any failed answer.
+// every fetch('/api/...') is apiFetch with Accounted's path without /api. The item read
+// (/extensions/ext/invoice-inbox/items/{id}) is still the old pin's until purchasing.delta.07: it answers no
+// reading for ?include=reading, so the field fold says the reading failed (stubs/documents.csv).
 
 import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
