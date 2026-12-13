@@ -2,8 +2,7 @@
  * Copy of Accounted's src/lib/bokslut/assets/opening-depreciation.ts (closing.api.04) for the asset dialogs
  * (CreateAssetDialog, EditAssetDialog; bookkeeping.web.07), which judge the opening amount in the browser before
  * POST/PATCH /assets. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
- * AssetOpeningDepreciationInvalidError (server only) is not copied; todayIsoStockholm of src/lib/dates/iso.ts
- * (platform) is copied below because the web app has no lib/dates yet.
+ * AssetOpeningDepreciationInvalidError (server only) is not copied.
  *
  * Validation for an asset's opening accumulated depreciation ("Redan
  * avskrivet per <datum>"): depreciation booked in a previous system before
@@ -14,18 +13,9 @@
  * 12x9 balance. It only tells the depreciation engine how much of the
  * acquisition cost is already written off.
  */
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import { roundOre } from "@/lib/money";
 import type { K3Component } from "@/types";
-
-/** Today's calendar date in Europe/Stockholm as YYYY-MM-DD (src/lib/dates/iso.ts:todayIsoStockholm). */
-function todayIsoStockholm(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Stockholm",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
 
 export interface OpeningDepreciationCandidate {
   acquisition_cost: number;
