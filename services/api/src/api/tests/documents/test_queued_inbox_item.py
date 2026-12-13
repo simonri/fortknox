@@ -116,6 +116,33 @@ class TestAdoptQueuedInboxItem:
       + " RETURNING id, status, extracted_data, matched_supplier_id, matched_transaction_id"
     )
 
+  async def test_takes_over_with_the_mail_doors_fields(self, session: AsyncSession) -> None:
+    """Not in the TS file: the e-mail door's columns land on the item too (typed columns: a timestamp, a jsonb)."""
+    s = await seed(session)
+    doc = await insert_doc(session, s)
+    queued = await _arkiv_item(session, s, doc)
+    fields: DoorInboxItemFields = {
+      **MCP_FIELDS,
+      "source": "email",
+      "email_from": "faktura@example.se",
+      "email_subject": "Faktura 12",
+      "email_received_at": "2026-10-15T09:30:00Z",
+      "raw_email_payload": {"headers": {"x": "1"}},
+    }
+    result = await adopt_queued_inbox_item(session, s.company_id, str(doc), fields)
+    assert result is not None and result["adopted"] is True
+    stored = await row(
+      session, "SELECT source, email_from, email_subject, email_received_at, raw_email_payload FROM invoice_inbox_items WHERE id = :id", id=queued
+    )
+    assert stored is not None
+    assert (stored["source"], stored["email_from"], stored["email_subject"], stored["raw_email_payload"]) == (
+      "email",
+      "faktura@example.se",
+      "Faktura 12",
+      {"headers": {"x": "1"}},
+    )
+    assert stored["email_received_at"].isoformat() == "2026-10-15T09:30:00+00:00"
+
   async def test_keeps_an_item_that_was_booked_meanwhile_as_it_stands_and_writes_nothing(self, session: AsyncSession) -> None:
     s = await seed(session)
     doc = await insert_doc(session, s)

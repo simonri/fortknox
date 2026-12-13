@@ -144,7 +144,7 @@ async def _take_over(
       sets.append(f"{column} = CAST(CAST(:{column} AS text) AS uuid)")
       params[column] = value
     elif column == "email_received_at":
-      sets.append(f"{column} = CAST(:{column} AS timestamptz)")
+      sets.append(f"{column} = CAST(CAST(:{column} AS text) AS timestamptz)")
       params[column] = value
     else:
       sets.append(f"{column} = :{column}")
