@@ -1034,28 +1034,28 @@ src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo
 src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
 src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,done,apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 25/25; at head by bookkeeping.delta.05
-src/components/bookkeeping/__tests__/accrual-period-control.test.ts,test,bookkeeping,7,80,todo,
-src/components/bookkeeping/__tests__/booking-screen-page.test.ts,test,bookkeeping,1,16,todo,
-src/components/bookkeeping/__tests__/correction-doors-wiring.test.ts,test,bookkeeping,4,47,todo,
+src/components/bookkeeping/__tests__/accrual-period-control.test.ts,test,bookkeeping,7,80,done,new at f55bc8614; apps/web/src/components/bookkeeping/accrual-period-control.test.ts (vitest); cases 7/7; bookkeeping.delta.07
+src/components/bookkeeping/__tests__/booking-screen-page.test.ts,test,bookkeeping,1,16,done,new at f55bc8614; apps/web/src/components/bookkeeping/booking-screen-page.test.ts (vitest); cases 1/1; bookkeeping.delta.07; needs_stub: describe.skipIf until bookkeeping.web.09 ports the /bokfor page (routes/_app/bokfor.tsx)
+src/components/bookkeeping/__tests__/correction-doors-wiring.test.ts,test,bookkeeping,4,47,done,new at f55bc8614; apps/web/src/components/bookkeeping/correction-doors-wiring.test.ts (vitest); cases 4/4; bookkeeping.delta.07; the Avstämning case is it.fails behind_pin reconciliation.delta.01 (ReconciliationPairs at the previous pin)
 src/components/bookkeeping/__tests__/correction-entry-description.test.ts,test,bookkeeping,6,40,done,apps/web/src/components/bookkeeping/correction-entry-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/correction-line-description.test.ts,test,bookkeeping,6,50,done,apps/web/src/components/bookkeeping/correction-line-description.test.ts (vitest); cases 6/6; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/correction-negation.test.ts,test,bookkeeping,11,85,done,apps/web/src/components/bookkeeping/correction-negation.test.ts; cases 11/11; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,bookkeeping,12,177,done,apps/web/src/components/bookkeeping/correction-preview-rows.test.ts (vitest); cases 12/12; ported early by bookkeeping.web.01
-src/components/bookkeeping/__tests__/fiscal-year-short-name.test.ts,test,bookkeeping,4,44,todo,
-src/components/bookkeeping/__tests__/journal-entry-attachments-affordances.test.ts,test,bookkeeping,6,67,todo,
+src/components/bookkeeping/__tests__/fiscal-year-short-name.test.ts,test,bookkeeping,4,44,done,new at f55bc8614; apps/web/src/components/bookkeeping/fiscal-year-short-name.test.ts (vitest); cases 4/4; bookkeeping.delta.07
+src/components/bookkeeping/__tests__/journal-entry-attachments-affordances.test.ts,test,bookkeeping,6,67,done,new at f55bc8614; apps/web/src/components/bookkeeping/journal-entry-attachments-affordances.test.ts (vitest); cases 6/6; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/journal-entry-list-copy-affordance.test.ts,test,bookkeeping,4,43,done,"delta b0b481b9d..f55bc8614: +2/-6; apps/web/src/components/bookkeeping/journal-entry-list-copy-affordance.test.ts (vitest); cases 4/4; ported early by bookkeeping.web.01, at the pin by bookkeeping.delta.06 part 2"
-src/components/bookkeeping/__tests__/journal-entry-list-correction-view.test.ts,test,bookkeeping,5,67,todo,
-src/components/bookkeeping/__tests__/journal-entry-list-density.test.ts,test,bookkeeping,6,72,todo,
-src/components/bookkeeping/__tests__/journal-entry-list-search-reach.test.ts,test,bookkeeping,6,130,todo,
-src/components/bookkeeping/__tests__/journal-entry-list-series-filter.test.ts,test,bookkeeping,2,25,todo,
+src/components/bookkeeping/__tests__/journal-entry-list-correction-view.test.ts,test,bookkeeping,5,67,done,new at f55bc8614; apps/web/src/components/bookkeeping/journal-entry-list-correction-view.test.ts (vitest); cases 5/5; bookkeeping.delta.07; the stale show_correction_chain catalog check is split into an it.fails case behind_pin catalog regeneration (FOLLOWUPS web_shell.delta.04)
+src/components/bookkeeping/__tests__/journal-entry-list-density.test.ts,test,bookkeeping,6,72,done,new at f55bc8614; apps/web/src/components/bookkeeping/journal-entry-list-density.test.ts (vitest); cases 6/6; bookkeeping.delta.07
+src/components/bookkeeping/__tests__/journal-entry-list-search-reach.test.ts,test,bookkeeping,6,130,done,new at f55bc8614; apps/web/src/components/bookkeeping/journal-entry-list-search-reach.test.ts (vitest); cases 6/6; bookkeeping.delta.07
+src/components/bookkeeping/__tests__/journal-entry-list-series-filter.test.ts,test,bookkeeping,2,25,done,new at f55bc8614; apps/web/src/components/bookkeeping/journal-entry-list-series-filter.test.ts (vitest); cases 2/2; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,bookkeeping,9,122,done,apps/web/src/components/bookkeeping/kontering-grid.test.ts; cases 9/9; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookkeeping,3,27,done,apps/web/src/components/bookkeeping/payment-line-dimensions.test.ts (vitest); cases 3/3
 src/components/bookkeeping/__tests__/payment-preview-lines.test.ts,test,bookkeeping,15,205,todo,
-src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,todo,
-src/components/bookkeeping/__tests__/trailing-row-update.test.ts,test,bookkeeping,2,36,todo,
+src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,done,new at f55bc8614; apps/web/src/components/bookkeeping/phone-width-lists.test.ts (vitest); cases 10/10; bookkeeping.delta.07; Att bokföra is describe.skipIf until bookkeeping.web.09 ports ToBookList; the two reconciliation cases are it.fails behind_pin reconciliation.delta.01 and the receipt-viewer case behind_pin banking.delta.06 + bookkeeping.web.09 (BookingScreen)
+src/components/bookkeeping/__tests__/trailing-row-update.test.ts,test,bookkeeping,2,36,done,new at f55bc8614; apps/web/src/components/bookkeeping/trailing-row-update.test.ts (vitest); cases 2/2; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/underlag-pane.test.ts,test,bookkeeping,12,98,done,apps/web/src/components/bookkeeping/underlag-pane.test.ts (vitest); cases 12/12; ported early by bookkeeping.delta.06
 src/components/bookkeeping/__tests__/upload-list.test.ts,test,bookkeeping,7,96,done,apps/web/src/components/bookkeeping/upload-list.test.ts; cases 7/7; ported early by bookkeeping.delta.05
-src/components/bookkeeping/__tests__/voucher-gap-notice.test.ts,test,bookkeeping,6,51,todo,
+src/components/bookkeeping/__tests__/voucher-gap-notice.test.ts,test,bookkeeping,6,51,done,new at f55bc8614; apps/web/src/components/bookkeeping/voucher-gap-notice.test.ts (vitest); cases 6/6; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/voucher-lines-table.test.ts,test,bookkeeping,7,87,todo,
 src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeeping,4,59,todo,
 src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,12,181,todo,
@@ -2589,7 +2589,7 @@ src/lib/bookkeeping/__tests__/template-embeddings.test.ts,test,bookkeeping,2,21,
 src/lib/bookkeeping/__tests__/template-group-colors.test.ts,test,bookkeeping,3,25,done,ported early by bookkeeping.api.07 with its subject: services/api/src/api/tests/bookkeeping/test_template_group_colors.py; cases 3/3; also web: apps/web/src/lib/bookkeeping/template-group-colors.test.ts
 src/lib/bookkeeping/__tests__/template-groups.test.ts,test,bookkeeping,6,82,delta,delta b0b481b9d..f55bc8614: +4/-2; services/api/src/api/tests/bookkeeping/test_template_groups.py; also web: apps/web/src/lib/bookkeeping/template-groups.test.ts; cases 6/6
 src/lib/bookkeeping/__tests__/template-library.test.ts,test,bookkeeping,55,760,delta,delta b0b481b9d..f55bc8614: +331/-1; services/api/src/api/tests/bookkeeping/test_template_library.py; also web: apps/web/src/lib/bookkeeping/template-library.test.ts; cases 30/30
-src/lib/bookkeeping/__tests__/template-line-edit.test.ts,test,bookkeeping,22,196,todo,
+src/lib/bookkeeping/__tests__/template-line-edit.test.ts,test,bookkeeping,22,196,done,"apps/web/src/lib/bookkeeping/template-line-edit.test.ts (vitest); cases 22/22, one it.fails behind_pin bookkeeping.delta.22 (applyTemplate's dimensions bag); ported early by bookkeeping.delta.07"
 src/lib/bookkeeping/__tests__/template-skattekonto-account.test.ts,test,bookkeeping,5,57,todo,
 src/lib/bookkeeping/__tests__/template-source-type.test.ts,test,bookkeeping,3,30,done,services/api/src/api/tests/bookkeeping/test_template_groups.py (the template-source-type cases); cases 3/3
 src/lib/bookkeeping/__tests__/to-book.test.ts,test,bookkeeping,37,422,todo,
