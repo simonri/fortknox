@@ -716,3 +716,6 @@ stubs,web:apps/web/src/components/inkorg/PayInBankDialog.tsx,done,documents.web.
 stubs,web:apps/web/src/components/inkorg/PayFromDocumentDialog.tsx,done,documents.web.02: apps/web/src/components/inkorg/PayFromDocumentDialog.tsx is the port
 stubs,web:apps/web/src/components/inkorg/RemovedItems.tsx RemovedItemsLink,done,documents.web.02: apps/web/src/components/inkorg/RemovedItems.tsx is the port
 chunks,documents.web.02,done,"all 20 rows closed (part 1: InkorgList, InkorgPage, InkorgToolbar, MissingFocusStage; part 2: the rest; door-icon, follow-companion, frame, motion, row-parts ported early by documents.web.01)"
+files,src/components/inkorg/use-undo-removal.tsx,done,apps/web/src/components/inkorg/use-undo-removal.tsx (replaces the stub; restores through removed-items-client; Fortknox-only test use-undo-removal.test.tsx 3 cases)
+stubs,web:apps/web/src/components/inkorg/use-undo-removal.tsx useUndoRemoval,done,documents.web.03: apps/web/src/components/inkorg/use-undo-removal.tsx is the port (Ångra is an element again)
+chunks,documents.web.03,done,
