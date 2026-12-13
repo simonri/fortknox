@@ -150,7 +150,8 @@ def prepaid_deduction(totals: object) -> Any:
   magnitude = round_ore(abs(to_double(prepaid)))
   if magnitude > round_ore(abs(to_double(total))):
     return 0
-  return -magnitude if to_double(total) < 0 else magnitude
+  # copy_negate keeps the sign of a zero magnitude, as JS -magnitude does (unary minus on a Decimal drops it).
+  return magnitude.copy_negate() if to_double(total) < 0 else magnitude
 
 
 def project_extraction(raw: object) -> ReadingValueMap:
