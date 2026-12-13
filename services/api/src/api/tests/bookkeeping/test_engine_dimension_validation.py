@@ -14,7 +14,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import engine, journal_rpc
 from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
 from api.tests.bookkeeping import test_accrual_installment_commit as accrual_doors
 from api.tests.bookkeeping.engine_api05 import Statements, count_statements, seeded
@@ -347,19 +347,29 @@ async def test_never_applies_default_or_fixed_rules_onto_an_opening_balance_entr
 
 
 @INSTALLMENT_DOOR
-async def test_commits_an_untagged_dissolution_despite_a_required_rule_added_after_the_schedule(session: AsyncSession) -> None:
-  """A dissolution is posted only by its schedule's door. The TS ran the door's fallback (commit_accrual_installment
-  missing, PGRST202: outcome posted_unclaimed); this database has the function, so the door posts and claims the month
-  (outcome posted) and the required rule must not bite either way."""
+async def test_commits_an_untagged_dissolution_despite_a_required_rule_added_after_the_schedule(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  """A dissolution is posted only by its schedule's door, and the required rule must not bite. The TS forced the door's
+  fallback (commit_accrual_installment not deployed, PGRST202: outcome posted_unclaimed, through commit_journal_entry).
+  Fortknox ports that RPC as a Python service (disposition python_service), so it is always there and the fallback
+  cannot occur: the door's one path posts and claims the month, still numbering through commit_journal_entry."""
   s = await seeded(session, *accrual_doors.ACCOUNTS)
   await rule(session, s, "required", account="6310", code=None)
   schedule_id, (month,) = await accrual_doors.schedule(session, s, ["2026-03-01"])
   draft = await accrual_doors.draft(session, s, schedule_id)
+  committed: list[Any] = []
+  commit = journal_rpc.commit_journal_entry
+
+  async def recording(*args: Any, **kwargs: Any) -> Any:
+    committed.append(args[2])
+    return await commit(*args, **kwargs)
+
+  monkeypatch.setattr(journal_rpc, "commit_journal_entry", recording)
 
   result = await engine.commit_accrual_installment(session, s.company_id, s.user_id, draft, str(month))
 
   assert result["outcome"] == "posted"
   assert (result["entry"]["id"], result["entry"]["status"]) == (draft["id"], "posted")
+  assert committed == [draft["id"]]
 
 
 async def test_never_re_tags_one_side_of_a_dissolution_with_a_fixed_rule(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
