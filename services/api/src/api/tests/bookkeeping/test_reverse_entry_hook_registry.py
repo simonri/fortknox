@@ -15,6 +15,7 @@ closes the cases that need it are behind the pin. The posting-port case waits fo
 """
 
 import asyncio
+import importlib
 from collections.abc import Iterator
 from typing import Any
 
@@ -245,15 +246,36 @@ class TestRunningTheRegisteredHooks:
     assert [step for step in trace if step.startswith("emit ")] == []
 
 
+STORNO_EVENT: dict[str, Any] = {
+  "kind": "ledger.storno",
+  "occurredOn": "2026-10-18",
+  "subject": {"type": "journal_entry", "id": "00000000-0000-4000-8000-0000000e0001"},
+  "evidence": {"link_basis": "user_created"},
+}
+
+
 class TestReverseEntryThroughThePostingPort:
   """Step 2i: the registry refuses exactly as before, in every POSTING_EVENTS mode."""
 
   @pytest.mark.needs_stub(POSTING_PORT)
   @pytest.mark.parametrize("mode", ["off", "shadow", "strict"])
   async def test_a_storno_of_a_source_type_with_no_required_hook_refuses_with_reversal_hook_missing_no_verifikat_written(
-    self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook], mode: str
+    self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook], monkeypatch: pytest.MonkeyPatch, mode: str
   ) -> None:
-    # postingPort.reverseJournalEntry with a ledger.storno event (role reversal): REVERSAL_HOOK_MISSING for
-    # rot_rut_reclaim, nothing on the journal, and only the business_events row the port records first in shadow and
-    # strict. Written when bookkeeping.api.18 ports the port.
-    raise AssertionError(f"posting port not ported (POSTING_EVENTS={mode})")
+    monkeypatch.setenv("POSTING_EVENTS", mode)
+    port = importlib.import_module("api.bookkeeping.posting_port")
+    s, original = await posted_original(session, trace, "rot_rut_reclaim")
+    with pytest.raises(ReversalHookMissingError) as refusal:
+      await port.reverse_journal_entry(
+        session=session,
+        company_id=str(s.company_id),
+        user_id=str(s.user_id),
+        entry_id=original["id"],
+        event=STORNO_EVENT,
+        role="reversal",
+      )
+    assert (refusal.value.code, getattr(refusal.value, "sourceType", None)) == ("REVERSAL_HOOK_MISSING", "rot_rut_reclaim")
+    await assert_nothing_written(session, s, original)
+    # Only the event the port records first (shadow, strict); nothing on the journal.
+    events = await scalar(session, "SELECT count(*) FROM business_events WHERE company_id = :c", c=s.company_id)
+    assert events == (0 if mode == "off" else 1)
