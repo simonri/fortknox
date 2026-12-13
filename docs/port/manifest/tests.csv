@@ -2969,7 +2969,7 @@ src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,done,delta 
 src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,done,services/api/src/api/tests/documents/test_inbox_purchase_category.py; cases 26/26 (3 read-back cases needs_stub on purchasing.api.07)
 src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,done,delta b0b481b9d..f55bc8614 new (documents.delta.02): services/api/src/api/tests/documents/test_inbox_removal_put_back.py (removal_can_be_put_back and deleteInboxItem's dry run against real rows) and apps/web/src/lib/documents/inbox-removal-put-back.test.ts (the web copy's removalCanBePutBack); cases 8/8
 src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,done,services/api/src/api/tests/documents/test_link_document_copy.py; cases 16/16
-src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted and draft, not reversed)"
+src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted, draft and reversed)"
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
 src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
 src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,done,services/api/src/api/tests/documents/test_person_corrections.py; cases 11/11
@@ -2978,12 +2978,12 @@ src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,done,delta b0b48
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
 src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,done,services/api/src/api/tests/documents/test_queued_inbox_item.py; cases 7/7
 src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6 (real rows and a real period lock in place of the queued mock; the read and write failures are a repository.fetch answering an error)
-src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,todo,
+src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,done,services/api/src/api/tests/documents/test_underlag_bank_candidates.py (plus a case for the today anchor); also web: apps/web/src/lib/documents/underlag-bank-candidates.test.ts; cases 12/12
 src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
 src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6
 src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
-src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,todo,
+src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,done,apps/web/src/lib/documents/upload-pacing.test.ts (the integrations_core web copy); cases 10/10
 src/lib/documents/__tests__/upload-size.test.ts,test,documents,16,154,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 16/16
 src/lib/documents/__tests__/upload-types.test.ts,test,documents,8,87,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_upload_names.py; cases 8/8
 src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,22,260,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
@@ -3295,9 +3295,9 @@ src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,todo,
 src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
 src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,todo,
-src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,todo,
+src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,done,apps/web/src/lib/inkorg/dates.test.ts; cases 7/7
 src/lib/inkorg/__tests__/decision.test.ts,test,documents,73,650,todo,
-src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,todo,
+src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,done,apps/web/src/lib/inkorg/digital-mailbox-row.test.ts; cases 14/14
 src/lib/inkorg/__tests__/expectations-read.test.ts,test,documents,6,171,todo,
 src/lib/inkorg/__tests__/expectations.test.ts,test,documents,47,488,todo,
 src/lib/inkorg/__tests__/fields.test.ts,test,documents,18,248,todo,

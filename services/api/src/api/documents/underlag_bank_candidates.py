@@ -1,18 +1,41 @@
 """Which way an underlag's money went against a bank row (src/lib/documents/underlag-bank-candidates.ts).
 
-bankAmountGoesTheWay and directionWhenNamed ported early by documents.api.04 (bank-match/decide.ts and fit.ts import
-them), and underlagPaymentDirection and underlagPaymentFacts by the same chunk (bank-match/refresh.ts mayBePaidBy); the
-rest of the file (underlagTotalSek and the candidate ranking) is documents.api.06's.
+Rank unbooked bank rows as the payment of one underlag (an inbox item's extracted document): the one ranking behind both
+inbox surfaces that offer a bank row for an underlag, the match picker and Bokför direkt, and the candidates an agent is
+handed. The score is core_receipt_matcher's: amount, date and the supplier's name against the row's merchant/description.
+Amounts compare currency-aware: same currency raw, otherwise through SEK (the row's stored SEK value, the underlag's via
+the Riksbank rate the caller fetched). A foreign underlag with no rate yet has no amount signal rather than a wrong one
+(750 EUR is not 750 SEK). A document with no total (bankintyg, avtal) scores against its closest prominent amount,
+discounted, so a printed figure never presents as the certainty a real total gives.
+
+bankAmountGoesTheWay, directionWhenNamed, underlagPaymentDirection and underlagPaymentFacts were ported early by
+documents.api.04 (bank-match decide, fit and refresh import them); underlagTotalSek and the ranking by documents.api.06.
+The browser keeps its own copy (apps/web/src/lib/documents/underlag-bank-candidates.ts).
 """
 
 import math
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
 from api.bookkeeping.book_direct_prefill import book_direct_document_currency
 from api.common.pdf.number_text import js_date_parse_ms
 from api.common.zod import js_trim
-from api.money import Number, to_double
+from api.currency.currency_utils import resolve_sek_amount, sek_of_foreign
+from api.documents.core_receipt_matcher import (
+  FALLBACK_CONFIDENCE_FACTOR,
+  amount_variance_for_match,
+  best_prominent_amount_variance,
+  calculate_match_confidence,
+  calculate_merchant_similarity,
+)
+from api.money import Number, round_ore, round_ore_double, to_double
+
+# Date tolerance used only for RANKING (nothing is filtered by date). Far wider than the receipt matcher's tight +-3
+# days, so a payment landing weeks or months after the invoice still earns partial date credit and the true match
+# floats to the top, instead of every candidate collapsing to "Svag match".
+UNDERLAG_MATCH_DATE_TOLERANCE_DAYS = 120
 
 type UnderlagDirection = Literal["out", "in"] | None
 
@@ -105,3 +128,86 @@ def underlag_payment_facts(extracted: Any) -> UnderlagPaymentFacts:
     "prominent_amounts": [a for a in prominent if _is_printed_amount(a)] if total is None else [],
     "direction": underlag_payment_direction(extracted),
   }
+
+
+def underlag_total_sek(facts: UnderlagPaymentFacts, fx_rate: Number | None) -> Number | None:
+  """The underlag total in kronor: itself on SEK, through the fetched rate otherwise, else None."""
+  if facts["total"] is None:
+    return None
+  if facts["currency"] == "SEK":
+    return facts["total"]
+  if fx_rate is not None:
+    return sek_of_foreign(facts["total"], fx_rate)
+  return None
+
+
+class RankedBankRow(TypedDict):
+  """One ranked candidate (the TS camelCase keys snake_cased)."""
+
+  row: Mapping[str, Any]
+  # The row's currency, upper-case, SEK when absent.
+  currency: str
+  # SEK equivalent of a foreign row, for the "ca ... kr" hint; None on SEK rows.
+  amount_sek: Decimal | None
+  confidence: float
+  reasons: list[str]
+
+
+def _time_ms(value: Any) -> float:
+  """`new Date(value).getTime()` for a date string or epoch milliseconds; NaN for an Invalid Date."""
+  if isinstance(value, str):
+    ms = js_date_parse_ms(value)
+    return math.nan if ms is None else float(ms)
+  return to_double(value) if _is_number(value) else math.nan
+
+
+def rank_bank_rows_for_underlag(
+  rows: Sequence[Mapping[str, Any]],
+  facts: UnderlagPaymentFacts,
+  fx_rate: Number | None,
+  today: datetime | None = None,
+) -> list[RankedBankRow]:
+  """Best match first. `today` (now when left out) anchors the date score when the underlag has no date. A row going
+  the other way (money in for a purchase, money out for a credit note) is not a candidate at all. Rows are unbooked
+  bank rows as /api/transactions?unmatched=true answers them (id, date, description, merchant_name, amount, currency,
+  amount_sek, exchange_rate)."""
+  total_sek = underlag_total_sek(facts, fx_rate)
+  if facts["invoice_date"]:
+    anchor_ms = _time_ms(facts["invoice_date"])
+  else:
+    anchor_ms = (today or datetime.now().astimezone()).timestamp() * 1000
+  ranked: list[RankedBankRow] = []
+  for row in rows:
+    if not bank_amount_goes_the_way(row["amount"], facts["direction"]):
+      continue
+    currency = (row.get("currency") or "SEK").upper()
+    row_sek = (
+      row["amount"]
+      if currency == "SEK"
+      else resolve_sek_amount(row["amount"], row.get("amount_sek"), row.get("currency"), row.get("exchange_rate"))
+    )
+
+    # None when uncomparable: the matcher then drops the amount signal.
+    amount_variance = amount_variance_for_match(facts["total"], facts["currency"], total_sek, row["amount"], currency, row_sek)
+    fallback = (
+      best_prominent_amount_variance(facts["prominent_amounts"], facts["currency"], row["amount"], currency, row_sek)
+      if facts["total"] is None and len(facts["prominent_amounts"]) > 0
+      else None
+    )
+    if fallback:
+      amount_variance = fallback.variance
+
+    date_variance = abs((_time_ms(row["date"]) - anchor_ms) / (1000 * 60 * 60 * 24))
+    merchant = row.get("merchant_name") or row.get("description") or ""
+    similarity = calculate_merchant_similarity(facts["supplier"], merchant) if facts["supplier"] else 0.0
+    scored = calculate_match_confidence(date_variance, amount_variance, similarity, UNDERLAG_MATCH_DATE_TOLERANCE_DAYS)
+    ranked.append(
+      {
+        "row": row,
+        "currency": currency,
+        "amount_sek": None if currency == "SEK" else round_ore(row_sek),
+        "confidence": round_ore_double(scored.confidence * FALLBACK_CONFIDENCE_FACTOR) if fallback else scored.confidence,
+        "reasons": scored.match_reasons,
+      }
+    )
+  return sorted(ranked, key=lambda r: r["confidence"], reverse=True)

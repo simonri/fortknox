@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/documents/upload-pacing.ts (documents, documents.api.06) at the pin, TS body unchanged; the owner's port replaces it.
+// Web port of Accounted's src/lib/documents/upload-pacing.ts (documents.api.06): every importer is a browser component, so the integrations_core web copy is the owner's port (TS body unchanged).
 /**
  * Pacing for a queue of inbox uploads.
  *
