@@ -3,8 +3,8 @@
 The reading loader is faked as the TS mocked it (vi.mock of reading/load.ts; api.documents.reading.load is still
 documents.api.05's stub). Everything else runs on real rows: the items, the bank rows, the supplier card, the card
 accounts; where the TS asserted a read's filters, a row outside them shows the filter. The cases where an invoice
-borrows the card of the receipt it came with run against a fake of lib/inkorg/pairs-read.ts and pairs.ts (documents
-.api.07's stubs: the mail's siblings and the invoice-receipt pairing), needs_stub until that chunk lands.
+borrows the card of the receipt it came with run the real pairing (lib/inkorg/pairs-read.ts and pairs.ts, documents
+.api.07) on the mail's rows.
 """
 
 import json
@@ -15,7 +15,7 @@ from uuid import UUID
 
 import pytest
 from api.currency import riksbanken
-from api.documents import inkorg_pairs, inkorg_pairs_read, repository
+from api.documents import inkorg_pairs_read, repository
 from api.documents.bank_match.decide import BankMatchRules
 from api.documents.bank_match.refresh import (
   ITEMS_REFRESHED_PER_ARRIVAL,
@@ -30,7 +30,7 @@ from api.documents.inbox_bank_match import bank_match_check_key, bank_match_sour
 from api.documents.reading import load as reading_load
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
 from api.tests.banking.conftest import replica
-from api.tests.documents.conftest import fake_while_stubbed, insert_doc, row, rows, seed
+from api.tests.documents.conftest import insert_doc, row, rows, seed
 from api.tests.documents.test_inbox_bank_match import bank_row as proposal_bank_row
 from api.tests.fixtures.pg import Seeded, insert_cash_account
 from api.transactions.giro_counterparty import counterparty_giro_digits, giro_key
@@ -314,36 +314,20 @@ X_TODAY = "2026-10-19"
 
 
 class Mail:
-  """lib/inkorg/pairs-read.ts and pairs.ts as far as these cases read them (needs_stub on documents.api.07): the
-  siblings are the company's items of the same inbound mail, and an invoice pairs with a receipt among them that
-  reads the same invoice number."""
+  """Records which items asked lib/inkorg/pairs-read.ts for their delivery siblings (the real read, documents.api.07),
+  or makes that read fail as a failed sibling read did in the TS test."""
 
   def __init__(self, monkeypatch: pytest.MonkeyPatch, *, fail: bool = False) -> None:
     self.asked: list[str] = []
+    real = inkorg_pairs_read.read_delivery_siblings
 
-    async def read_delivery_siblings(session: AsyncSession, company_id: Any, of: dict[str, Any]) -> dict[str, Any]:
+    async def read_delivery_siblings(session: AsyncSession, company_id: Any, of: dict[str, Any]) -> Any:
       self.asked.append(str(of["id"]))
       if fail:
         raise RuntimeError("boom")
-      found = await rows(
-        session, "SELECT id, extracted_data FROM invoice_inbox_items WHERE company_id = :c AND resend_email_id = :m", c=company_id, m=of.get("resend_email_id")
-      )
-      return {"items": found, "arrival_ids": {}}
+      return await real(session, company_id, of)
 
-    def pair_inbox_items(items: Any, _options: Any = None) -> dict[str, dict[str, Any]]:
-      def number(i: dict[str, Any]) -> Any:
-        return (i["extracted_data"].get("invoice") or {}).get("invoiceNumber")
-
-      out: dict[str, dict[str, Any]] = {}
-      for invoice in (i for i in items if i["extracted_data"].get("documentKind") == "supplier_invoice"):
-        receipt = next((i for i in items if i["extracted_data"].get("documentKind") == "receipt" and number(i) == number(invoice)), None)
-        if receipt:
-          out[str(invoice["id"])] = {"role": "invoice", "receipt_item_id": str(receipt["id"])}
-          out[str(receipt["id"])] = {"role": "receipt", "invoice_item_id": str(invoice["id"])}
-      return out
-
-    fake_while_stubbed(monkeypatch, inkorg_pairs_read, "read_delivery_siblings", read_delivery_siblings)
-    fake_while_stubbed(monkeypatch, inkorg_pairs, "pair_inbox_items", pair_inbox_items)
+    monkeypatch.setattr(inkorg_pairs_read, "read_delivery_siblings", read_delivery_siblings)
 
 
 class TestTheCardThePurchaseWasPaidWith:

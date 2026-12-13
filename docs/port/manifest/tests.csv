@@ -3311,13 +3311,13 @@ src/lib/inkorg/__tests__/missing.test.ts,test,documents,32,283,todo,
 src/lib/inkorg/__tests__/names.test.ts,test,documents,5,39,done,apps/web/src/lib/inkorg/names.test.ts; cases 5/5 (1 it.fails needs_stub parties.api.05)
 src/lib/inkorg/__tests__/owner-paid.test.ts,test,documents,8,63,done,apps/web/src/lib/inkorg/owner-paid.test.ts; cases 8/8 (1 it.fails needs_stub bookkeeping.delta.18)
 src/lib/inkorg/__tests__/page-drop.test.ts,test,documents,4,29,done,apps/web/src/lib/inkorg/page-drop.test.ts; cases 4/4
-src/lib/inkorg/__tests__/pairs-read.test.ts,test,documents,3,49,todo,
-src/lib/inkorg/__tests__/pairs.test.ts,test,documents,33,330,todo,
+src/lib/inkorg/__tests__/pairs-read.test.ts,test,documents,3,49,done,services/api/src/api/tests/documents/test_inkorg_pairs_read.py; cases 3/3 (real Postgres)
+src/lib/inkorg/__tests__/pairs.test.ts,test,documents,33,330,done,services/api/src/api/tests/documents/test_inkorg_pairs.py; cases 33/33
 src/lib/inkorg/__tests__/pay-in-bank.test.ts,test,documents,13,141,done,apps/web/src/lib/inkorg/pay-in-bank.test.ts; cases 13/13 (1 it.fails needs_stub banking.api.17)
 src/lib/inkorg/__tests__/portal-service.test.ts,test,documents,4,31,todo,
 src/lib/inkorg/__tests__/portals.test.ts,test,documents,6,72,done,apps/web/src/lib/inkorg/portals.test.ts; cases 6/6
 src/lib/inkorg/__tests__/remove-items.test.ts,test,documents,10,91,done,apps/web/src/lib/inkorg/remove-items.test.ts; cases 10/10
-src/lib/inkorg/__tests__/same-invoice.test.ts,test,documents,7,82,todo,
+src/lib/inkorg/__tests__/same-invoice.test.ts,test,documents,7,82,done,services/api/src/api/tests/documents/test_same_invoice.py; cases 7/7
 src/lib/inkorg/__tests__/startable.test.ts,test,documents,8,80,todo,
 src/lib/intake/__tests__/arrival-display.test.ts,test,documents,48,525,todo,
 src/lib/intake/__tests__/arrivals.test.ts,test,documents,28,495,todo,
