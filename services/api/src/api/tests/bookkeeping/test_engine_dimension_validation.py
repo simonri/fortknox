@@ -3,10 +3,11 @@ validateEntryDimensions (createDraftEntry, updateDraftEntry) and of the account 
 at draft time, 'required' asserted at commit), with their source-type exemptions.
 
 The cases exercise the engine together with ledger's dimension resolver and rules (dimension-resolver.ts,
-dimension-rules.ts, dimension-errors.ts; ledger.api.08), which are PortStubs until ledger lands, so every case is
-marked needs_stub and runs in wave 7. They are written against the real registry tables (company_settings
+dimension-rules.ts, dimension-errors.ts; ledger.api.08), against the real registry tables (company_settings
 .dimensions_enabled, dimensions, dimension_values, account_dimension_rules) instead of the TS's table-keyed mock; a
-"never queried" assertion reads the statements the session executed.
+"never queried" assertion reads the statements the session executed. The dissolution that a required rule must not
+strand posts through commitAccrualInstallment at f55bc8614, which is engine.ts's bookkeeping.delta.20: behind the pin
+until then.
 """
 
 from typing import Any
@@ -15,16 +16,17 @@ from uuid import UUID
 import pytest
 from api.bookkeeping import engine
 from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
+from api.tests.bookkeeping import test_accrual_installment_commit as accrual_doors
 from api.tests.bookkeeping.engine_api05 import Statements, count_statements, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
+from api.tests.port_manifest import behind_pin
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-VALIDATION = pytest.mark.needs_stub("api.dimensions.service.validate_entry_dimensions")
-RULES = pytest.mark.needs_stub("api.dimensions.service.fetch_active_dimension_rules")
+INSTALLMENT_DOOR = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the dissolution posts through commitAccrualInstallment")
 
 
 @pytest.fixture(autouse=True)
@@ -105,7 +107,8 @@ async def stored_bags(session: AsyncSession, entry_id: str) -> list[dict[str, st
 
 
 def queried(statements: Statements, table: str) -> int:
-  return sum(1 for sql in statements.sql if f" {table}" in sql)
+  """Reads of `table` as the TS's from(table) counted them: the rule fetch's embedded joins are account_dimension_rules'."""
+  return sum(1 for sql in statements.sql if f"FROM {table}" in sql)
 
 
 async def entries(session: AsyncSession, s: Seeded) -> int:
@@ -115,7 +118,6 @@ async def entries(session: AsyncSession, s: Seeded) -> int:
 # ── createDraftEntry: dimension validation wiring ───────────────────────────────────────────────────────────────────
 
 
-@VALIDATION
 async def test_never_fetches_company_settings_for_an_untagged_entry(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   statements = count_statements(monkeypatch, session)
@@ -124,7 +126,6 @@ async def test_never_fetches_company_settings_for_an_untagged_entry(session: Asy
   assert (queried(statements, "company_settings"), queried(statements, "dimensions "), queried(statements, "dimension_values")) == (0, 0, 0)
 
 
-@VALIDATION
 async def test_passes_tagged_lines_through_untouched_when_dimensions_enabled_is_false(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   statements = count_statements(monkeypatch, session)
@@ -135,7 +136,6 @@ async def test_passes_tagged_lines_through_untouched_when_dimensions_enabled_is_
   assert bags[0] == {"6": "FRITEXT-PROJEKT"}
 
 
-@VALIDATION
 async def test_rejects_an_unknown_code_before_any_row_is_inserted(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=())
@@ -144,7 +144,6 @@ async def test_rejects_an_unknown_code_before_any_row_is_inserted(session: Async
   assert await entries(session, s) == 0
 
 
-@VALIDATION
 async def test_rejects_an_archived_value_with_the_swedish_reactivation_message(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -152,7 +151,6 @@ async def test_rejects_an_archived_value_with_the_swedish_reactivation_message(s
     await engine.create_draft_entry(session, s.company_id, s.user_id, make_input(s, {"6": "P001"}))
 
 
-@VALIDATION
 async def test_creates_the_draft_when_every_tagged_code_is_registered_and_active(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s)
@@ -170,7 +168,6 @@ async def test_creates_the_draft_when_every_tagged_code_is_registered_and_active
 ACCRUAL = {"source_type": "accrual", "source_id": "5c4ed01e-0000-4000-8000-000000000001"}
 
 
-@VALIDATION
 async def test_posts_a_dissolution_tagged_with_a_value_archived_since_the_origin_entry(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -180,7 +177,6 @@ async def test_posts_a_dissolution_tagged_with_a_value_archived_since_the_origin
   assert queried(statements, "dimension_values") == 0
 
 
-@VALIDATION
 async def test_posts_a_dissolution_tagged_with_a_code_that_is_not_in_the_registry(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=())
@@ -188,7 +184,6 @@ async def test_posts_a_dissolution_tagged_with_a_code_that_is_not_in_the_registr
   assert (await stored_bags(session, entry["id"]))[0] == {"6": "P999"}
 
 
-@VALIDATION
 async def test_still_rejects_the_same_archived_value_on_an_operational_source(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -201,7 +196,6 @@ async def test_still_rejects_the_same_archived_value_on_an_operational_source(se
 # ── replayed bags (year-end IB carry, #3313) ────────────────────────────────────────────────────────────────────────
 
 
-@VALIDATION
 async def test_posts_an_ib_line_tagged_with_a_project_archived_during_the_year_keeping_the_tag(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -211,7 +205,6 @@ async def test_posts_an_ib_line_tagged_with_a_project_archived_during_the_year_k
   assert queried(statements, "dimension_values") == 0
 
 
-@VALIDATION
 async def test_still_validates_an_opening_balance_entry_that_does_not_replay(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -229,7 +222,6 @@ async def stored_draft(session: AsyncSession, s: Seeded, source_type: str = "man
   return str(draft)
 
 
-@VALIDATION
 async def test_update_rejects_an_unknown_code_before_the_header_or_lines_are_touched(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, values=())
@@ -249,7 +241,6 @@ async def test_update_rejects_an_unknown_code_before_the_header_or_lines_are_tou
   ]
 
 
-@VALIDATION
 async def test_update_updates_an_untagged_draft_without_ever_fetching_company_settings(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   draft = await stored_draft(session, s)
@@ -259,7 +250,6 @@ async def test_update_updates_an_untagged_draft_without_ever_fetching_company_se
   assert queried(statements, "company_settings") == 0
 
 
-@VALIDATION
 async def test_update_updates_a_draft_with_valid_registered_codes(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s)
@@ -271,7 +261,6 @@ async def test_update_updates_a_draft_with_valid_registered_codes(session: Async
 # ── createDraftEntry: account dimension rules (PR10) ───────────────────────────────────────────────────────────────
 
 
-@RULES
 async def test_applies_a_default_rule_onto_the_inserted_line_bag_when_the_key_is_absent(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "default")
@@ -279,7 +268,6 @@ async def test_applies_a_default_rule_onto_the_inserted_line_bag_when_the_key_is
   assert await stored_bags(session, entry["id"]) == [{"6": "P001"}, {}]
 
 
-@RULES
 async def test_fixed_rule_overwrites_the_caller_supplied_bag_value(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "fixed", code="PLOCK")
@@ -296,7 +284,6 @@ async def draft_with(session: AsyncSession, s: Seeded, lines: tuple[Line, ...], 
   return str(draft)
 
 
-@RULES
 async def test_commit_rejects_an_untagged_line_before_the_commit_rpc_fires(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "required", code=None)
@@ -306,7 +293,6 @@ async def test_commit_rejects_an_untagged_line_before_the_commit_rpc_fires(sessi
   assert (await session.execute(text("SELECT status FROM journal_entries WHERE id = :id"), {"id": draft})).scalar_one() == "draft"
 
 
-@RULES
 async def test_commit_commits_when_every_required_dimension_is_satisfied_on_the_stored_lines(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "required", code=None)
@@ -314,7 +300,6 @@ async def test_commit_commits_when_every_required_dimension_is_satisfied_on_the_
   assert (await engine.commit_entry(session, s.company_id, s.user_id, draft))["status"] == "posted"
 
 
-@RULES
 async def test_commit_skips_the_line_fetch_entirely_when_the_company_has_zero_rules(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   draft = await draft_with(session, s, (Line("4010", debit_amount=100), Line("1930", credit_amount=100)))
@@ -324,7 +309,6 @@ async def test_commit_skips_the_line_fetch_entirely_when_the_company_has_zero_ru
   assert not any("JOIN journal_entries e ON e.id = l.journal_entry_id" in sql for sql in statements.sql)
 
 
-@RULES
 async def test_commit_skips_the_line_fetch_when_the_only_rules_are_default_or_fixed(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await rule(session, s, "default")
@@ -335,7 +319,6 @@ async def test_commit_skips_the_line_fetch_when_the_only_rules_are_default_or_fi
   assert not any("JOIN journal_entries e ON e.id = l.journal_entry_id" in sql for sql in statements.sql)
 
 
-@RULES
 async def test_commit_exempts_system_source_types_an_untagged_sie_import_entry_commits_despite_a_required_rule(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "required", code=None)
@@ -343,7 +326,6 @@ async def test_commit_exempts_system_source_types_an_untagged_sie_import_entry_c
   assert (await engine.commit_entry(session, s.company_id, s.user_id, draft))["status"] == "posted"
 
 
-@RULES
 async def test_commit_still_enforces_on_operational_source_types_carried_by_the_join(session: AsyncSession) -> None:
   s = await base(session)
   await rule(session, s, "required", code=None)
@@ -355,7 +337,6 @@ async def test_commit_still_enforces_on_operational_source_types_carried_by_the_
 # ── system-source and accrual exemptions from the rules ────────────────────────────────────────────────────────────
 
 
-@RULES
 async def test_never_applies_default_or_fixed_rules_onto_an_opening_balance_entry(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await rule(session, s, "fixed", code="PLOCK")
@@ -365,15 +346,22 @@ async def test_never_applies_default_or_fixed_rules_onto_an_opening_balance_entr
   assert (await stored_bags(session, entry["id"]))[0] == {}
 
 
-@RULES
+@INSTALLMENT_DOOR
 async def test_commits_an_untagged_dissolution_despite_a_required_rule_added_after_the_schedule(session: AsyncSession) -> None:
-  s = await base(session)
-  await rule(session, s, "required", code=None)
-  draft = await draft_with(session, s, (Line("4010", debit_amount=100), Line("1790", credit_amount=100)), source_type="accrual")
-  assert (await engine.commit_entry(session, s.company_id, s.user_id, draft))["status"] == "posted"
+  """A dissolution is posted only by its schedule's door. The TS ran the door's fallback (commit_accrual_installment
+  missing, PGRST202: outcome posted_unclaimed); this database has the function, so the door posts and claims the month
+  (outcome posted) and the required rule must not bite either way."""
+  s = await seeded(session, *accrual_doors.ACCOUNTS)
+  await rule(session, s, "required", account="6310", code=None)
+  schedule_id, (month,) = await accrual_doors.schedule(session, s, ["2026-03-01"])
+  draft = await accrual_doors.draft(session, s, schedule_id)
+
+  result = await engine.commit_accrual_installment(session, s.company_id, s.user_id, draft, str(month))
+
+  assert result["outcome"] == "posted"
+  assert (result["entry"]["id"], result["entry"]["status"]) == (draft["id"], "posted")
 
 
-@RULES
 async def test_never_re_tags_one_side_of_a_dissolution_with_a_fixed_rule(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await rule(session, s, "fixed", code="PLOCK")
@@ -386,7 +374,6 @@ async def test_never_re_tags_one_side_of_a_dissolution_with_a_fixed_rule(session
 # ── updateDraftEntry: the policy follows the STORED source type ─────────────────────────────────────────────────────
 
 
-@VALIDATION
 async def test_update_updates_a_stored_accrual_draft_tagged_with_an_archived_value(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await registry(session, s, values=((6, "P001", False),))
@@ -398,7 +385,6 @@ async def test_update_updates_a_stored_accrual_draft_tagged_with_an_archived_val
   assert (await stored_bags(session, draft))[0] == {"6": "P001"}
 
 
-@RULES
 async def test_update_never_applies_rules_to_a_stored_rule_exempt_draft(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   s = await base(session)
   await rule(session, s, "fixed", code="PLOCK")
@@ -409,7 +395,6 @@ async def test_update_never_applies_rules_to_a_stored_rule_exempt_draft(session:
   assert (await stored_bags(session, draft))[0] == {}
 
 
-@RULES
 async def test_update_still_applies_rules_and_validation_to_a_stored_manual_draft(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s)
@@ -422,7 +407,6 @@ async def test_update_still_applies_rules_and_validation_to_a_stored_manual_draf
 # ── archived dimension ──────────────────────────────────────────────────────────────────────────────────────────────
 
 
-@VALIDATION
 async def test_rejects_an_active_code_of_an_archived_dimension_before_any_row_is_inserted(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, project_active=False)
@@ -433,7 +417,6 @@ async def test_rejects_an_active_code_of_an_archived_dimension_before_any_row_is
   assert await entries(session, s) == 0
 
 
-@VALIDATION
 async def test_still_posts_an_accrual_dissolution_that_replays_a_tag_of_the_archived_dimension(session: AsyncSession) -> None:
   s = await base(session)
   await registry(session, s, project_active=False)
