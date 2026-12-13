@@ -1,44 +1,48 @@
-"""lib/bookkeeping/__tests__/proposal-line-descriptions.test.ts: "Ändra rader" opens the manual form on the lines the
-review showed; the business line carries the review's words, the money and moms legs stay empty."""
+"""lib/bookkeeping/__tests__/proposal-line-descriptions.test.ts at f55bc8614: "Ändra rader" and Använd open the manual
+form on the lines the review showed. Every line carries the review's own words for what the money was for, the moms and
+reverse-charge basis legs too; the bank leg carries the bank's text.
 
-import pytest
-from api.bookkeeping.proposal_lines import compute_proposal_lines, proposal_lines_to_form_lines
-from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
+The lineDescription / settlementLineDescription options arrive with proposal-lines.ts at head (bookkeeping.delta.21);
+the cases that need them are behind that pin.
+"""
+
+from typing import Any
+
+from api.bookkeeping.proposal_lines import proposal_lines_to_form_lines
+from api.tests.port_manifest import behind_pin
+
+LINE_DESCRIPTIONS_HEAD = behind_pin("files", "src/lib/bookkeeping/proposal-lines.ts", "every line carries the review's words, the bank leg the bank's text")
+
+# Intern representation at 12 %, as the preview answers it.
+LINES: list[dict[str, Any]] = [
+  {"side": "debet", "account": "2641", "amount": 4.82},
+  {"side": "debet", "account": "7631", "amount": 40.18},
+  {"side": "kredit", "account": "1930", "amount": 45, "settlement": True},
+]
 
 
-@pytest.fixture(autouse=True)
-def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_counterparty_owner_stubs(monkeypatch)
-
-
-def representation_lines() -> list[dict]:
-  return compute_proposal_lines(
-    {"amount": -45, "amountSek": -45, "category": "expense_representation", "accountOverride": "7631", "vatTreatment": "reduced_12"}
-  )
-
-
-def test_fills_the_business_line_and_leaves_the_moms_and_money_legs_alone() -> None:
-  form = proposal_lines_to_form_lines(representation_lines(), {"businessLineDescription": "Intern representation"})
+@LINE_DESCRIPTIONS_HEAD
+def test_fills_the_business_and_moms_lines_and_the_bank_leg_with_the_bank_text() -> None:
+  form = proposal_lines_to_form_lines(LINES, {"lineDescription": "Intern representation", "settlementLineDescription": "Företagskonto"})
   by_account = {line["account_number"]: line["line_description"] for line in form}
   assert by_account["7631"] == "Intern representation"
-  assert by_account["2641"] == ""
-  assert by_account["1930"] == ""
+  assert by_account["2641"] == "Intern representation"
+  assert by_account["1930"] == "Företagskonto"
 
 
 def test_leaves_every_line_empty_when_the_caller_has_no_words_for_it() -> None:
-  assert all(line["line_description"] == "" for line in proposal_lines_to_form_lines(representation_lines()))
+  assert all(line["line_description"] == "" for line in proposal_lines_to_form_lines(LINES))
 
 
-def test_keeps_a_reverse_charge_basis_leg_out_of_the_business_lines() -> None:
-  rc = compute_proposal_lines(
-    {
-      "amount": -100,
-      "amountSek": -100,
-      "templateDebitAccount": "6570",
-      "templateCreditAccount": "1930",
-      "templateVatTreatment": "reverse_charge",
-      "templateVatRate": 0.25,
-    }
-  )
-  form = proposal_lines_to_form_lines(rc, {"businessLineDescription": "Stripe-avgifter"})
-  assert [line["account_number"] for line in form if line["line_description"] != ""] == ["6570"]
+@LINE_DESCRIPTIONS_HEAD
+def test_fills_the_reverse_charge_moms_and_basis_legs_too() -> None:
+  rc: list[dict[str, Any]] = [
+    {"side": "debet", "account": "2645", "amount": 25},
+    {"side": "kredit", "account": "2614", "amount": 25},
+    {"side": "debet", "account": "4535", "amount": 100},
+    {"side": "kredit", "account": "4598", "amount": 100},
+    {"side": "debet", "account": "6570", "amount": 100},
+    {"side": "kredit", "account": "1930", "amount": 100, "settlement": True},
+  ]
+  form = proposal_lines_to_form_lines(rc, {"lineDescription": "Stripe-avgifter"})
+  assert [line["account_number"] for line in form if line["line_description"] == "Stripe-avgifter"] == ["2645", "2614", "4535", "4598", "6570"]
