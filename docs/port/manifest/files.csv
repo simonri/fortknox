@@ -8010,17 +8010,17 @@ src/lib/inkorg/__tests__/flag.test.ts,test,api,49,documents,documents.api.06,don
 src/lib/inkorg/__tests__/focus.test.ts,test,api,102,documents,documents.api.06,done,apps/web/src/lib/inkorg/focus.test.ts; cases 15/15
 src/lib/inkorg/__tests__/inbox-page.test.ts,test,api,239,documents,documents.api.06,done,services/api/src/api/tests/documents/test_inbox_page.py (hasCapability and getExtensionDefinition faked as the TS mocked them; the two it.each of 16 parametrized); cases 19/19
 src/lib/inkorg/__tests__/items.test.ts,test,api,375,documents,documents.api.06,done,apps/web/src/lib/inkorg/items.test.ts (verbatim) and services/api/src/api/tests/documents/test_inkorg_items.py (doorOf; inboxScope); cases 37/37
-src/lib/inkorg/__tests__/mailboxes.test.ts,test,api,106,documents,documents.api.06,todo,
+src/lib/inkorg/__tests__/mailboxes.test.ts,test,api,106,documents,documents.api.06,done,apps/web/src/lib/inkorg/mailboxes.test.ts (verbatim); cases 11/11
 src/lib/inkorg/__tests__/missing.test.ts,test,api,283,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/names.test.ts,test,api,39,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/owner-paid.test.ts,test,api,63,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/page-drop.test.ts,test,api,29,documents,documents.api.07,todo,
+src/lib/inkorg/__tests__/names.test.ts,test,api,39,documents,documents.api.07,done,apps/web/src/lib/inkorg/names.test.ts; cases 5/5 (1 it.fails needs_stub parties.api.05: the known-vendor spelling)
+src/lib/inkorg/__tests__/owner-paid.test.ts,test,api,63,documents,documents.api.07,done,apps/web/src/lib/inkorg/owner-paid.test.ts; cases 8/8 (1 it.fails needs_stub bookkeeping.delta.18: the web book-direct-prefill.ts is at the old pin and still prefills a foreign total)
+src/lib/inkorg/__tests__/page-drop.test.ts,test,api,29,documents,documents.api.07,done,apps/web/src/lib/inkorg/page-drop.test.ts; cases 4/4
 src/lib/inkorg/__tests__/pairs-read.test.ts,test,api,49,documents,documents.api.07,todo,
 src/lib/inkorg/__tests__/pairs.test.ts,test,api,330,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/pay-in-bank.test.ts,test,api,141,documents,documents.api.07,todo,
+src/lib/inkorg/__tests__/pay-in-bank.test.ts,test,api,141,documents,documents.api.07,done,apps/web/src/lib/inkorg/pay-in-bank.test.ts; cases 13/13 (1 it.fails needs_stub banking.api.17: lib/payments/payee-change.ts classifyPayeeChange is a throwing web stub)
 src/lib/inkorg/__tests__/portal-service.test.ts,test,api,31,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/portals.test.ts,test,api,72,documents,documents.api.07,todo,
-src/lib/inkorg/__tests__/remove-items.test.ts,test,api,91,documents,documents.api.07,todo,
+src/lib/inkorg/__tests__/portals.test.ts,test,api,72,documents,documents.api.07,done,apps/web/src/lib/inkorg/portals.test.ts; cases 6/6
+src/lib/inkorg/__tests__/remove-items.test.ts,test,api,91,documents,documents.api.07,done,apps/web/src/lib/inkorg/remove-items.test.ts; cases 10/10
 src/lib/inkorg/__tests__/same-invoice.test.ts,test,api,82,documents,documents.api.07,todo,
 src/lib/inkorg/__tests__/startable.test.ts,test,api,80,documents,documents.api.07,todo,
 src/lib/inkorg/dates.ts,lib,api,54,documents,documents.api.06,done,web only: apps/web/src/lib/inkorg/dates.ts (every importer is an Inkorg component)
@@ -8033,17 +8033,17 @@ src/lib/inkorg/flag.ts,lib,api,72,documents,documents.api.06,done,ported early b
 src/lib/inkorg/focus.ts,lib,api,119,documents,documents.api.06,done,web only: apps/web/src/lib/inkorg/focus.ts (every importer is a component: InkorgFocus; InkorgPage; BookingScreen)
 src/lib/inkorg/inbox-page.ts,lib,api,120,documents,documents.api.06,done,"services/api/src/api/documents/inbox_page.py (the whole file: the rule and its reads need the rollout setting and the capability, so it stays on the server); no endpoint exposes it yet: documents.web.01 adds one for the /inkorg and /e/general/invoice-inbox routes, or copies the href helper to the web; TO_BOOK_RETURN_PARAM as bookkeeping's owner-value stub api.bookkeeping.to_book"
 src/lib/inkorg/items.ts,lib,api,355,documents,documents.api.06,done,"apps/web/src/lib/inkorg/items.ts (the TS verbatim, for the Inkorg components) and services/api/src/api/documents/inkorg_items.py (the server half GET /items reads: UnderlagStatus, ReadingRetry, door_of, mail_provider_of, inbox_scope); web deps copied: lib/intake/sources.ts whole, lib/inkorg/names.ts (documents.api.07 early), the InboxPairing and SameInvoice types (pairs.ts and same-invoice.ts rows stay documents.api.07's), BankMatch (lib/documents/inbox-bank-match.ts), vendor-marks web stub (parties)"
-src/lib/inkorg/mailboxes.ts,lib,api,93,documents,documents.api.06,todo,
+src/lib/inkorg/mailboxes.ts,lib,api,93,documents,documents.api.06,done,"web only: apps/web/src/lib/inkorg/mailboxes.ts (its importers are AddMailboxDialog, door-icon and the onboarding's DocsStep, all browser); INTAKE_SOURCES from the web copy apps/web/src/lib/intake/sources.ts, digitalMailboxRowView from apps/web/src/lib/inkorg/digital-mailbox-row.ts"
 src/lib/inkorg/missing.ts,lib,api,323,documents,documents.api.07,todo,
 src/lib/inkorg/names.ts,lib,api,81,documents,documents.api.07,todo,"todo (documents.api.07): the whole file ported early to the web by documents.api.06, apps/web/src/lib/inkorg/names.ts, for items.ts (vendor-marks is a non-throwing parties web stub, so vendor spellings wait on parties.api.05); names.test.ts and any server half remain documents.api.07's"
-src/lib/inkorg/owner-paid.ts,lib,api,75,documents,documents.api.07,todo,
-src/lib/inkorg/page-drop.ts,lib,api,25,documents,documents.api.07,todo,
+src/lib/inkorg/owner-paid.ts,lib,api,75,documents,documents.api.07,done,web only: apps/web/src/lib/inkorg/owner-paid.ts (importers are components); web deps: lib/bookkeeping/bank-leg.ts isCashLedger as a bookkeeping owner-value stub
+src/lib/inkorg/page-drop.ts,lib,api,25,documents,documents.api.07,done,web only: apps/web/src/lib/inkorg/page-drop.ts (its importer is InkorgPage)
 src/lib/inkorg/pairs-read.ts,lib,api,286,documents,documents.api.07,todo,
 src/lib/inkorg/pairs.ts,lib,api,400,documents,documents.api.07,todo,"todo (documents.api.07): only the pairing types (PairBasis, PurchasePair, BookedCompanion, InboxPairing) copied early to the web by documents.api.06, apps/web/src/lib/inkorg/pairs.ts, for items.ts"
-src/lib/inkorg/pay-in-bank.ts,lib,api,174,documents,documents.api.07,todo,
+src/lib/inkorg/pay-in-bank.ts,lib,api,174,documents,documents.api.07,done,web only: apps/web/src/lib/inkorg/pay-in-bank.ts (importers are the pay dialogs)
 src/lib/inkorg/portal-service.ts,lib,api,178,documents,documents.api.07,todo,
-src/lib/inkorg/portals.ts,lib,api,79,documents,documents.api.07,todo,
-src/lib/inkorg/remove-items.ts,lib,api,64,documents,documents.api.07,todo,
+src/lib/inkorg/portals.ts,lib,api,79,documents,documents.api.07,done,"web only: apps/web/src/lib/inkorg/portals.ts (importers are components; package-doors, permissions/doors and session-route-parity name the /api/inkorg/portals route, not this file)"
+src/lib/inkorg/remove-items.ts,lib,api,64,documents,documents.api.07,done,"apps/web/src/lib/inkorg/remove-items.ts (the TS verbatim, for the page) and services/api/src/api/documents/remove_items.py (MAX_INBOX_ITEMS_PER_REMOVAL, which the request schema and POST /inkorg/items/remove read)"
 src/lib/inkorg/same-invoice.ts,lib,api,97,documents,documents.api.07,todo,"todo (documents.api.07): only the SameInvoice type copied early to the web by documents.api.06, apps/web/src/lib/inkorg/same-invoice.ts, for items.ts"
 src/lib/inkorg/startable.ts,lib,api,66,documents,documents.api.07,todo,
 src/lib/intake/__tests__/arrival-display.test.ts,test,api,525,documents,documents.api.07,todo,
