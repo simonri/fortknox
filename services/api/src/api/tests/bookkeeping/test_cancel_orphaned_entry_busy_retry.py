@@ -20,6 +20,7 @@ from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.journal_fixtures import entry
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.port_manifest import behind_pin
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -124,10 +125,22 @@ class TestReverseOrphanedJournalEntryBusyBankAccountLock:
     original = await entry(session, s, number=1)
     fake = _Engine(RuntimeError("period locked"))
     monkeypatch.setattr(engine, "reverse_entry", fake)
+    journal_reads: list[str] = []
 
-    await _run(session, s, original)
+    def count_journal_reads(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+      if "journal_entries" in statement:
+        journal_reads.append(statement)
+
+    connection = (await session.connection()).sync_connection
+    event.listen(connection, "before_cursor_execute", count_journal_reads)
+    try:
+      await _run(session, s, original)
+    finally:
+      event.remove(connection, "before_cursor_execute", count_journal_reads)
 
     assert fake.calls == 1
+    # expect(supabase.from).not.toHaveBeenCalled(): journal_entries is never read after this refusal.
+    assert journal_reads == []
 
   @RETRIES
   async def test_gives_up_after_the_configured_waits_and_never_throws(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
