@@ -7,11 +7,7 @@ import { Switch } from "@fortknox/ui/components/switch";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import {
-  LockClosedIcon,
-  NoSymbolIcon,
-  SpinnerIcon,
-} from "@/components/icons";
+import { LockClosedIcon, NoSymbolIcon, SpinnerIcon } from "@/components/icons";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
@@ -148,7 +144,6 @@ export default function NoDocRequiredToggle({
     <>
       <Input
         id={reasonInputId}
-        // biome-ignore lint/a11y/noAutofocus: Accounted focuses the reason field the toggle just opened
         autoFocus
         value={reason}
         onChange={(e) => setReason(e.target.value)}

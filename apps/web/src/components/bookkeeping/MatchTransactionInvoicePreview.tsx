@@ -97,9 +97,7 @@ function PreviewCard({
 }) {
   return (
     <div className="rounded-lg p-3 space-y-1.5 bg-control shadow-raised">
-      <p className="text-xs font-medium text-muted-foreground">
-        {label}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {children}
     </div>
   );

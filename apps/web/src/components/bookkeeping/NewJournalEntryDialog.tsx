@@ -12,8 +12,8 @@ import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
-import DocumentViewerPane from "@/components/bookkeeping/DocumentViewerPane";
 import type { UploadedFile } from "@/components/bookkeeping/DocumentUploadZone";
+import DocumentViewerPane from "@/components/bookkeeping/DocumentViewerPane";
 import JournalEntryForm, {
   type FormLine,
 } from "@/components/bookkeeping/JournalEntryForm";
@@ -94,9 +94,7 @@ export default function NewJournalEntryDialog({
   const [hasUnsavedInput, setHasUnsavedInput] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   // The switcher's pick, and the show/hide control's choice (null until used).
-  const [pickedUnderlagId, setPickedUnderlagId] = useState<string | null>(
-    null,
-  );
+  const [pickedUnderlagId, setPickedUnderlagId] = useState<string | null>(null);
   const [paneChoice, setPaneChoice] = useState<boolean | null>(null);
   const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
   const paneId = useId();
