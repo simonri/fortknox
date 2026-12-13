@@ -684,3 +684,13 @@ async def read_backfill_documents(session: AsyncSession, ids: list[str]) -> Fetc
     """,
     {"ids": ids},
   )
+
+
+async def read_dashboard_settings(session: AsyncSession, company_id: UUID) -> Fetched:
+  """The company_settings fields the /inkorg page reads (the dashboard layout's getDashboardSettings): the sandbox flag, the
+  stored legal form and the accounting method."""
+  return await fetch(
+    session,
+    "SELECT is_sandbox, entity_type, accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)",
+    {"c": str(company_id)},
+  )

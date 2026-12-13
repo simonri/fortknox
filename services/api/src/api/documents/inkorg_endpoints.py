@@ -2,6 +2,7 @@
 """The Inkorg routes (ports of src/app/api/inkorg/**/route.ts, documents.api.04), at Accounted's paths minus /api:
 
   GET    /inkorg/expectations                    Väntas senare and På väg for Saknar underlag
+  GET    /inkorg/page                            what the /inkorg page decided on the server (documents.web.01)
   POST   /inkorg/items/{id}/book                 book an item by the plan its preview token pins
   GET    /inkorg/items/{id}/booking-plan         the one-click plan and its preview token
   POST   /inkorg/items/{id}/companion            the receipt follows its booked invoice
@@ -42,7 +43,9 @@ from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.documents import expectations, expectations_read, inbox_item_actions, portal_service
+from api.companies.entity_type import resolve_company_entity_type
+from api.companies.modules.capabilities import CompanyCapabilities, load_company_capabilities
+from api.documents import expectations, expectations_read, inbox_item_actions, inbox_page, inkorg_startable, portal_service, repository
 from api.documents.endpoints import router
 from api.documents.inbox_convert import OperationContext
 from api.parties import vendor_logos
@@ -98,6 +101,52 @@ async def get_expectations(ctx: RouteContext) -> Response:
     "on_the_way": expectations.purchases_on_the_way(open_purchases, patterns, today),
   }
   return _json({"data": data})
+
+
+# ── GET /inkorg/page ─────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/inkorg/page", summary="Whether the company's inbox is the Inkorg, and what it may start", response_model=None)
+@with_route_context("inkorg.page")
+async def get_inkorg_page(ctx: RouteContext) -> Response:
+  """What Accounted's /inkorg server page (src/app/(dashboard)/inkorg/page.tsx) decided before it rendered, for the
+  web route: `why` the company's inbox is not the new page (lib/inkorg/inbox-page.ts; None when it is), and for the
+  new page what the company can start and the owner's account (lib/inkorg/startable.ts). The web route answers
+  `no_extension` with its not-found page, any other reason with the workspace's address.
+
+  Outside the rollout nothing is read. The capabilities are read without the obligation probe, and only when the
+  answer is the new page; a failed read counts every package on, as the start gate does. The legal form is the
+  settings row's, else the canonical companies row's, never a guess: a failed read is unknown."""
+  settings_row: dict[str, Any] | None = None
+
+  async def settings() -> dict[str, Any]:
+    nonlocal settings_row
+    if settings_row is None:
+      settings_row = (await repository.read_dashboard_settings(ctx.session, ctx.company_id)).first or {}
+    return settings_row
+
+  async def is_sandbox() -> bool:
+    return (await settings()).get("is_sandbox") is True
+
+  why = await inbox_page.why_not_new_inbox(inbox_page.company_inbox_reads(ctx.session, ctx.company_id, is_sandbox))
+  if why is not None:
+    return _json({"data": {"why": why, "startable": None, "owner_account": None}})
+
+  capabilities: CompanyCapabilities | None
+  try:
+    async with ctx.session.begin_nested():
+      capabilities = await load_company_capabilities(ctx.session, ctx.company_id, obligations=False)
+  except Exception:
+    capabilities = None
+  row = await settings()
+  entity_type: str | None
+  try:
+    async with ctx.session.begin_nested():
+      entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, row.get("entity_type"))
+  except Exception:
+    entity_type = None
+  company = inkorg_startable.inkorg_company(capabilities, {"entity_type": entity_type, "accounting_method": row.get("accounting_method")})
+  return _json({"data": {"why": None, "startable": company["startable"], "owner_account": company["owner_account"]}})
 
 
 # ── The item doors ───────────────────────────────────────────────────────────────────────────────────────────────

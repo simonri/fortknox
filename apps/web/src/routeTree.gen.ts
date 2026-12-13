@@ -17,6 +17,7 @@ import { Route as SelectCompanyRouteImport } from './routes/select-company'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
@@ -149,6 +150,11 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInkorgRoute = AppInkorgRouteImport.update({
+  id: '/inkorg',
+  path: '/inkorg',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMileageRoute = AppMileageRouteImport.update({
@@ -640,6 +646,7 @@ export interface FileRoutesByFullPath {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
@@ -742,6 +749,7 @@ export interface FileRoutesByTo {
   '/select-company': typeof SelectCompanyRoute
   '/accounts': typeof AppAccountsRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
@@ -846,6 +854,7 @@ export interface FileRoutesById {
   '/select-company': typeof SelectCompanyRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/inkorg': typeof AppInkorgRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
@@ -952,6 +961,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/inkorg'
     | '/mileage'
     | '/purchases'
     | '/reconciliation'
@@ -1054,6 +1064,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/accounts'
     | '/chart-of-accounts'
+    | '/inkorg'
     | '/mileage'
     | '/purchases'
     | '/reconciliation'
@@ -1157,6 +1168,7 @@ export interface FileRouteTypes {
     | '/select-company'
     | '/_app/accounts'
     | '/_app/chart-of-accounts'
+    | '/_app/inkorg'
     | '/_app/mileage'
     | '/_app/purchases'
     | '/_app/reconciliation'
@@ -1330,6 +1342,13 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inkorg': {
+      id: '/_app/inkorg'
+      path: '/inkorg'
+      fullPath: '/inkorg'
+      preLoaderRoute: typeof AppInkorgRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/mileage': {
@@ -2056,6 +2075,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppInkorgRoute: typeof AppInkorgRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
@@ -2119,6 +2139,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppInkorgRoute: AppInkorgRoute,
   AppMileageRoute: AppMileageRoute,
   AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,

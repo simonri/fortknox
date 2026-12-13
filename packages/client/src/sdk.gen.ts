@@ -588,6 +588,8 @@ import type {
   GetExtensionDataResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
+  GetInkorgPageData,
+  GetInkorgPageResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
   GetInvoiceData,
@@ -3176,6 +3178,31 @@ export const getExpectations = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/inkorg/expectations",
+    ...options,
+  });
+
+/**
+ * Whether the company's inbox is the Inkorg, and what it may start
+ *
+ * What Accounted's /inkorg server page (src/app/(dashboard)/inkorg/page.tsx) decided before it rendered, for the
+ * web route: `why` the company's inbox is not the new page (lib/inkorg/inbox-page.ts; None when it is), and for the
+ * new page what the company can start and the owner's account (lib/inkorg/startable.ts). The web route answers
+ * `no_extension` with its not-found page, any other reason with the workspace's address.
+ *
+ * Outside the rollout nothing is read. The capabilities are read without the obligation probe, and only when the
+ * answer is the new page; a failed read counts every package on, as the start gate does. The legal form is the
+ * settings row's, else the canonical companies row's, never a guess: a failed read is unknown.
+ */
+export const getInkorgPage = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInkorgPageData, ThrowOnError>,
+): RequestResult<GetInkorgPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInkorgPageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/inkorg/page",
     ...options,
   });
 

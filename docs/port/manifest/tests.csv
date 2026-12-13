@@ -17,7 +17,7 @@ src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,
 src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
 src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,todo,
 src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,todo,
-src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,todo,
+src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,done,cases 5/12: test_inkorg_page_route.py and routes/_app/-inkorg-route.test.ts; 7 need_stub on workspace.web.01 (the workspace route)
 src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)

@@ -1963,6 +1963,20 @@ export type GetExpectationsResponses = {
   200: unknown;
 };
 
+export type GetInkorgPageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/page";
+};
+
+export type GetInkorgPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type BookItemData = {
   body?: never;
   path: {
