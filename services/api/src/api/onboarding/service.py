@@ -88,3 +88,9 @@ def build_sandbox_vat_deadline(today: Any) -> dict[str, Any]:
 # validated by POST /user/ui-state). A value stub (RULINGS 1) until onboarding ports checklist.ts.
 type SkippableSetupStep = Literal["skatteverket", "receipts", "claude"]
 SKIPPABLE_SETUP_STEPS: tuple[SkippableSetupStep, ...] = ("skatteverket", "receipts", "claude")
+
+
+def closable_imported_years(periods: list[dict[str, Any]], today_iso: str) -> list[dict[str, Any]]:
+  """The imported years that may be klarmarkerade: every year but the latest that has ended and is not closed,
+  klarmarkerad or locked."""
+  raise PortStub("src/lib/onboarding/closable-imported-years.ts:closableImportedYears")

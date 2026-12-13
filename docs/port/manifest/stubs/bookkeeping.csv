@@ -279,3 +279,6 @@ web:apps/web/src/components/bookkeeping/year-end/EfDeclarationSection.tsx ef-dec
 api.vat.moms_box_mapping.get_box_for_account,vat,bookkeeping.delta.08,src/lib/vat/moms-box-mapping.ts:getBoxForAccount
 api.documents.underlag_bank_candidates.underlag_total_sek,documents,bookkeeping.delta.11,src/lib/documents/underlag-bank-candidates.ts:underlagTotalSek
 api.supplier_invoices.attest_policy.invoice_total_sek,purchasing,bookkeeping.delta.11,src/lib/supplier-invoices/attest-policy.ts:invoiceTotalSek
+api.vat.filing_record.vat_filing_date_problem,vat,bookkeeping.delta.11,src/lib/vat/filing-record.ts:vatFilingDateProblem
+api.onboarding.service.closable_imported_years,onboarding,bookkeeping.delta.11,src/lib/onboarding/closable-imported-years.ts:closableImportedYears
+api.sie.service.precheck_fiscal_period,import_export,bookkeeping.delta.11,src/lib/import/sie-import.ts:precheckFiscalPeriod

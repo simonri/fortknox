@@ -274,3 +274,9 @@ async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *
   `{fiscal_period_id, period_name, reviewed}`, or a failure coded OB_PERIOD_NOT_FOUND, OB_REVIEW_NOT_PENDING,
   OB_REVIEW_CHANGED, OB_REVIEW_IMPORT_RUNNING or FORBIDDEN; a database failure that is not a refusal raises."""
   raise PortStub("src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview")
+
+
+async def precheck_fiscal_period(session: AsyncSession, company_id: UUID, start_date: str, end_date: str) -> dict[str, Any]:
+  """Whether a SIE file's räkenskapsår can be imported, before anything is written: {verdict: 'match', periodId},
+  {verdict: 'create', replacesEmptyPeriodId?} or {verdict: 'invalid', message} (the fiscal-year law doors)."""
+  raise PortStub("src/lib/import/sie-import.ts:precheckFiscalPeriod")
