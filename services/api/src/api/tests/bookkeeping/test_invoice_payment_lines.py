@@ -223,7 +223,9 @@ class TestMissingInvoiceBookingRate:
     assert len(result["lines"]) == 2
 
   def test_a_sek_invoice_paid_from_a_foreign_account_needs_no_invoice_rate(self) -> None:
-    result = build_invoice_payment_clearing_lines(tx(1000, 11496.7, "EUR", 11.4967), inv("SEK", None, 11496.7, 11496.7), "Inbetalning kundfaktura", None, "1930")
+    result = build_invoice_payment_clearing_lines(
+      tx(1000, 11496.7, "EUR", 11.4967), inv("SEK", None, 11496.7, 11496.7), "Inbetalning kundfaktura", None, "1930"
+    )
     assert (result["bankSek"], result["arSek"], result["fxDiffSek"]) == (D("11496.7"), D("11496.7"), 0)
     assert len(result["lines"]) == 2
 
@@ -286,7 +288,6 @@ class TestPaymentAccount:
     assert account(lines, "1510")["credit_amount"] == D("1000.25")  # type: ignore[index]
     assert account(lines, "3740")["debit_amount"] == D("0.25")  # type: ignore[index]
     assert balance_ore(lines) == 0
-
 
 
 def rows(result: dict[str, Any]) -> list[list[Any]]:
