@@ -2957,7 +2957,7 @@ src/lib/documents/__tests__/deletion.test.ts,test,documents,17,186,done,delta b0
 src/lib/documents/__tests__/direct-upload.test.ts,test,documents,11,237,done,delta b0b481b9d..f55bc8614: +128/-24; apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 11/11
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
 src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,done,"ported early by documents.delta.02 (read/text.ts imports it): services/api/src/api/tests/documents/test_read.py (TestReplaceUpToLastCloser, TestReplaceBlocks); cases 7/7 plus 1 port case"
-src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,todo,
+src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,done,services/api/src/api/tests/documents/test_inbox_address.py; cases 11/11
 src/lib/documents/__tests__/inbox-available.test.ts,test,documents,6,71,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inbox_available.py; cases 6/6
 src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,todo,
 src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,done,services/api/src/api/tests/documents/test_inbox_delete_decision.py; cases 2/2
@@ -3006,9 +3006,9 @@ src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,done,serv
 src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
 src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
-src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,documents,8,111,todo,
-src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,documents,16,134,todo,
-src/lib/documents/inbox-extraction/__tests__/extract-and-mirror.test.ts,test,documents,4,61,todo,
+src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,documents,8,111,done,services/api/src/api/tests/documents/test_carry_to_queue.py; cases 8/8
+src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,documents,16,134,done,services/api/src/api/tests/documents/test_email_date_context.py; cases 16/16
+src/lib/documents/inbox-extraction/__tests__/extract-and-mirror.test.ts,test,documents,4,61,done,services/api/src/api/tests/documents/test_extract_and_mirror.py; cases 4/4
 src/lib/documents/inbox-extraction/__tests__/extract-invoice-fields.test.ts,test,purchasing,70,1211,delta,"delta b0b481b9d..f55bc8614: +318/-4; renamed upstream from src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts (b0b481b9d..f55bc8614, similarity 65%); cases 48/48 services/api/src/api/tests/purchasing/test_extract_invoice_fields.py"
 src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,done,ported early by documents.delta.02: services/api/src/api/tests/documents/test_extraction_failure.py; cases 11/11
 src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,documents,10,99,done,"new at f55bc8614, ported (documents.delta.02): services/api/src/api/tests/documents/test_mirror_extraction.py; cases 10/10 (4 needs_stub on the outage stamps until purchasing.delta.08 brings mirror-extraction.ts to the pin; stubs extraction_stamp, provider_unavailable_stamp, provider_unavailable_attempt in api.supplier_invoices.mirror_extraction)"
