@@ -5,8 +5,9 @@ real dimension-rules policy runs: ledger's applyDimensionRules / assertMandatory
 classes are faked with their TS bodies while they are still PortStubs (fake_while_stubbed).
 
 The f55bc8614 cases on the periodisering refusal and the posting port's event link hold the subject to the head
-journal-entry-batch.ts (bookkeeping.delta.21): strict xfails until that row closes. The link is passed as the keyword
-`business_event`, the TS `options.businessEvent`.
+journal-entry-batch.ts (bookkeeping.delta.21): strict xfails until that row closes. The link travels as the TS options
+dict `{"businessEvent": link}`, positional on create_journal_entries and create_draft_entry, as the engine-input
+recorder (tests/fixtures/engine_input.py) reads it.
 """
 
 from typing import Any, ClassVar
@@ -199,8 +200,8 @@ def eng(monkeypatch: pytest.MonkeyPatch) -> Engine:
   return state
 
 
-async def run(inputs: list[dict[str, Any]], **options: Any) -> list[dict[str, Any]]:
-  return await create_journal_entries(None, "co-1", "user-1", inputs, **options)  # type: ignore[arg-type]
+async def run(inputs: list[dict[str, Any]], *options: Any) -> list[dict[str, Any]]:
+  return await create_journal_entries(None, "co-1", "user-1", inputs, *options)  # type: ignore[arg-type]
 
 
 async def test_drafts_every_voucher_before_committing_the_first_then_commits_in_order(eng: Engine) -> None:
@@ -308,8 +309,8 @@ LINK = {"id": "ev-1", "role": "produced", "onFailure": "abort"}
 
 @BATCH_HEAD
 async def test_with_an_event_link_every_draft_carries_it_and_every_link_is_written_before_the_first_commit(eng: Engine) -> None:
-  await run(SET, business_event=LINK)
-  assert [(args[3:], kwargs) for args, kwargs in eng.draft_calls] == [((input_,), {"business_event": LINK}) for input_ in SET]
+  await run(SET, {"businessEvent": LINK})
+  assert [(args[3:], kwargs) for args, kwargs in eng.draft_calls] == [((input_, {"businessEvent": LINK}), {}) for input_ in SET]
   # The commits are the ones they always were: the link went with the drafts.
   assert eng.commit_calls and all(len(args) == 4 and kwargs == {} for args, kwargs in eng.commit_calls)
   order = [name for name, _ in eng.calls]
@@ -322,7 +323,7 @@ async def test_a_link_refused_on_a_later_voucher_stops_the_whole_set_before_any_
   # The engine cancels the draft whose link it could not write, then raises.
   eng.draft_queue = [{"id": "draft-1", "status": "draft"}, {"id": "draft-2", "status": "draft"}, refused]
   with pytest.raises(RuntimeError) as raised:
-    await run(SET, business_event=LINK)
+    await run(SET, {"businessEvent": LINK})
   assert raised.value is refused
   assert eng.named("commit") == []
   assert eng.named("cancel") == ["draft-1", "draft-2"]
