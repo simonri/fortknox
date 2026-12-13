@@ -8,6 +8,11 @@ Worked example: labour 20 000 + material 60 000 kr exkl. moms, solceller, 25 % m
 
 The proposal and payout/reclaim cases exercise propose-send-lines.ts, propose-payment-lines.ts and rot-rut-entries.ts
 (bookkeeping.api.07's subjects, ported early by bookkeeping.api.06).
+
+At f55bc8614 the kontantmetoden payment preview books only the customer's share (bokslutsmetoden: the grön teknik
+share and its moms wait for the payout) and the year-end carry, buildDeductionCarryLines (invoice-lines.ts), names
+Skatteverket's share. Those cases are strict xfails behind propose-payment-lines.ts (bookkeeping.delta.22) and
+invoice-lines.ts (bookkeeping.delta.21); vat-entries runs unmocked, as at head.
 """
 
 from decimal import Decimal as D
@@ -20,8 +25,12 @@ from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.bookkeeping.rot_rut_entries import create_rot_rut_payout_entry, create_rot_rut_reclaim_entry
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
+from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
+
+PAYMENT_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash preview books the customer's share only")
+INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildDeductionCarryLines")
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -138,7 +147,7 @@ async def test_takes_50_percent_for_laddpunkt_and_lagring_from_the_installation_
       vat_amount=4000,
       total=20000,
       deduction_total=10000,
-      items=[item(unit_price=16000, line_total=16000, vat_amount=4000, work_type="INSTALLATION_LADDPUNKT")],
+      items=[item(unit_price=16000, line_total=16000, vat_amount=4000, work_type="INSTALLATION_LADDPUNKT", deduction_amount=10000)],
     ),
   )
   input_ = captured.input
@@ -171,7 +180,7 @@ async def test_a_credit_note_reverses_the_same_1513_amount(captured: Captured) -
 
 
 async def test_kontantmetoden_the_bank_gets_the_customer_share_1513_the_reduction(captured: Captured) -> None:
-  await create_invoice_cash_entry(None, "company-1", "user-1", invoice(), "2026-09-20")  # type: ignore[arg-type]
+  await create_invoice_cash_entry(None, "company-1", "user-1", invoice(), "2026-09-20", "enskild_firma", None, "1930")  # type: ignore[arg-type]
   input_ = captured.input
   assert side_sum(by_account(input_, "1930"), "debit_amount") == 86250
   assert side_sum(by_account(input_, "1513"), "debit_amount") == 15000
@@ -208,30 +217,45 @@ async def test_the_send_preview_splits_the_receivable_the_same_way(captured: Cap
   assert next(line for line in lines if line["account_number"] == "1510")["debit_amount"] == "86250"
 
 
-async def test_the_cash_method_payment_preview_names_gron_teknik_on_its_1513_legs(captured: Captured) -> None:
-  lines = propose_payment_lines({"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag"})
+@PAYMENT_LINES_HEAD
+async def test_the_cash_method_payment_preview_books_the_customers_share_only_the_gron_teknik_share_waits_for_the_payout(
+  captured: Captured,
+) -> None:
+  lines = propose_payment_lines(
+    {"invoice": _proposal_invoice(deduction_total=15000), "accountingMethod": "cash", "entityType": "aktiebolag", "paymentAccount": "1930"}
+  )
+  # Bokslutsmetoden (ML 2023:200 7 kap. 16 §): 15 000 kr reduktion holds 3 000 kr moms (12 000 + 3 000), booked when
+  # Skatteverket pays.
   assert next(line for line in lines if line["account_number"] == "1930")["debit_amount"] == "86250"
-  legs1513 = [line for line in lines if line["account_number"] == "1513"]
-  assert [leg["debit_amount"] for leg in legs1513] == ["3750", "11250"]
+  assert [line for line in lines if line["account_number"] == "1513"] == []
+  assert next(line for line in lines if line["account_number"] == "3001")["credit_amount"] == "69000"
+  assert next(line for line in lines if line["account_number"] == "2611")["credit_amount"] == "17250"
+
+
+@INVOICE_LINES_HEAD
+async def test_skatteverkets_share_names_its_kind_on_the_year_end_carry_gron_teknik_and_rot_on_a_rot_invoice(captured: Captured) -> None:
+  from api.bookkeeping import invoice_lines
+
+  build_deduction_carry_lines = invoice_lines.build_deduction_carry_lines  # type: ignore[attr-defined]
+  carry = build_deduction_carry_lines(invoice(items=items()), "aktiebolag")
+  legs1513 = [line for line in carry if line["account_number"] == "1513"]
+  assert [leg["debit_amount"] for leg in legs1513] == [3750, 11250]
   for leg in legs1513:
     assert leg["line_description"] == "Skattereduktion grön teknik faktura 1001"
+  revenue = next(line for line in carry if line["account_number"] == "3001")
+  assert (revenue["credit_amount"], revenue["line_description"]) == (12000, "Försäljning faktura 1001, skattereduktion grön teknik")
+  assert next(line for line in carry if line["account_number"] == "2611")["credit_amount"] == 3000
 
-
-async def test_a_rot_invoice_names_rot_on_its_cash_method_1513_leg(captured: Captured) -> None:
-  lines = propose_payment_lines(
-    {
-      "invoice": _proposal_invoice(
-        total=12500,
-        subtotal=10000,
-        vat_amount=2500,
-        items=[item(unit_price=10000, line_total=10000, vat_amount=2500, deduction_type="rot", work_type="EL")],
-        deduction_total=3750,
-      ),
-      "accountingMethod": "cash",
-      "entityType": "aktiebolag",
-    }
+  rot = build_deduction_carry_lines(
+    invoice(
+      total=12500,
+      subtotal=10000,
+      vat_amount=2500,
+      items=[item(unit_price=10000, line_total=10000, vat_amount=2500, deduction_type="rot", work_type="EL")],
+    ),
+    "aktiebolag",
   )
-  assert next(line for line in lines if line["account_number"] == "1513")["line_description"] == "ROT-avdrag faktura 1001"
+  assert next(line for line in rot if line["account_number"] == "1513")["line_description"] == "ROT-avdrag faktura 1001"
 
 
 # ── Payout and reclaim vouchers (rot-rut-entries.ts) ────────────────────────────────────────────────────
@@ -242,7 +266,15 @@ async def test_the_payout_voucher_text(captured: Captured) -> None:
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
-    {"requestId": "req-1", "requestName": "GT 2026-10", "deductionType": "gron_teknik", "paymentDate": "2026-10-10", "amount": 15000, "oreRounding": 0.4},
+    {
+      "requestId": "req-1",
+      "requestName": "GT 2026-10",
+      "deductionType": "gron_teknik",
+      "paymentDate": "2026-10-10",
+      "amount": 15000,
+      "oreRounding": 0.4,
+      "bankAccount": "1930",
+    },
   )
   input_ = captured.input
   assert input_["description"] == "Utbetalning skattereduktion grön teknik från Skatteverket (GT 2026-10)"
@@ -255,7 +287,7 @@ async def test_the_rot_payout_voucher_text_is_unchanged(captured: Captured) -> N
     None,  # type: ignore[arg-type]
     "company-1",
     "user-1",
-    {"requestId": "req-1", "requestName": "ROT 2026-07", "deductionType": "rot", "paymentDate": "2026-07-10", "amount": 3000},
+    {"requestId": "req-1", "requestName": "ROT 2026-07", "deductionType": "rot", "paymentDate": "2026-07-10", "amount": 3000, "bankAccount": "1930"},
   )
   assert captured.input["description"] == "Utbetalning ROT-avdrag från Skatteverket (ROT 2026-07)"
 

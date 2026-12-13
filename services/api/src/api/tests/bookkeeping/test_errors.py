@@ -1,14 +1,15 @@
-"""Port of src/lib/bookkeeping/__tests__/errors.test.ts (41 cases): the typed bookkeeping errors, isBookkeepingError,
+"""Port of src/lib/bookkeeping/__tests__/errors.test.ts (45 cases): the typed bookkeeping errors, isBookkeepingError,
 isAccountsNotInChartError and the structured responses (api.bookkeeping.service).
 
 DimensionValidationError, MandatoryDimensionMissingError and formatDimensionValidationIssues are ledger's
-(dimension-errors.ts, ledger.api.08), PortStubs until ledger lands: the cases that construct them wait on it.
+(api.dimensions.errors). TransactionMissingSekValueError is new at f55bc8614 (errors.ts, bookkeeping.delta.20), a
+PortStub class until then: its four cases are strict xfails behind that pin.
 """
 
 import json
 from typing import Any
 
-import pytest
+import structlog
 from api.bookkeeping.service import (
   AccountsNotInChartError,
   BookkeepingDatabaseError,
@@ -28,9 +29,11 @@ from api.bookkeeping.service import (
   is_accounts_not_in_chart_error,
   is_bookkeeping_error,
 )
+from api.common.errors import error_response, get_structured_error
 from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError, format_dimension_validation_issues
+from api.tests.port_manifest import behind_pin
 
-DIMENSIONS = "api.dimensions.service.DimensionValidationError"
+ERRORS_HEAD = behind_pin("files", "src/lib/bookkeeping/errors.ts", "TransactionMissingSekValueError (agent feedback seq 887729)")
 
 
 def body(response: Any) -> dict[str, Any]:
@@ -111,7 +114,6 @@ class TestTypedBookkeepingErrors:
     assert "commit_entry" in str(err)
     assert "undefined" not in str(err)
 
-  @pytest.mark.needs_stub(DIMENSIONS)
   def test_dimension_validation_error_carries_issues_and_a_swedish_message_naming_every_code(self) -> None:
     err = DimensionValidationError(
       [
@@ -127,7 +129,6 @@ class TestTypedBookkeepingErrors:
     assert '"KS-GAMMAL" i Kostnadsställe (dimension 1) är arkiverat: återaktivera värdet för att använda det.' in str(err)
     assert "Okänd dimension 9. Skapa dimensionen i registret först." in str(err)
 
-  @pytest.mark.needs_stub(DIMENSIONS)
   def test_dimension_validation_error_names_a_custom_dimension_never_kostnadsstalle_projekt(self) -> None:
     named = DimensionValidationError([{"sie_dim_no": "21", "code": "KB7", "reason": "unknown_value", "dimension_name": "Kostnadsbärare"}])
     assert str(named) == 'Okänt värde "KB7" i Kostnadsbärare (dimension 21). Skapa värdet i registret först.'
@@ -135,7 +136,6 @@ class TestTypedBookkeepingErrors:
     assert str(unnamed) == '"KB7" i dimension 21 är arkiverat: återaktivera värdet för att använda det.'
     assert "kostnadsställe/projekt" not in f"{named} {unnamed}".lower()
 
-  @pytest.mark.needs_stub("api.dimensions.service.format_dimension_validation_issues")
   def test_format_dimension_validation_issues_rebuilds_the_named_sentence_from_serialized_details(self) -> None:
     assert (
       format_dimension_validation_issues([{"sie_dim_no": "21", "code": "KB7", "reason": "unknown_value", "dimension_name": "Kostnadsbärare"}])
@@ -148,7 +148,6 @@ class TestTypedBookkeepingErrors:
     # A malformed name is not trusted into the sentence.
     assert format_dimension_validation_issues([{"sie_dim_no": "21", "code": "KB7", "reason": "unknown_value", "dimension_name": 42}]) is None
 
-  @pytest.mark.needs_stub("api.dimensions.service.MandatoryDimensionMissingError")
   def test_mandatory_dimension_missing_error_names_account_and_dimension_without_a_dash(self) -> None:
     err = MandatoryDimensionMissingError([{"account_number": "4010", "sie_dim_no": "21", "dimension_name": "Kostnadsbärare"}])
     assert str(err) == "Konto 4010 kräver Kostnadsbärare: välj ett värde innan bokföring."
@@ -203,7 +202,6 @@ class TestIsBookkeepingError:
     ):
       assert is_bookkeeping_error(err) is True
 
-  @pytest.mark.needs_stub(DIMENSIONS)
   def test_returns_true_for_a_dimension_validation_error(self) -> None:
     """The same case's DimensionValidationError assertion, apart while ledger's class is a stub."""
     assert is_bookkeeping_error(DimensionValidationError([{"sie_dim_no": "6", "code": "X", "reason": "unknown_value"}])) is True
@@ -279,7 +277,6 @@ class TestBookkeepingErrorResponse:
     assert response.status_code == 400
     assert (body(response)["error"]["code"], body(response)["error"]["details"]) == ("INVALID_MAPPING_RESULT", {"debitAccount": None, "creditAccount": "3001"})
 
-  @pytest.mark.needs_stub(DIMENSIONS)
   def test_returns_400_for_dimension_validation_error_with_issue_details_and_swedish_message(self) -> None:
     response = bookkeeping_error_response(
       DimensionValidationError([{"sie_dim_no": "6", "code": "P999", "reason": "unknown_value", "dimension_name": "Projekt"}])
@@ -296,6 +293,45 @@ class TestBookkeepingErrorResponse:
     error = body(response)["error"]
     assert (error["code"], error["details"]) == ("BOOKKEEPING_DATABASE_ERROR", {"operation": "commit_entry"})
     assert "constraint violation" in error["message"]
+
+
+# Agent feedback seq 887729: booking a foreign row with no SEK value is refused with a registered code whose
+# remediation names the rate refresh.
+@ERRORS_HEAD
+class TestTransactionMissingSekValueError:
+  @staticmethod
+  def err() -> Any:
+    from api.bookkeeping.service import TransactionMissingSekValueError
+
+    return TransactionMissingSekValueError("tx-1", "CAD", "2026-09-30")
+
+  def test_is_a_typed_bookkeeping_error_carrying_the_row_facts(self) -> None:
+    assert self.err().code == "TX_MISSING_SEK_VALUE"
+    assert self.err().name == "TransactionMissingSekValueError"
+    assert is_bookkeeping_error(self.err()) is True
+
+  def test_answers_400_with_the_row_facts_through_bookkeeping_error_response(self) -> None:
+    response = bookkeeping_error_response(self.err())
+    assert response is not None
+    assert response.status_code == 400
+    error = body(response)["error"]
+    assert error["code"] == "TX_MISSING_SEK_VALUE"
+    assert error["details"] == {"transactionId": "tx-1", "currency": "CAD", "date": "2026-09-30"}
+
+  def test_reaches_agents_as_the_registered_code_with_swedish_text_and_the_refresh_remediation(self) -> None:
+    structured = get_structured_error(self.err())
+    assert structured.code == "TX_MISSING_SEK_VALUE"
+    assert "saknar SEK-belopp och växelkurs" in str(structured.message_sv)
+    assert structured.retryable is False
+    assert isinstance(structured.remediation, dict)
+    assert "refresh-exchange-rate" in structured.remediation["description"]
+
+  def test_answers_400_with_details_through_the_route_error_dispatch(self) -> None:
+    response = error_response(self.err(), structlog.get_logger())
+    assert response.status_code == 400
+    error = body(response)["error"]
+    assert error["code"] == "TX_MISSING_SEK_VALUE"
+    assert error["details"]["currency"] == "CAD"
 
 
 # Fortknox addition (not in errors.test.ts): errors.ts exports each error code as a constant that other modules import
