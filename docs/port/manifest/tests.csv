@@ -1098,7 +1098,7 @@ src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,todo,
 src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
 src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
-src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,todo,
+src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
 src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
 src/components/inkorg/__tests__/remove-several.test.ts,test,documents,9,213,todo,

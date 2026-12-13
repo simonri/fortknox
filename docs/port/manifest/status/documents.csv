@@ -697,3 +697,11 @@ stubs,web:apps/web/src/components/inkorg/InkorgPage.tsx,done,documents.web.02: a
 files,src/components/inkorg/use-missing-context.ts,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-missing-context.ts (apiFetch on the API paths; lib/extensions/enabled-extensions for the generated set)
 files,src/components/inkorg/use-expectations.ts,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-expectations.ts (apiFetch on GET /inkorg/expectations)
 files,src/components/inkorg/use-attach-underlag.tsx,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-attach-underlag.tsx (attach-underlag.ts is part 2 of documents.web.02: a non-throwing stub until it lands)
+files,src/components/inkorg/company-portals-client.ts,done,apps/web/src/components/inkorg/company-portals-client.ts (apiFetch on /inkorg/portals; replaces part 1's stub)
+files,src/components/inkorg/remove-items-client.ts,done,apps/web/src/components/inkorg/remove-items-client.ts (apiFetch on POST /inkorg/items/remove)
+files,src/components/inkorg/removed-items-client.ts,done,apps/web/src/components/inkorg/removed-items-client.ts (apiFetch on GET /inkorg/items/removed and POST /inkorg/items/restore; RemovedInboxItem as agent's type stub lib/operations/inbox-restore.ts)
+files,src/components/inkorg/attach-underlag.ts,done,apps/web/src/components/inkorg/attach-underlag.ts (apiFetch on the invoice-inbox extension routes; replaces part 1's stub)
+files,src/components/inkorg/__tests__/attach-underlag.test.ts,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
+tests,src/components/inkorg/__tests__/attach-underlag.test.ts,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
+files,src/components/inkorg/PortalLinkForm.tsx,done,apps/web/src/components/inkorg/PortalLinkForm.tsx (normalizePortalUrl as purchasing's owner value lib/receipt-hunt/company-portals.ts)
+files,src/components/inkorg/UploadButton.tsx,done,apps/web/src/components/inkorg/UploadButton.tsx (replaces part 1's stub)

@@ -3205,23 +3205,23 @@ src/components/inkorg/MissingFocusStage.tsx,component,web,262,documents,document
 src/components/inkorg/MissingUnderlagList.tsx,component,web,343,documents,documents.web.02,todo,
 src/components/inkorg/PayFromDocumentDialog.tsx,component,web,129,documents,documents.web.02,todo,
 src/components/inkorg/PayInBankDialog.tsx,component,web,188,documents,documents.web.02,todo,
-src/components/inkorg/PortalLinkForm.tsx,component,web,115,documents,documents.web.02,todo,
+src/components/inkorg/PortalLinkForm.tsx,component,web,115,documents,documents.web.02,done,apps/web/src/components/inkorg/PortalLinkForm.tsx (normalizePortalUrl as purchasing's owner value lib/receipt-hunt/company-portals.ts)
 src/components/inkorg/RemoveSeveralBar.tsx,component,web,103,documents,documents.web.02,todo,
 src/components/inkorg/RemovedItems.tsx,component,web,175,documents,documents.web.02,todo,
-src/components/inkorg/UploadButton.tsx,component,web,160,documents,documents.web.02,todo,
-src/components/inkorg/__tests__/attach-underlag.test.ts,test,web,133,documents,documents.web.02,todo,
+src/components/inkorg/UploadButton.tsx,component,web,160,documents,documents.web.02,done,apps/web/src/components/inkorg/UploadButton.tsx (replaces part 1's stub)
+src/components/inkorg/__tests__/attach-underlag.test.ts,test,web,133,documents,documents.web.02,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,web,69,documents,documents.web.01,done,cases 6/6: apps/web/src/components/inkorg/focus-decision-remove-label.test.ts (patterns allow biome's double quotes and line breaks)
 src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
 src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,documents.web.02,todo,
 src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
-src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,todo,
-src/components/inkorg/company-portals-client.ts,component,web,39,documents,documents.web.02,todo,
+src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,done,apps/web/src/components/inkorg/attach-underlag.ts (apiFetch on the invoice-inbox extension routes; replaces part 1's stub)
+src/components/inkorg/company-portals-client.ts,component,web,39,documents,documents.web.02,done,apps/web/src/components/inkorg/company-portals-client.ts (apiFetch on /inkorg/portals; replaces part 1's stub)
 src/components/inkorg/door-icon.tsx,component,web,113,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/door-icon.tsx (BrandMark mark props and GlyphMark as parties.delta.02 stubs)
 src/components/inkorg/follow-companion.ts,component,web,31,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/follow-companion.ts
 src/components/inkorg/frame.ts,component,web,7,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/frame.ts
 src/components/inkorg/motion.tsx,component,web,82,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/motion.tsx
-src/components/inkorg/remove-items-client.ts,component,web,43,documents,documents.web.02,todo,
-src/components/inkorg/removed-items-client.ts,component,web,37,documents,documents.web.02,todo,
+src/components/inkorg/remove-items-client.ts,component,web,43,documents,documents.web.02,done,apps/web/src/components/inkorg/remove-items-client.ts (apiFetch on POST /inkorg/items/remove)
+src/components/inkorg/removed-items-client.ts,component,web,37,documents,documents.web.02,done,apps/web/src/components/inkorg/removed-items-client.ts (apiFetch on GET /inkorg/items/removed and POST /inkorg/items/restore; RemovedInboxItem as agent's type stub lib/operations/inbox-restore.ts)
 src/components/inkorg/row-parts.tsx,component,web,67,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/row-parts.tsx
 src/components/inkorg/use-attach-underlag.tsx,component,web,159,documents,documents.web.03,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-attach-underlag.tsx (attach-underlag.ts is part 2 of documents.web.02: a non-throwing stub until it lands)
 src/components/inkorg/use-booking-plan.ts,component,web,58,documents,documents.web.03,done,ported early by documents.web.01: apps/web/src/components/inkorg/use-booking-plan.ts (OneClickPlan from the agent.api.21 type stub apps/web/src/lib/operations/inkorg-one-click.ts)
