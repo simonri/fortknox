@@ -19,6 +19,7 @@ from functools import partial
 from typing import Any, Literal, NotRequired, TypedDict
 
 from api.common.js_json import js_to_number
+from api.common.zod import js_trim
 from api.documents.arrivals import ArrivalActor, ArrivalOriginalRef, ArrivalOutputInput, ArrivalOutputRole, ArrivalSource
 
 
@@ -54,7 +55,7 @@ class BackfillPlan(TypedDict):
 
 
 def _str(value: Any) -> str | None:
-  return value if isinstance(value, str) and len(value.strip()) > 0 else None
+  return value if isinstance(value, str) and len(js_trim(value)) > 0 else None
 
 
 def _nullish(*values: Any) -> Any:

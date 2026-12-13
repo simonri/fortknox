@@ -5,6 +5,7 @@ TS queued (a refused upload, a lost race, a database error) are made by replacin
 """
 
 import hashlib
+import inspect
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -548,6 +549,11 @@ class TestOriginalBucket:
     # Only a plain key: no "." or ".." part, nothing a URL reads differently.
     for key in (f"{company}/../../documents/{ITEM_ID}/u/a.pdf", f"{company}/sie-originals/./a.se", f"{company}/sie-originals/a.se?x", f"{company}//a.se"):
       assert arrival_original_bucket(arrival_row(company, source="sie", original_path=key, source_meta={"original_bucket": "sie-files"})) is None, key
+
+    # While the sie-files archive is import_export's stub, its original is answered unsigned, never a failed read.
+    if "PortStub(" in inspect.getsource(sie.sign_sie_files_url):
+      [unsigned] = await summarise_arrivals(session, [own])
+      assert (unsigned["has_original"], unsigned["original_url"]) == (True, None)
 
     sie_signed: list[tuple[str, int]] = []
 
