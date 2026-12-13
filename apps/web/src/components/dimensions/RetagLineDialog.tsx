@@ -15,6 +15,7 @@ import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
 import LineDimensionFields from "@/components/dimensions/LineDimensionFields";
 import { AccountNumber } from "@/components/ui/account-number";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
 export interface RetagLine {
@@ -93,9 +94,9 @@ export default function RetagLineDialog({
       const payload = await res.json();
       if (!res.ok) {
         setError(
-          typeof payload.error === "string"
-            ? payload.error
-            : "Kunde inte ändra dimensioner",
+          getErrorMessage(payload, {
+            fallback: "Kunde inte ändra dimensioner",
+          }),
         );
         return;
       }
@@ -132,7 +133,7 @@ export default function RetagLineDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-lg border border-border p-3 text-sm">
+        <div className="rounded-lg p-3 text-sm bg-control shadow-raised">
           <AccountNumber number={line.account_number} showName />
           <div className="mt-1 flex items-center justify-between text-muted-foreground">
             <span className="truncate">{line.line_description || "-"}</span>

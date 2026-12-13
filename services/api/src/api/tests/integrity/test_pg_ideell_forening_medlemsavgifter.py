@@ -12,13 +12,11 @@ from uuid import UUID
 import pytest
 from api.accounts.chart_seed import seed_chart_of_accounts
 from api.tests.fixtures.pg import insert_company, insert_user, scalar, step
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-SEED_3901 = behind_pin("db_objects", "function:seed_chart_of_accounts", "the ideell förening seed gains 3901 Medlemsavgifter")
 
 BACKFILL = """
 INSERT INTO public.chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_group,
@@ -67,7 +65,6 @@ MEDLEMSAVGIFTER = {"account_number": "3901", "account_name": "Medlemsavgifter", 
 
 
 class TestSeed:
-  @SEED_3901
   async def test_seeds_3901_for_a_new_ideell_forening_without_an_sru_code(self, session: AsyncSession) -> None:
     company_id = await seeded(session, "ideell_forening")
     assert await account(session, company_id, "3901") == MEDLEMSAVGIFTER
@@ -80,7 +77,6 @@ class TestSeed:
 
 
 class TestBackfill:
-  @SEED_3901
   async def test_adds_3901_to_an_existing_forening_that_lacks_it_and_leaves_everyone_else_as_they_are(self, session: AsyncSession) -> None:
     lacking = await seeded(session, "ideell_forening")
     await step(session, text("DELETE FROM chart_of_accounts WHERE company_id = :c AND account_number = '3901'"), {"c": lacking})

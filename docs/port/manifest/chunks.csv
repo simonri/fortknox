@@ -393,8 +393,8 @@ documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,script
 documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,todo,
 documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,todo,
 documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,todo,
-ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,todo,
-ledger.web.02,ledger,web,1,1,430,src/components/accounts/AddCardAccountDialog.tsx,src/components/accounts/AddCardAccountDialog.tsx,todo,
+ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_ledger_api09.py)"
+ledger.web.02,ledger,web,1,1,430,src/components/accounts/AddCardAccountDialog.tsx,src/components/accounts/AddCardAccountDialog.tsx,done,"1/1 file rows closed; 0 original cases, 3 new (AddCardAccountDialog.test.tsx)"
 banking.api.10,banking,api,2,64,3495,src/app/api/bank/connections/[id]/ledgers/route.ts,src/lib/bank-feed/cron.ts,todo,
 banking.api.11,banking,api,2,13,2085,src/lib/bank-feed/door.ts,src/lib/bank-feed/return-url.ts,todo,
 banking.api.12,banking,api,2,11,3409,src/lib/bank-feed/service.ts,src/lib/bank-sync/post-sync-sweep.ts,todo,
@@ -553,7 +553,7 @@ invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices
 invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,todo,
 invoicing.tests.05,invoicing,tests,3,4,3150,tests/pg/migrated-invoice-deduction.pg.test.ts,tests/pg/posting-parity-invoices.pg.test.ts,todo,
 invoicing.tests.06,invoicing,tests,3,7,3140,tests/pg/posting-parity-rot-rut.pg.test.ts,tests/pg/vat-invoice-deferral.pg.test.ts,todo,
-ledger.tests.02,ledger,tests,1,9,1979,tests/pg/chart-of-accounts-oss-country.pg.test.ts,tests/pg/supplier-default-dimensions.pg.test.ts,todo,
+ledger.tests.02,ledger,tests,1,9,1979,tests/pg/chart-of-accounts-oss-country.pg.test.ts,tests/pg/supplier-default-dimensions.pg.test.ts,done,"9/9 rows closed (8 done, 1 dropped: dimension-switch-off-where-import-left-nothing replays a one-time data migration)"
 mcp.tests.02,mcp,tests,6,4,659,tests/pg/bank-connect-invites.pg.test.ts,tests/pg/oauth-partner-clients.pg.test.ts,todo,
 onboarding.tests.02,onboarding,tests,5,1,278,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,todo,
 parties.tests.02,parties,tests,2,14,3446,tests/pg/counterparty-setoff.pg.test.ts,tests/pg/supplier-auto-debit.pg.test.ts,todo,
@@ -656,8 +656,8 @@ bookkeeping.delta.29,bookkeeping,delta,1,24,2053,src/lib/rules/__tests__/model.t
 documents.delta.01,documents,delta,1,57,3438,src/app/api/documents/[id]/__tests__/route.test.ts,src/lib/documents/__tests__/inbox-kind.test.ts,done,"all 57 rows closed (6 dropped: the links routes and GET /documents/search, gone upstream); ported early from documents.delta.02 for this chunk's tests: direct-upload.ts and inbox-kind.ts whole, inbox-item-actions.ts' delete decision, deleteInboxItems, the update mirror, and reading-correction.ts with model-reading.ts (documents.api.05); new stubs: agent passed, snapshot_inbox_extraction, record_inbox_decision (plus the earlier parts' bookkeeping and banking stubs)"
 documents.delta.02,documents,delta,1,55,3467,src/lib/documents/__tests__/inbox-removal-put-back.test.ts,src/lib/documents/upload-types.ts,done,all 55 rows closed across 3 parts; part 3 ported html-markup.ts (with its test) and the note_document_read_unavailable RPC early for read/text.ts and read/store.ts
 documents.delta.03,documents,delta,1,17,924,src/lib/documents/voucher-ref-resolver.ts,receipt.matched,done,all 17 rows closed (voucher-ref-resolver.ts ported early by documents.delta.02); new stub api.bookkeeping.service.list_verifikat_missing_underlag (bookkeeping)
-ledger.delta.01,ledger,delta,1,59,3050,scripts/generate-taxonomy-registry.ts,src/lib/currency/__tests__/currencies.test.ts,todo,
-ledger.delta.02,ledger,delta,1,33,3048,src/lib/currency/__tests__/riksbanken.test.ts,policy:projects.projects_update,todo,
+ledger.delta.01,ledger,delta,1,59,3050,scripts/generate-taxonomy-registry.ts,src/lib/currency/__tests__/currencies.test.ts,done,all 59 rows closed; the tagging routes' lock verdict waits on bookkeeping's period_lock_verdict stub (RULINGS 14)
+ledger.delta.02,ledger,delta,1,33,3048,src/lib/currency/__tests__/riksbanken.test.ts,policy:projects.projects_update,done,"all 33 rows closed in three parts (the tests rows that follow a file closed with it); cases ported at head: account-usage-counts 6/6, dimensions-substrate 22/22, dimension-retag 17/17 (comment only)"
 banking.delta.01,banking,delta,2,16,3175,scripts/heal-twin-cash-accounts.ts,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,todo,
 banking.delta.02,banking,delta,2,11,3348,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,todo,
 banking.delta.03,banking,delta,2,21,3083,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,src/components/transactions/BatchDuplicateDialog.tsx,todo,

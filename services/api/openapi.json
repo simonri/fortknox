@@ -5456,6 +5456,31 @@
         ]
       }
     },
+    "/bookkeeping/accounts/oss-countries": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Set the EU country of OSS accounts",
+        "description": "Port of src/app/api/bookkeeping/accounts/oss-countries/route.ts (ledger.api.09). Says which EU country each OSS\naccount is for, from the OSS underlag's \"Konton per land\": { accounts: [{ account_number, country, vat_rate? }] }.\nA sales account with VAT code OSS takes a country and its rate in percent, a 26xx VAT account a country (or EU) and\nno rate, and null clears either. The rules live in lib/vat/oss-account-countries.ts (api.vat.service), shared with\nthe v1 operation accounts.oss-countries and gnubok_set_oss_account_countries.",
+        "operationId": "set_oss_account_countries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/bookkeeping/accounts/bas-catalog": {
       "get": {
         "tags": [
@@ -5512,7 +5537,7 @@
           "accounts"
         ],
         "summary": "Preview or delete unused accounts",
-        "description": "Bulk cleanup of unused accounts (\"Rensa oanv\u00e4nda konton\") for charts bloated by an import.\n\n`{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)\nand the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every\nguard: the client list is a selection from the preview, not an authority, so anything failing the re-check is\nskipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat\nare immutable under BFL and their lines must keep resolving to an account.",
+        "description": "Bulk cleanup of unused accounts (\"Rensa oanv\u00e4nda konton\") for charts bloated by an import.\n\n`{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,\nand no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every\nguard: the client list is a selection from the preview, not an authority, so anything failing the re-check is\nskipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat\nare immutable under BFL and their lines must keep resolving to an account.",
         "operationId": "prune_accounts",
         "responses": {
           "200": {
@@ -5771,7 +5796,7 @@
           "dimensions"
         ],
         "summary": "Update a dimension value",
-        "description": "name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line\ntagged with it.",
+        "description": "name / is_active / start_date / end_date; `code` is deliberately absent: renaming it would orphan every line\ntagged with it. Rules and events: registry.update_dimension_value.",
         "operationId": "update_dimension_value",
         "security": [
           {
@@ -6041,7 +6066,7 @@
           "dimensions"
         ],
         "summary": "Bulk retag posted lines",
-        "description": "ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once\nper map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200\n{data: {retagged, unchanged, failed: [{line_id, error}]}}; the retag's Swedish domain errors pass through as is.",
+        "description": "ONE dimensions object for ALL listed lines (the workbench groups lines by their resulting map and posts once\nper map), retagged as a replace, line by line through the audited retag. Failures are aggregated, not fatal: 200\n{data: {outcome, retagged, unchanged, failed: [{line_id, error, reason}], failed_by_reason: [{reason, lines,\nmessage}]}}. outcome says how much went through ('complete', 'partial', 'none'), and failed_by_reason counts the\nlines left untagged per reason. A line behind a lock (closed or locked period, the company lock date) is refused\nbefore the retag with that reason; the retag's own Swedish domain errors pass through as is.",
         "operationId": "tagging_apply",
         "responses": {
           "200": {
@@ -6066,7 +6091,7 @@
           "dimensions"
         ],
         "summary": "Posted vouchers for the retro-tagging workbench",
-        "description": "The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,\n\"has a line in the account range\", \"has an untagged line\") and every line of each one comes back, so tagging a\nvoucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry\nand its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1\nfetched, `total_capped`).",
+        "description": "The verifikat is the unit of work: the filters select qualifying vouchers (period, entry-date range, free text,\n\"has a line in the account range\", \"has an untagged line\") and every line of each one comes back, so tagging a\nvoucher always tags a complete verifikat. Reversal pairs are excluded unless include_annulled=1 (an annulled entry\nand its storno net to zero in every bucket while both carry the same tag). The cap counts vouchers (limit + 1\nfetched, `total_capped`). retag_block says why a voucher's lines cannot be retagged (a closed or locked period, the\ncompany lock date), else None: the lock check the apply route runs (api.dimensions.retag_lock), asked while\nbrowsing, so the workbench shows what can be tagged before anyone tries.",
         "operationId": "tagging_lines",
         "responses": {
           "200": {

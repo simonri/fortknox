@@ -33,9 +33,9 @@ type LineDimensions = dict[str, str]
 # layer (CreateJournalEntryLineSchema) and the staged pending-operations path (coerce_dimensions_bag) both use it, so
 # the two validation layers cannot drift. Keys are canonical SIE dimension numbers (no leading zeros); values must
 # not contain characters that break SIE field framing. z.record(key, value).
-type DimensionKey = Annotated[ZString, regex(r"^[1-9]\d*$", "Dimensionsnyckel måste vara ett SIE-dimensionsnummer")]
-type DimensionCode = Annotated[ZString, min_len(1), max_len(40), regex(r'^[^"{}]+$', 'Dimensionskod får inte innehålla ", { eller }')]
-type DimensionsBagSchema = dict[DimensionKey, DimensionCode]
+type DimensionKeySchema = Annotated[ZString, regex(r"^[1-9]\d*$", "Dimensionsnyckel måste vara ett SIE-dimensionsnummer")]
+type DimensionCodeSchema = Annotated[ZString, min_len(1), max_len(40), regex(r'^[^"{}]+$', 'Dimensionskod får inte innehålla ", { eller }')]
+type DimensionsBagSchema = dict[DimensionKeySchema, DimensionCodeSchema]
 
 
 class DimensionAliasInput(TypedDict, total=False):

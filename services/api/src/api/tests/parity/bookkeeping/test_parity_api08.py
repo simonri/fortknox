@@ -33,6 +33,11 @@ from api.bookkeeping.transaction_entries import build_domestic_expense_lines
 from api.bookkeeping.vat_amount_override import apply_vat_amount_override
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 
+# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
+# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
+# amounts on a half öre. bookkeeping re-records it at its delta (FOLLOWUPS).
+STALE_PIN = "bookkeeping fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until bookkeeping re-records it"
+
 
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -91,6 +96,7 @@ def test_supplier_registration_matches_ts(engine_state: dict[str, Any], parity_f
   _assert_messages(call, fixture)
 
 
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_supplier_credit_note_matches_ts(engine_state: dict[str, Any], parity_fixture, assert_parity) -> None:
   def build(invoice: Any, items: Any, supplier_type: str, supplier_name: str | None) -> Any:
     return create_supplier_credit_note_entry(None, "company-1", "user-1", invoice, items, supplier_type, supplier_name)  # type: ignore[arg-type]

@@ -22,7 +22,6 @@ from api.common.observability.redact import redact_string
 from api.common.pdf.number_text import format_date_sv, pdf_amount, pdf_number_text
 from api.common.utils import is_valid_exchange_rate, to_single_line
 from api.common.xml import escape_xml
-from api.currency import currency_utils
 from api.money import (
   equal_ore,
   format_amount_input,
@@ -72,13 +71,6 @@ CASES: list[tuple[str, Any]] = [
   ("format_row_amount", format_row_amount),
   ("to_single_line", to_single_line),
 ]
-
-
-@pytest.fixture(autouse=True)
-def ledger_currency_rule(monkeypatch: pytest.MonkeyPatch) -> None:
-  """isLedgerCurrency (src/lib/bookkeeping/currency-utils.ts at f55bc8614, `!currency || currency === 'SEK'`) is
-  ledger's, a PortStub until ledger reaches the pin; format_row_amount's parity runs on the pin's rule."""
-  monkeypatch.setattr(currency_utils, "is_ledger_currency", lambda currency: not currency or currency == "SEK")
 
 
 @pytest.mark.parametrize(("name", "fn"), CASES, ids=[name for name, _ in CASES])

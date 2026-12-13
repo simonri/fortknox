@@ -4,8 +4,8 @@
 The SQL helpers the TS called are Python in Fortknox: supported_entity_types() is api.companies.entity_type.ENTITY_TYPES
 (the list create_company_for_user checks), result_closing_account() is result_closing_accounts()["closing"],
 create_company_for_user and seed_chart_of_accounts are the services of the same name. Brf reaches ENTITY_TYPES with
-tenancy.delta.07 (src/lib/company/entity-type.ts), its legal-form profile with the same chunk's forms/index.ts, and its
-seed with ledger.delta.02 (function:seed_chart_of_accounts): those cases are held behind the pin until then.
+tenancy.delta.07 (src/lib/company/entity-type.ts) and its legal-form profile with the same chunk's forms/index.ts: those
+cases are held behind the pin until then.
 """
 
 from uuid import UUID, uuid4
@@ -23,7 +23,6 @@ pytestmark = pytest.mark.asyncio
 
 ENTITY_TYPE_LIST = behind_pin("files", "src/lib/company/entity-type.ts", "ENTITY_TYPES gains bostadsrattsforening")
 LEGAL_FORM_PROFILE = behind_pin("files", "src/lib/company/forms/index.ts", "LEGAL_FORMS gains SE_BOSTADSRATTSFORENING")
-BRF_SEED = behind_pin("db_objects", "function:seed_chart_of_accounts", "the bostadsrattsforening seed of 20261027180101")
 
 
 async def constraint_def(session: AsyncSession, table: str, name: str) -> str:
@@ -95,7 +94,6 @@ class TestCompanyCreation:
 
 
 class TestChartSeed:
-  @BRF_SEED
   async def test_seeds_insatser_the_fond_for_yttre_underhall_the_result_pair_member_settlement_and_the_inre_fond(self, session: AsyncSession) -> None:
     user_id = await insert_user(session)
     company_id = await insert_company(session, user_id, entity_type="bostadsrattsforening", name="Brf Hamnen")

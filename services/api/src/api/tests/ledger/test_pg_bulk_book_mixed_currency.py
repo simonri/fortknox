@@ -7,8 +7,8 @@ refuses with BULK_BOOK_MIXED_CURRENCY. A HOMOGENEOUS non-SEK batch is refused to
 line debit/credit columns are always kronor and the booking has no exchange rate. A NULL currency reads as the column
 default SEK.
 
-needs_stub: bulk_book_transactions is banking's python_service RPC, a PortStub in api.transactions.service until
-banking ports it (PLAN 4.10). The TS called it as the member (withUserContext): here under `as_user`.
+bulk_book_transactions is banking's python_service RPC (api.transactions.bulk_book, ported by banking.api.02). The TS
+called it as the member (withUserContext): here under `as_user`.
 """
 
 from datetime import date
@@ -22,7 +22,7 @@ from api.transactions.service import bulk_book_transactions
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.transactions.service.bulk_book_transactions")]
+pytestmark = pytest.mark.asyncio
 
 
 async def seed_tenant(session: AsyncSession) -> Seeded:

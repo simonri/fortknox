@@ -4,7 +4,7 @@ import { format as formatDateFns } from "date-fns/format";
 import { isValid } from "date-fns/isValid";
 import { parseISO } from "date-fns/parseISO";
 import { extendTailwindMerge } from "tailwind-merge";
-import { isLedgerCurrency } from "@/lib/bookkeeping/currency-ledger";
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 
 // The app defines custom pixel-precise text sizes (text-9..text-13, text-15 —
 // see globals.css) via Tailwind's `@utility`. twMerge doesn't know about them,

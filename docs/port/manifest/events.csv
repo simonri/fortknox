@@ -28,10 +28,10 @@ company_question.prepared,tenancy,todo,blocked by open stub agent:src/lib/questi
 company_question.reopened,tenancy,todo,blocked by open stub agent:src/lib/questions emitters (agent.api.25); payload model in services/api/src/api/events/types.py
 credit_note.created,invoicing,done,services/api/src/api/events/types.py CreditNoteCreated; emitted through api.events.bus by invoices/issue_credit_note.py
 customer.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)
-dimension_value.archived,ledger,todo,
-dimension_value.created,ledger,todo,
-dimension_value.renamed,ledger,todo,
-dimension_value.unarchived,ledger,todo,
+dimension_value.archived,ledger,done,"services/api/src/api/dimensions/value_events.py (emitted by registry_service.update_dimension_value on archive); consumers event-log, webhooks; tests/ledger/test_dimension_value_events.py"
+dimension_value.created,ledger,done,"services/api/src/api/dimensions/value_events.py (payload model; emitted by registry_service when a value is created and by import_existing for each registered code); consumers event-log, webhooks (events/consumer_index.py); tests/ledger/test_dimension_value_events.py, test_create_dimension_value.py"
+dimension_value.renamed,ledger,done,"services/api/src/api/dimensions/value_events.py (emitted by registry_service.update_dimension_value on a name change); consumers event-log, webhooks; tests/ledger/test_dimension_value_events.py"
+dimension_value.unarchived,ledger,done,"services/api/src/api/dimensions/value_events.py (emitted by registry_service.update_dimension_value on reactivation); consumers event-log, webhooks; tests/ledger/test_dimension_value_events.py"
 document.accessed,documents,done,"services/api/src/api/events/types.py payload model; emitted by GET /documents/{id} (api.documents.endpoints, test_document_routes.py test_returns_the_document_with_a_signed_download_url_and_emits_document_accessed); the v1 download route's emit is public_api's"
 document.classified,documents,done,"services/api/src/api/events/types.py payload model; emitted by api.documents.classify.classify (test_classify.py, test_arkiv_routes.py)"
 document.deleted,documents,todo,"blocked by open stub api.bookkeeping.service.delete_document (bookkeeping, wave 1, not on master): emitted by deleteDocument in document-service.ts; payload model in services/api/src/api/events/types.py"

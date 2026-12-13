@@ -30,18 +30,20 @@ def generate_bas_account_numbers(
 
 @app.command("generate-taxonomy-registry")
 def generate_taxonomy_registry(
-  check: Annotated[bool, typer.Option("--check", help="Exit 1 if the committed registry is stale.")] = False,
-  out: Annotated[Path, typer.Option("--out", help="Registry path.")] = taxonomy_registry.OUT_PATH,
+  check: Annotated[bool, typer.Option("--check", help="Exit 1 if a committed registry is stale.")] = False,
+  out_dir: Annotated[Path, typer.Option("--out-dir", help="Directory of the registries.")] = taxonomy_registry.OUT_DIR,
 ) -> None:
-  """Generate the iXBRL taxonomy concept registry from the official element lists."""
+  """Generate the iXBRL taxonomy concept registries from the official taxonomy material."""
   if check:
-    if not taxonomy_registry.is_current(out):
+    stale = taxonomy_registry.stale_registries(out_dir)
+    for out in stale:
       typer.echo(
-        f"Taxonomy registry is stale: {out} does not match the element lists.\nRun: uv run python -m api.cli ledger generate-taxonomy-registry",
+        f"Taxonomy registry is stale: {out} does not match its taxonomy source.\nRun: uv run python -m api.cli ledger generate-taxonomy-registry",
         err=True,
       )
+    if stale:
       raise typer.Exit(1)
-    typer.echo("Taxonomy registry is up to date.")
+    typer.echo("Taxonomy registries are up to date.")
     return
-  concepts, tuples = taxonomy_registry.write(out)
-  typer.echo(f"Wrote {out} ({concepts} concepts, {tuples} tuples)")
+  for out, concepts, tuples in taxonomy_registry.write(out_dir):
+    typer.echo(f"Wrote {out} ({concepts} concepts, {tuples} tuples)")

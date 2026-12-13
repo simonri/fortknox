@@ -11,6 +11,8 @@ from uuid import UUID
 import httpx
 import pytest
 from api.dimensions.ensure import ensure_company_dimensions
+from api.events.bus import event_bus
+from api.events.types import CoreEvent
 from api.models.user import User
 from api.tests.ledger.conftest import anonymous, insert_dimension_value, insert_entry, insert_period
 from fastapi import FastAPI
@@ -59,8 +61,14 @@ class TestImportExisting:
     assert res.json() == {"created": 0}
 
   async def test_creates_inactive_placeholder_values_for_codes_missing_from_the_registry(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    created: list[CoreEvent] = []
+
+    async def emit(ev: CoreEvent, *, session: AsyncSession | None) -> None:
+      created.append(ev)
+
+    monkeypatch.setattr(event_bus, "emit", emit)
     # KS01 (dim 1) twice, P001 (dim 6) once, BUTIK already registered.
     kst = await system_dimension(session, company, 1)
     await insert_dimension_value(session, company, kst, "BUTIK")
@@ -72,6 +80,14 @@ class TestImportExisting:
     reg = await registry(session, company)
     assert reg[1] == {"BUTIK": True, "KS01": False}
     assert reg[6] == {"P001": False}
+    # Each registered code is announced, archived, with its dimension.
+    assert [e.type for e in created] == ["dimension_value.created", "dimension_value.created"]
+    announced = sorted(
+      (e.payload.dimension_value.sie_dim_no, e.payload.dimension_value.dimension_name, e.payload.dimension_value.code, e.payload.dimension_value.is_active)
+      for e in created
+    )
+    assert announced == [(1, "Kostnadsställe", "KS01", False), (6, "Projekt", "P001", False)]
+    assert (created[0].payload.company_id, created[0].payload.user_id) == (str(company), str(user.id))
 
   async def test_sanitizes_candidate_codes_like_the_pr1_backfill_and_de_duplicates_after_sanitization(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User

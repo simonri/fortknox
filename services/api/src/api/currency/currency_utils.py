@@ -1,19 +1,13 @@
 """Currency conversion helpers for journal entry generators (port of src/lib/bookkeeping/currency-utils.ts).
 
 All journal entry line amounts (debit_amount / credit_amount) must be in SEK. These helpers resolve the SEK amount
-from the currency fields on invoices, transactions and supplier invoices. Rounding is the TS's inline
-`Math.round(x * 100) / 100` on the double the TS held (api.money.js_round2); results are Decimal.
+from the currency fields on invoices, transactions and supplier invoices. A stored SEK amount is rounded with
+`roundOre` and a conversion with `multiplyOre` (api.money), as the TS at f55bc8614; results are Decimal.
 """
 
 from typing import NotRequired, TypedDict
 
-from api.common.port_stub import PortStub
-from api.money import Number, js_round2, multiply_ore, to_double
-
-
-def _is_sek(currency: str | None) -> bool:
-  """`!currency || currency === 'SEK'`: unset (legacy data) means SEK."""
-  return not currency or currency == "SEK"
+from api.money import Number, multiply_ore, round_ore, to_double
 
 
 def sek_of_foreign(amount: Number, rate: Number) -> Number:
@@ -44,12 +38,12 @@ def resolve_sek_amount_or_null(amount: Number, amount_sek: Number | None, curren
      verifikat by the same wrong factor, so it would still balance and nothing downstream could detect it (an
      understated ruta 05/10, an oriktig uppgift under SFL 49 kap 4 §).
   """
-  if _is_sek(currency):
+  if is_kronor_currency(currency):
     return amount
   if amount_sek is not None:
-    return js_round2(amount_sek)
+    return round_ore(amount_sek)
   if exchange_rate is not None and to_double(exchange_rate) > 0:
-    return js_round2(to_double(amount) * to_double(exchange_rate))
+    return sek_of_foreign(amount, exchange_rate)
   return None
 
 
@@ -70,7 +64,7 @@ class CurrencyMetadata(TypedDict):
 def build_currency_metadata(currency: str | None, amount_in_currency: Number | None, exchange_rate: Number | None) -> CurrencyMetadata:
   """Currency metadata fields for a journal entry line: empty for SEK (no metadata needed), else the currency, the
   amount in it when known and the rate when positive."""
-  if _is_sek(currency):
+  if not currency or currency == "SEK":
     return {}
   out: CurrencyMetadata = {"currency": currency}  # type: ignore[typeddict-item]
   if amount_in_currency is not None:
@@ -81,7 +75,7 @@ def build_currency_metadata(currency: str | None, amount_in_currency: Number | N
 
 
 def is_ledger_currency(currency: str | None) -> bool:
-  """`isLedgerCurrency` (src/lib/bookkeeping/currency-utils.ts at f55bc8614): whether an amount in `currency` is
-  already the ledger's SEK. Owned by ledger; a stub for platform.delta.07's format_row_amount until ledger brings this
-  module to the pin."""
-  raise PortStub("src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency")
+  """Whether `currency` is the ledger currency (kronor today; unset means kronor). Code that only needs "is this
+  invoice foreign?" asks here, so the answer follows the jurisdiction setting instead of a 'SEK' literal at each call
+  site. Case-sensitive, unlike is_kronor_currency, as the TS."""
+  return not currency or currency == "SEK"

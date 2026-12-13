@@ -28,7 +28,7 @@ import { ExpenseClaimantFields } from "@/components/expenses/ExpenseClaimantFiel
 import { useLearnedExpenseAccount } from "@/components/expenses/use-learned-expense-account";
 import { DIALOG_WIDTH } from "@/components/ui/dialog-width";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
-import { isLedgerCurrency } from "@/lib/bookkeeping/currency-ledger";
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 import { voucherLineViews } from "@/lib/bookkeeping/voucher-line-view";
 import {
   isEntityType,

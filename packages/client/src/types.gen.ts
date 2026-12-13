@@ -3584,6 +3584,20 @@ export type DeactivateAccountsResponses = {
   200: unknown;
 };
 
+export type SetOssAccountCountriesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accounts/oss-countries";
+};
+
+export type SetOssAccountCountriesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type BasCatalogData = {
   body?: never;
   path?: never;

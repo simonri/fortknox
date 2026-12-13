@@ -12,7 +12,9 @@ src/lib/dimensions/registry-service.ts, ported early by ledger.api.01). One impl
   passed on;
 - a value is created under a dimension of the same company, may be created archived (is_active=false), carries
   start/end dates only on an accumulating dimension (resets_annually=false, e.g. projekt), and its code is unique
-  within the dimension (the DB UNIQUE is the arbiter).
+  within the dimension (the DB UNIQUE is the arbiter);
+- a value is renamed, archived or dated, never recoded (the code is on posted lines);
+- every value write emits its events (api.dimensions.value_events, accounted#193).
 """
 
 from collections.abc import Mapping, Set
@@ -22,6 +24,7 @@ from typing import Any
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, attempt, db_message, failure, sqlstate
 from api.common.error_messages import get_error_message
 from api.dimensions.ensure import ensure_company_dimensions
+from api.dimensions.value_events import dimension_value_snapshot, emit_dimension_value_events
 
 DIMENSION_COLUMNS = "id, sie_dim_no, name, parent_sie_dim_no, resets_annually, is_system, is_active, sort_order"
 
@@ -184,7 +187,9 @@ async def create_dimension_value(ctx: LedgerOperationContext, dimension_id: str,
   the company, dates only on an accumulating dimension, and the code must be free in the dimension. A dry run checks
   the dimension and the date rule and writes nothing."""
   session, company_id, log = ctx.session, ctx.company_id, ctx.log
-  dim = await attempt(session, "SELECT id, resets_annually FROM dimensions WHERE id = :id AND company_id = :c", {"id": dimension_id, "c": company_id})
+  dim = await attempt(
+    session, "SELECT id, sie_dim_no, name, resets_annually FROM dimensions WHERE id = :id AND company_id = :c", {"id": dimension_id, "c": company_id}
+  )
   if dim.error is not None:
     log.error("dimension fetch failed", error=str(dim.error))
     return failure("UNKNOWN_ERROR", error=dim.error)
@@ -229,7 +234,74 @@ async def create_dimension_value(ctx: LedgerOperationContext, dimension_id: str,
       return failure("DIMENSION_VALUE_DUPLICATE_CODE", details={"code": body["code"]})
     log.error("dimension value insert failed", error=str(inserted.error))
     return failure("DIMENSION_VALUE_CREATE_FAILED", details={"reason": get_error_message(inserted.error)})
-  return OperationOutcome(ok=True, data=inserted.first, created=True)
+  created = inserted.first
+  await emit_dimension_value_events(session, company_id=company_id, user_id=str(ctx.user_id), before=None, after=dimension_value_snapshot(created, dimension))
+  return OperationOutcome(ok=True, data=created, created=True)
+
+
+VALUE_COLUMNS = "id, dimension_id, code, name, is_active, start_date, end_date"
+
+
+async def update_dimension_value(
+  ctx: LedgerOperationContext, dimension_id: str, value_id: str, body: Mapping[str, Any], *, dry_run: bool = False
+) -> OperationOutcome:
+  """Rename, archive or unarchive a value, or set its dates (registry-service.ts updateDimensionValue, ledger.delta.02,
+  ported early by ledger.delta.01): a sparse update of what the caller sent (the code is immutable: it is on posted
+  lines). The value must be the company's and the dimension's; dates only on an accumulating dimension. A dry run
+  answers the value as it would be and writes nothing. The write emits its events (renamed, archived, unarchived), so
+  the dashboard and v1 cannot differ in what they announce."""
+  session, company_id, log = ctx.session, ctx.company_id, ctx.log
+  current = await attempt(
+    session,
+    """
+      SELECT v.id, v.dimension_id, v.code, v.name, v.is_active, v.start_date, v.end_date,
+             d.sie_dim_no, d.name AS dimension_name, d.resets_annually
+      FROM dimension_values v JOIN dimensions d ON d.id = v.dimension_id
+      WHERE v.id = :value_id AND v.dimension_id = :id AND v.company_id = :c
+    """,
+    {"value_id": value_id, "id": dimension_id, "c": company_id},
+  )
+  if current.error is not None:
+    log.error("dimension value fetch failed", error=str(current.error))
+    return failure("UNKNOWN_ERROR", error=current.error)
+  row = current.first
+  if not row:
+    return failure("DIMENSION_VALUE_NOT_FOUND")
+  dimension = {"sie_dim_no": row["sie_dim_no"], "name": row["dimension_name"]}
+  before = {key: row[key] for key in ("id", "dimension_id", "code", "name", "is_active", "start_date", "end_date")}
+
+  # Value dates only make sense on accumulating dimensions (projekt-style ranges). An explicit null (clear) is always
+  # allowed.
+  if row["resets_annually"] and (body.get("start_date") is not None or body.get("end_date") is not None):
+    return failure("DIMENSION_VALUE_DATES_NOT_ALLOWED")
+
+  # Sparse update: only the fields the caller actually sent.
+  changes = {key: body[key] for key in ("name", "is_active", "start_date", "end_date") if key in body}
+
+  if dry_run:
+    return OperationOutcome(ok=True, dry_run=True, preview={**before, **changes})
+
+  params = {key: _as_date(value) if key in ("start_date", "end_date") else value for key, value in changes.items()}
+  assignments = ", ".join(f"{key} = :{key}" for key in changes) or "id = id"
+  updated = await attempt(
+    session,
+    f"""
+      UPDATE dimension_values SET {assignments}
+      WHERE id = :value_id AND dimension_id = :id AND company_id = :c
+      RETURNING {VALUE_COLUMNS}
+    """,
+    {**params, "value_id": value_id, "id": dimension_id, "c": company_id},
+  )
+  if updated.error is not None:
+    log.error("dimension value update failed", error=str(updated.error))
+    return failure("DIMENSION_VALUE_UPDATE_FAILED", details={"reason": get_error_message(updated.error)})
+  # Gone between the read and the write.
+  if not updated.first:
+    return failure("DIMENSION_VALUE_NOT_FOUND")
+  await emit_dimension_value_events(
+    session, company_id=company_id, user_id=str(ctx.user_id), before=before, after=dimension_value_snapshot(updated.first, dimension)
+  )
+  return OperationOutcome(ok=True, data=updated.first)
 
 
 async def update_dimension(ctx: LedgerOperationContext, dimension_id: str, body: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:

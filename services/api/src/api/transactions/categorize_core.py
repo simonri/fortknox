@@ -24,7 +24,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.accounts.account_override import apply_account_override
+from api.accounts.account_override import apply_account_override, reconcile_rc_basis_with_cost_account
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
 from api.bookkeeping.counterparty_templates import upsert_counterparty_template
@@ -386,6 +386,15 @@ async def categorize_matched_transaction(
       )
     except Exception as err:
       return {"error": error_message(err) if isinstance(err, Exception) else "account_override failed", "status": 400}
+    # Bridge until banking.delta.17 ports head's reconcileRcBasisWithChart call: applyAccountOverride no longer
+    # settles the reverse-charge basis pair itself (account-override.ts at f55bc8614).
+    override_treatment = (
+      await session.execute(
+        text("SELECT default_vat_treatment FROM chart_of_accounts WHERE company_id = :c AND account_number = :n"),
+        {"c": company_id, "n": account_override},
+      )
+    ).scalar_one_or_none()
+    mapping_result = reconcile_rc_basis_with_cost_account(mapping_result, transaction["amount"], account_override, override_treatment)
   if dimensions and len(dimensions) > 0:
     mapping_result["dimensions"] = dimensions
 

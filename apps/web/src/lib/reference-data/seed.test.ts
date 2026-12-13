@@ -49,6 +49,20 @@ describe("buildReferenceFallback", () => {
     expect(key(refKeys.companySettings("c1")) in notFetched).toBe(false);
   });
 
+  it('leaves out a list whose read failed, so the browser reads it instead of taking "none" as the answer', () => {
+    const fallback = buildReferenceFallback("c1", {
+      cashAccounts: cash,
+      settings,
+    });
+    expect(key(refKeys.fiscalPeriods("c1")) in fallback).toBe(false);
+    expect(fallback[key(refKeys.cashAccounts("c1"))]).toBe(cash);
+
+    const noCash = buildReferenceFallback("c1", { fiscalPeriods: [] });
+    expect(fallback[key(refKeys.fiscalPeriods("c1"))]).toBeUndefined();
+    expect(noCash[key(refKeys.fiscalPeriods("c1"))]).toEqual([]);
+    expect(key(refKeys.cashAccounts("c1")) in noCash).toBe(false);
+  });
+
   it("seeds nothing without an active company", () => {
     expect(
       buildReferenceFallback(null, {

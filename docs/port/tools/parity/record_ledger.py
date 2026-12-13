@@ -10,7 +10,6 @@ Python module per TS file (same names, snake_case), in the TS order.
 | Fixture (under ledger/)                         | TS                                                       | Python                                            |
 | ----------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
 | bas_reference.expected.json.gz                  | src/lib/bookkeeping/bas-reference.ts#getBASReference     | api.accounts.bas_reference.get_bas_reference      |
-| bas_reference_by_class.expected.json.gz         | src/lib/bookkeeping/bas-reference.ts#getBASReferenceByClass | api.accounts.bas_reference.get_bas_reference_by_class |
 | is_standard_bas_account.expected.json.gz        | src/lib/bookkeeping/bas-reference.ts#isStandardBASAccount | api.accounts.bas_reference.is_standard_bas_account |
 | bas_account_numbers.expected.json.gz            | src/lib/bookkeeping/bas-account-numbers.ts#BAS_ACCOUNT_NUMBERS | api.accounts.bas_reference.BAS_ACCOUNT_NUMBERS |
 | classify_account.expected.json.gz               | src/lib/bookkeeping/account-classifier.ts#classifyAccount | api.accounts.account_classifier.classify_account  |
@@ -46,6 +45,15 @@ CLASS_FILES = {
   "class_6_other_external": ("class-6-other-external.ts", "CLASS_6_ACCOUNTS"),
   "class_7_personnel": ("class-7-personnel.ts", "CLASS_7_ACCOUNTS"),
   "class_8_financial": ("class-8-financial.ts", "CLASS_8_ACCOUNTS"),
+}
+# Functions a class file exports beside its data, hand-ported and appended to the generated module.
+CLASS_FILE_FUNCTIONS = {
+  "class_2_equity_liabilities": '''
+
+def is_bas_equity_group_account(account_number: str) -> bool:
+  """Whether an account lies in BAS kontogrupp 20, Eget kapital. A chart built on BAS keeps all equity there,
+  sub-accounts this reference does not list included, so the group decides where get_bas_reference has no row."""
+  return account_number.startswith("20")''',
 }
 FIELDS = ("account_number", "account_name", "account_class", "account_group", "account_type", "normal_balance", "description", "sru_code", "k2_excluded")
 
@@ -89,6 +97,8 @@ def write_data_modules(classes: dict[str, list[dict[str, object]]]) -> None:
     ]
     lines.extend(body)
     lines.append("]")
+    if module in CLASS_FILE_FUNCTIONS:
+      lines.append(CLASS_FILE_FUNCTIONS[module])
     (BAS_DATA / f"{module}.py").write_text("\n".join(lines) + "\n")
   imports = [f"from api.accounts.bas_data.{module} import {const}" for module, (_, const) in CLASS_FILES.items()]
   index = [
@@ -165,7 +175,6 @@ def main() -> None:
     bas = "src/lib/bookkeeping/bas-reference.ts"
     run(bas, "getBASReference", [[n] for n in numbers], LEDGER / "bas_reference.expected.json.gz", t)
     run(bas, "isStandardBASAccount", [[n] for n in numbers], LEDGER / "is_standard_bas_account.expected.json.gz", t)
-    run(bas, "getBASReferenceByClass", [[c] for c in range(0, 10)], LEDGER / "bas_reference_by_class.expected.json.gz", t)
     run("parity:ledger_oracle.ts", "basAccountNumbers", [[]], LEDGER / "bas_account_numbers.expected.json.gz", t)
     run("src/lib/bookkeeping/account-classifier.ts", "classifyAccount", [[n] for n in numbers], LEDGER / "classify_account.expected.json.gz", t)
     run(

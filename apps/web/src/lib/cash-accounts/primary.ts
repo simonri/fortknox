@@ -1,4 +1,5 @@
 import { isBankCashAccount } from "@/lib/cash-accounts/invoice-payee";
+import { markPortStub } from "@/lib/port-stub";
 import type { CashAccount } from "@/types";
 
 /**
@@ -30,5 +31,24 @@ export function primaryIneligibleReason(
   if (!account.enabled) return "disabled";
   if ((account.currency ?? "").toUpperCase() !== "SEK") return "not_sek";
   if (!isBankCashAccount(account)) return "not_bank_account";
+  return null;
+}
+
+/** What paymentBankRow reads off a cash account. */
+export type PaymentBankCandidate = Pick<
+  CashAccount,
+  "ledger_account" | "enabled" | "currency" | "is_primary"
+> &
+  Partial<Pick<CashAccount, "kind">>;
+
+/**
+ * Stub (ledger.delta.02 for the reference-data hook usePaymentBankLedger; banking ports it): the primary when it could be
+ * made primary today, else the only enabled SEK bank account, else none. It answers none until then, so the hook
+ * falls back to the bank role as the TS does before the accounts load.
+ */
+export function paymentBankRow<T extends PaymentBankCandidate>(
+  _rows: readonly T[],
+): T | null {
+  markPortStub("src/lib/cash-accounts/primary.ts:paymentBankRow");
   return null;
 }
