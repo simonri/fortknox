@@ -12,15 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import add_months_iso
 from api.common.db_error import db_error
-from api.common.port_stub import PortStub
 from api.common.utils import chunk
 from api.documents import repository
+from api.documents.expectations import HISTORY_MONTHS, document_evidence, evidence_document_ids, expectations_from, find_patterns
+from api.expenses.receipt_hunt.company_portals_read import read_company_portals
 
 # Ids per IN filter, as the TS kept its request line inside URL limits.
 ID_CHUNK = 100
 
-# HISTORY_MONTHS of src/lib/inkorg/expectations.ts: two years and a month, so a yearly charge is seen twice.
-HISTORY_MONTHS = 25
 
 _TRANSACTIONS = """
   SELECT id::text AS id, to_json(date) #>> '{}' AS date, amount, currency, amount_sek, exchange_rate, merchant_name,
@@ -107,8 +106,15 @@ async def read_document_evidence(session: AsyncSession, company_id: Any, documen
 
 
 async def load_expectations(session: AsyncSession, company_id: Any, today: str) -> list[dict[str, Any]]:
-  """loadExpectations: the company's PatternExpectations (api.documents.expectations), read from its own bank rows and
-  supplier invoices of the last HISTORY_MONTHS, with the door their documents usually come through. Stub (PLAN 4.10):
-  waits on the pattern finding of expectations.ts (documents.api.06 part 2); needed by documents.api.04 (GET
-  /inkorg/expectations)."""
-  raise PortStub("src/lib/inkorg/expectations-read.ts:loadExpectations")
+  """loadExpectations: every regular counterparty with how its documents usually arrive. The documents are read only
+  for the patterns found, and only for their latest occurrences, so the second read stays small whatever the history
+  holds. The company's own portals are read once, beside the history, and decide with the directory which
+  counterparties have a portal."""
+  history = await read_expectation_history(session, company_id, today)
+  company_portals = await read_company_portals(session, company_id)
+  patterns = find_patterns(history, today, company_portals)
+  if not patterns:
+    return []
+  ids = evidence_document_ids(patterns)
+  evidence = await read_document_evidence(session, company_id, ids) if ids else {"documents": [], "items": []}
+  return expectations_from(patterns, document_evidence(evidence["documents"], evidence["items"]), company_portals)
