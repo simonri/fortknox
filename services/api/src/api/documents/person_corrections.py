@@ -1,12 +1,23 @@
-"""The fields a person corrected on a reading (port of src/lib/documents/person-corrections.ts; PERSON_FIELDS_KEY,
-PERSON_FIELD_PATHS, person_field_paths, correction_paths and with_person_fields ported early by documents.delta.02 for
-mergeInboxItemFields; the carrying of corrections onto a new reading is documents.api.05's).
+"""The fields a person corrected on a reading, and the rule that keeps them: a new reading never overwrites a person's
+value (port of src/lib/documents/person-corrections.ts; the path helpers ported early by documents.delta.02).
 
-The paths a correction names are recorded beside the reading, so a new reading never overwrites them.
+A field correction (merge_inbox_item_fields) records the paths it wrote under extracted_data.personFields, beside the
+reading. Every write that replaces the reading wholesale ("Tolka om", the deferred first extraction, an agent's
+gnubok_set_inbox_extracted_data) passes its new reading through keep_person_choices, which copies those values and the
+person's purchase category onto it.
+
+Pure except keep_stored_person_choices, which reads the row for a writer that has not.
 """
 
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, get_args
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.port_stub import PortStub
+from api.documents import repository
+from api.supplier_invoices.purchase_category_override import keep_person_purchase_category
 
 # The key on the reading that lists the paths a person corrected.
 PERSON_FIELDS_KEY = "personFields"
@@ -68,3 +79,72 @@ def with_person_fields(reading: dict[str, Any], paths: Sequence[PersonFieldPath]
     return reading
   union = {*person_field_paths(reading), *paths}
   return {**reading, PERSON_FIELDS_KEY: [p for p in PERSON_FIELD_PATHS if p in union]}
+
+
+def _value_at(reading: dict[str, Any], path: PersonFieldPath) -> tuple[bool, Any]:
+  group, _, key = path.partition(".")
+  if not key:
+    return (group in reading, reading.get(group))
+  parent = reading.get(group)
+  return (True, parent[key]) if isinstance(parent, dict) and key in parent else (False, None)
+
+
+def keep_person_corrections(previous: object, next_: dict[str, Any]) -> dict[str, Any]:
+  """The replacement reading with every value a person corrected on the previous reading copied over, and the list of
+  those paths kept. A hand-set total stays a verified total (totalSource null) and the amount due (no prepaidAmount).
+  Pure; the replacement itself is answered when nothing was corrected."""
+  paths = person_field_paths(previous)
+  if not paths or not isinstance(previous, dict):
+    return next_
+  out: dict[str, Any] = {**next_}
+  kept: list[PersonFieldPath] = []
+  for path in paths:
+    held, value = _value_at(previous, path)
+    if not held:
+      continue
+    group, _, key = path.partition(".")
+    if not key:
+      out[group] = value
+    else:
+      out[group] = {**(out[group] if isinstance(out.get(group), dict) else {}), key: value}
+    kept.append(path)
+  if "totals.total" in kept:
+    out["totalSource"] = None
+    # A person's total is the amount due (merge_inbox_item_fields): a new reading's prepaid deduction does not apply.
+    totals = out.get("totals")
+    if isinstance(totals, dict) and totals.get("prepaidAmount") is not None:
+      out["totals"] = {**totals, "prepaidAmount": None}
+  return with_person_fields(out, kept)
+
+
+def keep_person_choices(previous: object, next_: dict[str, Any]) -> dict[str, Any]:
+  """Everything a person decided on the previous reading, carried onto its replacement: the corrected fields and the
+  purchase category. Pure."""
+  return keep_person_corrections(previous, keep_person_purchase_category(previous, next_))
+
+
+def carried_person_fields(previous: object) -> bool:
+  """Whether keep_person_choices carried a corrected field onto the replacement."""
+  return len(person_field_paths(previous)) > 0
+
+
+async def keep_stored_person_choices(
+  session: AsyncSession, item_id: str, company_id: UUID | str, next_: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+  """keep_person_choices for a writer that has not read the row: reads the item's current reading first, answering
+  (reading, carried_fields). A failed read carries nothing (the replacement goes through as before) rather than failing
+  the extraction."""
+  try:
+    read = await repository.fetch(
+      session,
+      "SELECT extracted_data FROM invoice_inbox_items WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)",
+      {"id": item_id, "c": str(company_id)},
+    )
+    if read.error is not None:
+      return (next_, False)
+    previous = read.first.get("extracted_data") if read.first else None
+    return (keep_person_choices(previous, next_), carried_person_fields(previous))
+  except PortStub:
+    raise
+  except Exception:
+    return (next_, False)

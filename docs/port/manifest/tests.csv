@@ -2966,13 +2966,13 @@ src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,d
 src/lib/documents/__tests__/inbox-item-claim.test.ts,test,documents,18,186,done,services/api/src/api/tests/documents/test_inbox_item_claim.py; cases 18/18
 src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,done,services/api/src/api/tests/documents/test_inbox_item_fields_mirror.py; cases 4/4
 src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 19/19
-src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,todo,
+src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,done,services/api/src/api/tests/documents/test_inbox_purchase_category.py; cases 26/26 (3 read-back cases needs_stub on purchasing.api.07)
 src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,done,delta b0b481b9d..f55bc8614 new (documents.delta.02): services/api/src/api/tests/documents/test_inbox_removal_put_back.py (removal_can_be_put_back and deleteInboxItem's dry run against real rows) and apps/web/src/lib/documents/inbox-removal-put-back.test.ts (the web copy's removalCanBePutBack); cases 8/8
 src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,todo,
 src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted and draft, not reversed)"
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
 src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
-src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,todo,
+src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,done,services/api/src/api/tests/documents/test_person_corrections.py; cases 11/11
 src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans skipIf until bookkeeping.delta.05 closes)
 src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_preview.py; cases 8/8
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
