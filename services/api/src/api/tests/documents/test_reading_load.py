@@ -2,6 +2,7 @@
 queued replies; the statements are watched at repository.fetch, where a failed read is injected."""
 
 import json
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -202,6 +203,19 @@ class TestLoadDocumentReading:
     reading = await load_document_reading(session, s.company_id, {"item": item_row(None)}, PEPPOL_READER)
     assert statements.calls == []
     assert reading["document_id"] is None
+
+  async def test_serialises_a_callers_timestamp_as_postgrest_did(self, session: AsyncSession, statements: Statements) -> None:
+    # Not in the TS file: an item row read by the caller carries datetimes, which PostgREST's to_json served without
+    # trailing fractional zeros.
+    s = await seed(session)
+    doc = await insert_doc(session, s)
+    for received, expected in (
+      (datetime(2026, 10, 1, 10, 14, 0, 120000, tzinfo=UTC), "2026-10-01T10:14:00.12+00:00"),
+      (datetime(2026, 10, 1, 10, 14, tzinfo=UTC), "2026-10-01T10:14:00+00:00"),
+    ):
+      item = item_row(doc, email_received_at=received)  # type: ignore[arg-type]
+      reading = await load_document_reading(session, s.company_id, {"item": item}, PEPPOL_READER)
+      assert reading["door"]["received_at"] == expected
 
   async def test_keeps_the_kept_model_reading_current_by_its_extracted_at_text(self, session: AsyncSession, statements: Statements) -> None:
     # Not in the TS file: the kept copy carries extracted_at as PostgREST served it, and the load must read the column

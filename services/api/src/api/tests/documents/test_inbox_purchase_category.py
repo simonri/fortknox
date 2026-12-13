@@ -13,7 +13,7 @@ from api.common.logger import create_logger
 from api.common.zod import safe_parse
 from api.documents import repository
 from api.documents.inbox_convert import OperationContext
-from api.documents.inbox_purchase_category import SetInboxPurchaseCategorySchema, set_inbox_item_purchase_category, with_purchase_category
+from api.documents.inbox_purchase_category import SetInboxPurchaseCategorySchema, reading_label, set_inbox_item_purchase_category, with_purchase_category
 from api.documents.repository import Fetched
 from api.tests.documents.conftest import insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded
@@ -45,6 +45,16 @@ class TestWithPurchaseCategory:
   def test_removes_the_key_for_null_and_only_the_key(self) -> None:
     with_choice = {**READING, "purchaseCategory": {"code": "expense.equipment.hardware", "source": "person"}}
     assert with_purchase_category(with_choice, None, NOW_ISO, "api") == READING
+
+
+class TestReadingLabel:
+  def test_trims_as_string_prototype_trim_does(self) -> None:
+    # JS trim() strips U+FEFF and keeps the U+001C..U+001F separators, unlike str.strip().
+    label = reading_label({"supplier": {"name": "\ufeffClas Ohlson AB\ufeff"}, "invoice": {"invoiceNumber": "\x1cF-1042\x1f"}})
+    assert label == {"supplier_name": "Clas Ohlson AB", "invoice_number": "\x1cF-1042\x1f"}
+
+  def test_a_reading_without_the_fields_names_nothing(self) -> None:
+    assert reading_label({}) == {}
 
 
 class TestSetInboxPurchaseCategorySchema:
@@ -166,6 +176,16 @@ class TestSetInboxItemPurchaseCategory:
     out = await set_inbox_item_purchase_category(_ctx(session, s), str(item), "expense.equipment.hardware", via="dashboard")
     assert out == {"ok": False, "code": "INBOX_ITEM_NO_READING"}
     assert await _reading(session, item) is None
+
+  async def test_an_empty_reading_object_is_a_reading_and_takes_the_choice(self, session: AsyncSession) -> None:
+    # The TS refuses only a falsy extracted_data; an empty object is truthy in JS.
+    s = await seed(session)
+    item = await _item(session, s, extracted={})
+    out = await set_inbox_item_purchase_category(_ctx(session, s), str(item), "expense.equipment.tools", via="dashboard", now=NOW)
+    assert out["ok"] is True
+    assert await _reading(session, item) == {
+      "purchaseCategory": {"code": "expense.equipment.tools", "source": "person", "set_at": NOW_ISO, "set_via": "dashboard"},
+    }
 
   async def test_a_dry_run_previews_naming_the_underlag_by_its_reading_and_writes_nothing(self, session: AsyncSession) -> None:
     s = await seed(session)

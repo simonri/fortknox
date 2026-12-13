@@ -4,6 +4,7 @@ flag is conftest's ArkivFake (ARKIV_BRAIN_COMPANY_IDS as its rollout list)."""
 
 import json
 import re
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -22,7 +23,7 @@ from api.documents.read.document_detail import (
 )
 from api.documents.repository import Fetched
 from api.tests.documents.conftest import ArkivFake, insert_classification, insert_doc, insert_page, seed
-from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
+from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_posted_bank_journal_entry, insert_transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -249,6 +250,19 @@ class TestReading:
     assert "company_id = :c AND document_id = CAST(:d AS uuid) AND is_current = true" in sql
     assert (params["c"], params["d"]) == (s.company_id, doc["id"])
 
+  async def test_serialises_a_callers_extracted_at_as_postgrest_did(self, session: AsyncSession, arkiv_fake: ArkivFake) -> None:
+    # Not in the TS file: a row read by the caller carries datetimes, which PostgREST's to_json served without trailing
+    # fractional zeros.
+    s = await seed(session)
+    arkiv_fake.rollout = [str(s.company_id)]
+    doc = await document(session, s)
+    for extracted_at, expected in (
+      (datetime(2026, 10, 1, 10, 14, 0, 120000, tzinfo=UTC), "2026-10-01T10:14:00.12+00:00"),
+      (datetime(2026, 10, 1, 10, 14, tzinfo=UTC), "2026-10-01T10:14:00+00:00"),
+    ):
+      detail = await read_document_detail(session, s.company_id, {**doc, "extracted_at": extracted_at}, {"include": ["reading"]})
+      assert detail["reading"]["extraction"]["extracted_at"] == expected
+
   async def test_has_no_extraction_for_a_document_never_extracted_and_a_null_one_for_a_failed_attempt(
     self, session: AsyncSession, arkiv_fake: ArkivFake
   ) -> None:
@@ -294,12 +308,21 @@ async def insert_supplier_invoice(session: AsyncSession, s: Seeded, document_id:
 class TestLinks:
   async def test_names_every_record_that_holds_the_document(self, session: AsyncSession, statements: Statements) -> None:
     s = await seed(session)
-    entry = await insert_posted_journal_entry(session, s, voucher_number=42, description="Leverantörsfaktura")
+    # One verifikat holds the document, the bank row and the invoice, as in the TS: the bank row's journal_entry_id is
+    # its bank anchor, so the verifikat is a bank verifikat with the row's 1930 line.
+    cash = await insert_cash_account(session, s.company_id, "1930")
+    tx = await insert_transaction(session, s.company_id, s.user_id, amount=-125, description="BG 123", cash_account_id=cash)
+    entry = await insert_posted_bank_journal_entry(
+      session,
+      s,
+      transaction_id=tx,
+      voucher_number=42,
+      lines=(Line("2440", debit_amount=125), Line("1930", credit_amount=125)),
+      description="Leverantörsfaktura",
+    )
+    await session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :t"), {"je": entry, "t": tx})
     doc = await document(session, s, journal_entry_id=str(entry))
     doc_id = UUID(doc["id"])
-    # The TS row's verifikat link is left out: a bank row's journal_entry_id is the bank anchor, which its own triggers
-    # hold to a bank verifikat; this part only copies the column.
-    tx = await insert_transaction(session, s.company_id, s.user_id, amount=-125, description="BG 123")
     await session.execute(text("UPDATE transactions SET document_id = :d WHERE id = :t"), {"d": doc_id, "t": tx})
     si = await insert_supplier_invoice(session, s, doc_id, entry)
     inbox = await insert_inbox_item(session, s, document_id=doc_id, source="email", matched_transaction_id=tx)
@@ -315,7 +338,9 @@ class TestLinks:
         "status": "posted",
         "description": "Leverantörsfaktura",
       },
-      "transactions": [{"transaction_id": str(tx), "date": "2026-06-01", "amount": -125, "currency": "SEK", "description": "BG 123", "journal_entry_id": None}],
+      "transactions": [
+        {"transaction_id": str(tx), "date": "2026-06-01", "amount": -125, "currency": "SEK", "description": "BG 123", "journal_entry_id": str(entry)}
+      ],
       "inbox_items": [
         {
           "inbox_item_id": str(inbox),

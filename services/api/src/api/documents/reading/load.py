@@ -24,6 +24,7 @@ from api.documents import repository
 from api.documents.reading.assemble import ArkivRecord, SupplierCard
 from api.documents.reading.resolve import ReadingDocumentRow, ReadingItemRow, resolve_document_reading
 from api.documents.reading.types import DocumentReading
+from api.events.pg_timestamptz import postgres_json_timestamptz
 
 
 class ItemTarget(TypedDict):
@@ -64,7 +65,7 @@ def _text(value: Any) -> Any:
   if isinstance(value, UUID):
     return str(value)
   if isinstance(value, datetime):
-    return (value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)).isoformat()
+    return postgres_json_timestamptz(value if value.tzinfo else value.replace(tzinfo=UTC))
   return value
 
 

@@ -30,7 +30,7 @@ from pydantic import Field
 
 from api.common.invariants.uuid import is_uuid
 from api.common.observability.redact import iso_string
-from api.common.zod import OMIT, ZodModel
+from api.common.zod import OMIT, ZodModel, js_trim
 from api.documents import repository
 from api.documents.inbox_convert import OperationContext
 from api.supplier_invoices.inbox_purchase_category import resolve_inbox_purchase_categories
@@ -57,15 +57,24 @@ class SetInboxPurchaseCategorySchema(ZodModel):
 
 
 def _text(value: Any) -> str | None:
-  return value.strip() if isinstance(value, str) and value.strip() else None
+  return js_trim(value) if isinstance(value, str) and js_trim(value) else None
+
+
+def _own_entries(value: Any) -> dict[str, Any]:
+  """The own enumerable properties a JS object rest (`{ ...value }`) copies off a JSON value."""
+  if isinstance(value, dict):
+    return dict(value)
+  if isinstance(value, (list, str)):
+    return {str(i): v for i, v in enumerate(value)}
+  return {}
 
 
 def reading_label(extracted: dict[str, Any]) -> dict[str, str]:
   """What names the underlag on a dry run's preview, read off its reading: the supplier and the invoice number, each
   only when the reading has one. A staged choice is approved by someone who did not make it, and an id tells them
   nothing. Pure."""
-  supplier = extracted.get("supplier")
-  invoice = extracted.get("invoice")
+  supplier = extracted.get("supplier") if isinstance(extracted, dict) else None
+  invoice = extracted.get("invoice") if isinstance(extracted, dict) else None
   supplier_name = _text(supplier.get("name")) if isinstance(supplier, dict) else None
   invoice_number = _text(invoice.get("invoiceNumber")) if isinstance(invoice, dict) else None
   return {
@@ -76,7 +85,7 @@ def reading_label(extracted: dict[str, Any]) -> dict[str, str]:
 
 def with_purchase_category(current: dict[str, Any], code: PurchaseCategoryCode | None, set_at: str, via: PurchaseCategorySetVia) -> dict[str, Any]:
   """The reading with the person's choice set, or removed for None. Pure."""
-  rest = {k: v for k, v in current.items() if k != "purchaseCategory"}
+  rest = {k: v for k, v in _own_entries(current).items() if k != "purchaseCategory"}
   if code is None:
     return rest
   return {**rest, "purchaseCategory": {"code": code, "source": "person", "set_at": set_at, "set_via": via}}
@@ -122,7 +131,7 @@ async def set_inbox_item_purchase_category(
   if row["created_supplier_invoice_id"]:
     return {"ok": False, "code": "INBOX_ITEM_EDIT_LOCKED", "details": {"supplier_invoice_id": str(row["created_supplier_invoice_id"])}}
   extracted = row["extracted_data"]
-  if not extracted:
+  if extracted is None or extracted is False or extracted == "" or extracted == 0:
     return {"ok": False, "code": "INBOX_ITEM_NO_READING"}
   if expected_supplier_id is not None and matched_supplier_id != expected_supplier_id:
     return {

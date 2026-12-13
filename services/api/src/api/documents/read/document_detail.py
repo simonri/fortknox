@@ -29,6 +29,7 @@ from api.common.zod import js_trim
 from api.documents import arrivals as intake_arrivals
 from api.documents import repository
 from api.documents.read.types import reader_for_mime
+from api.events.pg_timestamptz import postgres_json_timestamptz
 from api.money import to_double
 
 type DocumentDetailPart = Literal["text", "reading", "links", "arrivals"]
@@ -138,7 +139,7 @@ def _text(value: Any) -> Any:
   if isinstance(value, UUID):
     return str(value)
   if isinstance(value, datetime):
-    return (value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)).isoformat()
+    return postgres_json_timestamptz(value if value.tzinfo else value.replace(tzinfo=UTC))
   return value
 
 

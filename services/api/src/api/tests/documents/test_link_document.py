@@ -5,8 +5,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.engine import reverse_entry
 from api.documents import link_document, repository
 from api.documents.link_document import LinkDocumentInput, LinkDocumentRefusal, LinkDocumentResult, LinkDocumentTarget
+from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.documents.conftest import insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_posted_journal_entry
 from sqlalchemy import text
@@ -45,16 +47,17 @@ async def _inbox_item(session: AsyncSession, s: Seeded, document_id: UUID) -> UU
 
 
 class TestCheckDocumentLink:
-  @pytest.mark.parametrize("status", ["posted", "draft"])
+  @pytest.mark.parametrize("status", ["posted", "draft", "reversed"])
   async def test_refuses_a_document_held_by_another_verifikat_naming_the_holder(self, session: AsyncSession, status: str) -> None:
-    """The TS also ran 'reversed': the holder's status is only read to name it, and a reversed verifikat needs the
-    storno engine to exist."""
     s = await seed(session)
-    entry = await _entry(session, s)
-    if status == "posted":
+    if status in ("posted", "reversed"):
       holder = await _entry(session, s, 7)
+      if status == "reversed":
+        await insert_accounts(session, s.company_id, s.user_id, "1930", "3001")
+        await reverse_entry(session, s.company_id, s.user_id, str(holder))
     else:
       holder = await insert_draft_journal_entry(session, s, voucher_number=7)
+    entry = await _entry(session, s, 20)
     doc = await insert_doc(session, s)
     await _hold(session, doc, holder)
     result = await link_document.check_document_link(session, s.company_id, LinkDocumentInput(document_id=str(doc), journal_entry_id=str(entry)))
