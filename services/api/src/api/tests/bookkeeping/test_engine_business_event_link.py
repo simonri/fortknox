@@ -133,7 +133,9 @@ async def status_of(session: AsyncSession, entry_id: str) -> tuple[str, int]:
 
 
 async def entries_of(session: AsyncSession, s: Seeded) -> list[tuple[str, str, int]]:
-  rows = await session.execute(text("SELECT id::text, status, voucher_number FROM journal_entries WHERE company_id = :c ORDER BY created_at, id"), {"c": s.company_id})
+  rows = await session.execute(
+    text("SELECT id::text, status, voucher_number FROM journal_entries WHERE company_id = :c ORDER BY created_at, id"), {"c": s.company_id}
+  )
   return [(r[0], r[1], r[2]) for r in rows]
 
 
@@ -153,7 +155,9 @@ class TestTheBusinessEventLink:
     with recording(monkeypatch, session) as seen:
       entry = await engine.create_journal_entry(session, s.company_id, s.user_id, make_input(s), None, None, {"businessEvent": link(event_id, "abort")})
     assert seen.writes == WITH_EVENT
-    assert await links_of(session, event_id) == [{"business_event_id": event_id, "journal_entry_id": entry["id"], "company_id": s.company_id, "role": "produced"}]
+    assert await links_of(session, event_id) == [
+      {"business_event_id": event_id, "journal_entry_id": entry["id"], "company_id": s.company_id, "role": "produced"}
+    ]
     # Every other statement is the one the engine makes without an event.
     other, _ = await base(session)
     with recording(monkeypatch, session) as plain:
@@ -211,7 +215,9 @@ class TestReverseEntry:
     with recording(monkeypatch, session) as seen:
       storno = await engine.reverse_entry(session, s.company_id, s.user_id, original, None, {"businessEvent": link(event_id, "abort", "reversal")})
     assert seen.writes[:4] == WITH_EVENT
-    assert await links_of(session, event_id) == [{"business_event_id": event_id, "journal_entry_id": storno["id"], "company_id": s.company_id, "role": "reversal"}]
+    assert await links_of(session, event_id) == [
+      {"business_event_id": event_id, "journal_entry_id": storno["id"], "company_id": s.company_id, "role": "reversal"}
+    ]
 
   async def test_makes_no_link_call_without_the_option(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s, _, original = await self.original(session)

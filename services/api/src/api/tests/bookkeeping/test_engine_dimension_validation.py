@@ -19,8 +19,8 @@ from api.dimensions.service import DimensionValidationError, MandatoryDimensionM
 from api.tests.bookkeeping import test_accrual_installment_commit as accrual_doors
 from api.tests.bookkeeping.engine_api05 import Statements, count_statements, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
-from api.tests.port_manifest import behind_pin
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

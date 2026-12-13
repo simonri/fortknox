@@ -68,9 +68,7 @@ class TestTheLogLevelOfAFailedCommit:
 
   @WARN_LEVEL
   async def test_a_write_behind_a_period_lock_is_a_warning(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    _, logs = await failing_commit(
-      session, monkeypatch, "P0001", 'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-10-16)'
-    )
+    _, logs = await failing_commit(session, monkeypatch, "P0001", 'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-10-16)')
     assert len(at(logs, "warning")) == 1
     assert at(logs, "error") == []
 
