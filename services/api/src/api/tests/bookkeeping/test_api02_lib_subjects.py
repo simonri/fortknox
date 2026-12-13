@@ -1,6 +1,8 @@
 """Ports of the src/lib/bookkeeping/__tests__ files filed under bookkeeping.api.02 whose subjects are ported in full:
 
-- line-side.test.ts (6) against api.bookkeeping.line_side (bookkeeping.api.01's port)
+- line-side.test.ts (15) against api.bookkeeping.line_side (bookkeeping.api.01's port); the 9 cases the f55bc8614 pin
+  added (roundOre's exact öre halves, buildStornoLines, amountInCurrencyToStore) are behind the pin until
+  bookkeeping.delta.21 brings line-side.ts to head
 - cash-account-voucher-series.test.ts (7)
 - no-doc-required.test.ts (5): markEntriesNoDocRequired
 - update-draft-entry.test.ts (3): engine.updateDraftEntry
@@ -9,6 +11,8 @@
   string, which a SQL array parameter does not have (DECISIONS 2026-11-16 bookkeeping.api.02).
 """
 
+import importlib
+import math
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
@@ -24,6 +28,7 @@ from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import replace
 from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +36,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 D = Decimal
+
+LINE_SIDE_HEAD = behind_pin("files", "src/lib/bookkeeping/line-side.ts", "roundOre, buildStornoLines and amountInCurrencyToStore (bookkeeping.delta.21)")
+
+
+def build_storno_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  return importlib.import_module("api.bookkeeping.line_side").build_storno_lines(lines)
+
+
+def amount_in_currency_to_store(currency: Any, amount: Any) -> Any:
+  return importlib.import_module("api.bookkeeping.line_side").amount_in_currency_to_store(currency, amount)
+
+
+def is_positive_zero(x: Any) -> bool:
+  return x == 0 and math.copysign(1, x) > 0
 
 
 # ── line-side ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -48,6 +67,11 @@ class TestLineSide:
 
   async def test_credit_natural_flips_a_negative_amount_to_the_debit_side(self) -> None:
     assert credit_natural(-0.5) == {"debit_amount": D("0.5"), "credit_amount": 0}
+
+  @LINE_SIDE_HEAD
+  async def test_rounds_exact_ore_halves_up_where_naive_math_round_rounds_them_down(self) -> None:
+    assert debit_natural(1.005) == {"debit_amount": D("1.01"), "credit_amount": 0}
+    assert credit_natural(2.675) == {"debit_amount": 0, "credit_amount": D("2.68")}
 
 
 class TestStornoLineValues:
@@ -85,6 +109,83 @@ class TestStornoLineValues:
         assert r["debit_amount"] >= 0
         assert r["credit_amount"] >= 0
         assert js_round2(r["debit_amount"] - r["credit_amount"]) == sign * js_round2(n)
+
+
+@LINE_SIDE_HEAD
+class TestBuildStornoLines:
+  async def test_swaps_the_sides_of_well_formed_lines_like_the_plain_swap(self) -> None:
+    # Parity: for every well-formed line (one positive side) the storno equals the plain swap correctEntry used to write.
+    lines: list[dict[str, Any]] = [
+      {"debit_amount": 1000, "credit_amount": 0, "amount_in_currency": 90.5},
+      {"debit_amount": 0, "credit_amount": 1000, "amount_in_currency": None},
+      {"debit_amount": 0.01, "credit_amount": 0},
+      {"debit_amount": 0, "credit_amount": 12345.67},
+    ]
+    for storno in build_storno_lines(lines):
+      assert {"debit": storno["debit_amount"], "credit": storno["credit_amount"]} == {
+        "debit": js_round2(storno["line"]["credit_amount"] or 0),
+        "credit": js_round2(storno["line"]["debit_amount"] or 0),
+      }
+    assert [s["amount_in_currency"] for s in build_storno_lines(lines)] == [D("-90.5"), None, None, None]
+
+  async def test_reverses_a_legacy_negative_side_line_to_a_positive_line_on_the_opposite_side(self) -> None:
+    # A line booked before the non-negative CHECK: debit -0.25 is a credit of 0.25 in effect. The plain swap wrote
+    # credit -0.25, which the CHECK refuses, so the rättelse of such a verifikat failed while storno succeeded.
+    [storno] = build_storno_lines([{"debit_amount": -0.25, "credit_amount": 0}])
+    assert (storno["debit_amount"], storno["credit_amount"]) == (D("0.25"), 0)
+    [other] = build_storno_lines([{"debit_amount": 0, "credit_amount": -12.5}])
+    assert (other["debit_amount"], other["credit_amount"]) == (0, D("12.5"))
+
+  async def test_reads_numeric_strings_and_nulls(self) -> None:
+    [storno] = build_storno_lines([{"debit_amount": "100.10", "credit_amount": None}])
+    assert (storno["debit_amount"], storno["credit_amount"]) == (0, D("100.1"))
+
+
+@LINE_SIDE_HEAD
+class TestAmountInCurrencyToStore:
+  """#3517: a revaluation leg on a USD cash account moves kronor and no dollars: it must stay readable as 0 USD, or the
+  account's reconciliation reports gl_lines_missing_currency_amount for the whole period."""
+
+  async def test_keeps_0_on_a_line_labelled_with_a_foreign_currency(self) -> None:
+    assert amount_in_currency_to_store("USD", 0) == 0
+    assert amount_in_currency_to_store("EUR", "0") == 0
+    assert amount_in_currency_to_store("usd", 0) == 0
+    assert is_positive_zero(amount_in_currency_to_store("USD", -0.0))
+
+  async def test_keeps_null_for_0_on_a_sek_or_unlabelled_line_as_before(self) -> None:
+    assert amount_in_currency_to_store("SEK", 0) is None
+    assert amount_in_currency_to_store(" sek ", 0) is None
+    assert amount_in_currency_to_store(None, 0) is None
+    assert amount_in_currency_to_store("", 0) is None
+
+  async def test_keeps_null_for_missing_empty_and_non_numeric_input(self) -> None:
+    for currency in ("USD", "SEK", None):
+      assert amount_in_currency_to_store(currency, None) is None
+      assert amount_in_currency_to_store(currency, "") is None
+      assert amount_in_currency_to_store(currency, "abc") is None
+      assert amount_in_currency_to_store(currency, float("nan")) is None
+
+  async def test_passes_every_non_zero_amount_through_unchanged_whatever_the_label(self) -> None:
+    assert amount_in_currency_to_store("USD", 1150.5) == D("1150.5")
+    assert amount_in_currency_to_store("USD", "-12.25") == D("-12.25")
+    assert amount_in_currency_to_store("SEK", 100) == 100
+    assert amount_in_currency_to_store(None, 90.5) == D("90.5")
+
+
+@LINE_SIDE_HEAD
+class TestBuildStornoLinesAmountInCurrency:
+  async def test_mirrors_a_kept_0_as_0_not_minus_0_not_null_and_negates_the_rest(self) -> None:
+    stornos = build_storno_lines(
+      [
+        {"debit_amount": 812.4, "credit_amount": 0, "currency": "USD", "amount_in_currency": 0},
+        {"debit_amount": 0, "credit_amount": 812.4, "currency": "SEK", "amount_in_currency": 0},
+        {"debit_amount": 1000, "credit_amount": 0, "currency": "EUR", "amount_in_currency": "90.50"},
+        {"debit_amount": 0, "credit_amount": 1000, "currency": "EUR", "amount_in_currency": None},
+      ]
+    )
+    amounts = [s["amount_in_currency"] for s in stornos]
+    assert amounts == [0, None, D("-90.5"), None]
+    assert is_positive_zero(amounts[0])
 
 
 # ── cash-account-voucher-series ──────────────────────────────────────────────────────────────────────────────
