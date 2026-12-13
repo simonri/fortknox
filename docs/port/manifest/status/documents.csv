@@ -647,3 +647,11 @@ stubs,api.documents.arrivals.list_arrivals_for_outputs,done,documents.api.07: ap
 stubs,api.documents.arrivals.summarise_arrivals,done,"documents.api.07: api.documents.arrivals (the session added as the TS's storageClient; both callers pass it)"
 stubs,web:apps/web/src/lib/intake/arrival-display.ts,done,documents.api.07: the web copy is the owner's port (equal to the pin)
 stubs,web:apps/web/src/lib/intake/arrivals.ts ArrivalSummary,done,documents.api.07: the read-path types match the pin; the rest of arrivals.ts is server code (api.documents.arrivals)
+files,src/lib/intake/backfill.ts,done,"services/api/src/api/documents/arrivals_backfill.py (plan_arrivals with the lookups as keyword arguments whatsapp/documents; a planned arrival carries record_arrival's snake_cased input keys plus key and outputs, original_ref left out when there is none; its caller is documents.script.02)"
+files,src/lib/intake/__tests__/backfill.test.ts,done,services/api/src/api/tests/documents/test_arrivals_backfill.py; cases 6/6
+files,src/lib/intake/partner-delivery.ts,done,"services/api/src/api/documents/partner_delivery.py (constants, the InboxDelivery shapes as TypedDicts and a FileInboxDelivery Protocol, partner_channel_context keyword-only, find_partner_delivery through documents.repository.fetch); no upstream test file, pinned by services/api/src/api/tests/documents/test_partner_delivery.py (6 cases of its own)"
+chunks,documents.api.07,done,"part 1: missing, names, owner-paid, page-drop, pairs-read, pairs, pay-in-bank, portal-service, portals, remove-items, same-invoice; part 2: startable, arrival-display, arrivals, backfill, partner-delivery"
+tests,src/lib/inkorg/__tests__/startable.test.ts,done,services/api/src/api/tests/documents/test_inkorg_startable.py; cases 8/8
+tests,src/lib/intake/__tests__/arrival-display.test.ts,done,apps/web/src/lib/intake/arrival-display.test.ts; cases 48/48
+tests,src/lib/intake/__tests__/arrivals.test.ts,done,services/api/src/api/tests/documents/test_intake_arrivals.py; cases 28/28
+tests,src/lib/intake/__tests__/backfill.test.ts,done,services/api/src/api/tests/documents/test_arrivals_backfill.py; cases 6/6
