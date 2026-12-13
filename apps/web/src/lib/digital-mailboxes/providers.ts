@@ -3,6 +3,6 @@
 // owner's port replaces it.
 
 export interface DigitalMailboxAvailability {
-  receive: boolean
-  send: boolean
+  receive: boolean;
+  send: boolean;
 }

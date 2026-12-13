@@ -10,12 +10,19 @@
  * switched off). The Inkorg row shows it, and a send refused while it is not
  * active names it (lib/digital-mailboxes/sending-not-active.ts).
  */
-export type DigitalMailboxSendingState = 'off' | 'pending' | 'rejected' | 'active'
+export type DigitalMailboxSendingState =
+  | "off"
+  | "pending"
+  | "rejected"
+  | "active";
 
 /** See DigitalMailboxSendingState: from the connection's send_state and its access request (ConnectionSummary). */
 export function sendingStateOf(
-  connection: { send_state?: string | null; send_request?: 'pending' | 'rejected' | null } | null,
+  connection: {
+    send_state?: string | null;
+    send_request?: "pending" | "rejected" | null;
+  } | null,
 ): DigitalMailboxSendingState {
-  if (connection?.send_state === 'active') return 'active'
-  return connection?.send_request ?? 'off'
+  if (connection?.send_state === "active") return "active";
+  return connection?.send_request ?? "off";
 }

@@ -7,12 +7,7 @@ from typing import Any
 
 import pytest
 from api.documents.core_receipt_matcher import FALLBACK_CONFIDENCE_FACTOR, calculate_match_confidence
-from api.documents.underlag_bank_candidates import (
-  UNDERLAG_MATCH_DATE_TOLERANCE_DAYS,
-  rank_bank_rows_for_underlag,
-  underlag_payment_facts,
-  underlag_total_sek,
-)
+from api.documents.underlag_bank_candidates import UNDERLAG_MATCH_DATE_TOLERANCE_DAYS, rank_bank_rows_for_underlag, underlag_payment_facts, underlag_total_sek
 
 
 def row(**over: Any) -> dict[str, Any]:
@@ -33,9 +28,7 @@ TODAY = datetime(2026, 9, 10, tzinfo=UTC)
 
 class TestUnderlagPaymentFacts:
   def test_reads_total_currency_date_and_supplier(self) -> None:
-    facts = underlag_payment_facts(
-      {"totals": {"total": 250}, "invoice": {"currency": " eur ", "invoiceDate": "2026-09-01"}, "supplier": {"name": "Acme AB"}}
-    )
+    facts = underlag_payment_facts({"totals": {"total": 250}, "invoice": {"currency": " eur ", "invoiceDate": "2026-09-01"}, "supplier": {"name": "Acme AB"}})
     assert facts["total"] == 250
     assert facts["currency"] == "EUR"
     assert facts["invoice_date"] == "2026-09-01"
@@ -67,9 +60,7 @@ class TestUnderlagTotalSek:
     assert underlag_total_sek(eur, None) is None
 
 
-FACTS = underlag_payment_facts(
-  {"totals": {"total": 100}, "invoice": {"currency": "SEK", "invoiceDate": "2026-09-10"}, "supplier": {"name": "Acme AB"}}
-)
+FACTS = underlag_payment_facts({"totals": {"total": 100}, "invoice": {"currency": "SEK", "invoiceDate": "2026-09-10"}, "supplier": {"name": "Acme AB"}})
 
 
 class TestRankBankRowsForUnderlag:
@@ -101,9 +92,7 @@ class TestRankBankRowsForUnderlag:
     eur = underlag_payment_facts({"totals": {"total": 100}, "invoice": {"currency": "EUR", "invoiceDate": "2026-09-10"}})
     [sek_row] = rank_bank_rows_for_underlag([row(id="a", amount=-1150)], eur, Decimal("11.5"), TODAY)
     assert "Exakt belopp" in sek_row["reasons"]
-    [usd_row] = rank_bank_rows_for_underlag(
-      [row(id="b", amount=-10, currency="usd", amount_sek=Decimal("-104.37"))], eur, Decimal("11.5"), TODAY
-    )
+    [usd_row] = rank_bank_rows_for_underlag([row(id="b", amount=-10, currency="usd", amount_sek=Decimal("-104.37"))], eur, Decimal("11.5"), TODAY)
     assert usd_row["currency"] == "USD"
     assert usd_row["amount_sek"] == Decimal("-104.37")
 

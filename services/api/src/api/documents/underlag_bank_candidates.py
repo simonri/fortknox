@@ -181,11 +181,7 @@ def rank_bank_rows_for_underlag(
     if not bank_amount_goes_the_way(row["amount"], facts["direction"]):
       continue
     currency = (row.get("currency") or "SEK").upper()
-    row_sek = (
-      row["amount"]
-      if currency == "SEK"
-      else resolve_sek_amount(row["amount"], row.get("amount_sek"), row.get("currency"), row.get("exchange_rate"))
-    )
+    row_sek = row["amount"] if currency == "SEK" else resolve_sek_amount(row["amount"], row.get("amount_sek"), row.get("currency"), row.get("exchange_rate"))
 
     # None when uncomparable: the matcher then drops the amount signal.
     amount_variance = amount_variance_for_match(facts["total"], facts["currency"], total_sek, row["amount"], currency, row_sek)

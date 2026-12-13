@@ -7,11 +7,10 @@ from uuid import UUID, uuid4
 import pytest
 from api.documents import expectations_read, repository
 from api.documents.expectations_read import read_document_evidence, read_expectation_history
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from api.tests.documents.conftest import insert_doc, seed
 from api.tests.fixtures.pg import Seeded
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
@@ -112,9 +111,7 @@ class TestReadExpectationHistory:
     assert first["date"] == "2026-10-04"
     assert history["supplierInvoices"][0]["invoice_date"] == "2026-10-01"
 
-  async def test_reads_no_suppliers_when_there_are_no_invoices(
-    self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_reads_no_suppliers_when_there_are_no_invoices(self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     reads: list[str] = []
     real = repository.fetch
 

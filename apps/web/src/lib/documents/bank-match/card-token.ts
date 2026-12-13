@@ -19,28 +19,30 @@ const CARD_TOKEN_PATTERNS: readonly RegExp[] = [
   /(?:\*{2,}|\bX{4,})\s?(\d{4})\b/gi,
   // Kort, kortnr or kortnummer before the four digits.
   /\bkort(?:nr|nummer)?[.:]?\s*\**\s*(\d{4})\b/gi,
-]
+];
 
 /** Four digits, the way a card's last four are printed; anything else is no card. */
 export function normaliseCardLast4(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const digits = value.replace(/[\s*•·xX.-]/g, '')
-  return /^\d{4}$/.test(digits) ? digits : null
+  if (typeof value !== "string") return null;
+  const digits = value.replace(/[\s*•·xX.-]/g, "");
+  return /^\d{4}$/.test(digits) ? digits : null;
 }
 
 /** The card last-fours the texts name, each once, in the order found. */
-export function cardTokensIn(texts: ReadonlyArray<string | null | undefined>): string[] {
-  const found: string[] = []
+export function cardTokensIn(
+  texts: ReadonlyArray<string | null | undefined>,
+): string[] {
+  const found: string[] = [];
   for (const text of texts) {
-    if (!text) continue
+    if (!text) continue;
     for (const pattern of CARD_TOKEN_PATTERNS) {
       for (const match of text.matchAll(pattern)) {
-        const digits = match[1]
-        if (digits && !found.includes(digits)) found.push(digits)
+        const digits = match[1];
+        if (digits && !found.includes(digits)) found.push(digits);
       }
     }
   }
-  return found
+  return found;
 }
 
 /**
@@ -50,12 +52,15 @@ export function cardTokensIn(texts: ReadonlyArray<string | null | undefined>): s
  *     paid it, so it is another payment;
  *   - none: the document names no card, or the row none.
  */
-export type CardEvidence = 'agrees' | 'contradicts' | 'none'
+export type CardEvidence = "agrees" | "contradicts" | "none";
 
-export function cardEvidence(cardLast4: string | null | undefined, texts: ReadonlyArray<string | null | undefined>): CardEvidence {
-  const card = normaliseCardLast4(cardLast4 ?? null)
-  if (!card) return 'none'
-  const tokens = cardTokensIn(texts)
-  if (tokens.length === 0) return 'none'
-  return tokens.includes(card) ? 'agrees' : 'contradicts'
+export function cardEvidence(
+  cardLast4: string | null | undefined,
+  texts: ReadonlyArray<string | null | undefined>,
+): CardEvidence {
+  const card = normaliseCardLast4(cardLast4 ?? null);
+  if (!card) return "none";
+  const tokens = cardTokensIn(texts);
+  if (tokens.length === 0) return "none";
+  return tokens.includes(card) ? "agrees" : "contradicts";
 }

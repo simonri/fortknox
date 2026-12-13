@@ -7,57 +7,68 @@
  *
  * Pure: the dialog fetches and renders, this decides.
  */
-import type { ConnectionSummary } from '@/lib/digital-mailboxes/connections'
-import type { DigitalMailboxAvailability } from '@/lib/digital-mailboxes/providers'
-import { sendingStateOf, type DigitalMailboxSendingState } from '@/lib/digital-mailboxes/sending-status'
+import type { ConnectionSummary } from "@/lib/digital-mailboxes/connections";
+import type { DigitalMailboxAvailability } from "@/lib/digital-mailboxes/providers";
+import {
+  type DigitalMailboxSendingState,
+  sendingStateOf,
+} from "@/lib/digital-mailboxes/sending-status";
 
 /**
  * off: nothing reads the mailbox (never connected, or disconnected), so the
  * row offers to connect it. pending: Kivra has not confirmed the activation
  * yet. active: the mailbox is read into the Inkorg.
  */
-export type DigitalMailboxReceive = 'off' | 'pending' | 'active'
+export type DigitalMailboxReceive = "off" | "pending" | "active";
 
-export type DigitalMailboxSending = DigitalMailboxSendingState
+export type DigitalMailboxSending = DigitalMailboxSendingState;
 
 export interface DigitalMailboxRowView {
-  receive: DigitalMailboxReceive
+  receive: DigitalMailboxReceive;
   /** When the mailbox was last read, while it is read. */
-  lastSyncedAt: string | null
+  lastSyncedAt: string | null;
   /** Billo's scanning address for paper mail on one line, while the mailbox is read and Billo gave one. */
-  postalAddress: string | null
+  postalAddress: string | null;
   /**
    * Whether the company sends invoices and payslips through the provider;
    * null where this deployment cannot send. pending: the company already
    * sends through another service and the provider has not yet accepted
    * Accounted's access request; rejected: the provider declined it.
    */
-  sending: DigitalMailboxSending | null
+  sending: DigitalMailboxSending | null;
   /**
    * The last failure, while something still reads the mailbox: an error left
    * on a disconnected row is history, not something to act on. The provider's
    * own text is never shown, only that it failed and when.
    */
-  error: { at: string | null } | null
+  error: { at: string | null } | null;
 }
 
 export function digitalMailboxRowView(
   available: DigitalMailboxAvailability,
   connection: ConnectionSummary | null,
 ): DigitalMailboxRowView {
-  const state = connection?.receive_state
-  const receive: DigitalMailboxReceive = state === 'pending' || state === 'active' ? state : 'off'
+  const state = connection?.receive_state;
+  const receive: DigitalMailboxReceive =
+    state === "pending" || state === "active" ? state : "off";
   return {
     receive,
-    lastSyncedAt: receive === 'active' ? (connection?.last_synced_at ?? null) : null,
-    postalAddress: receive === 'active' ? billoPostalAddress(connection?.postal_address) : null,
+    lastSyncedAt:
+      receive === "active" ? (connection?.last_synced_at ?? null) : null,
+    postalAddress:
+      receive === "active"
+        ? billoPostalAddress(connection?.postal_address)
+        : null,
     sending: available.send ? sendingStateOf(connection) : null,
-    error: receive !== 'off' && connection?.last_error ? { at: connection.last_error_at } : null,
-  }
+    error:
+      receive !== "off" && connection?.last_error
+        ? { at: connection.last_error_at }
+        : null,
+  };
 }
 
 function text(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value.trim() : null
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 /**
@@ -69,10 +80,14 @@ function text(value: unknown): string | null {
  * line or a postal town.
  */
 export function billoPostalAddress(value: unknown): string | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const address = value as Record<string, unknown>
-  const line1 = text(address.line1)
-  const town = [text(address.postalCode), text(address.city)].filter(Boolean).join(' ') || null
-  if (!line1 && !town) return null
-  return [text(address.careOf), line1, text(address.line2), town].filter(Boolean).join(', ')
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const address = value as Record<string, unknown>;
+  const line1 = text(address.line1);
+  const town =
+    [text(address.postalCode), text(address.city)].filter(Boolean).join(" ") ||
+    null;
+  if (!line1 && !town) return null;
+  return [text(address.careOf), line1, text(address.line2), town]
+    .filter(Boolean)
+    .join(", ");
 }
