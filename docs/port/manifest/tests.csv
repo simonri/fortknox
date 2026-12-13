@@ -3301,11 +3301,11 @@ src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,done,
 src/lib/inkorg/__tests__/expectations-read.test.ts,test,documents,6,171,todo,todo: services/api/src/api/tests/documents/test_expectations_read.py; cases 3/6 (the three loadExpectations cases wait on the pattern finding)
 src/lib/inkorg/__tests__/expectations.test.ts,test,documents,47,488,todo,
 src/lib/inkorg/__tests__/fields.test.ts,test,documents,18,248,todo,
-src/lib/inkorg/__tests__/fixtures.ts,test,documents,0,49,todo,todo: apps/web/src/lib/inkorg/fixtures.ts (verbatim) needs part 2's items.ts (InkorgItem)
+src/lib/inkorg/__tests__/fixtures.ts,test,documents,0,49,done,apps/web/src/lib/inkorg/fixtures.ts (verbatim); cases 0/0
 src/lib/inkorg/__tests__/flag.test.ts,test,documents,5,49,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inkorg_flag.py; cases 5/5
-src/lib/inkorg/__tests__/focus.test.ts,test,documents,15,102,todo,
+src/lib/inkorg/__tests__/focus.test.ts,test,documents,15,102,done,apps/web/src/lib/inkorg/focus.test.ts; cases 15/15
 src/lib/inkorg/__tests__/inbox-page.test.ts,test,documents,19,239,todo,
-src/lib/inkorg/__tests__/items.test.ts,test,documents,37,375,todo,
+src/lib/inkorg/__tests__/items.test.ts,test,documents,37,375,done,apps/web/src/lib/inkorg/items.test.ts (verbatim) and services/api/src/api/tests/documents/test_inkorg_items.py (doorOf; inboxScope); cases 37/37
 src/lib/inkorg/__tests__/mailboxes.test.ts,test,documents,11,106,todo,
 src/lib/inkorg/__tests__/missing.test.ts,test,documents,32,283,todo,
 src/lib/inkorg/__tests__/names.test.ts,test,documents,5,39,todo,

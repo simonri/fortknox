@@ -8005,11 +8005,11 @@ src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,api,128,documents,docu
 src/lib/inkorg/__tests__/expectations-read.test.ts,test,api,171,documents,documents.api.06,todo,todo: services/api/src/api/tests/documents/test_expectations_read.py; cases 3/6 (the three loadExpectations cases wait on the pattern finding)
 src/lib/inkorg/__tests__/expectations.test.ts,test,api,488,documents,documents.api.06,todo,
 src/lib/inkorg/__tests__/fields.test.ts,test,api,248,documents,documents.api.06,todo,
-src/lib/inkorg/__tests__/fixtures.ts,test,api,49,documents,documents.api.06,todo,todo: apps/web/src/lib/inkorg/fixtures.ts (verbatim) needs part 2's items.ts (InkorgItem)
+src/lib/inkorg/__tests__/fixtures.ts,test,api,49,documents,documents.api.06,done,apps/web/src/lib/inkorg/fixtures.ts (verbatim); the Python twin is make_item in services/api/src/api/tests/documents/test_inkorg_items.py
 src/lib/inkorg/__tests__/flag.test.ts,test,api,49,documents,documents.api.06,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inkorg_flag.py; cases 5/5
-src/lib/inkorg/__tests__/focus.test.ts,test,api,102,documents,documents.api.06,todo,
+src/lib/inkorg/__tests__/focus.test.ts,test,api,102,documents,documents.api.06,done,apps/web/src/lib/inkorg/focus.test.ts; cases 15/15
 src/lib/inkorg/__tests__/inbox-page.test.ts,test,api,239,documents,documents.api.06,todo,
-src/lib/inkorg/__tests__/items.test.ts,test,api,375,documents,documents.api.06,todo,
+src/lib/inkorg/__tests__/items.test.ts,test,api,375,documents,documents.api.06,done,apps/web/src/lib/inkorg/items.test.ts (verbatim) and services/api/src/api/tests/documents/test_inkorg_items.py (doorOf; inboxScope); cases 37/37
 src/lib/inkorg/__tests__/mailboxes.test.ts,test,api,106,documents,documents.api.06,todo,
 src/lib/inkorg/__tests__/missing.test.ts,test,api,283,documents,documents.api.07,todo,
 src/lib/inkorg/__tests__/names.test.ts,test,api,39,documents,documents.api.07,todo,
@@ -8030,9 +8030,9 @@ src/lib/inkorg/expectations-read.ts,lib,api,159,documents,documents.api.06,todo,
 src/lib/inkorg/expectations.ts,lib,api,736,documents,documents.api.06,todo,"the wire shapes, HORIZON_DAYS, ON_THE_WAY_DOORS, isOnTheWayDoor, bankKeyOf, upcomingExpectations, nameInBankText and purchasesOnTheWay ported early by documents.api.04 into services/api/src/api/documents/expectations.py (PatternExpectation keys snake_case); the pattern finding is documents.api.06's, in that module"
 src/lib/inkorg/fields.ts,lib,api,334,documents,documents.api.06,todo,
 src/lib/inkorg/flag.ts,lib,api,72,documents,documents.api.06,done,ported early by documents.delta.01: services/api/src/api/documents/inkorg_flag.py (INKORG_V2_COMPANY_IDS setting)
-src/lib/inkorg/focus.ts,lib,api,119,documents,documents.api.06,todo,
+src/lib/inkorg/focus.ts,lib,api,119,documents,documents.api.06,done,web only: apps/web/src/lib/inkorg/focus.ts (every importer is a component: InkorgFocus; InkorgPage; BookingScreen)
 src/lib/inkorg/inbox-page.ts,lib,api,120,documents,documents.api.06,todo,
-src/lib/inkorg/items.ts,lib,api,355,documents,documents.api.06,todo,
+src/lib/inkorg/items.ts,lib,api,355,documents,documents.api.06,done,"apps/web/src/lib/inkorg/items.ts (the TS verbatim, for the Inkorg components) and services/api/src/api/documents/inkorg_items.py (the server half GET /items reads: UnderlagStatus, ReadingRetry, door_of, mail_provider_of, inbox_scope); web deps copied: lib/intake/sources.ts whole, lib/inkorg/names.ts (documents.api.07 early), the InboxPairing and SameInvoice types (pairs.ts and same-invoice.ts rows stay documents.api.07's), BankMatch (lib/documents/inbox-bank-match.ts), vendor-marks web stub (parties)"
 src/lib/inkorg/mailboxes.ts,lib,api,93,documents,documents.api.06,todo,
 src/lib/inkorg/missing.ts,lib,api,323,documents,documents.api.07,todo,
 src/lib/inkorg/names.ts,lib,api,81,documents,documents.api.07,todo,
@@ -8054,7 +8054,7 @@ src/lib/intake/arrival-display.ts,lib,api,387,documents,documents.api.07,todo,
 src/lib/intake/arrivals.ts,lib,api,759,documents,documents.api.07,todo,
 src/lib/intake/backfill.ts,lib,api,307,documents,documents.api.07,todo,
 src/lib/intake/partner-delivery.ts,lib,api,135,documents,documents.api.07,todo,
-src/lib/intake/sources.ts,lib,api,278,documents,documents.api.08,done,"ported early by documents.delta.02 (for getInboxItem's intake_source): services/api/src/api/documents/intake_sources.py, the whole file (ids, sources table, mapping functions); its test file stays documents.api.08's"
+src/lib/intake/sources.ts,lib,api,278,documents,documents.api.08,done,"ported early by documents.delta.02 (for getInboxItem's intake_source): services/api/src/api/documents/intake_sources.py, the whole file (ids, sources table, mapping functions); its test file stays documents.api.08's; also web: apps/web/src/lib/intake/sources.ts (the whole file, documents.api.06, for items.ts)"
 src/lib/invariants/README.md,lib,api,53,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +8/-6; services/api/src/api/common/invariants/README.md (KU10 dropped from the generators, org_number row, personal-number-shape and vat-number rows)"
 src/lib/invariants/__tests__/formats.test.ts,test,api,94,platform,platform.api.06,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,api,150,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 5/5 at f55bc8614 (the two KU10 cases and KU10 in the rest dropped upstream); all 5 needs_stub (skatteverket formatRedovisare, salary AGI generator, closing iXBRL preflight)"
