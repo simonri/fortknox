@@ -126,7 +126,8 @@ async def _supplier_invoice(session: AsyncSession, s: Seeded, supplier: UUID) ->
   invoice_id = uuid4()
   await session.execute(
     text("""
-      INSERT INTO supplier_invoices (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, total, remaining_amount)
+      INSERT INTO supplier_invoices
+        (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, total, remaining_amount)
       VALUES (:id, :u, :c, :sup, 1, 'SI-1', '2026-06-01', '2026-06-30', 1000, 1000)
     """),
     {"id": invoice_id, "u": s.user_id, "c": s.company_id, "sup": supplier},
@@ -252,7 +253,9 @@ class TestEveryTime:
     assert out == {"ok": False, "code": "INBOX_ITEM_NO_SUPPLIER"}
     assert spy.writes() == []
 
-  async def test_stores_the_instruction_on_the_matched_supplier_then_the_choice_on_the_item(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_stores_the_instruction_on_the_matched_supplier_then_the_choice_on_the_item(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await seed(session)
     supplier = await _supplier(session, s)
     item = await _item(session, s, matched_supplier_id=supplier)
@@ -260,7 +263,12 @@ class TestEveryTime:
     out = await set_inbox_item_purchase_category(_ctx(session, s), str(item), "expense.equipment.tools", via="dashboard", every_time=True, now=NOW)
     assert out["ok"] is True
     assert await _instruction(session, supplier) == "expense.equipment.tools"
-    assert (await _reading(session, item))["purchaseCategory"] == {"code": "expense.equipment.tools", "source": "person", "set_at": NOW_ISO, "set_via": "dashboard"}
+    assert (await _reading(session, item))["purchaseCategory"] == {
+      "code": "expense.equipment.tools",
+      "source": "person",
+      "set_at": NOW_ISO,
+      "set_via": "dashboard",
+    }
     assert spy.writes() == ["suppliers", "invoice_inbox_items"]
 
   @RESOLVER_STUB
@@ -300,7 +308,9 @@ class TestEveryTime:
     assert await _reading(session, item) == READING
     assert await _instruction(session, foreign) == "expense.equipment.hardware"
 
-  async def test_reports_a_failed_supplier_write_as_unknown_error_before_the_item_is_touched(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_reports_a_failed_supplier_write_as_unknown_error_before_the_item_is_touched(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await seed(session)
     supplier = await _supplier(session, s)
     item = await _item(session, s, matched_supplier_id=supplier)
@@ -376,7 +386,9 @@ class TestPinnedSupplier:
     assert await _instruction(session, other) == "expense.equipment.hardware"
     assert await _reading(session, item) == READING
 
-  async def test_409_inbox_item_supplier_changed_when_the_item_lost_its_supplier_writing_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_409_inbox_item_supplier_changed_when_the_item_lost_its_supplier_writing_nothing(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await seed(session)
     supplier = await _supplier(session, s)
     item = await _item(session, s)

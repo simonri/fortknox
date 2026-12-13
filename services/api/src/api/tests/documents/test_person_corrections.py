@@ -111,10 +111,12 @@ class TestKeepPersonChoices:
 
 async def _item(session: AsyncSession, s: Seeded, extracted: dict[str, Any]) -> str:
 
-
   item = (
     await session.execute(
-      text("INSERT INTO invoice_inbox_items (company_id, user_id, status, source, extracted_data) VALUES (:c, :u, 'received', 'upload', CAST(:e AS jsonb)) RETURNING id"),
+      text(
+        "INSERT INTO invoice_inbox_items (company_id, user_id, status, source, extracted_data)"
+        + " VALUES (:c, :u, 'received', 'upload', CAST(:e AS jsonb)) RETURNING id"
+      ),
       {"c": s.company_id, "u": s.user_id, "e": json.dumps(extracted)},
     )
   ).scalar_one()

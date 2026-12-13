@@ -128,9 +128,7 @@ def carried_person_fields(previous: object) -> bool:
   return len(person_field_paths(previous)) > 0
 
 
-async def keep_stored_person_choices(
-  session: AsyncSession, item_id: str, company_id: UUID | str, next_: dict[str, Any]
-) -> tuple[dict[str, Any], bool]:
+async def keep_stored_person_choices(session: AsyncSession, item_id: str, company_id: UUID | str, next_: dict[str, Any]) -> tuple[dict[str, Any], bool]:
   """keep_person_choices for a writer that has not read the row: reads the item's current reading first, answering
   (reading, carried_fields). A failed read carries nothing (the replacement goes through as before) rather than failing
   the extraction."""

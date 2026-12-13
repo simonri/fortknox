@@ -21,7 +21,7 @@ class DocumentLinkHolder(TypedDict):
 
 
 def _holder_label_sv(holder: DocumentLinkHolder | None) -> str:
-  """"verifikation A12", or the draft wording when the holder has no number yet."""
+  """ "verifikation A12", or the draft wording when the holder has no number yet."""
   if not holder:
     return "en annan verifikation"
   label = format_voucher(holder)
@@ -45,7 +45,7 @@ def document_held_elsewhere_reason_sv(holder: DocumentLinkHolder | None) -> str:
   if status == "reversed":
     return (
       f"{base} Verifikationen är makulerad och behåller sitt underlag. "
-      "Underlaget följer bara med till en rättelse som görs med Rätta (correct_entry) på den bokförda verifikationen."
+      + "Underlaget följer bara med till en rättelse som görs med Rätta (correct_entry) på den bokförda verifikationen."
     )
   if status == "posted":
     return f"{base} Är den verifikationen fel, rätta den (Rätta, correct_entry): då följer underlaget med till rättelsen."
@@ -56,13 +56,13 @@ def document_held_elsewhere_reason_en(holder: DocumentLinkHolder | None) -> str:
   """English counterpart for message_en, naming the holder by id so an agent can act on it."""
   base = (
     f"The document is already linked to {_holder_label_en(holder)} and cannot be moved to another verifikat: "
-    "a document link is permanent once set (BFL 5 kap 6 §)."
+    + "a document link is permanent once set (BFL 5 kap 6 §)."
   )
   status = holder.get("status") if holder else None
   if status == "reversed":
     return (
       f"{base} A reversed verifikat keeps its underlag. Underlag travels to a correction only through "
-      "gnubok_correct_entry on the posted verifikat, which moves it to the correction automatically."
+      + "gnubok_correct_entry on the posted verifikat, which moves it to the correction automatically."
     )
   if status == "posted":
     return f"{base} If that verifikat is wrong, correct it with gnubok_correct_entry: the underlag moves to the correction."

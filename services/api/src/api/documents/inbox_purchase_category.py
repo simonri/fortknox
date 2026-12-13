@@ -50,8 +50,8 @@ class SetInboxPurchaseCategorySchema(ZodModel):
     default=OMIT,
     description=(
       "true: also make it the instruction for the item's matched supplier, so later items from that supplier are proposed this "
-      'category as "Ditt val" (null removes the instruction). Never changes a choice made on another single item. Omitted or '
-      "false: this item only."
+      + 'category as "Ditt val" (null removes the instruction). Never changes a choice made on another single item. Omitted or '
+      + "false: this item only."
     ),
   )
 

@@ -69,12 +69,14 @@ describe("document viewers on the shared preview body", () => {
     expect(src).not.toMatch(/function is(Image|Pdf)Type\b/);
   };
 
-  it.skipIf(!ownerAtPin("bookkeeping.delta.05")).each([
-    "components/bookkeeping/DocumentViewerPane.tsx",
-    "components/bookkeeping/AttachmentPreviewSheet.tsx",
-    "components/bookkeeping/JournalEntryAttachments.tsx",
-    "components/bookkeeping/InboxDocumentPicker.tsx",
-  ])("%s", scan);
+  it
+    .skipIf(!ownerAtPin("bookkeeping.delta.05"))
+    .each([
+      "components/bookkeeping/DocumentViewerPane.tsx",
+      "components/bookkeeping/AttachmentPreviewSheet.tsx",
+      "components/bookkeeping/JournalEntryAttachments.tsx",
+      "components/bookkeeping/InboxDocumentPicker.tsx",
+    ])("%s", scan);
 
   it("components/extensions/general/InvoiceInboxWorkspace.tsx", () => {
     scan("components/extensions/general/InvoiceInboxWorkspace.tsx");

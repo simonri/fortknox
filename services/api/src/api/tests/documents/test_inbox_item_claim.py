@@ -8,12 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping import cancel_orphaned_entry
 from api.documents import repository
-from api.documents.inbox_item_claim import (
-  ClaimOptions,
-  claim_inbox_item_for_entry,
-  claim_inbox_item_or_reverse_entry,
-  read_inbox_item_booking_state,
-)
+from api.documents.inbox_item_claim import ClaimOptions, claim_inbox_item_for_entry, claim_inbox_item_or_reverse_entry, read_inbox_item_booking_state
 from api.documents.repository import Fetched
 from api.tests.documents.conftest import insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_posted_journal_entry
@@ -82,7 +77,8 @@ async def _supplier_invoice(session: AsyncSession, s: Seeded) -> UUID:
   invoice_id = uuid4()
   await session.execute(
     text("""
-      INSERT INTO supplier_invoices (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, total, remaining_amount)
+      INSERT INTO supplier_invoices
+        (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, total, remaining_amount)
       VALUES (:id, :u, :c, :sup, 1, 'SI-1', '2026-06-01', '2026-06-30', 1000, 1000)
     """),
     {"id": invoice_id, "u": s.user_id, "c": s.company_id, "sup": supplier_id},
@@ -186,10 +182,15 @@ class TestReadInboxItemBookingState:
     s = await seed(session)
     extracted = {"invoice": {"currency": "EUR"}, "totals": {"total": 100}}
     item = await _item(session, s)
-    await session.execute(text("UPDATE invoice_inbox_items SET extracted_data = CAST(:e AS jsonb) WHERE id = :id"), {"e": '{"invoice": {"currency": "EUR"}, "totals": {"total": 100}}', "id": item})
+    await session.execute(
+      text("UPDATE invoice_inbox_items SET extracted_data = CAST(:e AS jsonb) WHERE id = :id"),
+      {"e": '{"invoice": {"currency": "EUR"}, "totals": {"total": 100}}', "id": item},
+    )
     assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {"state": "open", "replaces": None, "extracted_data": extracted}
 
-  async def test_an_open_item_carries_its_own_document_the_underlag_a_door_that_books_it_links(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_an_open_item_carries_its_own_document_the_underlag_a_door_that_books_it_links(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
     s = await seed(session)
     doc = await insert_doc(session, s)
     item = await _item(session, s, document_id=doc)
@@ -201,19 +202,31 @@ class TestReadInboxItemBookingState:
     s = await seed(session)
     invoice = await _supplier_invoice(session, s)
     item = await _item(session, s, created_supplier_invoice_id=invoice, document_id=await insert_doc(session, s))
-    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {"state": "booked", "journal_entry_id": None, "supplier_invoice_id": str(invoice)}
+    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {
+      "state": "booked",
+      "journal_entry_id": None,
+      "supplier_invoice_id": str(invoice),
+    }
 
   async def test_a_supplier_invoice_books_the_item(self, session: AsyncSession) -> None:
     s = await seed(session)
     invoice = await _supplier_invoice(session, s)
     item = await _item(session, s, created_supplier_invoice_id=invoice)
-    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {"state": "booked", "journal_entry_id": None, "supplier_invoice_id": str(invoice)}
+    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {
+      "state": "booked",
+      "journal_entry_id": None,
+      "supplier_invoice_id": str(invoice),
+    }
 
   async def test_a_live_verifikat_on_its_document_books_the_item_stamp_or_not(self, session: AsyncSession) -> None:
     s = await seed(session)
     held = await _entry(session, s)
     item = await _item(session, s, document_id=await insert_doc(session, s, journal_entry_id=held))
-    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {"state": "booked", "journal_entry_id": str(held), "supplier_invoice_id": None}
+    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {
+      "state": "booked",
+      "journal_entry_id": str(held),
+      "supplier_invoice_id": None,
+    }
 
   async def test_a_reversed_verifikat_on_its_document_does_not(self, session: AsyncSession) -> None:
     s = await seed(session)
@@ -231,13 +244,21 @@ class TestReadInboxItemBookingState:
 
     correction = await _entry(session, s, 2)
     held = await _item(session, s, created_journal_entry_id=gone, document_id=await insert_doc(session, s, journal_entry_id=correction))
-    assert await read_inbox_item_booking_state(session, s.company_id, str(held)) == {"state": "booked", "journal_entry_id": str(correction), "supplier_invoice_id": None}
+    assert await read_inbox_item_booking_state(session, s.company_id, str(held)) == {
+      "state": "booked",
+      "journal_entry_id": str(correction),
+      "supplier_invoice_id": None,
+    }
 
   async def test_a_posted_verifikat_books_the_item(self, session: AsyncSession) -> None:
     s = await seed(session)
     entry = await _entry(session, s)
     item = await _item(session, s, created_journal_entry_id=entry)
-    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {"state": "booked", "journal_entry_id": str(entry), "supplier_invoice_id": None}
+    assert await read_inbox_item_booking_state(session, s.company_id, str(item)) == {
+      "state": "booked",
+      "journal_entry_id": str(entry),
+      "supplier_invoice_id": None,
+    }
 
   @pytest.mark.parametrize("status", ["reversed", "cancelled"])
   async def test_a_pointer_at_a_spent_verifikat_is_stale_and_replaceable(self, session: AsyncSession, status: str) -> None:

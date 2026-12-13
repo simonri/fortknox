@@ -118,7 +118,7 @@ async def release_inbox_item_claim(
   except PortStub:
     raise
   except Exception as err:
-    log.error("unexpected failure releasing inbox item claim", err, context)
+    log.error("unexpected failure releasing inbox item claim", err, context)  # noqa: TRY400 - logged as the TS logged it
 
 
 async def claim_inbox_item_or_reverse_entry(

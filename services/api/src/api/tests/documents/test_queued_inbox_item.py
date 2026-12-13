@@ -90,7 +90,11 @@ class TestAdoptQueuedInboxItem:
     }
     stored = await row(
       session,
-      "SELECT company_id, document_id, source, channel_context, extracted_data, extraction_skipped, kind_hint, email_from, matched_transaction_id FROM invoice_inbox_items WHERE id = :id",
+      """
+        SELECT company_id, document_id, source, channel_context, extracted_data, extraction_skipped, kind_hint, email_from,
+               matched_transaction_id
+        FROM invoice_inbox_items WHERE id = :id
+      """,
       id=queued,
     )
     assert stored == {
@@ -108,7 +112,8 @@ class TestAdoptQueuedInboxItem:
     [update] = [c for c in calls if c.startswith("UPDATE")]
     assert "company_id =" not in update.split("WHERE")[0] and "document_id" not in update.split("WHERE")[0]
     assert update.endswith(
-      "AND created_supplier_invoice_id IS NULL AND created_journal_entry_id IS NULL AND matched_transaction_id IS NULL RETURNING id, status, extracted_data, matched_supplier_id, matched_transaction_id"
+      "AND created_supplier_invoice_id IS NULL AND created_journal_entry_id IS NULL AND matched_transaction_id IS NULL"
+      + " RETURNING id, status, extracted_data, matched_supplier_id, matched_transaction_id"
     )
 
   async def test_keeps_an_item_that_was_booked_meanwhile_as_it_stands_and_writes_nothing(self, session: AsyncSession) -> None:
@@ -120,7 +125,9 @@ class TestAdoptQueuedInboxItem:
     result = await adopt_queued_inbox_item(session, s.company_id, str(doc), MCP_FIELDS)
     assert result is not None
     assert (result["id"], result["adopted"], result["extracted_data"]) == (str(queued), False, booked)
-    assert await row(session, "SELECT channel_context FROM invoice_inbox_items WHERE id = :id", id=queued) == {"channel_context": {"intake_source": "partner_api"}}
+    assert await row(session, "SELECT channel_context FROM invoice_inbox_items WHERE id = :id", id=queued) == {
+      "channel_context": {"intake_source": "partner_api"}
+    }
 
   async def test_keeps_the_door_own_item_from_an_earlier_attempt_so_a_retry_never_overwrites_a_corrected_reading(self, session: AsyncSession) -> None:
     s = await seed(session)
@@ -153,7 +160,9 @@ class TestAdoptQueuedInboxItem:
     assert await row(session, "SELECT extracted_data FROM invoice_inbox_items WHERE id = :id", id=queued) == {"extracted_data": None}
 
   @pytest.mark.parametrize(("label", "prefix"), [("the lookup fails", "SELECT"), ("the takeover write fails", "UPDATE")])
-  async def test_lets_the_door_file_its_own_item_when_a_statement_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, label: str, prefix: str) -> None:
+  async def test_lets_the_door_file_its_own_item_when_a_statement_fails(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, label: str, prefix: str
+  ) -> None:
     """A twin is cosmetic, a lost upload is not."""
     s = await seed(session)
     doc = await insert_doc(session, s)

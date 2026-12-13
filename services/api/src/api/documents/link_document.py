@@ -223,12 +223,13 @@ async def link_document_to_voucher(
 
 
 async def link_document_copy_to_voucher(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: LinkDocumentInput
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: LinkDocumentInput, *, link_basis: dict[str, Any] | None = None
 ) -> LinkDocumentCopyResult | LinkDocumentRefusal:
   """The same underlag on a second verifikat: a byte-identical copy archived straight onto it, the source left where
   it is, its bytes checked against the source's SHA-256 before anything is written. A verifikat that already holds
   these bytes gets nothing new, and the copy's id is derived from (source, verifikat), so a retry converges on one
-  row. No inbox item and no model pass; the type is the source's."""
+  row. No inbox item and no model pass; the type is the source's. `link_basis`: why the copy is the verifikat's
+  underlag; defaults to the caller having named the verifikat."""
   check = await check_document_link(session, company_id, input_, as_copy=True)
   if isinstance(check, LinkDocumentRefusal):
     return check
@@ -257,6 +258,8 @@ async def link_document_copy_to_voucher(
     user_id,
     source,
     journal_entry_id=input_.journal_entry_id,
+    # A copy onto the verifikat the caller named.
+    link_basis=link_basis if link_basis is not None else bookkeeping.link_basis_columns("user_confirmed"),
     journal_entry_line_id=input_.journal_entry_line_id or None,
     idempotency_key=f"document-copy:{source['id']}:{input_.journal_entry_id}",
   )
@@ -305,6 +308,7 @@ async def _store_copy(
   journal_entry_id: str | None,
   journal_entry_line_id: str | None,
   idempotency_key: str,
+  link_basis: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
   """Archive the source's bytes as a row of their own, checked against the source's SHA-256 first. The bytes are
   read only from a key inside the company (storage-key.ts)."""
@@ -320,6 +324,7 @@ async def _store_copy(
   }
   if journal_entry_id:
     metadata["journal_entry_id"] = journal_entry_id
+    metadata["linkBasis"] = link_basis
   if journal_entry_line_id:
     metadata["journal_entry_line_id"] = journal_entry_line_id
   if source["doc_type"]:
