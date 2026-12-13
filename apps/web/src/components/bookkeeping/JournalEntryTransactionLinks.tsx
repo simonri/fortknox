@@ -3,9 +3,9 @@
 import { DefRow } from "@fortknox/ui/components/detail-section";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { Link } from "@tanstack/react-router";
-import { Banknote, Landmark } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { BanknotesIcon, BuildingLibraryIcon } from "@/components/icons";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
@@ -109,7 +109,8 @@ export default function JournalEntryTransactionLinks({
       <DefRow label={t("label")} className="items-baseline">
         <ul className="divide-y divide-border">
           {links.map((ref) => {
-            const Icon = ref.kind === "skattekonto" ? Landmark : Banknote;
+            const Icon =
+              ref.kind === "skattekonto" ? BuildingLibraryIcon : BanknotesIcon;
             return (
               <li
                 key={`${ref.kind}-${ref.id}`}

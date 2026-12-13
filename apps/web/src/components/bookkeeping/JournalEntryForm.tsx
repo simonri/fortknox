@@ -1995,10 +1995,6 @@ export default function JournalEntryForm({
         notes={notes || undefined}
         voucherSeries={voucherSeries}
         lines={bookedLines}
-        // Fortknox: JournalEntryReviewContent still takes the totals until bookkeeping.delta.06 part 2 brings it
-        // to the pin, where it sums the lines itself; part 2 drops these two props.
-        totalDebit={lineBalance(bookedLines).totalDebit}
-        totalCredit={lineBalance(bookedLines).totalCredit}
         attachmentCount={
           uploadedFiles.filter((f) => f.status === "uploaded").length
         }
@@ -2765,10 +2761,6 @@ export default function JournalEntryForm({
           notes={notes || undefined}
           voucherSeries={!embedded ? voucherSeries : undefined}
           lines={bookedLines}
-          // Fortknox: JournalEntryReviewContent still takes the totals until bookkeeping.delta.06 part 2 brings it
-          // to the pin, where it sums the lines itself; part 2 drops these two props.
-          totalDebit={lineBalance(bookedLines).totalDebit}
-          totalCredit={lineBalance(bookedLines).totalCredit}
           attachmentCount={
             uploadedFiles.filter((f) => f.status === "uploaded").length
           }

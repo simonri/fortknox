@@ -985,8 +985,6 @@ export default function SendInvoiceDialog({
                     },
                   )}
                   lines={proposedLines}
-                  totalDebit={totalDebit}
-                  totalCredit={totalCredit}
                   showBalanceBadge={true}
                   hideDate={!periodName}
                 />
