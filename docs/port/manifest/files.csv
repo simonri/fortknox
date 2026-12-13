@@ -3199,7 +3199,7 @@ src/components/inkorg/FocusDocumentPreview.tsx,component,web,131,documents,docum
 src/components/inkorg/FocusStage.tsx,component,web,484,documents,documents.web.01,done,"apps/web/src/components/inkorg/FocusStage.tsx (item detail and suggest-booking through apiFetch; the item GET is the old pin's, without ?include=reading, until purchasing.delta.07; PurchaseCategoryChip, BookingWhy, BrandMark/GlyphMark as owner stubs; no original tests)"
 src/components/inkorg/InkorgFocus.tsx,component,web,188,documents,documents.web.01,done,apps/web/src/components/inkorg/InkorgFocus.tsx (no original tests)
 src/components/inkorg/InkorgList.tsx,component,web,237,documents,documents.web.02,done,apps/web/src/components/inkorg/InkorgList.tsx (pinned by waiting-row-is-text.test.ts)
-src/components/inkorg/InkorgPage.tsx,component,web,1000,documents,documents.web.02,todo,
+src/components/inkorg/InkorgPage.tsx,component,web,1000,documents,documents.web.02,done,"apps/web/src/components/inkorg/InkorgPage.tsx (replaces the documents.web.01 stub; useAppRouter and lib/navigation use-search-params for next/navigation, React.lazy for next/dynamic, apiFetch for POST /inkorg/items/{id}/book; part 2's MissingUnderlagList, PortalLinkForm, RemoveSeveralBar, UploadButton, company-portals-client are non-throwing stubs until it lands; pinned by inkorg-return-to-list.test.ts)"
 src/components/inkorg/InkorgToolbar.tsx,component,web,116,documents,documents.web.02,done,apps/web/src/components/inkorg/InkorgToolbar.tsx
 src/components/inkorg/MissingFocusStage.tsx,component,web,262,documents,documents.web.02,done,apps/web/src/components/inkorg/MissingFocusStage.tsx (PortalLinkForm is part 2 of documents.web.02: a non-throwing stub until it lands)
 src/components/inkorg/MissingUnderlagList.tsx,component,web,343,documents,documents.web.02,todo,
@@ -3211,7 +3211,7 @@ src/components/inkorg/RemovedItems.tsx,component,web,175,documents,documents.web
 src/components/inkorg/UploadButton.tsx,component,web,160,documents,documents.web.02,todo,
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,web,133,documents,documents.web.02,todo,
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,web,69,documents,documents.web.01,done,cases 6/6: apps/web/src/components/inkorg/focus-decision-remove-label.test.ts (patterns allow biome's double quotes and line breaks)
-src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,done,"cases 3/3 needs_stub on documents.web.02: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, describe.skipIf while InkorgPage.tsx is the stub (switches on with the port)"
+src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
 src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,documents.web.02,todo,
 src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
 src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,todo,
@@ -3223,11 +3223,11 @@ src/components/inkorg/motion.tsx,component,web,82,documents,documents.web.02,don
 src/components/inkorg/remove-items-client.ts,component,web,43,documents,documents.web.02,todo,
 src/components/inkorg/removed-items-client.ts,component,web,37,documents,documents.web.02,todo,
 src/components/inkorg/row-parts.tsx,component,web,67,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/row-parts.tsx
-src/components/inkorg/use-attach-underlag.tsx,component,web,159,documents,documents.web.03,todo,
+src/components/inkorg/use-attach-underlag.tsx,component,web,159,documents,documents.web.03,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-attach-underlag.tsx (attach-underlag.ts is part 2 of documents.web.02: a non-throwing stub until it lands)
 src/components/inkorg/use-booking-plan.ts,component,web,58,documents,documents.web.03,done,ported early by documents.web.01: apps/web/src/components/inkorg/use-booking-plan.ts (OneClickPlan from the agent.api.21 type stub apps/web/src/lib/operations/inkorg-one-click.ts)
-src/components/inkorg/use-expectations.ts,component,web,65,documents,documents.web.03,todo,
+src/components/inkorg/use-expectations.ts,component,web,65,documents,documents.web.03,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-expectations.ts (apiFetch on GET /inkorg/expectations)
 src/components/inkorg/use-inkorg-data.ts,component,web,128,documents,documents.web.03,done,"ported early by documents.web.02: apps/web/src/components/inkorg/use-inkorg-data.ts (apiFetch on the API paths; no realtime channel: read again on focus and visibility, DECISIONS integrations_core.web.04; GET /extensions/ext/invoice-inbox/items and /purchases are purchasing's old-pin reads: scope=inbox is not read yet, so no doors or mail_provider come with the items until purchasing brings the head read)"
-src/components/inkorg/use-missing-context.ts,component,web,91,documents,documents.web.03,todo,
+src/components/inkorg/use-missing-context.ts,component,web,91,documents,documents.web.03,done,ported early by documents.web.02: apps/web/src/components/inkorg/use-missing-context.ts (apiFetch on the API paths; lib/extensions/enabled-extensions for the generated set)
 src/components/inkorg/use-undo-removal.tsx,component,web,66,documents,documents.web.03,todo,
 src/components/invoices/ArticleCombobox.tsx,component,web,251,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +36/-68; apps/web/src/components/invoices/ArticleCombobox.tsx
 src/components/invoices/AutoGrowTextarea.tsx,component,web,51,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/AutoGrowTextarea.tsx
