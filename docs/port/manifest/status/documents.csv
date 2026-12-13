@@ -658,3 +658,5 @@ tests,src/lib/intake/__tests__/backfill.test.ts,done,services/api/src/api/tests/
 files,src/lib/intake/__tests__/sources.test.ts,done,"services/api/src/api/tests/documents/test_intake_sources.py (every case, against api.documents.intake_sources; labels read from apps/web/src/messages); also web: apps/web/src/lib/intake/sources.test.ts (verbatim, against the web copy)"
 tests,src/lib/intake/__tests__/sources.test.ts,done,"cases 28/28: services/api/src/api/tests/documents/test_intake_sources.py and apps/web/src/lib/intake/sources.test.ts"
 chunks,documents.api.08,done,
+files,scripts/backfill-arrivals.ts,done,"services/api/src/api/cli/documents.py (api.cli documents backfill-arrivals; reads in api.documents.repository read_backfill_*; --env is a Fortknox settings file, the confirmation types the target database url); tests services/api/src/api/tests/documents/test_backfill_arrivals_script.py (0 original cases, 16 new)"
+chunks,documents.script.02,done,"1 of 1 file rows closed; no original tests"

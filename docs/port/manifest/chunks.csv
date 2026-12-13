@@ -389,7 +389,7 @@ documents.api.05,documents,api,1,16,3340,src/lib/documents/inbox-item-claim.ts,s
 documents.api.06,documents,api,1,15,3236,src/lib/documents/reading/types.ts,src/lib/inkorg/mailboxes.ts,done,"all 30 rows closed (part 1: underlag-bank-candidates, upload-pacing, dates, digital-mailbox-row, expectations-read's reads, decision's server half; part 2: focus, items, fields, inbox-page, expectations' pattern finding, load_expectations, decision on the web; part 3: mailboxes; earlier chunks ported reading/types, underlag-upload-route, flag); tests 280/280"
 documents.api.07,documents,api,1,16,3436,src/lib/inkorg/missing.ts,src/lib/intake/partner-delivery.ts,done,"part 1: missing, names, owner-paid, page-drop, pairs-read, pairs, pay-in-bank, portal-service, portals, remove-items, same-invoice; part 2: startable, arrival-display, arrivals, backfill, partner-delivery"
 documents.api.08,documents,api,1,1,278,src/lib/intake/sources.ts,src/lib/intake/sources.ts,done,
-documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,scripts/backfill-arrivals.ts,todo,
+documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,scripts/backfill-arrivals.ts,done,1 of 1 file rows closed; no original tests
 documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,todo,
 documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,todo,
 documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,todo,

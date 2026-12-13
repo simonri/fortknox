@@ -643,3 +643,44 @@ async def give_up_document_read(session: AsyncSession, document_id: str, read_er
   if write:
     return await fetch(session, f"UPDATE document_attachments SET read_error = :e WHERE {doc} RETURNING id", {"d": document_id, "e": read_error})
   return await fetch(session, f"SELECT id FROM document_attachments WHERE {doc}", {"d": document_id})
+
+
+# scripts/backfill-arrivals.ts's reads (documents.script.02). Ids come back as text, as PostgREST answered them, so the
+# planner's lookups and the arrival's json columns see strings.
+_BACKFILL_INBOX_COLUMNS = """
+  id::text AS id, company_id::text AS company_id, user_id::text AS user_id, source, document_id::text AS document_id, created_at,
+  email_from, email_subject, email_received_at, email_body_text, resend_email_id, resend_attachment_id, raw_email_payload,
+  whatsapp_message_id::text AS whatsapp_message_id, channel_context
+"""
+
+
+async def read_backfill_inbox_page(session: AsyncSession, *, offset: int, page_size: int, company_id: str | None) -> Fetched:
+  """One page of invoice_inbox_items in id order, all companies' or one company's."""
+  params: dict[str, Any] = {"n": page_size, "o": offset}
+  where = ""
+  if company_id:
+    where = "WHERE company_id = CAST(:c AS uuid)"
+    params["c"] = company_id
+  return await fetch(session, f"SELECT {_BACKFILL_INBOX_COLUMNS} FROM invoice_inbox_items {where} ORDER BY id LIMIT :n OFFSET :o", params)
+
+
+async def read_backfill_whatsapp_messages(session: AsyncSession, ids: list[str]) -> Fetched:
+  return await fetch(
+    session,
+    """
+    SELECT id::text AS id, wamid, body_text, raw_payload, created_at, phone_link_id::text AS phone_link_id, message_type, media_mime
+      FROM whatsapp_messages WHERE id = ANY(CAST(:ids AS uuid[]))
+    """,
+    {"ids": ids},
+  )
+
+
+async def read_backfill_documents(session: AsyncSession, ids: list[str]) -> Fetched:
+  return await fetch(
+    session,
+    """
+    SELECT id::text AS id, storage_path, sha256_hash, mime_type, file_size_bytes, file_name, upload_source
+      FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[]))
+    """,
+    {"ids": ids},
+  )
