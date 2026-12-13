@@ -1043,7 +1043,7 @@ src/components/bookkeeping/__tests__/correction-negation.test.ts,test,bookkeepin
 src/components/bookkeeping/__tests__/correction-preview-rows.test.ts,test,bookkeeping,12,177,done,apps/web/src/components/bookkeeping/correction-preview-rows.test.ts (vitest); cases 12/12; ported early by bookkeeping.web.01
 src/components/bookkeeping/__tests__/fiscal-year-short-name.test.ts,test,bookkeeping,4,44,todo,
 src/components/bookkeeping/__tests__/journal-entry-attachments-affordances.test.ts,test,bookkeeping,6,67,todo,
-src/components/bookkeeping/__tests__/journal-entry-list-copy-affordance.test.ts,test,bookkeeping,4,43,delta,delta b0b481b9d..f55bc8614: +2/-6; apps/web/src/components/bookkeeping/journal-entry-list-copy-affordance.test.ts (vitest); cases 4/4; ported early by bookkeeping.web.01
+src/components/bookkeeping/__tests__/journal-entry-list-copy-affordance.test.ts,test,bookkeeping,4,43,done,"delta b0b481b9d..f55bc8614: +2/-6; apps/web/src/components/bookkeeping/journal-entry-list-copy-affordance.test.ts (vitest); cases 4/4; ported early by bookkeeping.web.01, at the pin by bookkeeping.delta.06 part 2"
 src/components/bookkeeping/__tests__/journal-entry-list-correction-view.test.ts,test,bookkeeping,5,67,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-density.test.ts,test,bookkeeping,6,72,todo,
 src/components/bookkeeping/__tests__/journal-entry-list-search-reach.test.ts,test,bookkeeping,6,130,todo,
@@ -1053,7 +1053,7 @@ src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookke
 src/components/bookkeeping/__tests__/payment-preview-lines.test.ts,test,bookkeeping,15,205,todo,
 src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,todo,
 src/components/bookkeeping/__tests__/trailing-row-update.test.ts,test,bookkeeping,2,36,todo,
-src/components/bookkeeping/__tests__/underlag-pane.test.ts,test,bookkeeping,12,98,todo,
+src/components/bookkeeping/__tests__/underlag-pane.test.ts,test,bookkeeping,12,98,done,apps/web/src/components/bookkeeping/underlag-pane.test.ts (vitest); cases 12/12; ported early by bookkeeping.delta.06
 src/components/bookkeeping/__tests__/upload-list.test.ts,test,bookkeeping,7,96,done,apps/web/src/components/bookkeeping/upload-list.test.ts; cases 7/7; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/voucher-gap-notice.test.ts,test,bookkeeping,6,51,todo,
 src/components/bookkeeping/__tests__/voucher-lines-table.test.ts,test,bookkeeping,7,87,todo,

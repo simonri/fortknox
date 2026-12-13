@@ -29,7 +29,7 @@ import type {
   SplitAccountPlan,
 } from "@/lib/import/opening-balance/split-per-project";
 import { roundOre } from "@/lib/money";
-import { formatCurrency } from "@/lib/utils";
+import { formatRowAmount } from "@/lib/utils";
 
 interface Props {
   /** The year whose IB verifikat is split. */
@@ -182,7 +182,7 @@ export default function SplitOpeningBalanceDialog({
         if (!applying) onOpenChange(value);
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[640px]">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
@@ -206,7 +206,7 @@ export default function SplitOpeningBalanceDialog({
 
         {preview && (
           <div className="space-y-4 animate-fade-in">
-            {attention && <p className="attn text-[12.5px]">{attention}</p>}
+            {attention && <p className="attn text-xs">{attention}</p>}
 
             {shown.length === 0 && !hardBlocked && (
               <p className="text-sm text-muted-foreground">
@@ -243,7 +243,7 @@ export default function SplitOpeningBalanceDialog({
                         <TableRow className="bg-muted/30">
                           <TableCell
                             colSpan={3}
-                            className="py-2 text-[12.5px] font-semibold text-muted-foreground"
+                            className="py-2 text-xs font-semibold text-muted-foreground"
                           >
                             <span className="tabular-nums">
                               {account.account_number}
@@ -252,7 +252,7 @@ export default function SplitOpeningBalanceDialog({
                               ? ` ${account.account_name}`
                               : ""}
                             <span className="ml-2 font-normal tabular-nums">
-                              {formatCurrency(account.total)}
+                              {formatRowAmount(account.total)}
                             </span>
                             {account.skip_reason && (
                               <span className="ml-2 font-normal">
@@ -276,13 +276,13 @@ export default function SplitOpeningBalanceDialog({
                                 {bagLabel(bag)}
                               </TableCell>
                               <TableCell className="py-2 text-right tabular-nums text-muted-foreground">
-                                {before !== 0 ? formatCurrency(before) : "-"}
+                                {before !== 0 ? formatRowAmount(before) : "-"}
                               </TableCell>
                               <TableCell className="py-2 text-right tabular-nums">
                                 {account.status === "skipped"
                                   ? "-"
                                   : after !== 0
-                                    ? formatCurrency(after)
+                                    ? formatRowAmount(after)
                                     : "-"}
                               </TableCell>
                             </TableRow>
@@ -296,13 +296,13 @@ export default function SplitOpeningBalanceDialog({
             )}
 
             {shown.length > 0 && preview.accounts_unchanged > 0 && (
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("unchanged_count", { count: preview.accounts_unchanged })}
               </p>
             )}
 
             {preview.can_apply && (
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {preview.voucher
                   ? t("outcome", { voucher: preview.voucher })
                   : t("outcome_no_voucher")}
