@@ -1037,6 +1037,12 @@ def _same_company(segment: str | None, company_id: str) -> bool:
   return segment is not None and segment.lower() == company_id.lower()
 
 
+def is_company_folder_document_key(storage_path: str | None, company_id: UUID | str | None) -> bool:
+  """isCompanyFolderDocumentKey: the key lies in the company's own folder, documents/{companyId}/..."""
+  parts = _document_key_parts(storage_path)
+  return parts is not None and bool(company_id) and _same_company(parts[1], str(company_id)) and len(parts) >= 3
+
+
 def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
   """isDocumentKeyOfCompany: the service role follows this key for a document row of this company, its folder
   (documents/{companyId}/..., at least one level below) or a legacy key one folder deep (documents/{userId}/{file})."""

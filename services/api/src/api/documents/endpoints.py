@@ -1056,5 +1056,5 @@ async def document_arrivals(ctx: RouteContext, id: str) -> Response:
   if doc["original_id"] and doc["original_id"] != doc["id"]:
     document_ids.append(str(doc["original_id"]))
   found = await arrivals.list_arrivals_for_outputs(ctx.session, ctx.company_id, [{"kind": "document", "id": document_id} for document_id in document_ids])
-  summaries = await arrivals.summarise_arrivals(found)
+  summaries = await arrivals.summarise_arrivals(ctx.session, found)
   return JSONResponse(jsonable_encoder({"data": summaries}), headers=PRIVATE_NO_STORE_HEADERS)

@@ -1,9 +1,10 @@
 """The storage-key.ts stubs documents.delta.01's routes call (api.bookkeeping.service, until bookkeeping.api.17 ports
 src/lib/core/documents/storage-key.ts), pinned to the cases of its test file that they cover: isDocumentKeyOfCompany,
-isPlainStorageKey and documentStoragePathCandidates (storage-key.test.ts). The owner's port takes these over."""
+isPlainStorageKey, documentStoragePathCandidates and isCompanyFolderDocumentKey (storage-key.test.ts; the last one
+for documents.api.07's arrivals). The owner's port takes these over."""
 
 from api.bookkeeping.service import document_storage_path_candidates_of_company as candidates
-from api.bookkeeping.service import is_document_key_of_company, is_plain_storage_key
+from api.bookkeeping.service import is_company_folder_document_key, is_document_key_of_company, is_plain_storage_key
 
 COMPANY = "11111111-1111-4111-8111-111111111111"
 OTHER = "22222222-2222-4222-8222-222222222222"
@@ -101,3 +102,14 @@ class TestDocumentStoragePathCandidates:
     assert candidates(OTHER_COMPANY, COMPANY) == []
     assert candidates(f"{USER}/audit-packages/1_archive.zip", COMPANY) == []
     assert candidates(LEGACY, None) == []
+
+
+class TestIsCompanyFolderDocumentKey:
+  def test_takes_the_company_folder_only_never_a_legacy_key(self) -> None:
+    assert is_company_folder_document_key(SCOPED, COMPANY) is True
+    assert is_company_folder_document_key(LEGACY, COMPANY) is False
+    assert is_company_folder_document_key(OTHER_COMPANY, COMPANY) is False
+    assert is_company_folder_document_key(f"documents/{COMPANY}/../{OTHER}/x.pdf", COMPANY) is False
+
+  def test_reads_a_company_id_written_in_capitals_as_the_same_company(self) -> None:
+    assert is_company_folder_document_key(SCOPED, COMPANY.upper()) is True

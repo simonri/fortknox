@@ -132,3 +132,5 @@ api.parties.vendor_marks.VENDOR_KEYS,parties,documents.api.07,"src/lib/vendor-ma
 api.expenses.receipt_hunt.company_portals.portal_key_for,purchasing,documents.api.07,src/lib/receipt-hunt/company-portals.ts:portalKeyFor (portal_service.portal_supplier_of: the key a company portal is stored under)
 api.expenses.receipt_hunt.company_portals.normalize_portal_url,purchasing,documents.api.07,src/lib/receipt-hunt/company-portals.ts:normalizePortalUrl (portal_service create and update: the link as the rule leaves it)
 api.expenses.receipt_hunt.company_portals.MAX_PORTAL_VENDOR_LENGTH,purchasing,documents.api.07,src/lib/receipt-hunt/company-portals.ts:MAX_PORTAL_VENDOR_LENGTH (owner value 80; portal_supplier_of cuts the vendor name to it)
+api.bookkeeping.service.is_company_folder_document_key,bookkeeping,documents.api.07,src/lib/core/documents/storage-key.ts:isCompanyFolderDocumentKey (behaving stub pinned by tests/documents/test_storage_key_stub.py)
+api.sie.service.sign_sie_files_url,import_export,documents.api.07,"src/lib/intake/arrivals.ts:storage.from('sie-files').createSignedUrl (the SIE archive; until it lands an SIE arrival's original is answered unsigned)"

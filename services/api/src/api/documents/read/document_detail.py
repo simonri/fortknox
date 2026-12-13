@@ -461,7 +461,7 @@ async def _read_arrivals_part(session: AsyncSession, company_id: Any, doc: Docum
   original_id = _text(doc["original_id"])
   document_ids = [document_id, *([original_id] if original_id and original_id != document_id else [])]
   arrivals = await intake_arrivals.list_arrivals_for_outputs(session, company_id, [{"kind": "document", "id": i} for i in document_ids])
-  summaries = await intake_arrivals.summarise_arrivals(arrivals, to_request=options.get("to_request"))
+  summaries = await intake_arrivals.summarise_arrivals(session, arrivals, to_request=options.get("to_request"))
   out: list[dict[str, Any]] = []
   for summary in summaries:
     arrival = {**summary, "original_url_headers": summary.get("original_url_headers") or {}}

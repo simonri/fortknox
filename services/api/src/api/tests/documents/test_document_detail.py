@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping import service as bookkeeping
 from api.documents import arrivals as intake_arrivals
 from api.documents import repository
 from api.documents.read.document_detail import (
@@ -415,9 +416,6 @@ class TestLinks:
     assert getattr(raised.value, "code", None) == "57014"
 
 
-ARRIVALS_STUB = "api.documents.arrivals.list_arrivals_for_outputs"
-
-
 async def insert_arrival(session: AsyncSession, s: Seeded, document_id: UUID, message_text: str) -> UUID:
   arrival = uuid4()
   await session.execute(
@@ -439,11 +437,15 @@ async def insert_arrival(session: AsyncSession, s: Seeded, document_id: UUID, me
     text("INSERT INTO arrival_outputs (arrival_id, company_id, output_kind, output_id, role, position) VALUES (:a, :c, 'document', :d, 'attachment', 0)"),
     {"a": arrival, "c": s.company_id, "d": document_id},
   )
+  # The original in the bucket: a missing object is never signed.
+  assert (
+    await bookkeeping.upload_documents_bucket_object(f"documents/{s.company_id}/arrivals/{arrival}/em_1.eml", b"From: a@b", "message/rfc822", upsert=False)
+    is None
+  )
   return arrival
 
 
 class TestArrivals:
-  @pytest.mark.needs_stub(ARRIVALS_STUB)
   async def test_asks_for_the_arrivals_of_the_document_and_of_its_first_version_and_signs_the_original(self, session: AsyncSession) -> None:
     s = await seed(session)
     original = await document(session, s)
@@ -462,7 +464,6 @@ class TestArrivals:
     assert "message_text_truncated" not in one
     assert "notice" in detail
 
-  @pytest.mark.needs_stub(ARRIVALS_STUB)
   async def test_cuts_a_long_mail_body_and_says_so(self, session: AsyncSession) -> None:
     s = await seed(session)
     doc = await document(session, s)
@@ -475,7 +476,7 @@ class TestArrivals:
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     # Not in the TS file: this read's own part (which documents it asks for, the headers default, the cut) over
-    # intake/arrivals' reads replaced, so it runs while those are documents.api.07's stubs.
+    # intake/arrivals' reads replaced, so it runs apart from them.
     s = await seed(session)
     doc = await document(session, s, original_id=str(uuid4()))
     asked: list[Any] = []
@@ -484,7 +485,7 @@ class TestArrivals:
       asked.append((company_id, outputs))
       return [{"id": "a-1"}, {"id": "a-2"}]
 
-    async def summarise_arrivals(arrivals: list[dict[str, Any]], *, to_request: Any = None) -> list[dict[str, Any]]:
+    async def summarise_arrivals(_session: Any, arrivals: list[dict[str, Any]], *, to_request: Any = None) -> list[dict[str, Any]]:
       return [
         {"id": "a-1", "message_text": "😀" * 2_001, "original_url_headers": None},
         {"id": "a-2", "message_text": "Hej!", "original_url_headers": {"Authorization": "Bearer t"}},

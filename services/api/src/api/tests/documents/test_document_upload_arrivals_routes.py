@@ -1,8 +1,7 @@
 """Ports of the tests of POST /documents/uploads (7) and GET /documents/{id}/arrivals (5).
 
 The reservation is bookkeeping's create_pending_document_upload, which the TS mocked; a case answers it itself. The
-arrivals read (lib/intake/arrivals.ts, documents.api.07) is a stub: the cases that reach it read the arrival rows the
-TS queued from the migrated database once it lands (needs_stub).
+arrivals read (lib/intake/arrivals.ts) reads the arrival rows the TS queued from the migrated database.
 """
 
 import json
@@ -96,8 +95,6 @@ class TestUploads:
 
 # ── GET /documents/{id}/arrivals ───────────────────────────────────────────────────────────────────────────────
 
-ARRIVALS_STUB = pytest.mark.needs_stub("api.documents.arrivals.list_arrivals_for_outputs")
-
 
 async def insert_arrival(session: AsyncSession, tenant: Seeded, outputs: list[tuple[str, UUID]]) -> UUID:
   arrival_id = uuid4()
@@ -116,6 +113,13 @@ async def insert_arrival(session: AsyncSession, tenant: Seeded, outputs: list[tu
       "sha": "a" * 64,
       "fetched": json.dumps({"type": "webhook", "label": "resend-inbound"}),
     },
+  )
+  # The original in the bucket (the TS's storage mock signed any key; a missing object is never signed).
+  assert (
+    await bookkeeping.upload_documents_bucket_object(
+      f"documents/{tenant.company_id}/arrivals/{arrival_id}/em_1.eml", b"From: a@b", "message/rfc822", upsert=False
+    )
+    is None
   )
   for kind, output_id in outputs:
     await session.execute(
@@ -141,7 +145,6 @@ class TestArrivals:
       res = await client.get(f"/documents/{document_id}/arrivals")
       assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")
 
-  @ARRIVALS_STUB
   async def test_returns_the_arrivals_behind_the_document_with_a_signed_original_including_those_of_its_first_version(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -171,7 +174,6 @@ class TestArrivals:
       "outputs": [{"kind": "document", "id": str(first_version), "role": "attachment"}, {"kind": "inbox_item", "id": str(item_id), "role": "attachment"}],
     }
 
-  @ARRIVALS_STUB
   async def test_returns_an_empty_list_for_a_document_with_no_recorded_arrival(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     document_id = await insert_doc(session, tenant)
     res = await client.get(f"/documents/{document_id}/arrivals")
