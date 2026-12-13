@@ -28,10 +28,17 @@ from api.invoices import service as invoicing
 from api.tests.bookkeeping.engine_fakes import insert_accounts, invoice_customer_outstanding
 from api.tests.bookkeeping.journal_fixtures import entry as posted_entry
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+PAYMENT_SYNC_HEAD = "src/lib/bookkeeping/payment-sync.ts"
+CREDIT_NOTE_REFUND = behind_pin("files", PAYMENT_SYNC_HEAD, "a kreditfaktura refund's storno moves the credit note's paid_amount back, status untouched")
+COLLECTED_ROWS = behind_pin("files", PAYMENT_SYNC_HEAD, "leaveCollectedPaymentRows and the source column on invoice_payments")
+ATTEST_MARK = behind_pin("files", PAYMENT_SYNC_HEAD, "approved_at is the attest mark: a never attested invoice returns to registered (crm#2165)")
+REQUIRE_PAYMENT_ROW = behind_pin("files", PAYMENT_SYNC_HEAD, "requirePaymentRow: the storno of a correction of a payment verifikat")
 
 
 @pytest.fixture(autouse=True)
@@ -177,14 +184,18 @@ async def supplier_invoice(session: AsyncSession, s: Seeded, *, total: Any, paid
   )
 
 
-async def payment_row(session: AsyncSession, s: Seeded, table: str, invoice_id: UUID, amount: Any, entry_id: UUID | None, tx: UUID | None = None) -> UUID:
+async def payment_row(
+  session: AsyncSession, s: Seeded, table: str, invoice_id: UUID, amount: Any, entry_id: UUID | None, tx: UUID | None = None, *, source: str | None = None
+) -> UUID:
   column = "supplier_invoice_id" if table == "supplier_invoice_payments" else "invoice_id"
+  source_column, source_value = (", source", ", :source") if source is not None else ("", "")
   return await scalar(
     session,
     f"""
-      INSERT INTO {table} (user_id, company_id, {column}, payment_date, amount, journal_entry_id, transaction_id)
-      VALUES (:u, :c, :i, :d, :a, :je, :tx) RETURNING id
+      INSERT INTO {table} (user_id, company_id, {column}, payment_date, amount, journal_entry_id, transaction_id{source_column})
+      VALUES (:u, :c, :i, :d, :a, :je, :tx{source_value}) RETURNING id
     """,
+    source=source,
     u=s.user_id,
     c=s.company_id,
     i=invoice_id,
@@ -208,6 +219,11 @@ async def bank_row(session: AsyncSession, s: Seeded, *, entry_id: UUID | None = 
     {"id": tx, "c": s.company_id, "u": s.user_id, "d": date(2026, 6, 1), "je": entry_id, **links},
   )
   return tx
+
+
+async def attest(session: AsyncSession, supplier_invoice_id: UUID) -> None:
+  """approved_at, the attest mark (resolveUnsettledStatus): an attested invoice goes back to 'approved'."""
+  await session.execute(text("UPDATE supplier_invoices SET approved_at = '2026-09-01T10:00:00Z' WHERE id = :id"), {"id": supplier_invoice_id})
 
 
 async def row(session: AsyncSession, table: str, row_id: UUID, columns: str) -> dict[str, Any]:
@@ -253,6 +269,7 @@ async def test_is_a_no_op_when_source_id_is_missing(session: AsyncSession, recor
 async def test_reverts_a_fully_paid_supplier_invoice_back_to_approved(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
   si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
+  await attest(session, si)
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
   tx = await bank_row(session, s, entry_id=je, supplier_invoice_id=si)
@@ -377,6 +394,99 @@ async def test_customer_partial_reversal_keeps_remaining_total_minus_new_paid(se
   assert await row(session, "invoices", inv, INVOICE_COLS) == {"status": "partially_paid", "paid_at": None, "paid_amount": 1000, "remaining_amount": 1000}
 
 
+async def credit_note(session: AsyncSession, s: Seeded, *, total: Any, paid_amount: Any) -> UUID:
+  """A kreditfaktura (negative total, credited_invoice_id set) refunded by its paid_amount (lib/invoices/refund-credit-note.ts)."""
+  original = await customer_invoice(session, s, total=-total, paid_amount=0, status="sent", remaining_amount=-total)
+  cn = await customer_invoice(session, s, total=total, paid_amount=paid_amount, status="sent", due_date=date(2026, 10, 11))
+  await session.execute(text("UPDATE invoices SET credited_invoice_id = :o WHERE id = :id"), {"o": original, "id": cn})
+  return cn
+
+
+# A kreditfaktura refund (lib/invoices/refund-credit-note.ts): its storno moves the credit note's negative paid_amount
+# back by the refund's row and leaves the status alone (credit notes never take the payment states).
+@CREDIT_NOTE_REFUND
+@pytest.mark.asyncio
+async def test_restores_a_credit_note_refund_without_touching_its_status(session: AsyncSession, recorder: Recorder) -> None:
+  s = await books(session)
+  cn = await credit_note(session, s, total=-10500, paid_amount=-10500)
+  je = await payment_entry(session, s, "invoice_paid", cn)
+  ip = await payment_row(session, s, "invoice_payments", cn, -10500, je)
+  recorder.reset()
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", cn))
+
+  assert await row(session, "invoices", cn, "status, paid_amount, paid_at") == {"status": "sent", "paid_amount": 0, "paid_at": None}
+  # The update is held to the open states, as the TS's .in('status', ['sent', 'overdue']).
+  update = next(sql for sql in recorder.statements if sql.startswith("UPDATE invoices"))
+  assert re.search(r"status IN|status = ANY", update)
+  assert not await exists(session, "invoice_payments", ip)
+
+
+@CREDIT_NOTE_REFUND
+@pytest.mark.asyncio
+async def test_restores_only_the_reversed_part_of_a_credit_note_refund(session: AsyncSession) -> None:
+  s = await books(session)
+  cn = await credit_note(session, s, total=-2000, paid_amount=-1500)
+  je = await payment_entry(session, s, "invoice_paid", cn)
+  await payment_row(session, s, "invoice_payments", cn, -500, je)
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", cn))
+
+  assert await row(session, "invoices", cn, "paid_amount, paid_at") == {"paid_amount": -1000, "paid_at": None}
+
+
+# The collections rebook removes the payment the provider collected itself, inside the window
+# block_delete_collected_payment opens for it: the sync reopens the invoice and leaves that row (deleting it would only
+# be refused).
+@COLLECTED_ROWS
+@pytest.mark.asyncio
+async def test_reopens_the_invoice_but_leaves_a_collected_payment_row_when_the_collections_rebook_asks(session: AsyncSession, recorder: Recorder) -> None:
+  s = await books(session)
+  inv = await customer_invoice(session, s, total=1000, paid_amount=1000)
+  je = await payment_entry(session, s, "invoice_paid", inv)
+  ip = await payment_row(session, s, "invoice_payments", inv, 1000, je, source="collections")
+  recorder.reset()
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", inv), None, {"leaveCollectedPaymentRows": True})
+
+  restored = await row(session, "invoices", inv, INVOICE_COLS)
+  assert (restored["status"], restored["paid_amount"], restored["remaining_amount"]) == ("sent", 0, 1000)
+  assert not any(sql.startswith("DELETE FROM invoice_payments") for sql in recorder.statements)
+  assert await exists(session, "invoice_payments", ip)
+
+
+@pytest.mark.asyncio
+async def test_deletes_a_collected_payment_row_without_the_rebook_option_the_guard_then_refuses_it(session: AsyncSession, recorder: Recorder) -> None:
+  s = await books(session)
+  inv = await customer_invoice(session, s, total=1000, paid_amount=1000)
+  je = await payment_entry(session, s, "invoice_paid", inv)
+  ip = await payment_row(session, s, "invoice_payments", inv, 1000, je, source="collections")
+  recorder.reset()
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "invoice_paid", inv))
+
+  # The sync asks for the delete; on real rows block_delete_collected_payment refuses it, and the sync logs and goes on.
+  assert any(sql.startswith("DELETE FROM invoice_payments") for sql in recorder.statements)
+  assert await exists(session, "invoice_payments", ip)
+  assert (await row(session, "invoices", inv, INVOICE_COLS))["status"] == "sent"
+
+
+# crm#2165: approved_at is the attest mark (resolveUnsettledStatus). An undone payment puts an invoice nobody attested
+# back in front of attest; it never comes back 'approved'.
+@ATTEST_MARK
+@pytest.mark.asyncio
+async def test_a_supplier_payment_storno_returns_a_never_attested_invoice_to_registered(session: AsyncSession) -> None:
+  s = await books(session)
+  si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
+  je = await payment_entry(session, s, "supplier_invoice_paid", si)
+  await payment_row(session, s, "supplier_invoice_payments", si, 1000, je)
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
+
+  restored = await row(session, "supplier_invoices", si, SUPPLIER_COLS)
+  assert (restored["status"], restored["paid_amount"], restored["remaining_amount"]) == ("registered", 0, 1000)
+
+
 @pytest.mark.asyncio
 async def test_releases_the_linked_bank_transactions(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -401,7 +511,9 @@ async def test_releases_the_linked_bank_transactions(session: AsyncSession, reco
 @pytest.mark.asyncio
 async def test_supplier_reversal_deletes_the_payment_row_and_releases_the_bank_line(session: AsyncSession) -> None:
   s = await books(session)
+  # An attested invoice: it goes back to 'approved'.
   si = await supplier_invoice(session, s, total=1000, paid_amount=1000)
+  await attest(session, si)
   je = await payment_entry(session, s, "supplier_invoice_paid", si)
   tx7 = await bank_row(session, s, supplier_invoice_id=si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je, tx7)
@@ -420,6 +532,7 @@ async def test_supplier_reversal_deletes_the_payment_row_and_releases_the_bank_l
   }
 
 
+@ATTEST_MARK
 @pytest.mark.asyncio
 async def test_supplier_cash_payment_reversal_restores_status_without_a_payment_row(session: AsyncSession) -> None:
   s = await books(session)
@@ -429,8 +542,9 @@ async def test_supplier_cash_payment_reversal_restores_status_without_a_payment_
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_cash_payment", si))
 
+  # Kontantmetoden has no attest step, so the invoice was never attested.
   assert await row(session, "supplier_invoices", si, SUPPLIER_COLS) == {
-    "status": "approved",
+    "status": "registered",
     "paid_at": None,
     "paid_amount": 0,
     "remaining_amount": 1000,
@@ -438,6 +552,7 @@ async def test_supplier_cash_payment_reversal_restores_status_without_a_payment_
   }
 
 
+@ATTEST_MARK
 @pytest.mark.asyncio
 async def test_selects_supplier_invoices_total_never_the_non_existent_total_amount(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -449,7 +564,7 @@ async def test_selects_supplier_invoices_total_never_the_non_existent_total_amou
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
 
   projection = next(sql for sql in recorder.statements if sql.startswith("SELECT") and "FROM supplier_invoices" in sql)
-  assert projection.startswith("SELECT paid_amount, total, due_date FROM supplier_invoices")
+  assert projection.startswith("SELECT paid_amount, total, due_date, approved_at FROM supplier_invoices")
   assert "total_amount" not in projection
 
 
@@ -529,12 +644,48 @@ async def test_reverts_only_this_payment_deletes_its_row_by_id_and_never_queries
 # ── loadPaymentEntryLinks ─────────────────────────────────────────────────────────────────────────────────────
 
 
+# The storno of a correction of a payment verifikat (lib/composition/reversal-hooks.ts) reads the payment rows by the
+# correction's id. Rows that stayed on the reversed original mean the payment did not follow, and the fallback for a
+# voucher without a row would revert the whole paid amount.
+@REQUIRE_PAYMENT_ROW
+@pytest.mark.asyncio
+async def test_require_payment_row_changes_nothing_when_no_payment_row_of_the_invoice_names_the_entry(session: AsyncSession, recorder: Recorder) -> None:
+  s = await books(session)
+  inv = await customer_invoice(session, s, total=1000, paid_amount=1000)
+  original = await payment_entry(session, s, "invoice_paid", inv)
+  ip = await payment_row(session, s, "invoice_payments", inv, 1000, original)  # stayed on the reversed original
+  correction = await payment_entry(session, s, "invoice_paid", inv)
+  recorder.reset()
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(correction, "invoice_paid", inv), None, {"requirePaymentRow": True})
+
+  assert [t for _, t in recorder.touched()] == ["invoice_payments", "transactions"]
+  assert (await row(session, "invoices", inv, INVOICE_COLS))["status"] == "paid"
+  assert await exists(session, "invoice_payments", ip)
+
+
+@REQUIRE_PAYMENT_ROW
+@pytest.mark.asyncio
+async def test_require_payment_row_reverts_the_invoice_by_the_rows_that_name_the_entry(session: AsyncSession) -> None:
+  s = await books(session)
+  inv = await customer_invoice(session, s, total=1000, paid_amount=1000)
+  correction = await payment_entry(session, s, "invoice_paid", inv)
+  ip = await payment_row(session, s, "invoice_payments", inv, 400, correction)  # the row that followed the correction
+
+  await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(correction, "invoice_paid", inv), None, {"requirePaymentRow": True})
+
+  restored = await row(session, "invoices", inv, INVOICE_COLS)
+  assert (restored["status"], restored["paid_amount"], restored["remaining_amount"]) == ("partially_paid", 600, 400)
+  assert not await exists(session, "invoice_payments", ip)
+
+
 @pytest.mark.asyncio
 async def test_load_returns_none_without_querying_for_a_non_payment_entry(session: AsyncSession, recorder: Recorder) -> None:
   assert await load_payment_entry_links(session, "co-1", entry_ref(uuid4(), "manual", None)) is None
   assert recorder.statements == []
 
 
+@COLLECTED_ROWS
 @pytest.mark.asyncio
 async def test_load_reads_this_invoices_payment_rows_and_the_bank_rows_pointing_at_the_entry(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -551,10 +702,30 @@ async def test_load_reads_this_invoices_payment_rows_and_the_bank_rows_pointing_
   result = await load_payment_entry_links(session, s.company_id, entry_ref(je, "invoice_paid", inv))
 
   assert result is not None
-  assert result.payment_rows == [{"id": str(ip), "amount": 100, "transaction_id": str(tx1)}]
+  assert [{k: r[k] for k in ("id", "amount", "transaction_id")} for r in result.payment_rows] == [{"id": str(ip), "amount": 100, "transaction_id": str(tx1)}]
   assert sorted(result.transaction_ids) == sorted([str(tx1), str(tx2)])
   assert [t for _, t in recorder.touched()] == ["invoice_payments", "transactions"]
   assert "journal_entry_id = CAST(:je AS uuid) AND invoice_id = CAST(:src AS uuid) AND company_id = :c" in recorder.statements[0]
+  # The projection is id, amount, transaction_id, source.
+  assert re.search(r"\bsource\b", recorder.statements[0].split(" FROM invoice_payments")[0])
+
+
+@pytest.mark.asyncio
+async def test_load_reads_no_source_column_from_supplier_invoice_payments_which_has_none(session: AsyncSession, recorder: Recorder) -> None:
+  s = await books(session)
+  si = await supplier_invoice(session, s, total=100, paid_amount=100)
+  je = await payment_entry(session, s, "supplier_invoice_paid", si)
+  sip = await payment_row(session, s, "supplier_invoice_payments", si, 100, je)
+  recorder.reset()
+
+  result = await load_payment_entry_links(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
+
+  assert result is not None
+  assert result.payment_rows == [{"id": str(sip), "amount": 100, "transaction_id": None}]
+  assert recorder.touched()[0] == ("SELECT", "supplier_invoice_payments")
+  # The projection is id, amount, transaction_id: no source.
+  projection = recorder.statements[0].split(" FROM supplier_invoice_payments")[0]
+  assert re.search(r"\bamount\b", projection) and not re.search(r"\bsource\b", projection)
 
 
 # ── reclaimed ROT/RUT share (rot_rut_reclaim) ─────────────────────────────────────────────────────────────────
