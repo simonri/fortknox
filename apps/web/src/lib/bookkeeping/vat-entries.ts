@@ -8,7 +8,10 @@ import type { CreateJournalEntryLineInput, VatTreatment } from "@/types";
  * bookkeeping.web.01): the reverse-charge basis accounts, the generated moms accounts and the complete
  * reverse-charge purchase line set; and resolveReverseChargeRate, which the supplier-invoice review preview
  * (SupplierInvoiceReviewContent) needs (copied by parties.web.03); and getVatRate, DEFAULT_REVERSE_CHARGE_KIND and
- * generateInputVatLine, which the booking-template catalogue and category-mapping.ts need (copied by banking.web.02).
+ * generateInputVatLine, which the booking-template catalogue and category-mapping.ts need (copied by banking.web.02);
+ * and REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, isReverseChargeKind, reverseChargeKindRuta,
+ * reverseChargeKindForBasisAccount, RC_BASIS_BOXES and ChartVatTreatments at the f55bc8614 pin, which the voucher
+ * form's momskod (voucher-line-vat-code.ts, LineVatCodeMenu) needs (copied by bookkeeping.delta.06).
  */
 
 /**
@@ -175,6 +178,90 @@ export function reverseChargeKindForSupplierType(
   if (supplierType === "swedish_business") return "domestic_services";
   return "eu_services";
 }
+
+export const REVERSE_CHARGE_KINDS: readonly ReverseChargeKind[] = [
+  "eu_goods",
+  "eu_services",
+  "non_eu_services",
+  "domestic_services",
+];
+
+/**
+ * vat_treatment spellings that name the basis box of a reverse-charge
+ * purchase, in the vocabulary chart_of_accounts.default_vat_treatment already
+ * uses. A booking surface that accepts one books vat_treatment
+ * 'reverse_charge' with this kind; plain 'reverse_charge' keeps working and
+ * takes DEFAULT_REVERSE_CHARGE_KIND.
+ */
+export const REVERSE_CHARGE_TREATMENT_KINDS = {
+  reverse_charge_eu_goods: "eu_goods",
+  reverse_charge_eu_services: "eu_services",
+  reverse_charge_non_eu_services: "non_eu_services",
+} as const satisfies Record<string, ReverseChargeKind>;
+
+export function isReverseChargeKind(
+  value: unknown,
+): value is ReverseChargeKind {
+  return (
+    typeof value === "string" &&
+    (REVERSE_CHARGE_KINDS as readonly string[]).includes(value)
+  );
+}
+
+/** The momsdeklaration box the basis pair of a kind lands in. */
+export function reverseChargeKindRuta(
+  kind: ReverseChargeKind,
+): "ruta20" | "ruta21" | "ruta22" | "ruta24" {
+  if (kind === "eu_goods") return "ruta20";
+  if (kind === "non_eu_services") return "ruta22";
+  if (kind === "domestic_services") return "ruta24";
+  return "ruta21";
+}
+
+/**
+ * The kind and rate a basis account stands for: the inverse of the account
+ * generateReverseChargePurchaseLines picks (4531 is non-EU services at 25 %).
+ * Null for any other account, and for domestic goods (4415-4417), which have
+ * no kind.
+ */
+export function reverseChargeKindForBasisAccount(
+  account: string,
+): { kind: ReverseChargeKind; rate: number } | null {
+  for (const kind of REVERSE_CHARGE_KINDS) {
+    for (const rate of [0.25, 0.12, 0.06]) {
+      if (pickBasisAccount(rate, kind)?.account === account)
+        return { kind, rate };
+    }
+  }
+  return null;
+}
+
+/** The momsdeklaration boxes of a reverse-charge purchase's basis (ruta 20-24). */
+export const RC_BASIS_BOXES: ReadonlySet<string> = new Set([
+  "ruta20",
+  "ruta21",
+  "ruta22",
+  "ruta23",
+  "ruta24",
+]);
+
+/**
+ * An account's momskod and momssats in the company's kontoplan, as the
+ * momsdeklaration reads them: chart_of_accounts.default_vat_treatment and
+ * .default_vat_rate (fetchDynamicVatAccounts).
+ */
+export interface ChartVatCode {
+  default_vat_treatment: string | null;
+  default_vat_rate: number | null;
+}
+
+/**
+ * The company's own momskoder and momssatser by account number, as the caller
+ * loaded them (fetchChartVatTreatments on the server, the reference-data
+ * accounts in the browser). An account the map does not hold has neither
+ * configured.
+ */
+export type ChartVatTreatments = ReadonlyMap<string, ChartVatCode>;
 
 /**
  * Whether a debit on `account` already reports the reverse-charge basis in
