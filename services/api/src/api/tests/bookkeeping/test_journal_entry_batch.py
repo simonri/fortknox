@@ -3,6 +3,10 @@
 As in the TS, the engine's createDraftEntry / commitEntry / cancelDraftEntry and the rule fetch are replaced, and the
 real dimension-rules policy runs: ledger's applyDimensionRules / assertMandatoryDimensions and the two dimension error
 classes are faked with their TS bodies while they are still PortStubs (fake_while_stubbed).
+
+The f55bc8614 cases on the periodisering refusal and the posting port's event link hold the subject to the head
+journal-entry-batch.ts (bookkeeping.delta.21): strict xfails until that row closes. The link is passed as the keyword
+`business_event`, the TS `options.businessEvent`.
 """
 
 from typing import Any, ClassVar
@@ -10,11 +14,15 @@ from typing import Any, ClassVar
 import pytest
 from api.bookkeeping import engine, journal_entry_batch
 from api.bookkeeping.journal_entry_batch import create_journal_entries
+from api.bookkeeping.service import AccrualDraftPostedByScheduleError
 from api.dimensions import service as dimensions
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, normalize_line_dimensions
+from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 
 pytestmark = pytest.mark.asyncio
+
+BATCH_HEAD = behind_pin("files", "src/lib/bookkeeping/journal-entry-batch.ts", "the accrual refusal and the business-event link")
 
 
 class MandatoryDimensionMissingError(Exception):
@@ -130,6 +138,8 @@ class Engine:
     self.commit_queue: list[Any] = []
     self.cancel_queue: list[Any] = []
     self.errors: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+    self.draft_calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    self.commit_calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
 
   def named(self, fn: str) -> list[Any]:
     return [arg for name, arg in self.calls if name == fn]
@@ -149,8 +159,9 @@ def eng(monkeypatch: pytest.MonkeyPatch) -> Engine:
     state.calls.append(("fetch", None))
     return state.rules
 
-  async def create_draft_entry(_s: Any, _c: Any, _u: Any, input_: dict[str, Any], **_: Any) -> Any:
+  async def create_draft_entry(_s: Any, _c: Any, _u: Any, input_: dict[str, Any], *rest: Any, **kwargs: Any) -> Any:
     state.calls.append(("draft", input_))
+    state.draft_calls.append(((_s, _c, _u, input_, *rest), kwargs))
     if state.draft_queue:
       queued = state.draft_queue.pop(0)
       if isinstance(queued, BaseException):
@@ -158,8 +169,9 @@ def eng(monkeypatch: pytest.MonkeyPatch) -> Engine:
       return queued
     return {"id": f"draft-{input_['description']}", "status": "draft", "voucher_number": 0}
 
-  async def commit_entry(_s: Any, _c: Any, _u: Any, entry_id: str, *_: Any) -> Any:
+  async def commit_entry(_s: Any, _c: Any, _u: Any, entry_id: str, *rest: Any, **kwargs: Any) -> Any:
     state.calls.append(("commit", entry_id))
+    state.commit_calls.append(((_s, _c, _u, entry_id, *rest), kwargs))
     if state.commit_queue:
       queued = state.commit_queue.pop(0)
       if isinstance(queued, BaseException):
@@ -187,8 +199,8 @@ def eng(monkeypatch: pytest.MonkeyPatch) -> Engine:
   return state
 
 
-async def run(inputs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  return await create_journal_entries(None, "co-1", "user-1", inputs)  # type: ignore[arg-type]
+async def run(inputs: list[dict[str, Any]], **options: Any) -> list[dict[str, Any]]:
+  return await create_journal_entries(None, "co-1", "user-1", inputs, **options)  # type: ignore[arg-type]
 
 
 async def test_drafts_every_voucher_before_committing_the_first_then_commits_in_order(eng: Engine) -> None:
@@ -209,6 +221,15 @@ async def test_a_required_dimension_missing_on_the_second_voucher_refuses_before
   eng.rules = [required_project_on("7510")]
   with pytest.raises(dimensions.MandatoryDimensionMissingError):
     await run(SET)
+  assert eng.named("draft") == [] and eng.named("commit") == []
+
+
+@BATCH_HEAD
+async def test_a_periodisering_voucher_in_the_set_refuses_the_whole_set_before_anything_is_drafted(eng: Engine) -> None:
+  accrual_set = [SET[0], voucher("Periodisering", ("5010", "1790"), source_type="accrual", voucher_series="A")]
+  with pytest.raises(AccrualDraftPostedByScheduleError):
+    await run(accrual_set)
+  # Not left to commit_entry, which would refuse it only after the first voucher was posted.
   assert eng.named("draft") == [] and eng.named("commit") == []
 
 
@@ -272,6 +293,39 @@ async def test_a_failing_cleanup_is_logged_and_never_masks_the_original_refusal(
   assert raised.value is refusal
   phantom = [kw for _, args, kw in eng.errors if "phantom draft" in args[0]]
   assert phantom and phantom[0]["entityId"] == "draft-1" and phantom[0]["error"] == "cancel failed"
+
+
+async def test_without_an_event_link_drafts_every_voucher_with_exactly_the_four_arguments_it_always_had(eng: Engine) -> None:
+  await run(SET)
+  assert len(eng.draft_calls) == len(SET)
+  for i, (args, kwargs) in enumerate(eng.draft_calls):
+    assert len(args) == 4 and kwargs == {}
+    assert args[3] is SET[i]
+
+
+LINK = {"id": "ev-1", "role": "produced", "onFailure": "abort"}
+
+
+@BATCH_HEAD
+async def test_with_an_event_link_every_draft_carries_it_and_every_link_is_written_before_the_first_commit(eng: Engine) -> None:
+  await run(SET, business_event=LINK)
+  assert [(args[3:], kwargs) for args, kwargs in eng.draft_calls] == [((input_,), {"business_event": LINK}) for input_ in SET]
+  # The commits are the ones they always were: the link went with the drafts.
+  assert eng.commit_calls and all(len(args) == 4 and kwargs == {} for args, kwargs in eng.commit_calls)
+  order = [name for name, _ in eng.calls]
+  assert max(i for i, name in enumerate(order) if name == "draft") < min(i for i, name in enumerate(order) if name == "commit")
+
+
+@BATCH_HEAD
+async def test_a_link_refused_on_a_later_voucher_stops_the_whole_set_before_any_number(eng: Engine) -> None:
+  refused = RuntimeError("link_business_event refused")
+  # The engine cancels the draft whose link it could not write, then raises.
+  eng.draft_queue = [{"id": "draft-1", "status": "draft"}, {"id": "draft-2", "status": "draft"}, refused]
+  with pytest.raises(RuntimeError) as raised:
+    await run(SET, business_event=LINK)
+  assert raised.value is refused
+  assert eng.named("commit") == []
+  assert eng.named("cancel") == ["draft-1", "draft-2"]
 
 
 async def test_a_committed_voucher_whose_reload_came_back_empty_is_returned_by_id(eng: Engine) -> None:
