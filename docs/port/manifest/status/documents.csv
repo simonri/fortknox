@@ -637,3 +637,5 @@ stubs,api.documents.portal_service.list_company_portals,done,documents.api.07: a
 stubs,api.documents.portal_service.create_company_portal,done,"documents.api.07: api.documents.portal_service.create_company_portal ported (waits on purchasing normalize_portal_url, portal_key_for and parties vendor marks)"
 stubs,api.documents.portal_service.update_company_portal,done,documents.api.07: api.documents.portal_service.update_company_portal ported (waits on purchasing normalize_portal_url)
 stubs,api.documents.portal_service.delete_company_portal,done,documents.api.07: api.documents.portal_service.delete_company_portal ported
+files,src/lib/inkorg/startable.ts,done,"services/api/src/api/documents/inkorg_startable.py (inkorg_company over companies.modules.capabilities; its callers are the Inkorg page's loader and lib/operations/inkorg-one-click-read.ts, server code); facts and result keys snake_cased"
+files,src/lib/inkorg/__tests__/startable.test.ts,done,services/api/src/api/tests/documents/test_inkorg_startable.py; cases 8/8

@@ -8022,7 +8022,7 @@ src/lib/inkorg/__tests__/portal-service.test.ts,test,api,31,documents,documents.
 src/lib/inkorg/__tests__/portals.test.ts,test,api,72,documents,documents.api.07,done,apps/web/src/lib/inkorg/portals.test.ts; cases 6/6
 src/lib/inkorg/__tests__/remove-items.test.ts,test,api,91,documents,documents.api.07,done,apps/web/src/lib/inkorg/remove-items.test.ts; cases 10/10
 src/lib/inkorg/__tests__/same-invoice.test.ts,test,api,82,documents,documents.api.07,done,services/api/src/api/tests/documents/test_same_invoice.py; cases 7/7
-src/lib/inkorg/__tests__/startable.test.ts,test,api,80,documents,documents.api.07,todo,
+src/lib/inkorg/__tests__/startable.test.ts,test,api,80,documents,documents.api.07,done,services/api/src/api/tests/documents/test_inkorg_startable.py; cases 8/8
 src/lib/inkorg/dates.ts,lib,api,54,documents,documents.api.06,done,web only: apps/web/src/lib/inkorg/dates.ts (every importer is an Inkorg component)
 src/lib/inkorg/decision.ts,lib,api,617,documents,documents.api.06,done,"services/api/src/api/documents/inkorg_decision.py (the server half: nothing_read, InkorgStartable, ALL_STARTABLE, by part 1) and apps/web/src/lib/inkorg/decision.ts (the TS verbatim for the Inkorg components, by part 2 once items.ts and the web BankMatch landed)"
 src/lib/inkorg/digital-mailbox-row.ts,lib,api,77,documents,documents.api.06,done,"web only: apps/web/src/lib/inkorg/digital-mailbox-row.ts (its importers are AddMailboxDialog and mailboxes.ts, both browser); ConnectionSummary, DigitalMailboxAvailability and sendingStateOf from web stubs under apps/web/src/lib/digital-mailboxes/ (channels)"
@@ -8045,7 +8045,7 @@ src/lib/inkorg/portal-service.ts,lib,api,178,documents,documents.api.07,done,"se
 src/lib/inkorg/portals.ts,lib,api,79,documents,documents.api.07,done,"web only: apps/web/src/lib/inkorg/portals.ts (importers are components; package-doors, permissions/doors and session-route-parity name the /api/inkorg/portals route, not this file)"
 src/lib/inkorg/remove-items.ts,lib,api,64,documents,documents.api.07,done,"apps/web/src/lib/inkorg/remove-items.ts (the TS verbatim, for the page) and services/api/src/api/documents/remove_items.py (MAX_INBOX_ITEMS_PER_REMOVAL, which the request schema and POST /inkorg/items/remove read)"
 src/lib/inkorg/same-invoice.ts,lib,api,97,documents,documents.api.07,done,"services/api/src/api/documents/same_invoice.py (its callers are the invoice-inbox extension and MCP, server doors). The SameInvoice type stays copied on the web, apps/web/src/lib/inkorg/same-invoice.ts (documents.api.06)"
-src/lib/inkorg/startable.ts,lib,api,66,documents,documents.api.07,todo,
+src/lib/inkorg/startable.ts,lib,api,66,documents,documents.api.07,done,"services/api/src/api/documents/inkorg_startable.py (inkorg_company over companies.modules.capabilities; its callers are the Inkorg page's loader and lib/operations/inkorg-one-click-read.ts, server code); facts and result keys snake_cased"
 src/lib/intake/__tests__/arrival-display.test.ts,test,api,525,documents,documents.api.07,todo,
 src/lib/intake/__tests__/arrivals.test.ts,test,api,495,documents,documents.api.07,todo,
 src/lib/intake/__tests__/backfill.test.ts,test,api,159,documents,documents.api.07,todo,
