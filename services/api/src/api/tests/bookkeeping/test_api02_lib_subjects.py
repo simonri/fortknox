@@ -6,9 +6,8 @@
 - cash-account-voucher-series.test.ts (7)
 - no-doc-required.test.ts (5): markEntriesNoDocRequired
 - update-draft-entry.test.ts (3): engine.updateDraftEntry
-- missing-underlag.test.ts (4; 2 here): the two cases on the PostgREST URL shape (the candidate chunk sent once per
-  URL as two .in() lookups, and 150-id chunks per lookup) are dropped: they pin how the ids travel in a GET query
-  string, which a SQL array parameter does not have (DECISIONS 2026-11-16 bookkeeping.api.02).
+- missing-underlag.test.ts (11) at f55bc8614: missingUnderlagOrder, listMissingUnderlagPage and
+  listAllMissingUnderlagIds over the list_verifikat_missing_underlag RPC, faked as the TS queued its answers
 """
 
 import importlib
@@ -22,12 +21,20 @@ import pytest
 from api.bookkeeping import engine, missing_underlag, no_doc_required
 from api.bookkeeping.cash_account_voucher_series import cash_account_series_override, resolve_cash_account_voucher_series
 from api.bookkeeping.line_side import credit_natural, debit_natural
-from api.bookkeeping.missing_underlag import MissingUnderlagFilters, MissingUnderlagQueryError, list_all_missing_underlag_ids, list_missing_underlag_page
+from api.bookkeeping.missing_underlag import (
+  MISSING_UNDERLAG_PAGE_MAX,
+  MissingUnderlagFilters,
+  MissingUnderlagQueryError,
+  list_all_missing_underlag_ids,
+  list_missing_underlag_page,
+  missing_underlag_order,
+  order_tokens,
+)
 from api.bookkeeping.service import CannotEditNonDraftError, JournalEntryNotBalancedError, JournalEntryNotFoundError
+from api.common.error_messages import get_error_message
 from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
-from api.tests.bookkeeping.journal_fixtures import replace
-from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
+from api.tests.fixtures.pg import Seeded, insert_cash_account, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
 from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -321,29 +328,136 @@ class TestUpdateDraftEntry:
 
 # ── missing-underlag ─────────────────────────────────────────────────────────────────────────────────────────
 
+E1 = "11111111-1111-4111-8111-111111111111"
+E2 = "22222222-2222-4222-8222-222222222222"
 
-class TestMissingUnderlag:
-  async def test_treats_an_anchored_reference_from_either_lookup_as_underlag_unanchored_from_neither(self, session: AsyncSession) -> None:
-    from api.tests.bookkeeping.test_journal_list_routes import supplier_invoice
 
-    s = await seed_company(session)
-    cost = (Line("6110", debit_amount=100), Line("1930", credit_amount=100))
-    await insert_accounts(session, s.company_id, s.user_id, "6110")
-    e = [await insert_posted_journal_entry(session, s, voucher_number=n, lines=cost) for n in (1, 2, 3)]
-    anchored = await insert_document(session, s, e[0])
-    await session.execute(text("UPDATE document_attachments SET is_current_version = false WHERE id = :id"), {"id": anchored})
-    await supplier_invoice(session, s, document_id=anchored, registration=e[0])  # registration lookup
-    await supplier_invoice(session, s, document_id=anchored, payment=e[1])  # payment lookup
-    floating = await insert_document(session, s, None)
-    await supplier_invoice(session, s, document_id=floating, registration=e[2])  # unanchored: neither
-    assert await list_all_missing_underlag_ids(session, s.company_id, MissingUnderlagFilters()) == [str(e[2])]
+def queued_rpc(monkeypatch: pytest.MonkeyPatch, *answers: Any) -> list[dict[str, Any]]:
+  """createQueuedMockSupabase for list_verifikat_missing_underlag: each call answers the next result (or raises it)."""
+  calls: list[dict[str, Any]] = []
+  queue = list(answers)
+
+  async def fake(_session: Any, company_id: Any, **kwargs: Any) -> Any:
+    calls.append({"company_id": company_id, **kwargs})
+    answer = queue.pop(0)
+    if isinstance(answer, BaseException):
+      raise answer
+    return answer
+
+  monkeypatch.setattr(missing_underlag, "list_verifikat_missing_underlag", fake)
+  return calls
+
+
+def ids_from(start: int, count: int) -> list[str]:
+  return [f"{start + i:08d}-0000-4000-8000-000000000000" for i in range(count)]
+
+
+class TestMissingUnderlagOrder:
+  async def test_defaults_to_series_number_ascending_with_an_ascending_id_tiebreak(self) -> None:
+    assert order_tokens(missing_underlag_order([], None)) == ["voucher_series.asc", "voucher_number.asc", "id.asc"]
+
+  async def test_maps_the_legacy_sort_date_to_date_series_number_and_id_in_that_direction(self) -> None:
+    assert order_tokens(missing_underlag_order([], "desc")) == ["entry_date.desc", "voucher_series.desc", "voucher_number.desc", "id.desc"]
+
+  async def test_keeps_the_stack_order_sorts_amounts_by_display_amount_and_tiebreaks_in_the_last_direction(self) -> None:
+    assert order_tokens(missing_underlag_order([("total", False), ("description", True)], "desc")) == [
+      "display_amount.desc",
+      "description.asc",
+      "voucher_series.asc",
+      "voucher_number.asc",
+      "id.asc",
+    ]
+
+  async def test_adds_no_second_voucher_tiebreak_when_voucher_is_already_a_key(self) -> None:
+    assert order_tokens(missing_underlag_order([("voucher", False), ("date", True)], None)) == [
+      "voucher_series.desc",
+      "voucher_number.desc",
+      "entry_date.asc",
+      "id.asc",
+    ]
+
+
+class TestListMissingUnderlagPage:
+  async def test_resolves_the_page_and_the_total_in_one_rpc_call_with_no_table_reads(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 4600, "ids": [E1, E2]})
+    page = await list_missing_underlag_page(
+      session,
+      "company-1",
+      MissingUnderlagFilters(period_id="period-1", series="A", date_from="2026-01-01", date_to="2026-12-31"),
+      order=missing_underlag_order([("date", False)], None),
+      limit=20,
+      offset=40,
+    )
+    assert (page.total, page.ids) == (4600, [E1, E2])
+    assert calls == [
+      {
+        "company_id": "company-1",
+        "period_id": "period-1",
+        "series": "A",
+        "date_from": "2026-01-01",
+        "date_to": "2026-12-31",
+        "search_pattern": None,
+        "search_voucher_series": None,
+        "search_voucher_number": None,
+        "order": ["entry_date.desc", "voucher_series.desc", "voucher_number.desc", "id.desc"],
+        "limit": 20,
+        "offset": 40,
+      }
+    ]
+
+  async def test_sends_an_escaped_ilike_pattern_plus_series_and_number_for_a_voucher_label(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 0, "ids": []}, {"ok": True, "total_count": 0, "ids": []})
+    await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(search=" a209 "), limit=20)
+    await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(search="50%_off"), limit=20)
+    assert [(c["search_pattern"], c["search_voucher_series"], c["search_voucher_number"]) for c in calls] == [
+      ("%a209%", "A", 209),
+      ("%50\\%\\_off%", None, None),
+    ]
 
   async def test_carries_the_driver_error_as_cause_alongside_the_user_facing_swedish_text(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    s = await seed_company(session)
-    await insert_posted_journal_entry(session, s, voucher_number=1, lines=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
-    driver = DBAPIError("SELECT", {}, Exception("Request-URI Too Large"))
-    replace(monkeypatch, missing_underlag, "list_verifikat_missing_underlag", raises=driver)
+    driver = DBAPIError("SELECT", {}, Exception("canceling statement due to statement timeout"))
+    queued_rpc(monkeypatch, driver)
     with pytest.raises(MissingUnderlagQueryError) as raised:
-      await list_missing_underlag_page(session, s.company_id, MissingUnderlagFilters(), limit=50)
+      await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(), limit=20)
+    # The raw driver error survives for the server log, unmapped (#2395).
     assert raised.value.cause is driver
-    assert "Request-URI" not in raised.value.user_message
+    assert raised.value.user_message == str(get_error_message(driver))
+    assert str(raised.value) == raised.value.user_message
+
+  async def test_throws_with_the_refusal_code_as_cause_when_the_rpc_answers_not_ok(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    queued_rpc(monkeypatch, {"ok": False, "code": "LIST_VERIFIKAT_MISSING_UNDERLAG_FORBIDDEN"})
+    with pytest.raises(MissingUnderlagQueryError) as raised:
+      await list_missing_underlag_page(session, "company-1", MissingUnderlagFilters(), limit=20)
+    assert raised.value.cause == "LIST_VERIFIKAT_MISSING_UNDERLAG_FORBIDDEN"
+
+
+class TestListAllMissingUnderlagIds:
+  async def test_pages_in_id_order_at_the_rpc_ceiling_one_call_per_1000_missing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(
+      monkeypatch,
+      {"ok": True, "total_count": 2500, "ids": ids_from(0, 1000)},
+      {"ok": True, "total_count": 2500, "ids": ids_from(1000, 1000)},
+      {"ok": True, "total_count": 2500, "ids": ids_from(2000, 500)},
+    )
+    found = await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters(period_id="period-1"))
+    assert len(found) == 2500
+    assert len(set(found)) == 2500
+    assert [c["offset"] for c in calls] == [0, 1000, 2000]
+    for c in calls:
+      assert (c["period_id"], c["order"], c["limit"]) == ("period-1", ["id.asc"], MISSING_UNDERLAG_PAGE_MAX)
+
+  async def test_stops_after_one_call_when_nothing_is_missing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(monkeypatch, {"ok": True, "total_count": 0, "ids": []})
+    assert await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters()) == []
+    assert len(calls) == 1
+
+  async def test_stops_on_a_short_page_even_if_the_set_shrank_under_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = queued_rpc(
+      monkeypatch,
+      {"ok": True, "total_count": 1500, "ids": ids_from(0, 1000)},
+      {"ok": True, "total_count": 1200, "ids": ids_from(1000, 200)},
+    )
+    assert len(await list_all_missing_underlag_ids(session, "company-1", MissingUnderlagFilters())) == 1200
+    assert len(calls) == 2

@@ -15,10 +15,18 @@ from api.bookkeeping.mapping_engine import evaluate_mapping_rules, save_user_map
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
 from api.tests.bookkeeping.mapping_fakes import insert_rule, make_transaction
 from api.tests.fixtures.pg import Seeded, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+MAPPING_ENGINE_HEAD = "src/lib/bookkeeping/mapping-engine.ts"
+NAMES_NO_COUNTERPARTY = behind_pin("files", MAPPING_ENGINE_HEAD, "a generic bank text names no counterparty: no rule learned or applied (crm#1707)")
+RC_MOMSKOD = behind_pin("files", MAPPING_ENGINE_HEAD, "a reverse-charge rule settles with the company's momskoder (crm#1096)")
+PBB_2027 = behind_pin("files", MAPPING_ENGINE_HEAD, "the 2027 half-PBB row (29 800)")
+SKATTEKONTO = behind_pin("files", MAPPING_ENGINE_HEAD, "the static template builder takes the skattekonto account")
+GENERIC_BANK_TEXTS = ["INSÄTTNING", "KORTKÖP", "ÖVERFÖRING", "BG-BETALNING", "Insättning 4455-1234", "Överföring via internet"]
 
 
 class Templates:
@@ -98,6 +106,27 @@ class TestSaveUserMappingRule:
     [rule] = await rules_of(session, s)
     assert rule["merchant_pattern"] == r"Test \(Pty\) Ltd\."
 
+  # A text that only says how the money moved names no one: the next row with it is someone else, so no rule is learned
+  # from it (crm#1707).
+  @NAMES_NO_COUNTERPARTY
+  @pytest.mark.parametrize("merchant", GENERIC_BANK_TEXTS)
+  async def test_saves_no_rule_for_the_generic_bank_text(self, session: AsyncSession, templates: Templates, merchant: str) -> None:
+    s = await seed_company(session)
+    await save_user_mapping_rule(session, s.company_id, merchant, "1930", "2081", False)
+    assert await rules_of(session, s) == []
+
+  @NAMES_NO_COUNTERPARTY
+  async def test_saves_no_described_rule_for_a_generic_bank_text_either(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    await save_user_mapping_rule(session, s.company_id, "INSÄTTNING", "1930", "2081", False, "aktiekapital", "share_capital_deposit")
+    assert await rules_of(session, s) == []
+
+  @pytest.mark.parametrize("merchant", ["KORTKÖP 260612 ICA MAXI", "Överföring Telia", "INSÄTTNING STRIPE"])
+  async def test_still_saves_a_rule_for_the_mixed_text_which_names_a_counterparty(self, session: AsyncSession, templates: Templates, merchant: str) -> None:
+    s = await seed_company(session)
+    await save_user_mapping_rule(session, s.company_id, merchant, "5410", "1930", False)
+    assert len(await rules_of(session, s)) == 1
+
 
 # ── evaluateMappingRules ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -112,8 +141,59 @@ class TestEvaluateMappingRules:
   async def test_matches_a_merchant_pattern_only_in_original_description(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     tx = make_transaction(amount=-100, merchant_name=None, description="SPOTIFY AB", original_description="SPOTIFY AB Kortköp")
-    await insert_rule(session, s.company_id, rule_type="merchant_name", merchant_pattern="Kortköp")
+    await insert_rule(session, s.company_id, rule_type="merchant_name", merchant_pattern="SPOTIFY AB Kortköp")
     assert (await evaluate(session, s, tx))["debit_account"] == "6540"
+
+  # A stored rule learned from a generic bank text (crm#1707): what saveUserMappingRule wrote before it refused generic
+  # texts. The first deposit was share capital, so every later "INSÄTTNING" (a card payout, a customer payment) was
+  # offered 2081.
+  async def _learned(self, session: AsyncSession, s: Seeded, merchant_pattern: str) -> None:
+    await insert_rule(
+      session,
+      s.company_id,
+      rule_name=f"Learned: {merchant_pattern}",
+      rule_type="merchant_name",
+      priority=10,
+      merchant_pattern=merchant_pattern,
+      debit_account="1930",
+      credit_account="2081",
+      risk_level="NONE",
+      confidence_score=0.95,
+      source="auto",
+    )
+
+  @NAMES_NO_COUNTERPARTY
+  @pytest.mark.parametrize(
+    ("pattern", "merchant", "description"),
+    [
+      ("INSÄTTNING", "INSÄTTNING", "STRIPE Shopi"),
+      ("KORTKÖP", "KORTKÖP", "KORTKÖP 1234"),
+      ("ÖVERFÖRING", "ÖVERFÖRING", "Överföring 5541"),
+      ("BG-BETALNING", "BG-BETALNING", "BG-BETALNING 5050-1055"),
+    ],
+  )
+  async def test_a_generic_learned_rule_no_longer_applies_to_an_unrelated_row(
+    self, session: AsyncSession, templates: Templates, pattern: str, merchant: str, description: str
+  ) -> None:
+    s = await seed_company(session)
+    await self._learned(session, s, pattern)
+    tx = make_transaction(amount=14000, merchant_name=merchant, description=description, original_description=description)
+    result = await evaluate(session, s, tx, "aktiebolag")
+    assert result["rule"] is None
+    assert result["credit_account"] != "2081"
+
+  async def test_a_rule_on_a_real_merchant_still_applies(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    rule_id = await insert_rule(session, s.company_id, rule_type="merchant_name", merchant_pattern="ICA Maxi", source="auto")
+    result = await evaluate(session, s, make_transaction(amount=-100, merchant_name="ICA Maxi", description="ICA Maxi"), "aktiebolag")
+    assert (str(result["rule"]["id"]), result["debit_account"]) == (str(rule_id), "6540")
+
+  async def test_a_rule_on_a_mixed_text_still_applies_escaped_as_stored(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    rule_id = await insert_rule(session, s.company_id, rule_type="merchant_name", merchant_pattern=r"KORTKÖP ICA \(MAXI\)", source="auto")
+    tx = make_transaction(amount=-100, merchant_name="KORTKÖP ICA (MAXI)", description="KORTKÖP ICA (MAXI)")
+    result = await evaluate(session, s, tx, "aktiebolag")
+    assert (str(result["rule"]["id"]), result["debit_account"]) == (str(rule_id), "6540")
 
   async def test_invalid_regex_substring_fallback_also_scans_original_description(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
@@ -236,6 +316,64 @@ class TestEvaluateMappingRules:
     vat = (await evaluate(session, s, make_transaction(amount=-1000, merchant_name="AWS")))["vat_lines"]
     assert [line["account_number"] for line in vat] == ["2645", "2614"]
 
+  # crm#1096: the rule's account decides with the company's momskoder, as every booking door settles it
+  # (reconcileRcBasisWithChart). Ingestion and the inbox suggestion book or show what evaluateMappingRules returns.
+  async def _rc_momskod_rule(self, session: AsyncSession, s: Seeded, debit_account: str) -> None:
+    await insert_rule(
+      session,
+      s.company_id,
+      rule_name="SaaS reverse charge",
+      rule_type="merchant_name",
+      priority=10,
+      merchant_pattern="AWS",
+      debit_account=debit_account,
+      vat_treatment="reverse_charge",
+      risk_level="LOW",
+      confidence_score=0.9,
+      # The TS fixture's source 'user' is no value mapping_rules_source_check allows; a person's rule is this one.
+      source="user_description",
+    )
+
+  @staticmethod
+  def _momskoder(account: str, treatment: str, rate: float | None = None) -> Any:
+    calls: list[None] = []
+
+    async def load_chart() -> dict[str, dict[str, Any]]:
+      calls.append(None)
+      return {account: {"default_vat_treatment": treatment, "default_vat_rate": rate}}
+
+    load_chart.calls = calls  # type: ignore[attr-defined]
+    return load_chart
+
+  @staticmethod
+  def _shape(lines: list[Any]) -> list[tuple[str, Any, Any]]:
+    return [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in lines]
+
+  @RC_MOMSKOD
+  async def test_rc_momskod_books_no_basis_pair_on_an_account_whose_momskod_reports_ruta_20_24(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    await self._rc_momskod_rule(session, s, "6540")
+    load_chart = self._momskoder("6540", "reverse_charge_eu_services")
+    result = await evaluate(session, s, make_transaction(amount=-1000, merchant_name="AWS"), "enskild_firma", None, None, load_chart)
+    assert self._shape(result["vat_lines"]) == [("2645", 250, 0), ("2614", 0, 250)]
+    assert len(load_chart.calls) == 1
+
+  @RC_MOMSKOD
+  async def test_rc_momskod_self_assesses_at_the_momssats_of_the_account_12(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    await self._rc_momskod_rule(session, s, "4057")
+    load_chart = self._momskoder("4057", "reverse_charge_eu_goods", 0.12)
+    result = await evaluate(session, s, make_transaction(amount=-1000, merchant_name="AWS"), "enskild_firma", None, None, load_chart)
+    assert self._shape(result["vat_lines"]) == [("2645", 120, 0), ("2624", 0, 120)]
+
+  @RC_MOMSKOD
+  async def test_rc_momskod_keeps_the_pair_on_an_ordinary_account(self, session: AsyncSession, templates: Templates) -> None:
+    s = await seed_company(session)
+    await self._rc_momskod_rule(session, s, "6541")
+    load_chart = self._momskoder("6540", "reverse_charge_eu_services")
+    result = await evaluate(session, s, make_transaction(amount=-1000, merchant_name="AWS"), "enskild_firma", None, None, load_chart)
+    assert [line["account_number"] for line in result["vat_lines"]] == ["2645", "2614", "4535", "4598"]
+
   async def test_derives_rule_input_vat_from_the_sek_value_for_a_foreign_transaction(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await insert_rule(
@@ -299,6 +437,18 @@ class TestSekThresholdsOnForeignTransactions:
     result = await evaluate(session, s, self._tx(amount=-20000, currency="SEK"))
     assert result["debit_account"] == "5410" and result["requires_review"] is False
 
+  # PBB 2027 is 59 600 kr (regeringen.se, 2026-09-24), so half is 29 800. Without a 2027 row the threshold fell back to
+  # 2026's 29 600 and this purchase was capitalised although it is an inventarie av mindre värde.
+  @PBB_2027
+  async def test_expenses_a_sek_29700_purchase_in_2027_under_the_2027_half_pbb(self, session: AsyncSession, templates: Templates) -> None:
+    from api.bookkeeping import mapping_engine
+
+    assert mapping_engine.get_capitalization_threshold(2027) == 29800  # type: ignore[attr-defined]
+    s = await seed_company(session)
+    await self._rule(session, s)
+    result = await evaluate(session, s, self._tx(amount=-29700, currency="SEK", date="2027-01-15"))
+    assert result["debit_account"] == "5410"
+
   async def test_capitalizes_a_3000_eur_laptop_with_an_exchange_rate(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await self._rule(session, s)
@@ -360,6 +510,7 @@ class TestSekThresholdsOnForeignTransactions:
     assert not_registered["debit_account"] == "5410"
     assert not_registered["vat_lines"] == []
 
+  @SKATTEKONTO
   async def test_vat_registration_hands_the_flag_to_the_static_template_builder(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     template = {"id": "it_saas_subscription"}
@@ -378,4 +529,5 @@ class TestSekThresholdsOnForeignTransactions:
     }
     tx = make_transaction(amount=-100, merchant_name="Nomatch")
     await evaluate(session, s, tx, "enskild_firma", None, False)
-    assert templates.build_calls == [(template, tx, "enskild_firma", False)]
+    # No skattekonto account: the template names no 1630.
+    assert templates.build_calls == [(template, tx, "enskild_firma", False, None)]
