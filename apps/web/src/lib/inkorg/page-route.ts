@@ -25,6 +25,29 @@ export interface InkorgPageAnswer {
   owner_account: string | null;
 }
 
+/**
+ * No company is no rollout: Accounted's page sent a request without a company to the workspace. GET /inkorg/page
+ * answers COMPANY_CONTEXT_MISSING then, which the route reads as this answer.
+ */
+export const NO_COMPANY_ANSWER: InkorgPageAnswer = Object.freeze({
+  why: "outside_rollout",
+  startable: null,
+  owner_account: null,
+});
+
+/** GET /inkorg/page's answer from its response: the data, the no-company answer, or a thrown failed read. */
+export async function readInkorgPageAnswer(
+  res: Response,
+): Promise<InkorgPageAnswer> {
+  const json = (await res.json().catch(() => null)) as {
+    data?: InkorgPageAnswer;
+    error?: { code?: unknown };
+  } | null;
+  if (res.ok && json?.data) return json.data;
+  if (json?.error?.code === "COMPANY_CONTEXT_MISSING") return NO_COMPANY_ANSWER;
+  throw new Error(`GET /inkorg/page answered ${res.status}`);
+}
+
 export type InkorgRouteOutcome =
   | { kind: "not_found" }
   | { kind: "redirect"; href: string }

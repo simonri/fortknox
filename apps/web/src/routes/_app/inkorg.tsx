@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/extensions/api-fetch";
 import {
   type InkorgPageAnswer,
   inkorgRouteOutcome,
+  readInkorgPageAnswer,
 } from "@/lib/inkorg/page-route";
 
 /**
@@ -42,11 +43,10 @@ function InkorgRoute() {
   const companyId = company?.id ?? null;
   const { data } = useSuspenseQuery({
     queryKey: ["inkorg", "page", companyId],
-    queryFn: async (): Promise<InkorgPageAnswer> => {
-      const res = await apiFetch("/inkorg/page", { cache: "no-store" });
-      if (!res.ok) throw new Error(`GET /inkorg/page answered ${res.status}`);
-      return ((await res.json()) as { data: InkorgPageAnswer }).data;
-    },
+    queryFn: async (): Promise<InkorgPageAnswer> =>
+      readInkorgPageAnswer(
+        await apiFetch("/inkorg/page", { cache: "no-store" }),
+      ),
     staleTime: 0,
   });
 
