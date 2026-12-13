@@ -1,7 +1,6 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/journal-entry-list-copy-affordance.test.ts. Fortknox:
- * biome writes double quotes and breaks the long lucide import over several lines, so the pins look for the
- * double-quoted spellings and read the whole lucide import statement instead of one line.
+ * biome writes double quotes, so the pins look for the double-quoted spellings.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -22,12 +21,10 @@ const SRC = fs.readFileSync(
  * shape instead, the same way NewInvoiceDialog's copy query is pinned.
  */
 describe("JournalEntryList row copy affordance", () => {
-  it("keeps the Copy icon imported from lucide", () => {
-    const importStatement = SRC.match(
-      /^import \{[^}]*\} from "lucide-react";/m,
-    )?.[0];
-    expect(importStatement).toBeDefined();
-    expect(importStatement).toMatch(/\bCopy\b/);
+  it("keeps the copy icon imported from the icon module", () => {
+    expect(SRC).toMatch(
+      /import \{[^}]*\bSquare2StackIcon\b[^}]*\} from "@\/components\/icons"/,
+    );
   });
 
   it("references copy_voucher_tooltip, so the i18n key is not orphaned", () => {

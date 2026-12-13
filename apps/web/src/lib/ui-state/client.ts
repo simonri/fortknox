@@ -41,6 +41,11 @@ export interface UserUiState {
    * company: the sidebar draws only the ones the open company's menu shows.
    */
   nav_favorites?: string[];
+  /**
+   * Row density of the verifikat list (components/bookkeeping/JournalEntryList). Per person, for every company and
+   * device: a sign-out empties the browser's storage, so it is kept here.
+   */
+  journal_density?: "compact" | "comfortable";
 }
 
 export const UI_STATE_ENDPOINT = "/user/ui-state";

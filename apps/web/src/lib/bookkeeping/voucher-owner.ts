@@ -43,3 +43,48 @@ export interface VoucherOwner {
   hint_sv: string;
   hint_en: string;
 }
+
+/**
+ * The source types an owner books, and where the owner is found: the
+ * voucher's own source_id (the engine writes the owner's id there), or the
+ * register row whose foreign key points at the voucher (the voucher carries
+ * no owner id: a depreciation is booked as 'year_end', an asset disposal as
+ * 'system', beside year-end and system entries that have no owner).
+ *
+ * Fortknox: VOUCHER_OWNER_SOURCES and mayHaveVoucherOwner copied at the f55bc8614 pin by bookkeeping.delta.06 for
+ * JournalEntryList (bookkeeping.api.17 owns the file).
+ */
+export const VOUCHER_OWNER_SOURCES: Readonly<
+  Record<
+    string,
+    {
+      kind: VoucherOwnerKind;
+      via: "source_id" | "depreciation_schedules" | "asset_disposal";
+    }
+  >
+> = Object.freeze({
+  invoice_created: { kind: "invoice", via: "source_id" },
+  credit_note: { kind: "credit_note", via: "source_id" },
+  supplier_invoice_registered: { kind: "supplier_invoice", via: "source_id" },
+  supplier_credit_note: { kind: "supplier_credit_note", via: "source_id" },
+  accrual: { kind: "accrual_schedule", via: "source_id" },
+  salary_payment: { kind: "salary_run", via: "source_id" },
+  year_end: { kind: "asset", via: "depreciation_schedules" },
+  system: { kind: "asset", via: "asset_disposal" },
+});
+
+/**
+ * Whether a verifikat of this source type can have an owner at all, so a
+ * list asks only for those: the owned source types and the storno and
+ * correction rows that inherit their root's owner.
+ */
+export function mayHaveVoucherOwner(
+  sourceType: string | null | undefined,
+): boolean {
+  if (!sourceType) return false;
+  return (
+    sourceType in VOUCHER_OWNER_SOURCES ||
+    sourceType === "storno" ||
+    sourceType === "correction"
+  );
+}

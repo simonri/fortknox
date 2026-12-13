@@ -218,3 +218,14 @@ export function isValidExchangeRate(
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/**
+ * chunk of Accounted's src/lib/utils.ts at the f55bc8614 pin (platform), copied by bookkeeping.delta.06 for the web
+ * copy of rattelse-flags.ts.
+ */
+export function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size)
+    out.push(items.slice(i, i + size));
+  return out;
+}
