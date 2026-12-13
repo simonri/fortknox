@@ -2959,7 +2959,7 @@ src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,d
 src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,done,"ported early by documents.delta.02 (read/text.ts imports it): services/api/src/api/tests/documents/test_read.py (TestReplaceUpToLastCloser, TestReplaceBlocks); cases 7/7 plus 1 port case"
 src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,done,services/api/src/api/tests/documents/test_inbox_address.py; cases 11/11
 src/lib/documents/__tests__/inbox-available.test.ts,test,documents,6,71,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inbox_available.py; cases 6/6
-src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,todo,
+src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,done,services/api/src/api/tests/documents/test_inbox_bank_match.py; cases 33/33
 src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,done,services/api/src/api/tests/documents/test_inbox_delete_decision.py; cases 2/2
 src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,done,services/api/src/api/tests/documents/test_inbox_delete_several.py; cases 4/4
 src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6

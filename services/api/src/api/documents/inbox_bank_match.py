@@ -1,21 +1,27 @@
 """Match on arrival: the bank row an inbox item looks already paid by (port of src/lib/documents/inbox-bank-match.ts;
 the stored proposal's reading, readInboxBankMatch and readInboxBankMatches ported early by documents.delta.02 for
-getInboxItem's bank_match; the search and the proposing are documents.api.04's).
+getInboxItem's bank_match; the link evidence and the search by documents.api.04).
 
 A proposal is a hint, never the item itself: it is stored on the item with the reading it was made for, and stands
 only while the item is open, still reads the same, and its bank row is free.
 """
 
+import math
 import re
 from collections.abc import Sequence
+from datetime import date
 from typing import Any, Literal, TypedDict, TypeGuard
+from uuid import UUID
 
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.link_basis import RULE_LINK_BASES, RuleLinkBasis
-from api.common.js_json import js_stringify, to_js_value
+from api.common.js_json import js_number, js_stringify, to_js_value
+from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null
 from api.documents import repository
 from api.documents.inbox_item_state import is_open_inbox_item
+from api.money import to_double
 
 type BankMatchEvidenceLevel = Literal["exakt", "stark", "trolig"]
 BANK_MATCH_EVIDENCE_LEVELS: tuple[BankMatchEvidenceLevel, ...] = ("exakt", "stark", "trolig")
@@ -33,12 +39,34 @@ def is_bank_match_basis(value: object) -> TypeGuard[BankMatchBasis]:
 
 class BankMatch(TypedDict):
   transaction_id: str
-  date: Any
-  amount: Any
+  date: str
+  # As the bank row carries it: signed, in `currency`.
+  amount: float
   currency: str
+  # What the bank row says about the other party (merchant name, else its text).
   counterparty: str | None
   basis: BankMatchBasis
   evidence_level: BankMatchEvidenceLevel
+
+
+class BankMatchSchema(BaseModel):
+  """A proposal, never a booking: the item looks already paid by this bank row."""
+
+  transaction_id: UUID = Field(description="The bank transaction that looks like the payment (GET /transactions/{id}).")
+  date: str = Field(description="The bank row's date, YYYY-MM-DD.")
+  amount: float = Field(description="The bank row's amount, signed (a payment is below zero), in currency.")
+  currency: str = Field(description="The bank row's currency.")
+  counterparty: str | None = Field(description="What the bank row says about the other party.")
+  basis: RuleLinkBasis = Field(
+    description="What paired them: rule_ocr_reference (the OCR), rule_counterparty (the payee's bankgiro, plusgiro or bank account), "
+    + "rule_amount_date (amount and date, with the name or the card that paid it)."
+  )
+  evidence_level: BankMatchEvidenceLevel = Field(
+    description="exakt: OCR and amount agree. stark: amount and the payee's giro or bank account agree, from the payment window on, "
+    + "however late (or amount, window, name and the card that paid it). trolig: amount, the payment window and the name agree "
+    + "(for an invoice paid late, up to 30 days after its due date), or the name is missing and the bank row names the card the "
+    + "document was paid with. Never a score."
+  )
 
 
 def _pick(record: object, key: str) -> Any:
@@ -130,6 +158,15 @@ def stored_bank_match(item: dict[str, Any]) -> StoredBankMatch | None:
   return {"transaction_id": transaction_id, "basis": basis, "evidence_level": level}
 
 
+def bank_match_link_evidence(item: dict[str, Any], transaction_id: str | None) -> dict[str, Any] | None:
+  """What a booking of the proposed pair records on its links: the rule that proposed it (a suggestion a person
+  confirmed keeps the suggesting rule as evidence). None (undefined) for any other bank row."""
+  basis = item.get("bank_match_basis")
+  if not transaction_id or _str_or_none(item.get("bank_match_transaction_id")) != str(transaction_id) or not is_bank_match_basis(basis):
+    return None
+  return {"rule_id": f"inbox_bank_match:{basis}"}
+
+
 _ROW_COLUMNS = """
   t.id, t.date, t.amount, t.currency, t.amount_sek, t.exchange_rate, t.description, t.original_description, t.merchant_name,
   t.reference, t.counterparty_account, t.journal_entry_id, t.is_ignored, t.invoice_id, t.supplier_invoice_id, t.receipt_id,
@@ -154,6 +191,11 @@ def _row_is_free(row: dict[str, Any], document_id: str | None) -> bool:
     return False
   amount = row.get("amount")
   return amount is not None and amount != 0
+
+
+def _iso_day(value: Any) -> str:
+  """The row's date as PostgREST gives a date column: YYYY-MM-DD."""
+  return value.isoformat() if isinstance(value, date) else str(value)
 
 
 def _fail(what: str, error: dict[str, Any]) -> RuntimeError:
@@ -199,8 +241,8 @@ def _to_bank_match(row: dict[str, Any], stored: StoredBankMatch) -> BankMatch:
   description = (row.get("description") or "").strip()
   return {
     "transaction_id": str(row["id"]),
-    "date": row["date"],
-    "amount": row["amount"],
+    "date": _iso_day(row["date"]),
+    "amount": to_double(row["amount"]),
     "currency": (row.get("currency") or "SEK").upper(),
     "counterparty": merchant or description or None,
     "basis": stored["basis"],
@@ -263,3 +305,146 @@ async def read_inbox_bank_matches(session: AsyncSession, company_id: Any, items:
     if not _claimed_for(claims, str(row["id"]), str(item["id"])):
       out[str(item["id"])] = _to_bank_match(row, stored)
   return out
+
+
+class ProposableBankRow(TypedDict):
+  """A bank row as the matcher compares it."""
+
+  id: str
+  date: str
+  amount: float
+  currency: str | None
+  amount_sek: float | None
+  exchange_rate: float | None
+  description: str | None
+  original_description: str | None
+  merchant_name: str | None
+  reference: str | None
+  counterparty_account: str | None
+
+
+def _to_proposable(row: dict[str, Any]) -> ProposableBankRow:
+  return {
+    "id": str(row["id"]),
+    "date": _iso_day(row["date"]),
+    "amount": to_double(row["amount"]),
+    "currency": row.get("currency"),
+    "amount_sek": None if row.get("amount_sek") is None else to_double(row["amount_sek"]),
+    "exchange_rate": None if row.get("exchange_rate") is None else to_double(row["exchange_rate"]),
+    "description": row.get("description"),
+    "original_description": row.get("original_description"),
+    "merchant_name": row.get("merchant_name"),
+    "reference": row.get("reference"),
+    "counterparty_account": row.get("counterparty_account"),
+  }
+
+
+async def _unclaimed(session: AsyncSession, company_id: Any, rows: list[dict[str, Any]], inbox_item_id: str) -> list[dict[str, Any]]:
+  """The rows among `rows` that nothing outside the row claims: no payment row and no other inbox item paired with it."""
+  if not rows:
+    return rows
+  claims = await _claims_on(session, company_id, [str(row["id"]) for row in rows])
+  return [row for row in rows if not _claimed_for(claims, str(row["id"]), inbox_item_id)]
+
+
+class BankRowSearch(TypedDict):
+  """Where the matcher looks for an item's payment."""
+
+  inbox_item_id: str
+  document_id: str | None
+  # out: money left the company (an invoice, a receipt); in: it came back (a credit note, a refund).
+  direction: Literal["out", "in"]
+  # The bank-row dates to look at, YYYY-MM-DD, inclusive.
+  from_: str
+  to: str
+  # The document's currency, upper-case, and its amount as a magnitude.
+  currency: str
+  amount: float
+  # The document's amount in kronor, when it is known: rows in another currency are compared through it.
+  amount_sek: float | None
+  # How far a row in another currency may sit from amount_sek, relative.
+  converted_tolerance: float
+
+
+# Rows a same-unit comparison can find: a hair over the matchers' half-öre.
+SAME_CURRENCY_BAND = 0.01
+SEARCH_LIMIT = 50
+
+_UNBOOKED = (
+  "t.company_id = :c AND t.journal_entry_id IS NULL AND t.is_ignored = false"
+  + " AND t.date >= CAST(CAST(:from_ AS text) AS date) AND t.date <= CAST(CAST(:to AS text) AS date)"
+)
+_KRONOR = "(t.currency IS NULL OR t.currency = 'SEK')"
+_AMOUNT_BAND = "t.amount >= CAST(CAST(:low AS text) AS numeric) AND t.amount <= CAST(CAST(:high AS text) AS numeric)"
+_ORDER = f"ORDER BY t.date ASC LIMIT {SEARCH_LIMIT}"
+
+
+def _sek_magnitude(row: ProposableBankRow) -> float | None:
+  sek = resolve_sek_amount_or_null(row["amount"], row["amount_sek"], row["currency"], row["exchange_rate"])
+  return None if sek is None else abs(to_double(sek))
+
+
+def _js_sign(value: float) -> float:
+  return value if value == 0 or math.isnan(value) else math.copysign(1.0, value)
+
+
+async def search_proposable_bank_rows(session: AsyncSession, company_id: Any, search: BankRowSearch) -> list[ProposableBankRow]:
+  """The bank rows in the window that could be the payment and that nothing claims: rows in the document's currency
+  within a hair of its amount, and, when its kronor value is known, rows in another currency within the converted
+  tolerance of it. Raises on a failed read."""
+  sign = -1 if search["direction"] == "out" else 1
+
+  def signed(low: float, high: float) -> tuple[float, float]:
+    return (-high, -low) if sign < 0 else (low, high)
+
+  amount = to_double(search["amount"])
+  same_low, same_high = signed(max(0.0, amount - SAME_CURRENCY_BAND), amount + SAME_CURRENCY_BAND)
+  window = {"c": company_id, "from_": search["from_"], "to": search["to"]}
+  kronor = is_kronor_currency(search["currency"])
+  currency_filter = _KRONOR if kronor else "t.currency = :currency"
+  same = await repository.fetch(
+    session,
+    f"SELECT {_ROW_COLUMNS} FROM transactions t WHERE {_UNBOOKED} AND {_AMOUNT_BAND} AND {currency_filter} {_ORDER}",
+    {**window, "low": js_number(same_low), "high": js_number(same_high), **({} if kronor else {"currency": search["currency"]})},
+  )
+  if same.error is not None:
+    raise _fail("bank row read", same.error)
+  rows = list(same.rows)
+
+  amount_sek = search["amount_sek"]
+  if amount_sek is not None and to_double(amount_sek) > 0:
+    low = to_double(amount_sek) * (1 - search["converted_tolerance"])
+    high = to_double(amount_sek) * (1 + search["converted_tolerance"])
+    if kronor:
+      # A kronor document against rows in another currency: their kronor value decides, read below.
+      foreign = await repository.fetch(session, f"SELECT {_ROW_COLUMNS} FROM transactions t WHERE {_UNBOOKED} AND t.currency <> 'SEK' {_ORDER}", window)
+      if foreign.error is not None:
+        raise _fail("foreign bank row read", foreign.error)
+      for row in foreign.rows:
+        if _js_sign(to_double(row["amount"])) != sign:
+          continue
+        sek = _sek_magnitude(_to_proposable(row))
+        if sek is not None and low <= sek <= high:
+          rows.append(row)
+    else:
+      # A foreign document against kronor rows: their amount is their kronor value.
+      kronor_low, kronor_high = signed(low, high)
+      kronor_rows = await repository.fetch(
+        session,
+        f"SELECT {_ROW_COLUMNS} FROM transactions t WHERE {_UNBOOKED} AND {_KRONOR} AND {_AMOUNT_BAND} {_ORDER}",
+        {**window, "low": js_number(kronor_low), "high": js_number(kronor_high)},
+      )
+      if kronor_rows.error is not None:
+        raise _fail("kronor bank row read", kronor_rows.error)
+      rows.extend(kronor_rows.rows)
+
+  seen: set[str] = set()
+  free: list[dict[str, Any]] = []
+  for row in rows:
+    row_id = str(row["id"])
+    if row_id in seen:
+      continue
+    seen.add(row_id)
+    if _row_is_free(row, search["document_id"]):
+      free.append(row)
+  return [_to_proposable(row) for row in await _unclaimed(session, company_id, free, search["inbox_item_id"])]
