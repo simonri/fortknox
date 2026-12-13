@@ -1,7 +1,9 @@
-"""Port of src/lib/bookkeeping/__tests__/booking-mode.test.ts (25 cases)."""
+"""Port of src/lib/bookkeeping/__tests__/booking-mode.test.ts (51 cases)."""
 
+import importlib
 from typing import Any
 
+import pytest
 from api.bookkeeping.booking_mode import (
   books_invoices_on_issue,
   cash_partial_block_reason,
@@ -9,6 +11,7 @@ from api.bookkeeping.booking_mode import (
   invoice_booking_moment,
   supplier_credit_note_needs_journal_entry,
 )
+from api.tests.port_manifest import behind_pin
 
 
 class TestBooksInvoicesOnIssue:
@@ -144,3 +147,220 @@ class TestSupplierCreditNoteNeedsJournalEntry:
     assert supplier_credit_note_needs_journal_entry("cash", {**_UNPAID_SUPPLIER, "paid_amount": 0.004}) is False
     assert supplier_credit_note_needs_journal_entry("cash", {**_UNPAID_SUPPLIER, "paid_amount": None}) is False
     assert supplier_credit_note_needs_journal_entry("cash", None) is False
+
+
+# booking-mode.ts at f55bc8614 is bookkeeping.delta.18: the describes it added read their functions off the module and
+# are behind the pin until that chunk ports them.
+BOOKING_MODE_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-mode.ts", "the f55bc8614 booking-mode functions")
+
+
+def _mode(name: str) -> Any:
+  return getattr(importlib.import_module("api.bookkeeping.booking_mode"), name)
+
+
+_ACCRUAL = {"accounting_method": "accrual", "defer_invoice_booking": False}
+
+
+@BOOKING_MODE_HEAD
+class TestIssueBooksDocument:
+  # crm#1202
+  def test_books_a_faktura_at_issue_exactly_when_the_company_books_invoices_on_issue(self) -> None:
+    issue_books_document = _mode("issue_books_document")
+    assert issue_books_document({"document_type": "invoice"}, _ACCRUAL) is True
+    assert issue_books_document({"document_type": None}, _ACCRUAL) is True
+    assert issue_books_document({}, None) is True
+    assert issue_books_document({"document_type": "invoice"}, {"accounting_method": "cash"}) is False
+    assert issue_books_document({"document_type": "invoice"}, {"accounting_method": "accrual", "defer_invoice_booking": True}) is False
+
+  @pytest.mark.parametrize("document_type", ["quote", "proforma", "delivery_note"])
+  def test_never_books_a_non_invoice_even_under_faktureringsmetoden(self, document_type: str) -> None:
+    issue_books_document = _mode("issue_books_document")
+    assert issue_books_document({"document_type": document_type}, _ACCRUAL) is False
+    assert issue_books_document({"document_type": document_type}, None) is False
+
+
+# ML 2023:200 7 kap. 26 and 40 §§: the moms of an EU goods acquisition belongs to the period the invoice is issued in,
+# whatever the buyer's method; 7 kap. 16 § lets reverse charge wait for the payment only for services from abroad and
+# domestic reverse charge (16 kap. 6, 8-16 §§), not 16 kap. 17 §.
+_EU_GOODS = {"reverse_charge": True, "reverse_charge_kind": "eu_goods"}
+_EU_SERVICES = {"reverse_charge": True, "reverse_charge_kind": "eu_services"}
+
+
+@BOOKING_MODE_HEAD
+class TestSupplierInvoiceBookingMoment:
+  # #73
+  def test_books_an_eu_goods_acquisition_at_registration_under_kontantmetoden(self) -> None:
+    moment, on_registration = _mode("supplier_invoice_booking_moment"), _mode("supplier_invoice_books_on_registration")
+    assert moment("payment", _EU_GOODS, "eu_business") == "issue"
+    assert on_registration({"accounting_method": "cash"}, _EU_GOODS, "eu_business") is True
+    # The defer flag never wins under kontantmetoden (invoiceBookingMoment), here neither.
+    assert on_registration({"accounting_method": "cash", "defer_invoice_booking": True}, _EU_GOODS, "eu_business") is True
+
+  def test_keeps_every_other_kontantmetoden_supplier_invoice_at_payment(self) -> None:
+    on_registration = _mode("supplier_invoice_books_on_registration")
+    cash = {"accounting_method": "cash"}
+    # EU services (16 kap. 9 §) and services from outside the EU follow 7 kap. 16 §.
+    assert on_registration(cash, _EU_SERVICES, "eu_business") is False
+    assert on_registration(cash, {"reverse_charge": True, "reverse_charge_kind": None}, "eu_business") is False
+    assert on_registration(cash, {"reverse_charge": True}, "non_eu_business") is False
+    # Domestic reverse charge (byggtjänster, 16 kap. 13 §) and plain domestic purchases.
+    assert on_registration(cash, {"reverse_charge": True}, "swedish_business") is False
+    assert on_registration(cash, {"reverse_charge": False}, "swedish_business") is False
+    # The goods word means nothing without reverse charge or from a supplier outside the EU.
+    assert on_registration(cash, {**_EU_GOODS, "reverse_charge": False}, "eu_business") is False
+    assert on_registration(cash, _EU_GOODS, "swedish_business") is False
+    assert on_registration(cash, _EU_GOODS, "non_eu_business") is False
+
+  def test_leaves_faktureringsmetoden_and_deferred_booking_as_they_were(self) -> None:
+    moment, on_registration = _mode("supplier_invoice_booking_moment"), _mode("supplier_invoice_books_on_registration")
+    assert moment("issue", _EU_SERVICES, "eu_business") == "issue"
+    assert moment("manual", _EU_GOODS, "eu_business") == "manual"
+    assert on_registration({"accounting_method": "accrual"}, _EU_GOODS, "eu_business") is True
+    assert on_registration({"accounting_method": "accrual"}, {"reverse_charge": False}, "swedish_business") is True
+    assert on_registration({"accounting_method": "accrual", "defer_invoice_booking": True}, _EU_GOODS, "eu_business") is False
+    assert on_registration(None, _EU_GOODS, "eu_business") is True
+
+
+# ML 2023:200 7 kap. 26 §: the output moms of an EU goods acquisition is reported for the invoice's period, but at the
+# latest for the period holding the 15th of the month after the month of the acquisition (7 kap. 12 §); 7 kap. 40 §
+# deducts the input moms in the same period.
+@BOOKING_MODE_HEAD
+class TestSupplierInvoiceRegistrationDate:
+  # #93
+  def test_dates_a_late_eu_goods_invoice_on_the_15th_of_the_month_after_delivery(self) -> None:
+    registration_date = _mode("supplier_invoice_registration_date")
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-03-05", "delivery_date": "2026-01-10"}, "eu_business") == "2026-02-15"
+    # December delivery: the cap is in January of the next year.
+    assert registration_date({**_EU_GOODS, "invoice_date": "2027-01-20", "delivery_date": "2026-12-31"}, "eu_business") == "2027-01-15"
+
+  def test_keeps_the_invoice_date_when_the_invoice_came_on_time_or_before_the_delivery(self) -> None:
+    registration_date = _mode("supplier_invoice_registration_date")
+    # Issued on the 15th itself, before it, and before the goods arrived.
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-02-15", "delivery_date": "2026-01-10"}, "eu_business") == "2026-02-15"
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-01-31", "delivery_date": "2026-01-10"}, "eu_business") == "2026-01-31"
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-01-05", "delivery_date": "2026-02-20"}, "eu_business") == "2026-01-05"
+
+  def test_keeps_the_invoice_date_without_a_delivery_date_or_for_anything_but_an_eu_goods_acquisition(self) -> None:
+    registration_date = _mode("supplier_invoice_registration_date")
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-03-05"}, "eu_business") == "2026-03-05"
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-03-05", "delivery_date": None}, "eu_business") == "2026-03-05"
+    late = {"invoice_date": "2026-03-05", "delivery_date": "2026-01-10"}
+    # EU services, services from outside the EU, domestic purchases.
+    assert registration_date({**late, "reverse_charge": True, "reverse_charge_kind": "eu_services"}, "eu_business") == "2026-03-05"
+    assert registration_date({**late, "reverse_charge": True}, "eu_business") == "2026-03-05"
+    assert registration_date({**late, **_EU_GOODS}, "non_eu_business") == "2026-03-05"
+    assert registration_date({**late, "reverse_charge": False}, "swedish_business") == "2026-03-05"
+    assert registration_date({**late, **_EU_GOODS, "reverse_charge": False}, "eu_business") == "2026-03-05"
+
+  def test_ignores_a_delivery_date_it_cannot_read(self) -> None:
+    registration_date = _mode("supplier_invoice_registration_date")
+    assert registration_date({**_EU_GOODS, "invoice_date": "2026-03-05", "delivery_date": "januari"}, "eu_business") == "2026-03-05"
+
+
+@BOOKING_MODE_HEAD
+class TestCashProRataUnsupportedReason:
+  def test_accepts_a_sek_invoice_without_a_tax_deduction(self) -> None:
+    reason = _mode("cash_pro_rata_unsupported_reason")
+    assert reason({"currency": "SEK", "deduction_total": 0, "items": [{"deduction_type": None}]}) is None
+    assert reason({"currency": "SEK"}) is None
+
+  def test_treats_a_missing_currency_as_sek(self) -> None:
+    assert _mode("cash_pro_rata_unsupported_reason")({"currency": None}) is None
+
+  def test_refuses_a_foreign_currency_invoice(self) -> None:
+    assert _mode("cash_pro_rata_unsupported_reason")({"currency": "EUR"}) == "foreign_currency"
+
+  def test_refuses_a_deduction_on_the_header_or_on_any_item(self) -> None:
+    reason = _mode("cash_pro_rata_unsupported_reason")
+    assert reason({"currency": "SEK", "deduction_total": 7500}) == "tax_deduction"
+    assert reason({"currency": "SEK", "items": [{"deduction_type": None}, {"deduction_type": "rut"}]}) == "tax_deduction"
+
+  def test_ignores_float_noise_below_half_an_ore_on_the_header_deduction(self) -> None:
+    assert _mode("cash_pro_rata_unsupported_reason")({"currency": "SEK", "deduction_total": 0.001}) is None
+
+
+_DEFERRED = {"accounting_method": "accrual", "defer_invoice_booking": True}
+_UNBOOKED = {"status": "sent", "journal_entry_id": None, "paid_at": None, "paid_amount": 0}
+
+
+class TestCreditBooksOriginalFirst:
+  # accounted#45
+  @BOOKING_MODE_HEAD
+  def test_books_a_sent_or_overdue_deferred_original_that_has_no_verifikat_first(self) -> None:
+    first = _mode("credit_books_original_first")
+    assert first(_DEFERRED, _UNBOOKED) is True
+    assert first(_DEFERRED, {**_UNBOOKED, "status": "overdue"}) is True
+
+  @BOOKING_MODE_HEAD
+  def test_leaves_an_original_that_reached_the_ledger_alone_linked_or_booked_by_its_payment(self) -> None:
+    first = _mode("credit_books_original_first")
+    assert first(_DEFERRED, {**_UNBOOKED, "journal_entry_id": "je-1"}) is False
+    assert first(_DEFERRED, {**_UNBOOKED, "status": "paid"}) is False
+    assert first(_DEFERRED, {**_UNBOOKED, "paid_at": "2026-10-01T10:00:00Z"}) is False
+    assert first(_DEFERRED, {**_UNBOOKED, "paid_amount": 100}) is False
+
+  @BOOKING_MODE_HEAD
+  def test_never_books_first_where_the_company_books_at_issue_an_unlinked_original_there_was_migrated_or_imported_booked(self) -> None:
+    first = _mode("credit_books_original_first")
+    assert first({"accounting_method": "accrual", "defer_invoice_booking": False}, _UNBOOKED) is False
+    assert first({"accounting_method": "accrual"}, _UNBOOKED) is False
+    assert first(None, _UNBOOKED) is False
+
+  @BOOKING_MODE_HEAD
+  def test_never_books_first_under_kontantmetoden_defer_flag_or_not(self) -> None:
+    first = _mode("credit_books_original_first")
+    assert first({"accounting_method": "cash", "defer_invoice_booking": True}, _UNBOOKED) is False
+    assert first({"accounting_method": "cash"}, _UNBOOKED) is False
+
+  @BOOKING_MODE_HEAD
+  def test_needs_an_original_to_read(self) -> None:
+    assert _mode("credit_books_original_first")(_DEFERRED, None) is False
+
+  def test_still_has_the_credit_post_its_own_verifikat_after_the_original_is_booked(self) -> None:
+    assert credit_note_needs_journal_entry("accrual", _UNBOOKED) is True
+
+
+_SUPPLIER_UNBOOKED = {"registration_journal_entry_id": None, "payment_journal_entry_id": None, "status": "approved", "paid_at": None, "paid_amount": 0}
+
+
+class TestSupplierCreditBooksOriginalFirst:
+  # accounted#58
+  @BOOKING_MODE_HEAD
+  def test_books_a_registered_approved_or_overdue_deferred_original_that_has_no_verifikat_first(self) -> None:
+    first = _mode("supplier_credit_books_original_first")
+    assert first(_DEFERRED, _SUPPLIER_UNBOOKED) is True
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "status": "registered"}) is True
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "status": "overdue"}) is True
+
+  @BOOKING_MODE_HEAD
+  def test_leaves_an_original_that_reached_the_ledger_alone_linked_or_reached_by_a_payment(self) -> None:
+    first = _mode("supplier_credit_books_original_first")
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "registration_journal_entry_id": "je-1"}) is False
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "payment_journal_entry_id": "je-2"}) is False
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "status": "paid"}) is False
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "paid_at": "2026-10-01T10:00:00Z"}) is False
+    assert first(_DEFERRED, {**_SUPPLIER_UNBOOKED, "paid_amount": 100}) is False
+
+  @BOOKING_MODE_HEAD
+  def test_never_books_first_where_the_company_books_at_registration_an_unlinked_original_there_was_migrated_or_imported_booked(
+    self,
+  ) -> None:
+    first = _mode("supplier_credit_books_original_first")
+    assert first({"accounting_method": "accrual", "defer_invoice_booking": False}, _SUPPLIER_UNBOOKED) is False
+    assert first({"accounting_method": "accrual"}, _SUPPLIER_UNBOOKED) is False
+    assert first(None, _SUPPLIER_UNBOOKED) is False
+
+  @BOOKING_MODE_HEAD
+  def test_never_books_first_under_kontantmetoden_defer_flag_or_not(self) -> None:
+    first = _mode("supplier_credit_books_original_first")
+    assert first({"accounting_method": "cash", "defer_invoice_booking": True}, _SUPPLIER_UNBOOKED) is False
+    assert first({"accounting_method": "cash"}, _SUPPLIER_UNBOOKED) is False
+    # ...where an unpaid original's credit posts nothing at all.
+    assert supplier_credit_note_needs_journal_entry("cash", _SUPPLIER_UNBOOKED) is False
+
+  @BOOKING_MODE_HEAD
+  def test_needs_an_original_to_read(self) -> None:
+    assert _mode("supplier_credit_books_original_first")(_DEFERRED, None) is False
+
+  def test_still_has_the_credit_post_its_own_verifikat_after_the_original_is_booked(self) -> None:
+    assert supplier_credit_note_needs_journal_entry("accrual", _SUPPLIER_UNBOOKED) is True
