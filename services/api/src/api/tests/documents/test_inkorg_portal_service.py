@@ -13,6 +13,7 @@ import pytest
 from api.documents import inkorg_missing, portal_service
 from api.documents.core_receipt_matcher import normalize_for_match
 from api.documents.portal_service import portal_supplier_of
+from api.expenses.receipt_hunt.company_portals import MAX_PORTAL_VENDOR_LENGTH
 from api.tests.documents.conftest import fake_while_stubbed
 
 _PAYMENT_WORDS = {
@@ -67,6 +68,8 @@ class TestPortalSupplierOf:
     assert (portal_supplier_of(row("HYRA KONTOR OKTOBER")) or {}).get("vendor") == "Hyra Kontor Oktober"
 
   def test_keeps_the_name_short_enough_for_the_view_key(self) -> None:
+    # The owner value copied from company-portals.ts (RULINGS 1), pinned to the TS.
+    assert MAX_PORTAL_VENDOR_LENGTH == 80
     supplier = portal_supplier_of(row("A" * 120))
     assert supplier is not None and len(supplier["vendor"]) <= 80
 
