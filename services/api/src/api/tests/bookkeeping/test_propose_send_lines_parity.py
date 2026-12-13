@@ -7,10 +7,17 @@ from typing import Any
 import pytest
 from api.bookkeeping.invoice_entries import build_invoice_journal_entry_input, create_credit_note_journal_entry
 from api.bookkeeping.propose_send_lines import propose_send_lines
+from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
+from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
+
+CREDITED_AMOUNT_HEAD = behind_pin(
+  "files", "src/lib/invoices/build-credit-note-item.ts", "a credit note row is the original's with its sign turned (creditedAmount, accounted#58)"
+)
+CREDIT_NOTE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildCreditNoteLines books each row on the other side of the original's")
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -51,18 +58,13 @@ def invoice(**overrides: Any) -> dict[str, Any]:
 
 
 def credit_note(original: dict[str, Any], **overrides: Any) -> dict[str, Any]:
-  """A credit note as build-credit-note-item.ts writes it: every amount negated."""
+  """A credit note as createCreditNoteDraft writes it (buildCreditNoteFields, buildCreditNoteItem)."""
   return {
     **original,
+    **build_credit_note_fields(original, original_reference=original.get("invoice_number") or "", reason=None, today="2026-10-19"),
     "id": "cn-1",
     "invoice_number": "KR-2026-007",
-    "credited_invoice_id": original["id"],
-    "total": -abs(original["total"]),
-    "subtotal": -abs(original["subtotal"]),
-    "vat_amount": -abs(original["vat_amount"]),
-    "items": [
-      {**i, "quantity": -abs(i["quantity"]), "line_total": -abs(i["line_total"]), "vat_amount": -abs(i["vat_amount"])} for i in (original.get("items") or [])
-    ],
+    "items": [{**i, **build_credit_note_item("cn-1", i)} for i in (original.get("items") or [])],
     **overrides,
   }
 
@@ -174,6 +176,25 @@ async def test_a_credit_note_reverses_the_original_item_account(captured: Captur
   assert find(proposed, "3041")["debit_amount"] == "1000"
   assert find(proposed, "1510")["credit_amount"] == "1250"
   assert "3001" not in accounts(proposed)
+
+
+@CREDITED_AMOUNT_HEAD
+@CREDIT_NOTE_LINES_HEAD
+async def test_a_credit_note_credits_back_a_rabatt_row_the_original_debited(captured: Captured) -> None:
+  # accounted#58
+  inv = credit_note(
+    invoice(
+      total=1000,
+      subtotal=800,
+      vat_amount=200,
+      items=[item(), item(id="rabatt", description="Rabatt", revenue_account="3730", unit_price=-200, line_total=-200, vat_amount=-50)],
+    )
+  )
+  proposed = await expect_parity(inv, captured)
+  rabatt = find(proposed, "3730")
+  assert (rabatt["debit_amount"], rabatt["credit_amount"]) == ("", "200")
+  assert find(proposed, "2611")["debit_amount"] == "200"
+  assert find(proposed, "1510")["credit_amount"] == "1000"
 
 
 async def test_a_credit_note_on_a_periodiserad_row_reverses_the_29xx_interim_account(captured: Captured) -> None:
