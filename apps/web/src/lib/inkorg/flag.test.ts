@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ADD_COMPANY_HREF } from "@/components/settings/company-deletion";
+import { TO_BOOK_RETURN_PARAM } from "@/lib/bookkeeping/to-book";
 import {
   INBOX_SEARCH_KEYWORDS,
   INKORG_FOCUS_FIRST,
@@ -24,6 +25,10 @@ describe("the inbox's addresses and words", () => {
     expect(INKORG_VIEW_QUERY).toBe("view");
     expect(INKORG_FOCUS_QUERY).toBe("fokus");
     expect(INKORG_FOCUS_FIRST).toBe("forsta");
+  });
+
+  it("the return parameter it reads is Att bokföra's (to-book.ts, an owner value)", () => {
+    expect(TO_BOOK_RETURN_PARAM).toBe("tillbaka");
   });
 
   it("the add-company door is Accounted's", () => {
