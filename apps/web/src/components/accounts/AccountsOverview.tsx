@@ -1,14 +1,39 @@
 "use client";
 
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
+import { Button } from "@fortknox/ui/components/button";
+import { DefEmpty } from "@fortknox/ui/components/detail-section";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fortknox/ui/components/dropdown-menu";
+import {
+  QUIET_LINK_CLASS,
+  TD_CLASS,
+  TH_CLASS,
+} from "@fortknox/ui/components/dry-table";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
+import { EllipsisHorizontalIcon } from "@/components/icons";
+import { AccountLogo } from "@/components/reconciliation/ReconciliationRail";
+import { RemoveCashAccountDialog } from "@/components/settings/RemoveCashAccountDialog";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import type { ReconciliationAccount } from "@/lib/reconciliation/schemas";
-import { useCashAccounts } from "@/lib/reference-data/hooks";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useAppRouter } from "@/lib/navigation/app-router";
+import { reconciliationHref } from "@/lib/reconciliation/account-links";
+import {
+  parseAccountKey,
+  type ReconciliationAccount,
+} from "@/lib/reconciliation/schemas";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
+
+const ACCOUNTS_URL = "/reconciliation/accounts";
 
 // Fortknox: GET /reconciliation/accounts through apiFetch; the SWR key (the URL) is the query key.
 async function fetchAccounts(url: string): Promise<ReconciliationAccount[]> {
@@ -20,41 +45,41 @@ async function fetchAccounts(url: string): Promise<ReconciliationAccount[]> {
   return json.data?.accounts ?? [];
 }
 
-function Mark({ account }: { account: ReconciliationAccount }) {
-  const initials = account.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-  return account.logo_url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={account.logo_url}
-      alt=""
-      className="h-7 w-7 shrink-0 rounded-sm object-contain"
-    />
-  ) : (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-secondary text-[11px] font-medium text-muted-foreground">
-      {initials || "·"}
-    </span>
-  );
-}
+const COLUMNS = 7;
 
 /**
- * Konton (UI v2 PR 8): every account with an outside truth on one page,
- * bank accounts and the skattekonto alike. Rows come from the reconciliation
- * service (the same list the Avstämning workspace shows), joined with the
- * cash-account balances. Each row says when it was last read, through which
- * date it is signed off, and how many rows still need a look. The mark in
- * front of the name says where the money comes from, so there is no source
- * column.
+ * Konton: the one list of every account with an outside truth (product
+ * decision 2026-10-18 merged the Översikt and Avstämning lists, which read
+ * the same accounts from the same route). Bank accounts and the skattekonto
+ * first, the balance accounts without a feed folded under their own group so
+ * the bank rows stay in view. Each row says when the account was last read,
+ * through which date it is signed off, how many rows still need a look, what
+ * is unexplained and the balance the outside last reported; the row opens the
+ * account's reconciliation. The mark in front of the name says where the
+ * money comes from, so there is no source column.
+ *
+ * The route is read without a window, so the counts and the unexplained
+ * difference cover 1 January to today: the service default the v1 API and
+ * the MCP resource share, so the list says what an agent sees.
+ *
+ * A bank row carries "Ta bort konto" (PH 222): the dialog asks removal's dry
+ * run and, when the rows must stay, offers to archive the account instead.
  */
-export default function AccountsOverview() {
+export default function AccountsOverview({
+  autorun = false,
+}: {
+  autorun?: boolean;
+}) {
   const t = useTranslations("accounts_v2");
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["/reconciliation/accounts"],
-    queryFn: () => fetchAccounts("/reconciliation/accounts"),
+  const { canWrite } = useViewerLock();
+  const tCommon = useTranslations("common");
+  const tRec = useTranslations("reconciliation");
+  const tParm = useTranslations("bokslutsbilagor");
+  const tRemove = useTranslations("settings_voucher_series");
+  const router = useAppRouter();
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: [ACCOUNTS_URL],
+    queryFn: () => fetchAccounts(ACCOUNTS_URL),
     // SWR's defaults over the app's QueryClient defaults (DECISIONS): `error` on
     // the first failure (a retry would hold the skeleton up), a re-read on window
     // focus and on every mount.
@@ -62,61 +87,210 @@ export default function AccountsOverview() {
     refetchOnWindowFocus: true,
     staleTime: 0,
   });
-  const { cashAccounts } = useCashAccounts({ enabledOnly: true });
-  // Accounts with money in them: bank accounts and the skattekonto. Ledger
-  // accounts reconciled by hand (2081, 2641 ...) belong to Avstämning.
-  const rows = (data ?? []).filter(
-    (a) => !a.superseded_by && a.kind !== "manual",
-  );
+  const mutate = () => refetch();
+  const [manualOpen, setManualOpen] = useState(false);
+  const [removing, setRemoving] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+  const accounts = data ?? [];
+  // A reconnect duplicate stays listed, muted with its marker: it may still
+  // hold rows nobody linked.
+  const fed = accounts.filter((a) => a.kind !== "manual");
+  const manual = accounts.filter((a) => a.kind === "manual");
 
-  const cashFor = (a: ReconciliationAccount) =>
-    cashAccounts.find(
-      (c) => c.ledger_account === a.account_number && c.currency === a.currency,
-    );
-  const balanceFor = (a: ReconciliationAccount) => cashFor(a)?.balance ?? null;
-  // "Senast läst": when the bank last reported a balance; the status as_of is
-  // the moment the row was computed and says nothing about the feed.
-  const lastReadFor = (a: ReconciliationAccount) => {
-    if (a.kind === "bank") return cashFor(a)?.balance_updated_at ?? null;
-    return a.status?.as_of ?? null;
-  };
+  // "Senast läst": when the outside last reported the balance, else when the
+  // feed last delivered; the status as_of is the moment the row was computed
+  // and says nothing about the feed.
+  const lastReadFor = (a: ReconciliationAccount) =>
+    a.kind === "manual" ? null : (a.balance_at ?? a.source.synced_at);
   const toReview = (a: ReconciliationAccount) => {
     const c = a.status?.open_counts;
     return c ? c.proposed + c.unmatched_external + c.unmatched_ledger : 0;
   };
-  const reconHref = (a: ReconciliationAccount) =>
-    `/reconciliation?account=${encodeURIComponent(a.account_key)}`;
-  // The name opens the account's own rows; Stäm av and the review count open
-  // the reconciliation. account_key is 'bank:<cash_account_id>' for banks.
-  const accountHref = (a: ReconciliationAccount) =>
-    a.kind === "bank"
-      ? `/transactions?source=${encodeURIComponent(`acct:${a.account_key.slice("bank:".length)}`)}`
-      : a.kind === "skattekonto"
-        ? "/skattekonto"
-        : reconHref(a);
+
+  const renderRow = (a: ReconciliationAccount) => {
+    const review = toReview(a);
+    const lastRead = lastReadFor(a);
+    const unexplained = a.status?.unexplained_difference ?? null;
+    // Green only when the account is reconciled: a zero with open rows is
+    // not settled, just not yet explained.
+    const tone =
+      unexplained == null
+        ? ""
+        : a.status?.state === "reconciled"
+          ? "text-success"
+          : Math.abs(unexplained) >= 0.005
+            ? "text-warning"
+            : "";
+    const href = reconciliationHref(a, { autorun });
+    const key = parseAccountKey(a.account_key);
+    const cashAccountId = key?.kind === "bank" ? key.cashAccountId : null;
+    return (
+      <tr
+        key={a.account_key}
+        className={cn(
+          "group cursor-pointer transition-colors duration-150 hover:bg-secondary/35",
+          a.superseded_by && "opacity-60",
+        )}
+        onClick={() => router.push(href)}
+      >
+        {/* max-w-0: the name takes the width the other columns leave and
+            truncates past it, instead of pushing Saldo off a phone's edge. */}
+        <td className={cn(TD_CLASS, "max-w-0 !pl-0")}>
+          <Link
+            href={href}
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-3"
+          >
+            <AccountLogo account={a} className="h-7 w-7 text-xs" />
+            {/* One line (convention 4): number, currency and the superseded
+                marker ride muted beside the name; the source stays in the tooltip. */}
+            <span
+              className="flex min-w-0 items-baseline gap-2"
+              title={t(`source_${a.source.type}`)}
+            >
+              <span className="truncate font-medium" data-ph-mask>
+                {a.name}
+              </span>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                <span data-ph-mask>{a.account_number}</span>
+                {a.currency !== "SEK" ? ` · ${a.currency}` : ""}
+                {a.superseded_by ? ` · ${tRec("rail_superseded")}` : ""}
+              </span>
+            </span>
+          </Link>
+        </td>
+        {/* On a phone (below sm) the row is the account and its balance:
+            the dates, the open rows and Oförklarat are in the account's
+            reconciliation, which the row opens. */}
+        <td
+          className={cn(
+            TD_CLASS,
+            "hidden whitespace-nowrap date-figures text-muted-foreground sm:table-cell",
+          )}
+        >
+          {lastRead ? formatDate(lastRead) : <DefEmpty />}
+        </td>
+        {/* Normal states are muted text (convention 5): a date, or never. */}
+        <td
+          className={cn(
+            TD_CLASS,
+            "hidden whitespace-nowrap date-figures text-muted-foreground sm:table-cell",
+          )}
+        >
+          {a.signed_off_through
+            ? formatDate(a.signed_off_through)
+            : tRec("v2_never")}
+        </td>
+        <td
+          className={cn(
+            TD_CLASS,
+            "hidden whitespace-nowrap text-muted-foreground sm:table-cell",
+          )}
+          data-ph-mask
+        >
+          {review > 0 ? tRec("v2_rows_open", { count: review }) : <DefEmpty />}
+        </td>
+        <td
+          className={cn(
+            TD_CLASS,
+            "hidden whitespace-nowrap text-right tabular-nums sm:table-cell",
+            tone,
+          )}
+          data-ph-mask
+        >
+          {unexplained == null ? (
+            <DefEmpty />
+          ) : (
+            formatRowAmount(unexplained, a.currency)
+          )}
+        </td>
+        <td
+          className={cn(TD_CLASS, "whitespace-nowrap text-right tabular-nums")}
+          data-ph-mask
+        >
+          {a.balance != null ? (
+            formatRowAmount(a.balance, a.currency)
+          ) : (
+            <DefEmpty />
+          )}
+        </td>
+        <td
+          className={cn(TD_CLASS, "w-0 !pr-0")}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {cashAccountId && canWrite && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("row_more", { account: a.name })}
+                >
+                  <EllipsisHorizontalIcon className="h-[15px] w-[15px]" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() =>
+                    setRemoving({ id: cashAccountId, label: a.name })
+                  }
+                >
+                  {tRemove("remove_confirm_action")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </td>
+      </tr>
+    );
+  };
 
   return (
     <div className="stagger-enter">
-      <div className="-mx-5 overflow-x-auto px-5 md:-mx-6 md:px-6">
+      {/* A failed refresh keeps the rows under one line (Stil v3 states). */}
+      {error && data && (
+        <AttnLine
+          className="mb-3"
+          action={{ label: tCommon("retry"), onClick: () => void mutate() }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+      {/* Bleeds exactly the panel padding (MainContainer px-4 md:px-6) less the
+          8px list bleed: a wider bleed overshot a phone's 16px gutter and
+          scrolled the page sideways. */}
+      <div className="-mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={cn(TH_CLASS, "!pl-0 w-full")}>
                 {t("th_account")}
               </th>
-              <th className={TH_CLASS}>{t("th_synced")}</th>
-              <th className={TH_CLASS}>{t("th_signed_off")}</th>
-              <th className={TH_CLASS}>{t("th_review")}</th>
-              <th className={cn(TH_CLASS, "text-right !pr-0")}>
-                {t("th_balance")}
+              <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
+                {t("th_synced")}
               </th>
+              <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
+                {t("th_signed_off")}
+              </th>
+              <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
+                {t("th_review")}
+              </th>
+              <th className={cn(TH_CLASS, "hidden text-right sm:table-cell")}>
+                {tRec("v2_th_unexplained")}
+              </th>
+              <th className={cn(TH_CLASS, "text-right")}>{t("th_balance")}</th>
+              <th className={cn(TH_CLASS, "!pr-0")} aria-hidden />
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
+              // animate-late: LateReveal's hold-back on the row itself, so a
+              // fast load never flashes the skeleton rows.
               [1, 2].map((i) => (
-                <tr key={i} aria-busy>
-                  <td colSpan={5} className={cn(TD_CLASS, "!pl-0")}>
+                <tr key={i} aria-busy className="animate-late">
+                  <td colSpan={COLUMNS} className={cn(TD_CLASS, "!pl-0")}>
                     <span className="flex items-center gap-3">
                       <Skeleton className="h-7 w-7 shrink-0" />
                       <Skeleton className="h-4 w-48" />
@@ -124,120 +298,92 @@ export default function AccountsOverview() {
                   </td>
                 </tr>
               ))
-            ) : error ? (
+            ) : error && !data ? (
               <tr>
-                <td
-                  colSpan={5}
-                  className={cn(TD_CLASS, "!pl-0 text-muted-foreground")}
-                >
-                  {t("load_failed")}
-                </td>
-              </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className={cn(TD_CLASS, "!pl-0 py-8 text-muted-foreground")}
-                >
-                  {t("empty")}{" "}
-                  <Link
-                    href="/settings/banking"
-                    className="underline underline-offset-2"
-                  >
-                    {t("connect_bank")}
-                  </Link>
+                <td colSpan={COLUMNS} className="!pl-0">
+                  <LoadError
+                    title={t("load_failed")}
+                    onRetry={() => void mutate()}
+                  />
                 </td>
               </tr>
             ) : (
-              rows.map((a) => {
-                const review = toReview(a);
-                const balance = balanceFor(a);
-                return (
-                  <tr
-                    key={a.account_key}
-                    className="group transition-colors duration-150 hover:bg-secondary/35"
-                  >
-                    <td className={cn(TD_CLASS, "!pl-0")}>
+              <>
+                {fed.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={COLUMNS}
+                      className={cn(
+                        TD_CLASS,
+                        "!pl-0 py-8 text-muted-foreground",
+                      )}
+                    >
+                      {t("empty")}{" "}
                       <Link
-                        href={accountHref(a)}
-                        className="flex items-center gap-3"
+                        href="/settings/banking"
+                        className="underline underline-offset-2"
                       >
-                        <Mark account={a} />
-                        {/* One line (convention 4): the mark says where the
-                            money comes from; the kind stays in the tooltip. */}
-                        <span
-                          className="flex min-w-0 items-baseline gap-2"
-                          title={
-                            a.kind === "skattekonto"
-                              ? t("kind_skv")
-                              : a.kind === "manual"
-                                ? t("kind_manual")
-                                : t("kind_bank")
-                          }
-                        >
-                          <span className="truncate font-medium" data-ph-mask>
-                            {a.name}
-                          </span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                            {a.account_number}
-                            {a.currency !== "SEK" ? ` · ${a.currency}` : ""}
-                          </span>
-                        </span>
+                        {t("connect_bank")}
                       </Link>
                     </td>
-                    <td
-                      className={cn(
-                        TD_CLASS,
-                        "whitespace-nowrap text-muted-foreground",
-                      )}
-                    >
-                      {lastReadFor(a) ? formatDate(lastReadFor(a)!) : "–"}
-                    </td>
-                    <td className={cn(TD_CLASS, "whitespace-nowrap")}>
-                      {a.signed_off_through ? (
-                        <span className="text-muted-foreground">
-                          {formatDate(a.signed_off_through)}
-                        </span>
-                      ) : (
-                        <Link
-                          href={reconHref(a)}
-                          className="rounded-full border border-border px-2.5 py-0.5 text-xs hover:bg-secondary/60"
-                        >
-                          {t("sign_off_link")}
-                        </Link>
-                      )}
-                    </td>
-                    <td className={cn(TD_CLASS, "whitespace-nowrap")}>
-                      {review > 0 ? (
-                        <Link
-                          href={reconHref(a)}
-                          className="rounded-full border border-border px-2.5 py-0.5 text-xs hover:bg-secondary/60"
-                          data-ph-mask
-                        >
-                          {t("review_rows", { count: review })}
-                        </Link>
-                      ) : (
-                        <span className="text-muted-foreground">–</span>
-                      )}
-                    </td>
-                    <td
-                      className={cn(
-                        TD_CLASS,
-                        "whitespace-nowrap text-right tabular-nums !pr-0",
-                      )}
-                      data-ph-mask
-                    >
-                      {balance != null
-                        ? formatCurrency(balance, a.currency)
-                        : "–"}
-                    </td>
                   </tr>
-                );
-              })
+                ) : (
+                  fed.map(renderRow)
+                )}
+                {manual.length > 0 && (
+                  <Fragment>
+                    <tr className="bg-muted/30">
+                      <td
+                        colSpan={COLUMNS}
+                        className="px-0 py-2 text-xs font-semibold text-muted-foreground"
+                      >
+                        <span className="flex items-center gap-3">
+                          <span>
+                            {tRec("rail_group_manual")}
+                            <span
+                              className="ml-1.5 font-normal tabular-nums text-muted-foreground"
+                              data-ph-mask
+                            >
+                              {manual.length}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setManualOpen((v) => !v)}
+                            aria-expanded={manualOpen}
+                            className="normal-case tracking-normal text-xs font-normal text-muted-foreground underline decoration-foreground/25 underline-offset-2 hover:text-foreground"
+                          >
+                            {manualOpen
+                              ? tRec("v2_hide_manual")
+                              : tRec("v2_show_manual", {
+                                  count: manual.length,
+                                })}
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                    {manualOpen && manual.map(renderRow)}
+                  </Fragment>
+                )}
+              </>
             )}
           </tbody>
         </table>
       </div>
+      <RemoveCashAccountDialog
+        account={removing}
+        onClose={() => setRemoving(null)}
+        onRemoved={() => mutate()}
+      />
+      {/* The binder the reconciliations feed, the way there the Avstämning list carried. */}
+      {!isLoading && !error && accounts.length > 0 && (
+        <Link
+          href="/reports/bokslutsbilagor"
+          className={cn(QUIET_LINK_CLASS, "mt-4 inline-block")}
+        >
+          {tParm("open_parm")}
+        </Link>
+      )}
     </div>
   );
 }

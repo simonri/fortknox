@@ -400,6 +400,23 @@ async def delete_account(ctx: LedgerOperationContext, account_number: str, *, dr
   if usage_count > 0:
     return failure("ACCOUNT_IN_USE", details={"account_number": account_number, "usage_count": usage_count})
 
+  # A budget's amounts on the account would go with it (ON DELETE CASCADE): an account a budget uses is not unused
+  # (accounted#134).
+  budget_lines = await attempt(
+    session,
+    "SELECT budget_id FROM budget_lines WHERE company_id = :c AND account_number = :n LIMIT 1",
+    {"c": company_id, "n": account_number},
+  )
+  if budget_lines.error is not None:
+    log.error("account budget usage failed", error=str(budget_lines.error))
+    return failure("UNKNOWN_ERROR", error=budget_lines.error)
+  if budget_lines.rows:
+    return failure(
+      "ACCOUNT_IN_USE",
+      message_sv=f"Konto {account_number} har belopp i en budget och kan inte tas bort. Ta bort beloppen ur budgeten först, eller inaktivera kontot.",
+      details={"account_number": account_number, "usage_count": 0, "budget_id": str(budget_lines.rows[0]["budget_id"])},
+    )
+
   if dry_run:
     return OperationOutcome(ok=True, dry_run=True, preview={"account_number": account_number, "account_name": account["account_name"], "usage_count": 0})
 

@@ -7,6 +7,7 @@
   DELETE /bookkeeping/accounts/{number}     hard-delete an unused, non-system account
   POST   /bookkeeping/accounts/activate     batch-activate BAS accounts
   POST   /bookkeeping/accounts/deactivate   batch-deactivate accounts
+  POST   /bookkeeping/accounts/oss-countries the EU country (and rate) of OSS accounts (ledger.api.09)
   GET    /bookkeeping/accounts/bas-catalog  the BAS 2026 catalogue for the account picker
   GET    /bookkeeping/accounts/bas-lookup   resolve numbers against the chart, then BAS
   POST   /bookkeeping/accounts/prune        preview or delete unused accounts
@@ -34,11 +35,18 @@ from starlette.responses import Response
 from api.accounts import chart_of_accounts_service as coa
 from api.accounts.account_classifier import js_parse_int
 from api.accounts.bas_reference import BAS_REFERENCE, get_bas_reference, is_standard_bas_account
+from api.accounts.budget_line_counts import get_account_budget_line_counts
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, attempt, db_message
 from api.accounts.schemas import AccountListQuerySchema, ActivateAccountsSchema, DeactivateAccountsSchema
 from api.accounts.usage import get_account_usage_counts
 from api.agent import service as operations
-from api.common.api_schemas.periods import AccountBalancesQuerySchema, CreateAccountSchema, PruneAccountsSchema, UpdateAccountSchema
+from api.common.api_schemas.periods import (
+  AccountBalancesQuerySchema,
+  CreateAccountSchema,
+  PruneAccountsSchema,
+  SetOssAccountCountriesSchema,
+  UpdateAccountSchema,
+)
 from api.common.error_messages import get_error_message
 from api.common.gl_lines import get_account_period_activity
 from api.common.js_json import json_parse
@@ -49,6 +57,7 @@ from api.common.zod import ZodValidationError, parse, zod_output
 from api.companies.accounts import list_company_accounts
 from api.money import js_round2
 from api.reports import service as reports
+from api.vat import service as vat_service
 
 router = APIRouter(tags=["accounts"])
 
@@ -265,6 +274,22 @@ async def deactivate_accounts(request: Request, ctx: RouteContext) -> Response:
   return _json({"data": accounts, **counts})
 
 
+@router.post("/bookkeeping/accounts/oss-countries", summary="Set the EU country of OSS accounts", response_model=None)
+@with_route_context("bookkeeping.accounts.oss_countries", require_write=True)
+async def set_oss_account_countries(request: Request, ctx: RouteContext) -> Response:
+  """Port of src/app/api/bookkeeping/accounts/oss-countries/route.ts (ledger.api.09). Says which EU country each OSS
+  account is for, from the OSS underlag's "Konton per land": { accounts: [{ account_number, country, vat_rate? }] }.
+  A sales account with VAT code OSS takes a country and its rate in percent, a 26xx VAT account a country (or EU) and
+  no rate, and null clears either. The rules live in lib/vat/oss-account-countries.ts (api.vat.service), shared with
+  the v1 operation accounts.oss-countries and gnubok_set_oss_account_countries."""
+  try:
+    body = zod_output(await validate_body(request, SetOssAccountCountriesSchema, log=ctx.log, operation="bookkeeping.accounts.oss_countries"))
+  except ValidationFailed as failed:
+    return failed.response
+  outcome = await vat_service.set_oss_account_countries(_op_ctx(ctx), body["accounts"])
+  return _outcome_response(outcome, ctx) or _json({"data": outcome.data})
+
+
 # ── BAS catalogue and lookup ─────────────────────────────────────────────────────────────────────────────────
 
 _BAS_CATALOG = [
@@ -358,8 +383,8 @@ DELETE_CHUNK_SIZE = 200
 async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
   """Bulk cleanup of unused accounts ("Rensa oanvända konton") for charts bloated by an import.
 
-  `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included)
-  and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
+  `{dry_run: true}` answers the deletable set (non-system accounts with zero journal usage, draft lines included,
+  and no budget lines) and the used remainder. `{dry_run: false, account_numbers}` deletes the requested accounts, re-verifying every
   guard: the client list is a selection from the preview, not an authority, so anything failing the re-check is
   skipped and reported, never deleted and never an error. A used account can never be deleted here: its verifikat
   are immutable under BFL and their lines must keep resolving to an account."""
@@ -392,8 +417,18 @@ async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
       return _legacy_error(get_error_message(usage_error))
     usage_by_account = {u["account_number"]: int(u["usage_count"]) for u in usage_read}
 
+    # An account a budget uses is not unused either (accounted#134). Its lines would go with the account (ON DELETE
+    # CASCADE), so it stays.
+    budget_usage: list[dict[str, Any]] | None = None
+    try:
+      async with session.begin_nested():
+        budget_usage = await get_account_budget_line_counts(session, company_id)
+    except DBAPIError as budget_usage_error:
+      return _legacy_error(get_error_message(budget_usage_error))
+    budget_lines_by_account = {u["account_number"]: int(u["budget_line_count"]) for u in budget_usage}
+
     def is_deletable(a: Any) -> bool:
-      return not a["is_system_account"] and a["account_number"] not in usage_by_account
+      return not a["is_system_account"] and a["account_number"] not in usage_by_account and a["account_number"] not in budget_lines_by_account
 
     if body.dry_run:
       deletable = [
@@ -414,6 +449,7 @@ async def prune_accounts(request: Request, ctx: RouteContext) -> Response:
           "account_name": a["account_name"],
           "is_system_account": a["is_system_account"],
           "usage_count": usage_by_account.get(a["account_number"], 0),
+          "budget_line_count": budget_lines_by_account.get(a["account_number"], 0),
         }
         for a in accounts
         if not is_deletable(a)

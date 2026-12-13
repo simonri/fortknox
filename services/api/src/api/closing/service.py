@@ -405,6 +405,16 @@ async def result_closing_entry_ids(session: Any, company_id: Any, fiscal_period_
   raise PortStub("function:result_closing_entry_ids")
 
 
+async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_id: Any) -> list[Any]:
+  """The `year_end_chain_entry_ids(p_company_id, p_fiscal_period_id)` RPC (db_objects: closing, python_service;
+  migration 20261024140100, plpgsql STABLE): the ids (uuid, ordered, distinct) of the period's posted or reversed
+  entries that 'exclude-all-year-end' leaves out. That is every year_end entry, every storno or rättelse of a reversed
+  year_end entry (company-wide), and a result_closing_entry_ids entry booked outside the year-end run that books a
+  result account outside 8990-8999, kept only when each such account it books is at zero for the year. The dimension
+  report RPCs (api.dimensions.cross_report) leave this set out."""
+  raise PortStub("function:year_end_chain_entry_ids")
+
+
 # ── Stubs for assets.api.01 (the asset register routes under /assets) ──────────────────────────────────────────
 # The register's request contracts (lib/bokslut/assets/asset-api.ts), its pure rules and its Supabase-bound service
 # (asset-service.ts, k3-components.ts, k2-account-guard.ts, opening-depreciation.ts). The schemas, constants and

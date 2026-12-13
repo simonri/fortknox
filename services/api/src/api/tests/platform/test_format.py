@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 import pytest
 from api.common.format import format_amount, format_currency, format_date, format_date_time, format_row_amount, format_whole_kr, intl_decimal, swedish_today
 from api.common.utils import is_sane_date_string, with_timeout
-from api.currency import currency_utils
 
 
 def norm(s: str) -> str:
@@ -30,12 +29,7 @@ class TestFormatAmount:
 
 
 class TestFormatRowAmount:
-  """formatRowAmount arrived with lib/utils.ts at the pin (platform.delta.07). Its isLedgerCurrency is ledger's, a
-  PortStub until ledger reaches the pin: the pin's rule (`!currency || currency === 'SEK'`) stands in."""
-
-  @pytest.fixture(autouse=True)
-  def ledger_currency_rule(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(currency_utils, "is_ledger_currency", lambda currency: not currency or currency == "SEK")
+  """formatRowAmount arrived with lib/utils.ts at the pin (platform.delta.07)."""
 
   def test_shows_a_krona_amount_as_the_bare_number_with_format_currencys_digits(self) -> None:
     assert norm(format_row_amount(1234.5)) == "1 234,50"

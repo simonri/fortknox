@@ -19,6 +19,11 @@ from api.invoices.service import DEDUCTION_TYPE_LABELS
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 
+# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
+# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
+# amounts on a half öre. bookkeeping re-records it at its delta (FOLLOWUPS).
+STALE_PIN = "bookkeeping fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until bookkeeping re-records it"
+
 
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,14 +38,17 @@ def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(owner_values, parity_fixture("bookkeeping/api06_owner_values.expected.json.gz"))
 
 
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_registration_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_invoice_registration_lines, parity_fixture("bookkeeping/invoice_registration_lines.expected.json.gz"))
 
 
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_credit_note_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_credit_note_lines, parity_fixture("bookkeeping/invoice_credit_note_lines.expected.json.gz"))
 
 
+@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_cash_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_invoice_cash_lines, parity_fixture("bookkeeping/invoice_cash_lines.expected.json.gz"))
 

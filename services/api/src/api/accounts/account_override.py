@@ -27,13 +27,24 @@ class UnusableOverrideError(Exception):
   code = "TX_CATEGORIZE_INVALID_ACCOUNT"
 
 
+class SameAccountOverrideError(Exception):
+  """An override that would debit and credit the same account, coded TX_CATEGORIZE_INVALID_MAPPING."""
+
+  js_name = "Error"
+  code = "TX_CATEGORIZE_INVALID_MAPPING"
+
+
 def reconcile_rc_basis_with_cost_account(
   mapping_result: dict[str, Any], transaction_amount: Any, account: str, account_vat_treatment: str | None
 ) -> dict[str, Any]:
   """Reconcile a reverse-charge purchase's basis pair with the account its cost line was moved to. The category path
   adds the 45xx/4598 pair for its own default cost account; when an override puts the cost line on an account that
   reports ruta 20-24 by itself, the pair would count the purchase twice. The fiktiv moms (2645/2614) stays either
-  way. Only the money-out side can carry a reverse-charge purchase, so an income override is left alone."""
+  way. Only the money-out side can carry a reverse-charge purchase, so an income override is left alone.
+
+  Removed from account-override.ts at f55bc8614, where every caller settles the pair with reconcileRcBasisWithChart
+  (rc-basis-reconcile.ts, bookkeeping.api.15). Kept until that lands: the banking callers still at the old pin call
+  it after the override."""
   if transaction_amount >= 0:
     return mapping_result
   if not bookkeeping.cost_account_reports_rc_basis(account, account_vat_treatment):
@@ -50,8 +61,10 @@ async def apply_account_override(
   transaction_amount: Any,
   mapping_result: dict[str, Any],
   vat_explicit: bool,
+  *,
+  allow_unlisted: bool = False,
 ) -> dict[str, Any]:
-  """Apply the override (mutating `mapping_result` as the TS did) and answer the reconciled result.
+  """Apply the override (mutating `mapping_result` as the TS did) and answer it.
 
   The account must exist AND be active in the company's chart. Unlike voucher lines, an override is never
   BAS-backfilled: the category mapping's own account is the safe default when the override is wrong.
@@ -61,14 +74,21 @@ async def apply_account_override(
   ML 2023:200). Overrides onto a balance-sheet class 2 account drop the auto-VAT lines even when explicit, EXCEPT the
   moms-line range 2610-2649 (2650 and 2690 are class 2 but not moms-line accounts).
 
-  Raises on an unknown or inactive account or a degenerate same-account entry, in Swedish."""
+  A reverse-charge basis pair is left as the category booked it: the caller settles it on the final account afterwards
+  (reconcileRcBasisWithChart in rc-basis-reconcile.ts), as every bank-categorization door does.
+
+  Raises on an unknown or inactive account (TX_CATEGORIZE_INVALID_ACCOUNT) or a degenerate same-account entry
+  (TX_CATEGORIZE_INVALID_MAPPING), in Swedish. A raised error without a code is a database failure.
+
+  `allow_unlisted` is the proposal preview's: it places an account the chart lacks or has inactive (the review
+  activates the person's pick as it books) and reads its class from the number. Every booking leaves it off."""
   try:
     async with session.begin_nested():
       account: Mapping[str, Any] | None = (
         (
           await session.execute(
             text("""
-              SELECT account_number, account_class, is_active, default_vat_treatment
+              SELECT account_number, account_class, is_active
               FROM chart_of_accounts WHERE company_id = :c AND account_number = :n
             """),
             {"c": company_id, "n": account_override},
@@ -80,12 +100,12 @@ async def apply_account_override(
   except DBAPIError as error:
     raise Exception(f"Database error: {db_message(error)}") from error
 
-  if not account:
+  if not account and not allow_unlisted:
     raise UnusableOverrideError(
       f"Konto {account_override} finns inte i kontoplanen: account_override kräver ett befintligt aktivt konto. "
       + "Skapa det först (gnubok_create_account) eller välj ett annat konto."
     )
-  if not account["is_active"]:
+  if account and not account["is_active"] and not allow_unlisted:
     raise UnusableOverrideError(
       f"Konto {account_override} är inaktivt i kontoplanen. Aktivera det först (gnubok_update_account med is_active=true) eller välj ett annat konto."
     )
@@ -96,13 +116,15 @@ async def apply_account_override(
     mapping_result["credit_account"] = account_override
 
   if mapping_result["debit_account"] == mapping_result["credit_account"]:
-    raise Exception(
+    raise SameAccountOverrideError(
       f"account_override {account_override} är samma konto som motkontot: verifikatet skulle debitera och kreditera samma konto. Välj ett annat konto."
     )
 
   override_num = js_parse_int(account_override)
   is_moms_line_account = override_num is not None and 2610 <= override_num <= 2649
-  if not vat_explicit or (account["account_class"] == 2 and not is_moms_line_account):
+  # BAS: the class is the number's first digit, for an account the chart lacks.
+  balance_sheet_class_2 = account["account_class"] == 2 if account else account_override.startswith("2")
+  if not vat_explicit or (balance_sheet_class_2 and not is_moms_line_account):
     mapping_result["vat_lines"] = []
 
-  return reconcile_rc_basis_with_cost_account(mapping_result, transaction_amount, account_override, account["default_vat_treatment"])
+  return mapping_result

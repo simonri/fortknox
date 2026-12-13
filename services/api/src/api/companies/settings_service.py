@@ -918,7 +918,7 @@ async def update_company_settings(
 
   dimension_codes_imported: int | None = None
   if turns_dimensions_on:
-    imported = await dimensions.import_existing_dimension_codes(session, company_id, log)
+    imported = await dimensions.import_existing_dimension_codes(session, company_id, log, user_id=user_id)
     if _get(imported, "ok") and not (_get(imported, "dry_run") or _get(imported, "dryRun")):
       created = _get(_get(imported, "data"), "created")
       dimension_codes_imported = created

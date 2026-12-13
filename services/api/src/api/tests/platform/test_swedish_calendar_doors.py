@@ -256,9 +256,8 @@ class _Rows(_Result):
 
 
 class TestToday:
-  @behind_pin("files", "src/lib/currency/riksbanken.ts", "exchangeRateDate reads today on the Swedish day")
   def test_the_riksbanken_rate_of_no_date_is_read_for_today_a_date_asked_for_stays(self) -> None:
-    from api.currency.riksbanken import exchange_rate_date  # type: ignore[attr-defined]
+    from api.currency.riksbanken import exchange_rate_date
 
     assert exchange_rate_date() == "2027-01-01"
     assert exchange_rate_date(datetime(2026, 3, 1, tzinfo=UTC)) == "2026-03-01"

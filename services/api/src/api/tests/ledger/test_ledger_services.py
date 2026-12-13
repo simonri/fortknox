@@ -18,18 +18,21 @@ from api.dimensions.registry_service import create_dimension, create_dimension_v
 from api.dimensions.rules_service import create_account_dimension_rule
 from api.models.user import User
 from api.tests.ledger.conftest import account_row, insert_account
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio
 class TestExchangeRateCache:
-  async def test_a_written_rate_is_read_back_and_the_first_writer_wins(self, session: AsyncSession) -> None:
-    await riksbanken._write_cached_rate(session, "EUR", "2025-01-15", {"currency": "EUR", "rate": Decimal("11.42"), "date": "2025-01-15"})
-    await riksbanken._write_cached_rate(session, "EUR", "2025-01-15", {"currency": "EUR", "rate": Decimal("99"), "date": "2025-01-15"})
+  async def test_a_written_rate_is_read_back_and_a_settled_answer_replaces_the_row(self, session: AsyncSession) -> None:
+    await session.execute(text("DELETE FROM exchange_rates WHERE currency = 'EUR'"))
+    await riksbanken._write_cached_rate(session, "EUR", "2025-01-15", riksbanken._Observation(date="2025-01-15", rate=Decimal("99")))
+    await riksbanken._write_cached_rate(session, "EUR", "2025-01-15", riksbanken._Observation(date="2025-01-15", rate=Decimal("11.42")))
     assert await riksbanken.read_cached_rate(session, "EUR", "2025-01-15") == {"currency": "EUR", "rate": Decimal("11.42"), "date": "2025-01-15"}
     assert await riksbanken.read_cached_rate(session, "EUR", "2025-01-16") is None
-    # The degraded-mode fallback: the latest cached observation on or before the day.
+    # The degraded-mode fallback: the latest cached observation on or before the day, within the look-back.
     assert (await riksbanken._read_latest_cached_rate(session, "EUR", "2025-01-20")) == {"currency": "EUR", "rate": Decimal("11.42"), "date": "2025-01-15"}
+    assert (await riksbanken._read_latest_cached_rate(session, "EUR", "2025-01-23")) is None
 
 
 @pytest.mark.asyncio
@@ -76,7 +79,8 @@ class TestCreateOutcomes:
 
 
 class TestConvertAndFormat:
-  """riksbanken.test.ts's convertToSEK and formatCurrencyAmount cases (the full grid is parity/ledger)."""
+  """riksbanken.test.ts's convertToSEK cases at the old pin (the full grid is parity/ledger). convertToSEK and
+  formatCurrencyAmount are gone at f55bc8614; convert_to_sek stays while its callers still use it."""
 
   def test_convert_to_sek_converts_amount_correctly(self) -> None:
     assert riksbanken.convert_to_sek(100, Decimal("11.42")) == Decimal(1142)
@@ -84,15 +88,3 @@ class TestConvertAndFormat:
 
   def test_convert_to_sek_handles_zero_amount(self) -> None:
     assert riksbanken.convert_to_sek(0, Decimal("11.42")) == 0
-
-  def test_format_eur_with_symbol_prefix(self) -> None:
-    result = riksbanken.format_currency_amount(Decimal("1234.56"), "EUR")
-    assert "€" in result
-    assert "1" in result
-    assert "234" in result
-
-  def test_format_sek_with_currency_suffix(self) -> None:
-    assert "SEK" in riksbanken.format_currency_amount(Decimal("1234.56"), "SEK")
-
-  def test_format_nok_with_currency_suffix(self) -> None:
-    assert "NOK" in riksbanken.format_currency_amount(100, "NOK")

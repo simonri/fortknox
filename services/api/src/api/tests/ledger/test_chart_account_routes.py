@@ -210,6 +210,32 @@ class TestDeleteAccount:
     assert error["code"] == "ACCOUNT_IN_USE"
     assert "Inaktivera" in error["message"]
 
+  async def test_refuses_deleting_an_account_a_budget_uses_though_no_verifikat_does(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # accounted#134: the budget's amounts would go with the account (ON DELETE CASCADE).
+    await insert_account(session, company, user.id, "5010")
+    period = await insert_period(session, company, user.id)
+    budget = (
+      await session.execute(
+        text("INSERT INTO budgets (company_id, user_id, fiscal_period_id, name) VALUES (:c, :u, :fp, 'Budget 2026') RETURNING id"),
+        {"c": company, "u": user.id, "fp": period},
+      )
+    ).scalar_one()
+    await session.execute(
+      text("INSERT INTO budget_lines (budget_id, company_id, account_number, month, amount) VALUES (:b, :c, '5010', '2026-02-01', 200)"),
+      {"b": budget, "c": company},
+    )
+
+    res = await client.delete("/bookkeeping/accounts/5010")
+
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "ACCOUNT_IN_USE"
+    assert error["message"] == ("Konto 5010 har belopp i en budget och kan inte tas bort. Ta bort beloppen ur budgeten först, eller inaktivera kontot.")
+    assert error["details"] == {"account_number": "5010", "usage_count": 0, "budget_id": str(budget)}
+    assert await account_row(session, company, "5010") is not None
+
   async def test_refuses_deleting_a_system_account(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await insert_account(session, company, user.id, "5010", is_system_account=True)
     res = await client.delete("/bookkeeping/accounts/5010")

@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/bookkeeping/voucher-line-view.ts (bookkeeping, bookkeeping.api.16) at the pin, TS body unchanged (isLedgerCurrency from the currency-ledger stub); the owner's port replaces it.
+// Web copy of Accounted's src/lib/bookkeeping/voucher-line-view.ts (bookkeeping, bookkeeping.api.16) at the pin, TS body unchanged (isLedgerCurrency from lib/bookkeeping/currency-utils); the owner's port replaces it.
 /**
  * The one shape a posting line takes on its way to the screen.
  *
@@ -10,7 +10,7 @@
  * table and drew their own. voucherLineView is that mapping, once: it reads
  * every line shape the app hands a posting view and answers the table's row.
  */
-import { isLedgerCurrency } from "@/lib/bookkeeping/currency-ledger";
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
 import { formatAmount } from "@/lib/utils";
 
 /** A posting line as a posting view shows it. Amounts are SEK, the bookkeeping home currency. */

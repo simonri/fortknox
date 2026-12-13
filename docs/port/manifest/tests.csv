@@ -131,10 +131,10 @@ src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,todo,
 src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,corporate,23,216,todo,
 src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,corporate,27,281,todo,
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,ledger,4,106,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 4/4
-src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42
-src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,ledger,5,95,todo,
-src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,11,313,delta,delta b0b481b9d..f55bc8614: +57/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
-src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7
+src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,ledger,5,95,done,"services/api/src/api/tests/ledger/test_oss_countries_route.py; cases 5/5 (404, bad country and success needs_stub on api.vat.service.set_oss_account_countries)"
+src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,11,313,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 11/11
+src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 3/3
 src/app/api/bookkeeping/accruals/[id]/__tests__/cancel-route.test.ts,test,bookkeeping,6,85,todo,
 src/app/api/bookkeeping/accruals/[id]/__tests__/route.test.ts,test,bookkeeping,6,140,todo,
@@ -265,7 +265,7 @@ src/app/api/company/switch/__tests__/route.test.ts,test,tenancy,11,183,done,serv
 src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
-src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,9,175,delta,delta b0b481b9d..f55bc8614: +14/-1; services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 8/8
+src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,9,175,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
 src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,test,parties,6,120,todo,
 src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,test,parties,4,56,todo,
 src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
@@ -290,15 +290,15 @@ src/app/api/digital-mailboxes/[provider]/receive/__tests__/route.test.ts,test,ch
 src/app/api/digital-mailboxes/[provider]/sync/__tests__/route.test.ts,test,channels,5,84,todo,
 src/app/api/digital-mailboxes/__tests__/route.test.ts,test,channels,4,76,todo,
 src/app/api/digital-mailboxes/cron/__tests__/route.test.ts,test,channels,3,55,todo,
-src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6
+src/app/api/dimensions/__tests__/create-dimension.test.ts,test,ledger,6,166,done,"services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 6/6; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/dimensions/__tests__/id.test.ts,test,ledger,11,197,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11
-src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,delta,delta b0b481b9d..f55bc8614: +19/-3; services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7
+src/app/api/dimensions/__tests__/import-existing.test.ts,test,ledger,7,198,done,services/api/src/api/tests/ledger/test_dimension_import_existing.py; cases 7/7; delta b0b481b9d..f55bc8614: the created events asserted
 src/app/api/dimensions/__tests__/route.test.ts,test,ledger,4,136,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 4/4
-src/app/api/dimensions/__tests__/rules.test.ts,test,ledger,13,292,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13
-src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,11,228,delta,delta b0b481b9d..f55bc8614: +59/-26; services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 10/10
+src/app/api/dimensions/__tests__/rules.test.ts,test,ledger,13,292,done,"services/api/src/api/tests/ledger/test_dimension_rule_routes.py; cases 13/13; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
+src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,11,228,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 11/11; delta b0b481b9d..f55bc8614: events asserted through a patched event_bus.emit; plus the uuid path guard case
 src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 7/7
-src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,10,269,delta,delta b0b481b9d..f55bc8614: +80/-4; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 9/9
-src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,14,375,delta,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py; cases 12/12
+src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,10,269,done,delta b0b481b9d..f55bc8614: +80/-4; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py TestTaggingApply; cases 10/10 (5 needs_stub on api.bookkeeping.period_status.period_lock_verdict; plus 1 new case: a failed lock read refuses the whole retag)
+src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,14,375,done,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py TestTaggingLines; cases 14/14 (6 needs_stub on api.bookkeeping.period_status.period_lock_verdict; the lock-read 500 case runs now)
 src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,19,501,delta,"delta b0b481b9d..f55bc8614: +81/-1; services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
 src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,documents,5,138,todo,
@@ -991,7 +991,7 @@ src/app/invite/[token]/__tests__/invite-cookie.test.ts,test,tenancy,14,263,done,
 src/app/llms-full.txt/__tests__/route.test.ts,test,public_api,1,25,todo,
 src/components/__tests__/english-ui-chrome.test.ts,test,web_shell,3,196,done,apps/web/src/components/english-ui-chrome.test.ts; cases 3/3 (every surface waits for its component's owner)
 src/components/__tests__/fetched-api-routes-exist.test.ts,test,web_shell,2,129,done,apps/web/src/components/fetched-api-routes-exist.test.ts; cases 2/2
-src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,todo,
+src/components/accounts/__tests__/accounts-overview-layout.test.ts,test,ledger,5,55,done,apps/web/src/components/accounts/__tests__/accounts-overview-layout.test.ts; cases 5/5 (the reconciliation case skipIf until reconciliation.delta.01 closes)
 src/components/agent/__tests__/agent-status.test.ts,test,agent,11,120,todo,
 src/components/agent/__tests__/attach-staged-operations.test.ts,test,agent,9,153,todo,
 src/components/agent/__tests__/avatars.test.ts,test,agent,6,85,todo,
@@ -2403,10 +2403,10 @@ src/lib/booking-review/__tests__/match.test.ts,test,bookkeeping,18,250,todo,
 src/lib/booking-review/__tests__/stage-categorization.test.ts,test,bookkeeping,2,61,todo,
 src/lib/booking-review/__tests__/supplier-invoices.test.ts,test,bookkeeping,6,204,todo,
 src/lib/bookkeeping/__tests__/account-backfill.test.ts,test,bookkeeping,6,132,todo,"blocked by open stub api.accounts.account_backfill.backfill_standard_bas_accounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/account-balance.test.ts,test,bookkeeping,4,70,todo,
-src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,bookkeeping,2,38,todo,"blocked by open stub ledger:src/lib/bookkeeping/account-classifier.ts classifyAccount (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/account-descriptions.test.ts,test,bookkeeping,9,78,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/account-descriptions.ts getAccountDescription (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/account-override.test.ts,test,bookkeeping,15,225,todo,"blocked by open stub ledger:src/lib/bookkeeping/account-override.ts applyAccountOverride (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/account-balance.test.ts,test,bookkeeping,4,70,done,services/api/src/api/tests/ledger/test_account_balance.py; cases 4/4 (real rows instead of queued answers)
+src/lib/bookkeeping/__tests__/account-classifier.test.ts,test,bookkeeping,2,38,done,services/api/src/api/tests/ledger/test_account_classifier.py; cases 2/2 (it.each as 9 + 13 parametrizations); ported with its subject by the ledger module gate
+src/lib/bookkeeping/__tests__/account-descriptions.test.ts,test,bookkeeping,9,78,done,apps/web/src/lib/bookkeeping/account-descriptions.test.ts (ported early by ledger.delta.01 with accountNameForRow); cases 9/9
+src/lib/bookkeeping/__tests__/account-override.test.ts,test,bookkeeping,15,225,todo,"its subject applyAccountOverride is ported (ledger, stub closed); all 9 of the first block's cases plus the first reverse-charge case are in services/api/src/api/tests/ledger/test_account_override.py. The other 5 reverse-charge cases call reconcileRcBasisWithCostLines (src/lib/bookkeeping/rc-basis-reconcile.ts, bookkeeping.api.15, not ported yet); that chunk closes the row"
 src/lib/bookkeeping/__tests__/account-search.test.ts,test,bookkeeping,18,147,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/account-search.ts buildAccountIndex,searchAccounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/account-validation.test.ts,test,bookkeeping,6,96,todo,"blocked by open stub api.accounts.service.find_unresolvable_accounts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/accrual-installment-commit.test.ts,test,bookkeeping,14,322,todo,
@@ -2418,7 +2418,7 @@ src/lib/bookkeeping/__tests__/bank-booking-context.test.ts,test,bookkeeping,15,1
 src/lib/bookkeeping/__tests__/bank-leg-net.test.ts,test,bookkeeping,9,72,todo,
 src/lib/bookkeeping/__tests__/bank-row-vat.test.ts,test,bookkeeping,8,116,todo,
 src/lib/bookkeeping/__tests__/bas-account-numbers.test.ts,test,bookkeeping,2,17,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/bas-account-numbers.ts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.01); ledger ports it with its subject (RULINGS 14)"
-src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,bookkeeping,10,185,todo,"blocked by open stub web:apps/web/src/lib/bookkeeping/bas-catalog-client.ts (ledger, not on master): the test's subject is ledger's (chunk ledger.web.01); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/bas-catalog-client.test.ts,test,bookkeeping,10,185,done,apps/web/src/lib/bookkeeping/bas-catalog-client.test.ts (ported early by ledger.delta.01 with its subject; apiFetch mocked where the TS stubbed fetch); cases 10/10
 src/lib/bookkeeping/__tests__/bas-ef-equity-accounts.test.ts,test,bookkeeping,6,57,todo,"blocked by open stub api.accounts.service.get_bas_reference (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/bas-reference.test.ts,test,bookkeeping,40,349,todo,"blocked by open stub api.accounts.service.get_bas_reference (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
 src/lib/bookkeeping/__tests__/book-direct-prefill.test.ts,test,bookkeeping,40,833,delta,delta b0b481b9d..f55bc8614: +158/-4; apps/web/src/lib/bookkeeping/book-direct-prefill.test.ts (vitest); cases 28/28
@@ -2440,7 +2440,7 @@ src/lib/bookkeeping/__tests__/cash-account-voucher-series.test.ts,test,bookkeepi
 src/lib/bookkeeping/__tests__/category-mapping.test.ts,test,bookkeeping,94,990,delta,delta b0b481b9d..f55bc8614: +271/-15; services/api/src/api/tests/bookkeeping/test_category_mapping.py; cases 78/80; 2 needs_stub(api.accounts.service.get_bas_reference) (the gruppkonto guard: 21 parametrized runs)
 src/lib/bookkeeping/__tests__/category-revenue-account.test.ts,test,bookkeeping,6,59,todo,
 src/lib/bookkeeping/__tests__/charset-repair.test.ts,test,bookkeeping,7,53,delta,delta b0b481b9d..f55bc8614: +8/-164; services/api/src/api/tests/bookkeeping/test_charset_repair.py; cases 23/23
-src/lib/bookkeeping/__tests__/chart-of-accounts-service.test.ts,test,bookkeeping,17,226,todo,"blocked by open stub ledger:src/lib/bookkeeping/chart-of-accounts-service.ts (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/chart-of-accounts-service.test.ts,test,bookkeeping,17,226,done,services/api/src/api/tests/ledger/test_chart_of_accounts_service.py; cases 17/17 against the database (writes checked on the SQL sent); ported with its subject by the ledger module gate
 src/lib/bookkeeping/__tests__/client-account-names.test.ts,test,bookkeeping,1,16,todo,
 src/lib/bookkeeping/__tests__/commit-actor.pg.test.ts,pg_test,bookkeeping,7,224,delta,"delta b0b481b9d..f55bc8614: +70/-0; services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 5/6 (dropped: the single commit_journal_entry SQL signature for PostgREST overload resolution; the RPC is a Python service, there is no SQL overload)"
 src/lib/bookkeeping/__tests__/commit-bulk-booking.test.ts,test,bookkeeping,5,176,todo,
@@ -2458,17 +2458,17 @@ src/lib/bookkeeping/__tests__/counterparty-templates.test.ts,test,bookkeeping,18
 src/lib/bookkeeping/__tests__/create-account-prefill.test.ts,test,bookkeeping,7,41,done,apps/web/src/lib/bookkeeping/create-account-prefill.test.ts; cases 7/7
 src/lib/bookkeeping/__tests__/credit-note-lines-mirror.test.ts,test,bookkeeping,4,177,todo,
 src/lib/bookkeeping/__tests__/credit-note-state.test.ts,test,bookkeeping,7,78,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,test,bookkeeping,4,112,todo,
+src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,test,bookkeeping,4,112,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py; cases 4/4
 src/lib/bookkeeping/__tests__/currency-revaluation-reversal.test.ts,test,bookkeeping,6,340,todo,
 src/lib/bookkeeping/__tests__/currency-revaluation.engine-input.test.ts,test,bookkeeping,4,250,todo,
-src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,46,1543,delta,delta b0b481b9d..f55bc8614: +45/-4; services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 45/45
-src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,44,272,delta,delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; cases 35/35; ported early by ledger.api.08
+src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,46,1543,done,delta b0b481b9d..f55bc8614: +45/-4; services/api/src/api/tests/ledger/test_currency_revaluation.py; cases 46/46 (ledger.delta.01)
+src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,44,272,done,"delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08; ledger.delta.01: cases 44/44 (sekOfForeign, isKronorCurrency, isLedgerCurrency added)"
 src/lib/bookkeeping/__tests__/customer-receivable-lines.test.ts,test,bookkeeping,10,78,todo,
 src/lib/bookkeeping/__tests__/customer-share.test.ts,test,invoicing,14,110,done,"renamed upstream from src/lib/invoices/__tests__/customer-share.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 14/14 (test_api04_pure_libs.py)"
 src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,banking,4,253,delta,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/bookkeeping/test_pg_delete_correction_bank_anchors.py; cases 4/4
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,bookkeeping,9,293,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher.py; cases 9/9 (+1: the owner/admin gate)
 src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,bookkeeping,29,337,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; cases 29/29; ported early by ledger.api.08
-src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,bookkeeping,21,388,delta,delta b0b481b9d..f55bc8614: +17/-10; services/api/src/api/tests/ledger/test_dimension_rules.py; cases 21/21; ported early by ledger.api.08
+src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,bookkeeping,21,388,done,delta b0b481b9d..f55bc8614: +17/-10; services/api/src/api/tests/ledger/test_dimension_rules.py; cases 21/21; ported early by ledger.api.08; brought to head with its subject by ledger.delta.01 (its delta row is bookkeeping.delta.10's)
 src/lib/bookkeeping/__tests__/engine-business-event-link.test.ts,test,bookkeeping,8,210,todo,
 src/lib/bookkeeping/__tests__/engine-dimension-validation.test.ts,test,bookkeeping,29,815,delta,"delta b0b481b9d..f55bc8614: +11/-3; services/api/src/api/tests/bookkeeping/test_engine_dimension_validation.py; cases 0/29; 29 needs_stub(api.dimensions.service.validate_entry_dimensions: 16, api.dimensions.service.fetch_active_dimension_rules: 13) (the engine wiring with ledger's resolver and rules, on the real registry tables)"
 src/lib/bookkeeping/__tests__/engine-line-insert-busy-retry.test.ts,test,bookkeeping,4,153,todo,
@@ -2568,7 +2568,7 @@ src/lib/bookkeeping/__tests__/skills-reverse-charge-basis.test.ts,test,bookkeepi
 src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,bookkeeping,8,67,done,services/api/src/api/tests/bookkeeping/test_slp_lines.py; cases 8/8
 src/lib/bookkeeping/__tests__/source-type-constraint.pg.test.ts,pg_test,platform,2,38,done,services/api/src/api/tests/integrity/test_pg_journal_entries_source_type_check.py; cases 2/2 (the pin changed a comment only)
 src/lib/bookkeeping/__tests__/sql-posting-business-events.test.ts,test,bookkeeping,10,193,todo,
-src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,bookkeeping,3,78,todo,"blocked by open stub ledger:src/lib/bookkeeping/bas-data/sru-mapping.ts computeSRUCode (ledger, not on master): the test's subject is ledger's (chunk ledger.api.07); ledger ports it with its subject (RULINGS 14)"
+src/lib/bookkeeping/__tests__/sru-mapping.test.ts,test,bookkeeping,3,78,done,services/api/src/api/tests/ledger/test_sru_mapping.py; all blocks ported (the it.each as 34 parametrizations); needs_stub api.reports.service.ink2r_account_mappings (reports); ported with its subject by the ledger module gate
 src/lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts,test,bookkeeping,29,213,delta,delta b0b481b9d..f55bc8614: +68/-0; services/api/src/api/tests/bookkeeping/test_suggest_fiscal_period.py; cases 20/20 (plus setUTCMonth overflow cases); also web: apps/web/src/lib/bookkeeping/suggest-fiscal-period.test.ts
 src/lib/bookkeeping/__tests__/supplier-bank-match-entry.test.ts,test,bookkeeping,7,204,delta,delta b0b481b9d..f55bc8614: +52/-0; services/api/src/api/tests/bookkeeping/test_supplier_bank_match_entry.py; cases 4/4 (plus a residual-fold tie case)
 src/lib/bookkeeping/__tests__/supplier-debt-lines.test.ts,test,bookkeeping,11,83,todo,
@@ -2621,9 +2621,9 @@ src/lib/bookkeeping/__tests__/voucher-series-defaults.pg.test.ts,pg_test,bookkee
 src/lib/bookkeeping/__tests__/voucher-series-resolver.test.ts,test,bookkeeping,48,416,delta,delta b0b481b9d..f55bc8614: +70/-21; services/api/src/api/tests/bookkeeping/test_voucher_series_resolver.py; cases 43/43; the web copy runs the same file as vitest (apps/web/src/lib/bookkeeping/voucher-series-resolver.test.ts)
 src/lib/bookkeeping/__tests__/voucher-warnings-guard.test.ts,test,bookkeeping,6,104,todo,
 src/lib/bookkeeping/__tests__/voucher-warnings-refusal.test.ts,test,bookkeeping,5,39,todo,
-src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,test,ledger,12,128,todo,
-src/lib/bookkeeping/account-roles/__tests__/migrated-sites.test.ts,test,ledger,3,61,todo,
-src/lib/bookkeeping/account-roles/__tests__/partial-pack.test.ts,test,ledger,3,41,todo,
+src/lib/bookkeeping/account-roles/__tests__/account-roles.test.ts,test,ledger,12,128,done,services/api/src/api/tests/ledger/test_account_roles.py; cases 12/12
+src/lib/bookkeeping/account-roles/__tests__/migrated-sites.test.ts,test,ledger,3,61,done,"services/api/src/api/tests/ledger/test_account_roles_migrated_sites.py; cases 3/3 (DEFAULT_SETTLEMENT_ACCOUNT, manual reconciliation, öresavrundning and the overpayment/ROT-RUT pins run; VAT_*, KPI and FX rows needs_stub)"
+src/lib/bookkeeping/account-roles/__tests__/partial-pack.test.ts,test,ledger,3,41,done,services/api/src/api/tests/ledger/test_account_roles.py; cases 3/3
 src/lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts,test,bookkeeping,26,246,delta,delta b0b481b9d..f55bc8614: +215/-2; services/api/src/api/tests/bookkeeping/test_accruals_api02.py; cases 3/3
 src/lib/bookkeeping/accruals/__tests__/accrued-cost-guard.test.ts,test,bookkeeping,26,324,todo,
 src/lib/bookkeeping/accruals/__tests__/compute.test.ts,test,bookkeeping,20,198,delta,delta b0b481b9d..f55bc8614: +83/-0; services/api/src/api/tests/bookkeeping/test_period_math.py; cases 12/12; ported early by bookkeeping.api.01
@@ -2900,10 +2900,10 @@ src/lib/cron/__tests__/run-ledger.test.ts,test,events,14,144,done,"services/api/
 src/lib/cron/__tests__/schedule.test.ts,test,events,8,82,done,services/api/src/api/tests/events/test_cron_schedule.py; cases 8/8 (plus the parity of SCHEDULED_JOBS with crons.csv)
 src/lib/cron/__tests__/watch.test.ts,test,events,28,470,done,"services/api/src/api/tests/events/test_cron_watch.py; cases 28/28 (real cron_runs; the two RPCs answered as the TS mocked them, their SQL ports tested at the end)"
 src/lib/crypto/__tests__/aes-gcm.test.ts,test,platform,11,119,done,services/api/src/api/tests/platform/test_aes_gcm.py; cases 11/11
-src/lib/currency/__tests__/currencies.test.ts,test,ledger,4,53,delta,delta b0b481b9d..f55bc8614: +13/-12; services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 3/3
-src/lib/currency/__tests__/ecb.test.ts,test,ledger,10,100,todo,
-src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,50,865,delta,delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py (27) + test_ledger_services.py TestConvertAndFormat (5); cases 32/32
-src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,17,279,delta,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 15/15
+src/lib/currency/__tests__/currencies.test.ts,test,ledger,4,53,done,delta b0b481b9d..f55bc8614: +13/-12; services/api/src/api/tests/ledger/test_riksbanken.py TestCurrencies; cases 4/4
+src/lib/currency/__tests__/ecb.test.ts,test,ledger,10,100,done,services/api/src/api/tests/ledger/test_ecb.py; cases 10/10
+src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,50,865,done,"delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py; cases 71/71 (it.each expanded; global fetch a fake api.common.fetch.fetch, fake timers a fake clock on riksbanken.now_ms, the user-session client the migrated database, the two fetched_at values exchange_rates cannot hold asked of _is_settled_cache_row); plus the Swedish-day lookup of ledger.delta.01"
+src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,17,279,done,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 17/17
 src/lib/customer-loss/__tests__/amounts.test.ts,test,invoicing,14,232,todo,
 src/lib/customer-loss/__tests__/business-event.test.ts,test,invoicing,3,46,todo,
 src/lib/customer-loss/__tests__/reversal.test.ts,test,invoicing,4,107,todo,
@@ -2945,9 +2945,9 @@ src/lib/digital-mailboxes/__tests__/sender-request.test.ts,test,channels,14,282,
 src/lib/digital-mailboxes/__tests__/sending-not-active.test.ts,test,channels,7,74,todo,
 src/lib/digital-mailboxes/__tests__/sending-status.test.ts,test,channels,6,63,todo,
 src/lib/digital-mailboxes/__tests__/sweep.test.ts,test,channels,12,251,todo,
-src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,delta,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 9/9
-src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,todo,
-src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,todo,
+src/lib/dimensions/__tests__/create-dimension-value.test.ts,test,ledger,11,214,done,delta b0b481b9d..f55bc8614: +50/-1; services/api/src/api/tests/ledger/test_create_dimension_value.py; cases 11/11 (the two accounted#193 event cases added by ledger.delta.02)
+src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,done,services/api/src/api/tests/ledger/test_retag_lock.py + test_retag_service.py; cases 15/15 (7 needs_stub on api.bookkeeping.period_status.period_lock_verdict)
+src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
 src/lib/docs/__tests__/nav.test.ts,test,public_api,5,71,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
 src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,todo,
@@ -4149,12 +4149,12 @@ src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,14,332,
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,12,299,delta,delta b0b481b9d..f55bc8614: +50/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
 src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,reconciliation,25,572,todo,
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
-src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,13,179,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 9/9
-src/lib/reference-data/__tests__/first-load.test.ts,test,ledger,4,22,todo,
-src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,19,148,delta,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 9/9
-src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,todo,
-src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 5/5
-src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,delta,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 3/3
+src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,13,179,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 13/13
+src/lib/reference-data/__tests__/first-load.test.ts,test,ledger,4,22,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02; cases 4/4
+src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,19,148,done,delta b0b481b9d..f55bc8614: +60/-1; apps/web/src/lib/reference-data/fiscal-scope.test.ts; cases 19/19
+src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02; cases 4/4
+src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 6/6
+src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 4/4
 src/lib/reminders/__tests__/answer.test.ts,test,invoicing,10,158,todo,
 src/lib/reminders/__tests__/automatic.test.ts,test,invoicing,9,98,todo,
 src/lib/reminders/__tests__/batch-commit.test.ts,test,invoicing,6,133,todo,
@@ -4973,12 +4973,12 @@ tests/pg/__tests__/parallel.test.ts,test,platform,9,90,replaced,"cases 0/9: test
 tests/pg/account-default-vat-rate.pg.test.ts,pg_test,vat,9,176,todo,
 tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,todo,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
-tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,delta,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure)"
+tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure); ledger.delta.02: comment dashes only"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,6,804,done,"delta b0b481b9d..f55bc8614: +213/-8; services/api/src/api/tests/integrity/test_pg_account_erasure.py at the pin; cases 5/6 (5 run: the FK ratchet over FKs to public.users with Accounted's ERASED/RETAINED/DELETED_FOR_USER lists as at the pin (brought there with the schema chunks: company_formations, payment_signers, the retained K3/attest/collections/payment-order columns, extension_toggles/cost_centers/projects gone), the erase_user_personal_data reach check, both behavioural cases through api.common.account_erasure.anonymize_user_account (extension_toggles no longer seeded), and the new PSU-ID erasure case (bank_connection_psus, payment_batch_psus); auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
 tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
 tests/pg/account-reconciliation-settlements.pg.test.ts,pg_test,reconciliation,9,342,todo,
 tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,done,"services/api/src/api/tests/reconciliation/test_pg_account_reconciliations.py; cases 7/7 (RLS reads on company_scope; the INSERT/UPDATE policies through signoff_store.insert_signoff/stamp_reopen, which now carry them; no DELETE policy = no delete path in the store or the routes; plus a viewer-reopen and a cross-company case for the write policies)"
-tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,6,260,delta,delta b0b481b9d..f55bc8614: +79/-4; services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 4/4 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String())
+tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,6,260,done,delta b0b481b9d..f55bc8614: +79/-4; services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 6/6 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String()); ledger.delta.02: the summaries-vs-lines case
 tests/pg/account-vat-treatment-reconciliation.pg.test.ts,pg_test,reconciliation,1,41,todo,
 tests/pg/accrual-installment-commit.pg.test.ts,pg_test,bookkeeping,22,798,todo,
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,23,578,delta,"delta b0b481b9d..f55bc8614: +209/-9; services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 14/14 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5)"
@@ -5116,8 +5116,8 @@ tests/pg/cash-twin-historical-recovery.pg.test.ts,pg_test,platform,18,198,done,"
 tests/pg/categorization-templates-learning.pg.test.ts,pg_test,bookkeeping,4,70,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_learning.py; cases 4/4
 tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,bookkeeping,5,86,done,services/api/src/api/tests/bookkeeping/test_pg_categorization_templates_rules_ladder.py; cases 5/5
 tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
-tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,todo,
-tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,todo,
+tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
+tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,todo,
@@ -5135,7 +5135,7 @@ tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
 tests/pg/community-feedback.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_feedback.py; cases 1/1 (2 run, 1 needs_stub (community_item_stats), 1 strict xfail (frozen kind, role-gated trigger); RLS/grant parts dropped)"
 tests/pg/community-publishing.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_publishing.py; cases 1/1 (1 run, 1 needs_stub (community_item_stats), 4 strict xfail (author review-note/approval guards, role-gated trigger))"
 tests/pg/community-withdraw.pg.test.ts,pg_test,agent,1,16,done,"services/api/src/api/tests/integrity/test_pg_community_withdraw.py; cases 1/1 (1 run, 3 strict xfail (publish notification, author withdrawal clearing the note: role-gated trigger))"
-tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,ledger,4,107,todo,
+tests/pg/companies-jurisdiction-currency.pg.test.ts,pg_test,ledger,4,107,done,services/api/src/api/tests/ledger/test_pg_companies_jurisdiction_currency.py; cases 3/4; dropped the migration replay case (PLAN 1 Data)
 tests/pg/company-agent-knowledge.pg.test.ts,pg_test,tenancy,1,16,done,"services/api/src/api/tests/integrity/test_pg_company_agent_knowledge.py; cases 1/1 (1 run; cross-company, viewer insert/delete and other-tenant RLS parts dropped)"
 tests/pg/company-announcement-mails.pg.test.ts,pg_test,tenancy,1,15,done,services/api/src/api/tests/integrity/test_pg_company_announcement_mails.py; cases 1/1
 tests/pg/company-formations.pg.test.ts,pg_test,corporate,5,69,todo,
@@ -5197,11 +5197,11 @@ tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"serv
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 7 needs_stub (closing)"
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
-tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,todo,
-tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,delta,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS)"
-tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,todo,
+tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10 (2 run, 8 needs_stub)"
+tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
+tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
-tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,22,549,delta,"delta b0b481b9d..f55bc8614: +78/-1; services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 19/19 (ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
+tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,22,549,done,"delta b0b481b9d..f55bc8614: +78/-1; services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 22/22 (ledger.delta.02: the viewer/owner pure-read, viewer-on-unseeded and missing-dimension cases of 20261026209000, the TS's txid_current_if_assigned() proof as no dimensions writes in pg_stat_xact_user_tables since the test shares its seed's transaction; ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
 tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,17,494,delta,"delta b0b481b9d..f55bc8614: +399/-1; services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/document-carried-sek.pg.test.ts,pg_test,documents,24,346,todo,
 tests/pg/document-classifications.pg.test.ts,pg_test,documents,4,69,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
@@ -5234,7 +5234,7 @@ tests/pg/event-log-first-use-period-lock.pg.test.ts,pg_test,bookkeeping,1,97,tod
 tests/pg/event-outbox-async.pg.test.ts,pg_test,events,12,315,done,services/api/src/api/tests/events/test_pg_event_outbox_async.py; cases 10/12
 tests/pg/event-outbox.pg.test.ts,pg_test,events,16,433,done,services/api/src/api/tests/events/test_pg_event_outbox.py; cases 13/16
 tests/pg/event-personal-details.pg.test.ts,pg_test,events,8,318,done,services/api/src/api/tests/events/test_pg_event_personal_details.py; cases 7/8
-tests/pg/exchange-rate-cache-stale-rows.pg.test.ts,pg_test,platform,2,123,done,"services/api/src/api/tests/integrity/test_pg_exchange_rate_cache_stale_rows.py; cases 2/2, 2 behind_pin (riksbanken.ts delta)"
+tests/pg/exchange-rate-cache-stale-rows.pg.test.ts,pg_test,platform,2,123,done,services/api/src/api/tests/integrity/test_pg_exchange_rate_cache_stale_rows.py; cases 2/2
 tests/pg/expense-claims.pg.test.ts,pg_test,purchasing,9,203,done,"services/api/src/api/tests/purchasing/test_pg_expense_claims.py; cases 9/9 (RLS reads on company_scope; the RLS write cases through the /expense-claims routes (viewer 403, company from the session; PLAN 4.1 step 4))"
 tests/pg/expense-payout-batch-rpc.pg.test.ts,pg_test,purchasing,9,426,done,services/api/src/api/tests/purchasing/test_pg_expense_payout_batch_rpc.py; cases 9/9 (against api.expenses.payout_batch_rpc; the retry and the concurrent pair on a scratch database with committing sessions)
 tests/pg/extension-data-compare-and-set.pg.test.ts,pg_test,integrations_core,2,82,done,services/api/src/api/tests/integrations_core/test_pg_extension_data_compare_and_set.py; cases 2/2
@@ -5254,8 +5254,8 @@ tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,todo,
 tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,todo,
 tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,platform,3,68,done,"services/api/src/api/tests/integrity/test_pg_fortnox_terms_backfill_progress.py; cases 2/3, 1 dropped (RLS/grants, PLAN 4.1 step 4)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
-tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,ledger,1,15,todo,
-tests/pg/fx-settlement-doors.pg.test.ts,pg_test,ledger,12,368,todo,
+tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,ledger,1,15,done,services/api/src/api/tests/ledger/test_pg_fx_revaluation_monthly_setting.py; cases 1/1
+tests/pg/fx-settlement-doors.pg.test.ts,pg_test,ledger,12,368,done,"services/api/src/api/tests/ledger/test_pg_fx_settlement_doors.py; cases 12/12 (4 run, 6 xfail on owners' delta rows, 2 needs_stub)"
 tests/pg/get_account_gl_lines_for_matching.pg.test.ts,pg_test,reconciliation,12,577,delta,delta b0b481b9d..f55bc8614: +30/-11; cases 12/12 (services/api/src/api/tests/reconciliation/test_pg_get_account_gl_lines_for_matching.py against api.reconciliation.gl_lines; the historical NULL-link reads clone the SQL onto a pg_temp transactions table as withHistoricalBankLink did)
 tests/pg/get_unlinked_1930_lines.pg.test.ts,pg_test,banking,4,209,done,cases 4/4 (services/api/src/api/tests/banking/test_pg_get_unlinked_1930_lines.py; api.common.gl_lines.get_unlinked_gl_lines)
 tests/pg/gl-lines-partial-allocation.pg.test.ts,pg_test,platform,4,157,done,"services/api/src/api/tests/integrity/test_pg_gl_lines_partial_allocation.py; cases 4/4, 1 candidate half behind_pin (get_account_gl_lines_for_matching delta)"
@@ -5521,7 +5521,7 @@ tests/pg/scale-indexes.pg.test.ts,pg_test,platform,10,218,done,services/api/src/
 tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,439,done,"delta b0b481b9d..f55bc8614: +68/-54; services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py at the pin; cases 16/17 as 17 tests (14 run, 3 strict xfail). Run: the viewer insert refused by enforce_company_writer_role, next_voucher_number x2 and commit_journal_entry (ported early by bookkeeping), create_document_version, the owner-seat cases on the kept member/team/company triggers, the owner invitation refused by company_invitations_role_check (23514) with admin/member/viewer allowed (behind_pin marker removed), the new team invitation case (team_invitations_role_check, 23514; admin and member allowed), the new 'owner-invitation trigger is gone' case, the first-owner self-insert through api.teams.service.ensure_user_team as the pin does, the last assertion of 'tightens the leftover grants', the 'accepts a draft' half of the direct-header case. Strict xfail with Accounted's expected values: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS. Removed with the pin: the import_sie_journal_entries viewer case and validate_version_chain. Dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS)"
 tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,2,163,done,delta b0b481b9d..f55bc8614: +8/-101; services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py at the pin: Accounted removed the 6 reserve/release_voucher_range cases (RPCs dropped in 20261012100300) that Fortknox had already dropped; docstring updated; cases 2/2 (1 run: rotate_company_inbox; 1 needs_stub: api.sie.service.mark_entry_as_opening_balance)
-tests/pg/seed-chart-of-accounts.pg.test.ts,pg_test,ledger,9,267,todo,
+tests/pg/seed-chart-of-accounts.pg.test.ts,pg_test,ledger,9,267,done,services/api/src/api/tests/ledger/test_pg_seed_chart_of_accounts.py; cases 9/9
 tests/pg/self-billing-invoice.pg.test.ts,pg_test,billing,4,102,todo,
 tests/pg/service-accounts.pg.test.ts,pg_test,platform,16,537,done,"services/api/src/api/tests/integrity/test_pg_service_accounts.py; cases 15/16 (1 needs_stub; dropped 1: grants, PLAN 4.1 step 4)"
 tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/api/src/api/tests/ledger/test_pg_settlement_dimensions.py; cases 7/7 as tests.csv counts them; all 26 parametrizations ported: the 13 coerce_dimensions_bag cases run against api.dimensions.resolver.coerce_dimensions_bag with the TS results recorded by run.mjs, the 7 match_batch_allocate cases needs_stub api.reconciliation.service.match_batch_allocate and the 3+3 FX residual cases needs_stub api.invoices.service.link_invoice_to_voucher / api.supplier_invoices.service.link_supplier_invoice_to_voucher"
@@ -5577,7 +5577,7 @@ tests/pg/suggestions-exit-check.pg.test.ts,pg_test,platform,2,228,done,"services
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
 tests/pg/supplier-auto-debit.pg.test.ts,pg_test,parties,5,108,todo,
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,done,cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)
-tests/pg/supplier-default-dimensions.pg.test.ts,pg_test,ledger,2,78,todo,
+tests/pg/supplier-default-dimensions.pg.test.ts,pg_test,ledger,2,78,done,services/api/src/api/tests/ledger/test_pg_supplier_default_dimensions.py; cases 3/3
 tests/pg/supplier-invoice-attest-batched-mail.pg.test.ts,pg_test,purchasing,2,142,todo,
 tests/pg/supplier-invoice-attest-levels.pg.test.ts,pg_test,purchasing,13,861,todo,
 tests/pg/supplier-invoice-attest-marker.pg.test.ts,pg_test,purchasing,10,462,todo,

@@ -1,4 +1,4 @@
-"""Port of the seed_chart_of_accounts pg tests: supabase/migrations/__tests__/seed-chart-of-accounts.pg.test.ts (9 cases),
+"""Port of the seed_chart_of_accounts pg tests: tests/pg/seed-chart-of-accounts.pg.test.ts (9 cases),
 the seed blocks of ideell-forening-entity-type.pg.test.ts (2 cases) and ekonomisk-forening-foundation.pg.test.ts
 (1 case plus 3 parametrizations).
 
@@ -237,7 +237,7 @@ class TestWholeSeed:
 
   @pytest.mark.parametrize(
     ("entity_type", "total"),
-    [("aktiebolag", 41), ("enskild_firma", 37), ("ideell_forening", 38), ("ekonomisk_forening", 44), ("handelsbolag", 34)],
+    [("aktiebolag", 41), ("enskild_firma", 37), ("ideell_forening", 39), ("ekonomisk_forening", 44), ("bostadsrattsforening", 43), ("handelsbolag", 34)],
   )
   async def test_seeds_the_whole_starter_chart_for_the_form(self, session: AsyncSession, entity_type: str, total: int) -> None:
     company_id = await company_of(session, "aktiebolag" if entity_type == "handelsbolag" else entity_type)

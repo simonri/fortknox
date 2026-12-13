@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/documents/underlag-bank-candidates.ts (documents, documents.api.06) at the pin, TS body unchanged (bookDirectDocumentCurrency and sekOfForeign from the book-direct-fx and currency-ledger stubs); the owner's port replaces it.
+// Web copy of Accounted's src/lib/documents/underlag-bank-candidates.ts (documents, documents.api.06) at the pin, TS body unchanged (bookDirectDocumentCurrency and sekOfForeign from the book-direct-fx stub and lib/bookkeeping/currency-utils); the owner's port replaces it.
 /**
  * Rank unbooked bank rows as the payment of one underlag (an inbox item's
  * extracted document): the one ranking behind both inbox surfaces that offer
@@ -18,8 +18,10 @@
  */
 
 import { bookDirectDocumentCurrency } from "@/lib/bookkeeping/book-direct-fx";
-import { sekOfForeign } from "@/lib/bookkeeping/currency-ledger";
-import { resolveSekAmount } from "@/lib/bookkeeping/currency-utils";
+import {
+  resolveSekAmount,
+  sekOfForeign,
+} from "@/lib/bookkeeping/currency-utils";
 import {
   amountVarianceForMatch,
   bestProminentAmountVariance,

@@ -5,7 +5,8 @@
  * Konton page lists, ledger.web.01) and ReconciliationItem / ReconciliationProposal (the items endpoint's rows,
  * which overview-rows.ts reads). reconciliation.web.01 added the rest the Avstämning page reads: ReconciliationStatus
  * (with BridgeLine, ReconciliationSignoff and the skattekonto / manual status blocks), ReconciliationAttachment, and
- * ResidualKind from src/lib/reconciliation/residual.ts (ManualMatchMode's residual picker).
+ * ResidualKind from src/lib/reconciliation/residual.ts (ManualMatchMode's residual picker). ledger.delta.01 added
+ * the account's balance / balance_at and parseAccountKey, which the Konton list reads at the pin.
  */
 
 export type ReconciliationAccount = {
@@ -43,7 +44,27 @@ export type ReconciliationAccount = {
   superseded_by: string | null;
   /** through_date of the latest active sign-off, null when the account was never signed off. */
   signed_off_through?: string | null;
+  /** Balance the outside last reported (bank or Skatteverket saldo); null when unknown, absent for manual accounts. */
+  balance?: number | null;
+  /** ISO timestamp of that balance; null when unknown. */
+  balance_at?: string | null;
 };
+
+export const ACCOUNT_KEY_REGEX =
+  /^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$/;
+
+export type ParsedAccountKey =
+  | { kind: "bank"; cashAccountId: string }
+  | { kind: "skattekonto" }
+  | { kind: "manual"; accountNumber: string };
+
+export function parseAccountKey(key: string): ParsedAccountKey | null {
+  if (!ACCOUNT_KEY_REGEX.test(key)) return null;
+  if (key === "skattekonto") return { kind: "skattekonto" };
+  if (key.startsWith("bank:"))
+    return { kind: "bank", cashAccountId: key.slice("bank:".length) };
+  return { kind: "manual", accountNumber: key.slice("manual:".length) };
+}
 
 export type ReconciliationItemBucket =
   | "proposed"

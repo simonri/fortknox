@@ -38,11 +38,18 @@ import {
 import { useMemo } from "react";
 import type { DimensionDto } from "@/components/dimensions/types";
 import { useCompanyOptional } from "@/contexts/CompanyContext";
+import {
+  PINNED_JURISDICTION,
+  resolveAccountRole,
+} from "@/lib/bookkeeping/account-roles";
 import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
+import { paymentBankRow } from "@/lib/cash-accounts/primary";
+import { useIsInvoicer } from "@/lib/hooks/use-is-invoicer";
 import type {
   Article,
   BASAccount,
   Customer,
+  EmployeeMasked,
   FiscalPeriod,
   Supplier,
 } from "@/types";
@@ -52,11 +59,16 @@ import {
   fetchArticles,
   fetchBookingTemplates,
   fetchCashAccounts,
+  fetchCustomer,
   fetchCustomers,
   fetchDimensions,
+  fetchEmployees,
   fetchFiscalPeriods,
   fetchSuppliers,
+  selectAccounts,
 } from "./fetchers";
+import { isFirstLoadPending } from "./first-load";
+import { missingKeepId, withKeptRow } from "./keep-row";
 import { refKeys } from "./keys";
 
 export { useCompanySettings } from "@/components/settings/useSettings";
@@ -108,7 +120,9 @@ function useReferenceList<T, K extends readonly unknown[] | null>(
   });
   return {
     items: data ?? (EMPTY as T[]),
-    isLoading: key !== null && isLoading,
+    // A seeded key revalidates on mount with the seed already in `data`:
+    // that is not a first load (lib/reference-data/first-load.ts).
+    isLoading: key !== null && isFirstLoadPending(isLoading, data),
     error: error ?? undefined,
     refresh: refetch,
   };
@@ -143,15 +157,39 @@ export function useCashAccounts(
   return { cashAccounts, ...state };
 }
 
+/**
+ * The bank account a dialog starts from when it books a payment with no bank
+ * row of its own and nothing else names one: what the server books on
+ * (resolvePrimaryBankAccount), the bank role until the accounts have loaded.
+ */
+export function usePaymentBankLedger(): string {
+  const { cashAccounts } = useCashAccounts();
+  return (
+    paymentBankRow(cashAccounts)?.ledger_account ??
+    resolveAccountRole(PINNED_JURISDICTION, "bank")
+  );
+}
+
 export function useAccounts(
   activeOnly = true,
 ): ReferenceListState & { accounts: BASAccount[] } {
   const companyId = useActiveCompanyId();
+  // The invoicing-only role never reaches the chart of accounts
+  // (lib/auth/invoicer-role.ts): no key, so no request the server refuses
+  // and the cache then retries without end (for #206). Its pickers get no accounts.
+  const invoicer = useIsInvoicer();
+  // One cache entry serves both variants, as for cash accounts: a page with
+  // an account picker (active) and account labels (all) paid two requests to
+  // the same route per load. Inactive rows are under 1% of prod charts.
   const { items, ...state } = useReferenceList(
-    refKeys.accounts(companyId, activeOnly),
-    ([, , active]) => fetchAccounts(active),
+    invoicer ? null : refKeys.accounts(companyId, false),
+    () => fetchAccounts(false),
   );
-  return { accounts: items, ...state };
+  const accounts = useMemo(
+    () => selectAccounts(items, activeOnly),
+    [items, activeOnly],
+  );
+  return { accounts, ...state };
 }
 
 export function useDimensions(): ReferenceListState & {
@@ -176,13 +214,42 @@ export function useBookingTemplates(): ReferenceListState & {
   return { templates: items, ...state };
 }
 
-export function useCustomers(): ReferenceListState & { customers: Customer[] } {
+/**
+ * The company's customers. /customers leaves archived customers out, so a
+ * form editing a draft, schedule, order or deadline that points at one passes
+ * its id as `keepId`: that one customer is fetched on its own and kept in the
+ * list (CustomerCombobox's `keepId` then keeps it selectable), or the picker
+ * would render blank.
+ */
+export function useCustomers(
+  options: { keepId?: string | null } = {},
+): ReferenceListState & { customers: Customer[] } {
   const companyId = useActiveCompanyId();
   const { items, ...state } = useReferenceList(
     refKeys.customers(companyId),
     () => fetchCustomers(),
   );
-  return { customers: items, ...state };
+  const keptId = missingKeepId(items, options.keepId, state.isLoading);
+  const keptKey = refKeys.customer(companyId, keptId);
+  // No keepPreviousData here: a previous keepId's customer must not linger in
+  // the list once the form points elsewhere.
+  const { data: kept } = useQuery<Customer | null>({
+    queryKey: (keptKey ?? ["ref:none"]) as QueryKey,
+    queryFn: () =>
+      // A customer that no longer resolves simply leaves the picker unselected.
+      fetchCustomer(keptId ?? "").catch(() => null),
+    enabled: keptKey !== null,
+    refetchOnWindowFocus: REFERENCE_QUERY_OPTIONS.refetchOnWindowFocus,
+    refetchOnReconnect: REFERENCE_QUERY_OPTIONS.refetchOnReconnect,
+    staleTime: REFERENCE_QUERY_OPTIONS.staleTime,
+    retry: REFERENCE_QUERY_OPTIONS.retry,
+  });
+  const hasKeptKey = keptKey !== null;
+  const customers = useMemo(
+    () => withKeptRow(items, hasKeptKey ? kept : null),
+    [items, hasKeptKey, kept],
+  );
+  return { customers, ...state };
 }
 
 export function useSuppliers(): ReferenceListState & { suppliers: Supplier[] } {
@@ -192,6 +259,22 @@ export function useSuppliers(): ReferenceListState & { suppliers: Supplier[] } {
     () => fetchSuppliers(),
   );
   return { suppliers: items, ...state };
+}
+
+/**
+ * The salary roster, active employees unless `includeInactive`. Invalidate
+ * 'ref:employees' after creating, editing or removing an employee.
+ */
+export function useEmployees(
+  options: { includeInactive?: boolean } = {},
+): ReferenceListState & { employees: EmployeeMasked[] } {
+  const companyId = useActiveCompanyId();
+  const includeInactive = options.includeInactive ?? false;
+  const { items, ...state } = useReferenceList(
+    refKeys.employees(companyId, includeInactive),
+    ([, , inactive]) => fetchEmployees(inactive),
+  );
+  return { employees: items, ...state };
 }
 
 export function useArticles(
