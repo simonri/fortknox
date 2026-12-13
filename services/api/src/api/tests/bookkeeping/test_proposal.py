@@ -595,7 +595,7 @@ def test_why_text_sv_counts_gang_and_ganger() -> None:
 def test_agent_booking_for_each_kind() -> None:
   assert agent_booking_for(proposal_from_template(MOBILE, "catalog")) == {
     "category": MOBILE["fallback_category"],
-    "account_override": "6211",
+    "account_override": MOBILE["debit_account"],
     "vat_treatment": "standard_25",
   }
   two = [{"account": "6211", "type": "business"}, {"account": "6212", "type": "business"}]
