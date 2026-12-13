@@ -15,15 +15,31 @@ import {
 import { Checkbox } from "@fortknox/ui/components/checkbox";
 import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import { StepBar } from "@fortknox/ui/components/step-bar";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
+import { ArrowRightIcon } from "@/components/icons";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError } from "@/components/ui/empty-state";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { AccrualsProposal } from "@/lib/bokslut/accruals/types";
+import {
+  type AuditFeeState,
+  buildAccrualItems,
+  type ManualAccrualEntry,
+} from "@/lib/bokslut/accruals/manual-items";
+import type {
+  AccrualsProposal,
+  VacationProposalEmployee,
+} from "@/lib/bokslut/accruals/types";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatRowAmount } from "@/lib/utils";
+import { ManualAccrualsEditor } from "./ManualAccrualsEditor";
+
+const DAYS = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
 
 interface AccrualsStepProps {
   periodId: string;
@@ -35,27 +51,13 @@ interface AutoState {
   vacation: { accept: boolean };
 }
 
-interface ManualEntry {
-  id: string;
-  kind: "audit_fee" | "manual_prepaid_expense" | "manual_accrued_expense";
-  amount: string;
-  description: string;
-  expenseAccount: string;
-  prepaidAccount: string;
-  accruedAccount: string;
-  liabilityAccount: "2991" | "2992";
-}
-
-function makeId() {
-  return Math.random().toString(36).slice(2, 10);
-}
-
 export function AccrualsStep({
   periodId,
   onBack,
   onContinue,
 }: AccrualsStepProps) {
   const { toast } = useToast();
+  const tReports = useTranslations("reports");
   const { company } = useCompany();
   // An enskild firma has no revisor and normally closes under K1 (BFNAR
   // 2006:1, förenklat årsbokslut): its arvode row is the bokslutsarvode
@@ -65,8 +67,27 @@ export function AccrualsStep({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [auto, setAuto] = useState<AutoState>({ vacation: { accept: true } });
-  const [manual, setManual] = useState<ManualEntry[]>([]);
+  // The fee and the manual entries share the periodisering page's model and
+  // editor (lib/bokslut/accruals/manual-items, ManualAccrualsEditor): every
+  // template kind and kostnadsställe/projekt on the result leg.
+  const [auditFee, setAuditFee] = useState<AuditFeeState>({
+    enabled: false,
+    amount: "",
+    liabilityAccount: "2992",
+  });
+  const [manual, setManual] = useState<ManualAccrualEntry[]>([]);
+  const { canWrite } = useViewerLock();
+  // EF defaults the fee to 2991 (bokslut): it has no revision to accrue for.
+  // The company row loads async, so follow it until the user touches the fee.
+  const feeAccount =
+    auditFee.enabled || auditFee.amount !== ""
+      ? auditFee.liabilityAccount
+      : isEF
+        ? "2991"
+        : "2992";
   const [posting, setPosting] = useState(false);
+  // Bumped by "Försök igen" to fetch the same period's proposal again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,85 +115,20 @@ export function AccrualsStep({
     return () => {
       cancelled = true;
     };
-  }, [periodId]);
-
-  const addManual = useCallback(
-    (kind: ManualEntry["kind"]) => {
-      setManual((prev) => [
-        ...prev,
-        {
-          id: makeId(),
-          kind,
-          amount: "",
-          description: "",
-          expenseAccount: kind === "audit_fee" ? "6420" : "",
-          prepaidAccount: "",
-          accruedAccount: "",
-          // EF defaults to 2991 (bokslut): it has no revision to accrue for.
-          liabilityAccount: isEF ? "2991" : "2992",
-        },
-      ]);
-    },
-    [isEF],
-  );
-
-  const removeManual = useCallback((id: string) => {
-    setManual((prev) => prev.filter((m) => m.id !== id));
-  }, []);
-
-  const updateManual = useCallback(
-    (id: string, patch: Partial<ManualEntry>) => {
-      setManual((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-      );
-    },
-    [],
-  );
+  }, [periodId, loadAttempt]);
 
   const handleCommit = useCallback(async () => {
     if (!proposal) return;
     setPosting(true);
     try {
-      const items: unknown[] = [];
-      if (
-        proposal.proposals.find(
-          (p) => p.kind === "vacation_liability_change",
-        ) &&
-        auto.vacation.accept
-      ) {
-        items.push({ kind: "vacation_liability_change" });
-      }
-      for (const m of manual) {
-        const amount = Number.parseFloat(m.amount);
-        if (!Number.isFinite(amount) || amount <= 0) continue;
-        if (m.kind === "audit_fee") {
-          items.push({
-            kind: "audit_fee",
-            amount,
-            liability_account: m.liabilityAccount,
-          });
-        } else if (m.kind === "manual_prepaid_expense") {
-          if (!m.expenseAccount || !m.prepaidAccount || !m.description)
-            continue;
-          items.push({
-            kind: "manual_prepaid_expense",
-            amount,
-            expense_account: m.expenseAccount,
-            prepaid_account: m.prepaidAccount,
-            description: m.description,
-          });
-        } else if (m.kind === "manual_accrued_expense") {
-          if (!m.expenseAccount || !m.accruedAccount || !m.description)
-            continue;
-          items.push({
-            kind: "manual_accrued_expense",
-            amount,
-            expense_account: m.expenseAccount,
-            accrued_account: m.accruedAccount,
-            description: m.description,
-          });
-        }
-      }
+      const items = buildAccrualItems({
+        vacation:
+          !!proposal.proposals.find(
+            (p) => p.kind === "vacation_liability_change",
+          ) && auto.vacation.accept,
+        auditFee: { ...auditFee, liabilityAccount: feeAccount },
+        manual,
+      });
       if (items.length === 0) {
         onContinue();
         return;
@@ -206,24 +162,29 @@ export function AccrualsStep({
     } finally {
       setPosting(false);
     }
-  }, [proposal, auto, manual, periodId, onContinue, toast]);
+  }, [
+    proposal,
+    auto,
+    auditFee,
+    feeAccount,
+    manual,
+    periodId,
+    onContinue,
+    toast,
+  ]);
 
   if (loading) {
     return (
-      <Card>
-        <CardContent className="p-6 space-y-2">
-          <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-20 w-full" />
-        </CardContent>
-      </Card>
+      <LateReveal className="space-y-2">
+        <Skeleton className="h-6 w-1/3" />
+        <Skeleton className="h-20 w-full" />
+      </LateReveal>
     );
   }
 
   if (error && !proposal) {
     return (
-      <Card>
-        <CardContent className="p-6 text-destructive">{error}</CardContent>
-      </Card>
+      <LoadError title={error} onRetry={() => setLoadAttempt((n) => n + 1)} />
     );
   }
 
@@ -232,27 +193,15 @@ export function AccrualsStep({
   const vacation = proposal.proposals.find(
     (p) => p.kind === "vacation_liability_change",
   );
+  const vacationEmployeesRaw: unknown = vacation?.computation?.employees;
+  const vacationEmployees = Array.isArray(vacationEmployeesRaw)
+    ? (vacationEmployeesRaw as VacationProposalEmployee[])
+    : [];
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Periodiseringar</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Förutbetalda kostnader (17xx) och upplupna kostnader (29xx).
-            Posteringarna ska vändas på första dagen av nästa räkenskapsår:
-            datumet visas per verifikation. Automatisk omvändning är planerad
-            till en kommande version.
-          </p>
-          {isEF && (
-            <p className="text-xs text-muted-foreground">
-              Enskild firma med förenklat årsbokslut (K1) behöver normalt inte
-              periodisera poster under 5 000 kr.
-            </p>
-          )}
-        </CardHeader>
-      </Card>
-
+      {/* The step's instructions (17xx/29xx, reversal on day one of the next
+          räkenskapsår, the K1 5 000 kr relief) live behind the wizard's "?". */}
       {!vacation && proposal.notices?.length > 0 && (
         <Card>
           <CardHeader>
@@ -292,7 +241,55 @@ export function AccrualsStep({
               </p>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {/* Per employee: what the target sums (days x day value, plus
+                earning and variable pay), so the figure can be traced. */}
+            {vacationEmployees.length > 0 && (
+              <ul className="space-y-2">
+                {vacationEmployees.map((employee) => (
+                  <li
+                    key={employee.employee_id}
+                    className="text-xs tabular-nums"
+                  >
+                    <div className="flex items-baseline justify-between gap-4 text-sm">
+                      <span className="min-w-0 truncate">
+                        {employee.employee_name}
+                      </span>
+                      <span className="shrink-0">
+                        {formatRowAmount(employee.liability)}
+                      </span>
+                    </div>
+                    <div className="text-muted-foreground">
+                      {tReports("ss_detail_days", {
+                        days: DAYS.format(employee.valued_days),
+                        value: formatCurrency(employee.day_value),
+                      })}
+                    </div>
+                    {employee.earning_pay !== 0 && (
+                      <div className="text-muted-foreground">
+                        {tReports("ss_detail_earning", {
+                          amount: formatCurrency(employee.earning_pay),
+                        })}
+                      </div>
+                    )}
+                    {employee.variable_pay !== 0 && (
+                      <div className="text-muted-foreground">
+                        {tReports("ss_detail_variable", {
+                          amount: formatCurrency(employee.variable_pay),
+                        })}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {vacation.warnings.length > 0 && (
+              <div role="status" className="space-y-1">
+                {vacation.warnings.map((warning) => (
+                  <AttnLine key={warning}>{warning}</AttnLine>
+                ))}
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <Checkbox
                 id="accept-vacation"
@@ -322,176 +319,94 @@ export function AccrualsStep({
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
-          {manual.length === 0 && (
-            <p className="text-sm text-muted-foreground italic">
-              Inga manuella periodiseringar tillagda än.
-            </p>
-          )}
-          {manual.map((m) => (
-            <ManualEntryEditor
-              key={m.id}
-              entry={m}
-              isEF={isEF}
-              onChange={(patch) => updateManual(m.id, patch)}
-              onRemove={() => removeManual(m.id)}
-            />
-          ))}
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => addManual("audit_fee")}
-            >
-              <Plus className="mr-1 h-3.5 w-3.5" />{" "}
-              {isEF ? "Bokslutsarvode" : "Revisions-/bokslutsarvode"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => addManual("manual_prepaid_expense")}
-            >
-              <Plus className="mr-1 h-3.5 w-3.5" /> Förutbetald kostnad
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => addManual("manual_accrued_expense")}
-            >
-              <Plus className="mr-1 h-3.5 w-3.5" /> Upplupen kostnad
-            </Button>
+          <div className="rounded-lg p-3 space-y-3 bg-control shadow-raised">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="accrue-audit-fee"
+                checked={auditFee.enabled}
+                onCheckedChange={(c) =>
+                  setAuditFee({
+                    ...auditFee,
+                    enabled: Boolean(c),
+                    liabilityAccount: feeAccount,
+                  })
+                }
+              />
+              <Label
+                htmlFor="accrue-audit-fee"
+                className="text-sm cursor-pointer select-none"
+              >
+                {isEF ? "Bokslutsarvode" : "Revisions-/bokslutsarvode"}
+              </Label>
+            </div>
+            {auditFee.enabled && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Belopp (kr)</Label>
+                  <Input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={auditFee.amount}
+                    onChange={(e) =>
+                      setAuditFee({
+                        ...auditFee,
+                        amount: e.target.value,
+                        liabilityAccount: feeAccount,
+                      })
+                    }
+                    className="tabular-nums h-8"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Konto</Label>
+                  <select
+                    className="rounded-lg h-8 text-sm px-2 w-full bg-control shadow-raised"
+                    value={feeAccount}
+                    onChange={(e) =>
+                      setAuditFee({
+                        ...auditFee,
+                        liabilityAccount: e.target.value as "2991" | "2992",
+                      })
+                    }
+                  >
+                    <option value="2992">2992: Revision</option>
+                    <option value="2991">2991: Bokslut</option>
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
+          <ManualAccrualsEditor entries={manual} onChange={setManual} />
         </CardContent>
       </Card>
 
       {error && (
         <Card>
-          <CardContent className="p-4 text-sm text-destructive">
+          <CardContent className="text-sm text-destructive">
             {error}
           </CardContent>
         </Card>
       )}
 
-      <div className="flex justify-between">
-        <Button variant="outline" size="sm" onClick={onBack} disabled={posting}>
-          ← Tillbaka
+      <StepBar>
+        <Button variant="ghost" onClick={onBack} disabled={posting}>
+          Tillbaka
         </Button>
-        <Button onClick={handleCommit} loading={posting}>
+        {/* A read-only member reads on to the next step; nothing is posted. */}
+        <Button
+          onClick={canWrite ? handleCommit : onContinue}
+          loading={posting}
+        >
           {posting ? (
             "Bokför…"
           ) : (
             <>
-              Fortsätt <ArrowRight className="ml-1 h-4 w-4" />
+              Fortsätt <ArrowRightIcon className="h-4 w-4" />
             </>
           )}
         </Button>
-      </div>
-    </div>
-  );
-}
-
-function ManualEntryEditor({
-  entry,
-  isEF,
-  onChange,
-  onRemove,
-}: {
-  entry: ManualEntry;
-  isEF: boolean;
-  onChange: (patch: Partial<ManualEntry>) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <div className="rounded-lg border border-border p-3 space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium">
-          {entry.kind === "audit_fee" &&
-            (isEF ? "Bokslutsarvode" : "Revisions-/bokslutsarvode")}
-          {entry.kind === "manual_prepaid_expense" && "Förutbetald kostnad"}
-          {entry.kind === "manual_accrued_expense" && "Upplupen kostnad"}
-        </p>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Ta bort post"
-          onClick={onRemove}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label className="text-xs">Belopp (kr)</Label>
-          <Input
-            type="number"
-            step="1"
-            min="0"
-            value={entry.amount}
-            onChange={(e) => onChange({ amount: e.target.value })}
-            className="tabular-nums h-8"
-          />
-        </div>
-        {entry.kind === "audit_fee" && (
-          <div className="space-y-1">
-            <Label className="text-xs">Konto</Label>
-            <select
-              className="border border-border rounded-lg h-8 text-sm px-2 w-full bg-background"
-              value={entry.liabilityAccount}
-              onChange={(e) =>
-                onChange({
-                  liabilityAccount: e.target.value as "2991" | "2992",
-                })
-              }
-            >
-              <option value="2992">2992: Revision</option>
-              <option value="2991">2991: Bokslut</option>
-            </select>
-          </div>
-        )}
-        {entry.kind !== "audit_fee" && (
-          <>
-            <div className="space-y-1">
-              <Label className="text-xs">Kostnadskonto</Label>
-              <Input
-                value={entry.expenseAccount}
-                onChange={(e) => onChange({ expenseAccount: e.target.value })}
-                placeholder="t.ex. 6310"
-                className="tabular-nums h-8"
-              />
-            </div>
-            {entry.kind === "manual_prepaid_expense" && (
-              <div className="space-y-1">
-                <Label className="text-xs">17xx-konto</Label>
-                <Input
-                  value={entry.prepaidAccount}
-                  onChange={(e) => onChange({ prepaidAccount: e.target.value })}
-                  placeholder="t.ex. 1730"
-                  className="tabular-nums h-8"
-                />
-              </div>
-            )}
-            {entry.kind === "manual_accrued_expense" && (
-              <div className="space-y-1">
-                <Label className="text-xs">29xx-konto</Label>
-                <Input
-                  value={entry.accruedAccount}
-                  onChange={(e) => onChange({ accruedAccount: e.target.value })}
-                  placeholder="t.ex. 2990"
-                  className="tabular-nums h-8"
-                />
-              </div>
-            )}
-            <div className="space-y-1 col-span-2">
-              <Label className="text-xs">Beskrivning</Label>
-              <Input
-                value={entry.description}
-                onChange={(e) => onChange({ description: e.target.value })}
-                placeholder="t.ex. Försäkring 2026"
-                className="h-8"
-              />
-            </div>
-          </>
-        )}
-      </div>
+      </StepBar>
     </div>
   );
 }

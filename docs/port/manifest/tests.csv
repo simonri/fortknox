@@ -1057,7 +1057,7 @@ src/components/bookkeeping/__tests__/underlag-pane.test.ts,test,bookkeeping,12,9
 src/components/bookkeeping/__tests__/upload-list.test.ts,test,bookkeeping,7,96,done,apps/web/src/components/bookkeeping/upload-list.test.ts; cases 7/7; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/voucher-gap-notice.test.ts,test,bookkeeping,6,51,done,new at f55bc8614; apps/web/src/components/bookkeeping/voucher-gap-notice.test.ts (vitest); cases 6/6; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/voucher-lines-table.test.ts,test,bookkeeping,7,87,todo,
-src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeeping,4,59,todo,
+src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeeping,4,59,done,apps/web/src/components/bookkeeping/voucher-note-visible.test.ts; cases 4/4; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,12,181,todo,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
