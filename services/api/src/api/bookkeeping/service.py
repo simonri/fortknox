@@ -1040,7 +1040,7 @@ def _same_company(segment: str | None, company_id: str) -> bool:
 def is_company_folder_document_key(storage_path: str | None, company_id: UUID | str | None) -> bool:
   """isCompanyFolderDocumentKey: the key lies in the company's own folder, documents/{companyId}/..."""
   parts = _document_key_parts(storage_path)
-  return parts is not None and bool(company_id) and _same_company(parts[1], str(company_id)) and len(parts) >= 3
+  return parts is not None and bool(company_id) and _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) and len(parts) >= 3
 
 
 def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
@@ -1049,7 +1049,7 @@ def is_document_key_of_company(storage_path: str | None, company_id: UUID | str 
   parts = _document_key_parts(storage_path)
   if not parts or not company_id:
     return False
-  return len(parts) >= 3 if _same_company(parts[1], str(company_id)) else len(parts) == 3
+  return len(parts) >= 3 if _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) else len(parts) == 3
 
 
 # signDocumentObject's and downloadDocumentObject's answer for a key outside the company: a 403, never a not found.

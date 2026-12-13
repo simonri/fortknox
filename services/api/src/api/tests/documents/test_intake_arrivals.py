@@ -522,6 +522,15 @@ class TestOriginalBucket:
     assert summary["original_url"] is None
     assert signed == []
 
+  async def test_answers_no_url_for_a_one_segment_documents_key_instead_of_throwing(
+    self, session: AsyncSession, seeded: Seeded, signed: list[tuple[str, int]]
+  ) -> None:
+    assert bookkeeping.is_company_folder_document_key("documents", seeded.company_id) is False
+    assert bookkeeping.is_document_key_of_company("documents", seeded.company_id) is False
+    [summary] = await summarise_arrivals(session, [arrival_row(seeded.company_id, original_path="documents")])
+    assert summary["original_url"] is None
+    assert signed == []
+
   async def test_signs_nothing_outside_the_company_folder_when_the_documents_cannot_be_checked(
     self, session: AsyncSession, seeded: Seeded, signed: list[tuple[str, int]], monkeypatch: pytest.MonkeyPatch
   ) -> None:
