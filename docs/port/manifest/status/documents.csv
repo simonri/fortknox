@@ -683,8 +683,12 @@ files,src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,done,"
 tests,src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
 files,src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,done,"cases 3/3 needs_stub on documents.web.02: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, describe.skipIf while InkorgPage.tsx is the stub (switches on with the port)"
 tests,src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,done,cases 3/3 needs_stub on documents.web.02 (apps/web/src/components/inkorg/inkorg-return-to-list.test.ts)
-files,src/components/inkorg/__tests__/waiting-row-is-text.test.ts,done,"cases 2/2 needs_stub on documents.web.02: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, describe.skipIf until InkorgList.tsx is ported (switches on with the port)"
-tests,src/components/inkorg/__tests__/waiting-row-is-text.test.ts,done,cases 2/2 needs_stub on documents.web.02 (apps/web/src/components/inkorg/waiting-row-is-text.test.ts)
+files,src/components/inkorg/__tests__/waiting-row-is-text.test.ts,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
+tests,src/components/inkorg/__tests__/waiting-row-is-text.test.ts,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
 files,src/components/inkorg/follow-companion.ts,done,ported early by documents.web.01: apps/web/src/components/inkorg/follow-companion.ts
 files,src/components/inkorg/use-booking-plan.ts,done,"ported early by documents.web.01: apps/web/src/components/inkorg/use-booking-plan.ts (OneClickPlan from the agent.api.21 type stub apps/web/src/lib/operations/inkorg-one-click.ts)"
 chunks,documents.web.01,done,"11/11 files and 4 tests closed (parts 1 and 2)"
+files,src/components/inkorg/InkorgList.tsx,done,apps/web/src/components/inkorg/InkorgList.tsx (pinned by waiting-row-is-text.test.ts)
+files,src/components/inkorg/InkorgToolbar.tsx,done,apps/web/src/components/inkorg/InkorgToolbar.tsx
+files,src/components/inkorg/MissingFocusStage.tsx,done,apps/web/src/components/inkorg/MissingFocusStage.tsx (PortalLinkForm is part 2 of documents.web.02: a non-throwing stub until it lands)
+files,src/components/inkorg/use-inkorg-data.ts,done,"ported early by documents.web.02: apps/web/src/components/inkorg/use-inkorg-data.ts (apiFetch on the API paths; no realtime channel: read again on focus and visibility, DECISIONS integrations_core.web.04; GET /extensions/ext/invoice-inbox/items and /purchases are purchasing's old-pin reads: scope=inbox is not read yet, so no doors or mail_provider come with the items until purchasing brings the head read)"
