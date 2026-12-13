@@ -56,6 +56,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 COUNTERPARTY_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "counterparty-templates.ts at f55bc8614 (bookkeeping.delta.19)")
 BOOKING_TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "the f55bc8614 template catalogue")
 CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "category-mapping.ts at f55bc8614")
+# chartVatTreatmentsOf is vat-entries.ts at f55bc8614 (bookkeeping.delta.23): a case with a real chart waits for it too.
+VAT_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/vat-entries.ts", "chartVatTreatmentsOf (bookkeeping.delta.23)")
 RC_BASIS_RECONCILE = "api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)"
 
 
@@ -580,6 +582,7 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     assert [line["account_number"] for line in result["vat_lines"]] == ["2645", "2614"]
 
   @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
+  @VAT_ENTRIES_HEAD
   def test_replays_a_learned_reverse_charge_pair_on_an_account_whose_momskod_reports_ruta_20_24_without_a_second_basis_pair(self) -> None:
     # An SIE-learned purchase on the company's own EU-goods account: the chart's momskod puts 4056 in ruta 20, so
     # 4535/4598 would count it twice (crm#1096).
@@ -655,6 +658,7 @@ class TestBuildMappingResultFromCounterpartyTemplate:
 
   @pytest.mark.asyncio
   @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
+  @VAT_ENTRIES_HEAD
   async def test_learns_a_purchase_on_an_account_whose_momskod_reports_ruta_20_24_and_replays_it_without_a_basis_pair(
     self, session: AsyncSession, company: Seeded
   ) -> None:
@@ -678,6 +682,7 @@ class TestBuildMappingResultFromCounterpartyTemplate:
 
   @pytest.mark.asyncio
   @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
+  @VAT_ENTRIES_HEAD
   async def test_learns_a_purchase_self_assessed_at_its_accounts_12_and_replays_it_the_same_way(self, session: AsyncSession, company: Seeded) -> None:
     chart = _chart_of({"4057": ("reverse_charge_eu_goods", 0.12)})
     tx = make_transaction(merchant_name="Livsmedel EU", amount=-1000, date="2026-09-01")
@@ -870,14 +875,14 @@ class TestUpsertCounterpartyTemplate:
     assert await template_rows(session, company.company_id) == []
 
   @COUNTERPARTY_HEAD
-  async def test_learns_nothing_from_a_row_the_bank_sent_no_text_for(self, session: AsyncSession, company: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def no_write(*args: Any, **kwargs: Any) -> bool:
-      raise AssertionError("no template read or write expected")
-
-    monkeypatch.setattr(ct, "insert_or_update_template", no_write)
+  async def test_learns_nothing_from_a_row_the_bank_sent_no_text_for(
+    self, session: AsyncSession, company: Seeded, reads: list[tuple[str, dict[str, Any]]]
+  ) -> None:
     # An own-account transfer, the booking that taught every later row without text (the feed stored FALLBACK_DESCRIPTION).
     transfer = {**MAPPING_RESULT, "debit_account": "1930", "credit_account": "1931"}
     await upsert_counterparty_template(session, company.company_id, _bank_line(FALLBACK_DESCRIPTION), transfer, "user_approved")
+    # The TS's supabase.from was never called: no statement touched the template table.
+    assert reads == []
     assert await template_rows(session, company.company_id) == []
 
   async def test_still_learns_a_row_whose_text_names_its_counterparty(self, session: AsyncSession, company: Seeded) -> None:
@@ -886,24 +891,33 @@ class TestUpsertCounterpartyTemplate:
 
 
 @pytest.fixture
-def reads(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
-  """The learner's template reads (the TS's learnerMock recorded each read's filters): SQL and parameters."""
+def reads(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
+  """Every statement the learner runs against categorization_templates (the TS's mocks recorded each from() call and
+  its filters): SQL text and parameters."""
   calls: list[tuple[str, dict[str, Any]]] = []
-  original = ct._select_one
+  original = session.execute
 
-  async def recording(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
-    calls.append((sql, params))
-    return await original(session, sql, params)
+  async def recording(statement: Any, params: Any = None, *args: Any, **kwargs: Any) -> Any:
+    sql = str(statement)
+    if "categorization_templates" in sql:
+      calls.append((sql, dict(params) if isinstance(params, dict) else {}))
+    return await original(statement, params, *args, **kwargs)
 
-  monkeypatch.setattr(ct, "_select_one", recording)
+  monkeypatch.setattr(session, "execute", recording)
   return calls
 
 
-_BY_ID = re.compile(r"(?<![\w.])id\s*=")
+_BY_ID = re.compile(r"\bid\s*=")
 
 
-def _reads_by_id(reads: list[tuple[str, dict[str, Any]]], template_id: str | None = None) -> bool:
-  return any(_BY_ID.search(sql) and (template_id is None or template_id in {str(v) for v in params.values()}) for sql, params in reads)
+def _reads_by_id(reads: list[tuple[str, dict[str, Any]]]) -> bool:
+  """A read filtered on a template id (the TS's filters.id)."""
+  return any(_BY_ID.search(sql) for sql, _ in reads)
+
+
+def _reads_with(reads: list[tuple[str, dict[str, Any]]], value: str) -> bool:
+  """A statement that carries `value` among its parameters."""
+  return any(value in {str(v) for v in params.values()} for _, params in reads)
 
 
 async def _hosting(session: AsyncSession, company_id: Any, **overrides: Any) -> dict[str, Any]:
@@ -995,12 +1009,13 @@ class TestARowBookedOnACounterpartTemplate:
       credit_account="1930",
       occurrence_count=2,
     )
+    reads.clear()
     await _upsert_booked_on(session, company.company_id, MAPPING_RESULT, hosting["id"])
+    assert not _reads_with(reads, hosting["id"])
 
     assert len(await template_rows(session, company.company_id)) == 2
     assert await template_row(session, hosting["id"]) == hosting
     assert (await template_row(session, owner["id"]))["occurrence_count"] == 3
-    assert not _reads_by_id(reads, hosting["id"])
 
   @COUNTERPARTY_HEAD
   async def test_a_template_that_is_gone_or_inactive_teaches_nothing_the_row_learns_under_its_own_key(self, session: AsyncSession, company: Seeded) -> None:
@@ -1015,12 +1030,13 @@ class TestARowBookedOnACounterpartTemplate:
     self, session: AsyncSession, company: Seeded, reads: list[tuple[str, dict[str, Any]]]
   ) -> None:
     hosting = await _hosting(session, company.company_id)
+    reads.clear()
     await upsert_counterparty_template(session, company.company_id, _abbreviated(), MAPPING_RESULT, "user_approved")
+    assert not _reads_by_id(reads)
 
     assert await template_row(session, hosting["id"]) == hosting
     [learned] = [r for r in await template_rows(session, company.company_id) if r["id"] != hosting["id"]]
     assert learned["counterparty_name"] == "nh hosting"
-    assert not _reads_by_id(reads)
 
 
 # ── Source Priority ──────────────────────────────────────────
@@ -1151,9 +1167,23 @@ class TestInsertOrUpdateTemplate:
       return await original(session, sql, params)
 
     monkeypatch.setattr(ct, "_select_one", racing)
+    # The TS counted the insert calls: a sequence bumped by a BEFORE INSERT trigger counts the attempts, the one that
+    # lost the race included (nextval survives the rollback of its savepoint).
+    await session.execute(text("CREATE SEQUENCE pg_temp.template_insert_attempts"))
+    await session.execute(
+      text(
+        "CREATE FUNCTION pg_temp.count_template_insert() RETURNS trigger LANGUAGE plpgsql AS "
+        + "$$ BEGIN PERFORM nextval('pg_temp.template_insert_attempts'); RETURN NEW; END $$"
+      )
+    )
+    await session.execute(
+      text("CREATE TRIGGER count_template_insert BEFORE INSERT ON categorization_templates FOR EACH ROW EXECUTE FUNCTION pg_temp.count_template_insert()")
+    )
 
     written = await insert_or_update_template(session, company.company_id, _params(source="user_approved"))
 
+    attempts = await session.scalar(text("SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM pg_temp.template_insert_attempts"))
+    assert attempts == 1
     assert written is True
     rows = await template_rows(session, company.company_id)
     assert [r["id"] for r in rows] == [raced["id"]]
@@ -2011,6 +2041,7 @@ class TestReverseChargeBasisPairInALearnedLinePattern:
     assert replay["debits"] == replay["credits"]
 
   @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
+  @VAT_ENTRIES_HEAD
   def test_drops_the_learned_pair_beside_a_cost_line_whose_momskod_reports_ruta_20_24_itself(self) -> None:
     settled = _settled(
       [
@@ -2025,6 +2056,7 @@ class TestReverseChargeBasisPairInALearnedLinePattern:
     assert settled["debits"] == settled["credits"]
 
   @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
+  @VAT_ENTRIES_HEAD
   def test_keeps_the_pair_for_the_share_of_the_purchase_on_cost_lines_that_report_nothing_themselves(self) -> None:
     settled = _settled(
       [
