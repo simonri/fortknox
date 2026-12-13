@@ -660,3 +660,7 @@ tests,src/lib/intake/__tests__/sources.test.ts,done,"cases 28/28: services/api/s
 chunks,documents.api.08,done,
 files,scripts/backfill-arrivals.ts,done,"services/api/src/api/cli/documents.py (api.cli documents backfill-arrivals; reads in api.documents.repository read_backfill_*; --env is a Fortknox settings file, the confirmation types the target database url); tests services/api/src/api/tests/documents/test_backfill_arrivals_script.py (0 original cases, 16 new)"
 chunks,documents.script.02,done,"1 of 1 file rows closed; no original tests"
+files,src/components/inkorg/frame.ts,done,"ported early by documents.web.01: apps/web/src/components/inkorg/frame.ts"
+files,src/components/inkorg/motion.tsx,done,"ported early by documents.web.01: apps/web/src/components/inkorg/motion.tsx"
+files,src/components/inkorg/row-parts.tsx,done,"ported early by documents.web.01: apps/web/src/components/inkorg/row-parts.tsx"
+files,src/components/inkorg/door-icon.tsx,done,"ported early by documents.web.01: apps/web/src/components/inkorg/door-icon.tsx (BrandMark mark props and GlyphMark as parties.delta.02 stubs)"

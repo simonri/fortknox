@@ -3216,13 +3216,13 @@ src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,do
 src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,todo,
 src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,todo,
 src/components/inkorg/company-portals-client.ts,component,web,39,documents,documents.web.02,todo,
-src/components/inkorg/door-icon.tsx,component,web,113,documents,documents.web.02,todo,
+src/components/inkorg/door-icon.tsx,component,web,113,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/door-icon.tsx (BrandMark mark props and GlyphMark as parties.delta.02 stubs)
 src/components/inkorg/follow-companion.ts,component,web,31,documents,documents.web.02,todo,
-src/components/inkorg/frame.ts,component,web,7,documents,documents.web.02,todo,
-src/components/inkorg/motion.tsx,component,web,82,documents,documents.web.02,todo,
+src/components/inkorg/frame.ts,component,web,7,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/frame.ts
+src/components/inkorg/motion.tsx,component,web,82,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/motion.tsx
 src/components/inkorg/remove-items-client.ts,component,web,43,documents,documents.web.02,todo,
 src/components/inkorg/removed-items-client.ts,component,web,37,documents,documents.web.02,todo,
-src/components/inkorg/row-parts.tsx,component,web,67,documents,documents.web.02,todo,
+src/components/inkorg/row-parts.tsx,component,web,67,documents,documents.web.02,done,ported early by documents.web.01: apps/web/src/components/inkorg/row-parts.tsx
 src/components/inkorg/use-attach-underlag.tsx,component,web,159,documents,documents.web.03,todo,
 src/components/inkorg/use-booking-plan.ts,component,web,58,documents,documents.web.03,todo,
 src/components/inkorg/use-expectations.ts,component,web,65,documents,documents.web.03,todo,

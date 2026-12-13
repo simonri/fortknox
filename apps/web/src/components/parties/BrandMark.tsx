@@ -2,7 +2,10 @@
 
 // Port of Accounted's src/components/parties/BrandMark.tsx (parties.web.02), ported early by parties.web.01. Fortknox: next-intl is use-intl, fetch('/api/...') goes through apiFetch (the API path minus /api).
 
+import type { ReactNode } from "react";
+import { markPortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
+import type { VendorKey } from "@/lib/vendor-marks";
 
 /**
  * A counterpart's mark: its initials on a tint derived from the name, so
@@ -32,11 +35,21 @@ export function BrandMark({
   name,
   size = 22,
   className,
+  variant,
 }: {
   name: string;
   size?: number;
   className?: string;
+  /**
+   * Stub of the f55bc8614 props (parties.delta.02): the Inkorg's door marks and expected rows pass them; until the
+   * delta lands every variant renders the tinted initials. Row: docs/port/manifest/stubs/documents.csv.
+   */
+  variant?: "initials" | "mark";
+  vendor?: VendorKey | null;
+  logoUrl?: string | null;
 }) {
+  if (variant === "mark")
+    markPortStub("src/components/parties/BrandMark.tsx:BrandMark variant=mark");
   const hue = hueFor(name);
   return (
     <span
@@ -54,6 +67,35 @@ export function BrandMark({
       }}
     >
       {initialsFor(name)}
+    </span>
+  );
+}
+
+/**
+ * Stub of GlyphMark of Accounted's f55bc8614 BrandMark.tsx (parties.delta.02): the app's own glyph on the quiet chip,
+ * for the Inkorg's door marks; the head file's chip, rendered as-is. Row: docs/port/manifest/stubs/documents.csv.
+ */
+export function GlyphMark({
+  size = 22,
+  className,
+  children,
+}: {
+  size?: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  markPortStub("src/components/parties/BrandMark.tsx:GlyphMark");
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex flex-none select-none items-center justify-center overflow-hidden rounded-full leading-none",
+        "bg-secondary text-foreground",
+        className,
+      )}
+      style={{ width: size, height: size }}
+    >
+      {children}
     </span>
   );
 }
