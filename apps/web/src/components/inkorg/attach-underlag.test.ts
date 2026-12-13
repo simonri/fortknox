@@ -96,7 +96,9 @@ describe("uploadToInbox", () => {
     );
   const stored = () =>
     new Response(
-      JSON.stringify({ data: { inbox_item_id: "item-new", skip_reason: null } }),
+      JSON.stringify({
+        data: { inbox_item_id: "item-new", skip_reason: null },
+      }),
       { status: 200 },
     );
 
@@ -158,7 +160,10 @@ describe("uploadToInbox", () => {
         ? new Response("{}")
         : new Response(
             JSON.stringify({
-              error: { code: "UNSUPPORTED_FILE", message: "Filtypen stöds inte." },
+              error: {
+                code: "UNSUPPORTED_FILE",
+                message: "Filtypen stöds inte.",
+              },
             }),
             { status: 415 },
           ),

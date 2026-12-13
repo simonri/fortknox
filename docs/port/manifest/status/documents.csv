@@ -705,3 +705,14 @@ files,src/components/inkorg/__tests__/attach-underlag.test.ts,done,apps/web/src/
 tests,src/components/inkorg/__tests__/attach-underlag.test.ts,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 files,src/components/inkorg/PortalLinkForm.tsx,done,apps/web/src/components/inkorg/PortalLinkForm.tsx (normalizePortalUrl as purchasing's owner value lib/receipt-hunt/company-portals.ts)
 files,src/components/inkorg/UploadButton.tsx,done,apps/web/src/components/inkorg/UploadButton.tsx (replaces part 1's stub)
+files,src/components/inkorg/RemoveSeveralBar.tsx,done,apps/web/src/components/inkorg/RemoveSeveralBar.tsx (replaces part 1's stub; Ångra through use-undo-removal: documents.web.03's stub until it lands)
+files,src/components/inkorg/RemovedItems.tsx,done,apps/web/src/components/inkorg/RemovedItems.tsx (replaces the integrations_core stub)
+files,src/components/inkorg/__tests__/remove-several.test.ts,done,apps/web/src/components/inkorg/remove-several.test.ts; cases 9/9
+tests,src/components/inkorg/__tests__/remove-several.test.ts,done,apps/web/src/components/inkorg/remove-several.test.ts; cases 9/9
+files,src/components/inkorg/PayInBankDialog.tsx,done,apps/web/src/components/inkorg/PayInBankDialog.tsx (apiFetch; GET /supplier-invoices/{id}/payee is purchasing's and unserved: the failed line until it is)
+files,src/components/inkorg/PayFromDocumentDialog.tsx,done,"apps/web/src/components/inkorg/PayFromDocumentDialog.tsx (apiFetch on GET /suppliers/{id}; while classifyPayeeChange is banking's stub the card reads as unread: the number shows with the check line)"
+files,src/components/inkorg/MissingUnderlagList.tsx,done,apps/web/src/components/inkorg/MissingUnderlagList.tsx (replaces part 1's stub)
+stubs,web:apps/web/src/components/inkorg/PayInBankDialog.tsx,done,documents.web.02: apps/web/src/components/inkorg/PayInBankDialog.tsx is the port
+stubs,web:apps/web/src/components/inkorg/PayFromDocumentDialog.tsx,done,documents.web.02: apps/web/src/components/inkorg/PayFromDocumentDialog.tsx is the port
+stubs,web:apps/web/src/components/inkorg/RemovedItems.tsx RemovedItemsLink,done,documents.web.02: apps/web/src/components/inkorg/RemovedItems.tsx is the port
+chunks,documents.web.02,done,"all 20 rows closed (part 1: InkorgList, InkorgPage, InkorgToolbar, MissingFocusStage; part 2: the rest; door-icon, follow-companion, frame, motion, row-parts ported early by documents.web.01)"

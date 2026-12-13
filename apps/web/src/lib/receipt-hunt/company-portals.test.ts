@@ -23,12 +23,12 @@ describe("normalizePortalUrl", () => {
   });
 
   it("drops the query string, where sessions and one-time tokens ride", () => {
-    expect(normalizePortalUrl("minasidor.telia.se/foretag?session=abc")).toEqual(
-      ok("https://minasidor.telia.se/foretag"),
-    );
-    expect(normalizePortalUrl("https://x.example.se/a?token=1&b=2#top")).toEqual(
-      ok("https://x.example.se/a#top"),
-    );
+    expect(
+      normalizePortalUrl("minasidor.telia.se/foretag?session=abc"),
+    ).toEqual(ok("https://minasidor.telia.se/foretag"));
+    expect(
+      normalizePortalUrl("https://x.example.se/a?token=1&b=2#top"),
+    ).toEqual(ok("https://x.example.se/a#top"));
   });
 
   it("keeps the path and the fragment a hash-routed portal needs", () => {
@@ -36,7 +36,9 @@ describe("normalizePortalUrl", () => {
       normalizePortalUrl(
         "https://admin.microsoft.com/#/billing/bills-payments/invoices",
       ),
-    ).toEqual(ok("https://admin.microsoft.com/#/billing/bills-payments/invoices"));
+    ).toEqual(
+      ok("https://admin.microsoft.com/#/billing/bills-payments/invoices"),
+    );
     expect(normalizePortalUrl("HTTPS://Minasidor.Telia.SE/Foretag")).toEqual(
       ok("https://minasidor.telia.se/Foretag"),
     );

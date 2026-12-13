@@ -3202,17 +3202,17 @@ src/components/inkorg/InkorgList.tsx,component,web,237,documents,documents.web.0
 src/components/inkorg/InkorgPage.tsx,component,web,1000,documents,documents.web.02,done,"apps/web/src/components/inkorg/InkorgPage.tsx (replaces the documents.web.01 stub; useAppRouter and lib/navigation use-search-params for next/navigation, React.lazy for next/dynamic, apiFetch for POST /inkorg/items/{id}/book; part 2's MissingUnderlagList, PortalLinkForm, RemoveSeveralBar, UploadButton, company-portals-client are non-throwing stubs until it lands; pinned by inkorg-return-to-list.test.ts)"
 src/components/inkorg/InkorgToolbar.tsx,component,web,116,documents,documents.web.02,done,apps/web/src/components/inkorg/InkorgToolbar.tsx
 src/components/inkorg/MissingFocusStage.tsx,component,web,262,documents,documents.web.02,done,apps/web/src/components/inkorg/MissingFocusStage.tsx (PortalLinkForm is part 2 of documents.web.02: a non-throwing stub until it lands)
-src/components/inkorg/MissingUnderlagList.tsx,component,web,343,documents,documents.web.02,todo,
-src/components/inkorg/PayFromDocumentDialog.tsx,component,web,129,documents,documents.web.02,todo,
-src/components/inkorg/PayInBankDialog.tsx,component,web,188,documents,documents.web.02,todo,
+src/components/inkorg/MissingUnderlagList.tsx,component,web,343,documents,documents.web.02,done,apps/web/src/components/inkorg/MissingUnderlagList.tsx (replaces part 1's stub)
+src/components/inkorg/PayFromDocumentDialog.tsx,component,web,129,documents,documents.web.02,done,apps/web/src/components/inkorg/PayFromDocumentDialog.tsx (apiFetch on GET /suppliers/{id}; while classifyPayeeChange is banking's stub the card reads as unread: the number shows with the check line)
+src/components/inkorg/PayInBankDialog.tsx,component,web,188,documents,documents.web.02,done,apps/web/src/components/inkorg/PayInBankDialog.tsx (apiFetch; GET /supplier-invoices/{id}/payee is purchasing's and unserved: the failed line until it is)
 src/components/inkorg/PortalLinkForm.tsx,component,web,115,documents,documents.web.02,done,apps/web/src/components/inkorg/PortalLinkForm.tsx (normalizePortalUrl as purchasing's owner value lib/receipt-hunt/company-portals.ts)
-src/components/inkorg/RemoveSeveralBar.tsx,component,web,103,documents,documents.web.02,todo,
-src/components/inkorg/RemovedItems.tsx,component,web,175,documents,documents.web.02,todo,
+src/components/inkorg/RemoveSeveralBar.tsx,component,web,103,documents,documents.web.02,done,apps/web/src/components/inkorg/RemoveSeveralBar.tsx (replaces part 1's stub; Ångra through use-undo-removal: documents.web.03's stub until it lands)
+src/components/inkorg/RemovedItems.tsx,component,web,175,documents,documents.web.02,done,apps/web/src/components/inkorg/RemovedItems.tsx (replaces the integrations_core stub)
 src/components/inkorg/UploadButton.tsx,component,web,160,documents,documents.web.02,done,apps/web/src/components/inkorg/UploadButton.tsx (replaces part 1's stub)
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,web,133,documents,documents.web.02,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,web,69,documents,documents.web.01,done,cases 6/6: apps/web/src/components/inkorg/focus-decision-remove-label.test.ts (patterns allow biome's double quotes and line breaks)
 src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,web,28,documents,documents.web.01,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
-src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,documents.web.02,todo,
+src/components/inkorg/__tests__/remove-several.test.ts,test,web,213,documents,documents.web.02,done,apps/web/src/components/inkorg/remove-several.test.ts; cases 9/9
 src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,web,30,documents,documents.web.01,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
 src/components/inkorg/attach-underlag.ts,component,web,160,documents,documents.web.02,done,apps/web/src/components/inkorg/attach-underlag.ts (apiFetch on the invoice-inbox extension routes; replaces part 1's stub)
 src/components/inkorg/company-portals-client.ts,component,web,39,documents,documents.web.02,done,apps/web/src/components/inkorg/company-portals-client.ts (apiFetch on /inkorg/portals; replaces part 1's stub)

@@ -7,11 +7,11 @@ import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ArrowUpTrayIcon } from "@/components/icons";
-import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import {
   formatMegabytes,
   INBOX_MAX_UPLOAD_BYTES,
 } from "@/lib/documents/upload-size";
+import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import { formatDateLong } from "@/lib/utils";
 import {
   type UploadDuplicate,
