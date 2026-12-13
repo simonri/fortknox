@@ -30,9 +30,10 @@ from api.parties.directory_seed import DIRECTORY_SEED
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.tests.ledger.owner_fakes import resolve_vat_treatment_ruta
+from api.tests.ledger.owner_fakes import fake_if_stubbed, resolve_vat_treatment_ruta
 from api.tests.parties.owner_fakes import EU_COUNTRIES
 from api.tests.port_manifest import behind_pin
+from api.vat import service as vat_service
 
 
 @pytest.fixture(autouse=True)
@@ -844,7 +845,9 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
     assert _lines_for(_top_for("SUPABASE")) == _rc_set("4531", "ruta22")  # type: ignore[arg-type]
 
   @BOOKING_TEMPLATES_HEAD
-  def test_puts_the_basis_in_the_box_resolve_vat_treatment_ruta_gives_the_supplier_location(self) -> None:
+  def test_puts_the_basis_in_the_box_resolve_vat_treatment_ruta_gives_the_supplier_location(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    # resolveVatTreatmentRuta is its TS body while vat.api.01's port is a stub.
+    fake_if_stubbed(monkeypatch, vat_service, "resolve_vat_treatment_ruta", resolve_vat_treatment_ruta)
     treatment = {"eu_business": "reverse_charge_eu_services", "non_eu_business": "reverse_charge_non_eu_services"}
     for template_id in ("it_saas_eu", "it_cloud_hosting", "it_saas_non_eu", "it_services_foreign"):
       t = _template(template_id)
@@ -852,7 +855,7 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
       if supplier == "swedish_business":
         raise AssertionError(f"{template_id} is not a foreign-supplier template")
       basis = next((line for line in _lines_for(t) if re.fullmatch(r"45\d{2}", line["account"]) and line["debit"] > 0), None)
-      expected = resolve_vat_treatment_ruta(treatment[supplier], int(t["debit_account"][0]))
+      expected = vat_service.resolve_vat_treatment_ruta(treatment[supplier], int(t["debit_account"][0]))  # type: ignore[arg-type]
       assert expected is not None, template_id
       assert (basis or {}).get("box") == expected["box"], template_id
 

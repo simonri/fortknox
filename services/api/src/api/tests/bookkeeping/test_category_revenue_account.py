@@ -18,7 +18,8 @@ from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.port_manifest import behind_pin
 
 # The goods accounts and the momsfri account per legal form are category-mapping.ts at f55bc8614 (bookkeeping.delta.18);
-# getRevenueAccount's goods option is invoice-accounts.ts at f55bc8614 (bookkeeping.delta.20), which lands after it.
+# getRevenueAccount's goods option is invoice-accounts.ts at f55bc8614 (bookkeeping.delta.20). A case that needs both
+# carries both marks and waits for both owners.
 CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "a category sale books getRevenueAccount's account")
 INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount's goods option")
 BOX_FOR_ACCOUNT = "api.vat.moms_box_mapping.get_box_for_account (src/lib/vat/moms-box-mapping.ts, vat.api.01)"
@@ -44,6 +45,7 @@ SERVICES = [("export", "3305", "40"), ("reverse_charge", "3308", "39")]
 class TestTheRevenueAccountOfACategorySale:
   @pytest.mark.parametrize(("treatment", "account", "ruta"), GOODS)
   @CATEGORY_HEAD
+  @INVOICE_ACCOUNTS_HEAD
   def test_goods_book_the_goods_account(self, treatment: str, account: str, ruta: str) -> None:
     assert credit_on("income_products", treatment) == account
 
@@ -62,6 +64,7 @@ class TestTheRevenueAccountOfACategorySale:
     assert _box_for_account(account) == ruta
 
   @pytest.mark.parametrize("form", ["aktiebolag", "ekonomisk_forening", "enskild_firma", "ideell_forening"])
+  @CATEGORY_HEAD
   @INVOICE_ACCOUNTS_HEAD
   def test_every_treatment_books_the_account_an_invoice_books(self, form: str) -> None:
     for treatment in ("standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"):

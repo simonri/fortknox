@@ -19,6 +19,9 @@ Line = tuple[str, float, float]
 
 # The category's moms on a refund and under reverse charge is category-mapping.ts at f55bc8614 (bookkeeping.delta.18).
 CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "the category writes a refund's moms and no moms on a reverse-charge sale")
+TRANSACTION_ENTRIES_HEAD = behind_pin(
+  "files", "src/lib/bookkeeping/transaction-entries.ts", "the moms taken back on a refund sits beside the debited business line"
+)
 RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
 
 
@@ -68,6 +71,7 @@ class TestASaleFromABankRow:
     assert posted(tx, build_mapping_result_from_template(catalog_sale(treatment), tx, "aktiebolag")) == _sorted(sale)
 
   @CATEGORY_HEAD
+  @TRANSACTION_ENTRIES_HEAD
   def test_the_category_takes_it_back_on_a_refund(self, treatment: str, gross: int, net: int, vat: int) -> None:
     tx = row(-gross)
     refund: list[Line] = [("1930", 0, gross), (OUTPUT_OF[treatment], vat, 0), (REVENUE_OF[treatment], net, 0)]

@@ -30,6 +30,12 @@ BAS_REFERENCE_STUB = "api.accounts.service.get_bas_reference"
 # category-mapping.ts at f55bc8614 (crm#1136 refunds, the momsfri account per legal form, goods accounts, 6072) is
 # bookkeeping.delta.18.
 CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "category-mapping.ts at f55bc8614")
+# The goods accounts also need getRevenueAccount's goods option (invoice-accounts.ts, bookkeeping.delta.20), and a
+# refund's moms lines the head transaction-entries.ts (bookkeeping.delta.22): those cases wait for both owners.
+INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount's goods option")
+TRANSACTION_ENTRIES_HEAD = behind_pin(
+  "files", "src/lib/bookkeeping/transaction-entries.ts", "the moms taken back on a refund sits beside the debited business line"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -363,8 +369,8 @@ class TestIncomeAccountByVatTreatment:
     [
       *INCOME_CASES[:3],
       INCOME_CASES[5],
-      pytest.param("export", "3105", marks=CATEGORY_HEAD),
-      pytest.param("reverse_charge", "3108", marks=CATEGORY_HEAD),
+      pytest.param("export", "3105", marks=[CATEGORY_HEAD, INVOICE_ACCOUNTS_HEAD]),
+      pytest.param("reverse_charge", "3108", marks=[CATEGORY_HEAD, INVOICE_ACCOUNTS_HEAD]),
     ],
   )
   def test_income_products_maps(self, vat: str, expected_account: str) -> None:
@@ -597,7 +603,15 @@ REFUNDS: list[dict[str, Any]] = [
 
 
 def _refund_params() -> list[Any]:
-  return [pytest.param(category, refund, id=f"{category}-{refund['vat']}") for category in INCOME_CATEGORIES for refund in REFUNDS]
+  params = []
+  for category in INCOME_CATEGORIES:
+    for refund in REFUNDS:
+      marks = [
+        *([INVOICE_ACCOUNTS_HEAD] if category == "income_products" and refund.get("goods") else []),
+        *([TRANSACTION_ENTRIES_HEAD] if refund["vat_account"] else []),
+      ]
+      params.append(pytest.param(category, refund, id=f"{category}-{refund['vat']}", marks=marks))
+  return params
 
 
 class TestRefundToACustomer:
@@ -644,6 +658,7 @@ class TestRefundToACustomer:
     }
 
   @CATEGORY_HEAD
+  @TRANSACTION_ENTRIES_HEAD
   def test_names_the_moms_line_as_a_reversal_of_utgaende_moms(self) -> None:
     tx = make_transaction(amount=-125)
     by_rate = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "reduced_12")
@@ -660,6 +675,7 @@ class TestRefundToACustomer:
     )
 
   @CATEGORY_HEAD
+  @TRANSACTION_ENTRIES_HEAD
   def test_takes_the_moms_in_sek_for_a_refund_in_a_foreign_currency(self) -> None:
     tx = make_transaction(amount=-79.34, currency="USD", amount_sek=-754.52, exchange_rate=9.51)
     mapping = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "standard_25")
