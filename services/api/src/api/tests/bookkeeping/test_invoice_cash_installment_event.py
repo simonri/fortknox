@@ -14,7 +14,8 @@ import pytest
 from api.tests.port_manifest import behind_pin
 
 INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "installmentOutputVat")
-POSTING_PORT = "src/lib/posting/port.ts:postingPort (bookkeeping.api.18)"
+# The posting port (bookkeeping.api.18), as test_accruals_route_engine_input.py names it.
+POSTING_PORT = "api.bookkeeping.posting_mode.posting_events_mode"
 
 LINES: list[dict[str, Any]] = [
   {"account_number": "1689", "debit_amount": 500, "credit_amount": 0},
