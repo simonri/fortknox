@@ -131,10 +131,11 @@ class TestCommitAccrualInstallment:
 
   @pytest.mark.needs_stub(DELTA_20)
   async def test_a_refused_commit_cancels_the_draft_and_throws_nothing_was_numbered(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The TS refused with a locked period (P0001) on a mock; on Postgres the lock would refuse the cancel too, so the
+    function's own refusal stands in: the month is 1000, the draft voucher 500."""
     s = await seeded(session, *ACCOUNTS)
     schedule_id, (month,) = await schedule(session, s, ["2026-03-01"])
-    d = await draft(session, s, schedule_id)
-    await session.execute(text("UPDATE fiscal_periods SET locked_at = now() WHERE id = :id"), {"id": s.fiscal_period_id})
+    d = await draft(session, s, schedule_id, amount=500)
     emitted = record_events(monkeypatch)
 
     with pytest.raises(BookkeepingDatabaseError):
