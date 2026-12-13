@@ -71,6 +71,10 @@ import { useSeriesFilterLetters } from "@/components/bookkeeping/use-series-filt
 import VoucherGapNotice from "@/components/bookkeeping/VoucherGapNotice";
 import { VoucherLinesTable } from "@/components/bookkeeping/VoucherLinesTable";
 import {
+  ALL_YEARS_VALUE as FISCAL_YEAR_ALL_VALUE,
+  STORAGE_KEY_PREFIX as FISCAL_YEAR_STORAGE_KEY_PREFIX,
+} from "@/components/common/fiscal-year-storage";
+import {
   AdjustmentsHorizontalIcon,
   BookOpenIcon,
   ChatBubbleLeftIcon,
@@ -87,7 +91,10 @@ import {
   Square2StackIcon,
   XMarkIcon,
 } from "@/components/icons";
-import { useFiscalScope } from "@/components/providers/FiscalScopeProvider";
+import {
+  type FiscalScope,
+  useFiscalScope,
+} from "@/components/providers/FiscalScopeProvider";
 import { AttnLine } from "@/components/ui/attn-line";
 import { BulkSelectionBar } from "@/components/ui/bulk-selection-bar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -139,10 +146,15 @@ import {
   usePathname,
   useSearchParams,
 } from "@/lib/navigation/use-search-params";
-import { effectiveFiscalScope } from "@/lib/reference-data/fiscal-scope";
+import {
+  effectiveFiscalScope,
+  prepareFiscalPeriods,
+  resolveAppFiscalChoice,
+} from "@/lib/reference-data/fiscal-scope";
 import {
   useCashAccounts,
   useCompanySettings,
+  useFiscalPeriods,
 } from "@/lib/reference-data/hooks";
 import { saveUiState } from "@/lib/ui-state/client";
 import { createOrderedSave } from "@/lib/ui-state/ordered-save";
@@ -162,6 +174,62 @@ const InboxDocumentPicker = lazy(
 // (skeptic finding on #1881: a hardcoded copy here missed webshop_order,
 // leaving flagged rows without chip or waiver toggle).
 const NEEDS_ATTACHMENT = new Set<string>(NEEDS_DOC_SOURCE_TYPES);
+
+/**
+ * Fortknox bridge: FiscalScopeProvider is import_export.web.06's stub, whose useFiscalScope never reads as ready, so
+ * the list would hold its first fetch for good. Until the provider is ported this derives the same scope the
+ * provider would (Accounted's FiscalScopeProvider + useFiscalScope with no options): the periods from
+ * useFiscalPeriods, the stored app-wide choice under the FyPicker's localStorage key, resolveAppFiscalChoice and
+ * effectiveFiscalScope. Once the real provider reads as ready, its scope is used and this can go.
+ */
+function useFiscalScopeUntilProvider(): FiscalScope {
+  const provided = useFiscalScope();
+  const companyId = useCompanyOptional()?.company?.id ?? null;
+  const { periods: cached, isLoading } = useFiscalPeriods();
+  const periods = useMemo(() => prepareFiscalPeriods(cached, false), [cached]);
+  const [state, setState] = useState<{
+    companyId: string | null;
+    choice: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!companyId || isLoading || state?.companyId === companyId) return;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(
+        FISCAL_YEAR_STORAGE_KEY_PREFIX + companyId,
+      );
+    } catch {
+      // Storage blocked: the default year.
+    }
+    setState({ companyId, choice: resolveAppFiscalChoice(periods, stored) });
+  }, [companyId, isLoading, periods, state?.companyId]);
+
+  const setPeriodId = useCallback(
+    (periodId: string | null) => {
+      if (!companyId) return;
+      try {
+        window.localStorage.setItem(
+          FISCAL_YEAR_STORAGE_KEY_PREFIX + companyId,
+          periodId ?? FISCAL_YEAR_ALL_VALUE,
+        );
+      } catch {
+        // Not persisted; the choice still holds for this visit.
+      }
+      setState({ companyId, choice: periodId });
+    },
+    [companyId],
+  );
+
+  const ready = !!state && state.companyId === companyId;
+  const choice = ready ? state.choice : null;
+  const pick = useMemo(
+    () => effectiveFiscalScope(periods, choice),
+    [periods, choice],
+  );
+  if (provided.ready) return provided;
+  return { ...pick, periods, ready, setPeriodId };
+}
 
 // Tailwind's sm breakpoint (40rem): below it the list is on a phone.
 const PHONE_QUERY = "(max-width: 639px)";
@@ -415,7 +483,7 @@ export default function JournalEntryList({
   // dashboard badge counted), a bokslut gap blocker on the year it named
   // (or the current one if that year is gone). Choosing a year in the
   // sidebar ends the visit's scope.
-  const fiscalScope = useFiscalScope();
+  const fiscalScope = useFiscalScopeUntilProvider();
   const [visitScope, setVisitScope] = useState<{
     periodId: string | null;
   } | null>(initialQuery.visitScope);
