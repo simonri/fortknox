@@ -523,3 +523,9 @@ files,src/lib/documents/__tests__/preview-kind.test.ts,done,apps/web/src/lib/doc
 tests,src/lib/documents/__tests__/preview-kind.test.ts,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans skipIf until bookkeeping.delta.05 closes)
 stubs,web:apps/web/src/lib/documents/preview-kind.ts,done,implemented by documents.api.05: apps/web/src/lib/documents/preview-kind.ts is the port
 files,src/lib/documents/link-holder.ts,done,"services/api/src/api/documents/link_holder.py (no TS test; the refusal texts pinned by tests/parity/documents/test_parity_link_holder.py, recorded with docs/port/tools/parity/record_documents_api05.py; tests/documents/test_link_holder.py)"
+files,src/lib/documents/inbox-item-claim.ts,done,"services/api/src/api/documents/inbox_item_claim.py (outcomes as dicts; ClaimOptions.storno_event waits for bookkeeping.delta.18's reverse_orphaned_journal_entry, stubs/documents.csv)"
+files,src/lib/documents/__tests__/inbox-item-claim.test.ts,done,services/api/src/api/tests/documents/test_inbox_item_claim.py; cases 18/18 (real Postgres; a failed statement injected at repository.fetch; the storno service replaced as the TS mocked it)
+tests,src/lib/documents/__tests__/inbox-item-claim.test.ts,done,services/api/src/api/tests/documents/test_inbox_item_claim.py; cases 18/18
+files,src/lib/documents/queued-inbox-item.ts,done,services/api/src/api/documents/queued_inbox_item.py (adopt_queued_inbox_item and has_queued_or_booked_twin; each statement through repository.fetch)
+files,src/lib/documents/__tests__/queued-inbox-item.test.ts,done,services/api/src/api/tests/documents/test_queued_inbox_item.py; cases 7/7 (real Postgres; failures injected at repository.fetch; 3 cases added for has_queued_or_booked_twin)
+tests,src/lib/documents/__tests__/queued-inbox-item.test.ts,done,services/api/src/api/tests/documents/test_queued_inbox_item.py; cases 7/7
