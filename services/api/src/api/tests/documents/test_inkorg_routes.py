@@ -18,7 +18,7 @@ from api.common.api_schemas import purchasing as purchasing_schemas
 from api.documents import expectations_read, inbox_item_actions, inkorg_endpoints
 from api.documents.remove_items import MAX_INBOX_ITEMS_PER_REMOVAL
 from api.parties import vendor_logos
-from api.tests.documents.conftest import anonymous, fake_while_stubbed, make_viewer, row
+from api.tests.documents.conftest import anonymous, fake_while_stubbed, make_viewer, row, seed
 from api.tests.fixtures.pg import Seeded, insert_transaction
 from api.tests.purchasing.purchasing_fakes import default_vat_rate_for_treatment, treatment_deducts_input_vat
 from api.transactions import purchases_without_underlag
@@ -555,7 +555,10 @@ class TestRestore:
 
 # ── /inkorg/portals ──────────────────────────────────────────────────────────────────────────────────────────────
 
-PORTAL_SERVICE = "api.documents.portal_service"
+# portal_service writes through purchasing's URL rule and key fold (receipt-hunt/company-portals.ts) and names a
+# supplier by parties' vendor marks: the writes wait on those owners.
+NORMALIZE_PORTAL_URL = "api.expenses.receipt_hunt.company_portals.normalize_portal_url"
+PORTAL_NAMING = f"{NORMALIZE_PORTAL_URL}, api.expenses.receipt_hunt.company_portals.portal_key_for, api.parties.vendor_marks.vendor_key_for"
 
 
 async def insert_portal(
@@ -584,7 +587,6 @@ class TestPortals:
   async def test_get_returns_401_when_not_authenticated(self, app: FastAPI, tenant: Seeded) -> None:
     assert (await anonymous(app, "GET", "/inkorg/portals")).status_code == 401
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.list_company_portals")
   async def test_lists_the_companys_own_portals_by_name_read_for_the_active_company(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -614,7 +616,7 @@ class TestPortals:
       assert (await client.post("/inkorg/portals", json=body)).status_code == 400, body
     assert create.calls == []
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_post_returns_400_inkorg_portal_url_invalid_for_a_link_the_rule_refuses_before_reading_anything(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -625,13 +627,13 @@ class TestPortals:
       assert "Länken" in res.json()["error"]["message"]
     assert await portal_count(session, tenant) == 0
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_post_returns_404_when_the_purchase_is_not_the_companys(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     res = await client.post("/inkorg/portals", json={"transaction_id": TX_ID, "url": "minasidor.telia.se"})
     assert (res.status_code, res.json()["error"]["code"]) == (404, "INKORG_PORTAL_PURCHASE_NOT_FOUND")
     assert await portal_count(session, tenant) == 0
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_post_returns_422_for_salary_tax_and_a_bank_row_that_names_nobody(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -641,7 +643,7 @@ class TestPortals:
       assert (res.status_code, res.json()["error"]["code"]) == (422, "INKORG_PORTAL_NO_SUPPLIER"), description
     assert await portal_count(session, tenant) == 0
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(PORTAL_NAMING)
   async def test_post_stores_the_portal_under_the_purchases_own_supplier_with_the_link_as_the_rule_leaves_it(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -656,7 +658,7 @@ class TestPortals:
       "url": "https://minasidor.telia.se/foretag",
     }
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(PORTAL_NAMING)
   async def test_post_names_the_supplier_as_the_inkorg_shows_the_purchase_the_merchant_name_first_without_its_legal_form(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -665,7 +667,7 @@ class TestPortals:
     stored = await row(session, "SELECT counterparty_key, vendor_name FROM company_portals WHERE company_id = :c", c=tenant.company_id)
     assert stored == {"counterparty_key": "ellevio", "vendor_name": "Ellevio"}
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.create_company_portal")
+  @pytest.mark.needs_stub(PORTAL_NAMING)
   async def test_post_changes_the_link_of_a_supplier_that_has_a_portal_already(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     await insert_portal(session, tenant)
     transaction_id = await purchase(session, tenant, "TELIA SVERIGE AB AUTOGIRO")
@@ -686,7 +688,7 @@ class TestPortal:
     assert (await client.patch(f"/inkorg/portals/{portal_id}", json={"url": "www.telia.se"})).status_code == 403
     assert (await row(session, "SELECT url FROM company_portals WHERE id = :id", id=portal_id)) == {"url": "https://minasidor.telia.se/foretag"}
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.update_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_patch_returns_400_without_a_link_and_inkorg_portal_url_invalid_for_one_the_rule_refuses(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -696,13 +698,13 @@ class TestPortal:
     assert (res.status_code, res.json()["error"]["code"]) == (400, "INKORG_PORTAL_URL_INVALID")
     assert (await row(session, "SELECT url FROM company_portals WHERE id = :id", id=portal_id)) == {"url": "https://minasidor.telia.se/foretag"}
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.update_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_patch_returns_404_when_the_portal_is_not_the_companys_or_the_id_is_not_one(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
     res = await client.patch(f"/inkorg/portals/{uuid4()}", json={"url": "www.telia.se"})
     assert (res.status_code, res.json()["error"]["code"]) == (404, "INKORG_PORTAL_NOT_FOUND")
     assert (await client.patch("/inkorg/portals/not-a-uuid", json={"url": "www.telia.se"})).status_code == 404
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.update_company_portal")
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
   async def test_patch_stores_the_new_link_as_the_rule_leaves_it_for_the_company_only(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -722,7 +724,6 @@ class TestPortal:
     assert (await client.delete(f"/inkorg/portals/{portal_id}")).status_code == 403
     assert await portal_count(session, tenant) == 1
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.delete_company_portal")
   async def test_delete_returns_404_when_the_portal_is_not_the_companys_or_the_id_is_not_one(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -732,9 +733,35 @@ class TestPortal:
     assert (await client.delete("/inkorg/portals/..%2Feverything")).status_code == 404
     assert await portal_count(session, tenant) == 1
 
-  @pytest.mark.needs_stub(f"{PORTAL_SERVICE}.delete_company_portal")
   async def test_delete_takes_the_portal_away_for_the_company_only(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     portal_id = await insert_portal(session, tenant)
     res = await client.delete(f"/inkorg/portals/{portal_id}")
     assert (res.status_code, res.json()["data"]) == (200, {"id": str(portal_id)})
     assert await portal_count(session, tenant) == 0
+
+  # RLS and a column grant held these in Accounted (tests/pg/company-portals.pg.test.ts, FOLLOWUPS tenancy.tests.02):
+  # another company's portal is not found, and a new link changes the url alone.
+  async def test_delete_never_takes_another_companys_portal(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
+    stranger = await seed(session, name="Annat AB", org_number="559000-0001")
+    portal_id = await insert_portal(session, stranger)
+    res = await client.delete(f"/inkorg/portals/{portal_id}")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "INKORG_PORTAL_NOT_FOUND")
+    assert await portal_count(session, stranger) == 1
+
+  @pytest.mark.needs_stub(NORMALIZE_PORTAL_URL)
+  async def test_patch_changes_the_url_alone_never_the_supplier_the_author_or_the_company(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
+  ) -> None:
+    portal_id = await insert_portal(session, tenant)
+    await session.execute(text("UPDATE company_portals SET created_by = :u WHERE id = :id"), {"u": tenant.user_id, "id": portal_id})
+    body = {"url": "www.telia.se/ny", "counterparty_key": "x", "vendor_name": "X", "created_by": str(uuid4()), "company_id": str(uuid4())}
+    res = await client.patch(f"/inkorg/portals/{portal_id}", json=body)
+    assert res.status_code == 200
+    stored = await row(session, "SELECT company_id, counterparty_key, vendor_name, url, created_by FROM company_portals WHERE id = :id", id=portal_id)
+    assert stored == {
+      "company_id": tenant.company_id,
+      "counterparty_key": "telia sverige",
+      "vendor_name": "Telia",
+      "url": "https://www.telia.se/ny",
+      "created_by": tenant.user_id,
+    }
