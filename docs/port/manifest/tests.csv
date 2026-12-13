@@ -2992,7 +2992,7 @@ src/lib/documents/bank-match/__tests__/decide.test.ts,test,documents,68,535,done
 src/lib/documents/bank-match/__tests__/facts.test.ts,test,documents,14,137,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
 src/lib/documents/bank-match/__tests__/fit.test.ts,test,documents,20,244,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
 src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)
-src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,todo,
+src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,done,services/api/src/api/tests/documents/test_bank_match_refresh.py; cases 37/37 (8 needs_stub on invoicing.delta.17)
 src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain; cases 7/7; the queue-held and schema-miss cases with document_jobs rows
 src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py; cases 24/24; plus a Python-only ai_switched_off case
 src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_set_type.py; cases 7/7
