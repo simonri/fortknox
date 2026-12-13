@@ -8,7 +8,8 @@ The rows are mapping_rules and categorization_templates rows of the seeded compa
 replaced as the TS mocked it. The cases on head-only names reach them through the module (getattr), so the file
 collects while mapping-engine.ts and counterparty-templates.ts are behind the pin. Where the TS read the switched-off
 rules query off its recording mock (eq company_id, is_active false; no categorization_templates read for a described
-row), these assert what the evaluation answers and whether read_switched_off_rules_by_name was called.
+row), these assert what the evaluation answers and, for the described row, that no statement read
+categorization_templates.
 """
 
 from decimal import Decimal as D
@@ -390,15 +391,17 @@ class TestEvaluatePausedCounterpartyRule:
     self, session: AsyncSession, found: Found, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     s = await seed_company(session)
-    reads: list[Any] = []
-
-    async def read_switched_off_rules_by_name(*args: Any) -> dict[str, Any]:
-      reads.append(args)
-      return {}
-
-    monkeypatch.setattr(counterparty_templates, "read_switched_off_rules_by_name", read_switched_off_rules_by_name, raising=False)
     rule_id = await insert(session, s, described())
     await insert(session, s, learned())
     await insert_paused_rule(session, s)
+    statements: list[str] = []
+    original = session.execute
+
+    async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      statements.append(" ".join(str(statement).split()))
+      return await original(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
     assert str((await evaluate(session, s))["rule"]["id"]) == rule_id
-    assert reads == []
+    # findCounterpartyTemplate is faked, so a read of categorization_templates would be the switched-off rules'.
+    assert not any("categorization_templates" in sql for sql in statements)
