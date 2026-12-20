@@ -664,7 +664,6 @@ async def test_require_payment_row_changes_nothing_when_no_payment_row_of_the_in
   assert await exists(session, "invoice_payments", ip)
 
 
-@REQUIRE_PAYMENT_ROW
 @pytest.mark.asyncio
 async def test_require_payment_row_reverts_the_invoice_by_the_rows_that_name_the_entry(session: AsyncSession) -> None:
   s = await books(session)
@@ -685,7 +684,6 @@ async def test_load_returns_none_without_querying_for_a_non_payment_entry(sessio
   assert recorder.statements == []
 
 
-@COLLECTED_ROWS
 @pytest.mark.asyncio
 async def test_load_reads_this_invoices_payment_rows_and_the_bank_rows_pointing_at_the_entry(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)

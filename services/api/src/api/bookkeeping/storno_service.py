@@ -183,7 +183,7 @@ async def correct_entry(
   series = original.get("voucher_series") or "A"
 
   # Step 1: the storno, in the original's period and on its date.
-  reversal_number = await engine.get_next_voucher_number(session, company_id, original["fiscal_period_id"], series)
+  reversal_number = await engine.allocate_voucher_number(session, company_id, original["fiscal_period_id"], series)
   try:
     reversal_id = await engine.insert_correction_entry_header(
       session,
@@ -214,7 +214,7 @@ async def correct_entry(
   # Step 2: the corrected entry. The original is not marked reversed until both entries are posted, so a failure
   # here only cancels the storno.
   try:
-    corrected_number = await engine.get_next_voucher_number(session, company_id, corrected_period_id, series)
+    corrected_number = await engine.allocate_voucher_number(session, company_id, corrected_period_id, series)
     try:
       corrected_id = await engine.insert_correction_entry_header(
         session,

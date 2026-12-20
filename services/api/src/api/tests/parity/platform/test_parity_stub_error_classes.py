@@ -38,8 +38,6 @@ NOT_STUBBED = frozenset(
     "SupplierInvoiceRegistrationCreditedError",
     "RegisteredExpenseClaimStornoError",
     "PaidExpenseClaimStornoError",
-    "CutoffCarryReversalDateError",
-    "KontantmetodCarryHasSettlementsError",
     "CutoffCarryCorrectionRefusedError",
     "SIESourceVoucherTakenError",
   }
@@ -93,7 +91,8 @@ def test_every_python_class_carries_the_ts_code_and_fields() -> None:
     else:
       params = [p for p in inspect.signature(cls.__init__).parameters if p != "self"]
       assert tuple(_camel(p) for p in params) == _fields(record), record["className"]
-  assert pinned == 44
+  # 44 before bookkeeping.delta.20 part 1 ported CutoffCarryReversalDateError and KontantmetodCarryHasSettlementsError.
+  assert pinned == 46
 
 
 def test_every_bookkeeping_error_class_has_a_python_class_or_waits_for_bookkeeping() -> None:
@@ -102,7 +101,8 @@ def test_every_bookkeeping_error_class_has_a_python_class_or_waits_for_bookkeepi
   assert missing == NOT_STUBBED
   recorded = {r["className"] for r in records}
   stubs = {name for name, value in vars(bookkeeping).items() if isinstance(value, type) and value is not bookkeeping._BookkeepingErrorStub and _is_stub(value)}
-  assert len(stubs) == 19
+  # 19 stubbed by platform.delta.05; bookkeeping.delta.20 part 1 ported the seven that engine.ts and its hooks raise.
+  assert len(stubs) == 12
   assert stubs <= recorded
 
 

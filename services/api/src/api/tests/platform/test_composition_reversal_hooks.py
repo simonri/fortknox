@@ -290,7 +290,6 @@ class TestTheStornoOfACorrection:
       "expense-claim-verifikat",
     ]
 
-  @pytest.mark.needs_stub("api.bookkeeping.reversal_hooks.select_correction_reversal_hooks")
   async def test_selects_by_the_corrected_verifikats_source_type_and_never_throws(self) -> None:
     for t in REVERSAL_MIRROR_REQUIRED:
       selected = select_correction_reversal_hooks(REVERSAL_HOOKS, t)

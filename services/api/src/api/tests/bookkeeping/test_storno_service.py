@@ -364,13 +364,13 @@ class TestCorrectEntry:
     c3 = await self._chain_of_three(session, s)
     before = await rows(session, s)
     draws: list[Any] = []
-    real = engine.get_next_voucher_number
+    real = engine.allocate_voucher_number
 
     async def spy(*args: Any, **kwargs: Any) -> int:
       draws.append(args)
       return await real(*args, **kwargs)
 
-    monkeypatch.setattr(engine, "get_next_voucher_number", spy)
+    monkeypatch.setattr(engine, "allocate_voucher_number", spy)
     with pytest.raises(CorrectionChainTooDeepError) as err:
       await correct_entry(session, s.company_id, s.user_id, c3, CORRECTED_LINES)
     assert (err.value.code, err.value.depth, err.value.chainRootVoucher) == ("CORRECTION_CHAIN_TOO_DEEP", 3, "A1")  # type: ignore[attr-defined]
@@ -405,7 +405,7 @@ class TestCorrectEntry:
     orig = await original_entry(session, s)
     monkeypatch.setattr(account_backfill, "backfill_standard_bas_accounts", _backfill_returning([]))
     draws: list[Any] = []
-    monkeypatch.setattr(engine, "get_next_voucher_number", _recording(draws, engine.get_next_voucher_number))
+    monkeypatch.setattr(engine, "allocate_voucher_number", _recording(draws, engine.allocate_voucher_number))
     with pytest.raises(Exception) as err:
       await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES)
     assert err.value.code == "ACCOUNTS_NOT_IN_CHART"  # type: ignore[attr-defined]

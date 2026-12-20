@@ -3,8 +3,8 @@ holds further engine cases of its own; this file is the TS file's counterpart.
 
 The cases engine.ts changed or gained at f55bc8614 (the storno as an unnumbered draft posted through
 commit_journal_entry with the acting actor, the storno target check before any number is drawn, no note on a storno,
-a kept foreign 0, the bank row's figure on its bank line, the collections guards) are strict xfails behind
-bookkeeping.delta.20, which brings engine.ts to the pin; those the old-pin engine already answers run unmarked. The
+a kept foreign 0, the bank row's figure on its bank line, the collections guards) came with bookkeeping.delta.20,
+which brought engine.ts to the pin. The
 TS's storno-target mock is real here: the refused targets are a year that is really outside, locked or closed.
 
 Accounted mocked the Supabase client and read back the payloads it was handed. Here every case runs the engine
@@ -47,7 +47,6 @@ from api.tests.bookkeeping.engine_api05 import count_statements, entry_row, inse
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_posted_journal_entry, insert_transaction
 from api.tests.integrity import test_pg_collections_rebook as collections
-from api.tests.port_manifest import behind_pin
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,9 +55,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_engine_owner_stubs(monkeypatch)
-
-
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the f55bc8614 storno, draft and collections doors")
 
 
 def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
@@ -227,6 +223,8 @@ class TestRefusesMalformedLinesBeforeAnyWrite:
 
 
 @pytest.mark.asyncio
+# reverse_entry runs the supplier_invoice_registered reversal hook since bookkeeping.delta.20; its check is purchasing's.
+@pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 async def test_reverse_entry_a_debit_minus_0_25_original_becomes_debit_0_25_on_the_storno_never_credit_minus_0_25(
   session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -413,7 +411,6 @@ class TestReversalDate:
 
 # The storno is a draft without a number until commit_journal_entry posts it, so a failure before that draws no
 # number and leaves no gap to explain.
-@ENGINE_HEAD
 class TestNoVoucherNumberBeforeTheCommit:
   async def series_b_original(self, session: AsyncSession, s: Seeded) -> dict[str, Any]:
     # Voucher B41: an allocation for the storno would be B42.
@@ -508,7 +505,6 @@ class TestOrphanReversalCleanup:
     assert orphan["status"] == "cancelled"
     assert "cancelled" not in statuses
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_cancels_through_cancel_orphaned_entry_when_posting_the_reversal_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s, original, doors, statuses = await self.setup(session, monkeypatch)
@@ -870,7 +866,6 @@ class TestDraftKeepsAForeignZero:
     )
     return await stored_lines(session, draft["id"])
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_stores_0_not_null_on_a_foreign_currency_line(self, session: AsyncSession) -> None:
     lines = await self.draft(session, [L("1932", 812.4, 0, currency="USD", amount_in_currency=0), L("3960", 0, 812.4)])
@@ -890,7 +885,6 @@ class TestDraftKeepsAForeignZero:
     assert (lines["1932"]["currency"], lines["1932"]["amount_in_currency"]) == ("USD", 100)
     assert lines["1930"]["amount_in_currency"] is None
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_stores_each_line_as_the_balance_check_read_it_a_half_ore_up(self, session: AsyncSession) -> None:
     lines = await self.draft(session, [L("1932", 1.005, 0), L("1930", 0, 1.01)])
@@ -933,7 +927,6 @@ class TestAForeignBankRowStampsItsFigureOnItsBankLine:
   def match_lines(bank: str) -> list[dict[str, Any]]:
     return [L(bank, 24470.6, 0), L("1510", 0, 24588.3, currency="EUR", amount_in_currency=2200), L("7960", 117.7, 0)]
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_stores_the_eur_row_on_the_1940_line_kronor_unchanged(self, session: AsyncSession) -> None:
     lines = await self.draft(session, "EUR", "1940", self.match_lines("1940"))
@@ -949,7 +942,6 @@ class TestAForeignBankRowStampsItsFigureOnItsBankLine:
 
 
 class TestAKeptZeroReversesToZero:
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_the_storno_of_a_usd_0_line_carries_usd_0_not_null(self, session: AsyncSession) -> None:
     s = await seeded(session, "1932", "3960")
@@ -976,7 +968,6 @@ class TestAKeptZeroReversesToZero:
 # storno never burns a number (the period-lock trigger refused only the insert, after the sequence had moved on). The
 # TS mocked storno-target.ts (bookkeeping.api.17); here the year is really outside, locked or closed.
 class TestRefusedTargetsDrawNoVoucherNumber:
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   @pytest.mark.parametrize(
     ("label", "refusal", "reversal_date"),
@@ -1030,7 +1021,6 @@ def field_of(error: Any, key: str) -> Any:
   return error[key] if isinstance(error, dict) else getattr(error, key)
 
 
-@ENGINE_HEAD
 class TestCommitStornoOrCorrectionDraft:
   async def draft(self, session: AsyncSession) -> tuple[Seeded, str]:
     s = await seeded(session, "5010", "1930")
@@ -1082,7 +1072,6 @@ class TestCommitStornoOrCorrectionDraft:
 
 
 class TestTheStornoRecordsWhoCommittedIt:
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_posts_an_unnumbered_storno_draft_through_commit_journal_entry_with_the_acting_key(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
@@ -1186,7 +1175,6 @@ async def collected_recovery(session: AsyncSession, w: Any, *, held: bool) -> UU
 
 
 class TestReverseEntryCollections:
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_refuses_a_generic_storno_of_a_payment_the_collections_provider_collected_before_any_voucher_number_is_drawn(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
@@ -1201,7 +1189,6 @@ class TestReverseEntryCollections:
     assert rpc == []
     assert await session.scalar(text("SELECT count(*) FROM journal_entries WHERE reverses_id = :id"), {"id": booked.entry_id}) == 0
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_lets_the_collections_rebook_storno_through_while_it_holds_the_payment_and_only_then(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
@@ -1219,7 +1206,6 @@ class TestReverseEntryCollections:
       await engine.reverse_entry(session, w.company_id, w.user_id, str(not_held.entry_id), collections_rebook=True)  # type: ignore[call-arg]
     assert rpc == []
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_returns_the_payout_of_a_reversed_payout_voucher_to_the_settlements_view(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks
@@ -1241,7 +1227,6 @@ class TestReverseEntryCollections:
     # A payout voucher carries no invoice payment: the collected-payment guard does not apply.
     assert not any("invoice_payments" in sql for sql in statements.sql)
 
-  @ENGINE_HEAD
   @pytest.mark.asyncio
   async def test_refuses_a_generic_storno_of_a_recovery_booked_from_a_collected_payment_the_rebook_holding_it_goes_through(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, hooks: Hooks

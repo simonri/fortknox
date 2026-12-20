@@ -1,15 +1,15 @@
 """What a reversal does to the business records outside the ledger (src/lib/bookkeeping/reversal-hooks.ts).
 
-Typed stub (RULINGS 1) of the contract, copied by platform.api.09 because api.common.composition.reversal_hooks implements
-it before bookkeeping.api.15 ports the contract file: the hook and context shapes, and REVERSAL_MIRROR_REQUIRED at
-f55bc8614. That chunk fills this module (select_reversal_hooks, select_correction_reversal_hooks, and reverseEntry's
-use of REVERSAL_HOOKS in api.bookkeeping.engine, which still calls the rot-rut reclaim sync inline) and closes the
-stubs rows.
+The contract, copied by platform.api.09 because api.common.composition.reversal_hooks implements it before
+bookkeeping.api.15 ports this file; select_reversal_hooks and select_correction_reversal_hooks ported early by
+bookkeeping.delta.20, whose reverse_entry runs REVERSAL_HOOKS through them.
 """
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+
+from api.bookkeeping.service import ReversalHookMissingError
 
 REVERSAL_MIRROR_REQUIRED: tuple[str, ...] = (
   "invoice_paid",
@@ -62,8 +62,21 @@ class ReversalHook:
   after_reversal: Callable[[ReversalHookContext], Awaitable[None]] | None = None
 
 
-def select_correction_reversal_hooks(all_hooks: Sequence[ReversalHook], corrected_source_type: str | None) -> list[ReversalHook]:
-  """reversal-hooks.ts selectCorrectionReversalHooks at f55bc8614. Stub (PLAN 4.10)."""
-  from api.common.port_stub import PortStub
+def select_reversal_hooks(all_hooks: Sequence[ReversalHook], source_type: str | None) -> list[ReversalHook]:
+  """The hooks a reversal of a verifikat of `source_type` runs, in registry order. A source type whose reversal must
+  reach a record outside the ledger (REVERSAL_MIRROR_REQUIRED) with no hook registered is refused before anything is
+  written (ReversalHookMissingError)."""
+  if not source_type:
+    return []
+  selected = [hook for hook in all_hooks if source_type in hook.source_types]
+  if not selected and source_type in REVERSAL_MIRROR_REQUIRED:
+    raise ReversalHookMissingError(source_type)
+  return selected
 
-  raise PortStub("src/lib/bookkeeping/reversal-hooks.ts:selectCorrectionReversalHooks")
+
+def select_correction_reversal_hooks(all_hooks: Sequence[ReversalHook], corrected_source_type: str | None) -> list[ReversalHook]:
+  """For the storno of a correction: the hooks that follow a correction (follows_correction) of the corrected
+  verifikat's source type; none is required."""
+  if not corrected_source_type:
+    return []
+  return [hook for hook in all_hooks if hook.follows_correction and corrected_source_type in hook.source_types]

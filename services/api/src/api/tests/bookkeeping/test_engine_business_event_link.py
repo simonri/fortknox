@@ -29,13 +29,11 @@ from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.engine_api05 import seeded
 from api.tests.fixtures.pg import Seeded
 from api.tests.integrity.test_pg_business_events import insert_event
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-LINK = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the engine writes the business event link (posting port step 1)")
 
 _WRITE = re.compile(r"^\s*(INSERT INTO|UPDATE|DELETE FROM)\s+(\w+)", re.IGNORECASE)
 _OPS = {"INSERT INTO": "insert", "UPDATE": "update", "DELETE FROM": "delete"}
@@ -147,7 +145,6 @@ class TestTheBusinessEventLink:
     assert seen.writes == WITHOUT_EVENT
     assert not any("business_event_entries" in sql for sql in seen.sql)
 
-  @LINK
   async def test_writes_the_link_right_after_the_draft_header_before_the_lines_and_before_the_number_is_drawn(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -164,7 +161,6 @@ class TestTheBusinessEventLink:
       await engine.create_journal_entry(session, other.company_id, other.user_id, make_input(other))
     assert seen.tables() == plain.tables()
 
-  @LINK
   async def test_shadow_a_refused_link_is_logged_and_the_posting_goes_ahead(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s, event_id = await base(session)
     await refuse_writes(session, "business_event_entries")
@@ -173,7 +169,6 @@ class TestTheBusinessEventLink:
     assert entry["status"] == "posted"
     assert seen.writes == WITH_EVENT
 
-  @LINK
   async def test_strict_a_refused_link_cancels_the_numberless_draft_and_stops_before_commit_journal_entry(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -186,7 +181,6 @@ class TestTheBusinessEventLink:
     [(_, status, number)] = await entries_of(session, s)
     assert (status, number) == ("cancelled", 0)
 
-  @LINK
   async def test_strict_a_missing_table_deploy_order_is_skipped_and_the_posting_goes_ahead(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -207,7 +201,6 @@ class TestReverseEntry:
     entry = await engine.create_journal_entry(session, s.company_id, s.user_id, make_input(s))
     return s, event_id, entry["id"]
 
-  @LINK
   async def test_links_the_storno_draft_before_its_lines_and_before_its_number_with_the_role_given(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -225,7 +218,6 @@ class TestReverseEntry:
       await engine.reverse_entry(session, s.company_id, s.user_id, original)
     assert not any("business_event_entries" in sql for sql in seen.sql)
 
-  @LINK
   async def test_strict_a_refused_link_cancels_the_storno_draft_before_its_number_is_drawn(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

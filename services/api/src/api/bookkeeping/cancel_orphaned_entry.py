@@ -7,7 +7,7 @@ with what an operator needs to finish the cleanup by hand.
 
 Transaction boundaries: the TS made each Supabase call its own transaction. Here the engine's storno runs in the
 caller's transaction WITHOUT a savepoint around it, because the engine allocates the reversal's voucher number in that
-transaction (get_next_voucher_number) and reports it on the error only when no row used it; rolling a savepoint back
+transaction (allocate_voucher_number) and reports it on the error only when no row used it; rolling a savepoint back
 would also un-allocate the number, and the gap documented next would then not exist. The gap insert runs in its own
 savepoint, so a refused insert leaves the caller's transaction usable. A storno tried again after the busy bank-account lock runs in that same transaction: the
 engine rolls each refused write back to its own savepoint, so the attempt leaves the transaction usable.

@@ -9,8 +9,7 @@ then gets the original refusal.
 The TS answered the line inserts from a queue on a mocked client. Here the inserts reach Postgres, where a trigger
 refuses the first `n` of them with PT409 CASH_ACCOUNT_OPERATION_BUSY (its count is a sequence, which the refused
 insert's rollback does not undo), and each attempt's rows are recorded by wrapping the engine's one insert call. The
-retry is engine.ts at f55bc8614 (bookkeeping.delta.20), so the cases that need it are behind the pin until that chunk
-lands; "does not try again for any other refusal" holds at both pins.
+retry is engine.ts at f55bc8614 (bookkeeping.delta.20).
 """
 
 import importlib
@@ -23,13 +22,11 @@ from api.bookkeeping import engine
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.engine_api05 import seeded
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RETRY = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the line insert is tried again under the busy lock")
 # CASH_ACCOUNT_BUSY_RETRY.delaysMs at f55bc8614: four waits.
 DEFAULT_WAITS = 4
 
@@ -106,7 +103,6 @@ async def headers(session: AsyncSession, s: Seeded) -> list[str]:
 
 
 class TestCreateDraftEntryUnderTheBusyLock:
-  @RETRY
   async def test_tries_the_same_insert_again_and_keeps_the_one_draft_header(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session, "1930", "4010")
     await refuse_line_inserts(session, 2)
@@ -122,7 +118,6 @@ class TestCreateDraftEntryUnderTheBusyLock:
     assert await headers(session, s) == ["draft"]
     assert len(entry["lines"]) == 2
 
-  @RETRY
   async def test_gives_up_after_the_bounded_waits_with_the_original_refusal_and_cancels_the_draft(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -153,7 +148,6 @@ class TestCreateDraftEntryUnderTheBusyLock:
 
 
 class TestUpdateDraftEntryUnderTheBusyLock:
-  @RETRY
   async def test_tries_the_insert_again_so_a_busy_moment_does_not_leave_the_draft_without_lines(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

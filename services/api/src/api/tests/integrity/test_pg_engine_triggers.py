@@ -172,7 +172,6 @@ BALANCE_CASES: list[tuple[str, list[str], list[str]]] = [
 ]
 
 
-@pytest.mark.needs_stub("api.bookkeeping.line_balance.line_balance")
 class TestTheBalanceTriggerAndLineBalanceGiveOneAnswer:
   @pytest.mark.parametrize(("name", "debits", "credit_amounts"), BALANCE_CASES, ids=[c[0] for c in BALANCE_CASES])
   async def test_case(self, session: AsyncSession, name: str, debits: list[str], credit_amounts: list[str]) -> None:

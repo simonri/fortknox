@@ -799,7 +799,7 @@ async def _link_invoice_to_voucher(
       replay_dimensions=True,
     )
     fx_entry_id = str(draft["id"])
-    committed = await engine.commit_entry(session, company, entry_actor, fx_entry_id)
+    committed = await engine.commit_entry(session, company, entry_actor, fx_entry_id, function_commit=True)
     fx_voucher_number = committed["voucher_number"]
 
   # 5. The advance.

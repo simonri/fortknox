@@ -457,6 +457,32 @@ class BookkeepingDatabaseError(_BookkeepingError):
     self.code = conflict_code(cause) if pg_code == "PT409" else BOOKKEEPING_DATABASE_ERROR  # type: ignore[misc]
 
 
+class CutoffCarryReversalDateError(_BookkeepingError):
+  code = "CUTOFF_CARRY_REVERSAL_DATE"
+  FIELDS: ClassVar[tuple[str, ...]] = ("carryDate", "reversalDate")
+
+  def __init__(self, carry_date: str, reversal_date: str) -> None:
+    self._init(
+      f"A kontantmetod year-end carry dated {carry_date} can only be reversed on that date, not {reversal_date}",
+      carryDate=carry_date,
+      reversalDate=reversal_date,
+    )
+
+
+class KontantmetodCarryHasSettlementsError(_BookkeepingError):
+  code = "KONTANTMETOD_CARRY_HAS_SETTLEMENTS"
+  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
+
+  def __init__(self, invoice_id: str) -> None:
+    self._init("The carried invoice has payments or a booked credit note: undo them before reversing the carry", invoiceId=invoice_id)
+
+
+def is_bank_booking_context_refusal(pg_code: Any, message: Any) -> bool:
+  """isBankBookingContextRefusal: guard_bank_booking_context's refusal as the database raises it (23514, named
+  BANK_BOOKING_CONTEXT_REQUIRED). An answer, not a failure: the doors reply 409 with where to book the bank row."""
+  return pg_code == "23514" and message == "BANK_BOOKING_CONTEXT_REQUIRED"
+
+
 class _BookkeepingErrorStub(_BookkeepingError):
   """A typed bookkeeping error the f55bc8614 pin adds (src/lib/bookkeeping/errors.ts, bookkeeping.delta.20), stubbed
   so get-structured-error's dispatch can name it (stubs/platform.csv, platform.delta.05; RULINGS 1). Constructing one
@@ -467,19 +493,28 @@ class _BookkeepingErrorStub(_BookkeepingError):
     raise PortStub(f"src/lib/bookkeeping/errors.ts:{type(self).__name__}")
 
 
-class CannotReverseCollectedPaymentError(_BookkeepingErrorStub):
+class CannotReverseCollectedPaymentError(_BookkeepingError):
   code = "CANNOT_REVERSE_COLLECTED_PAYMENT"
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
+  def __init__(self) -> None:
+    self._init("A payment collected by the collections provider cannot be reversed through the generic storno")
 
-class MigratedDeductionHeldByRequestError(_BookkeepingErrorStub):
+
+class MigratedDeductionHeldByRequestError(_BookkeepingError):
   code = "MIGRATED_DEDUCTION_HELD_BY_REQUEST"
   FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
 
+  def __init__(self, invoice_id: str) -> None:
+    self._init("The invoice is held by a ROT/RUT request; cancel the request before reversing", invoiceId=invoice_id)
 
-class ReversalHookMissingError(_BookkeepingErrorStub):
+
+class ReversalHookMissingError(_BookkeepingError):
   code = "REVERSAL_HOOK_MISSING"
   FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
+
+  def __init__(self, source_type: str) -> None:
+    self._init(f"No reversal hook is registered for source type {source_type}; the storno was refused before anything was written", sourceType=source_type)
 
 
 class TransactionMissingSekValueError(_BookkeepingErrorStub):
@@ -492,24 +527,48 @@ class TransactionLinesNotBalancedError(_BookkeepingErrorStub):
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")
 
 
-class UnattendedCommitLimitExceededError(_BookkeepingErrorStub):
+class UnattendedCommitLimitExceededError(_BookkeepingError):
   code = "UNATTENDED_COMMIT_LIMIT_EXCEEDED"
   FIELDS: ClassVar[tuple[str, ...]] = ("attempted", "limit")
 
+  def __init__(self, attempted: Any, limit: Any) -> None:
+    self._init(
+      f"Unattended commit limit: a key with a limit of {_js(limit)} SEK may not run this unattended"
+      if attempted is None
+      else f"Unattended commit limit exceeded: {_js(attempted)} SEK is above the key's limit of {_js(limit)} SEK",
+      attempted=attempted,
+      limit=limit,
+    )
 
-class AccrualDraftPostedByScheduleError(_BookkeepingErrorStub):
+
+class AccrualDraftPostedByScheduleError(_BookkeepingError):
   code = "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
+  def __init__(self, journal_entry_id: str | None = None) -> None:
+    self._init("A periodisering verifikat is posted by its schedule, together with the month it books", journalEntryId=journal_entry_id)
 
-class BookingReviewRequiredError(_BookkeepingErrorStub):
+
+class BookingReviewRequiredError(_BookkeepingError):
   code = "BOOKING_REVIEW_REQUIRED"
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
+  def __init__(self, journal_entry_id: str | None = None) -> None:
+    self._init("A booking review rule matches this booking, so a person books it from its review", journalEntryId=journal_entry_id)
 
-class BookingReviewLimitError(_BookkeepingErrorStub):
+
+class BookingReviewLimitError(_BookkeepingError):
   code = "BOOKING_REVIEW_LIMIT"
   FIELDS: ClassVar[tuple[str, ...]] = ("amountSek", "limitSek")
+
+  def __init__(self, amount_sek: Any, limit_sek: Any) -> None:
+    self._init(
+      "Booking review limit: the reviewer has no booking_review limit, and the company has set them"
+      if limit_sek is None
+      else f"Booking review limit: {_js(amount_sek)} SEK is above the reviewer's limit of {_js(limit_sek)} SEK",
+      amountSek=amount_sek,
+      limitSek=limit_sek,
+    )
 
 
 class ImportVatWithoutBaseError(_BookkeepingErrorStub):
@@ -604,12 +663,21 @@ def is_bookkeeping_error(err: Any) -> bool:
     | JournalEntryNotFoundError
     | CannotReverseNonPostedError
     | CannotReverseStornoError
+    | CannotReverseCollectedPaymentError
     | CannotCorrectNonPostedError
     | CannotEditNonDraftError
     | CannotCancelNonDraftError
     | EntryAlreadyReversedError
+    | MigratedDeductionHeldByRequestError
+    | ReversalHookMissingError
+    | CutoffCarryReversalDateError
+    | KontantmetodCarryHasSettlementsError
     | CurrencyRevaluationAlreadyExistsError
     | InvalidMappingResultError
+    | UnattendedCommitLimitExceededError
+    | BookingReviewRequiredError
+    | AccrualDraftPostedByScheduleError
+    | BookingReviewLimitError
     | BookkeepingDatabaseError
     | MeaninglessCorrectionError
     | CorrectionChainTooDeepError

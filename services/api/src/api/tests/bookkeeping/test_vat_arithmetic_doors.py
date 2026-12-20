@@ -29,7 +29,6 @@ from api.tests.port_manifest import behind_pin
 LINE_VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-line-amounts.ts", "computeLineVat (invoicing.delta.07)")
 TEMPLATE_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "applyTemplate rounds the exact half up, netVat (bookkeeping.delta.22)")
 INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "a header books the VAT it states, splitDeductionShare (bookkeeping.delta.21)")
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "validateBalance sums the lines as stored (bookkeeping.delta.20)")
 
 
 @pytest.fixture(autouse=True)
@@ -149,7 +148,6 @@ class TestTheVatInsideAGrossAmountVatFirstNetAsWhatIsLeft:
 
 
 class TestAVerifikatBalancesOnTheAmountsItStores:
-  @ENGINE_HEAD
   def test_three_decimals_that_only_balance_before_each_line_is_rounded_are_refused(self) -> None:
     lines = [
       {"account_number": "6110", "debit_amount": 100.004, "credit_amount": 0},
@@ -158,7 +156,6 @@ class TestAVerifikatBalancesOnTheAmountsItStores:
     ]
     assert balances(lines) is False
 
-  @ENGINE_HEAD
   def test_a_half_ore_rounds_as_round_ore_rounds_it_on_every_line(self) -> None:
     # 1,005 stores as 1,01 (storedLineValues) and the check has to see that, not 1,00.
     lines = [

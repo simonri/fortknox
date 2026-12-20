@@ -7,7 +7,7 @@ RPC answer an error the database cannot be asked to produce (an overload ambigui
 cleanup write that throws), the Python test makes the same call raise.
 
 engine.ts at f55bc8614 (bookkeeping.delta.20) renames getNextVoucherNumber to allocateVoucherNumber and reads the
-draft's source_type before the RPC, the one read around the commit: the two cases on that read wait for it.
+draft's source_type before the RPC, the one read around the commit.
 """
 
 import re
@@ -22,15 +22,13 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.engine_api05 import entry_row, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 # allocateVoucherNumber is getNextVoucherNumber renamed at f55bc8614; bookkeeping.delta.20 renames the port.
-allocate_voucher_number: Any = getattr(engine, "allocate_voucher_number", None) or getattr(engine, "get_next_voucher_number", None)
-SOURCE_TYPE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "commitEntry reads the draft's source_type before the RPC (bookkeeping.delta.20)")
+allocate_voucher_number = engine.allocate_voucher_number
 
 
 @dataclass
@@ -192,13 +190,11 @@ class TestReadsAroundTheCommit:
     assert refused.code == "BANK_BOOKING_SOURCE_CHANGED"
     assert reads.after == []
 
-  @SOURCE_TYPE_HEAD
   async def test_a_refused_commit_read_only_the_source_type_before_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session, "1930", "1510")
     reads, _ = await commit_reading(session, s, await balanced_draft(session, s), monkeypatch, source_changed)
     assert_source_type_only(reads.before)
 
-  @SOURCE_TYPE_HEAD
   async def test_a_commit_reads_the_source_type_then_the_complete_entry(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session, "1930", "1510")
     reads, refused = await commit_reading(session, s, await balanced_draft(session, s), monkeypatch)

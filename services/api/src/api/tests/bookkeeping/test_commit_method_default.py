@@ -4,8 +4,7 @@ method follows from WHO is committing (default_commit_method).
 
 The TS asserted the commit_journal_entry / bulk_book_transactions payloads on a mocked client; here the doors run on
 real Postgres and the cases read the posted verifikat's commit_method and committed_actor_*. What waits on later
-chunks: commit_entry deriving the method on engine.ts (bookkeeping.delta.20), strict xfail until it closes;
-commit_bulk_booking's two cases also need
+chunks: commit_bulk_booking's two cases also need
 bulk_book_transactions to take the method and the actor (banking.delta.19). The three commit_entry cases whose answer
 the port already gives (a named method, cron, no scope) run unmarked.
 """
@@ -17,11 +16,9 @@ import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.actor_context import CommitActor, default_commit_method, run_with_actor
 from api.tests.fixtures.pg import Seeded, insert_balanced_lines, insert_draft_journal_entry, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ENGINE = behind_pin("files", "src/lib/bookkeeping/engine.ts", "commitEntry derives the method from the actor (bookkeeping.delta.20)")
 BULK_BOOK_ACTOR = "function:bulk_book_transactions p_commit_method/p_actor_type/p_actor_label (banking.delta.19)"
 
 
@@ -53,7 +50,6 @@ async def stamp(session: AsyncSession, entry_id: UUID | str) -> tuple[str | None
 
 @pytest.mark.asyncio
 class TestCommitEntryMethodFollowsTheActor:
-  @ENGINE
   async def test_a_signed_in_user_with_no_method_passed_commits_as_user_accept(self, session: AsyncSession) -> None:
     s, entry_id = await draft(session)
     await run_with_actor(CommitActor("user", None), lambda: engine.commit_entry(session, s.company_id, s.user_id, str(entry_id)))
@@ -64,7 +60,6 @@ class TestCommitEntryMethodFollowsTheActor:
     await run_with_actor(CommitActor("user", None), lambda: engine.commit_entry(session, s.company_id, s.user_id, str(entry_id), "bulk_accept"))
     assert (await stamp(session, entry_id))[:2] == ("bulk_accept", "user")
 
-  @ENGINE
   async def test_an_api_key_commits_as_api_key_with_its_label(self, session: AsyncSession) -> None:
     s, entry_id = await draft(session)
     await run_with_actor(CommitActor("api_key", "Bokföringsrobot"), lambda: engine.commit_entry(session, s.company_id, s.user_id, str(entry_id)))

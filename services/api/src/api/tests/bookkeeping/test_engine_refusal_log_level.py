@@ -3,8 +3,8 @@
 A refusal the database raises on purpose (a PT409 conflict, a period lock, the bank-booking guard's
 BANK_BOOKING_CONTEXT_REQUIRED) is an expected answer the doors turn into a 4xx, so the engine logs it at warning; any
 other failure stays an error. The draft is a real row and commit_journal_entry is replaced by one that raises the
-refusal, as the TS's mocked rpc answered it. The warning level is engine.ts at f55bc8614 (bookkeeping.delta.20), so
-the three refusal cases are behind the pin until that chunk lands; the error case holds at both pins.
+refusal, as the TS's mocked rpc answered it. The warning level is engine.ts at f55bc8614 (bookkeeping.delta.20); the
+bank-booking refusal's code is errors.ts's mapping, so that case stays behind its pin.
 """
 
 from typing import Any
@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 COMMIT_FAILED = "commit_journal_entry RPC failed"
-WARN_LEVEL = behind_pin("files", "src/lib/bookkeeping/engine.ts", "an expected refusal of the commit is logged at warning")
+BANK_BOOKING_CODE = behind_pin("files", "src/lib/bookkeeping/errors.ts", "BookkeepingDatabaseError answers BANK_BOOKING_CONTEXT_REQUIRED")
 
 
 async def failing_commit(
@@ -60,19 +60,17 @@ def at(logs: list[Any], level: str) -> list[Any]:
 
 
 class TestTheLogLevelOfAFailedCommit:
-  @WARN_LEVEL
   async def test_a_pt409_conflict_is_a_warning(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     _, logs = await failing_commit(session, monkeypatch, "PT409", "CASH_ACCOUNT_OPERATION_BUSY")
     assert [entry["pgCode"] for entry in at(logs, "warning")] == ["PT409"]
     assert at(logs, "error") == []
 
-  @WARN_LEVEL
   async def test_a_write_behind_a_period_lock_is_a_warning(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     _, logs = await failing_commit(session, monkeypatch, "P0001", 'Cannot write to locked/closed fiscal period "2025" (is_closed=t, locked_at=2026-10-16)')
     assert len(at(logs, "warning")) == 1
     assert at(logs, "error") == []
 
-  @WARN_LEVEL
+  @BANK_BOOKING_CODE
   async def test_the_bank_booking_guards_refusal_of_a_draft_that_does_not_name_its_bank_row_is_a_warning(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

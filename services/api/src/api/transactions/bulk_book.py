@@ -355,7 +355,7 @@ async def _bulk_book(
       # The RPC never ran the registry validation: every door ran the dimension policy before calling it.
       replay_dimensions=True,
     )
-    committed = await engine.commit_entry(session, company, caller, draft["id"])
+    committed = await engine.commit_entry(session, company, caller, draft["id"], function_commit=True)
     voucher_number = committed["voucher_number"]
     await insert_links(draft["id"])
     await mark_booked(draft["id"], reconciliation_method=None)

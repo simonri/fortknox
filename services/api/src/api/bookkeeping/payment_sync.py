@@ -7,6 +7,7 @@ the caller's transaction goes on.
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -57,7 +58,7 @@ async def load_payment_entry_links(session: AsyncSession, company_id: UUID | str
       (
         await session.execute(
           text(
-            f"SELECT id::text AS id, amount, transaction_id::text AS transaction_id FROM {table}"
+            f"SELECT id::text AS id, amount, transaction_id::text AS transaction_id{'' if is_supplier else ', source'} FROM {table}"
             + f" WHERE journal_entry_id = CAST(:je AS uuid) AND {column} = CAST(:src AS uuid) AND company_id = :c"
           ),
           {"je": str(entry["id"]), "src": str(entry["source_id"]), "c": str(company_id)},
@@ -95,7 +96,7 @@ async def _single(session: AsyncSession, sql: str, params: dict[str, Any]) -> tu
 
 
 async def sync_invoice_status_from_payment_entry(
-  session: AsyncSession, company_id: UUID | str, entry: dict[str, Any], links: PaymentEntryLinks | None = None
+  session: AsyncSession, company_id: UUID | str, entry: dict[str, Any], links: PaymentEntryLinks | None = None, options: Mapping[str, Any] | None = None
 ) -> None:
   """Revert the paid status of the invoice or supplier invoice a payment verifikat was attached to, delete its payment
   rows and release its bank rows. Safe with any entry: a non-payment returns at once. `links` must be loaded before a
@@ -114,6 +115,11 @@ async def sync_invoice_status_from_payment_entry(
       )
       return
   if resolved is None:
+    return
+  # options at f55bc8614 (taken early by bookkeeping.delta.20 for the reversal hooks): the storno of a correction
+  # reverts only when the correction carries payment rows; the collections rebook's storno leaves the collected rows.
+  options = options or {}
+  if options.get("require_payment_row") and not resolved.payment_rows:
     return
   payment_row_ids = [r["id"] for r in resolved.payment_rows]
   reversed_amount = sum_ore(Decimal(str(r["amount"])) for r in resolved.payment_rows) if resolved.payment_rows else None
@@ -202,7 +208,10 @@ async def sync_invoice_status_from_payment_entry(
         invoiceId=source_id,
       )
       return
-  await _delete_payment_rows(session, company_id, "invoice_payments", payment_row_ids, entry_id)
+  removed_payment_row_ids = (
+    [r["id"] for r in resolved.payment_rows if r.get("source") != "collections"] if options.get("leave_collected_payment_rows") else payment_row_ids
+  )
+  await _delete_payment_rows(session, company_id, "invoice_payments", removed_payment_row_ids, entry_id)
   await _release_linked_transactions(session, company_id, entry_id, release_transaction_ids, "invoice_id")
 
 

@@ -8,11 +8,12 @@ draft, which only these doors post.
 
 Fortknox: both RPCs are python_service (db_objects.csv): the doors run them in the engine's own transaction, so these
 cases assert outcomes on real Postgres (the verifikat, the months, the cancelled draft, the events) where the TS
-asserted the RPC payloads of a mocked client. The doors came early with bookkeeping.delta.18; AccrualDraftPostedByScheduleError
-and the generic commit's refusal come with bookkeeping.delta.20 (engine.ts and errors.ts at f55bc8614): those cases wait
-on it. Not ported (4 of 14), because there is no PostgREST function that can be missing or answer an empty row set: "a
-database without the function yet (PGRST202)", "a fallback commit that fails leaves the draft cancelled", "42883 is a
-failure inside the function, not a missing deploy" and "an answer without an outcome is an error". Of "only PGRST202
+asserted the RPC payloads of a mocked client. The doors came early with bookkeeping.delta.18;
+AccrualDraftPostedByScheduleError and the generic commit's refusal came with bookkeeping.delta.20 (engine.ts and
+errors.ts at f55bc8614). Not ported (4 of 14), because there is no PostgREST function that can be missing or answer an
+empty row set: "a database without the function yet (PGRST202)", "a fallback commit that fails leaves the draft
+cancelled", "42883 is a failure inside the function, not a missing deploy" and "an answer without an outcome is an
+error". Of "only PGRST202
 posts the draft the old way; any other refusal cancels it and throws" the refusal half is ported.
 """
 
@@ -32,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-DELTA_20 = "src/lib/bookkeeping/engine.ts and errors.ts: the generic commit refuses an accrual draft (bookkeeping.delta.20)"
 ACCOUNTS = ("6310", "1730")
 
 
@@ -236,7 +236,6 @@ class TestAMonthThatCannotBeMarked:
 
 
 class TestTheGenericCommitRefusesAPeriodiseringDraft:
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_commit_entry_a_draft_with_source_type_accrual_is_refused_before_anything_is_posted(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -266,7 +265,6 @@ class TestTheGenericCommitRefusesAPeriodiseringDraft:
     assert entry["voucher_number"] > 0
     assert [kind for kind, _ in emitted.events] == ["journal_entry.committed"]
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_create_journal_entry_a_periodisering_input_is_refused_before_a_draft_is_written(self, session: AsyncSession) -> None:
     from api.bookkeeping.service import AccrualDraftPostedByScheduleError
 
@@ -279,7 +277,6 @@ class TestTheGenericCommitRefusesAPeriodiseringDraft:
     written = await session.execute(text("SELECT count(*) FROM journal_entries WHERE company_id = :c"), {"c": s.company_id})
     assert written.scalar_one() == 0
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_the_refusal_answers_409_with_the_swedish_sentence(self) -> None:
     from api.bookkeeping.service import AccrualDraftPostedByScheduleError
 

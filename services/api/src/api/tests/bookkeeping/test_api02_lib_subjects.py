@@ -10,7 +10,6 @@
   listAllMissingUnderlagIds over the list_verifikat_missing_underlag RPC, faked as the TS queued its answers
 """
 
-import importlib
 import math
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -20,7 +19,7 @@ from uuid import uuid4
 import pytest
 from api.bookkeeping import engine, missing_underlag, no_doc_required
 from api.bookkeeping.cash_account_voucher_series import cash_account_series_override, resolve_cash_account_voucher_series
-from api.bookkeeping.line_side import credit_natural, debit_natural
+from api.bookkeeping.line_side import amount_in_currency_to_store, build_storno_lines, credit_natural, debit_natural
 from api.bookkeeping.missing_underlag import (
   MISSING_UNDERLAG_PAGE_MAX,
   MissingUnderlagFilters,
@@ -44,15 +43,8 @@ pytestmark = pytest.mark.asyncio
 
 D = Decimal
 
-LINE_SIDE_HEAD = behind_pin("files", "src/lib/bookkeeping/line-side.ts", "roundOre, buildStornoLines and amountInCurrencyToStore (bookkeeping.delta.21)")
-
-
-def build_storno_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  return importlib.import_module("api.bookkeeping.line_side").build_storno_lines(lines)
-
-
-def amount_in_currency_to_store(currency: Any, amount: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.line_side").amount_in_currency_to_store(currency, amount)
+# buildStornoLines and amountInCurrencyToStore came early with bookkeeping.delta.20; roundOre is delta.21's.
+LINE_SIDE_HEAD = behind_pin("files", "src/lib/bookkeeping/line-side.ts", "roundOre (bookkeeping.delta.21)")
 
 
 def is_positive_zero(x: Any) -> bool:
@@ -118,7 +110,6 @@ class TestStornoLineValues:
         assert js_round2(r["debit_amount"] - r["credit_amount"]) == sign * js_round2(n)
 
 
-@LINE_SIDE_HEAD
 class TestBuildStornoLines:
   async def test_swaps_the_sides_of_well_formed_lines_like_the_plain_swap(self) -> None:
     # Parity: for every well-formed line (one positive side) the storno equals the plain swap correctEntry used to write.
@@ -148,7 +139,6 @@ class TestBuildStornoLines:
     assert (storno["debit_amount"], storno["credit_amount"]) == (0, D("100.1"))
 
 
-@LINE_SIDE_HEAD
 class TestAmountInCurrencyToStore:
   """#3517: a revaluation leg on a USD cash account moves kronor and no dollars: it must stay readable as 0 USD, or the
   account's reconciliation reports gl_lines_missing_currency_amount for the whole period."""
@@ -179,7 +169,6 @@ class TestAmountInCurrencyToStore:
     assert amount_in_currency_to_store(None, 90.5) == D("90.5")
 
 
-@LINE_SIDE_HEAD
 class TestBuildStornoLinesAmountInCurrency:
   async def test_mirrors_a_kept_0_as_0_not_minus_0_not_null_and_negates_the_rest(self) -> None:
     stornos = build_storno_lines(

@@ -10,8 +10,7 @@ there is no hooks parameter a caller could leave empty.
 
 On real Postgres rather than the TS's recorded Supabase calls: "nothing written" is read from journal_entries and the
 next voucher number, and the storno handed to after_reversal carries its real entry_date (the TS mock answered none).
-The engine reads the registry from REVERSAL_HOOKS at f55bc8614 (bookkeeping.delta.20, engine.ts); until that chunk
-closes the cases that need it are behind the pin. The posting-port case waits for the port (bookkeeping.api.18).
+The engine reads the registry from REVERSAL_HOOKS at call time (f55bc8614, bookkeeping.delta.20). The posting-port case waits for the port (bookkeeping.api.18).
 """
 
 import asyncio
@@ -27,14 +26,12 @@ from api.common.composition import reversal_hooks as composition
 from api.events.bus import event_bus
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry selects and runs REVERSAL_HOOKS, refusing a required mirror with none")
 # The posting port (bookkeeping.api.18), as test_invoice_cash_installment_event.py names it.
 POSTING_PORT = "api.bookkeeping.posting_mode.posting_events_mode"
 
@@ -105,7 +102,7 @@ async def assert_nothing_written(session: AsyncSession, s: Seeded, original: dic
   assert await status_of(session, original["id"]) == "posted"
   # No voucher number was spent: the next one follows the original.
   series = original["voucher_series"]
-  assert await engine.get_next_voucher_number(session, s.company_id, original["fiscal_period_id"], series) == original["voucher_number"] + 1
+  assert await engine.allocate_voucher_number(session, s.company_id, original["fiscal_period_id"], series) == original["voucher_number"] + 1
 
 
 def reverse(session: AsyncSession, s: Seeded, original: dict[str, Any]) -> Any:
@@ -113,7 +110,6 @@ def reverse(session: AsyncSession, s: Seeded, original: dict[str, Any]) -> Any:
 
 
 class TestAMissingRequiredHookRefusesTheStorno:
-  @ENGINE_HEAD
   async def test_refuses_a_rot_rut_reclaim_storno_with_reversal_hook_missing_before_any_write(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook]
   ) -> None:
@@ -124,7 +120,6 @@ class TestAMissingRequiredHookRefusesTheStorno:
     assert trace == []
     await assert_nothing_written(session, s, original)
 
-  @ENGINE_HEAD
   @pytest.mark.parametrize("source_type", REVERSAL_MIRROR_REQUIRED)
   async def test_refuses_a_required_source_type_with_no_hook_registered_writing_nothing(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook], source_type: str
@@ -145,7 +140,6 @@ class TestAMissingRequiredHookRefusesTheStorno:
 
 
 class TestRunningTheRegisteredHooks:
-  @ENGINE_HEAD
   async def test_hands_each_hook_the_session_the_company_the_actor_and_the_original_as_read(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook]
   ) -> None:
@@ -166,7 +160,6 @@ class TestRunningTheRegisteredHooks:
     assert after.entry is before.entry
     assert after.storno == {"id": storno["id"], "entry_date": "2026-03-10"}
 
-  @ENGINE_HEAD
   async def test_refuses_before_any_write_when_a_before_reversal_raises_and_runs_no_after_reversal(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook]
   ) -> None:
@@ -186,7 +179,6 @@ class TestRunningTheRegisteredHooks:
     await assert_nothing_written(session, s, original)
     assert after_calls == []
 
-  @ENGINE_HEAD
   async def test_runs_after_reversal_hooks_in_list_order_one_at_a_time_after_the_cas_and_before_the_emits(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook]
   ) -> None:
@@ -216,7 +208,6 @@ class TestRunningTheRegisteredHooks:
     assert at("second") == at("first:end") + 1
     assert at("emit journal_entry.committed") > at("second")
 
-  @ENGINE_HEAD
   async def test_propagates_an_after_reversal_raise_the_storno_stands_later_hooks_and_the_emits_are_skipped(
     self, session: AsyncSession, trace: list[str], hooks: list[ReversalHook]
   ) -> None:

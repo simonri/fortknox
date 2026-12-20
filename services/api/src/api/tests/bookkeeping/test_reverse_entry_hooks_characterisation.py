@@ -29,7 +29,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry selects and runs REVERSAL_HOOKS")
 STORNO_SERVICE_HEAD = behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry announces both commits before the correction")
 
 SOURCE_TYPES: tuple[str, ...] = get_args(JournalEntrySourceType.__value__)
@@ -61,14 +60,7 @@ ENGINE_RELEASES = {
   "system": "skattekonto_transactions",
 }
 
-# What the engine at the previous pin already does: the payment and reclaim mirrors, the IB link, the depreciation row.
-BEHIND = {*BEFORE, "tax_account", "system"}
 PAYMENT_TYPES = [t for t, (hook, _) in AFTER.items() if hook == PAYMENT_SYNC]
-BEHIND_CORRECTIONS = {*PAYMENT_TYPES, "supplier_invoice_registered", "invoice_created", "salary_payment", "expense_claim"}
-
-
-def per_source_type(types: list[str], behind: set[str]) -> list[Any]:
-  return [pytest.param(t, marks=[ENGINE_HEAD] if t in behind else []) for t in types]
 
 
 def call(hook: tuple[str, str], state: str) -> str:
@@ -119,7 +111,7 @@ class TestReversalHooksPerSourceType:
   async def test_the_source_types_are_accounteds(self) -> None:
     assert len(SOURCE_TYPES) == len(set(SOURCE_TYPES)) == 36
 
-  @pytest.mark.parametrize("source_type", per_source_type([t for t in SOURCE_TYPES if t != "storno"], BEHIND))
+  @pytest.mark.parametrize("source_type", [t for t in SOURCE_TYPES if t != "storno"])
   async def test_runs_the_steps_of_the_source_type_in_order(self, rec: Reversal, source_type: str) -> None:
     """The it.each snapshots and 'runs at most one after-hook per source type': the trace is exact."""
     await rec.run_linked(await original_of(rec, source_type))
@@ -133,7 +125,6 @@ class TestReversalHooksPerSourceType:
     assert rec.trace == []
     await rec.assert_nothing_written()
 
-  @ENGINE_HEAD
   async def test_runs_the_migrated_deduction_check_after_the_chain_depth_guard(self, rec: Reversal) -> None:
     chain: list[str | None] = [None]
     for number in range(11, 15):
@@ -146,7 +137,6 @@ class TestReversalHooksPerSourceType:
     await rec.run(shallow)
     assert rec.trace == expected_trace("rot_rut_reclassification")
 
-  @ENGINE_HEAD
   @pytest.mark.parametrize("source_type", list(BEFORE))
   async def test_runs_the_check_before_the_storno_target_check_and_a_refusal_writes_nothing(self, rec: Reversal, source_type: str) -> None:
     hook = BEFORE[source_type][0]
@@ -162,7 +152,6 @@ class TestReversalHooksPerSourceType:
     assert rec.trace == [call(BEFORE[source_type], "posted/-")]
     await rec.assert_nothing_written()
 
-  @ENGINE_HEAD
   @pytest.mark.parametrize(
     ("source_type", "own_option", "other_options"),
     [("salary_payment", "salary_run_correction", "expense_claim_removal"), ("expense_claim", "expense_claim_removal", "salary_run_correction")],
@@ -179,7 +168,7 @@ class TestReversalHooksPerSourceType:
 
   @pytest.mark.parametrize(
     "source_type",
-    per_source_type(["invoice_paid", "supplier_invoice_cash_payment", "rot_rut_reclaim", "rot_rut_reclassification", "supplier_invoice_registered"], BEHIND),
+    ["invoice_paid", "supplier_invoice_cash_payment", "rot_rut_reclaim", "rot_rut_reclassification", "supplier_invoice_registered"],
   )
   async def test_propagates_a_raise_from_the_after_hook_the_storno_stands_and_the_emits_are_skipped(self, rec: Reversal, source_type: str) -> None:
     rec.fail_once[AFTER[source_type][0]] = RuntimeError("mirror failed")
@@ -209,7 +198,7 @@ class TestTheStornoOfACorrection:
       return happy_path(before=call(BEFORE[root_type], "posted/-"))
     return happy_path()
 
-  @pytest.mark.parametrize("root_type", per_source_type([t for t in SOURCE_TYPES if t != "correction"], BEHIND_CORRECTIONS))
+  @pytest.mark.parametrize("root_type", [t for t in SOURCE_TYPES if t != "correction"])
   async def test_runs_the_hooks_that_follow_a_correction_and_no_other(self, rec: Reversal, root_type: str) -> None:
     """The snapshots, the payment, salary and supplier registration argument cases, and the engine's own source-typed
     releases staying off: the IB link, the depreciation row and the tax account row still name the correction."""
@@ -218,7 +207,6 @@ class TestTheStornoOfACorrection:
     assert rec.trace == self.expected(root, entry_id)
     assert rec.linked == set(LINKS)
 
-  @ENGINE_HEAD
   @pytest.mark.parametrize(("root_type", "option"), [("expense_claim", "expense_claim_removal"), ("salary_payment", "salary_run_correction")])
   async def test_skips_the_check_on_the_module_flows_own_storno_of_a_corrected_verifikat(self, rec: Reversal, root_type: str, option: str) -> None:
     entry_id, _ = await correction_of(rec, root_type)
@@ -226,7 +214,6 @@ class TestTheStornoOfACorrection:
     assert rec.hook_calls() == []
     assert rec.trace == happy_path()
 
-  @ENGINE_HEAD
   async def test_refuses_before_any_write_when_a_followed_before_hook_refuses(self, rec: Reversal) -> None:
     entry_id, _ = await correction_of(rec, "invoice_created")
     rec.fail_once["assert_invoice_verifikat_reversible"] = RuntimeError("refused")

@@ -13,7 +13,7 @@ share, the named basis and the event ids, what the posted rows record.
 
 Fortknox's ports of the five functions already commit through engine.commit_entry, which announces the verifikat; the
 cases therefore assert exactly one journal_entry.committed per posted verifikat, so a door must not announce it a
-second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20): those cases are strict xfail until it closes. The actor,
+second time. The doors are engine.ts at f55bc8614 (bookkeeping.delta.20). The actor,
 the share, the basis and the event ids also need the functions' own deltas (banking.delta.19, reconciliation.delta.06,
 invoicing.delta.18, purchasing.delta.11), so those cases are needs_stub on them.
 
@@ -48,13 +48,11 @@ from api.tests.integrity.test_pg_sql_posting_business_events import (
   seed,
   supplier_invoice,
 )
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ENGINE = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the posting doors announce journal_entry.committed (bookkeeping.delta.20)")
 BULK_BOOK = "function:bulk_book_transactions (banking.delta.19)"
 MATCH_BATCH = "function:match_batch_allocate (reconciliation.delta.06)"
 PAYOUT = "function:create_expense_payout_batch (purchasing.delta.11)"
@@ -168,7 +166,6 @@ async def actor_of(session: AsyncSession, entry_id: str) -> tuple[str | None, st
 
 
 class TestCommitBulkBooking:
-  @ENGINE
   async def test_a_new_samlingsverifikat_emits_journal_entry_committed_with_the_posted_entry(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -184,7 +181,6 @@ class TestCommitBulkBooking:
     assert sorted(line["account_number"] for line in payload.entry["lines"]) == ["1930", "6570"]
     assert (payload.user_id, payload.company_id) == (str(c.user_id), str(c.company_id))
 
-  @ENGINE
   async def test_link_existing_posts_nothing_new_and_emits_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     c = await signed_in(session)
     voucher = await posted_voucher(session, c, "6570", "1930", 100)
@@ -198,7 +194,6 @@ class TestCommitBulkBooking:
     assert await entry_count(session, c) == before
     assert emitted.events == []
 
-  @ENGINE
   async def test_a_structured_refusal_is_returned_unchanged_and_emits_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     c = await signed_in(session)
     booking = await bulk_new(session, c)
@@ -231,7 +226,6 @@ class TestSupplierLinkStatedShare:
     paid = (await session.execute(text("SELECT paid_amount FROM supplier_invoices WHERE id = :id"), {"id": invoice})).scalar_one()
     assert paid == 1250
 
-  @ENGINE
   @pytest.mark.parametrize("amount", [None, "absent"])
   async def test_leaves_the_amount_out_when_the_share_is_null_or_absent(self, session: AsyncSession, amount: Any) -> None:
     c = await signed_in(session)
@@ -268,7 +262,6 @@ class TestSupplierLinkNamedBasis:
 
 
 class TestDoors:
-  @ENGINE
   @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
   async def test_announces_the_verifikat_the_function_posted_with_journal_entry_committed(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare, _rpc: str
@@ -284,7 +277,6 @@ class TestDoors:
     assert (payload.entry["id"], payload.entry["status"]) == (answer[booking.posted_key], "posted")
     assert (payload.user_id, payload.company_id) == (str(c.user_id), str(c.company_id))
 
-  @ENGINE
   @pytest.mark.parametrize(("prepare", "_rpc"), DOORS)
   async def test_a_structured_refusal_posts_nothing_returned_unchanged_nothing_announced(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Prepare, _rpc: str
@@ -302,7 +294,6 @@ class TestDoors:
 
 
 class TestLinkDoorsWithoutAKursdifferens:
-  @ENGINE
   @pytest.mark.parametrize("door", ["commit_invoice_voucher_link", "commit_supplier_invoice_voucher_link"])
   async def test_posts_no_verifikat_so_announces_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, door: str) -> None:
     """The linked voucher was announced when it was posted."""

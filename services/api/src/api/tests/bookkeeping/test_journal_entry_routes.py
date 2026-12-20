@@ -168,7 +168,6 @@ class TestCommit:
     assert reads.args == []
     assert calls.args == []
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.AccrualDraftPostedByScheduleError")
   async def test_refuses_a_periodisering_draft_with_409_and_the_swedish_reason(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     """A draft a killed accrual run left behind: the engine's generic commit refuses it (bookkeeping.delta.20 ports
     the error and the refusal)."""

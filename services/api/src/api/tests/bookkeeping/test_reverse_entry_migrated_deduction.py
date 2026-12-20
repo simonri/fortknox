@@ -10,12 +10,9 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping.service import MigratedDeductionHeldByRequestError
 from api.tests.bookkeeping.reverse_entry_harness import Reversal, insert_entry, make_reversal
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry runs the migrated-deduction hooks from REVERSAL_HOOKS")
 
 
 @pytest_asyncio.fixture
@@ -28,7 +25,6 @@ async def reclassification(rec: Reversal, source_type: str = "rot_rut_reclassifi
 
 
 class TestReverseEntryRotRutReclassification:
-  @ENGINE_HEAD
   async def test_checks_the_begaran_before_writing_the_storno_and_reverts_the_invoice_after_the_storno_is_posted(self, rec: Reversal) -> None:
     invoice_id = str(uuid4())
     entry_id = await reclassification(rec, source_id=invoice_id)
@@ -43,7 +39,6 @@ class TestReverseEntryRotRutReclassification:
     assert rec.trace[0] == "assert_migrated_deduction_reversible(<session>, <company>, <original>) [posted/-]"
     assert "sync_migrated_deduction_after_reversal(<session>, <company>, <original>) [reversed/posted]" in rec.trace
 
-  @ENGINE_HEAD
   async def test_does_not_reverse_when_a_begaran_holds_the_invoice_no_voucher_number_no_storno_no_revert(self, rec: Reversal) -> None:
     entry_id = await reclassification(rec, source_id=str(uuid4()))
     rec.fail_once["assert_migrated_deduction_reversible"] = MigratedDeductionHeldByRequestError("inv-1")
@@ -52,7 +47,6 @@ class TestReverseEntryRotRutReclassification:
     await rec.assert_nothing_written()
     assert "sync_migrated_deduction_after_reversal" not in rec.calls
 
-  @ENGINE_HEAD
   async def test_does_not_reverse_when_the_check_itself_fails(self, rec: Reversal) -> None:
     entry_id = await reclassification(rec, source_id=str(uuid4()))
     rec.fail_once["assert_migrated_deduction_reversible"] = RuntimeError("connection reset")

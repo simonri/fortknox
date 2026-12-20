@@ -76,6 +76,46 @@ async def correction_chain_depth(session: AsyncSession, company_id: UUID | str, 
   return CorrectionChainInfo(depth=depth, root_voucher=root_voucher)
 
 
+async def corrected_original_of(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> dict[str, Any] | None:
+  """correctedOriginalOf (ported early by bookkeeping.delta.20, whose reverse_entry reads it): the verifikat a chain of
+  rättelser corrects, walking correction_of_id only, as {id, source_type, source_id}; None when the walk stopped
+  before the root (parent not found, cycle, MAX_CHAIN_WALK). A failed read raises."""
+  visited = {str(entry["id"])}
+  depth = 0
+  root = entry
+  parent_id = root.get("correction_of_id")
+  while parent_id and depth < MAX_CHAIN_WALK:
+    if str(parent_id) in visited:
+      break
+    visited.add(str(parent_id))
+    try:
+      async with session.begin_nested():
+        parent = (
+          (
+            await session.execute(
+              text(
+                "SELECT id::text AS id, correction_of_id::text AS correction_of_id, reverses_id::text AS reverses_id, voucher_series,"
+                + " voucher_number, source_type, source_id::text AS source_id FROM journal_entries"
+                + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+              ),
+              {"id": str(parent_id), "c": str(company_id)},
+            )
+          )
+          .mappings()
+          .one_or_none()
+        )
+    except DBAPIError as e:
+      raise db_error(e, "correction chain: corrected original") from e
+    if parent is None:
+      break
+    depth += 1
+    root = dict(parent)
+    parent_id = root.get("correction_of_id")
+  if root.get("correction_of_id") is not None:
+    return None
+  return {"id": str(root["id"]), "source_type": root.get("source_type"), "source_id": root.get("source_id")}
+
+
 @dataclass(slots=True)
 class HopBudget:
   """The hops left, shared by every walk of one resolution."""

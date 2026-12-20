@@ -25,15 +25,12 @@ import pytest
 import pytest_asyncio
 from api.tests.bookkeeping.reverse_entry_harness import Reversal, insert_entry, make_reversal, replica
 from api.tests.fixtures.pg import scalar
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry's storno options and REVERSAL_HOOKS")
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
-PAYMENT_SYNC_HEAD = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "syncInvoiceStatusFromPaymentEntry's requirePaymentRow")
 REGISTRATION = pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
 CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
@@ -299,7 +296,6 @@ class TestASalaryRunVerifikat:
     await reg.salary_run(record_id, status="booked", salary_entry=await reg.booked("salary_payment", record_id))
     await reg.assert_refused("BookedSalaryRunStornoError", "SALARY_RUN_STORNO_BOOKED")
 
-  @ENGINE_HEAD
   async def test_korrigera_lonekorning_passes_and_the_run_is_not_read(self, reg: Register, record_id: str) -> None:
     await reg.salary_run(record_id, status="booked", salary_entry=await reg.booked("salary_payment", record_id))
     await reg.assert_passes_untouched(salary_run_correction=True)
@@ -329,7 +325,6 @@ class TestAnExpenseClaimVerifikat:
     await reg.expense_claim(record_id, status=status, voucher=await reg.book(how, "expense_claim", record_id))
     await reg.assert_refused(error, code)
 
-  @ENGINE_HEAD
   @BOTH
   async def test_ta_bort_on_the_claim_passes_and_the_claim_is_not_read(self, reg: Register, record_id: str, how: str) -> None:
     await reg.expense_claim(record_id, status="registered", voucher=await reg.book(how, "expense_claim", record_id))
@@ -362,8 +357,6 @@ class TestTheStornoOfACorrectionOfAPaymentVerifikat:
       source=source,
     )
 
-  @ENGINE_HEAD
-  @PAYMENT_SYNC_HEAD
   async def test_the_invoice_the_original_paid_is_reopened_and_the_payment_row_that_followed_the_correction_goes(self, reg: Register, record_id: str) -> None:
     await self.paid_invoice(reg, record_id, payment_names="entry_id")
     await reg.reverse()
@@ -380,7 +373,6 @@ class TestTheStornoOfACorrectionOfAPaymentVerifikat:
     await self.paid_invoice(reg, record_id, payment_names="original_id")
     await reg.assert_passes_untouched()
 
-  @ENGINE_HEAD
   async def test_a_payment_the_collections_provider_collected_carried_by_the_correction_is_refused(self, reg: Register, record_id: str) -> None:
     await self.paid_invoice(reg, record_id, payment_names="entry_id", source="collections")
     await reg.assert_refused("CannotReverseCollectedPaymentError", "CANNOT_REVERSE_COLLECTED_PAYMENT")
@@ -431,7 +423,6 @@ class TestModuleFlowsThatReverseACorrectionOnPurpose:
   """Each with the option it passes and the verifikat its correction corrects. Ta bort on an utlägg is the correction
   case of test_ta_bort_on_the_claim..., the supplier credit note that of test_a_credit_note_verifikat..."""
 
-  @ENGINE_HEAD
   async def test_korrigera_lonekorning_stornos_the_posted_rattelse_of_a_run_verifikat(self, reg: Register, record_id: str) -> None:
     await reg.corrected("salary_payment", record_id)
     await reg.salary_run(record_id, status="booked", salary_entry=reg.original_id)
