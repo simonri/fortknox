@@ -198,19 +198,21 @@ async def _sources_unread(session: AsyncSession) -> None:
   await session.execute(text("ALTER TABLE accrual_schedules DROP CONSTRAINT IF EXISTS accrual_schedules_invoice_id_fkey"))
 
 
-async def insert_posted_entry(w: World, entry_date: date) -> str:
-  """A posted month's verifikat: only its number, date and fiscal year are read."""
+async def insert_entry(w: World, entry_date: date, status: str) -> str:
+  """A posted month's verifikat: only its status, date and fiscal year are read. One the engine answers as already
+  reversed is stored so, without a correction, so nothing live is found in its place."""
   period = w.p2025 if entry_date.year == 2025 else w.seeded.fiscal_period_id
   return await scalar(
     w.session,
     """INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_series, voucher_number, entry_date, description, source_type, status,
                                     committed_at)
-       VALUES (:u, :c, :p, 'H', :n, :d, 'Periodisering', 'accrual', 'posted', now()) RETURNING id::text""",
+       VALUES (:u, :c, :p, 'H', :n, :d, 'Periodisering', 'accrual', :status, now()) RETURNING id::text""",
     u=w.creator,
     c=w.company,
     p=period,
     n=entry_date.month,
     d=entry_date,
+    status=status,
   )
 
 
@@ -258,7 +260,8 @@ async def seed_scenario(session: AsyncSession, scenario: Scenario) -> World:
   )
   for month in scenario.installments:
     period_month = date.fromisoformat(month.period_month)
-    entry = await insert_posted_entry(w, period_month) if month.entry else None
+    status = "reversed" if month.entry == scenario.already_reversed else "posted"
+    entry = await insert_entry(w, period_month, status) if month.entry else None
     if entry and month.entry:
       w.ids[entry] = month.entry
     await session.execute(
