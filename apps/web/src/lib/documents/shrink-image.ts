@@ -1,4 +1,3 @@
-import { PortStub } from "@/lib/port-stub";
 import {
   DOCUMENT_MAX_UPLOAD_BYTES,
   documentTooLargeMessage,
@@ -128,16 +127,4 @@ export async function prepareForMultipartUpload(
     return { ok: false, message: tooLargeMessage(prepared.size) };
   }
   return { ok: true, file: prepared };
-}
-
-/**
- * Stub of prepareDocumentUpload, head's successor of prepareForMultipartUpload (documents.api.03 brings this file to
- * the pin, with upload-size's DOCUMENT_MAX_UPLOAD_BYTES and documentTooLargeMessage). AttachmentPreviewSheet's
- * replace calls it (bookkeeping.delta.05): it rejects, so the replace shows its failure toast. Row:
- * docs/port/manifest/stubs/bookkeeping.csv.
- */
-export async function prepareDocumentUpload(
-  _file: File,
-): Promise<PreparedUpload> {
-  throw new PortStub("src/lib/documents/shrink-image.ts:prepareDocumentUpload");
 }

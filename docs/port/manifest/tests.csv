@@ -2562,7 +2562,7 @@ src/lib/bookkeeping/__tests__/series-filter-letters.test.ts,test,bookkeeping,6,4
 src/lib/bookkeeping/__tests__/settlement-account.test.ts,test,bookkeeping,25,407,done,"delta b0b481b9d..f55bc8614: +119/-2; services/api/src/api/tests/bookkeeping/test_settlement_account.py; cases 25/25 on real cash_accounts rows (plus a non-uuid id case); 5 (11 runs) behind_pin, strict xfail, until bookkeeping.delta.22 (settlement-account.ts); paymentBankRow faked with its TS body while banking's stub is open; checked green against a scratch head port; bookkeeping.delta.14"
 src/lib/bookkeeping/__tests__/settlement-ledger.fake.ts,test,bookkeeping,0,85,done,"new at f55bc8614; services/api/src/api/tests/bookkeeping/settlement_ledger_fake.py; cases 0/0 (a fake, no tests; read by ledger-coverage.test.ts, bookkeeping.api.15, and feed-row-coverage.test.ts, bookkeeping.api.14); bookkeeping.delta.14"
 src/lib/bookkeeping/__tests__/sie-import-in-place.test.ts,test,bookkeeping,3,35,todo,
-src/lib/bookkeeping/__tests__/skatteverket-payment.test.ts,test,bookkeeping,7,39,todo,
+src/lib/bookkeeping/__tests__/skatteverket-payment.test.ts,test,bookkeeping,7,39,done,ported early by bookkeeping.delta.19: services/api/src/api/tests/bookkeeping/test_skatteverket_payment.py; cases 7/7
 src/lib/bookkeeping/__tests__/skatteverket-share.test.ts,test,bookkeeping,22,155,todo,
 src/lib/bookkeeping/__tests__/skills-reverse-charge-basis.test.ts,test,bookkeeping,3,80,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_skills_reverse_charge_basis.py; cases 3/3 over .claude/skills; bookkeeping.delta.14
 src/lib/bookkeeping/__tests__/slp-lines.test.ts,test,bookkeeping,8,67,done,services/api/src/api/tests/bookkeeping/test_slp_lines.py; cases 8/8

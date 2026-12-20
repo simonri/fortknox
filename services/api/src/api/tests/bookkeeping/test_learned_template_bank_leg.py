@@ -7,7 +7,8 @@ commit_journal_entry refused it (BANK_BOOKING_SETTLEMENT_CHANGED). These tests g
 (build_mapping_result_from_counterparty_template), the shared rewrite (apply_settlement_account) and the real line
 assembly (build_transaction_entry_lines), and assert exactly what that guard checks.
 
-Every case but one (bankSideOf and isCashLedger, live since bookkeeping.delta.16 ported bankSideOf early) reads code
+Every case but three (bankSideOf and isCashLedger, live since bookkeeping.delta.16 ported bankSideOf early, and the two
+settleBankLeg cases, live since bookkeeping.delta.19 ported it early) reads code
 the pin moved: applySettlementAccount's transaction-amount argument and its bank-leg rewrite
 (mapping-engine.ts, bookkeeping.delta.21, which also brings bank-leg.ts's settleBankLeg along, since mapping-engine.ts
 imports it) and bindTemplateToSettlementAccount (counterparty-templates.ts, bookkeeping.delta.19).
@@ -231,13 +232,13 @@ class TestApplySettlementAccountTheSharedBankLegRewrite:
     assert out["debit_account"] == "1930"
     assert out["credit_account"] == "1932"
 
-  @ENGINE_HEAD
+  # settleBankLeg itself was ported early by bookkeeping.delta.19.
   def test_leaves_a_non_cash_money_leg_2440_alone(self) -> None:
     # That is a different booking, not a stale bank account.
     pair = {"debit_account": "6570", "credit_account": "2440"}
     assert settle_bank_leg(pair, "credit", "1932") == pair
 
-  @ENGINE_HEAD
+  # settleBankLeg itself was ported early by bookkeeping.delta.19.
   def test_is_a_no_op_when_the_bank_leg_already_is_the_settlement_ledger(self) -> None:
     pair = {"debit_account": "6570", "credit_account": "1930"}
     assert settle_bank_leg(pair, "credit", "1930") is pair

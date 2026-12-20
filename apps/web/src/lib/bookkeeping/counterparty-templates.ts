@@ -1,4 +1,8 @@
 import type { LinePatternEntry } from "@/types";
+import {
+  type ReverseChargeKind,
+  reverseChargeKindForBasisAccount,
+} from "./vat-entries";
 
 /**
  * Browser half of Accounted's src/lib/bookkeeping/counterparty-templates.ts (bookkeeping.api.04): the display
@@ -6,7 +10,9 @@ import type { LinePatternEntry } from "@/types";
  * learned counterparty names with; and the normalization and the counterparty template id convention, which the
  * transactions page's suggestions (category-suggestions.ts) and TemplatePicker need (copied by banking.web.02). The
  * matcher, the MappingResult builders and the learning path read categorization_templates rows and stay the API's
- * (services/api/src/api/bookkeeping/counterparty_templates.py, which carries the same functions).
+ * (services/api/src/api/bookkeeping/counterparty_templates.py, which carries the same functions). The direction
+ * helpers are at the f55bc8614 pin (bookkeeping.delta.19): the card ledgers settle, and a pattern's reverse-charge
+ * basis pair (patternReplayPlan) carries no direction.
  */
 
 /** Swedish company suffixes that should be uppercased */
@@ -205,19 +211,125 @@ export type TemplateDirection = "expense" | "income" | "unknown";
 export function legacyTemplateDirection(
   debitAccount: string,
   creditAccount: string,
+  /** The company's card ledgers, which settle like 2890 does. */
+  moneyLedgers: readonly string[] = [],
 ): TemplateDirection {
-  const debitSettles = isSettlementAccount(debitAccount);
-  const creditSettles = isSettlementAccount(creditAccount);
+  const debitSettles = isSettlementAccount(debitAccount, moneyLedgers);
+  const creditSettles = isSettlementAccount(creditAccount, moneyLedgers);
   if (creditSettles && !debitSettles) return "expense";
   if (debitSettles && !creditSettles) return "income";
   return "unknown";
+}
+
+/**
+ * A reverse-charge basis pair inside a learned line pattern: the basis leg
+ * (4531, 4535, 4515 and so on; ruta 20-24) and its offset (4598, or a
+ * company's own 4599) on opposite sides with the same ratio, beside the cost
+ * lines. A replay books them apart instead of sharing the payment over them.
+ */
+export interface PatternReverseChargePair {
+  basis: LinePatternEntry;
+  offset: LinePatternEntry;
+  kind: ReverseChargeKind;
+  rate: number;
+}
+
+/** What a replay shares the payment over, and the basis pair it books apart. */
+export interface PatternReplayPlan {
+  /** The VAT, business and tax entries of the pattern, without the basis pair. */
+  entries: LinePatternEntry[];
+  /**
+   * Scales each business/tax ratio so the remaining ones net to one again: 1
+   * for a one-sided pattern without a pair.
+   */
+  ratioScale: number;
+  rcPair: PatternReverseChargePair | null;
+  /**
+   * The side the business and tax lines net on when they sit on both sides
+   * (twoSidedNet), null for a one-sided pattern.
+   */
+  netSide: "debit" | "credit" | null;
+}
+
+/**
+ * The net of a pattern's business and tax ratios when they sit on both
+ * sides: the payment is what the larger side covers beyond the other
+ * (crm#1746). null for a one-sided pattern, which replays exactly as before.
+ */
+function twoSidedNet(
+  entries: readonly LinePatternEntry[],
+): { net: number; side: "debit" | "credit" } | null {
+  let debit = 0;
+  let credit = 0;
+  for (const e of entries) {
+    if ((e.type !== "business" && e.type !== "tax") || e.ratio === undefined)
+      continue;
+    if (e.side === "debit") debit += e.ratio;
+    else credit += e.ratio;
+  }
+  if (debit === 0 || credit === 0) return null;
+  return debit >= credit
+    ? { net: debit - credit, side: "debit" }
+    : { net: credit - debit, side: "credit" };
+}
+
+export function patternReplayPlan(
+  pattern: readonly LinePatternEntry[],
+): PatternReplayPlan {
+  for (const basis of pattern) {
+    const basisRatio = basis.ratio;
+    if (basis.type !== "business" || basisRatio === undefined) continue;
+    const kindAndRate = reverseChargeKindForBasisAccount(basis.account);
+    if (!kindAndRate) continue;
+    const offset = pattern.find(
+      (e) =>
+        e !== basis &&
+        e.type === "business" &&
+        e.side !== basis.side &&
+        e.ratio !== undefined &&
+        Math.abs(e.ratio - basisRatio) <= 0.0002 &&
+        // 4598 (BAS) or a company's own 4599; no basis account ends in 9x.
+        /^4[45]9\d$/.test(e.account),
+    );
+    if (!offset) continue;
+    const entries = pattern.filter((e) => e !== basis && e !== offset);
+    const twoSided = twoSidedNet(entries);
+    const shared = twoSided
+      ? twoSided.net
+      : entries
+          .filter((e) => e.type === "business" || e.type === "tax")
+          .reduce((sum, e) => sum + (e.ratio ?? 0), 0);
+    // A pair with no cost line beside it has nothing to book the payment on.
+    if (shared <= 0) break;
+    return {
+      entries,
+      ratioScale: 1 / shared,
+      rcPair: { basis, offset, ...kindAndRate },
+      netSide: twoSided?.side ?? null,
+    };
+  }
+  const twoSided = twoSidedNet(pattern);
+  // Lines that cancel out entirely book nothing for the payment: left as stored.
+  if (twoSided && twoSided.net > 0) {
+    return {
+      entries: [...pattern],
+      ratioScale: 1 / twoSided.net,
+      rcPair: null,
+      netSide: twoSided.side,
+    };
+  }
+  return { entries: [...pattern], ratioScale: 1, rcPair: null, netSide: null };
 }
 
 /** Learned direction of a multi-line pattern: read off the business sides. */
 export function patternDirection(
   pattern: LinePatternEntry[],
 ): TemplateDirection {
-  const business = pattern.filter((e) => e.type === "business");
+  // A reverse-charge basis pair has a leg on each side; the cost lines beside
+  // it carry the direction.
+  const business = patternReplayPlan(pattern).entries.filter(
+    (e) => e.type === "business",
+  );
   if (business.length === 0) return "unknown";
   const debitCount = business.filter((b) => b.side === "debit").length;
   if (debitCount === business.length) return "expense";
@@ -225,12 +337,20 @@ export function patternDirection(
   return "unknown";
 }
 
-/** Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440), credit card (2890) */
-export function isSettlementAccount(account: string): boolean {
+/**
+ * Settlement accounts: bank/cash (19xx), receivables (1510), payables (2440),
+ * credit card (2890), and the company's own card ledgers when the caller
+ * knows them (moneyLedgers: a card on 2899 or 2480 settles like 2890).
+ */
+export function isSettlementAccount(
+  account: string,
+  moneyLedgers: readonly string[] = [],
+): boolean {
   return (
     account.startsWith("19") ||
     account === "1510" ||
     account === "2440" ||
-    account === "2890"
+    account === "2890" ||
+    moneyLedgers.includes(account)
   );
 }

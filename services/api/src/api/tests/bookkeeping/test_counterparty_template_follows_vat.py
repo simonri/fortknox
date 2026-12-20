@@ -283,8 +283,9 @@ class TestUpsertReadsMomsOffTheAmounts:
     # 12 % of the net 647,32 kr is 77,68 kr; the line says "enligt underlag", not 12 %.
     tx, booked = stated_moms_purchase("RESTAURANG X", 725, 77.68, "5800")
     assert booked["vat_lines"][0]["description"] == "Ingående moms (enligt underlag)"
+    # The TS mock answered the lookup whatever the key; the real key of "RESTAURANG X" drops the trailing initial.
     held = {
-      "counterparty_name": "restaurang x",
+      "counterparty_name": "restaurang",
       "debit_account": "5800",
       "credit_account": "1930",
       "vat_treatment": "reduced_12",

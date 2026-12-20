@@ -153,7 +153,9 @@ class TestUnlearnCounterpartyTemplate:
 
     assert outcome == "deactivated"
     row = await template_row(session, template["id"])
-    assert {**row, "updated_at": None} == {**template, "is_active": False, "updated_at": None}
+    # The TS asserted the update payload ({is_active: false}); categorization_templates_sync_mode shows the row paused.
+    assert row["paused_at"] is not None
+    assert {**row, "updated_at": None, "paused_at": None} == {**template, "is_active": False, "mode": "paused", "updated_at": None}
 
   @HEAD
   async def test_takes_one_occurrence_off_a_template_other_bookings_taught_too(self, session: AsyncSession) -> None:
@@ -164,7 +166,7 @@ class TestUnlearnCounterpartyTemplate:
 
     assert outcome == "decremented"
     row = await template_row(session, template["id"])
-    assert (row["occurrence_count"], float(row["confidence"]), row["is_active"]) == (3, calculate_confidence(3), True)
+    assert (row["occurrence_count"], float(row["confidence"]), row["is_active"]) == (3, float(calculate_confidence(3)), True)
 
   @HEAD
   async def test_leaves_a_template_on_another_account_alone_that_booking_never_taught_it(self, session: AsyncSession) -> None:

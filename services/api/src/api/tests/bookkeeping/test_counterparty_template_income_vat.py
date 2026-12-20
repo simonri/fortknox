@@ -6,7 +6,8 @@ on 3001 with no utgående moms: the replay wrote a moms line only for money out,
 
 The subjects are counterparty-templates.ts (bookkeeping.delta.19) and vat-entries.ts (bookkeeping.delta.23) at
 f55bc8614: the head-only names (output_vat_treatment_of_account, vat_account_nature) are read off the module by name,
-and every case the port at the previous pin does not answer yet is a strict xfail until its chunk closes. Where the TS
+and every case the port at the previous pin does not answer yet is a strict xfail until its chunk closes (the two
+vat-entries.ts names were ported early by bookkeeping.delta.19). Where the TS
 captured the insert in a supabase mock, the learned template is the real categorization_templates row.
 """
 
@@ -27,7 +28,6 @@ from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "a learned pair books its learned moms side (bookkeeping.delta.19)")
-VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/vat-entries.ts", "the moms side of an account (bookkeeping.delta.23)")
 
 
 @pytest.fixture(autouse=True)
@@ -78,7 +78,7 @@ def sale_pair(**over: Any) -> dict[str, Any]:
 
 
 class TestTheMomsSideOfAnAccount:
-  @VAT_HEAD
+  # outputVatTreatmentOfAccount and vatAccountNature were ported early by bookkeeping.delta.19.
   @pytest.mark.parametrize(
     ("account", "treatment", "nature"),
     [
@@ -95,7 +95,6 @@ class TestTheMomsSideOfAnAccount:
     assert vat_head("output_vat_treatment_of_account")(account) == treatment
     assert vat_head("vat_account_nature")(account) == nature
 
-  @VAT_HEAD
   def test_has_no_nature_without_an_account(self) -> None:
     assert vat_head("vat_account_nature")(None) is None
 

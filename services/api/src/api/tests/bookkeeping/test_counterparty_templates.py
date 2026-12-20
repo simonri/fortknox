@@ -51,6 +51,7 @@ from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.port_manifest import behind_pin
 from api.transactions.external_id import FALLBACK_DESCRIPTION
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 COUNTERPARTY_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "counterparty-templates.ts at f55bc8614 (bookkeeping.delta.19)")
@@ -249,11 +250,13 @@ class TestFindCounterpartyTemplate:
   async def test_returns_none_when_no_templates_exist(self, session: AsyncSession, company: Seeded) -> None:
     assert await find_counterparty_template(session, company.company_id, make_transaction(merchant_name="Unknown Company")) is None
 
-  async def test_a_failed_template_read_reads_as_no_match_and_leaves_the_transaction_usable(self, session: AsyncSession, company: Seeded) -> None:
-    # Extra (no TS counterpart): the TS read `data` and ignored the error, so a failed read matched nothing.
+  async def test_a_failed_template_read_raises_and_leaves_the_transaction_usable(self, session: AsyncSession, company: Seeded) -> None:
+    # Extra (no TS counterpart): at f55bc8614 the templates are read with fetchAllRows, which throws on a failed read;
+    # the picked template's maybeSingle read still reads a failure as no row.
     await insert_template(session, company.company_id, confidence=Decimal("0.8"))
     await session.execute(text("ALTER TABLE categorization_templates RENAME TO categorization_templates_gone"))
-    assert await find_counterparty_template(session, company.company_id, make_transaction(merchant_name="Telia Sverige AB")) is None
+    with pytest.raises(SQLAlchemyError):
+      await find_counterparty_template(session, company.company_id, make_transaction(merchant_name="Telia Sverige AB"))
     assert await ct.load_counterparty_template_match(session, company.company_id, str(uuid4())) is None
     await session.execute(text("ALTER TABLE categorization_templates_gone RENAME TO categorization_templates"))
     assert len(await template_rows(session, company.company_id)) == 1
@@ -1862,7 +1865,7 @@ class TestSieVatRateInference:
     learned = _field(shape, "linePattern")
     assert sorted(e["account"] for e in learned) == ["4535", "4598", "6540", "6540"]
     rc_pair = _field(ct.pattern_replay_plan(learned), "rcPair")
-    assert (rc_pair["kind"], rc_pair["rate"]) == ("eu_services", 0.25)
+    assert (_field(rc_pair, "kind"), _field(rc_pair, "rate")) == ("eu_services", 0.25)
 
   async def test_learns_reverse_charge_for_counterparties_booked_with_fiktiv_moms(self, session: AsyncSession, company: Seeded) -> None:
     lines = [

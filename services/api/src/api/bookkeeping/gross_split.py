@@ -2,8 +2,9 @@
 
 Typed stub: netVat, which lib/api/schemas.ts calls at the f55bc8614 pin, ported early by platform.delta.03
 (stubs/platform.csv), and treatmentForRate, ported early by bookkeeping.delta.17; splitGrossVat, grossVat, HIGHEST_VAT_RATE, maxVatInGross
-and vatWithinGrossCeiling ported early by bookkeeping.delta.18 for the bank-row moms. statedVatFitsRate and
-rateOfStatedVat are bookkeeping.api.14's. It computes on doubles, as the request schema compares the doubles Zod saw.
+and vatWithinGrossCeiling ported early by bookkeeping.delta.18 for the bank-row moms; statedVatFitsRate and
+rateOfStatedVat ported early by bookkeeping.delta.19 for the counterparty templates' moms reading. It computes on
+doubles, as the request schema compares the doubles Zod saw.
 """
 
 import math
@@ -66,6 +67,35 @@ def vat_within_gross_ceiling(vat: float, gross: float) -> bool:
   max_vat_in_gross, both taken to the öre. The one ceiling for booking "moms enligt underlag": the booking refuses a
   figure above it, and a client asks here before it sends one. Both amounts are in the same currency."""
   return round_ore_double(vat) <= max_vat_in_gross(gross)
+
+
+# How far a stated VAT may sit from its rate of the net and still be that rate, in kronor.
+_STATED_VAT_TOLERANCE_SEK = 1
+
+# The Swedish rates (ML 2023:200 9 kap.) a stated VAT can be read as.
+_SWEDISH_RATES = (0.25, 0.12, 0.06)
+
+
+def stated_vat_fits_rate(stated_vat: float, net: float, rate: float) -> bool:
+  """statedVatFitsRate: whether a stated VAT is this rate of the net, within rounding (one krona)."""
+  return round_ore_double(abs(stated_vat - net_vat(net, rate))) <= _STATED_VAT_TOLERANCE_SEK
+
+
+def rate_of_stated_vat(stated_vat: float, net: float) -> float | None:
+  """rateOfStatedVat: the Swedish rate a stated VAT is of its net, within rounding; of two that fit, the nearer. None
+  when none fits (part of the purchase carries no VAT or another rate's)."""
+  if not (stated_vat > 0) or not (net > 0):
+    return None
+  nearest: float | None = None
+  nearest_gap = math.inf
+  for rate in _SWEDISH_RATES:
+    if not stated_vat_fits_rate(stated_vat, net, rate):
+      continue
+    gap = abs(stated_vat - net_vat(net, rate))
+    if gap < nearest_gap:
+      nearest = rate
+      nearest_gap = gap
+  return nearest
 
 
 def treatment_for_rate(rate: float) -> str | None:

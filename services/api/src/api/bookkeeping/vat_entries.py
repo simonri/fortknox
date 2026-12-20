@@ -9,23 +9,28 @@ GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. Port
 for the supplier credit note and buildDomesticExpenseLines: generateReverseChargeBasisLines, extractNetAmount and
 extractVatAmount. bookkeeping.api.09 completes the file: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS,
 isReverseChargeKind and reverseChargeKindRuta. bookkeeping.delta.18 ports bankRowVatLines early, with the fiktiv moms on
-netVat and getVatRate's two treatments of the f55bc8614 pin, for the category and template builders; the rest of the
-file reaches that pin with bookkeeping.delta.23.
+netVat and getVatRate's two treatments of the f55bc8614 pin, for the category and template builders. bookkeeping.delta.19
+ports isImportBasisAccount, reverseChargeKindForBasisAccount, costAccountRcBasisRate, reverseChargeOnAccount,
+reverseChargePurchasesOn, outputVatTreatmentOfAccount and vatAccountNature early for the counterparty templates. The
+rest of the file reaches that pin with bookkeeping.delta.23.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
 
 import re
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
 from api.bookkeeping.gross_split import gross_vat, net_vat
 from api.bookkeeping.vat_registration import is_rate_bearing
 from api.common.js_error import UNDEFINED
-from api.common.js_json import js_number
+from api.common.js_json import js_number, js_to_number
 from api.common.port_stub import PortStub
 from api.common.shared_types import VatJournalLine
 from api.money import from_double, js_math_round, round_ore_double
+from api.reports.vat_filing_gate import rc_basis_account_rate
+from api.vat import moms_box_mapping
 from api.vat import service as vat
 
 
@@ -207,6 +212,85 @@ def supplier_invoice_reverse_charge_kind(supplier_type: ReverseChargeSupplierTyp
   return reverse_charge_kind_for_supplier_type(supplier_type)
 
 
+# The import basis accounts (4545-4547, ruta 50), derived from VAT_ACCOUNT_TABLE.
+_IMPORT_BASIS_ACCOUNTS: frozenset[str] = frozenset(moms_box_mapping.import_basis_accounts())
+
+
+def is_import_basis_account(account: str) -> bool:
+  """isImportBasisAccount: an import basis account (4545-4547), import VAT in ruta 50, not a reverse-charge basis."""
+  return account in _IMPORT_BASIS_ACCOUNTS
+
+
+def reverse_charge_kind_for_basis_account(account: str) -> dict[str, Any] | None:
+  """reverseChargeKindForBasisAccount: the {kind, rate} a basis account stands for (4531 is non-EU services at 25 %);
+  None for any other account, and for domestic goods (4415-4417), which have no kind."""
+  for kind in REVERSE_CHARGE_KINDS:
+    for rate in (0.25, 0.12, 0.06):
+      picked = _pick_basis_account(rate, kind)
+      if picked is not None and picked[0] == account:
+        return {"kind": kind, "rate": rate}
+  return None
+
+
+# The momssatser the declaration buckets a reverse-charge basis at (ruta 30, 31, 32).
+_RC_BASIS_RATES = (0.25, 0.12, 0.06)
+
+
+def cost_account_rc_basis_rate(account: str, code: dict[str, Any] | None) -> float | None:
+  """costAccountRcBasisRate: the momssats at which a debit on `account` reports a reverse-charge purchase's basis in
+  ruta 20-24 by itself, or None when it reports none (a producer books the basis pair beside it). A configured momskod
+  decides; an unconfigured account reports only when it is a static BAS basis account, at that account's sats. `code`
+  is the account's entry in the company's ChartVatTreatments (None when it has none)."""
+  treatment = code.get("default_vat_treatment") if code else None
+  # isAccountVatTreatment(null) is false: only a configured treatment is asked.
+  if treatment is not None and vat.is_account_vat_treatment(treatment):
+    account_class = js_to_number(account[:1])
+    mapping = vat.resolve_vat_treatment_ruta(treatment, account_class, account)  # type: ignore[arg-type]
+    if not mapping or mapping.get("box") not in _RC_BASIS_BOXES:
+      return None
+    rate = code.get("default_vat_rate") if code else None
+    if rate is None:
+      rate = vat.default_rate_for_vat_treatment(treatment, account_class)
+    return rate if rate is not None and rate in _RC_BASIS_RATES else None
+  return rc_basis_account_rate(account)
+
+
+def reverse_charge_on_account(account: str, purchase_rate: float, chart: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
+  """reverseChargeOnAccount: {rate, basisPair} of a reverse-charge purchase booked on `account`: on an account that
+  reports ruta 20-24 itself at that account's momssats and without a basis pair, otherwise at the purchase's own rate
+  with the pair."""
+  own = cost_account_rc_basis_rate(account, chart.get(account))
+  return {"rate": purchase_rate, "basisPair": True} if own is None else {"rate": own, "basisPair": False}
+
+
+def reverse_charge_purchases_on(
+  purchase: Mapping[str, Any], cost_lines: Sequence[Mapping[str, Any]], chart: Mapping[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+  """reverseChargePurchasesOn: a reverse-charge purchase ({base, rate, kind}) settled against the cost lines
+  ({account, amount}) it is booked on (crm#1096), as the purchases generate_reverse_charge_purchase_lines books
+  ({base, rate, kind, basis_base}). A line on an account that reports ruta 20-24 itself takes its share out of the
+  basis pair and is self-assessed at that account's momssats; the rest stays at the purchase's rate with the pair."""
+  reported = 0.0
+  re_rated: dict[float, float] = {}
+  for line in cost_lines:
+    assessed = reverse_charge_on_account(line["account"], purchase["rate"], chart)
+    if assessed["basisPair"]:
+      continue
+    reported = round_ore_double(reported + line["amount"])
+    rate = assessed["rate"]
+    if rate != purchase["rate"]:
+      re_rated[rate] = round_ore_double(re_rated.get(rate, 0) + line["amount"])
+  re_rated_base = round_ore_double(sum(re_rated.values(), 0.0))
+  own_rate_base = purchase["base"] if re_rated_base == 0 else max(0, round_ore_double(purchase["base"] - re_rated_base))
+  purchases: list[dict[str, Any]] = []
+  if own_rate_base > 0:
+    purchases.append({**purchase, "base": own_rate_base, "basis_base": max(0, round_ore_double(purchase["base"] - reported))})
+  for rate, base in re_rated.items():
+    if base > 0:
+      purchases.append({"base": base, "rate": rate, "kind": purchase["kind"], "basis_base": 0})
+  return purchases
+
+
 def _round2(value: float) -> float:
   """`Math.round(x * 100) / 100` in doubles."""
   return js_math_round(value * 100) / 100
@@ -288,6 +372,24 @@ def generate_reverse_charge_purchase_lines(
 
 type BankRowNature = Literal["expense", "income"]
 """What a bank row's business line is: a purchase or a sale."""
+
+
+def output_vat_treatment_of_account(account: str) -> Literal["standard_25", "reduced_12", "reduced_6"] | None:
+  """outputVatTreatmentOfAccount: the treatment of an utgående moms account (2611 is 25 %, 2621 12 %, 2631 6 %, and
+  their siblings), read off bookingVatRole; None for any other account, reverse-charge legs included."""
+  role = moms_box_mapping.booking_vat_role(account)
+  return role if role in ("standard_25", "reduced_12", "reduced_6") else None  # type: ignore[return-value]
+
+
+def vat_account_nature(account: str | None) -> BankRowNature | None:
+  """vatAccountNature: which kind of booking a moms account belongs to: utgående moms is a sale's, ingående moms (264x)
+  and the reverse-charge legs a purchase's. None for no account or any other account."""
+  if not account:
+    return None
+  if output_vat_treatment_of_account(account):
+    return "income"
+  role = moms_box_mapping.booking_vat_role(account)
+  return "expense" if role in ("input", "reverse_charge") else None
 
 
 def bank_row_vat_lines(

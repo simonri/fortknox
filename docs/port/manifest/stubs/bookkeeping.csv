@@ -286,9 +286,11 @@ api.bookkeeping.sql_posting_business_events.batch_allocation_settled_amount,book
 api.bookkeeping.proposal_preview.to_proposal_lines,bookkeeping,bookkeeping.delta.13,"src/lib/bookkeeping/proposal-preview.ts:toProposalLines (same module, bookkeeping.api.15)"
 api.cash_accounts.primary.payment_bank_row,banking,bookkeeping.delta.14,"src/lib/cash-accounts/primary.ts:paymentBankRow (the mirror of resolvePrimaryBankAccountRow; banking.delta.09)"
 api.bookkeeping.chart_vat_treatments.fetch_chart_vat_treatments,bookkeeping,bookkeeping.delta.14,"src/lib/bookkeeping/chart-vat-treatments.ts:fetchChartVatTreatments (same module, bookkeeping.api.14)"
-api.reports.vat_filing_gate.rc_basis_account_rate,reports,bookkeeping.delta.16,src/lib/reports/vat-filing-gate.ts:rcBasisAccountRate (read by vat-entries.ts at f55bc8614)
+api.reports.vat_filing_gate.rc_basis_account_rate,reports,bookkeeping.delta.16,"src/lib/reports/vat-filing-gate.ts:rcBasisAccountRate (read by vat-entries.ts at f55bc8614); copied verbatim as an owner-module value (RULINGS 1) with RC_BASIS_ACCOUNTS_BY_RATE by bookkeeping.delta.19, which replays reverse charge through it"
 api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,bookkeeping.delta.16,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts
 api.supplier_invoices.total_first.row_net_from_invoice_totals,purchasing,bookkeeping.delta.16,src/lib/supplier-invoices/total-first.ts:rowNetFromInvoiceTotals
 api.migration_providers.amounts.line_vat_from_percent,import_export,bookkeeping.delta.16,src/lib/providers/amounts.ts:lineVatFromPercent
 api.migration_providers.fortnox_mapper.map_fortnox_to_sales_invoice,import_export,bookkeeping.delta.16,src/lib/providers/fortnox/mapper.ts:mapFortnoxToSalesInvoice
 api.bookkeeping.supplier_invoice_registration_lines.group_vat_by_rate,bookkeeping,bookkeeping.delta.16,"src/lib/bookkeeping/supplier-invoice-registration-lines.ts:groupVatByRate (same module, bookkeeping.api.15)"
+api.cash_accounts.card_ledger.is_card_ledger_account,banking,bookkeeping.delta.19,"src/lib/cash-accounts/card-ledger.ts:isCardLedgerAccount (owner-module value, RULINGS 1: copied verbatim for bank-leg.ts learnableBankPair and the counterparty templates)"
+api.vat.moms_box_mapping.booking_vat_role,vat,bookkeeping.delta.19,"src/lib/vat/moms-box-mapping.ts:bookingVatRole, BASIS_ACCOUNTS, reverseChargeBasisAccounts, importBasisAccounts (owner-module values, RULINGS 1: copied verbatim for vat-entries.ts outputVatTreatmentOfAccount, vatAccountNature and isImportBasisAccount)"

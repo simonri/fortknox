@@ -642,7 +642,7 @@ bookkeeping.delta.15,bookkeeping,delta,1,7,3480,src/lib/bookkeeping/__tests__/su
 bookkeeping.delta.16,bookkeeping,delta,1,20,3486,src/lib/bookkeeping/__tests__/template-bank-leg.test.ts,src/lib/bookkeeping/accruals/__tests__/from-invoices.test.ts,done,"20 of 20 rows closed in 3 parts; the head tests of the subjects in bookkeeping.delta.17, .18, .22 and .23 are behind_pin until those chunks close"
 bookkeeping.delta.17,bookkeeping,delta,1,8,2941,src/lib/bookkeeping/accruals/__tests__/service.engine-input.json,src/lib/bookkeeping/accruals/from-invoices.ts,done,8 of 8 rows closed in 2 parts; the head tests of service.ts are behind_pin until bookkeeping.delta.18 closes
 bookkeeping.delta.18,bookkeeping,delta,1,11,2505,src/lib/bookkeeping/accruals/service.ts,src/lib/bookkeeping/charset-repair.ts,done,11 of 11 rows closed in 2 parts
-bookkeeping.delta.19,bookkeeping,delta,1,1,1705,src/lib/bookkeeping/counterparty-templates.ts,src/lib/bookkeeping/counterparty-templates.ts,todo,
+bookkeeping.delta.19,bookkeeping,delta,1,1,1705,src/lib/bookkeeping/counterparty-templates.ts,src/lib/bookkeeping/counterparty-templates.ts,done,1 of 1 rows closed
 bookkeeping.delta.20,bookkeeping,delta,1,7,3420,src/lib/bookkeeping/engine.ts,src/lib/bookkeeping/invoice-accounts.ts,todo,
 bookkeeping.delta.21,bookkeeping,delta,1,11,3129,src/lib/bookkeeping/invoice-entries.ts,src/lib/bookkeeping/proposal-lines.ts,todo,
 bookkeeping.delta.22,bookkeeping,delta,1,16,3243,src/lib/bookkeeping/proposal.ts,src/lib/bookkeeping/vat-amount-override.ts,todo,

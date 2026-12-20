@@ -173,7 +173,7 @@ class TestBasisPairAndInvariants:
     assert reverse_charge_kind_ruta("non_eu_services") == "ruta22"
     assert reverse_charge_kind_ruta("domestic_services") == "ruta24"
 
-  @VAT_HEAD
+  # reverseChargeKindForBasisAccount was ported early by bookkeeping.delta.19.
   def test_reads_the_kind_and_rate_back_off_a_basis_account_the_inverse_of_the_account_it_books(self) -> None:
     kind_for = head("reverse_charge_kind_for_basis_account")
     for kind in REVERSE_CHARGE_KINDS:

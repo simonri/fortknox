@@ -1,13 +1,16 @@
 """The bank side of a booking (lib/bookkeeping/bank-leg.ts, bookkeeping.api.14).
 
 Ported early: isCashLedger, which lib/api/schemas.ts reads at the f55bc8614 pin, by platform.delta.03
-(stubs/platform.csv); isMoneyLedger, bankSideOf and templateBankLeg by bookkeeping.delta.16. bookkeeping.api.14 brings
+(stubs/platform.csv); isMoneyLedger, bankSideOf and templateBankLeg by bookkeeping.delta.16; BANK_LEG_PLACEHOLDER,
+settleBankLeg and learnableBankPair by bookkeeping.delta.19 for the counterparty templates. bookkeeping.api.14 brings
 the rest of the file.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, TypedDict
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
+from api.cash_accounts.card_ledger import is_card_ledger_account
 from api.common.zod import compile_js_regex
 
 type BankSide = Literal["debit", "credit"]
@@ -17,6 +20,9 @@ class TemplateBankLeg(TypedDict):
   index: int
   moves: bool
 
+
+# The bank ledger a booking is learned and proposed with before the row's own settlement ledger replaces it.
+BANK_LEG_PLACEHOLDER: str = resolve_account_role(PINNED_JURISDICTION, "bank")
 
 _CASH_LEDGER = compile_js_regex(r"^19\d{2}$")
 
@@ -74,3 +80,31 @@ def template_bank_leg(
 
   tagged = on_bank_side(lambda line: line.get("type") == "settlement")
   return {"index": tagged[0], "moves": True} if len(tagged) == 1 else None
+
+
+def settle_bank_leg[T: Mapping[str, Any]](pair: T, bank_side: BankSide, settlement_account: str, money_ledgers: Sequence[str] = ()) -> T:
+  """settleBankLeg: the pair with its bank leg on the transaction's own settlement ledger. A bank leg that is no money
+  ledger is a different booking and stays; the counter leg stays as proposed, unless it already IS the settlement
+  ledger, when the proposed bank ledger becomes the counter leg (a transfer replayed from its other end)."""
+  bank_leg = pair["credit_account"] if bank_side == "credit" else pair["debit_account"]
+  if not is_money_ledger(bank_leg, money_ledgers) or bank_leg == settlement_account:
+    return pair
+  counter_leg = pair["debit_account"] if bank_side == "credit" else pair["credit_account"]
+  counter = bank_leg if counter_leg == settlement_account else counter_leg
+  if bank_side == "credit":
+    return {**pair, "debit_account": counter, "credit_account": settlement_account}  # type: ignore[return-value]
+  return {**pair, "debit_account": settlement_account, "credit_account": counter}  # type: ignore[return-value]
+
+
+def learnable_bank_pair[T: Mapping[str, Any]](pair: T, transaction_amount: Any) -> T:
+  """learnableBankPair: a card row's booking with the bank placeholder on its bank leg, so it replays as the bank on
+  a bank row and as the card's ledger on the card's next row. A pair whose other leg is a money ledger too (the card's
+  payment from the bank) is a transfer and is learned as booked; the same object comes back when nothing changes."""
+  bank_side = bank_side_of(transaction_amount)
+  bank_leg = pair["credit_account"] if bank_side == "credit" else pair["debit_account"]
+  counter_leg = pair["debit_account"] if bank_side == "credit" else pair["credit_account"]
+  if not is_card_ledger_account(bank_leg) or is_cash_ledger(counter_leg) or is_card_ledger_account(counter_leg):
+    return pair
+  if bank_side == "credit":
+    return {**pair, "credit_account": BANK_LEG_PLACEHOLDER}  # type: ignore[return-value]
+  return {**pair, "debit_account": BANK_LEG_PLACEHOLDER}  # type: ignore[return-value]

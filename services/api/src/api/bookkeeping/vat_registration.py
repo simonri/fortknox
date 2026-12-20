@@ -1,6 +1,7 @@
 """VAT registration and the moms a booking carries (port of lib/bookkeeping/vat-registration.ts: VatRegistration,
 NO_VAT_TREATMENT, isNotVatRegistered and vatTreatmentForRegistration ported early by bookkeeping.api.03 for the booking
-templates; sellerVatIsCost, foldSellerVatIntoCost and sellerVatAsCostNote by bookkeeping.api.09).
+templates; sellerVatIsCost, foldSellerVatIntoCost and sellerVatAsCostNote by bookkeeping.api.09; isRateBearing and
+readVatRegistration by bookkeeping.delta.19 for the counterparty templates).
 
 Icke momsregistrerad verksamhet has no deduction right for input VAT (avdragsrätt, 13 kap. ML 2023:200) and charges
 no output VAT, so a bank transaction booked for such a company carries no moms line: input VAT on 2641 could never be
@@ -16,6 +17,11 @@ not load the flag (None) books exactly as before.
 
 from collections.abc import Sequence
 from typing import Any, Literal, TypedDict
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_number
 from api.money import round_ore_double
@@ -97,3 +103,15 @@ def seller_vat_as_cost_note(seller_vat: float, payable: float) -> str:
     + moved
     + f", nothing is booked on 2641, and 2440 is credited with {js_number(payable)}."
   )
+
+
+async def read_vat_registration(session: AsyncSession, company_id: UUID | str) -> bool | None:
+  """readVatRegistration: the company's company_settings.vat_registered, for a path that has no settings row of its own
+  (learning from a bank link, unlearning on a storno). A failed read is None: the caller then decides as one that does
+  not load the flag."""
+  try:
+    async with session.begin_nested():
+      row = (await session.execute(text("SELECT vat_registered FROM company_settings WHERE company_id = :c"), {"c": str(company_id)})).first()
+  except SQLAlchemyError:
+    return None
+  return None if row is None else row[0]
