@@ -14,18 +14,13 @@ from collections.abc import Mapping
 from typing import Any, TypedDict
 
 from api.accounts import service as currency
-from api.bookkeeping.vat_entries import (
-  DEFAULT_REVERSE_CHARGE_KIND,
-  ReverseChargeKind,
-  cost_account_reports_rc_basis,
-  generate_reverse_charge_purchase_lines,
-  get_vat_rate,
-)
+from api.bookkeeping.gross_split import max_vat_in_gross, vat_within_gross_ceiling
+from api.bookkeeping.vat_entries import BankRowNature, ReverseChargeKind, bank_row_vat_lines, get_vat_rate
 from api.bookkeeping.vat_registration import is_not_vat_registered, vat_treatment_for_registration
 from api.common.js_error import is_number, js_str
 from api.common.js_json import js_number
-from api.common.shared_types import EntityType, MappingResult, VatJournalLine
-from api.companies.entity_type import by_entity_type, owner_settlement_account
+from api.common.shared_types import EntityType, MappingResult
+from api.companies.entity_type import owner_settlement_account, template_account_for_form
 from api.money import from_double, round_ore_double, to_double
 
 
@@ -33,8 +28,6 @@ class CategoryAccountMapping(TypedDict):
   debitAccount: str
   creditAccount: str
   vatTreatment: str | None
-  vatDebitAccount: str | None
-  vatCreditAccount: str | None
 
 
 # Default bank account - typically 1930 (Företagskonto/checkkonto)
@@ -48,7 +41,9 @@ EXPENSE_ACCOUNTS: dict[str, str] = {
   "expense_office": "6110",  # Kontorsförbrukning
   "expense_marketing": "5910",  # Annonsering
   "expense_professional_services": "6530",  # Redovisningstjänster
-  "expense_representation": "6071",  # Representation, avdragsgill
+  # Representation, ej avdragsgill: what this category books is nearly always a meal, which is not income-tax
+  # deductible since 2017 (IL 16 kap. 2 §). 6071 (avdragsgill) is for enklare förtäring and the like (accounted#86).
+  "expense_representation": "6072",
   "expense_consumables": "5460",  # Förbrukningsvaror
   "expense_vehicle": "5611",  # Drivmedel bil
   "expense_telecom": "6230",  # Datakommunikation (6200 är gruppkonto)
@@ -69,37 +64,64 @@ _VAT_EXEMPT_CATEGORIES = ("expense_bank_fees", "expense_card_fees", "expense_cur
 
 
 def _get_expense_account(category: str, entity_type: EntityType) -> str:
-  """The expense account for a category, with entity-specific overrides. 7610 is a personnel cost: only a form with
-  employees by default books education there; the others take the general external-cost account."""
+  """The expense account for a category, with entity-specific overrides. 7610 is a personnel cost: a form that books
+  like an aktiebolag (template column 'ab') has employees and books education there; the others take the general
+  external-cost account."""
   if category == "expense_education":
-    return by_entity_type(
-      entity_type,
-      {"aktiebolag": "7610", "enskild_firma": "6991", "ideell_forening": "6991", "ekonomisk_forening": "7610", "bostadsrattsforening": "7610"},
-    )
+    return template_account_for_form(entity_type, "6991", "7610") or "6991"
   return EXPENSE_ACCOUNTS.get(category) or "6991"
 
 
-def _get_income_account(category: str, vat_treatment: Any = None) -> str:
-  """The income account for a category, resolving by VAT treatment. BAS mandates revenue account segregation by VAT
-  rate: 3001=25%, 3002=12%, 3003=6%, 3305=Export, 3308=EU services, 3004=Exempt."""
-  if category == "income_other":
-    return "3999"
-  if vat_treatment:
-    by_treatment = {
-      "standard_25": "3001",
-      "reduced_12": "3002",
-      "reduced_6": "3003",
-      "export": "3305",
-      "reverse_charge": "3308",
-      "exempt": "3004",
-    }
-    if vat_treatment in by_treatment:
-      return by_treatment[vat_treatment]
-  return INCOME_ACCOUNTS.get(category) or "3999"
+def _category_nature(category: str) -> BankRowNature | None:
+  """What a business category books on its own: an expense category takes money out (debit the cost account, credit the
+  bank), an income category brings money in (debit the bank, credit the revenue account)."""
+  if category.startswith("expense_"):
+    return "expense"
+  if category.startswith("income_"):
+    return "income"
+  return None
 
 
-def _output_vat_account(treatment: Any) -> str | None:
-  return {"standard_25": "2611", "reduced_12": "2621", "reduced_6": "2631"}.get(treatment) if isinstance(treatment, str) else None
+def is_category_reversal(category: str, amount: Any) -> bool:
+  """True when a bank row runs against its category: money IN on an expense category (the supplier pays back) or money
+  OUT on an income category (the customer is paid back). Such a row is the reversal of the category's own booking, never
+  a booking of the opposite kind: the same accounts on the opposite sides, the moms taken back on the account it was
+  booked on (swedish-daily-bookkeeping, payment-providers.md §10; swedish-invoice-compliance, invoice-rules.md §5). A
+  zero amount has no direction and books as the category itself."""
+  nature = _category_nature(category)
+  if nature == "expense":
+    return amount > 0
+  if nature == "income":
+    return amount < 0
+  return False
+
+
+def books_reverse_charge_purchase(category: str, amount: Any) -> bool:
+  """Whether a reverse-charge treatment on this row books the buyer's self-assessment (fiktiv moms and the basis pair):
+  only a purchase, money out on an expense category. A sale under reverse charge carries no Swedish moms in either
+  direction (the buyer accounts for it), and a refund from a supplier books no set here."""
+  return _category_nature(category) == "expense" and amount < 0
+
+
+def _orient_business_mapping(nature: BankRowNature, reversal: bool, business_account: str, vat_treatment: str | None) -> CategoryAccountMapping:
+  """The sides of a business category on a bank row: the one place the sign of the amount meets the category's nature.
+  The business account sits on its own side (debit for an expense, credit for an income) and on the opposite side for a
+  reversal; the bank takes the other side, and the moms stands beside the business account (bank_row_vat_lines), so a
+  reversal takes the moms back on the account it was booked on:
+
+    expense, money out   D cost     D 2641    K bank   (a purchase)
+    expense, money in    D bank     K cost    K 2641   (the supplier refunds)
+    income, money in     D bank     K revenue K 26x1   (a sale)
+    income, money out    D revenue  D 26x1    K bank   (the customer is refunded)
+
+  The momsdeklaration reads each box off the account's balance, so a debit on 2611 lowers ruta 10 and a debit on 3001
+  lowers ruta 05 without any tag on the line."""
+  business_on_debit = (nature == "expense") != reversal
+  return {
+    "debitAccount": business_account if business_on_debit else BANK_ACCOUNT,
+    "creditAccount": BANK_ACCOUNT if business_on_debit else business_account,
+    "vatTreatment": vat_treatment,
+  }
 
 
 def get_category_account_mapping(
@@ -111,7 +133,8 @@ def get_category_account_mapping(
   vat_registered: bool | None = None,
 ) -> CategoryAccountMapping:
   """The account mapping of a transaction category: for expenses debit the expense account and credit the bank (or
-  the private account for non-business), for income debit the bank and credit the revenue account.
+  the private account for non-business), for income debit the bank and credit the revenue account. A row against the
+  category's direction is its reversal (is_category_reversal).
 
   `vat_registered` is company_settings.vat_registered: an explicit False resolves every rate-bearing treatment to
   exempt (no 2641, no 26xx, income on the momsfri account).
@@ -123,8 +146,6 @@ def get_category_account_mapping(
       "debitAccount": private_account if amount < 0 else BANK_ACCOUNT,
       "creditAccount": BANK_ACCOUNT if amount < 0 else private_account,
       "vatTreatment": None,
-      "vatDebitAccount": None,
-      "vatCreditAccount": None,
     }
 
   if category.startswith("expense_"):
@@ -134,40 +155,23 @@ def get_category_account_mapping(
     # Representation defaults to reduced_12 (ML 13 kap 24-25 §§, max 300 SEK/person).
     default = None if is_vat_exempt else "reduced_12" if category == "expense_representation" else "standard_25"
     resolved_vat = vat_treatment_for_registration(vat_treatment if vat_treatment is not None else default, vat_registered)
-    if amount > 0:
-      # Incoming refund: bank receives money, expense account is reduced (credited); ingående moms is reversed.
-      return {
-        "debitAccount": BANK_ACCOUNT,
-        "creditAccount": expense_account,
-        "vatTreatment": resolved_vat,
-        "vatDebitAccount": None,
-        "vatCreditAccount": "2641" if resolved_vat else None,
-      }
-    return {
-      "debitAccount": expense_account,
-      "creditAccount": BANK_ACCOUNT,
-      "vatTreatment": resolved_vat,
-      "vatDebitAccount": "2641" if resolved_vat else None,  # Debiterad ingående moms
-      "vatCreditAccount": None,
-    }
+    return _orient_business_mapping("expense", is_category_reversal(category, amount), expense_account, resolved_vat)
 
   if category.startswith("income_"):
+    from api.bookkeeping.service import get_revenue_account
+
     resolved_vat = vat_treatment_for_registration(vat_treatment if vat_treatment is not None else "standard_25", vat_registered)
-    # A non-registered company's sale carries no moms, which is what the exempt revenue account (3004) says; a
-    # registered company keeps the static fallback for an omitted treatment.
-    income_account = _get_income_account(category, resolved_vat if is_not_vat_registered(vat_registered) else vat_treatment)
-    return {
-      "debitAccount": BANK_ACCOUNT,
-      "creditAccount": income_account,
-      "vatTreatment": resolved_vat,
-      "vatDebitAccount": None,
-      "vatCreditAccount": _output_vat_account(resolved_vat),
-    }
+    # The sale's treatment, legal form and nature pick the revenue account, as on an invoice. income_other stays on 3999
+    # whatever its treatment (3900 är gruppkonto): other operating income is not nettoomsättning.
+    income_account = (
+      INCOME_ACCOUNTS["income_other"] if category == "income_other" else get_revenue_account(resolved_vat, entity_type, goods=category == "income_products")
+    )
+    return _orient_business_mapping("income", is_category_reversal(category, amount), income_account, resolved_vat)
 
   # Uncategorized - default to misc expense/income based on amount
   if amount < 0:
-    return {"debitAccount": "6991", "creditAccount": BANK_ACCOUNT, "vatTreatment": None, "vatDebitAccount": None, "vatCreditAccount": None}
-  return {"debitAccount": BANK_ACCOUNT, "creditAccount": "3999", "vatTreatment": None, "vatDebitAccount": None, "vatCreditAccount": None}
+    return {"debitAccount": "6991", "creditAccount": BANK_ACCOUNT, "vatTreatment": None}
+  return {"debitAccount": BANK_ACCOUNT, "creditAccount": "3999", "vatTreatment": None}
 
 
 def _js_string(value: Any) -> str:
@@ -180,10 +184,6 @@ def _js_string(value: Any) -> str:
     if math.isinf(f):
       return "Infinity" if f > 0 else "-Infinity"
   return js_str(value)
-
-
-def _vat_line(account_number: str, debit: float, credit: float, description: str) -> VatJournalLine:
-  return {"account_number": account_number, "debit_amount": from_double(float(debit)), "credit_amount": from_double(float(credit)), "description": description}
 
 
 CATEGORY_LABELS: dict[str, str] = {
@@ -229,13 +229,13 @@ def build_mapping_result_from_category(
   `transaction.amount`, and scaled to SEK by the same ratio the gross resolved at.
 
   `reverse_charge_kind` picks the basis account of a reverse-charge purchase (ruta 20 EU goods, 21 EU services, 22
-  non-EU services); without one the purchase books as EU services. When the cost account is itself a basis account
-  the pair is left out.
+  non-EU services); without one the purchase books as EU services. The basis pair is always booked here: whether the
+  account the cost line finally lands on reports ruta 20-24 itself, and at which momssats, is settled with the company's
+  chart by the booking door (reconcileRcBasisWithChart, rc-basis-reconcile.ts, bookkeeping.api.15).
   """
   amount = to_double(transaction["amount"])
   mapping = get_category_account_mapping(category, amount, is_business, entity_type, vat_treatment, vat_registered)
 
-  vat_lines: list[VatJournalLine] = []
   treatment = mapping["vatTreatment"]
   has_vat_override = vat_amount_override is not None
 
@@ -247,8 +247,9 @@ def build_mapping_result_from_category(
       + "right for input VAT (13 kap. ML 2023:200), so the moms on the underlag is part of the cost."
     )
 
-  # Journal entry lines are SEK; transaction.amount is in transaction.currency. The lenient resolver agrees with
-  # build_transaction_entry_lines, which nets these VAT lines against the same resolution of the gross.
+  # Journal entry lines are SEK; transaction.amount is in transaction.currency. build_transaction_entry_lines nets
+  # these VAT lines against the strict resolution of the gross, which agrees with this lenient one on every row it
+  # books: the two differ only on a foreign row with no SEK value, and that row is refused there.
   abs_amount = abs(amount)
   abs_sek_amount = abs(
     to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), transaction.get("currency"), transaction.get("exchange_rate")))
@@ -270,9 +271,10 @@ def build_mapping_result_from_category(
       )
     override = to_double(vat_amount_override)
     # 25% is the highest Swedish VAT rate, so rate-extraction at 25% bounds any legitimate document VAT. The bound
-    # and the override share the transaction's currency.
-    max_vat = round_ore_double(abs_amount * 0.25 / 1.25)
-    if override > max_vat:
+    # and the override share the transaction's currency. The ceiling is the one the review asks before it sends a
+    # document's moms.
+    max_vat = max_vat_in_gross(abs_amount)
+    if not vat_within_gross_ceiling(override, abs_amount):
       tx_currency = transaction.get("currency")
       currency_tag = f" {tx_currency}" if tx_currency and tx_currency != "SEK" else ""
       raise RuntimeError(
@@ -281,41 +283,32 @@ def build_mapping_result_from_category(
         + "Check the underlag: the override must be the document's actual moms."
       )
 
-  if is_business and treatment:
-    vat_rate = get_vat_rate(treatment)
-    if treatment == "reverse_charge" and amount < 0:
-      # Reverse charge: the complete set, fiktiv moms (2645/2614) AND the basis pair (45xx/4598) for ruta 20-22, 25%
-      # of the SEK value.
-      for rcl in generate_reverse_charge_purchase_lines(
-        base=abs_sek_amount,
-        kind=reverse_charge_kind or DEFAULT_REVERSE_CHARGE_KIND,
-        basis_base=0 if cost_account_reports_rc_basis(mapping["debitAccount"]) else abs_sek_amount,
-      ):
-        vat_lines.append(_vat_line(rcl["account_number"], rcl["debit_amount"], rcl["credit_amount"], rcl.get("line_description") or ""))
-    elif vat_rate > 0:
-      # An override scales from the transaction currency to SEK by the ratio the gross resolved at.
-      if has_vat_override:
-        vat_amount = round_ore_double(override * (abs_sek_amount / abs_amount))
-      else:
-        vat_amount = round_ore_double(abs_sek_amount * vat_rate / (1 + vat_rate))
-      pct = js_number(vat_rate * 100)
-      if vat_amount > 0 and amount < 0 and mapping["vatDebitAccount"]:
-        # Expense: ingående moms (deductible VAT).
-        desc = "Ingående moms (enligt underlag)" if has_vat_override else f"Ingående moms {pct}%"
-        vat_lines.append(_vat_line(mapping["vatDebitAccount"], vat_amount, 0, desc))
-      elif vat_amount > 0 and amount > 0 and mapping["vatCreditAccount"]:
-        # Income output VAT, or an expense refund reversing ingående moms (2641 = reversed ingående moms,
-        # 2611/2621/2631 = utgående moms).
-        if mapping["vatCreditAccount"] == "2641":
-          desc = "Återföring ingående moms (enligt underlag)" if has_vat_override else f"Återföring ingående moms {pct}%"
-        else:
-          desc = "Utgående moms (enligt underlag)" if has_vat_override else f"Utgående moms {pct}%"
-        vat_lines.append(_vat_line(mapping["vatCreditAccount"], 0, vat_amount, desc))
+  # A row against the category's direction: the reversal of its own booking.
+  reversal = is_business and is_category_reversal(category, amount)
+
+  # A supplier refund under reverse charge books gross on this path, no reversed set: the Swedish skills state no posting
+  # for it, and changing that is a tax decision for the operators (Accounted's decision of 2026-10-10, crm#1136). Money
+  # out on an income category is a refund of a sale that carried no Swedish moms, so it books none either.
+  nature = _category_nature(category)
+  vat_lines = (
+    bank_row_vat_lines(
+      treatment=treatment,
+      abs_sek=abs_sek_amount,
+      nature=nature,
+      reversal=reversal,
+      reverse_charge_kind=reverse_charge_kind,
+      # The override scaled from the transaction's currency to SEK by the ratio the gross resolved at. abs_amount > 0 is
+      # guaranteed here: a positive override on a zero-amount transaction already failed the ceiling above.
+      vat_amount=round_ore_double(override * (abs_sek_amount / abs_amount)) if has_vat_override else None,
+    )
+    if is_business and nature and (treatment != "reverse_charge" or books_reverse_charge_purchase(category, amount))
+    else []
+  )
 
   tx_description = js_str(transaction.get("description"))
   description = f"{CATEGORY_LABELS.get(category) or category}: {tx_description}" if is_business else f"Privat: {tx_description}"
 
-  return {
+  result: MappingResult = {
     "rule": None,
     "debit_account": mapping["debitAccount"],
     "credit_account": mapping["creditAccount"],
@@ -326,6 +319,11 @@ def build_mapping_result_from_category(
     "vat_lines": vat_lines,
     "description": description,
   }
+  if reversal:
+    # A refund books the category's accounts on the opposite sides. Learned as a rule or a counterparty template, that
+    # pair would propose every later purchase or sale from the same counterparty backwards, so no learner takes it.
+    result["direction_mismatch"] = True
+  return result
 
 
 def get_expense_account_for_category(category: str) -> str | None:

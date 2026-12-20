@@ -14,7 +14,6 @@ from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry,
 from api.bookkeeping.service import UnusedVoucherAllocation, with_unused_voucher_allocation
 from api.tests.bookkeeping.journal_fixtures import replace
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -116,9 +115,6 @@ class TestReverseOrphanedJournalEntry:
     assert await _gaps(session, s) == []
 
 
-RETURNS_CANCELLED = behind_pin("files", "src/lib/bookkeeping/cancel-orphaned-entry.ts", "cancelOrphanedPaymentEntry returns whether the voucher was cancelled")
-
-
 class TestCancelOrphanedPaymentEntry:
   # posted -> cancelled is gated in the database: the cancel and the gap explanation run in one transaction inside
   # the cancel_orphaned_entry door, reached through the engine helper.
@@ -132,12 +128,10 @@ class TestCancelOrphanedPaymentEntry:
     # a separate insert reopened the crash window between the two writes.
     assert await _gaps(session, s) == []
 
-  @RETURNS_CANCELLED
   async def test_never_throws_when_the_cleanup_is_refused(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, engine, "cancel_orphaned_entry", returns={"message": "was not posted within the last 15 minutes", "code": "55000"})
     assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is False
 
-  @RETURNS_CANCELLED
   async def test_never_throws_even_when_the_helper_rejects_unexpectedly(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     replace(monkeypatch, engine, "cancel_orphaned_entry", raises=RuntimeError("network blip"))
     assert await cancel_orphaned_payment_entry(session, uuid4(), uuid4(), "je-1", "x") is False

@@ -15,13 +15,7 @@ from api.bookkeeping.category_mapping import build_mapping_result_from_category
 from api.bookkeeping.service import get_revenue_account
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.tests.port_manifest import behind_pin
 
-# The goods accounts and the momsfri account per legal form are category-mapping.ts at f55bc8614 (bookkeeping.delta.18);
-# getRevenueAccount's goods option is invoice-accounts.ts at f55bc8614 (bookkeeping.delta.20). A case that needs both
-# carries both marks and waits for both owners.
-CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "a category sale books getRevenueAccount's account")
-INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount's goods option")
 BOX_FOR_ACCOUNT = "api.vat.moms_box_mapping.get_box_for_account (src/lib/vat/moms-box-mapping.ts, vat.api.01)"
 
 
@@ -44,8 +38,6 @@ SERVICES = [("export", "3305", "40"), ("reverse_charge", "3308", "39")]
 
 class TestTheRevenueAccountOfACategorySale:
   @pytest.mark.parametrize(("treatment", "account", "ruta"), GOODS)
-  @CATEGORY_HEAD
-  @INVOICE_ACCOUNTS_HEAD
   def test_goods_book_the_goods_account(self, treatment: str, account: str, ruta: str) -> None:
     assert credit_on("income_products", treatment) == account
 
@@ -64,14 +56,11 @@ class TestTheRevenueAccountOfACategorySale:
     assert _box_for_account(account) == ruta
 
   @pytest.mark.parametrize("form", ["aktiebolag", "ekonomisk_forening", "enskild_firma", "ideell_forening"])
-  @CATEGORY_HEAD
-  @INVOICE_ACCOUNTS_HEAD
   def test_every_treatment_books_the_account_an_invoice_books(self, form: str) -> None:
     for treatment in ("standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"):
       assert credit_on("income_services", treatment, form) == get_revenue_account(treatment, form)
       assert credit_on("income_products", treatment, form) == get_revenue_account(treatment, form, goods=True)  # type: ignore[call-arg]
 
-  @CATEGORY_HEAD
   def test_a_momsfri_sale_books_the_legal_forms_own_account(self) -> None:
     assert credit_on("income_services", "exempt", "aktiebolag") == "3004"
     assert credit_on("income_services", "exempt", "enskild_firma") == "3100"

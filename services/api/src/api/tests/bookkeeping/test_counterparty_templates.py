@@ -8,7 +8,7 @@ currency and dimension helpers, documents' normalizeMerchantName and levenshtein
 bodies while they are stubs (counterparty_fakes).
 
 The head cases (f55bc8614) the old-pin port does not answer are strict xfails on counterparty-templates.ts until
-bookkeeping.delta.19 closes (catalogue cases also on booking-templates.ts and category-mapping.ts, bookkeeping.delta.18).
+bookkeeping.delta.19 closes.
 Head-only names (mapping_pattern_names_counterparty, pattern_replay_plan, reference_free_key, verifikat_template_shape,
 the booked_on_template_id option) are read off the module by name; a TS result object is read by its camelCase key
 or its snake_case attribute, whichever the owner's port gives. Cases that go through the booking door's
@@ -54,8 +54,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 COUNTERPARTY_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "counterparty-templates.ts at f55bc8614 (bookkeeping.delta.19)")
-BOOKING_TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "the f55bc8614 template catalogue")
-CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "category-mapping.ts at f55bc8614")
 # chartVatTreatmentsOf is vat-entries.ts at f55bc8614 (bookkeeping.delta.23): a case with a real chart waits for it too.
 VAT_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/vat-entries.ts", "chartVatTreatmentsOf (bookkeeping.delta.23)")
 RC_BASIS_RECONCILE = "api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)"
@@ -704,7 +702,6 @@ class TestBuildMappingResultFromCounterpartyTemplate:
 
   @pytest.mark.asyncio
   @COUNTERPARTY_HEAD
-  @BOOKING_TEMPLATES_HEAD
   async def test_books_a_second_supabase_row_on_4531_too_the_first_booking_teaches_no_template_that_would_outrank_the_catalog(
     self, session: AsyncSession, company: Seeded
   ) -> None:

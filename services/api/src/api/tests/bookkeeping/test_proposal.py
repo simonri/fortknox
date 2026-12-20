@@ -28,7 +28,6 @@ from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stu
 from api.tests.port_manifest import behind_pin
 
 PROPOSAL_HEAD = behind_pin("files", "src/lib/bookkeeping/proposal.ts", "the person's pick, the basis box, proposal_id and categorizeArgsFor")
-TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "telecom_mobile on 6212, it_saas_non_eu in the catalog")
 TO_PROPOSAL_LINES = "api.bookkeeping.proposal_preview.to_proposal_lines"
 
 with_account = cast(Any, proposal_module.with_account)
@@ -88,7 +87,6 @@ def contains(actual: dict[str, Any], **expected: Any) -> bool:
 # ── proposalFromTemplate ─────────────────────────────────────────────────────────────────────────────────────────
 
 
-@TEMPLATES_HEAD
 def test_proposal_from_template_books_a_catalog_template_as_the_template() -> None:
   p = proposal_from_template(MOBILE, "catalog", 0.3)
   assert p["booking"] == {"kind": "template", "template_id": "telecom_mobile", "category": MOBILE["fallback_category"]}
@@ -357,7 +355,6 @@ def test_basis_box_lets_the_person_pick_each_box_on_the_account_the_booking_has_
     }
 
 
-@TEMPLATES_HEAD
 @PROPOSAL_HEAD
 def test_basis_box_turns_a_catalog_template_into_a_reverse_charge_on_its_business_account() -> None:
   p = head("with_reverse_charge_kind")(proposal_from_template(MOBILE, "catalog"), "eu_services", -100)
@@ -370,7 +367,6 @@ def test_basis_box_turns_a_catalog_template_into_a_reverse_charge_on_its_busines
   }
 
 
-@TEMPLATES_HEAD
 @PROPOSAL_HEAD
 def test_basis_box_carries_the_box_a_catalog_template_books_when_another_account_is_set_on_it() -> None:
   reverse_charge_kind_of = head("reverse_charge_kind_of")
@@ -523,7 +519,6 @@ def test_categorize_args_hands_an_agent_no_arguments_for_a_counterpart_whose_mom
   )
 
 
-@TEMPLATES_HEAD
 @PROPOSAL_HEAD
 def test_categorize_args_spells_the_box_a_catalog_template_books() -> None:
   # accounted#37: an agent books a non-EU template in ruta 22.

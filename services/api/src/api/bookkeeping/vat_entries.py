@@ -8,7 +8,9 @@ costAccountReportsRcBasis and generateInputVatLine. Ported early by bookkeeping.
 GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. Ported early by bookkeeping.api.08
 for the supplier credit note and buildDomesticExpenseLines: generateReverseChargeBasisLines, extractNetAmount and
 extractVatAmount. bookkeeping.api.09 completes the file: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS,
-isReverseChargeKind and reverseChargeKindRuta.
+isReverseChargeKind and reverseChargeKindRuta. bookkeeping.delta.18 ports bankRowVatLines early, with the fiktiv moms on
+netVat and getVatRate's two treatments of the f55bc8614 pin, for the category and template builders; the rest of the
+file reaches that pin with bookkeeping.delta.23.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
@@ -16,23 +18,27 @@ Amounts are the TS's doubles (floats) and the lines carry them as the engine's C
 import re
 from typing import Any, Literal
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
+from api.bookkeeping.gross_split import gross_vat, net_vat
+from api.bookkeeping.vat_registration import is_rate_bearing
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number
 from api.common.port_stub import PortStub
-from api.money import js_math_round
+from api.common.shared_types import VatJournalLine
+from api.money import from_double, js_math_round, round_ore_double
 from api.vat import service as vat
 
 
 def get_vat_rate(treatment: Any) -> float:
-  """The rate of a VAT treatment: 0.25 / 0.12 / 0.06, 0 for reverse charge, export and exempt, and 0.25 for anything
-  else (the TS's default arm)."""
+  """The rate of a VAT treatment: 0.25 / 0.12 / 0.06, 0 for reverse charge (domestic included), export, exempt and
+  outside_scope, and 0.25 for anything else (the TS's default arm)."""
   if treatment == "standard_25":
     return 0.25
   if treatment == "reduced_12":
     return 0.12
   if treatment == "reduced_6":
     return 0.06
-  if treatment in ("reverse_charge", "export", "exempt"):
+  if treatment in ("reverse_charge", "reverse_charge_domestic", "export", "exempt", "outside_scope"):
     return 0.0
   return 0.25
 
@@ -226,7 +232,7 @@ def _basis_pair_lines(base_amount: float, vat_rate: float, kind: ReverseChargeKi
   if basis is None:
     return []
   account, label = basis
-  amount = _round2(base_amount)
+  amount = round_ore_double(base_amount)
   rate_label = f"{js_number(js_math_round(vat_rate * 100))}%"
   return [
     {
@@ -245,7 +251,7 @@ def _basis_pair_lines(base_amount: float, vat_rate: float, kind: ReverseChargeKi
 
 
 def _fiktiv_moms_lines(base_amount: float, vat_rate: float, is_domestic: bool) -> list[dict[str, Any]]:
-  vat_amount = js_math_round(base_amount * vat_rate * 100) / 100
+  vat_amount = net_vat(base_amount, vat_rate)
   output_account = {0.25: "2614", 0.12: "2624", 0.06: "2634"}.get(vat_rate, "2614")
   input_account = "2647" if is_domestic else "2645"
   context = "omvänd skattskyldighet i Sverige" if is_domestic else "omvänd skattskyldighet"
@@ -278,6 +284,71 @@ def generate_reverse_charge_purchase_lines(
     *_fiktiv_moms_lines(base, rate_, kind == "domestic_services"),
     *_basis_pair_lines(base if basis_base is None else basis_base, rate_, kind),
   ]
+
+
+type BankRowNature = Literal["expense", "income"]
+"""What a bank row's business line is: a purchase or a sale."""
+
+
+def bank_row_vat_lines(
+  *,
+  treatment: str | None,
+  abs_sek: float,
+  nature: BankRowNature,
+  reversal: bool,
+  vat_amount: float | None = None,
+  reverse_charge_kind: ReverseChargeKind | None = None,
+) -> list[VatJournalLine]:
+  """bankRowVatLines: the moms lines of a bank row booked by a category or a catalog template, so the same row books the
+  same moms whichever of the two decided it:
+
+                       purchase        refund of it      sale     refund of it
+     25, 12, 6 %       D 2641          K 2641            K 26x1   D 26x1
+     reverse charge    the whole set   the set reversed  none     none
+     any other, none   none            none              none     none
+
+  Rate-based moms sits inside the gross. A reversal takes it back on the account it was booked on
+  (swedish-daily-bookkeeping, payment-providers.md §10; swedish-invoice-compliance, invoice-rules.md §5). Reverse charge
+  is the buyer's self-assessment, so the whole set (generate_reverse_charge_purchase_lines) is added on top and a sale
+  carries no Swedish moms in either direction.
+
+  `abs_sek` is the row's gross in SEK. `nature` is what the booking is, which the row's sign alone does not say;
+  `reversal` is money running against it. `treatment` is the one the booking resolved (vat_treatment_for_registration
+  has already run). `vat_amount` is the underlag's moms in SEK, in place of the rate's. `reverse_charge_kind` picks the
+  basis box of a reverse-charge purchase."""
+  if treatment == "reverse_charge":
+    if nature == "income":
+      return []
+    return [
+      _vat_journal_line(
+        line["account_number"],
+        line["credit_amount"] if reversal else line["debit_amount"],
+        line["debit_amount"] if reversal else line["credit_amount"],
+        line.get("line_description") or "",
+      )
+      for line in generate_reverse_charge_purchase_lines(base=abs_sek, kind=reverse_charge_kind or DEFAULT_REVERSE_CHARGE_KIND)
+    ]
+  if not is_rate_bearing(treatment):
+    return []
+
+  from api.bookkeeping.service import get_output_vat_account
+
+  rate = get_vat_rate(treatment)
+  amount = gross_vat(abs_sek, rate) if vat_amount is None else vat_amount
+  if not amount > 0:
+    return []
+  purchase = nature == "expense"
+  on_debit = purchase != reversal
+  label = "Ingående moms" if purchase else "Utgående moms"
+  if reversal:
+    label = f"Återföring {label.lower()}"
+  account = resolve_account_role(PINNED_JURISDICTION, "input_vat") if purchase else get_output_vat_account(str(treatment))
+  description = f"{label} {js_number(rate * 100)}%" if vat_amount is None else f"{label} (enligt underlag)"
+  return [_vat_journal_line(account, amount if on_debit else 0, 0 if on_debit else amount, description)]
+
+
+def _vat_journal_line(account_number: str, debit: float, credit: float, description: str) -> VatJournalLine:
+  return {"account_number": account_number, "debit_amount": from_double(float(debit)), "credit_amount": from_double(float(credit)), "description": description}
 
 
 def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float | None, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:

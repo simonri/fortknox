@@ -12,7 +12,7 @@ undefined has no `dimensions` key.
 import datetime as dt
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -43,6 +43,19 @@ def _with_dimensions(line: dict[str, Any], bag: dict[str, str] | None) -> dict[s
 
 def _d(x: float) -> Decimal:
   return from_double(float(x))
+
+
+def _vat_beside_business_line(vat_lines: list[Mapping[str, Any]], business_side: Literal["debit", "credit"]) -> float:
+  """What the moms lines take out of the business line: their net on the business line's own side. Ingående moms on a
+  purchase and utgående moms taken back on a refund to a customer are debits beside a debited business line; utgående
+  moms on a sale and ingående moms taken back on a refund from a supplier are credits beside a credited one. A
+  reverse-charge set has legs on both sides and nets to zero, so the business line keeps the gross. Ported early by
+  bookkeeping.delta.18 with the category mapping that books a refund's moms; the rest of the file is delta.22's."""
+  total = 0.0
+  for line in vat_lines:
+    debit, credit = to_double(line["debit_amount"]), to_double(line["credit_amount"])
+    total = total + (debit - credit if business_side == "debit" else credit - debit)
+  return round_ore_double(total)
 
 
 def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -122,12 +135,9 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
             "line_description": vat_line.get("description"),
           }
         )
-      # Expense account gets the net amount (total minus VAT if applicable).
-      vat_debit = 0.0
-      for line in vat_lines:
-        debit = to_double(line["debit_amount"])
-        if debit > 0 and line["account_number"] == "2641":
-          vat_debit += debit
+      # The business account gets the net amount (total minus the moms beside it): ingående moms on 2641 for a purchase,
+      # utgående moms taken back on 26x1 for a refund to a customer.
+      vat_debit = _vat_beside_business_line(vat_lines, "debit")
       net_amount = js_math_round((abs_amount - vat_debit) * 100) / 100
       lines.append(business_line({"account_number": debit_account, "debit_amount": _d(net_amount), "credit_amount": 0, "line_description": description}))
     else:
@@ -139,10 +149,7 @@ def build_transaction_entry_lines(transaction: Mapping[str, Any], mapping_result
     if vat_lines:
       # Net the credits against any debit VAT legs: a mirrored reverse-charge refund carries a credit 2645 + debit 2614
       # pair that nets to zero, so the business line keeps the gross amount.
-      vat_sum = 0.0
-      for line in vat_lines:
-        vat_sum = vat_sum + to_double(line["credit_amount"]) - to_double(line["debit_amount"])
-      vat_credit = round_ore_double(vat_sum)
+      vat_credit = _vat_beside_business_line(vat_lines, "credit")
       net_amount = js_math_round((abs_amount - vat_credit) * 100) / 100
       lines.append(settlement({"account_number": bank, "debit_amount": total, "credit_amount": 0, "line_description": description}))
       lines.append(business_line({"account_number": credit_account, "debit_amount": 0, "credit_amount": _d(net_amount), "line_description": description}))

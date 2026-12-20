@@ -1,7 +1,7 @@
 """Golden parity for lib/bookkeeping/booking-templates.ts and lib/bookkeeping/booking-mode.ts (bookkeeping.api.03).
 
 Recorded by docs/port/tools/parity/record_bookkeeping_booking_templates.py through
-bookkeeping_booking_templates_oracle.ts: the catalogue key for key, the groups, the lookups, searchTemplates over every
+bookkeeping_booking_templates_oracle.ts: the catalogue key for key, the lookup, searchTemplates over every
 keyword word, name and account prefix, the curated lists, validateTemplateForEntity for every template x form,
 findMatchingTemplates over every keyword and MCC in both signs and the noise phrases, buildMappingResultFromTemplate
 for every template x form x amount x VAT registration plus FX and override cases, stripBankNoise, and every
@@ -19,9 +19,6 @@ from api.bookkeeping.booking_templates import (
   get_advanced_templates,
   get_common_templates,
   get_template_by_id,
-  get_template_groups,
-  get_templates_by_group,
-  get_templates_by_mcc,
   search_templates,
   strip_bank_noise,
   validate_template_for_entity,
@@ -71,18 +68,6 @@ def test_catalogue(parity_fixture, assert_parity) -> None:
   assert_parity(lambda: list(BOOKING_TEMPLATES), parity_fixture(_fx("booking_templates_catalogue")))
 
 
-def test_groups(parity_fixture, assert_parity) -> None:
-  assert_parity(lambda: [{**g, "templates": _ids(g["templates"])} for g in get_template_groups()], parity_fixture(_fx("booking_templates_groups")))
-
-
-def test_by_group(parity_fixture, assert_parity) -> None:
-  assert_parity(lambda group: _ids(get_templates_by_group(group)), parity_fixture(_fx("booking_templates_by_group")))
-
-
-def test_by_mcc(parity_fixture, assert_parity) -> None:
-  assert_parity(lambda mcc: _ids(get_templates_by_mcc(mcc)), parity_fixture(_fx("booking_templates_by_mcc")))
-
-
 def test_by_id(parity_fixture, assert_parity) -> None:
   def by_id(template_id: str) -> str | None:
     t = get_template_by_id(template_id)
@@ -117,10 +102,10 @@ def test_match(parity_fixture, assert_parity) -> None:
 
 
 def test_mapping(parity_fixture, assert_parity) -> None:
-  def mapping(template_id: str, overrides: dict[str, Any], transaction: dict[str, Any], form: Any, registered: Any) -> Any:
+  def mapping(template_id: str, overrides: dict[str, Any], transaction: dict[str, Any], form: Any, registered: Any, skattekonto_account: Any = None) -> Any:
     t = get_template_by_id(template_id)
     assert t is not None
-    return build_mapping_result_from_template({**t, **_js(overrides)}, _js(transaction), form, _opt(registered))
+    return build_mapping_result_from_template({**t, **_js(overrides)}, _js(transaction), form, _opt(registered), skattekonto_account)
 
   assert_parity(mapping, parity_fixture(_fx("booking_templates_mapping")))
 

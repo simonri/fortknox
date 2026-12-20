@@ -14,22 +14,19 @@ import unicodedata
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any, Literal, NotRequired, TypedDict
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
-from api.bookkeeping.vat_entries import (
-  cost_account_reports_rc_basis,
-  generate_input_vat_line,
-  generate_reverse_charge_purchase_lines,
-  get_vat_rate,
-  reverse_charge_kind_for_supplier_type,
-)
+from api.bookkeeping.vat_entries import bank_row_vat_lines, reverse_charge_kind_for_supplier_type
 from api.bookkeeping.vat_registration import vat_treatment_for_registration
 from api.common.js_error import UNDEFINED, js_str, truthy
-from api.common.js_json import js_number
-from api.common.shared_types import EntityType, MappingResult, RiskLevel, TransactionCategory, VatJournalLine, VatTreatment
+from api.common.shared_types import EntityType, MappingResult, RiskLevel, TransactionCategory, VatTreatment
 from api.common.zod import compile_js_regex, js_trim
 from api.companies.entity_type import template_account_for_form
 from api.money import from_double, js_math_round, to_double
+from api.skatteverket.service import resolve_skattekonto_account, template_skattekonto_account, template_touches_skattekonto
 
 D = Decimal
 
@@ -84,6 +81,11 @@ class BookingTemplate(TypedDict):
   special_rules_sv: NotRequired[str]
   mcc_codes: list[int]
   keywords: list[str]
+  """Words in the bank text that point at this template. A keyword of more than three letters may sit inside a word; a
+  shorter one, or one written with a leading '=', matches a whole word only (_keyword_matches)."""
+  excluded_keywords: NotRequired[list[str]]
+  """Words that say the text is something this template is not, matched like keywords: any one of them keeps the template
+  out, whatever its keywords or MCC say."""
   risk_level: RiskLevel
   requires_review: bool
   impact_score: int
@@ -97,13 +99,6 @@ class BookingTemplate(TypedDict):
   """Supplier-type hint for reverse-charge bookings. Determines which 44xx/45xx basbelopp account is emitted
   alongside the 2645/2614 fiktiv-moms pair so Skatteverket's momsdeklaration rutor 20-24 line up with rutor 30-32
   (felkod FK004 if absent). Default 'eu_business' when unset."""
-
-
-class TemplateGroupInfo(TypedDict):
-  group: TemplateGroup
-  label_sv: str
-  label_en: str
-  templates: list[BookingTemplate]
 
 
 class TemplateMatch(TypedDict):
@@ -122,35 +117,13 @@ def template_applies_to_form(template: Mapping[str, Any], entity_type: EntityTyp
 
 
 # ============================================================
-# Template Group Labels
-# ============================================================
-
-GROUP_LABELS: dict[TemplateGroup, dict[str, str]] = {
-  "premises": {"sv": "Lokalkostnader", "en": "Premises"},
-  "vehicle": {"sv": "Fordon", "en": "Vehicle"},
-  "it_software": {"sv": "IT & Programvara", "en": "IT & Software"},
-  "office_supplies": {"sv": "Kontorsmaterial", "en": "Office Supplies"},
-  "marketing": {"sv": "Marknadsföring", "en": "Marketing"},
-  "travel": {"sv": "Resor & Transport", "en": "Travel & Transport"},
-  "representation": {"sv": "Representation", "en": "Representation"},
-  "insurance": {"sv": "Försäkringar", "en": "Insurance"},
-  "professional_services": {"sv": "Professionella tjänster", "en": "Professional Services"},
-  "bank_finance": {"sv": "Bank & Finans", "en": "Banking & Finance"},
-  "telecom": {"sv": "Telekom & Internet", "en": "Telecom & Internet"},
-  "education": {"sv": "Utbildning", "en": "Education"},
-  "personnel": {"sv": "Personal", "en": "Personnel"},
-  "revenue": {"sv": "Intäkter", "en": "Revenue"},
-  "financial": {"sv": "Finansiella poster", "en": "Financial Items"},
-  "private_transfers": {"sv": "Privata transaktioner", "en": "Private Transfers"},
-  "equipment": {"sv": "Inventarier & Utrustning", "en": "Equipment"},
-  "goods": {"sv": "Varor & material", "en": "Goods & Materials"},
-  "tax": {"sv": "Skatt & moms", "en": "Tax & VAT"},
-  "closing": {"sv": "Bokslut", "en": "Year-end"},
-}
-
-# ============================================================
 # Template Data
 # ============================================================
+
+# Words that make a text a gift. A gift books by who gets it and why (6071 within 300 kr exkl. moms to a customer, 5960
+# as a reklamgåva, 7690/7699 to staff, 6993 to a charity: swedish-daily-bookkeeping, B9), never as a meal, so these keep
+# the meal templates out (accounted#86, #92). 'present' is a whole word: it sits inside "representation".
+GIFT_WORDS = ['gåva', 'gåvor', 'julklapp', 'presentkort', '=present', '=presenter', '=gift', '=gifts', 'gift card']
 
 BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
   # --- PREMISES (3) ---
@@ -355,7 +328,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "description_sv": 'Parkeringsavgift och trängselskatt vid tjänsteärende',
     "common": False,
   },
-  # --- IT & SOFTWARE (3) ---
+  # --- IT & SOFTWARE (4) ---
   {
     "id": 'it_saas_subscription',
     "name_sv": 'Programvara / SaaS',
@@ -369,6 +342,12 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_rate": D("0.25"),
     "deductibility": 'full',
     "mcc_codes": [5734, 5817, 5818],
+    # Swedish web hosts and domain registrars charge 25 % moms: same account as
+    # it_cloud_hosting, but 2641 instead of reverse charge. No vendor the
+    # counterpart directory places abroad is here: a seller abroad charges no
+    # Swedish moms unless its invoice shows it, so it is on it_saas_eu or
+    # it_saas_non_eu by where it bills from (GitHub crm#1431, the rest
+    # crm#1498).
     "keywords": [
       'software',
       'saas',
@@ -376,36 +355,25 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
       'licens',
       'subscription',
       'app',
-      'microsoft',
-      'google',
-      'adobe',
-      'slack',
-      'notion',
-      'figma',
-      'github',
-      'atlassian',
-      'jira',
       'antivirus',
       'vpn',
       'norton',
-      '1password',
       'lastpass',
       'bitwarden',
       'spotify',
       'crm',
-      'hubspot',
       'salesforce',
-      'pipedrive',
       'asana',
       'monday',
       'trello',
       'basecamp',
       'clickup',
       'linear',
-      'dropbox',
       'onedrive',
       'icloud',
       'backup',
+      'loopia',
+      'binero',
     ],
     "risk_level": 'NONE',
     "requires_review": False,
@@ -413,7 +381,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "auto_match_confidence": D("0.90"),
     "default_private": False,
     "fallback_category": 'expense_software',
-    "description_sv": 'Programvarulicens eller SaaS-prenumeration (svensk leverantör med moms)',
+    "description_sv": 'Programvarulicens, SaaS-prenumeration, webbhotell eller domän (svensk leverantör med moms)',
     "common": False,
   },
   {
@@ -428,8 +396,14 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_treatment": 'reverse_charge',
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": 'Utländsk leverantör (EU/USA) med omvänd skattskyldighet',
+    "special_rules_sv": 'Leverantör i annat EU-land fakturerar utan moms; du redovisar 25 % själv (ruta 21, 30 och 48). Leverantör utanför EU, till exempel i USA: välj Programvara / SaaS utanför EU (ruta 22).',
     "mcc_codes": [5734, 5817, 5818],
+    # Google Workspace is billed from Ireland. Card texts also write it
+    # "GOOGLE*WORKSPACE" and "GOOGLE *WORKSPACE". 'copilot' alone is
+    # Microsoft's, billed from Ireland like Google Workspace. GitHub Copilot
+    # is GitHub's, billed from the US: it_saas_non_eu (crm#1431). Microsoft,
+    # Adobe, Slack, Dropbox, HubSpot and Pipedrive bill from the EU too
+    # (counterpart directory) and left the 25 % template (crm#1498).
     "keywords": [
       'software',
       'saas',
@@ -444,9 +418,25 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
       'ai',
       'midjourney',
       'copilot',
+      'microsoft copilot',
+      'microsoft 365 copilot',
+      'm365 copilot',
       'google cloud',
       'aws',
       'azure',
+      'google workspace',
+      'google*workspace',
+      'google *workspace',
+      'workspace',
+      'gsuite',
+      'google gsuite',
+      'google*gsuite',
+      'microsoft',
+      'adobe',
+      'slack',
+      'dropbox',
+      'hubspot',
+      'pipedrive',
     ],
     "risk_level": 'LOW',
     "requires_review": False,
@@ -454,9 +444,40 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "auto_match_confidence": D("0.80"),
     "default_private": False,
     "fallback_category": 'expense_software',
-    "description_sv": 'Programvara från utländsk leverantör med omvänd skattskyldighet',
+    "description_sv": 'Programvara från leverantör i annat EU-land med omvänd skattskyldighet',
     "common": True,
     "requires_vat_registration_data": True,
+  },
+  {
+    # The non-EU sibling of it_saas_eu: same cost account and MCCs, only the
+    # basis box differs (4531, ruta 22). Keywords are vendors the counterpart
+    # directory places outside the EU, never an EU-billed one. 'github copilot'
+    # is the second hit that keeps GitHub Copilot ahead of it_saas_eu's
+    # 'copilot' (crm#1431).
+    "id": 'it_saas_non_eu',
+    "name_sv": 'Programvara / SaaS utanför EU (omvänd moms)',
+    "name_en": 'Software / SaaS from outside the EU (reverse charge)',
+    "group": 'it_software',
+    "direction": 'expense',
+    "entity_applicability": 'all',
+    "debit_account": '5420',
+    "credit_account": '1930',
+    "vat_treatment": 'reverse_charge',
+    "vat_rate": D("0"),
+    "deductibility": 'full',
+    "special_rules_sv": 'Leverantör utanför EU, till exempel i USA, fakturerar utan moms; du redovisar 25 % själv (ruta 22, 30 och 48). Leverantör i annat EU-land: välj Programvara / SaaS (omvänd moms), ruta 21.',
+    "mcc_codes": [5734, 5817, 5818],
+    "keywords": ['supabase', 'github', 'github copilot', 'notion', 'figma', 'atlassian', '1password'],
+    "risk_level": 'LOW',
+    "requires_review": False,
+    "impact_score": 9,
+    "auto_match_confidence": D("0.80"),
+    "default_private": False,
+    "fallback_category": 'expense_software',
+    "description_sv": 'Programvara, SaaS eller molntjänst från leverantör utanför EU med omvänd skattskyldighet',
+    "common": True,
+    "requires_vat_registration_data": True,
+    "reverse_charge_supplier_type": 'non_eu_business',
   },
   {
     "id": 'it_cloud_hosting',
@@ -471,7 +492,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_treatment": 'reverse_charge',
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": 'Ofta EU/utländsk leverantör med omvänd skattskyldighet',
+    "special_rules_sv": 'Bokförs som tjänst från annat EU-land med omvänd skattskyldighet (ruta 21, 30 och 48). Leverantör utanför EU: välj Programvara / SaaS utanför EU (ruta 22). Svensk leverantör som tar ut moms: välj Programvara / SaaS.',
     "mcc_codes": [4816],
     "keywords": [
       'aws',
@@ -486,11 +507,8 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
       'digitalocean',
       'cloudflare',
       'hetzner',
-      'domän',
       'domain',
       'dns',
-      'loopia',
-      'binero',
       'godaddy',
     ],
     "risk_level": 'NONE',
@@ -578,12 +596,18 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "deductibility": 'full',
     "special_rules_sv": 'Google/Meta fakturerar ofta från Irland → omvänd skattskyldighet',
     "mcc_codes": [7311],
+    # Card texts write Google Ads "GOOGLE*ADS1234" and Meta's ads "FACEBK *"
+    # (crm#1498: they matched only the 25 % software template's 'google').
     "keywords": [
       'google ads',
+      'google*ads',
+      'google *ads',
+      'googleads',
       'facebook ads',
       'meta ads',
       'instagram ads',
       'linkedin ads',
+      'facebk',
       'annons',
       'advertising',
       'adwords',
@@ -684,6 +708,8 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "deductibility": 'full',
     "special_rules_sv": 'Persontransport har 6% moms (flyg, tåg, taxi)',
     "mcc_codes": [3000, 3001, 3002, 3003, 4511, 4011, 4111, 4112, 4131, 4121],
+    # Ride apps as whole words ("HUBER", "Boltzmann" are not rides), and not
+    # their meal deliveries (Uber Eats, Bolt Food), which are no persontransport.
     "keywords": [
       'flyg',
       'sas',
@@ -698,10 +724,11 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
       'skånetrafiken',
       'kollektivtrafik',
       'taxi',
-      'uber',
-      'bolt',
+      '=uber',
+      '=bolt',
       'cab',
     ],
+    "excluded_keywords": ['=eats', '=food'],
     "risk_level": 'LOW',
     "requires_review": False,
     "impact_score": 7,
@@ -769,15 +796,33 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "group": 'representation',
     "direction": 'expense',
     "entity_applicability": 'all',
-    "debit_account": '6071',
+    # A meal (the restaurant MCCs, 12 % moms, lunch and middag below) is not
+    # deductible for income tax since 2017 (IL 16 kap. 2 §), so it books on
+    # 6072 Representation, ej avdragsgill; 6071 is for what stays deductible,
+    # such as enklare förtäring (swedish-daily-bookkeeping, B1). accounted#86.
+    "debit_account": '6072',
     "credit_account": '1930',
     "vat_treatment": 'reduced_12',
     "vat_rate": D("0.12"),
     "deductibility": 'conditional',
-    "deductibility_note_sv": 'Momsavdrag på högst 300 kr/person (schablon 46 kr/person vid mat och alkohol); måltider inte avdragsgilla för inkomstskatt sedan 2017',
-    "special_rules_sv": 'Dokumentera syfte, deltagare och företag.',
+    # 300 kr is the VAT BASE per person and occasion, not the deduction
+    # (ML 13 kap. 24-25 §§). The template has no participant count, so it
+    # books the VAT on the whole amount: right up to the cap, and the note
+    # tells the reviewer to check the moms line above it.
+    "deductibility_note_sv": 'Måltider är inte avdragsgilla för inkomstskatt sedan 2017 och bokas på 6072. Momsen är avdragsgill på ett underlag om högst 300 kr exkl. moms per person och tillfälle (högst 36 kr per person för enbart mat på restaurang, schablon 46 kr vid mat och alkohol): kontrollera momsraden mot antalet deltagare. Enklare förtäring (fika, högst 60 kr per person exkl. moms) bokas på 6071.',
+    # Said where it goes: "Dokumentera" alone read as "upload a file", and
+    # a written note on the verifikat is enough (crm#1342).
+    "special_rules_sv": 'Skriv syfte och deltagare (namn och företag) i verifikatets anteckning, eller bifoga ett underlag där de står.',
     "mcc_codes": [5812, 5813, 5814],
-    "keywords": ['representation', 'lunch', 'middag', 'restaurang', 'restaurant', 'kund', 'kundmöte', 'gåva', 'present', 'representationsgåva'],
+    # Meal words only. A gift is not a meal: within 300 kr excl. moms it is
+    # deductible (6071) and usually carries 25 % moms, so proposing this
+    # template (6072, 12 %) for one was wrong twice (accounted#86).
+    # 'representation' counts as a whole word only: a compound is what its
+    # last part names, so "representationsgåva" is a gift and
+    # "representationsmiddag" a meal through 'middag'. 'kund' is gone: it
+    # named no meal, only "kundreskontra" and "gåva till kund" (accounted#92).
+    "keywords": ['=representation', 'lunch', 'middag', 'restaurang', 'restaurant', 'kundmöte'],
+    "excluded_keywords": GIFT_WORDS,
     "risk_level": 'HIGH',
     "requires_review": True,
     "impact_score": 7,
@@ -794,15 +839,21 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "group": 'representation',
     "direction": 'expense',
     "entity_applicability": 'all',
-    "debit_account": '7631',
+    # The staff twin of representation_external: a teamlunch or a julbord is
+    # a meal, not income-tax deductible since 2017 (IL 16 kap. 2 §), so it
+    # books on 7632; 7631 is for enklare förtäring and the personalfest's
+    # kringkostnader (swedish-daily-bookkeeping, B2). accounted#86.
+    "debit_account": '7632',
     "credit_account": '1930',
     "vat_treatment": 'reduced_12',
     "vat_rate": D("0.12"),
     "deductibility": 'conditional',
-    "deductibility_note_sv": 'Enklare förtäring avdragsgill upp till 60 kr/person; måltider inte avdragsgilla för inkomstskatt sedan 2017',
-    "special_rules_sv": 'Personalfest, teamlunch, fika. Momsavdrag på högst 300 kr/person (schablon 46 kr/person vid mat och alkohol).',
+    "deductibility_note_sv": 'Måltider är inte avdragsgilla för inkomstskatt sedan 2017 och bokas på 7632. Enklare förtäring (fika, högst 60 kr per person exkl. moms) och kringkostnader vid personalfest (högst 180 kr per person exkl. moms) bokas på 7631.',
+    "special_rules_sv": 'Personalfest, teamlunch, fika. Momsen är avdragsgill på ett underlag om högst 300 kr exkl. moms per person och tillfälle (högst 36 kr per person för enbart mat på restaurang, schablon 46 kr vid mat och alkohol).',
     "mcc_codes": [5812, 5813, 5814],
     "keywords": ['personalfest', 'intern representation', 'teamlunch', 'personallunch', 'fika', 'julfest', 'after work', 'intern lunch'],
+    # A julgåva to staff is a personalkostnad (7690/7699), not a meal.
+    "excluded_keywords": GIFT_WORDS,
     "risk_level": 'LOW',
     "requires_review": False,
     "impact_score": 5,
@@ -903,10 +954,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Pension insurance (legal entity)',
     "group": 'insurance',
     "direction": 'expense',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
     "debit_account": '7410',
     "credit_account": '1930',
     "vat_treatment": 'exempt',
@@ -1025,33 +1073,54 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "common": True,
   },
   {
-    # Stripe Payments Europe Ltd (Ireland) invoices its fees without VAT and
-    # the Swedish buyer reports them under reverse charge, the same way the
-    # Stripe extension books fees inside a payout (extensions/general/stripe/
-    # lib/payouts.ts): ruta 21 basis, 25 % fictitious VAT on 2614 and 2645.
+    # Stripe's processing fee is a payment service, exempt under ML 10 kap.
+    # 33 § even from Stripe Payments Europe in Ireland: no reverse charge,
+    # nothing in rutor 21, 30 or 48 (swedish-daily-bookkeeping, payment
+    # providers §6-7), the model the single-invoice fee (crm#1364) and the
+    # split row's fee rows (issue #131) book with. Stripe's software
+    # (Billing, Radar, Tax) is a taxable service on its own invoice lines,
+    # not this template. The id stays: mapping rules and inbox suggestions
+    # store it.
     "id": 'payment_fees_eu',
-    "name_sv": 'Stripe-avgifter (omvänd moms)',
-    "name_en": 'Stripe fees (reverse charge)',
+    "name_sv": 'Stripe-avgifter',
+    "name_en": 'Stripe fees',
     "group": 'bank_finance',
     "direction": 'expense',
     "entity_applicability": 'all',
     "debit_account": '6570',
     "credit_account": '1930',
-    "vat_treatment": 'reverse_charge',
+    "vat_treatment": 'exempt',
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": 'Fakturerat utan moms från Irland; köparen redovisar omvänd moms (ruta 21, 30 och 48).',
+    "special_rules_sv": 'Transaktionsavgifter är en momsfri betaltjänst (ML 10 kap. 33 §), även från Irland: ingen omvänd moms och inget i momsdeklarationen. Stripes programvara (Billing, Radar, Tax) är momspliktig och bokförs separat.',
     "mcc_codes": [],
     "keywords": ['stripe'],
+    # Stripe's software, as its own balance rows name it ("Stripe: Billing -
+    # Usage Fee", "Stripe: Automatic Taxes", "Stripe: Tax Api Calculation")
+    # or a bank row does ("Stripe Tax calculation fee"): taxable, so never
+    # proposed as this exempt fee. Whole words with the product right after
+    # "Stripe", because a processing fee row carries the payer's name after
+    # "Stripe-betalning", which may read "Tax" or "Billing"
+    # (extensions/general/stripe/lib/transaction-sync.ts).
+    "excluded_keywords": [
+      '=stripe billing',
+      '=stripe automatic tax',
+      '=stripe automatic taxes',
+      '=stripe tax',
+      '=stripe radar',
+      '=stripe invoicing',
+      '=stripe sigma',
+      '=stripe revenue recognition',
+      '=stripe identity',
+    ],
     "risk_level": 'LOW',
     "requires_review": False,
     "impact_score": 8,
     "auto_match_confidence": D("0.85"),
     "default_private": False,
     "fallback_category": 'expense_bank_fees',
-    "description_sv": 'Avgifter från Stripe (EU-leverantör) med omvänd skattskyldighet',
+    "description_sv": 'Transaktionsavgifter från Stripe, momsfria',
     "common": True,
-    "requires_vat_registration_data": True,
   },
   {
     "id": 'bank_interest_income',
@@ -1153,21 +1222,25 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "group": 'telecom',
     "direction": 'expense',
     "entity_applicability": 'all',
-    "debit_account": '6211',
+    "debit_account": '6212',
     "credit_account": '1930',
     "vat_treatment": 'standard_25',
     "vat_rate": D("0.25"),
     "deductibility": 'conditional',
     "deductibility_note_sv": 'Blandad användning: bara yrkesmässig del avdragsgill',
     "mcc_codes": [4812, 4813, 4814],
-    "keywords": ['mobil', 'tele2', 'telia', 'tre', 'telenor', 'hallon', 'comviq', 'mobilabonnemang', 'telefon', 'fast telefon', 'ip-telefoni', 'voip'],
+    "keywords": ['mobil', 'tele2', 'telia', 'tre', 'telenor', 'hallon', 'comviq', 'mobilabonnemang', 'telefon'],
+    # A landline, VoIP or switchboard bill belongs on 6211 Fast telefoni, not
+    # on this template's 6212 Mobiltelefon (BAS 2026). 'växel' sits inside any
+    # switchboard compound: telefonväxel, växeltjänst, molnväxel.
+    "excluded_keywords": ['fast telefon', 'fasttelefon', 'ip-telefon', 'ip telefon', 'voip', 'växel'],
     "risk_level": 'LOW',
     "requires_review": False,
     "impact_score": 8,
     "auto_match_confidence": D("0.85"),
     "default_private": False,
     "fallback_category": 'expense_other',
-    "description_sv": 'Telefon och mobilabonnemang (granska yrkesmässig andel)',
+    "description_sv": 'Mobilabonnemang (granska yrkesmässig andel)',
     "common": True,
   },
   {
@@ -1263,10 +1336,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Salary (net)',
     "group": 'personnel',
     "direction": 'expense',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
     "debit_account": '7210',
     "credit_account": '1930',
     "vat_treatment": None,
@@ -1290,10 +1360,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Employer social contributions',
     "group": 'personnel',
     "direction": 'expense',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
     "debit_account": '2731',
     "credit_account": '1930',
     "vat_treatment": None,
@@ -1317,17 +1384,20 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Preliminary tax (legal entity)',
     "group": 'personnel',
     "direction": 'expense',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
-    "debit_account": '2510',
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
+    # 2518 Betald F-skatt, not the 2510 summary account: the paid preliminary
+    # tax has to stay separable from the estimated liability until bokslut
+    # nets them.
+    "debit_account": '2518',
     "credit_account": '1930',
     "vat_treatment": None,
     "vat_rate": D("0"),
     "deductibility": 'full',
     "mcc_codes": [],
     "keywords": ['preliminärskatt', 'skatt', 'tax', 'skatteverket', 'skattekonto'],
+    # A provider's fee that names a tax (Stripe Tax, a tax API, a transfer
+    # service's fee on a tax payment) is a cost, not tax paid.
+    "excluded_keywords": ['stripe', '=api', '=calculation', '=fee', '=fees', '=charge', '=charges'],
     "risk_level": 'NONE',
     "requires_review": True,
     "impact_score": 7,
@@ -2433,10 +2503,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Capital insurance deposit',
     "group": 'financial',
     "direction": 'transfer',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
     "debit_account": '1385',
     "credit_account": '1930',
     "vat_treatment": None,
@@ -2460,10 +2527,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "name_en": 'Purchase of shares and funds',
     "group": 'financial',
     "direction": 'transfer',
-    "entity_applicability": (
-      'aktiebolag',
-      'ekonomisk_forening',
-    ),
+    "entity_applicability": ('aktiebolag', 'ekonomisk_forening'),
     "debit_account": '1810',
     "credit_account": '1930',
     "vat_treatment": None,
@@ -2622,9 +2686,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_treatment": None,
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": (
-      'Medlemsinsatser är bundet eget kapital (ÅRL 3 kap. 10 b §), inte en intäkt, och beskattas inte hos föreningen. Stäm av mot medlemsförteckningen (EFL 5 kap.). Återbetalning vid avgång bokförs D 2083 / K 1930 först efter beslut och kontroll av utbetalningsbart belopp (EFL 10 kap. 11 §).'
-    ),
+    "special_rules_sv": 'Medlemsinsatser är bundet eget kapital (ÅRL 3 kap. 10 b §), inte en intäkt, och beskattas inte hos föreningen. Stäm av mot medlemsförteckningen (EFL 5 kap.). Återbetalning vid avgång bokförs D 2083 / K 1930 först efter beslut och kontroll av utbetalningsbart belopp (EFL 10 kap. 11 §).',
     "mcc_codes": [],
     "keywords": ['medlemsinsats', 'insats', 'insatskapital', 'andel', 'medlemskapital'],
     "risk_level": 'NONE',
@@ -2648,9 +2710,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_treatment": None,
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": (
-      'Förlagsinsatser (EFL 11 kap.) är bundet eget kapital som redovisas skilt från medlemsinsatserna (ÅRL 3 kap. 10 b §). Föreningen ska föra en förteckning över förlagsinsatserna (EFL 11 kap. 6 §); inlösen får ske tidigast efter fem år (EFL 11 kap. 7 §).'
-    ),
+    "special_rules_sv": 'Förlagsinsatser (EFL 11 kap.) är bundet eget kapital som redovisas skilt från medlemsinsatserna (ÅRL 3 kap. 10 b §). Föreningen ska föra en förteckning över förlagsinsatserna (EFL 11 kap. 6 §); inlösen får ske tidigast efter fem år (EFL 11 kap. 7 §).',
     "mcc_codes": [],
     "keywords": ['förlagsinsats', 'förlagsandel', 'förlagsandelsbevis'],
     "risk_level": 'NONE',
@@ -2674,9 +2734,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
     "vat_treatment": 'exempt',
     "vat_rate": D("0"),
     "deductibility": 'full',
-    "special_rules_sv": (
-      'Medlemsavgifter som täcker föreningens administration är övriga rörelseintäkter, skattefria för föreningen och utan moms; bokslutet föreslår saldot på 3901 som avdrag i INK2S 4.5c. Motsvarande administrationskostnader är inte avdragsgilla och anges manuellt under 4.3c (Skatteverket, "Deklarera för en ekonomisk förening"). Serviceavgifter för tjänster till medlemmarna är vanlig momspliktig omsättning och bokförs med försäljningsmallarna.'
-    ),
+    "special_rules_sv": 'Medlemsavgifter som täcker föreningens administration är övriga rörelseintäkter, skattefria för föreningen och utan moms; bokslutet föreslår saldot på 3901 som avdrag i INK2S 4.5c. Motsvarande administrationskostnader är inte avdragsgilla och anges manuellt under 4.3c (Skatteverket, "Deklarera för en ekonomisk förening"). Serviceavgifter för tjänster till medlemmarna är vanlig momspliktig omsättning och bokförs med försäljningsmallarna.',
     "mcc_codes": [],
     "keywords": ['medlemsavgift', 'årsavgift', 'medlemskap', 'membership fee'],
     "risk_level": 'NONE',
@@ -2694,15 +2752,7 @@ BOOKING_TEMPLATES: tuple[BookingTemplate, ...] = (
 # Lookup Indexes (built once at module load)
 # ============================================================
 
-_template_by_id: dict[str, BookingTemplate] = {}
-_templates_by_group: dict[str, list[BookingTemplate]] = {}
-_templates_by_mcc: dict[int, list[BookingTemplate]] = {}
-
-for _t in BOOKING_TEMPLATES:
-  _template_by_id[_t["id"]] = _t
-  _templates_by_group.setdefault(_t["group"], []).append(_t)
-  for _mcc in _t["mcc_codes"]:
-    _templates_by_mcc.setdefault(_mcc, []).append(_t)
+_template_by_id: dict[str, BookingTemplate] = {t["id"]: t for t in BOOKING_TEMPLATES}
 
 # ============================================================
 # Public API
@@ -2712,24 +2762,6 @@ for _t in BOOKING_TEMPLATES:
 def get_template_by_id(template_id: str) -> BookingTemplate | None:
   """O(1) lookup by template ID."""
   return _template_by_id.get(template_id)
-
-
-def get_templates_by_group(group: str) -> list[BookingTemplate]:
-  """All templates in a group."""
-  return _templates_by_group.get(group) or []
-
-
-def get_templates_by_mcc(mcc: int) -> list[BookingTemplate]:
-  """Templates matching a specific MCC code."""
-  return _templates_by_mcc.get(mcc) or []
-
-
-def get_template_groups() -> list[TemplateGroupInfo]:
-  """All groups with labels and their templates, in GROUP_LABELS order."""
-  return [
-    {"group": group, "label_sv": labels["sv"], "label_en": labels["en"], "templates": _templates_by_group.get(group) or []}
-    for group, labels in GROUP_LABELS.items()
-  ]
 
 
 _ALL_DIGITS = compile_js_regex(r"^\d+$")
@@ -2860,27 +2892,25 @@ def strip_bank_noise(lower_text: str) -> str:
 WHOLE_WORD_KEYWORD_MAX = 3
 
 
-def _keyword_matches(search_text: str, search_words: set[str], keyword: str) -> bool:
-  """keywordMatches, with the keyword's JS length (UTF-16 code units)."""
-  if _js_len(keyword) <= WHOLE_WORD_KEYWORD_MAX:
-    return keyword in search_words
-  return keyword in search_text
+def _padded_words_of(text: str) -> str:
+  """The text's words, single-spaced, with a space at each end: a whole word is ` word `. Words are the runs of letters
+  and numbers (`/[^\\p{L}\\p{N}]+/u`: Unicode general categories L* and N*), per code point."""
+  words = "".join(ch if unicodedata.category(ch)[0] in "LN" else " " for ch in text).split()
+  return f" {' '.join(words)} "
 
 
-def _words(text: str) -> set[str]:
-  """`new Set(text.split(/[^\\p{L}\\p{N}]+/u).filter(Boolean))`: the runs of letters and numbers (Unicode general
-  categories L* and N*), per code point."""
-  words: set[str] = set()
-  current: list[str] = []
-  for ch in text:
-    if unicodedata.category(ch)[0] in "LN":
-      current.append(ch)
-    elif current:
-      words.add("".join(current))
-      current = []
-  if current:
-    words.add("".join(current))
-  return words
+def _keyword_matches(search_text: str, padded_words: str, keyword: str) -> bool:
+  """Whether one keyword is in the text. A keyword longer than three letters may sit inside a word: a Swedish compound
+  puts the thing it names last ("kundlunch", "fjärruppvärmning") and a card descriptor glues words together
+  ("SKATTEVERKET", "CLOUDFLARE"), so a word boundary on every keyword would lose more right matches than wrong ones. A
+  short keyword (JS length), or one written with a leading '=' (the convention of the Inkorg's line matcher,
+  lib/categories/purchase-category-keywords.ts), matches whole words only: '=' is for a word that mostly opens a
+  compound naming something else ("representationsgåva" is a gift, accounted#92)."""
+  whole_word = keyword.startswith("=")
+  text = keyword[1:] if whole_word else keyword
+  if whole_word or _js_len(text) <= WHOLE_WORD_KEYWORD_MAX:
+    return _padded_words_of(text) in padded_words
+  return text in search_text
 
 
 def _js_len(text: str) -> int:
@@ -2904,7 +2934,7 @@ def find_matching_templates(transaction: Mapping[str, Any], entity_type: EntityT
   # Strip bank-method noise so e.g. "Överföring via internet" doesn't make the matcher believe the merchant is
   # "Internet" (-> 6230 telecom).
   search_text = strip_bank_noise(f"{desc_lower} {merchant_lower}")
-  search_words = _words(search_text)
+  padded_words = _padded_words_of(search_text)
   mcc_code = transaction.get("mcc_code")
 
   for t in BOOKING_TEMPLATES:
@@ -2916,6 +2946,10 @@ def find_matching_templates(transaction: Mapping[str, Any], entity_type: EntityT
     if t["direction"] == "income" and not is_income:
       continue
 
+    # A text that says it is something else (a gift is not a meal) keeps the template out, a restaurant MCC included.
+    if any(_keyword_matches(search_text, padded_words, kw.lower()) for kw in t.get("excluded_keywords", ())):
+      continue
+
     score = 0.0
 
     # MCC exact match: +0.4
@@ -2925,7 +2959,7 @@ def find_matching_templates(transaction: Mapping[str, Any], entity_type: EntityT
     # Keyword matches in description + merchant: +0.3 (proportional). Short keywords match whole words only: "el"
     # inside "vercel" or "hotel" made El & Uppvärmning the top proposal for a hosting bill.
     if t["keywords"]:
-      matched = sum(1 for kw in t["keywords"] if _keyword_matches(search_text, search_words, kw.lower()))
+      matched = sum(1 for kw in t["keywords"] if _keyword_matches(search_text, padded_words, kw.lower()))
       if matched > 0:
         score += 0.3 * min(matched / min(len(t["keywords"]), 3), 1)
 
@@ -2940,18 +2974,19 @@ def find_matching_templates(transaction: Mapping[str, Any], entity_type: EntityT
   return sorted(results, key=lambda m: m["confidence"], reverse=True)[:10]
 
 
-def _vat_line(account_number: str, debit: float, credit: float, description: str) -> VatJournalLine:
-  return {"account_number": account_number, "debit_amount": from_double(float(debit)), "credit_amount": from_double(float(credit)), "description": description}
-
-
 def build_mapping_result_from_template(
   template: Mapping[str, Any],
   transaction: Mapping[str, Any],
   entity_type: EntityType,
   vat_registered: bool | None = None,
+  skattekonto_account: str | None = None,
 ) -> MappingResult:
   """Convert a booking template into a MappingResult (the same pattern as the category mapping's
-  buildMappingResultFromCategory)."""
+  buildMappingResultFromCategory).
+
+  `skattekonto_account` is the company's skattekonto account (template_skattekonto_account_for): the template's 1630
+  books on it, 2012 for an enskild firma that runs the skattekonto there (PH 175). Callers pass it for a template that
+  names 1630."""
   is_expense = transaction["amount"] < 0
   is_business = not template["default_private"]
   # The template's treatment resolved for the company's VAT registration: a non-registered company books a
@@ -2963,6 +2998,8 @@ def build_mapping_result_from_template(
   debit_account = template_account_for_form(entity_type, template["debit_account"], template.get("debit_account_ab"))
   credit_account = template_account_for_form(entity_type, template["credit_account"], template.get("credit_account_ab"))
   assert debit_account is not None and credit_account is not None
+  debit_account = template_skattekonto_account(debit_account, skattekonto_account)
+  credit_account = template_skattekonto_account(credit_account, skattekonto_account)
 
   # Always work in SEK. For non-SEK transactions, resolve the SEK-equivalent (via amount_sek or amount *
   # exchange_rate); for SEK rows this is a no-op. Without this, VAT and reverse-charge lines would be emitted in the
@@ -2971,35 +3008,20 @@ def build_mapping_result_from_template(
     to_double(currency.resolve_sek_amount(transaction["amount"], transaction.get("amount_sek"), transaction.get("currency"), transaction.get("exchange_rate")))
   )
 
-  vat_lines: list[VatJournalLine] = []
-  if is_business and vat_treatment and template["deductibility"] != "non_deductible":
-    vat_rate = get_vat_rate(vat_treatment)
-
-    if vat_treatment == "reverse_charge" and is_expense:
-      # EU/non-EU/domestic reverse charge: emit BOTH the fiktiv-moms pair (2645|2647 / 2614) AND the basbelopp pair
-      # (44xx|45xx / 4598). The basbelopp pair populates momsdeklaration rutor 20-24; without it Skatteverket rejects
-      # with FK004 ("ruta 30-32 utan motsvarande basbelopp i 20-24", ML 13 kap kräver båda sidor).
-      #
-      # No basbelopp pair when the template already books the expense directly to a basis account (44xx/45xx
-      # series): would double-count.
-      rc_lines = generate_reverse_charge_purchase_lines(
-        base=abs_amount,
-        rate=0.25,  # fiktiv moms rate; current templates are 25%
-        kind=reverse_charge_kind_for_supplier_type(template.get("reverse_charge_supplier_type") or "eu_business"),
-        basis_base=0 if cost_account_reports_rc_basis(debit_account) else abs_amount,
-      )
-      for rcl in rc_lines:
-        vat_lines.append(_vat_line(rcl["account_number"], rcl["debit_amount"], rcl["credit_amount"], rcl.get("line_description") or ""))
-    elif vat_rate > 0 and is_expense:
-      # Input VAT deduction
-      vat_line = generate_input_vat_line(abs_amount, vat_rate)
-      if vat_line:
-        vat_lines.append(_vat_line(vat_line["account_number"], vat_line["debit_amount"], vat_line["credit_amount"], vat_line.get("line_description") or ""))
-    elif vat_rate > 0 and not is_expense:
-      # Output VAT (income)
-      vat_amount = js_math_round((abs_amount * vat_rate / (1 + vat_rate)) * 100) / 100
-      vat_account = {"standard_25": "2611", "reduced_12": "2621", "reduced_6": "2631"}.get(vat_treatment, "2611")
-      vat_lines.append(_vat_line(vat_account, 0, vat_amount, f"Utgående moms {js_number(vat_rate * 100)}%"))
+  # A reverse-charge template whose debit account reports the basis itself (4515, or an account with a reverse-charge
+  # momskod) loses the basis pair, and takes that account's momssats, when the booking door settles it with the chart
+  # (reconcileRcBasisWithChart, rc-basis-reconcile.ts, bookkeeping.api.15): keeping the pair would double-count.
+  vat_lines = (
+    bank_row_vat_lines(
+      treatment=vat_treatment,
+      abs_sek=abs_amount,
+      nature="expense" if is_expense else "income",
+      reversal=False,
+      reverse_charge_kind=reverse_charge_kind_for_supplier_type(template.get("reverse_charge_supplier_type") or "eu_business"),
+    )
+    if is_business and template["deductibility"] != "non_deductible"
+    else []
+  )
 
   return {
     "rule": None,
@@ -3013,3 +3035,11 @@ def build_mapping_result_from_template(
     "vat_lines": vat_lines,
     "description": f"{template['name_sv']}: {js_str(transaction.get('description', UNDEFINED))}",
   }
+
+
+async def template_skattekonto_account_for(session: AsyncSession, company_id: UUID | str, template: Mapping[str, Any]) -> str | None:
+  """The skattekonto account build_mapping_result_from_template takes for this company: read (resolve_skattekonto_account,
+  which raises when it cannot be read) only when the template names the skattekonto (1630) on either form's accounts;
+  None, without a read, otherwise."""
+  accounts = [template.get(key) for key in ("debit_account", "credit_account", "debit_account_ab", "credit_account_ab")]
+  return await resolve_skattekonto_account(session, company_id) if template_touches_skattekonto(accounts) else None

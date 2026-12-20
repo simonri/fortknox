@@ -24,18 +24,8 @@ from api.money import js_round2
 from api.reports.service import rutor_from_totals
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.tests.port_manifest import behind_pin
 
 BAS_REFERENCE_STUB = "api.accounts.service.get_bas_reference"
-# category-mapping.ts at f55bc8614 (crm#1136 refunds, the momsfri account per legal form, goods accounts, 6072) is
-# bookkeeping.delta.18.
-CATEGORY_HEAD = behind_pin("files", "src/lib/bookkeeping/category-mapping.ts", "category-mapping.ts at f55bc8614")
-# The goods accounts also need getRevenueAccount's goods option (invoice-accounts.ts, bookkeeping.delta.20), and a
-# refund's moms lines the head transaction-entries.ts (bookkeeping.delta.22): those cases wait for both owners.
-INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount's goods option")
-TRANSACTION_ENTRIES_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/transaction-entries.ts", "the moms taken back on a refund sits beside the debited business line"
-)
 
 
 @pytest.fixture(autouse=True)
@@ -339,7 +329,6 @@ class TestRepresentationVat:
 
   # accounted#86: the category is a meal nearly always, and a meal is not income-tax deductible since 2017 (IL 16 kap.
   # 2 §): 6072, not 6071.
-  @CATEGORY_HEAD
   def test_books_representation_on_6072_representation_ej_avdragsgill_for_every_form(self) -> None:
     for form in ("enskild_firma", "aktiebolag", "ekonomisk_forening", "ideell_forening"):
       assert get_default_account_for_category("expense_representation", form) == "6072"
@@ -355,7 +344,7 @@ INCOME_CASES = [
   ("reduced_6", "3003"),
   ("export", "3305"),
   ("reverse_charge", "3308"),
-  pytest.param("exempt", "3100", marks=CATEGORY_HEAD),
+  pytest.param("exempt", "3100"),
 ]
 
 
@@ -369,8 +358,8 @@ class TestIncomeAccountByVatTreatment:
     [
       *INCOME_CASES[:3],
       INCOME_CASES[5],
-      pytest.param("export", "3105", marks=[CATEGORY_HEAD, INVOICE_ACCOUNTS_HEAD]),
-      pytest.param("reverse_charge", "3108", marks=[CATEGORY_HEAD, INVOICE_ACCOUNTS_HEAD]),
+      pytest.param("export", "3105"),
+      pytest.param("reverse_charge", "3108"),
     ],
   )
   def test_income_products_maps(self, vat: str, expected_account: str) -> None:
@@ -522,7 +511,6 @@ class TestVatRegistration:
     assert result["vat_lines"] == []
     assert get_category_account_mapping("expense_software", -1250, True, "ideell_forening", None, False)["vatTreatment"] == "exempt"
 
-  @CATEGORY_HEAD
   def test_a_non_registered_company_books_income_as_a_momsfri_supply_the_forms_momsfri_account(self) -> None:
     result = build_mapping_result_from_category("income_services", self._income(), True, "ideell_forening", None, None, False)
     assert result["credit_account"] == "3100"
@@ -603,20 +591,11 @@ REFUNDS: list[dict[str, Any]] = [
 
 
 def _refund_params() -> list[Any]:
-  params = []
-  for category in INCOME_CATEGORIES:
-    for refund in REFUNDS:
-      marks = [
-        *([INVOICE_ACCOUNTS_HEAD] if category == "income_products" and refund.get("goods") else []),
-        *([TRANSACTION_ENTRIES_HEAD] if refund["vat_account"] else []),
-      ]
-      params.append(pytest.param(category, refund, id=f"{category}-{refund['vat']}", marks=marks))
-  return params
+  return [pytest.param(category, refund, id=f"{category}-{refund['vat']}") for category in INCOME_CATEGORIES for refund in REFUNDS]
 
 
 class TestRefundToACustomer:
   @pytest.mark.parametrize(("category", "refund"), _refund_params())
-  @CATEGORY_HEAD
   def test_debits_revenue_and_the_moms_it_carried_credits_the_bank(self, category: str, refund: dict[str, Any]) -> None:
     revenue_account = (
       "3999" if category == "income_other" else (refund.get("goods") or refund["revenue"]) if category == "income_products" else refund["revenue"]
@@ -633,7 +612,6 @@ class TestRefundToACustomer:
     assert not any(account in ("2641", "2645", "2614", "4535", "4598") for account, _, _ in lines)
 
   @pytest.mark.parametrize(("category", "refund"), _refund_params())
-  @CATEGORY_HEAD
   def test_is_the_sale_of_the_same_amount_with_every_side_swapped(self, category: str, refund: dict[str, Any]) -> None:
     assert sorted(_entry_lines(category, -125, refund["vat"])) == _mirrored(_entry_lines(category, 125, refund["vat"]))
 
@@ -643,13 +621,11 @@ class TestRefundToACustomer:
     assert _entry_lines(category, -125) == _entry_lines(category, -125, "standard_25")
 
   @pytest.mark.parametrize("category", INCOME_CATEGORIES)
-  @CATEGORY_HEAD
   def test_a_company_that_is_not_vat_registered_refunds_gross_on_the_momsfri_account_as_it_sold(self, category: str) -> None:
     lines = _entry_lines(category, -125, "standard_25", False)
     assert lines == _d([("3999" if category == "income_other" else "3100", 125, 0), ("1930", 0, 125)])
     assert sorted(lines) == _mirrored(_entry_lines(category, 125, "standard_25", False))
 
-  @CATEGORY_HEAD
   def test_get_category_account_mapping_puts_revenue_on_the_debit_side(self) -> None:
     assert get_category_account_mapping("income_services", -125, True, "enskild_firma", "standard_25") == {
       "debitAccount": "3001",
@@ -657,8 +633,6 @@ class TestRefundToACustomer:
       "vatTreatment": "standard_25",
     }
 
-  @CATEGORY_HEAD
-  @TRANSACTION_ENTRIES_HEAD
   def test_names_the_moms_line_as_a_reversal_of_utgaende_moms(self) -> None:
     tx = make_transaction(amount=-125)
     by_rate = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "reduced_12")
@@ -674,8 +648,6 @@ class TestRefundToACustomer:
       [("2611", 20, 0), ("3001", 105, 0), ("1930", 0, 125)]
     )
 
-  @CATEGORY_HEAD
-  @TRANSACTION_ENTRIES_HEAD
   def test_takes_the_moms_in_sek_for_a_refund_in_a_foreign_currency(self) -> None:
     tx = make_transaction(amount=-79.34, currency="USD", amount_sek=-754.52, exchange_rate=9.51)
     mapping = build_mapping_result_from_category("income_services", tx, True, "enskild_firma", "standard_25")
@@ -747,7 +719,7 @@ class TestACategoryOnItsOwnDirectionAndARefundFromASupplierBookAsBefore:
       ("standard_25", [("1930", 125, 0), ("3001", 0, 100), ("2611", 0, 25)]),
       ("reduced_12", [("1930", 125, 0), ("3002", 0, "111.61"), ("2621", 0, "13.39")]),
       ("reduced_6", [("1930", 125, 0), ("3003", 0, "117.92"), ("2631", 0, "7.08")]),
-      pytest.param("exempt", [("1930", 125, 0), ("3100", 0, 125)], marks=CATEGORY_HEAD),
+      pytest.param("exempt", [("1930", 125, 0), ("3100", 0, 125)]),
       ("export", [("1930", 125, 0), ("3305", 0, 125)]),
       ("reverse_charge", [("1930", 125, 0), ("3308", 0, 125)]),
     ],
@@ -795,7 +767,6 @@ class TestARefundIsNeverLearned:
     ("category", "amount"),
     [("income_services", -125), ("income_products", -125), ("income_other", -125), ("expense_software", 125), ("expense_bank_fees", 125)],
   )
-  @CATEGORY_HEAD
   def test_carries_the_direction_mismatch_flag(self, category: str, amount: int) -> None:
     result = build_mapping_result_from_category(category, make_transaction(amount=amount), True, "enskild_firma")
     assert result.get("direction_mismatch") is True

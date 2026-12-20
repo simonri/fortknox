@@ -3,8 +3,8 @@
   docs/port/tools/parity/setup.sh                                     # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_bookkeeping_counterparty.py  # writes the *.expected.json.gz files
 
-Covers lib/bookkeeping/charset-repair.ts (every export over an edge corpus: double-encoded, CP437-as-CP1252,
-lost-byte and stripped names, BOMs, astral characters, line terminators), lib/bookkeeping/counterparty-templates.ts's
+Covers lib/bookkeeping/charset-repair.ts (every function over an edge corpus: double-encoded and
+CP437-as-CP1252 names, BOMs, astral characters, line terminators), lib/bookkeeping/counterparty-templates.ts's
 pure exports (normalizeCounterpartyName, namesCounterparty, counterpartyTokenSet, formatCounterpartyName,
 calculateConfidence, resolveSource, the template direction readers) and, through bookkeeping_counterparty_oracle.ts,
 buildMappingResultFromCounterpartyTemplate and lib/bookkeeping/category-mapping.ts's buildMappingResultFromCategory
@@ -78,26 +78,6 @@ CHARSET_CORPUS = [
   "é kombinerad",
   "ﬁnans",
 ]
-
-CANDIDATE_SETS = [
-  [],
-  ["Företagskonto"],
-  ["Utgående moms försäljning inom Sverige, 25%", "Utgående moms på försäljning inom Sverige, 25 %"],
-  ["Ackumulerade nedskrivningar på bilar", "Ackumulerade avskrivningar på bilar"],
-  ["Utgående", "Utgaende"],
-  ["LeverantÃ¶rsskulder", "Leverantörsskulder"],
-  ["F”rmedlad frakt", "Förmedlad frakt"],
-  ["Kundfordringar – delad faktura"],
-  ["Forsaljning webshop"],
-  ["Försaljning varor 25%"],
-  ["Ränteintakter"],
-  ["Café 😀 kostnad", "Cafe x kostnad"],
-  ["a\nb", "a\rb", "a b", "a😀b", "axb"],
-  ["", "Kassa", "Kassa"],
-]
-
-LOST_BYTE_EXTRA = [f"a{FFFD}b", f"Caf{FFFD} 😀 kostnad", f"{FFFD}{FFFD}", f"a{FFFD}b.c", f"(a){FFFD}[b]"]
-LOST_BYTE_CANDIDATES = [["a\nb", "a\rb", "a b", "a😀b", "axb"], ["Café 😀 kostnad"], ["😀", "ab"], ["axb.c", "axbxc"], ["(a)x[b]", "ax b"]]
 
 DESCRIPTORS = [
   "",
@@ -213,8 +193,9 @@ CATEGORIES = [
   "private",
   "uncategorized",
 ]
-FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
+FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
 TREATMENTS = [UNDEFINED, "standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]
+HEAD_TREATMENTS = ["reverse_charge_domestic", "outside_scope"]
 REGISTRATIONS = [UNDEFINED, True, False, None]
 
 
@@ -267,6 +248,8 @@ def category_cases() -> list[list[object]]:
     [UNDEFINED, None, "eu_goods", "eu_services", "non_eu_services", "domestic_services"], TRANSACTIONS, ["expense_software", "expense_equipment", "income_services"]
   ):
     cases.append([account_category, t, True, "aktiebolag", "reverse_charge", None, UNDEFINED, kind])
+  for category, form, t, treatment in itertools.product(["income_services", "income_products", "expense_software"], FORMS, TRANSACTIONS[:2], HEAD_TREATMENTS):
+    cases.append([category, t, True, form, treatment, UNDEFINED, UNDEFINED, UNDEFINED])
   return cases
 
 
@@ -431,37 +414,36 @@ def record(module: str, export: str, cases: list[list[object]], out: Path, tmp: 
   subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
 
 
+def record_counterparty(t: Path) -> None:
+  descriptors = [[s] for s in DESCRIPTORS]
+  record(COUNTERPARTY, "normalizeCounterpartyName", descriptors, OUT / "counterparty_normalize_name.expected.json.gz", t)
+  record(COUNTERPARTY, "namesCounterparty", descriptors, OUT / "counterparty_names_counterparty.expected.json.gz", t)
+  record(COUNTERPARTY, "counterpartyTokenSet", descriptors, OUT / "counterparty_token_set.expected.json.gz", t)
+  record(COUNTERPARTY, "stripTrailingNoiseTokens", descriptors, OUT / "counterparty_strip_trailing_noise.expected.json.gz", t)
+  formats = [[s] for s in ["telia sverige ab", "", " ", "ab", "hb kb ek ef uf", "a  b", "éclair", "😀 smile", "ßtraße", "ica maxi", "x"]]
+  record(COUNTERPARTY, "formatCounterpartyName", formats, OUT / "counterparty_format_name.expected.json.gz", t)
+  record(COUNTERPARTY, "calculateConfidence", [[n] for n in CONFIDENCE], OUT / "counterparty_calculate_confidence.expected.json.gz", t)
+  record(COUNTERPARTY, "resolveSource", [[a, b] for a in SOURCES for b in SOURCES], OUT / "counterparty_resolve_source.expected.json.gz", t)
+  record(COUNTERPARTY, "legacyTemplateDirection", [[a, b] for a in ACCOUNTS for b in ACCOUNTS], OUT / "counterparty_legacy_direction.expected.json.gz", t)
+  record(COUNTERPARTY, "patternDirection", [[p] for p in PATTERNS], OUT / "counterparty_pattern_direction.expected.json.gz", t)
+  record(ORACLE, "counterpartyMapping", counterparty_cases(), OUT / "counterparty_mapping.expected.json.gz", t)
+  record(ORACLE, "populateCapture", populate_cases(), OUT / "counterparty_populate.expected.json.gz", t)
+
+
 def main() -> None:
   with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
+    # Accounted's counterparty-templates.ts at the pin is ported by bookkeeping.delta.19: until then its recordings stay
+    # the previous pin's, and `--without-counterparty` leaves them alone.
+    if "--without-counterparty" not in sys.argv[1:]:
+      record_counterparty(t)
     names = [[s] for s in CHARSET_CORPUS]
     for export, stem in [
-      ("hasLostByte", "has_lost_byte"),
       ("hasMojibakeSignature", "has_mojibake_signature"),
       ("hasCp1252Artifact", "has_cp1252_artifact"),
-      ("isClean", "is_clean"),
-      ("deaccent", "deaccent"),
       ("reverseMojibake", "reverse_mojibake"),
-      ("reverseCp437Mojibake", "reverse_cp437_mojibake"),
     ]:
       record(CHARSET, export, names, OUT / f"charset_repair_{stem}.expected.json.gz", t)
-    resolve = [[s, c] for s in CHARSET_CORPUS for c in CANDIDATE_SETS]
-    resolve += [[s, c] for s in LOST_BYTE_EXTRA for c in LOST_BYTE_CANDIDATES]
-    record(CHARSET, "resolveCorrectName", resolve, OUT / "charset_repair_resolve_correct_name.expected.json.gz", t)
-
-    descriptors = [[s] for s in DESCRIPTORS]
-    record(COUNTERPARTY, "normalizeCounterpartyName", descriptors, OUT / "counterparty_normalize_name.expected.json.gz", t)
-    record(COUNTERPARTY, "namesCounterparty", descriptors, OUT / "counterparty_names_counterparty.expected.json.gz", t)
-    record(COUNTERPARTY, "counterpartyTokenSet", descriptors, OUT / "counterparty_token_set.expected.json.gz", t)
-    record(COUNTERPARTY, "stripTrailingNoiseTokens", descriptors, OUT / "counterparty_strip_trailing_noise.expected.json.gz", t)
-    formats = [[s] for s in ["telia sverige ab", "", " ", "ab", "hb kb ek ef uf", "a  b", "éclair", "😀 smile", "ßtraße", "ica maxi", "x"]]
-    record(COUNTERPARTY, "formatCounterpartyName", formats, OUT / "counterparty_format_name.expected.json.gz", t)
-    record(COUNTERPARTY, "calculateConfidence", [[n] for n in CONFIDENCE], OUT / "counterparty_calculate_confidence.expected.json.gz", t)
-    record(COUNTERPARTY, "resolveSource", [[a, b] for a in SOURCES for b in SOURCES], OUT / "counterparty_resolve_source.expected.json.gz", t)
-    record(COUNTERPARTY, "legacyTemplateDirection", [[a, b] for a in ACCOUNTS for b in ACCOUNTS], OUT / "counterparty_legacy_direction.expected.json.gz", t)
-    record(COUNTERPARTY, "patternDirection", [[p] for p in PATTERNS], OUT / "counterparty_pattern_direction.expected.json.gz", t)
-    record(ORACLE, "counterpartyMapping", counterparty_cases(), OUT / "counterparty_mapping.expected.json.gz", t)
-    record(ORACLE, "populateCapture", populate_cases(), OUT / "counterparty_populate.expected.json.gz", t)
 
     record(ORACLE, "categoryMapping", category_cases(), OUT / "category_mapping_build.expected.json.gz", t)
     defaults = [[c, f] for c in CATEGORIES for f in FORMS]

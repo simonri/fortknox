@@ -193,6 +193,16 @@ class TestBooking:
     mapping = fakes.created[0]["mapping"]
     assert (mapping["debit_account"], mapping["credit_account"]) == ("6570", "1920")
 
+  @pytest.mark.parametrize(("template_id", "accounts"), [("goods_purchase_eu", ["2614", "2645"]), ("it_saas_non_eu", ["2614", "2645", "4531", "4598"])])
+  async def test_a_reverse_charge_standardmall_reports_the_purchase_in_its_ruta_once(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, template_id: str, accounts: list[str]
+  ) -> None:
+    t = await tx(session, company, user, merchant_name="Lieferant")
+    await enskild(session, company)
+    res = await categorize(client, t, {"is_business": True, "template_id": template_id})
+    assert res.status_code == 200, res.text
+    assert sorted(line["account_number"] for line in fakes.created[0]["mapping"]["vat_lines"]) == accounts
+
   async def test_books_a_transaction_dated_before_the_first_fiscal_year_without_minting_a_period(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes
   ) -> None:

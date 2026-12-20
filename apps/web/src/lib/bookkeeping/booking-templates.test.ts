@@ -9,6 +9,13 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { roundOre } from "@/lib/money";
+import type {
+  EntityType,
+  Transaction,
+  TransactionCategory,
+  VatTreatment,
+} from "@/types";
 import {
   BOOKING_TEMPLATES,
   buildMappingResultFromTemplate,
@@ -16,9 +23,6 @@ import {
   getAdvancedTemplates,
   getCommonTemplates,
   getTemplateById,
-  getTemplateGroups,
-  getTemplatesByGroup,
-  getTemplatesByMcc,
   searchTemplates,
   stripBankNoise,
   validateTemplateForEntity,
@@ -37,6 +41,7 @@ import {
   stripTrailingNoiseTokens,
 } from "./counterparty-templates";
 import { computeProposalLines } from "./proposal-lines";
+import type { ReverseChargeKind } from "./vat-entries";
 
 const FIXTURES = path.resolve(
   __dirname,
@@ -155,16 +160,7 @@ describe("booking-templates.ts web copy against the API's recording", () => {
     }
   });
 
-  it("groups, lookups, search and curated lists", () => {
-    replay("booking_templates_groups", () =>
-      getTemplateGroups().map((g) => ({ ...g, templates: ids(g.templates) })),
-    );
-    replay("booking_templates_by_group", (group: never) =>
-      ids(getTemplatesByGroup(group)),
-    );
-    replay("booking_templates_by_mcc", (mcc: never) =>
-      ids(getTemplatesByMcc(mcc)),
-    );
+  it("lookup, search and curated lists", () => {
     replay(
       "booking_templates_by_id",
       (id: never) => getTemplateById(id)?.id ?? null,
@@ -201,6 +197,7 @@ describe("booking-templates.ts web copy against the API's recording", () => {
         tx: never,
         form: never,
         registered: never,
+        skattekontoAccount: never,
       ) => {
         const t = getTemplateById(id);
         if (!t) throw new Error(`no template ${id}`);
@@ -209,6 +206,7 @@ describe("booking-templates.ts web copy against the API's recording", () => {
           tx,
           form,
           registered,
+          skattekontoAccount,
         );
       },
     );
@@ -257,15 +255,82 @@ describe("category-mapping.ts web copy against the API's recording", () => {
   });
 });
 
-describe("proposal-lines.ts web copy against the API's recording", () => {
-  it("computeProposalLines", () => {
-    // The oracle (docs/port/tools/parity/bookkeeping_api07_oracle.ts proposalLines) drops null keys first.
-    replay("proposal_lines", (input: never) =>
-      computeProposalLines(
-        Object.fromEntries(
-          Object.entries(input as object).filter(([, v]) => v !== null),
-        ) as never,
-      ),
-    );
+describe("proposal-lines.ts web copy against the booking it previews", () => {
+  it("computeProposalLines books the category mapping's accounts and moms, a refund reversed", () => {
+    const { cases } = load("category_mapping_build");
+    let compared = 0;
+    for (const { args } of cases) {
+      const [
+        category,
+        tx,
+        isBusiness,
+        form,
+        treatment,
+        vatAmount,
+        registered,
+        kind,
+      ] = decode(args) as [
+        TransactionCategory,
+        Transaction,
+        boolean,
+        EntityType,
+        VatTreatment | undefined,
+        number | undefined,
+        boolean | null | undefined,
+        ReverseChargeKind | undefined,
+      ];
+      if (
+        registered === false ||
+        !isBusiness ||
+        vatAmount !== undefined ||
+        tx.currency !== "SEK"
+      )
+        continue;
+      if (category === "private" || category === "uncategorized" || !tx.amount)
+        continue;
+      const mapping = buildMappingResultFromCategory(
+        category,
+        tx,
+        isBusiness,
+        form,
+        treatment,
+        undefined,
+        undefined,
+        kind,
+      );
+      const lines = computeProposalLines({
+        amount: tx.amount,
+        category,
+        entityType: form,
+        vatTreatment: treatment,
+        reverseChargeKind: kind,
+      });
+      const where = JSON.stringify(args);
+      const total = (side: string) =>
+        roundOre(
+          lines.reduce((sum, l) => sum + (l.side === side ? l.amount : 0), 0),
+        );
+      expect(total("debet"), where).toBe(total("kredit"));
+      const proposed = lines.map((l) => `${l.side} ${l.account}`);
+      const booked = [
+        `debet ${mapping.debit_account}`,
+        `kredit ${mapping.credit_account}`,
+        ...mapping.vat_lines.map(
+          (l) =>
+            `${l.debit_amount > 0 ? "debet" : "kredit"} ${l.account_number}`,
+        ),
+      ];
+      expect(proposed.sort(), where).toEqual(booked.sort());
+      for (const vat of mapping.vat_lines) {
+        expect(
+          lines.map((l) => `${l.account} ${l.amount}`),
+          where,
+        ).toContain(
+          `${vat.account_number} ${vat.debit_amount + vat.credit_amount}`,
+        );
+      }
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(1000);
   });
 });

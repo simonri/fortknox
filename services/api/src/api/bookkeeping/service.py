@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
 from api.bookkeeping.accruals_compute import count_calendar_months as count_calendar_months
 
 # The audit log reader (src/lib/core/audit/audit-service.ts, ported by bookkeeping.api.09).
@@ -68,11 +69,14 @@ from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
 
 
-def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None) -> str:
+def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None, *, goods: bool = False) -> str:
   """src/lib/bookkeeping/invoice-accounts.ts getRevenueAccount (ported early by bookkeeping.api.01 for the kontantmetoden
-  cut-off): the revenue account for a VAT treatment and form; goods delivered abroad (`goods_delivery_country`) book
-  the goods accounts 3108/3105 instead of the service accounts 3308/3305."""
-  from api.companies.entity_type import by_entity_type
+  cut-off): the revenue account for a VAT treatment and form. A sale of goods (`goods`: a bank row on the
+  income_products category; or a `goods_delivery_country`, which bookkeeping.delta.20 folds into `goods`) books the goods
+  accounts 3108/3105 instead of the service accounts 3308/3305."""
+  from api.companies.entity_type import template_account_for_form
+
+  goods = goods or bool(goods_delivery_country)
 
   match vat_treatment:
     case "standard_25":
@@ -82,13 +86,19 @@ def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", 
     case "reduced_6":
       return "3003"
     case "reverse_charge":
-      return "3108" if goods_delivery_country else "3308"
+      return "3108" if goods else "3308"
+    case "reverse_charge_domestic":
+      # Försäljning inom byggsektorn, omvänd betalningsskyldighet (ruta 41)
+      return "3231"
     case "export":
-      return "3105" if goods_delivery_country else "3305"
+      return "3105" if goods else "3305"
     case "exempt":
-      return by_entity_type(
-        entity_type, {"aktiebolag": "3004", "enskild_firma": "3100", "ideell_forening": "3100", "ekonomisk_forening": "3004", "bostadsrattsforening": "3004"}
-      )
+      # 3004 for a form that books like an aktiebolag (template column 'ab'), 3100 for the others.
+      return template_account_for_form(entity_type, "3100", "3004") or "3100"  # type: ignore[arg-type]
+    case "outside_scope":
+      # Not a supply made in Sweden, so no ruta: today dröjsmålsränta on a räntefaktura. Its lines carry their own
+      # account; this is the fallback for a line read without it.
+      return resolve_account_role(PINNED_JURISDICTION, "late_payment_interest_income")
     case _:
       return "3001"
 

@@ -6,8 +6,7 @@ hands the engine, recorded call by call and compared with Accounted's committed 
 through the port. Every argument of reverse_entry is recorded; the gap explanations are read back from the real
 voucher_gap_explanations table.
 
-The door's own storno event (stornoEvent) is the f55bc8614 signature of cancel-orphaned-entry.ts (bookkeeping.delta.18),
-so the first case is behind the pin until that chunk lands. The other three run the scenarios with POSTING_EVENTS
+The other three cases run the scenarios with POSTING_EVENTS
 shadow and strict; the posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so
 they are needs_stub on it.
 """
@@ -24,7 +23,6 @@ from api.bookkeeping.service import CannotReverseNonPostedError
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_accruals_route_engine_input import events_of
 from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -95,7 +93,6 @@ async def run_scenarios(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) 
 
 
 class TestOrphanedVerifikatCompensationEngineInput:
-  @behind_pin("files", "src/lib/bookkeeping/cancel-orphaned-entry.ts", "reverseOrphanedJournalEntry takes the door's stornoEvent")
   async def test_hands_the_engine_exactly_what_it_got_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("POSTING_EVENTS", "")
     recorded = await run_scenarios(session, monkeypatch)

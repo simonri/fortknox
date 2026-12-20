@@ -4,8 +4,8 @@ categorize and bulk-book doors (PH 175).
 
 The TS mocked the company_skattekonto_account RPC; here an enskild firma that keeps its skattekonto on 2012 answers the
 real read (api.skatteverket.service.resolve_skattekonto_account), and the reads are counted on the connection.
-templateSkattekontoAccountFor is booking-templates.ts at f55bc8614 (bookkeeping.delta.18) and
-libraryLinesForCompanySkattekonto template-library.ts (bookkeeping.delta.22), so the cases are behind those pins.
+libraryLinesForCompanySkattekonto is template-library.ts at f55bc8614 (bookkeeping.delta.22), so its cases are behind
+that pin.
 """
 
 import importlib
@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "templateSkattekontoAccountFor")
 LIBRARY_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "libraryLinesForCompanySkattekonto")
 
 
@@ -78,20 +77,17 @@ class _Refusing:
 
 
 class TestTemplateSkattekontoAccountFor:
-  @TEMPLATES_HEAD
   async def test_reads_the_companys_account_for_a_template_that_names_1630(self, session: AsyncSession, firm: UUID) -> None:
     with account_reads((await session.connection()).sync_connection) as reads:
       assert await template_skattekonto_account_for(session, firm, get_template_by_id("financial_tax_account")) == "2012"
     assert len(reads) == 1
     assert str(firm) in str(reads[0])
 
-  @TEMPLATES_HEAD
   async def test_reads_nothing_for_a_template_that_does_not(self, session: AsyncSession, firm: UUID) -> None:
     with account_reads((await session.connection()).sync_connection) as reads:
       assert await template_skattekonto_account_for(session, firm, {"debit_account": "6110", "credit_account": "1930"}) is None
     assert reads == []
 
-  @TEMPLATES_HEAD
   async def test_throws_when_the_account_cannot_be_read(self) -> None:
     with pytest.raises(RuntimeError, match=r"^Kunde inte läsa skattekontots konto: boom$"):
       await template_skattekonto_account_for(_Refusing(), "company-1", get_template_by_id("financial_tax_account"))

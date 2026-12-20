@@ -133,8 +133,20 @@ def test_category_returns_no_lines_without_a_category() -> None:
 def test_category_balances_12_percent_amounts_that_break_independently_rounded_net_and_vat() -> None:
   # 102.06 at 12 %: the VAT is exactly 10.935, roundOre takes it up to 10.94; the net is 102.06 - 10.94 = 91.12.
   lines = compute_proposal_lines({"amount": -102.06, "category": "expense_representation"})
-  assert lines == [L("debet", "6071", 91.12), L("debet", "2641", 10.94), L("kredit", "1930", 102.06, True)]
+  assert lines == [L("debet", "6072", 91.12), L("debet", "2641", 10.94), L("kredit", "1930", 102.06, True)]
   assert sum_side(lines, "debet") == sum_side(lines, "kredit")
+
+
+@pytest.mark.parametrize("amount", [-1250, 1250, -102.06, 102.06])
+@pytest.mark.parametrize("treatment", ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"])
+@pytest.mark.parametrize("category", ["expense_software", "expense_representation", "income_services", "income_products", "income_other"])
+def test_category_proposes_what_the_posting_path_books_on_a_refund_too(category: str, treatment: str, amount: float) -> None:
+  tx = make_transaction(amount=amount)
+  mapping = build_mapping_result_from_category(category, tx, True, "aktiebolag", treatment)
+  proposed = compute_proposal_lines({"amount": amount, "category": category, "vatTreatment": treatment, "entityType": "aktiebolag"})
+  booked = build_transaction_entry_lines(tx, mapping)
+  assert as_set(proposal_rows(proposed)) == as_set(engine_rows(booked))
+  assert sum_side(proposed, "debet") == sum_side(proposed, "kredit")
 
 
 def test_category_books_no_vat_for_an_explicit_exempt_deviation() -> None:
@@ -190,8 +202,8 @@ def test_template_skips_the_basbelopp_pair_when_the_debit_account_is_a_basis_acc
   assert [line["account"] for line in lines] == ["4535", "1930", "2645", "2614"]
 
 
-def test_template_uses_the_engine_plain_rounding_for_fiktiv_moms() -> None:
-  # 8.62 * 0.25 = 2.155 stored as 2.1549999...: Math.round(x*100)/100 gives 2.15; roundOre would give 2.16.
+def test_template_rounds_the_fiktiv_moms_exact_half_up() -> None:
+  # 8.62 * 0.25 = 2.155 stored as 2.1549999...: netVat takes the exact half up to 2.16 (vat-entries.ts at f55bc8614).
   lines = compute_proposal_lines(
     {
       "amount": -8.62,
@@ -201,8 +213,8 @@ def test_template_uses_the_engine_plain_rounding_for_fiktiv_moms() -> None:
       "templateSupplierType": "eu_business",
     }
   )
-  assert next(line for line in lines if line["account"] == "2645")["amount"] == Decimal("2.15")
-  assert next(line for line in lines if line["account"] == "2614")["amount"] == Decimal("2.15")
+  assert next(line for line in lines if line["account"] == "2645")["amount"] == Decimal("2.16")
+  assert next(line for line in lines if line["account"] == "2614")["amount"] == Decimal("2.16")
 
 
 def test_template_balances_12_percent_amounts_via_net_by_subtraction() -> None:

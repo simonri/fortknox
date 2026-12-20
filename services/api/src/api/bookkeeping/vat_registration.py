@@ -28,6 +28,11 @@ NO_VAT_TREATMENT: Literal["exempt"] = "exempt"
 _RATE_BEARING = frozenset({"standard_25", "reduced_12", "reduced_6"})
 
 
+def is_rate_bearing(treatment: Any) -> bool:
+  """isRateBearing: whether a treatment carries Swedish moms at a rate of its own."""
+  return isinstance(treatment, str) and treatment in _RATE_BEARING
+
+
 def is_not_vat_registered(vat_registered: Any) -> bool:
   """Only an explicit False (`=== false`)."""
   return vat_registered is False
@@ -39,7 +44,7 @@ def vat_treatment_for_registration[T](treatment: T, vat_registered: Any) -> T | 
   everything for a registered company."""
   if not is_not_vat_registered(vat_registered):
     return treatment
-  return NO_VAT_TREATMENT if isinstance(treatment, str) and treatment in _RATE_BEARING else treatment
+  return NO_VAT_TREATMENT if is_rate_bearing(treatment) else treatment
 
 
 def seller_vat_is_cost(vat_registered: Any, reverse_charge: bool) -> bool:

@@ -531,3 +531,20 @@ class TestSekThresholdsOnForeignTransactions:
     await evaluate(session, s, tx, "enskild_firma", None, False)
     # No skattekonto account: the template names no 1630.
     assert templates.build_calls == [(template, tx, "enskild_firma", False, None)]
+
+
+class TestATemplateOnABasisAccount:
+  """No TS case yet: mapping-engine.ts at f55bc8614 settles the basis pair with reconcileRcBasisWithChart
+  (bookkeeping.api.15); until then the matched template goes through the account-level rule."""
+
+  @pytest.mark.parametrize(("template_id", "pair"), [("goods_purchase_eu", []), ("it_saas_non_eu", ["4531", "4598"])])
+  async def test_reports_the_purchase_in_its_ruta_once(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, template_id: str, pair: list[str]) -> None:
+    fake_currency_owner_stubs(monkeypatch)
+    s = await seed_company(session)
+    template = booking_templates.get_template_by_id(template_id)
+    assert template is not None
+    monkeypatch.setattr(booking_templates, "find_matching_templates", lambda *_args, **_kwargs: [{"template": template, "confidence": 0.9}])
+    result = await evaluate_mapping_rules(session, s.company_id, make_transaction(amount=-1000), "aktiebolag")
+    assert result["debit_account"] == template["debit_account"]
+    accounts = sorted(str(line["account_number"]) for line in result["vat_lines"])
+    assert accounts == sorted(["2614", "2645", *pair])

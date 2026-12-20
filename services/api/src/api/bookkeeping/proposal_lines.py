@@ -8,9 +8,9 @@ ENGINE PARITY IS THE CONTRACT: every branch reproduces, to the öre, what the ma
   - line pattern         -> build_multi_line_mapping_result (counterparty_templates)
   - line assembly/nets   -> build_transaction_entry_lines (transaction_entries)
 
-So VAT is single-rounded and the net leg is always gross minus the rounded VAT; the template/pattern branches use the
-engine's plain `Math.round(x*100)/100` (`_engine_round`) while the category branch's VAT uses roundOre, exactly as
-the engine paths do; sign-mismatched counterparty matches are mirrored as the server mirrors them; the 3740 rounding
+So VAT is single-rounded and the net leg is always gross minus the rounded VAT; the counterparty branches use the
+engine's plain `Math.round(x*100)/100` (`_engine_round`) while the category and static-template branches split the gross
+with gross_vat, exactly as the engine paths do; sign-mismatched counterparty matches are mirrored as the server mirrors them; the 3740 rounding
 leg follows the engine's sign rule (#1898). Nothing here writes to the ledger.
 
 The money runs in the TS's doubles, as in propose_send_lines; a line's amount leaves as Decimal (the double's shortest
@@ -26,10 +26,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from api.accounts import service as currency
-from api.bookkeeping.category_mapping import get_category_account_mapping
+from api.bookkeeping.category_mapping import books_reverse_charge_purchase, get_category_account_mapping, is_category_reversal
 from api.bookkeeping.counterparty_templates import legacy_template_direction, pattern_direction
+from api.bookkeeping.gross_split import gross_vat
 from api.bookkeeping.vat_entries import (
   DEFAULT_REVERSE_CHARGE_KIND,
+  BankRowNature,
+  bank_row_vat_lines,
   cost_account_reports_rc_basis,
   generate_reverse_charge_purchase_lines,
   get_vat_rate,
@@ -250,7 +253,7 @@ def _compute_rate_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
   # ---- Static template (buildMappingResultFromTemplate) ----
   if template_debit_account and template_credit_account:
     vat_rate = template_vat_rate if template_vat_rate is not None else 0.0
-    vat_amt = _engine_round(abs_amount * vat_rate / (1 + vat_rate)) if vat_rate > 0 else 0.0
+    vat_amt = gross_vat(abs_amount, vat_rate)
     net_amt = _engine_round(abs_amount - vat_amt) if vat_amt > 0 else abs_amount
     is_reverse_charge = template_vat_treatment == "reverse_charge" and not is_income
 
@@ -285,36 +288,33 @@ def _compute_rate_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
   resolved_vat = None if vat_treatment == "none" else vat_treatment
   mapping = get_category_account_mapping(category, amount, category != "private", entity_type, resolved_vat)
 
-  debit_account = account_override if account_override and amount < 0 else mapping["debitAccount"]
-  credit_account = account_override if account_override and amount > 0 else mapping["creditAccount"]
-
+  # A row with money out debits the business account, money in credits it, whatever the category's own direction: the
+  # booking is the category's or its reversal (category_mapping.is_category_reversal).
+  business_side, business_account = ("debet", mapping["debitAccount"]) if amount < 0 else ("kredit", mapping["creditAccount"])
+  business_account = account_override or business_account
   treatment = mapping["vatTreatment"]
-  vat_rate = get_vat_rate(treatment) if treatment else 0.0
-  # buildMappingResultFromCategory: the VAT leg with roundOre, the net as gross minus that leg.
-  vat_amt = round_ore_double(abs_amount * vat_rate / (1 + vat_rate)) if vat_rate > 0 else 0.0
+  nature: BankRowNature | None = "expense" if category.startswith("expense_") else "income" if category.startswith("income_") else None
+  vat_lines = (
+    bank_row_vat_lines(treatment=treatment, abs_sek=abs_amount, nature=nature, reversal=is_category_reversal(category, amount))
+    if nature and treatment != "reverse_charge"
+    else []
+  )
+  vat_amt = sum(to_double(line["debit_amount"] + line["credit_amount"]) for line in vat_lines)
+  business = _line(business_side, business_account, _engine_round(abs_amount - vat_amt) if vat_lines else abs_amount)
+  moms = [_line(business_side, line["account_number"], vat_amt) for line in vat_lines]
 
   if amount < 0:
-    has_vat_line = vat_amt > 0 and bool(mapping["vatDebitAccount"])
-    net_amt = _engine_round(abs_amount - vat_amt) if has_vat_line else abs_amount
-    result.append(_line("debet", debit_account, net_amt))
-    if has_vat_line and mapping["vatDebitAccount"]:
-      result.append(_line("debet", mapping["vatDebitAccount"], vat_amt))
-    result.append(_line("kredit", credit_account, abs_amount, settlement=True))
+    result.extend([business, *moms, _line("kredit", mapping["creditAccount"], abs_amount, settlement=True)])
   else:
-    has_vat_line = vat_amt > 0 and bool(mapping["vatCreditAccount"])
-    net_amt = _engine_round(abs_amount - vat_amt) if has_vat_line else abs_amount
-    result.append(_line("debet", debit_account, abs_amount, settlement=True))
-    if has_vat_line and mapping["vatCreditAccount"]:
-      result.append(_line("kredit", mapping["vatCreditAccount"], vat_amt))
-    result.append(_line("kredit", credit_account, net_amt))
+    result.extend([_line("debet", mapping["debitAccount"], abs_amount, settlement=True), *moms, business])
 
   # Reverse charge: the complete set on the final cost account.
-  if treatment == "reverse_charge" and amount < 0:
+  if treatment == "reverse_charge" and books_reverse_charge_purchase(category, amount):
     result.extend(
       _reverse_charge_proposal_lines(
         base=abs_amount,
         kind=reverse_charge_kind or DEFAULT_REVERSE_CHARGE_KIND,
-        basis_base=0.0 if cost_account_reports_rc_basis(debit_account) else abs_amount,
+        basis_base=0.0 if cost_account_reports_rc_basis(business_account) else abs_amount,
       )
     )
   return result

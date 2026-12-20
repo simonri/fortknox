@@ -20,6 +20,7 @@ parse_voucher's int is the exact value of the double parseInt produced, so it is
 1e+25 for the double whose exact value is 10000000000000000905969664).
 """
 
+import dataclasses
 from decimal import Decimal
 from typing import Any
 
@@ -208,11 +209,13 @@ def test_generate_reverse_charge_purchase_lines_matches_ts(parity_fixture, asser
 
 
 def test_generate_reverse_charge_basis_lines_matches_ts(parity_fixture, assert_parity) -> None:
-  # An undefined rate is the TS `vatRate = 0.25` default, which the port reads from None.
-  assert_parity(
-    _floats_in_out(lambda base, rate, supplier_type: generate_reverse_charge_basis_lines(base, _defined(rate), supplier_type)),
-    parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz"),
-  )
+  # An undefined rate is the TS `vatRate = 0.25` default, which the port reads from None. The export is gone at
+  # f55bc8614, so the recording stays at b0b481b9d without its base of half an öre (1.005), which the pin's basis pair
+  # rounds up (api09_rc_purchase_lines holds that).
+  fixture = parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz")
+  fixture = dataclasses.replace(fixture, cases=[case for case in fixture.cases if case.args[0] != Decimal("1.005")])
+  assert len(fixture.cases) > 300
+  assert_parity(_floats_in_out(lambda base, rate, supplier_type: generate_reverse_charge_basis_lines(base, _defined(rate), supplier_type)), fixture)
 
 
 def test_generate_input_vat_line_matches_ts(parity_fixture, assert_parity) -> None:

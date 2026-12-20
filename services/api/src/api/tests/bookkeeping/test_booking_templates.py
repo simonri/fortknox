@@ -58,9 +58,8 @@ def _match_ids(matches: list[Any]) -> list[str]:
 
 _FOUR_DIGITS = re.compile(r"[0-9]{4}")
 
-# The catalogue at f55bc8614 is bookkeeping.delta.18 (booking-templates.ts); applySettlementAccount's amount argument
-# is bookkeeping.delta.21 (mapping-engine.ts); reconcileRcBasisWithCostLines is rc-basis-reconcile.ts, bookkeeping.api.15.
-BOOKING_TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "the f55bc8614 template catalogue")
+# applySettlementAccount's amount argument is bookkeeping.delta.21 (mapping-engine.ts); reconcileRcBasisWithCostLines is
+# rc-basis-reconcile.ts, bookkeeping.api.15.
 MAPPING_ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/mapping-engine.ts", "applySettlementAccount takes the bank amount")
 RC_BASIS_RECONCILE = "api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)"
 
@@ -75,7 +74,6 @@ def _reconcile_rc_basis_with_cost_lines(result: Any, chart: Any) -> Any:
 
 
 class TestBookingTemplatesDataIntegrity:
-  @BOOKING_TEMPLATES_HEAD
   def test_has_exactly_87_templates(self) -> None:
     assert len(BOOKING_TEMPLATES) == 87
 
@@ -350,7 +348,6 @@ class TestTraktamenteRouting:
     assert result["debit_account"] == "7321"
     assert result["vat_lines"] == []
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_insattning_skattekonto_on_the_company_skattekonto_account(self) -> None:
     # PH 175
     template = _template("financial_tax_account")
@@ -612,7 +609,6 @@ class TestNewAndSplitTemplates:
     assert t["vat_treatment"] == "standard_25"
     assert t["common"] is False
 
-  @BOOKING_TEMPLATES_HEAD
   def test_has_representation_internal_on_7632_with_deductible_vat(self) -> None:
     # 7622 is Sjuk- och hälsovård, ej avdragsgill. A staff meal is not income-tax deductible since 2017 (IL 16 kap. 2 §),
     # so it books on 7632 Personalrepresentation, ej avdragsgill (accounted#86); its VAT stays deductible on a base of
@@ -625,7 +621,6 @@ class TestNewAndSplitTemplates:
     assert not re.search(r"Momsavdrag på högst 300", t.get("special_rules_sv", ""))
     assert "7631" in t.get("deductibility_note_sv", "")
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_stripes_processing_fees_as_an_exempt_payment_service_6570_no_reverse_charge(self) -> None:
     # issue #131
     t = _template("payment_fees_eu")
@@ -653,7 +648,6 @@ class TestNewAndSplitTemplates:
 
   # accounted#86: a meal at representation is not income-tax deductible since 2017 (IL 16 kap. 2 §), so the meal
   # template books 6072, not 6071.
-  @BOOKING_TEMPLATES_HEAD
   def test_representation_external_books_a_meal_on_6072_representation_ej_avdragsgill(self) -> None:
     t = _template("representation_external")
     assert t["debit_account"] == "6072"
@@ -664,7 +658,6 @@ class TestNewAndSplitTemplates:
 
   # ML 13 kap. 24-25 §§: 300 kr is the VAT BASE per person and occasion. The old note said "Momsavdrag på högst 300
   # kr/person", the deduction itself.
-  @BOOKING_TEMPLATES_HEAD
   def test_representation_external_says_300_kr_is_the_vat_base_not_the_deduction(self) -> None:
     note = _template("representation_external").get("deductibility_note_sv", "")
     assert "underlag om högst 300 kr exkl. moms per person och tillfälle" in note
@@ -686,7 +679,6 @@ class TestNewAndSplitTemplates:
   # accounted#86: a gift is not a meal (6071 within 300 kr, usually 25 % moms), so gift words no longer propose a meal
   # template: no suggestion beats a wrong one.
   @pytest.mark.parametrize("word", ["Gåva", "Present", "Presentkort"])
-  @BOOKING_TEMPLATES_HEAD
   def test_no_meal_template_matches_a_gift(self, word: str) -> None:
     meals = ["representation_external", "representation_internal"]
     tx = make_transaction(amount=-450, description=word, merchant_name="Blomsterhandeln", mcc_code=None)
@@ -698,7 +690,6 @@ class TestNewAndSplitTemplates:
     tx = make_transaction(amount=-268.8, description="Kundlunch", merchant_name="Restaurang Exempel", mcc_code=None)
     assert "representation_external" in _match_ids(find_matching_templates(tx))
 
-  @BOOKING_TEMPLATES_HEAD
   def test_representation_external_says_syfte_and_deltagare_can_be_written_not_only_uploaded(self) -> None:
     # crm#1342
     rule = _template("representation_external").get("special_rules_sv", "")
@@ -818,33 +809,26 @@ def _rc_set(basis: str, basis_box: str) -> list[dict[str, Any]]:
 
 class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
   @pytest.mark.parametrize("text", ["Google Workspace", "GOOGLE*WORKSPACE", "GOOGLE *WORKSPACE", "GOOGLE GSUITE", "GOOGLE*GSUITE"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_the_eu_template_for_google_workspace_billed_from_ireland(self, text: str) -> None:
     assert _top_id(text) == "it_saas_eu"
 
-  @BOOKING_TEMPLATES_HEAD
   def test_keeps_google_workspace_on_the_eu_template_when_the_card_mcc_is_one_the_25_saas_template_shares(self) -> None:
     assert _top_id("Google Workspace", 5817) == "it_saas_eu"
 
   @pytest.mark.parametrize("text", ["SUPABASE", "SUPABASE,SINGAPORE,SG"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_the_non_eu_template_for_supabase(self, text: str) -> None:
     assert _top_id(text) == "it_saas_non_eu"
 
-  @BOOKING_TEMPLATES_HEAD
   def test_keeps_supabase_off_the_25_saas_template_on_a_software_store_mcc_card_row(self) -> None:
     assert _top_id("SUPABASE", 5734) == "it_saas_non_eu"
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_google_workspace_with_the_basis_in_ruta_21(self) -> None:
     # Output VAT on 2614 (ruta 30) and input VAT on 2645 (ruta 48).
     assert _lines_for(_top_for("Google Workspace")) == _rc_set("4535", "ruta21")  # type: ignore[arg-type]
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_supabase_with_the_basis_in_ruta_22_never_ruta_21_and_the_same_2614_2645_pair(self) -> None:
     assert _lines_for(_top_for("SUPABASE")) == _rc_set("4531", "ruta22")  # type: ignore[arg-type]
 
-  @BOOKING_TEMPLATES_HEAD
   def test_puts_the_basis_in_the_box_resolve_vat_treatment_ruta_gives_the_supplier_location(self, monkeypatch: pytest.MonkeyPatch) -> None:
     # resolveVatTreatmentRuta is its TS body while vat.api.01's port is a stub.
     fake_if_stubbed(monkeypatch, vat_service, "resolve_vat_treatment_ruta", resolve_vat_treatment_ruta)
@@ -862,7 +846,6 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
   # GitHub, Inc. bills from the US; Microsoft's Copilot is billed from Ireland (counterpart directory). The word
   # 'copilot' alone names both (crm#1431).
   @pytest.mark.parametrize("text", ["GitHub Copilot", "GITHUB, INC.", "GITHUB  INC", "PAYPAL *GITHUB INC"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_the_non_eu_template_for_github_billed_from_the_us(self, text: str) -> None:
     assert _top_id(text) == "it_saas_non_eu"
     assert _top_id(text, 5734) == "it_saas_non_eu"
@@ -870,8 +853,8 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
   @pytest.mark.parametrize(
     "text",
     [
-      pytest.param("Microsoft Copilot", marks=BOOKING_TEMPLATES_HEAD),
-      pytest.param("Microsoft 365 Copilot", marks=BOOKING_TEMPLATES_HEAD),
+      pytest.param("Microsoft Copilot"),
+      pytest.param("Microsoft 365 Copilot"),
       "M365 Copilot",
       "COPILOT",
     ],
@@ -880,15 +863,12 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
     assert _top_id(text) == "it_saas_eu"
     assert _top_id(text, 5734) == "it_saas_eu"
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_github_copilot_with_the_basis_on_4531_ruta_22_never_4535_ruta_21(self) -> None:
     assert _lines_for(_top_for("GitHub Copilot")) == _rc_set("4531", "ruta22")  # type: ignore[arg-type]
 
-  @BOOKING_TEMPLATES_HEAD
   def test_books_microsoft_copilot_with_the_basis_on_4535_ruta_21(self) -> None:
     assert _lines_for(_top_for("Microsoft 365 Copilot")) == _rc_set("4535", "ruta21")  # type: ignore[arg-type]
 
-  @BOOKING_TEMPLATES_HEAD
   def test_lists_on_the_non_eu_template_only_vendors_the_counterpart_directory_places_outside_the_eu(self) -> None:
     for keyword in _template("it_saas_non_eu")["keywords"]:
       # The directory entry the keyword resolves to: 'github copilot' is GitHub.
@@ -914,23 +894,19 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
   # crm#1498: card rows from sellers abroad were proposed with Swedish moms because the 25 % software template listed
   # them by name, and Google Ads' card text matched only that template's 'google'.
   @pytest.mark.parametrize("text", ["GOOGLE*ADS5845275194,CC GOOGLE.COM,IE", "GOOGLE *ADS1234", "Google Ads", "FACEBK *ABC123"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_reverse_charge_for_online_ads_billed_from_ireland(self, text: str) -> None:
     assert _top_id(text) == "marketing_online_ads_eu"
 
   @pytest.mark.parametrize("text", ["ADOBE *ADOBE,DUBLIN,IE", "MICROSOFT-G193484448", "SLACK T0123", "DROPBOX*ABC"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_the_eu_template_for_software_billed_from_the_eu(self, text: str) -> None:
     assert _top_id(text) == "it_saas_eu"
     assert _top_id(text, 5734) == "it_saas_eu"
 
   @pytest.mark.parametrize("text", ["NOTION LABS", "FIGMA", "ATLASSIAN", "1PASSWORD"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_the_non_eu_template_for_software_billed_from_outside_the_eu(self, text: str) -> None:
     assert _top_id(text) == "it_saas_non_eu"
     assert _top_id(text, 5734) == "it_saas_non_eu"
 
-  @BOOKING_TEMPLATES_HEAD
   def test_lists_on_the_25_software_template_no_vendor_the_counterpart_directory_places_abroad(self) -> None:
     abroad = []
     for k in _template("it_saas_subscription")["keywords"]:
@@ -940,14 +916,12 @@ class TestReverseChargeSoftwareLandsInTheBoxOfTheSupplierLocation:
     assert abroad == []
 
   @pytest.mark.parametrize("text", ["LOOPIA AB", "LOOPIA AB,VASTERAAS,SE", "BINERO"])
-  @BOOKING_TEMPLATES_HEAD
   def test_proposes_swedish_vat_for_a_swedish_web_host_or_domain_not_reverse_charge(self, text: str) -> None:
     t = _top_for(text)
     assert t is not None
     assert t["id"] == "it_saas_subscription"
     assert _lines_for(t) == [{"account": "2641", "debit": 200, "credit": 0, "box": "ruta48"}]
 
-  @BOOKING_TEMPLATES_HEAD
   def test_lists_no_vendor_the_counterpart_directory_places_in_sweden_on_a_foreign_supplier_reverse_charge_template(self) -> None:
     swedish = {p for e in DIRECTORY_SEED if e.country == "SE" for p in e.patterns}
     listed = [

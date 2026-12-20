@@ -4,7 +4,7 @@ import type { VatTreatment } from "@/types";
  * Web copy, in part, of Accounted's src/lib/bookkeeping/vat-registration.ts (bookkeeping.api.09): the registration
  * predicates the Bokför direkt prefill (book-direct-prefill.ts) needs, copied by bookkeeping.api.02; and
  * NO_VAT_TREATMENT and vatTreatmentForRegistration, which the booking-template catalogue and category-mapping.ts need
- * (copied by banking.web.02).
+ * (copied by banking.web.02); and isRateBearing, which vat-entries.ts bankRowVatLines needs (bookkeeping.delta.18).
  *
  * Icke momsregistrerad verksamhet has no deduction right for input VAT (avdragsrätt, 13 kap. ML 2023:200) and
  * charges no output VAT. Callers pass company_settings.vat_registered as they loaded it; only an explicit false
@@ -39,6 +39,13 @@ const RATE_BEARING: ReadonlySet<string> = new Set<VatTreatment>([
   "reduced_6",
 ]);
 
+/** Whether a treatment carries Swedish moms at a rate of its own. */
+export function isRateBearing(
+  treatment: string | null | undefined,
+): treatment is "standard_25" | "reduced_12" | "reduced_6" {
+  return !!treatment && RATE_BEARING.has(treatment);
+}
+
 /**
  * The treatment a booking uses given the company's VAT registration: a
  * rate-bearing treatment becomes exempt for a non-registered company; every
@@ -49,7 +56,5 @@ export function vatTreatmentForRegistration<
   T extends string | null | undefined,
 >(treatment: T, vatRegistered: VatRegistration): T | typeof NO_VAT_TREATMENT {
   if (!isNotVatRegistered(vatRegistered)) return treatment;
-  return treatment && RATE_BEARING.has(treatment)
-    ? NO_VAT_TREATMENT
-    : treatment;
+  return isRateBearing(treatment) ? NO_VAT_TREATMENT : treatment;
 }

@@ -3,41 +3,29 @@ the busy bank-account lock (cash-account-busy.ts).
 
 The TS queued the two journal_entries reads (the original's status, a posted storno pointing at it) on a mocked
 client; here they are real rows: a posted original, one the engine really reversed, and a posted storno header whose
-original was left posted. The engine's reverseEntry is replaced as the TS mocked it. The retry loop is
-cancel-orphaned-entry.ts at f55bc8614 (bookkeeping.delta.18), so the cases that count the retries are behind the pin
-until that chunk lands; the three that see one call hold at both pins."""
+original was left posted. The engine's reverseEntry is replaced as the TS mocked it."""
 
-import importlib
-from collections.abc import Iterator
 from typing import Any
 from uuid import UUID
 
 import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
+from api.bookkeeping.cash_account_busy import CASH_ACCOUNT_BUSY_RETRY
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.journal_fixtures import entry
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-RETRIES = behind_pin("files", "src/lib/bookkeeping/cancel-orphaned-entry.ts", "the orphan storno is tried again under the busy bank-account lock")
-
 
 @pytest.fixture(autouse=True)
-def _no_real_waits(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-  """CASH_ACCOUNT_BUSY_RETRY.delaysMs = [0, 0, 0, 0] (bookkeeping.api.14 ports cash-account-busy.ts)."""
-  try:
-    busy = importlib.import_module("api.bookkeeping.cash_account_busy")
-  except ModuleNotFoundError:
-    yield
-    return
-  monkeypatch.setattr(busy.CASH_ACCOUNT_BUSY_RETRY, "delays_ms", [0, 0, 0, 0])
-  yield
+def _no_real_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+  """CASH_ACCOUNT_BUSY_RETRY.delaysMs = [0, 0, 0, 0]."""
+  monkeypatch.setattr(CASH_ACCOUNT_BUSY_RETRY, "delays_ms", [0, 0, 0, 0])
 
 
 def _busy_lines() -> BookkeepingDatabaseError:
@@ -70,7 +58,6 @@ async def _run(session: AsyncSession, s: Seeded, entry_id: UUID) -> None:
 
 
 class TestReverseOrphanedJournalEntryBusyBankAccountLock:
-  @RETRIES
   async def test_tries_the_storno_again_when_its_lines_insert_was_refused_busy_and_the_original_still_stands(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -83,7 +70,6 @@ class TestReverseOrphanedJournalEntryBusyBankAccountLock:
 
     assert fake.calls == 2
 
-  @RETRIES
   async def test_tries_again_after_a_compare_and_set_the_lock_refused_when_nothing_reversed_it(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -142,7 +128,6 @@ class TestReverseOrphanedJournalEntryBusyBankAccountLock:
     # expect(supabase.from).not.toHaveBeenCalled(): journal_entries is never read after this refusal.
     assert journal_reads == []
 
-  @RETRIES
   async def test_gives_up_after_the_configured_waits_and_never_throws(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await _seeded(session)
     original = await entry(session, s, number=1)

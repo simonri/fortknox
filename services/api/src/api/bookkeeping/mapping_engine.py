@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import service as currency
+from api.accounts.account_override import reconcile_rc_basis_with_cost_account
 from api.bookkeeping import booking_templates, counterparty_templates
 from api.bookkeeping.own_account_detector import detect_own_account_transfer
 from api.bookkeeping.vat_entries import (
@@ -29,7 +30,7 @@ from api.bookkeeping.vat_entries import (
   generate_reverse_charge_purchase_lines,
 )
 from api.bookkeeping.vat_registration import vat_treatment_for_registration
-from api.common.js_error import error_message
+from api.common.js_error import UNDEFINED, error_message
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
 from api.common.shared_types import MappingResult, VatJournalLine
@@ -135,7 +136,9 @@ def _evaluate_template_rules(transaction: Mapping[str, Any], entity_type: str, v
   best = matches[0]
   result = booking_templates.build_mapping_result_from_template(best["template"], transaction, entity_type, vat_registered)  # type: ignore[arg-type]
   result["confidence"] = best["confidence"]
-  return result
+  # Bridge until bookkeeping.delta.21 settles the result with reconcileRcBasisWithChart (bookkeeping.api.15): the template
+  # always books the basis pair, also beside a cost account that reports ruta 20-24 itself (4515).
+  return reconcile_rc_basis_with_cost_account(result, transaction["amount"], result["debit_account"], UNDEFINED)  # type: ignore[arg-type,return-value]
 
 
 async def _evaluate_counterparty_templates(

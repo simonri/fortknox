@@ -3,8 +3,7 @@ real BAS accounts.
 
 Every account a booking template names must exist in BAS 2026: account-backfill seeds a missing account into a
 company's chart on demand ONLY if it appears in the BAS reference, so a template naming any other account fails with
-AccountsNotInChartError every time it is used, for every company. telecom_mobile's move to 6212 is booking-templates.ts at f55bc8614
-(bookkeeping.delta.18), so its case is behind the pin until that chunk lands.
+AccountsNotInChartError every time it is used, for every company.
 """
 
 from api.accounts import service as accounts
@@ -13,7 +12,6 @@ from api.bookkeeping.booking_templates import BOOKING_TEMPLATES, get_template_by
 from api.bookkeeping.form_accounts import get_form_seeded_account
 from api.closing.service import DEFAULT_ACCOUNTS_BY_CATEGORY
 from api.common.zod import compile_js_regex
-from api.tests.port_manifest import behind_pin
 
 ACCOUNT_FIELDS = ("debit_account", "credit_account", "debit_account_ab", "credit_account_ab")
 _FREE_ACCOUNT = compile_js_regex(r"[Ff]ritt konto")
@@ -74,7 +72,6 @@ class TestBookingTemplatesReferenceOnlyRealBasAccounts:
   # BAS 2026 splits telephony: 6211 Fast telefoni, 6212 Mobiltelefon. The mobile subscription template debited 6211, so
   # every mobile plan it proposed or booked landed on the landline account, while the Inkorg's purchase category for a
   # mobile plan named 6212. The two must agree.
-  @behind_pin("files", "src/lib/bookkeeping/booking-templates.ts", "telecom_mobile debits 6212 Mobiltelefon")
   def test_telecom_mobile_debits_the_bas_mobile_account_the_mobile_purchase_category_names(self) -> None:
     template = get_template_by_id("telecom_mobile")
     assert template is not None

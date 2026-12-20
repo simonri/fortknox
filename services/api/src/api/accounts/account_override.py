@@ -34,9 +34,7 @@ class SameAccountOverrideError(Exception):
   code = "TX_CATEGORIZE_INVALID_MAPPING"
 
 
-def reconcile_rc_basis_with_cost_account(
-  mapping_result: dict[str, Any], transaction_amount: Any, account: str, account_vat_treatment: str | None
-) -> dict[str, Any]:
+def reconcile_rc_basis_with_cost_account(mapping_result: dict[str, Any], transaction_amount: Any, account: str, account_vat_treatment: Any) -> dict[str, Any]:
   """Reconcile a reverse-charge purchase's basis pair with the account its cost line was moved to. The category path
   adds the 45xx/4598 pair for its own default cost account; when an override puts the cost line on an account that
   reports ruta 20-24 by itself, the pair would count the purchase twice. The fiktiv moms (2645/2614) stays either
@@ -44,7 +42,7 @@ def reconcile_rc_basis_with_cost_account(
 
   Removed from account-override.ts at f55bc8614, where every caller settles the pair with reconcileRcBasisWithChart
   (rc-basis-reconcile.ts, bookkeeping.api.15). Kept until that lands: the banking callers still at the old pin call
-  it after the override."""
+  it after the override, and the template doors with UNDEFINED, since they do not read the account's row."""
   if transaction_amount >= 0:
     return mapping_result
   if not bookkeeping.cost_account_reports_rc_basis(account, account_vat_treatment):

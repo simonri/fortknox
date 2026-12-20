@@ -9,11 +9,13 @@ Transaction boundaries: the TS made each Supabase call its own transaction. Here
 caller's transaction WITHOUT a savepoint around it, because the engine allocates the reversal's voucher number in that
 transaction (get_next_voucher_number) and reports it on the error only when no row used it; rolling a savepoint back
 would also un-allocate the number, and the gap documented next would then not exist. The gap insert runs in its own
-savepoint, so a refused insert leaves the caller's transaction usable.
+savepoint, so a refused insert leaves the caller's transaction usable. A storno tried again after the busy bank-account lock runs in that same transaction: the
+engine rolls each refused write back to its own savepoint, so the attempt leaves the transaction usable.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
@@ -22,9 +24,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import cash_account_busy, engine
 from api.bookkeeping.rows import pg_error_message
-from api.bookkeeping.service import get_unused_voucher_allocation
+from api.bookkeeping.service import EntryAlreadyReversedError, get_unused_voucher_allocation
 from api.common.port_stub import PortStub
 
 log = structlog.get_logger("cancel-orphaned-entry")
@@ -33,6 +35,16 @@ _INSERT_GAP = text("""
   INSERT INTO voucher_gap_explanations (company_id, user_id, fiscal_period_id, voucher_series, gap_start, gap_end, explanation)
   VALUES (CAST(:company_id AS uuid), CAST(:user_id AS uuid), CAST(:fiscal_period_id AS uuid), :voucher_series, :gap_start, :gap_end,
           :explanation)
+""")
+
+_ORPHAN_STILL_STANDS = text("""
+  SELECT EXISTS (
+      SELECT 1 FROM journal_entries
+      WHERE company_id = CAST(:company_id AS uuid) AND id = CAST(:id AS uuid) AND status = 'posted'
+    ) AND NOT EXISTS (
+      SELECT 1 FROM journal_entries
+      WHERE company_id = CAST(:company_id AS uuid) AND reverses_id = CAST(:id AS uuid) AND status = 'posted'
+    )
 """)
 
 
@@ -92,22 +104,65 @@ async def record_voucher_gap_explanation(
 
 
 async def reverse_orphaned_journal_entry(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, journal_entry_id: str, gap_explanation: str
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  journal_entry_id: str,
+  gap_explanation: str,
+  storno_event: Callable[[], dict[str, Any]] | None = None,
 ) -> None:
   """Storno a posted journal entry that could not be linked to its transaction.
 
   The bookkeeping engine posts entries before the transaction CAS runs. When that CAS definitively fails, the entry
   is immutable and must be reversed, never edited or cancelled in place. Compensation is best-effort so the caller
   can preserve the original conflict response.
+
+  `storno_event` is the door's own ledger.storno event for the posting port; without one the event is ledger.storno of
+  the verifikat reversed, system_derived. With POSTING_EVENTS off, the only mode until the port lands
+  (bookkeeping.api.18), the port hands the engine its input unchanged and builds no event, so neither is read here.
+
+  A storno refused by the busy bank-account lock (cash_account_busy: its lines insert, or the compare-and-set that
+  marks the original reversed, which the engine reports as EntryAlreadyReversedError after cancelling its own reversal)
+  changed nothing, so it is tried again while the original still stands: posted, with no posted storno pointing at it.
+  Given up on the first refusal, the verifikat stayed posted beside a bank row that still read as unbooked, and the
+  row was then booked a second time.
   """
-  try:
-    await engine.reverse_entry(session, company_id, user_id, journal_entry_id)
-    return
-  except PortStub:
-    # A missing port is not a failed storno to log and step over (DECISIONS, bookkeeping.api.01 fix round 3).
-    raise
-  except Exception as reverse_error:
+  retry_delays = cash_account_busy.CASH_ACCOUNT_BUSY_RETRY.delays_ms
+  for attempt in range(len(retry_delays) + 1):
+    try:
+      await engine.reverse_entry(session, company_id, user_id, journal_entry_id)
+      return
+    except PortStub:
+      # A missing port is not a failed storno to log and step over (DECISIONS, bookkeeping.api.01 fix round 3).
+      raise
+    except Exception as e:
+      reverse_error = e
+
     unused_voucher = get_unused_voucher_allocation(reverse_error)
+    # The original posted voucher is live accounting evidence, never a gap. Only the engine can identify an exact
+    # reversal number that its durable sequence allocated before a reversal row existed.
+    if unused_voucher is not None:
+      await record_voucher_gap_explanation(
+        session,
+        company_id=company_id,
+        user_id=user_id,
+        fiscal_period_id=unused_voucher.fiscalPeriodId,
+        voucher_series=unused_voucher.voucherSeries,
+        voucher_number=unused_voucher.voucherNumber,
+        explanation=gap_explanation,
+      )
+
+    busy_refusal = cash_account_busy.is_cash_account_busy(reverse_error) or isinstance(reverse_error, EntryAlreadyReversedError)
+    if busy_refusal and attempt < len(retry_delays) and await _orphan_still_stands(session, company_id, journal_entry_id):
+      log.warning(
+        "storno of orphaned journal entry refused by a busy bank-account lock; retrying",
+        companyId=str(company_id),
+        journalEntryId=journal_entry_id,
+        attempt=attempt + 1,
+      )
+      await cash_account_busy.wait_before_busy_retry(retry_delays[attempt])
+      continue
+
     log.error(
       "failed to storno orphaned journal entry",
       error=repr(reverse_error),
@@ -115,24 +170,27 @@ async def reverse_orphaned_journal_entry(
       journalEntryId=journal_entry_id,
       unusedVoucher=unused_voucher,
     )
-
-  # The original posted voucher is live accounting evidence, never a gap. Only the engine can identify an exact
-  # reversal number that its durable sequence allocated before a reversal row existed.
-  if unused_voucher is None:
     return
 
-  await record_voucher_gap_explanation(
-    session,
-    company_id=company_id,
-    user_id=user_id,
-    fiscal_period_id=unused_voucher.fiscalPeriodId,
-    voucher_series=unused_voucher.voucherSeries,
-    voucher_number=unused_voucher.voucherNumber,
-    explanation=gap_explanation,
-  )
+
+async def _orphan_still_stands(session: AsyncSession, company_id: UUID | str, journal_entry_id: str) -> bool:
+  """The orphan still needs its storno: posted, and no posted storno points at it. Anything else (reversed meanwhile, a
+  storno that landed but whose cleanup failed, an unreadable state) stops the retries: a second storno of an entry
+  already netted would reverse it twice. Never raises."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(_ORPHAN_STILL_STANDS, {"company_id": str(company_id), "id": journal_entry_id})).scalar_one()
+  except Exception as e:
+    log.warning(
+      "could not read whether the orphaned journal entry still stands; not retrying its storno",
+      error=repr(e),
+      companyId=str(company_id),
+      journalEntryId=journal_entry_id,
+    )
+    return False
 
 
-async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, journal_entry_id: str, explanation: str) -> None:
+async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, journal_entry_id: str, explanation: str) -> bool:
   """Compensation for the payment-flow CAS guard: a payment voucher was posted, but the invoice row was settled by a
   concurrent request between our read and write, so the voucher belongs to no payment. Cancel it and document the
   voucher-number gap (BFNAR 2013:2 requires gaps to be explained).
@@ -140,6 +198,9 @@ async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID 
   The cancel and the gap explanation run in one database transaction through the engine's gated cleanup door
   (cancel_orphaned_entry): a posted voucher can only be cancelled there, and only as the fresh orphan of the acting
   user's own workflow. The voucher keeps its lines. Best-effort by design: failures are logged loudly, not raised.
+
+  Returns True when the voucher is cancelled, False when it stays posted: a caller that reports what stands (a partial
+  commit) names it then.
   """
   try:
     error = await engine.cancel_orphaned_entry(session, company_id, user_id, journal_entry_id, gap_explanation=explanation)
@@ -153,9 +214,12 @@ async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID 
         journalEntryId=journal_entry_id,
         explanation=explanation,
       )
+      return False
+    return True
   except PortStub:
     raise
   except Exception as e:
     # Hard never-throw guarantee: the caller is about to return the correct CAS-conflict response, and an unexpected
     # failure here must not replace it with a 500.
     log.error("unexpected failure while cancelling orphaned payment voucher", error=repr(e), companyId=str(company_id), journalEntryId=journal_entry_id)
+    return False

@@ -22,9 +22,7 @@
  *
  * That is why VAT is single-rounded and the net leg is ALWAYS gross minus the
  * rounded VAT (never independently rounded: at 12% both halves round up for
- * gross = 14 mod 28 ore and the entry goes off by 1 ore), why the fiktiv-moms
- * pair uses the engine's plain rounding (roundOre takes exact-half floats like
- * 8.62 * 0.25 up where plain rounding takes them down), and why sign-mismatched
+ * gross = 14 mod 28 ore and the entry goes off by 1 ore), and why sign-mismatched
  * counterparty matches are mirrored exactly as the server mirrors them. The
  * 3740 rounding leg follows the engine's sign rule too: business side when the
  * ratios under-allocate, opposite side when they over-allocate (#1898).
@@ -35,13 +33,20 @@
 
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
 import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
-import { getCategoryAccountMapping } from "@/lib/bookkeeping/category-mapping";
+import {
+  booksReverseChargePurchase,
+  getCategoryAccountMapping,
+  isCategoryReversal,
+} from "@/lib/bookkeeping/category-mapping";
 import {
   legacyTemplateDirection as legacyDirection,
   patternDirection,
 } from "@/lib/bookkeeping/counterparty-templates";
 import { buildCurrencyMetadata } from "@/lib/bookkeeping/currency-utils";
+import { grossVat } from "@/lib/bookkeeping/gross-split";
 import {
+  type BankRowNature,
+  bankRowVatLines,
   costAccountReportsRcBasis,
   DEFAULT_REVERSE_CHARGE_KIND,
   generateReverseChargePurchaseLines,
@@ -537,8 +542,7 @@ function computeRateLines(input: ProposalLinesInput): ProposalLine[] {
     // as gross minus that VAT (transaction-entries.ts). Independently rounding
     // net and VAT (the old extractNet/extractVat pair) goes off by 1 ore at
     // 12% whenever gross = 14 mod 28 ore.
-    const vatAmt =
-      vatRate > 0 ? engineRound((absAmount * vatRate) / (1 + vatRate)) : 0;
+    const vatAmt = grossVat(absAmount, vatRate);
     const netAmt = vatAmt > 0 ? engineRound(absAmount - vatAmt) : absAmount;
     const isReverseCharge =
       templateVatTreatment === "reverse_charge" && !isIncome;
@@ -629,65 +633,74 @@ function computeRateLines(input: ProposalLinesInput): ProposalLine[] {
     resolvedVat,
   );
 
-  const debitAccount =
-    accountOverride && amount < 0 ? accountOverride : mapping.debitAccount;
-  const creditAccount =
-    accountOverride && amount > 0 ? accountOverride : mapping.creditAccount;
-
-  const treatment = mapping.vatTreatment as VatTreatment | null;
-  const vatRate = treatment ? getVatRate(treatment) : 0;
-  // buildMappingResultFromCategory computes the VAT leg with roundOre and the
-  // net as gross minus that leg (transaction-entries.ts).
-  const vatAmt =
-    vatRate > 0 ? roundOre((absAmount * vatRate) / (1 + vatRate)) : 0;
+  // A row with money out debits the business account, money in credits it,
+  // whatever the category's own direction: the booking is the category's or
+  // its reversal (category-mapping.ts isCategoryReversal).
+  const businessSide = amount < 0 ? "debet" : "kredit";
+  const businessAccount =
+    accountOverride ||
+    (amount < 0 ? mapping.debitAccount : mapping.creditAccount);
+  const treatment = mapping.vatTreatment;
+  const nature: BankRowNature | null = category.startsWith("expense_")
+    ? "expense"
+    : category.startsWith("income_")
+      ? "income"
+      : null;
+  const vatLines =
+    nature && treatment !== "reverse_charge"
+      ? bankRowVatLines({
+          treatment,
+          absSek: absAmount,
+          nature,
+          reversal: isCategoryReversal(category, amount),
+        })
+      : [];
+  const vatAmt = vatLines.reduce(
+    (sum, l) => sum + l.debit_amount + l.credit_amount,
+    0,
+  );
+  const business: ProposalLine = {
+    side: businessSide,
+    account: businessAccount,
+    amount: vatLines.length > 0 ? engineRound(absAmount - vatAmt) : absAmount,
+  };
+  const moms: ProposalLine[] = vatLines.map((l) => ({
+    side: businessSide,
+    account: l.account_number,
+    amount: vatAmt,
+  }));
 
   if (amount < 0) {
-    // Expense: Debit expense + VAT, Credit bank. The net leg carries the full
-    // gross when no VAT line is emitted (matches the engine's no-VAT branch).
-    const hasVatLine = vatAmt > 0 && !!mapping.vatDebitAccount;
-    const netAmt = hasVatLine ? engineRound(absAmount - vatAmt) : absAmount;
-    result.push({ side: "debet", account: debitAccount, amount: netAmt });
-    if (hasVatLine && mapping.vatDebitAccount) {
-      result.push({
-        side: "debet",
-        account: mapping.vatDebitAccount,
-        amount: vatAmt,
-      });
-    }
-    result.push({
+    result.push(business, ...moms, {
       side: "kredit",
-      account: creditAccount,
+      account: mapping.creditAccount,
       amount: absAmount,
       settlement: true,
     });
   } else {
-    // Income: Debit bank, Credit revenue + VAT
-    const hasVatLine = vatAmt > 0 && !!mapping.vatCreditAccount;
-    const netAmt = hasVatLine ? engineRound(absAmount - vatAmt) : absAmount;
-    result.push({
-      side: "debet",
-      account: debitAccount,
-      amount: absAmount,
-      settlement: true,
-    });
-    if (hasVatLine && mapping.vatCreditAccount) {
-      result.push({
-        side: "kredit",
-        account: mapping.vatCreditAccount,
-        amount: vatAmt,
-      });
-    }
-    result.push({ side: "kredit", account: creditAccount, amount: netAmt });
+    result.push(
+      {
+        side: "debet",
+        account: mapping.debitAccount,
+        amount: absAmount,
+        settlement: true,
+      },
+      ...moms,
+      business,
+    );
   }
 
   // Reverse charge: the complete set (fiktiv moms + basbelopp pair), as
   // buildMappingResultFromCategory books it on the final cost account.
-  if (treatment === "reverse_charge" && amount < 0) {
+  if (
+    treatment === "reverse_charge" &&
+    booksReverseChargePurchase(category, amount)
+  ) {
     result.push(
       ...reverseChargeProposalLines({
         base: absAmount,
         kind: reverseChargeKind ?? DEFAULT_REVERSE_CHARGE_KIND,
-        basisBase: costAccountReportsRcBasis(debitAccount) ? 0 : absAmount,
+        basisBase: costAccountReportsRcBasis(businessAccount) ? 0 : absAmount,
       }),
     );
   }

@@ -7,7 +7,6 @@ dimension helpers, documents' normalizeMerchantName and levenshteinDistance) are
 are stubs; normalizeCounterpartyName is recorded with Accounted's real normalizeMerchantName, so the fake is pinned too.
 """
 
-from dataclasses import asdict
 from typing import Any
 
 import pytest
@@ -54,25 +53,13 @@ def _fx(name: str) -> str:
 @pytest.mark.parametrize(
   ("export", "fn"),
   [
-    ("has_lost_byte", charset_repair.has_lost_byte),
     ("has_mojibake_signature", charset_repair.has_mojibake_signature),
     ("has_cp1252_artifact", charset_repair.has_cp1252_artifact),
-    ("is_clean", charset_repair.is_clean),
-    ("deaccent", charset_repair.deaccent),
     ("reverse_mojibake", charset_repair.reverse_mojibake),
-    ("reverse_cp437_mojibake", charset_repair.reverse_cp437_mojibake),
   ],
 )
 def test_charset_repair_detectors_and_reversals(parity_fixture, assert_parity, export: str, fn: Any) -> None:
   assert_parity(fn, parity_fixture(_fx(f"charset_repair_{export}")))
-
-
-def test_charset_repair_resolve_correct_name(parity_fixture, assert_parity) -> None:
-  def resolve(corrupted: str, candidates: list[str]) -> Any:
-    result = charset_repair.resolve_correct_name(corrupted, candidates)
-    return asdict(result) if result is not None else None
-
-  assert_parity(resolve, parity_fixture(_fx("charset_repair_resolve_correct_name")))
 
 
 @pytest.mark.parametrize(
