@@ -22,6 +22,7 @@ from api.cli.salary import (
   TaxTableImportError,
   app,
   check_tables,
+  committed_tax_table_years,
   emit_module,
   parse_content,
   parse_file,
@@ -31,7 +32,7 @@ from api.cli.salary import (
   run_recalculate_draft_run,
 )
 from api.models.user import User
-from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES_2026
+from api.salary.tax_tables_fallback import FALLBACK_TAX_TABLES
 from api.settings import settings
 from api.tests.fixtures.database import _database_name
 from api.tests.fixtures.pg import commit_checks
@@ -110,18 +111,16 @@ class TestParseYear:
 
 
 class TestImportTaxTables:
-  source = ROOT / TAX_TABLE_SOURCE.format(year=2026)
-
-  def test_the_committed_txt_reproduces_the_bundled_fallback_row_for_row(self) -> None:
-    tables = parse_file(self.source)
-    assert {t.table_number: tuple(t.rows) for t in tables} == FALLBACK_TAX_TABLES_2026
+  @pytest.mark.parametrize("year", [2026, 2027])
+  def test_the_committed_txt_reproduces_the_bundled_fallback_row_for_row(self, year: int) -> None:
+    tables = parse_file(ROOT / TAX_TABLE_SOURCE.format(year=year))
+    assert {t.table_number: tuple(t.rows) for t in tables} == FALLBACK_TAX_TABLES[year]
     check_tables(tables)
 
-  def test_emits_the_bundled_module_body(self) -> None:
-    emitted = emit_module(2026, parse_file(self.source))
-    committed = (ROOT / TAX_TABLE_OUTPUT).read_text(encoding="utf-8")
-    body = "type FallbackTaxRow"
-    assert emitted[emitted.index(body) :] == committed[committed.index(body) :]
+  def test_emits_the_bundled_module_with_every_committed_year(self) -> None:
+    assert committed_tax_table_years() == [2026, 2027]
+    emitted = emit_module({year: parse_file(ROOT / TAX_TABLE_SOURCE.format(year=year)) for year in committed_tax_table_years()})
+    assert emitted == (ROOT / TAX_TABLE_OUTPUT).read_text(encoding="utf-8")
     assert "Rows: 7966 across tables 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42" in emitted
 
   def test_groups_per_table_sorted_by_income_and_table(self) -> None:

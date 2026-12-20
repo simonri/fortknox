@@ -83,7 +83,8 @@ def _guarded(fn: Callable[[], Any]) -> Any:
 def test_fallback_tables_are_the_ts_tables(parity_fixture: Callable[[str], ParityFixture]) -> None:
   recorded = parity_fixture("salary/tax_tables_fallback.expected.json.gz").cases[0].result
   ported = {str(year): {str(table): [list(row) for row in rows] for table, rows in tables.items()} for year, tables in FALLBACK_TAX_TABLES.items()}
-  assert ported == recorded
+  # Accounted's pin stops at 2026; later years are checked against Skatteverket's TXT in test_salary_scripts.
+  assert {year: ported[year] for year in recorded} == recorded
 
 
 def test_lookup_grid_over_the_fallback(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
@@ -114,7 +115,8 @@ def test_calculate_salary(parity_fixture: Callable[[str], ParityFixture], assert
   def call(input_: Any, config: Any, pairs: Any) -> Any:
     inp = _floats(input_)
     year = int(inp["paymentDate"][:4])
-    rates = [r for table, column in pairs for r in (tax_tables._fallback_rates(year, int(table), int(column)) or [])]
+    # Recorded when 2026 was the only bundled year: any other year ran without rates.
+    rates = [r for table, column in pairs for r in (tax_tables._fallback_rates(year, int(table), int(column)) or [])] if year == 2026 else []
     return _guarded(lambda: calculation_engine.calculate_salary(inp, _floats(config), rates))
 
   assert_parity(call, parity_fixture("salary/calculate_salary.expected.json.gz"))
