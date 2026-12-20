@@ -8,7 +8,6 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.bookkeeping import accruals_compute
 from api.bookkeeping.accruals_compute import (
   InstallmentPlan,
   compute_installment_amounts,
@@ -19,6 +18,7 @@ from api.bookkeeping.accruals_compute import (
   first_of_month,
   list_calendar_months,
   max_iso_date,
+  replan_pending_installments,
 )
 from api.bookkeeping.validate_period_duration import (
   check_period_duration,
@@ -28,7 +28,6 @@ from api.bookkeeping.validate_period_duration import (
   validate_period_duration,
 )
 from api.money import sum_ore
-from api.tests.port_manifest import behind_pin
 
 # ── validate-period-duration ─────────────────────────────────────────────────────────────────────────────────
 
@@ -278,8 +277,8 @@ class TestDeferralReleaseDate:
 
 
 def replan(total_amount: int, period_end: str, posted: list[tuple[str, Any]]) -> list[tuple[str, Decimal]]:
-  """replanPendingInstallments from 2026-01-01, looked up by name until bookkeeping.delta.17 ports it."""
-  plan = getattr(accruals_compute, "replan_pending_installments")(  # noqa: B009
+  """replanPendingInstallments from 2026-01-01."""
+  plan = replan_pending_installments(
     total_amount=total_amount,
     period_start="2026-01-01",
     period_end=period_end,
@@ -288,7 +287,6 @@ def replan(total_amount: int, period_end: str, posted: list[tuple[str, Any]]) ->
   return [(p.period_month, p.amount) for p in plan]
 
 
-@behind_pin("files", "src/lib/bookkeeping/accruals/compute.ts", "replanPendingInstallments")
 class TestReplanPendingInstallments:
   POSTED = (("2026-01-01", 1000), ("2026-02-01", 1000))
 

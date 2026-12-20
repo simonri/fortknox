@@ -5,11 +5,11 @@ import importlib
 from typing import Any
 
 import pytest
-from api.bookkeeping.supplier_invoice_description import build_supplier_description
+from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
 from api.tests.port_manifest import behind_pin
 
 HEAD: Any = importlib.import_module("api.bookkeeping.supplier_invoice_description")
-NUMBER_LESS = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-description.ts", "a missing number is left out, and supplierInvoiceReference is new")
+NUMBER_LESS = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-description.ts", "a missing number is left out")
 
 
 class TestBuildSupplierDescription:
@@ -28,7 +28,6 @@ class TestBuildSupplierDescription:
     assert build("Leverantörsfaktura", missing) == "Leverantörsfaktura"
 
 
-@NUMBER_LESS
 class TestSupplierInvoiceReference:
   @pytest.mark.parametrize(
     ("invoice_number", "arrival_number", "expected"),
@@ -40,4 +39,4 @@ class TestSupplierInvoiceReference:
     ],
   )
   def test_names_the_invoice(self, invoice_number: str | None, arrival_number: int | None, expected: str) -> None:
-    assert HEAD.supplier_invoice_reference(invoice_number, arrival_number) == expected
+    assert supplier_invoice_reference(invoice_number, arrival_number) == expected

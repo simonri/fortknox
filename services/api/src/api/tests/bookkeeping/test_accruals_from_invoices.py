@@ -20,18 +20,11 @@ from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, normalize_line_dimensions
 from api.tests.bookkeeping.journal_fixtures import Calls, replace
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-HEAD = behind_pin(
-  "files",
-  "src/lib/bookkeeping/accruals/from-invoices.ts",
-  "the catch-up runs in from-invoices and its failures come back as releases_failed; the ankomstnummer names a number-less invoice",
-)
 
 
 def to_single_line(value: str | None) -> str:
@@ -166,7 +159,6 @@ class TestCreateSchedulesForSupplierInvoice:
     await create_schedules_for_supplier_invoice(session, s.company_id, s.user_id, invoice, [supplier_item()], "je-origin")
     assert schedules.args[0][3].description == "Försäkring 2026 (leverantörsfaktura LF-77)"
 
-  @HEAD
   async def test_names_a_number_less_invoice_by_its_ankomstnummer(self, session: AsyncSession, schedules: Calls) -> None:
     """crm#1039: never "(leverantörsfaktura null)" in a periodisering text."""
     s = await company(session)
@@ -174,7 +166,6 @@ class TestCreateSchedulesForSupplierInvoice:
     await create_schedules_for_supplier_invoice(session, s.company_id, s.user_id, invoice, [supplier_item()], "je-origin")
     assert schedules.args[0][3].description == "Försäkring 2026 (leverantörsfaktura ankomstnr 9)"
 
-  @HEAD
   async def test_creates_an_upplupen_kostnad_on_29xx_and_posts_its_months_right_after_counting_failures(
     self, session: AsyncSession, schedules: Calls, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -196,7 +187,6 @@ class TestCreateSchedulesForSupplierInvoice:
     assert [a[1:] for a in catch_up.args] == [(s.company_id,)]
     assert catch_up.kwargs == [{"user_id": s.user_id, "schedule_id": "sched-1"}]
 
-  @HEAD
   async def test_counts_a_catch_up_that_throws_as_a_failed_release_never_as_a_failed_schedule(
     self, session: AsyncSession, schedules: Calls, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -247,7 +237,6 @@ class TestCreateSchedulesForCustomerInvoice:
     # Extra: the 25 % line books on 3001 and keeps its explicit 29xx account.
     assert (spec.target_account, spec.balance_account) == ("3001", "2970")
 
-  @HEAD
   async def test_creates_a_17xx_schedule_floored_at_the_invoice_date_and_posts_its_months_at_once(
     self, session: AsyncSession, schedules: Calls, catch_up: Calls
   ) -> None:
@@ -276,7 +265,6 @@ class TestCreateSchedulesForCustomerInvoice:
     assert [a[1:] for a in catch_up.args] == [(s.company_id,)]
     assert catch_up.kwargs == [{"user_id": s.user_id, "schedule_id": "sched-1"}]
 
-  @HEAD
   async def test_counts_months_that_could_not_post_as_failed_releases(self, session: AsyncSession, schedules: Calls, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await company(session)
     replace(

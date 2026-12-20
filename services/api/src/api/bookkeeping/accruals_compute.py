@@ -7,7 +7,7 @@ All dates are ISO strings (YYYY-MM-DD) handled numerically, independent of serve
 
 import calendar
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -51,8 +51,7 @@ def first_of_month(value: str) -> str:
 
 
 def last_of_month(value: str) -> str:
-  """'2026-09-01' → '2026-09-30', '2028-02-10' → '2028-02-29' (Date.UTC(year, month, 0): a year 0..99 is 19xx).
-  Ported early by bookkeeping.delta.02 (the accrual list's due count)."""
+  """'2026-09-01' → '2026-09-30', '2028-02-10' → '2028-02-29' (Date.UTC(year, month, 0): a year 0..99 is 19xx)."""
   year, month = _parse_iso(value)
   if 0 <= year <= 99:
     year += 1900
@@ -70,14 +69,14 @@ def count_calendar_months(period_start: str, period_end: str) -> int:
 
 
 def accrual_covers_only_invoice_month(invoice_date: str, period_start: str, period_end: str) -> bool:
-  """The whole period lies in the invoice's own month (ported early by platform.delta.03, stubs/platform.csv)."""
+  """The whole period lies in the invoice's own month."""
   invoice_month = invoice_date[0:7]
   return period_start[0:7] == invoice_month and period_end[0:7] == invoice_month
 
 
 def invoice_month_only_accrual_rows(invoice_date: str, items: Sequence[Any]) -> list[int]:
   """Indexes of the rows whose periodisering period lies wholly in the invoice month; rows without both dates carry
-  no periodisering and are skipped (ported early by platform.delta.03, stubs/platform.csv)."""
+  no periodisering and are skipped."""
   rows: list[int] = []
   for index, item in enumerate(items):
     start = getattr(item, "accrual_period_start", None)
@@ -114,11 +113,37 @@ def compute_installment_amounts(total_amount: Number, months: int) -> list[Decim
   return [from_double((base_ore + (1 if i < remainder else 0)) / 100) for i in range(months)]
 
 
+def accrued_cost_release_dates(period_start: str, period_end: str) -> list[str]:
+  """The dates an upplupen kostnad (29xx) books on: the last day of every calendar month in the period, the day the
+  cost belongs to."""
+  return [last_of_month(month) for month in list_calendar_months(period_start, period_end)]
+
+
 def compute_installments(total_amount: Number, period_start: str, period_end: str) -> list[InstallmentPlan]:
   """Full plan: one installment per calendar month in the period."""
   month_list = list_calendar_months(period_start, period_end)
   amounts = compute_installment_amounts(total_amount, len(month_list))
   return [InstallmentPlan(period_month=m, amount=amounts[i]) for i, m in enumerate(month_list)]
+
+
+def replan_pending_installments(*, total_amount: Number, period_start: str, period_end: str, posted: Sequence[Mapping[str, Any]]) -> list[InstallmentPlan]:
+  """The pending months of a schedule re-planned over [period_start, period_end]: every calendar month in the period
+  without a posted installment (`posted` rows carry period_month and amount), with what remains (total minus posted)
+  split as compute_installment_amounts splits a new schedule. Posted months stay as they are, so the posted and the
+  new months cover the period exactly once. Raises when a posted month lies after the new period, when no month is
+  left to plan, or when the remainder is too small to spread."""
+  months = list_calendar_months(period_start, period_end)
+  posted_months = list(dict.fromkeys(p["period_month"] for p in posted))
+  for month in posted_months:
+    if month > months[-1]:
+      raise ValueError(f"Posted month {month} lies after the new period end {period_end}")
+  open_months = [month for month in months if month not in posted_months]
+  if not open_months:
+    raise ValueError("No month is left to plan")
+  posted_ore = sum(js_math_round(to_double(p["amount"]) * 100) for p in posted)
+  remaining = from_double((js_math_round(to_double(total_amount) * 100) - posted_ore) / 100)
+  amounts = compute_installment_amounts(remaining, len(open_months))
+  return [InstallmentPlan(period_month=m, amount=amounts[i]) for i, m in enumerate(open_months)]
 
 
 def max_iso_date(*dates: str | None) -> str:
@@ -155,7 +180,7 @@ def day_after(value: str) -> str:
 
 def deferral_release_date(period_month: str, release_day: int | None) -> str:
   """The day a deferral's month is released: the month's first day without a release day, else that day clamped to
-  the month's last ('2026-02-01', 31 → '2026-02-28'). Ported early by bookkeeping.delta.02."""
+  the month's last ('2026-02-01', 31 → '2026-02-28')."""
   if release_day is None:
     return first_of_month(period_month)
   if isinstance(release_day, bool) or not isinstance(release_day, int) or release_day < 1 or release_day > 31:

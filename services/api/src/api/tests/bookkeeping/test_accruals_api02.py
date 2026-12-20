@@ -200,7 +200,6 @@ class TestSuggestBalanceAccount:
     assert resolve_booking_account("revenue", period, "3001") == "2970"
     assert resolve_booking_account("expense", {"accrual_balance_account": "1790"}, "5010") == "5010"
 
-  @behind_pin("files", "src/lib/bookkeeping/accruals/account-suggestions.ts", "isValidBalanceAccount takes 17xx and 29xx in both directions")
   async def test_is_valid_balance_account_mirrors_the_db_check_ranges(self) -> None:
     cases = [("expense", "1730", True), ("expense", "1790", True)]
     # Upplupen kostnad (20261016004700): any 29xx on an expense schedule.
