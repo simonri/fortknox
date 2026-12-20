@@ -182,7 +182,7 @@ class TestCalculateRoute:
     assert (res.status_code, error["code"]) == (503, "SALARY_RUN_TAX_TABLE_MISSING")
     assert (error["details"]["paymentYear"], error["details"]["tableNumbers"]) == (2025, [33])
     assert error["details"]["reason"].startswith("Kunde inte hämta skattetabell 33 kolumn 1 för 2025 från Skatteverket (network down).")
-    assert error["details"]["reason"].endswith("Ingen lokal reservdata finns för året 2025 (reservdata finns för: 2026).")
+    assert error["details"]["reason"].endswith("Ingen lokal reservdata finns för året 2025 (reservdata finns för: 2026, 2027).")
 
   async def test_answers_the_payroll_config_missing_error_for_a_year_without_rates(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
