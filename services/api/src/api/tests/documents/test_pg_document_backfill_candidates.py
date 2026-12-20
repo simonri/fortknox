@@ -515,6 +515,8 @@ class TestDocumentBackfillCandidatesReadsEachCheckOncePerCall:
   async def test_reads_the_held_jobs_the_reset_companies_and_the_closed_periods_once_per_call(self, session: AsyncSession) -> None:
     """...and the voucher once per document it tests."""
     await seed_every_branch(session)
+    # An autoanalyze of the still empty tables earlier in the run would plan a walk of the whole index instead.
+    await session.execute(text("ANALYZE journal_entries, document_attachments"))
     # Production's join: a lookup per document. On these near-empty tables a hash of the vouchers or a scan of a whole
     # table costs the same as that, so they are priced out to show the shape production plans.
     for setting in ("enable_hashjoin", "enable_mergejoin", "enable_seqscan", "enable_bitmapscan"):
