@@ -10,8 +10,9 @@ call is recorded (record_engine_call), trailing absent ones dropped, with the se
 The door's posting context (`posting`, read only while the port is on) and the credit note's invoice_payable_sek are
 supplier-invoice-entries.ts at f55bc8614 (bookkeeping.delta.22), passed here positionally in the TS order, and so is the
 credit note that books the registration's own lines on the other side (the EU credit note's line order and moms texts),
-so the first case is behind the pin until that chunk lands; every other scenario already matches without them. The other four run the scenarios with POSTING_EVENTS shadow and strict;
-the posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+so the first case is behind the pin until that chunk lands; every other scenario already matches without them. The other
+four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are bookkeeping.api.18
+(api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """
 
 import json
@@ -188,9 +189,7 @@ SCENARIOS: list[dict[str, Any]] = [
   {
     "name": "registration: särskild löneskatt on a pension premium",
     "kind": "registration",
-    "invoice": invoice(
-      3, subtotal=5000, vat_amount=0, vat_amount_sek=0, total=5000, total_sek=5000, remaining_amount=5000, vat_treatment="exempt"
-    ),
+    "invoice": invoice(3, subtotal=5000, vat_amount=0, vat_amount_sek=0, total=5000, total_sek=5000, remaining_amount=5000, vat_treatment="exempt"),
     "items": [item(0, description="Tjänstepension", unit_price=5000, line_total=5000, account_number="7412", vat_rate=0, apply_slp=True)],
     "supplier_type": "swedish_business",
     "supplier_name": "Pensionsbolaget AB",
