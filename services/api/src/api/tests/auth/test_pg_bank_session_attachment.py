@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.auth.bank_session_attach import AttachReceipt, BankSessionAttachError, attach_shared_bank_session
+from api.cash_accounts.configuration import bank_configuration_token, save_bank_account_selection_rpc
 from api.common.db.postgres import create_async_engine
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.fixtures.scratch import scratch_database
@@ -161,6 +162,82 @@ class TestCheckedSharedSessionInsertion:
   async def test_refuses_an_iban_currently_claimed_by_enabled_cash(self, session: AsyncSession, f: Fixture, where: str) -> None:
     await claim_cash(session, {"source": f.owner.company_id, "third": f.third_id}[where])
     await refused_with(attach(session, f), "P0002")
+
+  # One-session bank: the source's new login ended the target's own session, and the source's session now lists the
+  # target's account. The target's own cash account is a claim only while a connection may still feed it.
+  async def target_cash(self, session: AsyncSession, f: Fixture, status: str | None) -> UUID:
+    connection_id: UUID | None = None
+    if status:
+      connection_id = uuid4()
+      await session.execute(
+        text("""
+          INSERT INTO bank_connections (id, company_id, user_id, provider, bank_name, status, session_id, consent_expires, accounts_data)
+          VALUES (:id, :c, :u, 'other-se', 'Target bank', :status, :s, clock_timestamp() + interval '1 year', CAST(:a AS jsonb))
+        """),
+        {
+          "id": connection_id,
+          "c": f.target_id,
+          "u": f.owner.user_id,
+          "status": status,
+          "s": str(uuid4()),
+          "a": json.dumps([{"uid": "old-uid", "currency": "SEK", "iban": IBAN, "enabled": True, "ledger_account": "1930"}]),
+        },
+      )
+    return (
+      await session.execute(
+        text("""
+          INSERT INTO cash_accounts (company_id, ledger_account, currency, iban, enabled, bank_connection_id, external_uid)
+          VALUES (:c, '1930', 'SEK', :i, true, :b, :x) RETURNING id
+        """),
+        {"c": f.target_id, "i": IBAN, "b": connection_id, "x": "old-uid" if connection_id else None},
+      )
+    ).scalar_one()
+
+  @pytest.mark.parametrize("status", ["expired", "revoked", None])
+  async def test_offers_the_target_its_own_account_when_the_connection_holding_it_is_gone(self, session: AsyncSession, f: Fixture, status: str | None) -> None:
+    await self.target_cash(session, f, status)
+    receipt = await attach(session, f)
+    assert receipt["account_count"] == 1
+    attached = next(r for r in await rows(session, f.target_id) if str(r["id"]) == receipt["connection_id"])
+    assert attached["accounts_data"] == [{"uid": "free", "currency": "SEK", "iban": IBAN, "enabled": True, "dedup_scope": "source-scope"}]
+
+  @pytest.mark.parametrize("status", ["active", "pending_selection", "error", "pending"])
+  async def test_refuses_the_target_its_own_account_while_a_connection_may_feed_it(self, session: AsyncSession, f: Fixture, status: str) -> None:
+    await self.target_cash(session, f, status)
+    await refused_with(attach(session, f), "P0002")
+
+  async def test_refuses_a_third_company_the_targets_account_while_the_targets_row_is_enabled(self, session: AsyncSession, f: Fixture) -> None:
+    await self.target_cash(session, f, "expired")
+    await refused_with(attach(session, f, target=f.third_id), "P0002")
+
+  async def test_lets_the_picker_save_move_the_existing_row_onto_the_shared_session(self, session: AsyncSession, f: Fixture) -> None:
+    cash_id = await self.target_cash(session, f, "expired")
+    await session.execute(
+      text("""
+        INSERT INTO chart_of_accounts (company_id, user_id, account_number, account_name, account_class, account_group, account_type, normal_balance)
+        VALUES (:c, :u, '1930', 'Företagskonto', 1, '19', 'asset', 'debit') ON CONFLICT (company_id, account_number) DO NOTHING
+      """),
+      {"c": f.target_id, "u": f.owner.user_id},
+    )
+    attached = (await attach(session, f))["connection_id"]
+    token = await bank_configuration_token(session, f.target_id)
+    await save_bank_account_selection_rpc(
+      session,
+      f.target_id,
+      f.owner.user_id,
+      attached,
+      token,
+      [{"uid": "free", "enabled": True, "currency": "SEK", "ledger_account": "1930", "reuse_cash_account_id": str(cash_id)}],
+    )
+    cash = [
+      dict(r)
+      for r in (
+        await session.execute(text("SELECT id, bank_connection_id, external_uid, enabled FROM cash_accounts WHERE company_id = :c"), {"c": f.target_id})
+      ).mappings()
+    ]
+    assert cash == [{"id": cash_id, "bank_connection_id": UUID(attached), "external_uid": "free", "enabled": True}]
+    row = next(r for r in await rows(session, f.target_id) if str(r["id"]) == attached)
+    assert (row["status"], row["session_id"]) == ("active", f.session_id)
 
   async def test_offers_only_remaining_unclaimed_accounts_not_the_stale_full_source_array(self, session: AsyncSession, f: Fixture) -> None:
     await source_accounts(session, f, [ACCOUNT, {**ACCOUNT, "uid": "available", "iban": "SE0092"}])

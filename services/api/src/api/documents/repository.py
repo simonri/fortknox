@@ -8,6 +8,7 @@ back the error the way supabase-js did.
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -41,6 +42,33 @@ async def fetch(session: AsyncSession, sql: str, params: dict[str, Any] | None =
       raise
     return Fetched(rows=[], error=fields)
   return Fetched(rows=rows)
+
+
+async def reached_the_books(session: AsyncSession, company_id: UUID, document: dict[str, Any]) -> bool:
+  """Whether an archived document went anywhere a person works it: a verifikat holds it, or an inbox item carries it.
+  A failed lookup answers False, which stores the upload as the route did before the dedupe."""
+  if document.get("journal_entry_id"):
+    return True
+  found = await fetch(
+    session,
+    "SELECT id FROM invoice_inbox_items WHERE company_id = :c AND document_id = CAST(CAST(:d AS text) AS uuid) LIMIT 1",
+    {"c": company_id, "d": str(document["id"])},
+  )
+  return found.error is None and len(found.rows) > 0
+
+
+async def stamp_abandoned_reading(session: AsyncSession, company_id: UUID, document_id: str, extracted_at: Any, stamp: str) -> Fetched:
+  """`.update({ extracted_at, extraction_model }).eq('id').eq('company_id').is('extracted_at', null).select('id')`: the
+  stamp of a reading that never finished, written only while the row is still unstamped (the updated ids)."""
+  return await fetch(
+    session,
+    """
+      UPDATE document_attachments SET extracted_at = :at, extraction_model = :stamp
+      WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND extracted_at IS NULL
+      RETURNING id
+    """,
+    {"at": extracted_at, "stamp": stamp, "id": document_id, "c": company_id},
+  )
 
 
 class RpcError(Exception):
@@ -279,34 +307,112 @@ def _claimed(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return [{**r, "id": str(r["id"]), "company_id": str(r["company_id"]), "document_id": str(r["document_id"])} for r in rows]
 
 
-async def claim_document_jobs(session: AsyncSession, batch_size: int | None, worker: str) -> list[dict[str, Any]]:
-  """The `claim_document_jobs(p_batch_size, p_worker)` RPC: due jobs (queued, failed past their backoff, or running
-  under a worker that died ten minutes ago) taken over by this worker, oldest due first, attempts counted. SKIP LOCKED,
-  so overlapping ticks never take the same job. Refuses a batch size outside (0, 500] (22023)."""
+_DUE = """
+  j.attempts < j.max_attempts
+  AND j.run_after <= CAST(:now AS timestamptz)
+  AND (
+    j.status IN ('queued', 'failed')
+    OR (j.status = 'running' AND j.locked_at < CAST(:now AS timestamptz) - interval '10 minutes')
+  )
+"""
+
+# One round: each company's longest-due job (one short range scan of idx_document_jobs_open_by_company per company),
+# the companies in a random order, the due test again on the locked row so a job another worker claimed meanwhile is
+# dropped, never claimed twice.
+_CLAIM_ROUND_SQL = f"""
+  WITH RECURSIVE heads AS (
+    (SELECT j.company_id, j.id
+       FROM document_jobs j
+      WHERE j.status <> 'done' AND {_DUE}
+      ORDER BY j.company_id, j.run_after, j.created_at
+      LIMIT 1)
+    UNION ALL
+    SELECT n.company_id, n.id
+      FROM heads h
+     CROSS JOIN LATERAL (
+       SELECT j.company_id, j.id
+         FROM document_jobs j
+        WHERE j.status <> 'done' AND j.company_id > h.company_id AND {_DUE}
+        ORDER BY j.company_id, j.run_after, j.created_at
+        LIMIT 1
+     ) n
+  ),
+  due AS (
+    SELECT j.id
+      FROM heads h
+      JOIN document_jobs j ON j.id = h.id
+     WHERE {_DUE}
+     ORDER BY random()
+     LIMIT :n
+       FOR UPDATE OF j SKIP LOCKED
+  )
+  UPDATE document_jobs j
+     SET status = 'running', locked_at = CAST(:now AS timestamptz), locked_by = :w, attempts = j.attempts + 1
+    FROM due
+   WHERE j.id = due.id
+  RETURNING {_CLAIMED_COLUMNS}
+"""
+
+# Every company's next job was being claimed by another worker: the oldest due job of anyone, as the claim was before
+# 20261123093100, rather than an empty answer the worker reads as an empty queue.
+_CLAIM_OLDEST_SQL = f"""
+  WITH due AS (
+    SELECT j.id
+      FROM document_jobs j
+     WHERE {_DUE}
+     ORDER BY j.run_after ASC, j.created_at ASC
+     LIMIT :n
+       FOR UPDATE SKIP LOCKED
+  )
+  UPDATE document_jobs j
+     SET status = 'running', locked_at = CAST(:now AS timestamptz), locked_by = :w, attempts = j.attempts + 1
+    FROM due
+   WHERE j.id = due.id
+  RETURNING {_CLAIMED_COLUMNS}
+"""
+
+
+async def claim_document_jobs(session: AsyncSession, batch_size: int | None, worker: str, now: datetime | None = None) -> list[dict[str, Any]]:
+  """The `claim_document_jobs(p_batch_size, p_worker, p_now)` RPC (migration 20261123093100): due jobs (queued, failed
+  past their backoff, or running under a worker that died ten minutes ago) taken over by this worker, attempts
+  counted. Each claim draws a company at random among those with a due job and takes its longest-due job, so one
+  company's bulk import never holds the others behind it; a batch larger than one fills in rounds of one job per
+  company. SKIP LOCKED, so overlapping ticks never take the same job. Refuses a batch size outside (0, 500] (22023)."""
   if batch_size is None or batch_size <= 0 or batch_size > 500:
     raise RpcError(f"p_batch_size must be in (0, 500]; got {'<NULL>' if batch_size is None else batch_size}", "22023")
+  if now is None:
+    now = (await session.execute(text("SELECT now()"))).scalar_one()
+  claimed: list[dict[str, Any]] = []
+  while True:
+    result = await session.execute(text(_CLAIM_ROUND_SQL), {"n": batch_size - len(claimed), "w": worker, "now": now})
+    round_rows = [dict(r) for r in result.mappings().all()]
+    claimed.extend(round_rows)
+    if not round_rows or len(claimed) >= batch_size:
+      break
+  if not claimed:
+    result = await session.execute(text(_CLAIM_OLDEST_SQL), {"n": batch_size, "w": worker, "now": now})
+    claimed = [dict(r) for r in result.mappings().all()]
+  return _claimed(claimed)
+
+
+async def fail_abandoned_document_jobs(session: AsyncSession, now: datetime | None = None) -> list[dict[str, Any]]:
+  """The `fail_abandoned_document_jobs(p_now)` function (migration 20261028221500): fails the jobs a worker that died
+  left running on their last attempt (out of attempts, locked longer than the claims' ten-minute takeover window, so
+  no claim takes them over), clearing the lock, and returns them for the worker to report. A failed row is what the
+  last attempt's own except would have written, so enqueue_document_job can queue the step again."""
   result = await session.execute(
     text(f"""
-      WITH due AS (
-        SELECT j.id
-        FROM document_jobs j
-        WHERE j.attempts < j.max_attempts
-          AND j.run_after <= now()
-          AND (
-            j.status IN ('queued', 'failed')
-            OR (j.status = 'running' AND j.locked_at < now() - interval '10 minutes')
-          )
-        ORDER BY j.run_after ASC, j.created_at ASC
-        LIMIT :n
-        FOR UPDATE SKIP LOCKED
-      )
       UPDATE document_jobs j
-         SET status = 'running', locked_at = now(), locked_by = :w, attempts = j.attempts + 1
-        FROM due
-       WHERE j.id = due.id
+         SET status = 'failed',
+             last_error = 'worker stopped during the last attempt',
+             locked_at = NULL,
+             locked_by = NULL
+       WHERE j.status = 'running'
+         AND j.attempts >= j.max_attempts
+         AND j.locked_at < COALESCE(CAST(:now AS timestamptz), now()) - interval '10 minutes'
       RETURNING {_CLAIMED_COLUMNS}
     """),
-    {"n": batch_size, "w": worker},
+    {"now": now},
   )
   return _claimed([dict(r) for r in result.mappings().all()])
 
@@ -399,28 +505,70 @@ def readable_row(row: dict[str, Any]) -> dict[str, Any]:
   return {**row, **{k: (str(row[k]) if row.get(k) is not None else None) for k in ids if k in row}}
 
 
+# The job queue is reading the document, or still going to, and has acted within the hour (lib/documents/jobs/hold.ts
+# holds the same rule for the classify backfill).
+_HELD_BY_QUEUE = """
+  SELECT 1
+  FROM document_jobs j
+  WHERE j.document_id = d.id
+    AND j.kind = 'read'
+    AND (
+      (j.status = 'running' AND j.locked_at > now() - interval '1 hour')
+      OR (j.status IN ('queued', 'failed') AND j.attempts < j.max_attempts AND j.run_after > now() - interval '1 hour')
+    )
+"""
+
+
+# The batch the walk picked, read back by primary key through an array (the planner cannot turn it into a scan of the
+# whole table); the walk tests only columns idx_document_attachments_backfill_walk holds, and the held jobs, the reset
+# companies and the closed or locked periods are each one set per call.
+BACKFILL_CANDIDATES_SQL = """
+    SELECT d.id, d.company_id, d.storage_path, d.mime_type, d.created_at,
+           d.journal_entry_id, d.journal_entry_line_id, d.doc_type, d.pages_read_at, d.read_error
+    FROM document_attachments d
+    WHERE d.id = ANY (ARRAY(
+      SELECT w.id
+      FROM document_attachments w
+      LEFT JOIN journal_entries je ON je.company_id = w.company_id AND je.id = w.journal_entry_id
+      WHERE w.pages_read_at IS NULL
+        AND (w.mime_type IS NULL OR w.mime_type NOT IN ('application/xml', 'text/xml', 'application/json'))
+        AND w.company_id NOT IN (SELECT r.source_company_id FROM company_migration_resets r)
+        AND w.id NOT IN (
+          SELECT j.document_id
+          FROM document_jobs j
+          WHERE j.kind = 'read'
+            AND (
+              (j.status = 'running' AND j.locked_at > now() - interval '1 hour')
+              OR (j.status IN ('queued', 'failed') AND j.attempts < j.max_attempts AND j.run_after > now() - interval '1 hour')
+            )
+        )
+        AND (w.read_retry_after IS NULL OR w.read_retry_after <= now())
+        AND NOT coalesce(
+          coalesce(
+            je.fiscal_period_id,
+            (SELECT o.fiscal_period_id FROM journal_entries o WHERE o.id = w.journal_entry_id)
+          ) IN (SELECT fp.id FROM fiscal_periods fp WHERE fp.is_closed OR fp.locked_at IS NOT NULL),
+          false
+        )
+      ORDER BY w.created_at DESC
+      LIMIT greatest(0, least(coalesce(CAST(:n AS integer), 0), 500))
+    ))
+    ORDER BY d.created_at DESC
+"""
+
+
 async def document_backfill_candidates(session: AsyncSession, limit: int | None) -> Fetched:
   """The `document_backfill_candidates(p_limit)` RPC: unread documents the stamp can land on, newest first, structured
-  archives left out; at most 500."""
-  fetched = await fetch(
-    session,
-    f"""
-      SELECT {_READABLE_COLUMNS}
-      FROM document_attachments d
-      WHERE d.pages_read_at IS NULL
-        AND (d.mime_type IS NULL OR d.mime_type NOT IN ('application/xml', 'text/xml', 'application/json'))
-        {_STAMPABLE}
-      ORDER BY d.created_at DESC
-      LIMIT greatest(0, least(coalesce(CAST(:n AS integer), 0), 500))
-    """,
-    {"n": limit},
-  )
+  archives, documents the job queue holds and documents still waiting out an unanswered reading left out; at most 500.
+  Its body is the head one of 20261126010000."""
+  fetched = await fetch(session, BACKFILL_CANDIDATES_SQL, {"n": limit})
   return Fetched(rows=[readable_row(r) for r in fetched.rows], error=fetched.error)
 
 
 async def document_retry_candidates(session: AsyncSession, reasons: list[str], limit: int | None) -> Fetched:
   """The `document_retry_candidates(p_reasons, p_limit)` RPC: documents stamped with one of these read errors that the
-  stamp can land on, oldest stamp first; at most 500."""
+  stamp can land on, that the job queue does not hold and whose last unanswered reading has waited out its time,
+  oldest stamp first; at most 500."""
   fetched = await fetch(
     session,
     f"""
@@ -428,9 +576,121 @@ async def document_retry_candidates(session: AsyncSession, reasons: list[str], l
       FROM document_attachments d
       WHERE d.read_error = ANY (CAST(:reasons AS text[]))
         {_STAMPABLE}
+        AND NOT EXISTS ({_HELD_BY_QUEUE})
+        AND (d.read_retry_after IS NULL OR d.read_retry_after <= now())
       ORDER BY d.pages_read_at ASC
       LIMIT greatest(0, least(coalesce(CAST(:n AS integer), 0), 500))
     """,
     {"reasons": reasons, "n": limit},
   )
   return Fetched(rows=[readable_row(r) for r in fetched.rows], error=fetched.error)
+
+
+async def note_document_read_unavailable(session: AsyncSession, document_id: str, backoff_minutes: list[int]) -> Fetched:
+  """The `note_document_read_unavailable(p_document_id, p_backoff_minutes)` RPC: one reading of the document that the
+  model provider did not answer, counted once its last wait is over; a row (failures, counted), or none when the
+  document is gone."""
+  return await fetch(
+    session,
+    """
+      WITH cur AS (
+        SELECT a.id, a.read_failures, a.read_retry_after, a.pages_read_at,
+               -- When the last unanswered reading was noted: the end of its wait, less that wait.
+               a.read_retry_after - make_interval(mins => coalesce(
+                 b.p[least(greatest(a.read_failures, 1), cardinality(b.p))], 30)) AS last_noted_at
+        FROM document_attachments a, (SELECT CAST(:backoff AS integer[]) AS p) b
+        WHERE a.id = CAST(CAST(:d AS text) AS uuid)
+        FOR UPDATE OF a
+      ),
+      next AS (
+        SELECT cur.id,
+               CASE
+                 WHEN cur.read_retry_after IS NULL THEN 1
+                 -- The last wait ended more than a day ago: a new episode.
+                 WHEN cur.read_retry_after < now() - interval '1 day' THEN 1
+                 -- Stamped after the last unanswered reading (a later pass got an answer): the row is broken, and this
+                 -- is the first failure of a new one, not the next of the old.
+                 WHEN cur.pages_read_at IS NOT NULL AND cur.pages_read_at > cur.last_noted_at THEN 1
+                 ELSE cur.read_failures + 1
+               END AS n
+        FROM cur
+        -- Inside the wait of the last one it is not counted: however often the document is tried meanwhile (the
+        -- upload screen every 1.5 s, the worker every few minutes), five take the whole schedule.
+        WHERE cur.read_retry_after IS NULL OR cur.read_retry_after <= now()
+      ),
+      noted AS (
+        UPDATE document_attachments d
+           SET read_failures = next.n,
+               -- The wait of this failure; past the end of the list, its last entry. Half an hour when none was passed.
+               read_retry_after = now() + make_interval(mins => coalesce(b.p[least(next.n, cardinality(b.p))], 30))
+          FROM next, (SELECT CAST(:backoff AS integer[]) AS p) b
+         WHERE d.id = next.id
+        RETURNING d.read_failures
+      )
+      SELECT noted.read_failures AS failures, true AS counted FROM noted
+      UNION ALL
+      -- Not counted: the count as it stands, its wait unchanged.
+      SELECT cur.read_failures, false FROM cur WHERE NOT EXISTS (SELECT 1 FROM next)
+    """,
+    {"d": document_id, "backoff": backoff_minutes},
+  )
+
+
+async def give_up_document_read(session: AsyncSession, document_id: str, read_error: str, *, write: bool) -> Fetched:
+  """store.ts giveUp's conditional write: read_error set on a document nothing has been read from (pages_read_at still
+  NULL), or, with `write` False, only whether it is still unread. The ids it found."""
+  doc = "id = CAST(CAST(:d AS text) AS uuid) AND pages_read_at IS NULL"
+  if write:
+    return await fetch(session, f"UPDATE document_attachments SET read_error = :e WHERE {doc} RETURNING id", {"d": document_id, "e": read_error})
+  return await fetch(session, f"SELECT id FROM document_attachments WHERE {doc}", {"d": document_id})
+
+
+# scripts/backfill-arrivals.ts's reads (documents.script.02). Ids come back as text, as PostgREST answered them, so the
+# planner's lookups and the arrival's json columns see strings.
+_BACKFILL_INBOX_COLUMNS = """
+  id::text AS id, company_id::text AS company_id, user_id::text AS user_id, source, document_id::text AS document_id, created_at,
+  email_from, email_subject, email_received_at, email_body_text, resend_email_id, resend_attachment_id, raw_email_payload,
+  whatsapp_message_id::text AS whatsapp_message_id, channel_context
+"""
+
+
+async def read_backfill_inbox_page(session: AsyncSession, *, offset: int, page_size: int, company_id: str | None) -> Fetched:
+  """One page of invoice_inbox_items in id order, all companies' or one company's."""
+  params: dict[str, Any] = {"n": page_size, "o": offset}
+  where = ""
+  if company_id:
+    where = "WHERE company_id = CAST(:c AS uuid)"
+    params["c"] = company_id
+  return await fetch(session, f"SELECT {_BACKFILL_INBOX_COLUMNS} FROM invoice_inbox_items {where} ORDER BY id LIMIT :n OFFSET :o", params)
+
+
+async def read_backfill_whatsapp_messages(session: AsyncSession, ids: list[str]) -> Fetched:
+  return await fetch(
+    session,
+    """
+    SELECT id::text AS id, wamid, body_text, raw_payload, created_at, phone_link_id::text AS phone_link_id, message_type, media_mime
+      FROM whatsapp_messages WHERE id = ANY(CAST(:ids AS uuid[]))
+    """,
+    {"ids": ids},
+  )
+
+
+async def read_backfill_documents(session: AsyncSession, ids: list[str]) -> Fetched:
+  return await fetch(
+    session,
+    """
+    SELECT id::text AS id, storage_path, sha256_hash, mime_type, file_size_bytes, file_name, upload_source
+      FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[]))
+    """,
+    {"ids": ids},
+  )
+
+
+async def read_dashboard_settings(session: AsyncSession, company_id: UUID) -> Fetched:
+  """The company_settings fields the /inkorg page reads (the dashboard layout's getDashboardSettings): the sandbox flag, the
+  stored legal form and the accounting method."""
+  return await fetch(
+    session,
+    "SELECT is_sandbox, entity_type, accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)",
+    {"c": str(company_id)},
+  )

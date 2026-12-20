@@ -1,15 +1,19 @@
-"""Port of src/lib/documents/__tests__/voucher-ref-resolver.test.ts (15 cases): the pure index and resolution."""
+"""Port of src/lib/documents/__tests__/voucher-ref-resolver.test.ts (22 cases): the pure index and resolution."""
 
 from typing import Any
 
 from api.documents.voucher_ref_resolver import (
+  DatedSourceVoucherRef,
   FiscalPeriodRow,
   VoucherRow,
+  build_copy_indexes,
   build_voucher_index,
   candidates_for_number,
   candidates_for_ref,
+  is_live_copy,
   period_id_for_date,
   resolve_dated_ref,
+  resolve_live_dated_ref,
   source_voucher_label,
   voucher_label,
 )
@@ -107,6 +111,54 @@ class TestResolveDatedRef:
   def test_returns_none_for_an_ambiguous_key_rather_than_picking_one(self) -> None:
     ambiguous = build_voucher_index([make_voucher("je-1"), make_voucher("je-2")])
     assert resolve_dated_ref(ambiguous, PERIODS, {"series": "A", "number": 31, "date": "2024-05-02"}) is None
+
+
+class TestResolveLiveDatedRef:
+  """An SIE re-sync leaves a reversed copy beside the live one."""
+
+  LIVE = make_voucher("je-live", status="posted")
+  FIRST_COPY = make_voucher("je-first-copy", status="reversed")
+  YEAR_2024: DatedSourceVoucherRef = {"series": "A", "number": 31, "date": "2024-01-01", "dateTo": "2024-12-31"}
+  DAY_2024: DatedSourceVoucherRef = {"series": "A", "number": 31, "date": "2024-03-14"}
+
+  def test_treats_only_a_reversed_entry_as_a_copy_that_is_not_live(self) -> None:
+    assert is_live_copy(self.LIVE) is True
+    assert is_live_copy(self.FIRST_COPY) is False
+    # A row without a status stays a candidate, as the fetchers never leave one.
+    assert is_live_copy(make_voucher("je-unknown")) is True
+
+  def test_indexes_the_live_and_the_reversed_copies_apart(self) -> None:
+    copies = build_copy_indexes([self.LIVE, self.FIRST_COPY])
+    assert [v["id"] for v in candidates_for_ref(copies.live, {"series": "A", "number": 31})] == ["je-live"]
+    assert [v["id"] for v in candidates_for_ref(copies.reversed, {"series": "A", "number": 31})] == ["je-first-copy"]
+
+  def test_resolves_to_the_live_copy_in_a_financial_year_window_and_in_a_dated_period(self) -> None:
+    copies = build_copy_indexes([self.FIRST_COPY, self.LIVE])
+    assert resolve_live_dated_ref(copies, PERIODS, self.YEAR_2024) == {"resolved": True, "entryId": "je-live"}
+    assert resolve_live_dated_ref(copies, PERIODS, self.DAY_2024) == {"resolved": True, "entryId": "je-live"}
+
+  def test_never_resolves_to_a_reversed_copy_even_when_it_is_the_only_candidate(self) -> None:
+    copies = build_copy_indexes([self.FIRST_COPY])
+    assert resolve_live_dated_ref(copies, PERIODS, self.YEAR_2024) == {"resolved": False, "reason": "only_reversed"}
+    assert resolve_live_dated_ref(copies, PERIODS, self.DAY_2024) == {"resolved": False, "reason": "only_reversed"}
+
+  def test_refuses_two_live_copies_whatever_reversed_ones_sit_beside_them(self) -> None:
+    copies = build_copy_indexes([self.LIVE, self.FIRST_COPY, make_voucher("je-live-2", status="posted")])
+    assert resolve_live_dated_ref(copies, PERIODS, self.YEAR_2024) == {"resolved": False, "reason": "several_posted"}
+    assert resolve_live_dated_ref(copies, PERIODS, self.DAY_2024) == {"resolved": False, "reason": "several_posted"}
+
+  def test_names_a_ref_no_copy_carries_in_that_year_and_a_date_no_fiscal_period_covers(self) -> None:
+    copies = build_copy_indexes([self.LIVE, self.FIRST_COPY])
+    year_2025: DatedSourceVoucherRef = {**self.YEAR_2024, "date": "2025-01-01", "dateTo": "2025-12-31"}
+    assert resolve_live_dated_ref(copies, PERIODS, year_2025) == {"resolved": False, "reason": "no_verifikat"}
+    assert resolve_live_dated_ref(copies, PERIODS, {**self.DAY_2024, "date": "2025-03-14"}) == {"resolved": False, "reason": "no_verifikat"}
+    assert resolve_live_dated_ref(copies, PERIODS, {**self.DAY_2024, "date": "2023-03-14"}) == {"resolved": False, "reason": "no_fiscal_year"}
+
+  def test_keeps_each_year_apart_a_reversed_copy_in_one_year_does_not_affect_the_live_one_in_the_next(self) -> None:
+    copies = build_copy_indexes([self.FIRST_COPY, make_voucher("je-2025", status="posted", fiscal_period_id=PERIOD_2025, entry_date="2025-03-14")])
+    assert resolve_live_dated_ref(copies, PERIODS, self.YEAR_2024) == {"resolved": False, "reason": "only_reversed"}
+    year_2025: DatedSourceVoucherRef = {**self.YEAR_2024, "date": "2025-01-01", "dateTo": "2025-12-31"}
+    assert resolve_live_dated_ref(copies, PERIODS, year_2025) == {"resolved": True, "entryId": "je-2025"}
 
 
 class TestLabels:

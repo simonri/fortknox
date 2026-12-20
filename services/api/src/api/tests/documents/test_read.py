@@ -1,5 +1,6 @@
-"""Ports of src/lib/documents/read/__tests__: lanes (9), text (4), vision (4), router (13), image (4), pdf (5) and
-reader-unavailable (2).
+"""Ports of src/lib/documents/read/__tests__: lanes (9), text (6, two of them tables), vision (4), router (14), image (4),
+pdf (5), office (2) and reader-unavailable (2), and src/lib/documents/__tests__/html-markup.test.ts (6, three of them
+tables).
 
 The TS tests mocked the sibling modules with vi.mock; here the router reaches them through their module objects, so a
 test stands in for one with monkeypatch. The PDF cases make their PDFs in the test as the TS did (pdf-lib there,
@@ -9,7 +10,9 @@ WeasyPrint here) and read them with the real reader.
 import gzip
 import io
 import os
+import re
 import struct
+import time
 import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -18,6 +21,7 @@ from typing import Any
 import anyio
 import pytest
 from api.ai.types import ExtractionOk, PdfDocument
+from api.documents.html_markup import replace_blocks, replace_up_to_last_closer
 from api.documents.read import image, office, pdf, router, vision
 from api.documents.read.lanes import (
   HISTORY_AGE_DAYS,
@@ -34,6 +38,7 @@ from api.documents.read.text import html_to_text, read_text_document
 from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped
 from api.documents.read.vision import NO_TEXT, ImageReadOk, VisionOk, VisionSkipped, is_reader_commentary, read_image_with_model, transcribe_with_model
 from api.settings import settings
+from api.tests.fixtures.mail_html import MAIL_HTML_FIXTURES
 from api.tests.fixtures.receipt_images import receipt_image
 from PIL import Image
 from weasyprint import HTML
@@ -113,12 +118,24 @@ class TestNeedsReadOnDemand:
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": None}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "download_failed: gone"}) is False
 
-  async def test_reads_again_what_an_earlier_reader_could_not_and_a_later_one_can_an_oversized_photo_a_heic(self) -> None:
+  async def test_reads_again_what_an_earlier_reader_could_not_and_a_later_one_can_an_oversized_photo_a_heic_a_csv(self) -> None:
     oversized = "read_failed: 400 messages.0.content.0.image.source.base64: image exceeds 5 MB maximum: 6721660 bytes > 5242880 bytes"
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": oversized, "mime_type": "image/jpeg"}) is True
+    too_wide = "read_failed: 400 messages.0.content.0.image.source.base64.data: At least one of the image dimensions exceed max allowed size: 8000 pixels"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": too_wide, "mime_type": "image/png"}) is True
+    # Only an image goes through the fitter; any other file with that refusal is not cured by it.
+    pdf_refusal = "read_failed: 400 At least one of the image dimensions exceed max allowed size: 8000 pixels"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": pdf_refusal, "mime_type": "application/pdf"}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "image/heic"}) is True
+    undetected = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": undetected, "mime_type": "text/csv"}) is True
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "unsupported_mime", "mime_type": "application/zip"}) is False
     assert needs_read_on_demand({"pages_read_at": "x", "read_error": "read_failed: Invalid PDF structure.", "mime_type": "application/pdf"}) is False
+
+  async def test_leaves_a_detection_failure_alone_where_the_reader_still_detects_and_a_csv_that_failed_for_another_reason(self) -> None:
+    undetected = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": undetected, "mime_type": "application/octet-stream"}) is False
+    assert needs_read_on_demand({"pages_read_at": "x", "read_error": "read_failed: invalid CSV: unequal row lengths", "mime_type": "text/csv"}) is False
 
   async def test_port_reads_again_the_legacy_office_and_rtf_files_the_first_office_reader_stamped(self) -> None:
     for stamp in LEGACY_OFFICE_STAMPS:
@@ -169,6 +186,150 @@ class TestHtmlToText:
     assert read_text_document(b"  ", "text/plain") == []
     page = read_text_document(b"Hej", "text/plain")[0]
     assert (page.page_no, page.reader, page.text) == (1, "text", "Hej")
+
+
+_MAIL_READ = {
+  "an Outlook invoice mail": "".join(
+    [
+      "Hej,\n\nBifogat finns faktura 2025-0042 för november.\n\nAtt betala: 12 500,00 kr inkl. moms. Förfallodag 2025-12-31.",
+      "\n\nBankgiro 123-4567, OCR 20250042.\n\nMed vänliga hälsningar\n\nAnna Exempel\n\nExempel Leverantör AB",
+    ]
+  ),
+  "a web shop receipt": "".join(
+    [
+      "Ditt kvitto från Exempelbutiken\n\nTack för ditt köp!\n\nOrdernummer: 100-2381\n\nKontorsstol Ergo & fotstöd 2 990,00 kr",
+      "\n\nFrakt 49,00 kr\n\nTotalt 3 039,00 kr\n\nVarav moms 25 %: 607,80 kr",
+    ]
+  ),
+  "a receipt forwarded from Gmail": "".join(
+    [
+      "---------- Forwarded message ---------\nFrån: Exempel Hosting <faktura@hosting.example>\nDate: tis 25 nov. 2025 kl 09:14",
+      "\nSubject: Kvitto för betalning #48213\nTo: <ekonomi@foretaget.example>\n\nHej!\nVi har tagit emot din betalning på 1 249,00 kr",
+      " för perioden 2025-11-01 till 2025-11-30.\nWebbhotell Bas: 999,00 kr\nDomän foretaget.example: 250,00 kr\nKortet slutar på 4242.",
+      "\nDetta mejl kan inte besvaras.",
+    ]
+  ),
+  "a page saved from a supplier portal": "".join(
+    [
+      "Faktura 7781\n\nExempel Leverantör AB\n\nFaktura 7781\n\nFakturadatum: 2025-11-03\nFörfallodag: 2025-12-03\n\nKonsulttimmar,",
+      " 10 h 9 500,00\nMoms 25 % 2 375,00\n\nSumma att betala: 11 875,00 SEK\n\nBet.villkor 30 dagar netto. Dröjsmålsränta enligt",
+      " räntelagen.\n\n<!-- generated 2025-11-03T08:00:00Z",
+    ]
+  ),
+}
+
+
+class TestHtmlToTextOnMailAsSendersWriteIt:
+  @pytest.mark.parametrize(("name", "html"), MAIL_HTML_FIXTURES)
+  async def test_reads_the_mail_as_before(self, name: str, html: str) -> None:
+    assert html_to_text(html) == _MAIL_READ[name]
+
+  # Each of these took seconds per 100 KB, searching the rest of the body again from every opening. The bound is
+  # checked after each size, the smaller first, so a slow step fails here instead of hanging the run.
+  @pytest.mark.parametrize(
+    ("label", "unit"),
+    [
+      ("opening script tags without their >", "<script "),
+      ("opening style tags without their >", "<style "),
+      ("comments that never end", "<!--"),
+      ("line breaks without their >", "<br "),
+      ("tags without their >", "<"),
+    ],
+  )
+  async def test_answers_at_once_for_a_body_made_of(self, label: str, unit: str) -> None:
+    started = time.monotonic()
+    for kb in (256, 1024):
+      html_to_text(unit * ((kb * 1024) // len(unit)))
+      assert time.monotonic() - started < 2
+
+
+# ── html-markup.test.ts ──────────────────────────────────────────────────────────────────────────────────────────
+# The expected texts are what each plain global regex gives for the same input.
+
+
+def _rx(source: str) -> re.Pattern[str]:
+  """A test pattern as JS wrote it with /i: ASCII case folding and an ASCII word boundary."""
+  return re.compile(source, re.IGNORECASE | re.ASCII)
+
+
+_TAG = _rx("<[^>]*>")
+
+
+class TestReplaceUpToLastCloser:
+  @pytest.mark.parametrize(("source", "expected"), [("a<b>c<d", "a c<d"), ("<<a>>", " >"), ("x < y > z <", "x   z <"), ("", ""), ("no tags", "no tags")])
+  async def test_replaces_tags_as_the_global_regex_did(self, source: str, expected: str) -> None:
+    assert replace_up_to_last_closer(source, _TAG, " ", ">") == expected
+
+  async def test_replaces_non_empty_tags_comments_style_blocks_and_line_break_tags_as_their_patterns_did(self) -> None:
+    non_empty = _rx("<[^>]+>")
+    comment, comment_end = _rx("<!--[\\s\\S]*?--!?>"), _rx("--!?>")
+    assert replace_up_to_last_closer("<>a<b>", non_empty, " ", ">") == "<>a "
+    assert replace_up_to_last_closer("a<b", non_empty, " ", ">") == "a<b"
+    assert replace_up_to_last_closer("a<!-- x -->b<!-- y --!>c<!-- z", comment, " ", comment_end) == "a b c<!-- z"
+    assert replace_up_to_last_closer("<!-->x-->", comment, " ", comment_end) == " "
+    style = _rx("<style[\\s\\S]*?<\\/style>")
+    assert replace_up_to_last_closer("<STYLE>a</Style>b<style>c", style, " ", _rx("<\\/style>")) == " b<style>c"
+    breaks = _rx("<br\\b[^>]*>|<\\/(?:p|div|li|tr|h[1-6]|table|section|article)\\s*>")
+    assert replace_up_to_last_closer("a<br>b</p >c<br", breaks, "\n", ">") == "a\nb\nc<br"
+    assert replace_up_to_last_closer("a<br/>b<hr class=\"x\">c<bra>d<br", _rx("<(br|hr)\\b[^>]*\\/?>"), "\n", ">") == "a\nb\nc<bra>d<br"
+
+  # Each used to search the rest of the text again from every opening. The bound is checked after each size, the
+  # smaller first, so a slow helper fails on 256 KB instead of taking minutes on 2 MB.
+  @pytest.mark.parametrize(
+    ("unit", "pattern", "closer"),
+    [
+      ("<", "<[^>]*>", ">"),
+      ("<a", "<[^>]+>", ">"),
+      ("<br ", "<(br|hr)\\b[^>]*\\/?>", ">"),
+      ("<!--", "<!--[\\s\\S]*?--!?>", _rx("--!?>")),
+      ("<style", "<style[\\s\\S]*?<\\/style>", _rx("<\\/style>")),
+    ],
+  )
+  async def test_answers_at_once_for_up_to_2_mb_that_is_never_closed(self, unit: str, pattern: str, closer: Any) -> None:
+    started = time.monotonic()
+    for kb in (256, 2048):
+      source = unit * ((kb * 1024) // len(unit))
+      assert replace_up_to_last_closer(source, _rx(pattern), " ", closer) == source
+      assert time.monotonic() - started < 1
+
+
+class TestReplaceBlocks:
+  async def test_replaces_each_block_up_to_the_first_end_tag_of_its_name_whatever_the_end_tag_holds(self) -> None:
+    assert replace_blocks('<p>a</p><script>x</script ><SCRIPT type="m">y</SCRIPT\n>z', ["script"], "attributes", " ") == "<p>a</p>  z"
+
+  async def test_keeps_a_block_that_nothing_closes_and_an_element_whose_name_only_starts_like_the_tag(self) -> None:
+    assert replace_blocks("a<script>b", ["script"], "attributes", " ") == "a<script>b"
+    assert replace_blocks("<script>a</script", ["script"], "attributes", " ") == "<script>a</script"
+    assert replace_blocks("<scripts>a</script>", ["script"], "attributes", " ") == "<scripts>a</script>"
+
+  async def test_with_several_names_replaces_the_leftmost_block_first_and_closes_each_with_spaces_only_before_its_gt(self) -> None:
+    tags = ["script", "style", "head", "title"]
+    assert replace_blocks("<head><title>T</title><style>s</style></head>body", tags, "spaces", " ") == " body"
+    assert replace_blocks("<title>a</title x>b</title>c", tags, "spaces", " ") == " c"
+    assert replace_blocks("<script>a<style>b</style>", tags, "spaces", " ") == "<script>a "
+    assert replace_blocks("<HEAD>x</head>y<head>z", tags, "spaces", " ") == " y<head>z"
+
+  @pytest.mark.parametrize(
+    ("unit", "tags", "end"),
+    [
+      ("<script>", ["script"], "attributes"),
+      ("<script ", ["script"], "attributes"),
+      ("</script <script", ["script"], "attributes"),
+      ("<head>", ["script", "style", "head", "title"], "spaces"),
+      ("<script <style <head <title ", ["script", "style", "head", "title"], "spaces"),
+    ],
+  )
+  async def test_answers_at_once_for_up_to_2_mb_that_is_never_closed(self, unit: str, tags: list[str], end: Any) -> None:
+    started = time.monotonic()
+    for kb in (256, 2048):
+      source = unit * ((kb * 1024) // len(unit)) + ">"
+      assert replace_blocks(source, tags, end, " ") == source
+      assert time.monotonic() - started < 1
+
+  async def test_port_folds_case_only_within_ascii_as_a_js_regex_without_u_does(self) -> None:
+    # U+017F (long s) upper-cases to S and U+212A (Kelvin) lower-cases to k: Python's IGNORECASE alone matched both.
+    assert replace_blocks("<\u017fcript>a</script>b", ["script"], "attributes", " ") == "<\u017fcript>a</script>b"
+    assert replace_blocks("<script>a</\u017fcript>b", ["script"], "attributes", " ") == "<script>a</\u017fcript>b"
 
 
 # ── vision.test.ts ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -243,6 +404,7 @@ class Readers:
   transcribe: Any = None
   image_read: Any = None
   office_pages: list[ReadPage] = field(default_factory=list)
+  office_calls: list[tuple[bytes, str | None]] = field(default_factory=list)
   fitted: list[Any] = field(default_factory=list)
   pdf_calls: int = 0
   splits: list[int] = field(default_factory=list)
@@ -271,7 +433,8 @@ def readers(monkeypatch: pytest.MonkeyPatch) -> Readers:
     r.image_calls.append((data, media_type, tier))
     return r.image_read
 
-  async def read_office_document(_data: bytes) -> list[ReadPage]:
+  async def read_office_document(data: bytes, mime_type: str | None = None) -> list[ReadPage]:
+    r.office_calls.append((data, mime_type))
     return r.office_pages
 
   async def fit_image_for_model(data: bytes, mime_type: str) -> Any:
@@ -314,6 +477,23 @@ class TestReadDocumentBytes:
     assert isinstance(out, ReadOk) and out.page_count == 4
     assert [p.page_no for p in out.pages] == [1, 2, 3, 4]
 
+  async def test_sends_no_more_pages_to_the_model_once_one_page_has_failed_the_reading_is_lost_either_way(self, readers: Readers) -> None:
+    readers.local = PdfReadResult(pages=[], pages_needing_vision=list(range(1, 13)), page_count=12)
+
+    async def transcribe(document: PdfDocument) -> VisionOk:
+      await anyio.sleep(0.005)
+      if document.file_name == "page-1.pdf":
+        raise RuntimeError("503 Bedrock is unable to process your request.")
+      return VisionOk(text="sida")
+
+    readers.transcribe = transcribe
+    with pytest.raises(RuntimeError, match="503 Bedrock"):
+      await router.read_document_bytes(b"%PDF-", "application/pdf", ReadOptions(allow_model=True))
+    # Let the pages already in flight end, and any worker that would have gone on take its next page.
+    await anyio.sleep(0.03)
+    # The three in flight when the first failed, never the nine behind them.
+    assert len(readers.transcribe_calls) <= 3
+
   async def test_skips_structured_archives_and_unknown_types_without_reading(self, readers: Readers) -> None:
     assert await router.read_document_bytes(b"<x/>", "application/xml") == ReadSkipped(skipped="structured")
     assert await router.read_document_bytes(b"zzz", "application/zip") == ReadSkipped(skipped="unsupported_mime")
@@ -339,12 +519,12 @@ class TestReadDocumentBytes:
       pages=[text_page(1, "Shareholders Agreement"), text_page(2, "Schedule 1.2 - Cap Table")], pages_needing_vision=[], pages_with_images=[2], page_count=2
     )
     readers.local = local
-    readers.transcribe = VisionOk(text="Schedule 1.2 - Cap Table\nJakob Wennberg 60 000")
+    readers.transcribe = VisionOk(text="Schedule 1.2 - Cap Table\nAnna Exempel 60 000")
     read = await router.read_document_bytes(b"%PDF-", "application/pdf")
     assert readers.splits == [2]
     assert [(p.page_no, p.reader, p.text) for p in pages_of(read)] == [
       (1, "pdf_text", "Shareholders Agreement"),
-      (2, "claude_vision", "Schedule 1.2 - Cap Table\nJakob Wennberg 60 000"),
+      (2, "claude_vision", "Schedule 1.2 - Cap Table\nAnna Exempel 60 000"),
     ]
 
     readers.transcribe_calls.clear()
@@ -394,6 +574,8 @@ class TestReadDocumentBytes:
     office_out = await router.read_document_bytes(b"PK", DOCX)
     assert isinstance(office_out, ReadOk) and office_out.reader == "office"
     assert len(readers.image_calls) == 1
+    # The office reader gets the type: a CSV has no signature to detect it by.
+    assert readers.office_calls == [(b"PK", DOCX)]
 
   async def test_hands_the_model_the_fitted_photo_and_skips_a_heic_the_build_cannot_decode(self, readers: Readers) -> None:
     fitted = b"small-jpeg"
@@ -476,6 +658,19 @@ def _size(data: bytes) -> tuple[str | None, int, int]:
     return img.format, img.width, img.height
 
 
+# The model API refuses an image with a side over 8000 px, whatever its size in bytes
+# ("At least one of the image dimensions exceed max allowed size: 8000 pixels").
+_MODEL_MAX_SIDE_PX = 8000
+
+
+def _striped_png(width: int, height: int) -> bytes:
+  """A receipt-like PNG: white with a dark line every 24 rows, so it compresses to a small file."""
+  raw = bytearray(b"\xff" * (width * height))
+  for y in range(0, height, 24):
+    raw[y * width : (y + 1) * width] = b"\x1e" * width
+  return _encode(Image.frombytes("L", (width, height), bytes(raw)), "PNG")
+
+
 class TestFitImageForModel:
   async def test_leaves_a_small_image_as_it_is(self) -> None:
     small = _encode(Image.new("RGB", (40, 30), (0x88, 0x88, 0x88)), "JPEG")
@@ -491,6 +686,46 @@ class TestFitImageForModel:
     assert fmt == "JPEG"
     assert max(width, height) == image.IMAGE_MAX_DIMENSION
     assert len(out.data) < 5 * 1024 * 1024 * 0.75
+
+  async def test_shrinks_a_long_receipt_strip_that_is_a_small_file_but_taller_than_the_model_takes(self) -> None:
+    strip = _striped_png(600, 9000)
+    assert len(strip) < image.IMAGE_DOWNSCALE_THRESHOLD_BYTES
+    out = await image.fit_image_for_model(strip, "image/png")
+    assert out is not None and out.media_type == "image/jpeg"
+    _, width, height = _size(out.data)
+    assert max(width, height) <= _MODEL_MAX_SIDE_PX
+    # Fitted like every other photo, the aspect ratio kept: 600 x 9000 becomes 133 x 2000.
+    assert height == image.IMAGE_MAX_DIMENSION
+    assert width == round(600 * image.IMAGE_MAX_DIMENSION / 9000)
+
+  async def test_shrinks_an_image_wider_than_the_model_takes_the_same_way(self) -> None:
+    out = await image.fit_image_for_model(_striped_png(9000, 600), "image/png")
+    assert out is not None
+    assert _size(out.data) == ("JPEG", image.IMAGE_MAX_DIMENSION, round(600 * image.IMAGE_MAX_DIMENSION / 9000))
+
+  async def test_fits_a_transparent_strip_onto_white_not_black(self) -> None:
+    # A generated e-receipt: dark lines on a transparent background. JPEG has no alpha.
+    width, height = 600, 9000
+    strip = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    for y in range(0, height, 24):
+      strip.paste((0x1E, 0x1E, 0x1E, 0xFF), (0, y, width, y + 1))
+    out = await image.fit_image_for_model(_encode(strip, "PNG"), "image/png")
+    assert out is not None
+    with Image.open(io.BytesIO(out.data)) as fitted:
+      red = fitted.convert("RGB").getchannel("R")
+      assert sum(red.getdata()) / (red.width * red.height) > 200
+
+  async def test_sends_nothing_for_an_image_with_a_side_over_the_limit_that_cannot_be_fitted(self) -> None:
+    # The model refuses it as it is, so the original is not sent: a cut-off file whose header still reads 9000 px wide.
+    noise = bytes(((i * 2654435761) & 0xFFFFFFFF) >> 24 for i in range(9000 * 600 * 3))
+    jpeg = _encode(Image.frombytes("RGB", (9000, 600), noise), "JPEG")
+    cut = jpeg[: int(len(jpeg) * 0.6)]
+    assert _size(cut)[1] == 9000
+    assert await image.fit_image_for_model(cut, "image/jpeg") is None
+
+  async def test_leaves_a_small_image_exactly_at_the_model_limit_as_it_is(self) -> None:
+    tall = _striped_png(100, _MODEL_MAX_SIDE_PX)
+    assert await image.fit_image_for_model(tall, "image/png") == image.FittedImage(data=tall, media_type="image/png")
 
   async def test_decodes_a_heic_phone_photo_to_jpeg_when_the_image_library_cannot(self) -> None:
     heic = receipt_image("heic")
@@ -613,6 +848,45 @@ class TestNativeReaderLoaders:
 
 
 class TestReadOfficeDocument:
+  async def test_names_the_format_for_a_csv_which_has_no_signature_to_be_detected_by(self) -> None:
+    pages = await office.read_office_document(b"Datum;Belopp\n2026-10-01;-125,50\n", "text/csv")
+    assert pages == [ReadPage(page_no=1, text="| Datum | Belopp |\n| --- | --- |\n| 2026-10-01 | -125,50 |", reader="office", has_text_layer=True)]
+
+  async def test_leaves_the_format_to_detection_for_files_that_carry_a_signature(self) -> None:
+    # Named as a Word document, but read as what its bytes are: a ZIP package of no known format.
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+      archive.writestr("a.txt", "x")
+    with pytest.raises(ValueError, match="^office: unknown archive format$"):
+      await office.read_office_document(buffer.getvalue(), DOCX)
+    # A CSV declared as something else is detected, and refused, as before.
+    with pytest.raises(ValueError, match="unrecognized file content"):
+      await office.read_office_document(b"a;b\n1;2\n", DOCX)
+
+  async def test_port_reads_a_csv_as_anydoc_does(self) -> None:
+    """AnyDoc 0.2.4 at the pin, run on the same bytes: the delimiter is the one of , ; tab and | that splits the most
+    rows alike (then into the most fields, then in that order), quoted fields keep theirs, a line break inside one
+    becomes a space, a BOM and blank lines go, and bytes that are not UTF-8 are Windows-1252. Its header heuristics
+    and Markdown escapes are AnyDoc's own (the module docstring): this port takes the first row as the header, as for
+    a workbook."""
+
+    async def read(data: bytes) -> str:
+      found = await office.read_office_document(data, "text/csv")
+      return found[0].text if found else ""
+
+    assert await read(b"a,b,c\n1,2,3\n") == "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |"
+    assert await read(b"a\tb\r\n1\t2\r\n") == "| a | b |\n| --- | --- |\n| 1 | 2 |"
+    assert await read(b"a,b;c\n1,2;3\n") == "| a | b;c |\n| --- | --- |\n| 1 | 2;3 |"
+    # A semicolon export with decimal-comma amounts: more commas than semicolons, and only the semicolon splits alike.
+    assert await read(b"Belopp;Moms\n1,25;0,25\n2,50;0,50\n") == "| Belopp | Moms |\n| --- | --- |\n| 1,25 | 0,25 |\n| 2,50 | 0,50 |"
+    assert await read(b"a;b\n1,5;2,5\n3,5;4\n") == "| a | b |\n| --- | --- |\n| 1,5 | 2,5 |\n| 3,5 | 4 |"
+    assert await read(b"x,y\n1;2;3;4;5\n") == "| x,y |  |  |  |  |\n| --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 |"
+    assert await read('\ufeffa;b\n\n"x\ny";"he said ""hi"""\n"1;5";2'.encode()) == '| a | b |\n| --- | --- |\n| x y | he said "hi" |\n| 1;5 | 2 |'
+    assert await read(b"a;\xe5\n\x80;2\n") == "| a | \u00e5 |\n| --- | --- |\n| \u20ac | 2 |"
+    assert await read(b"a;b;c\n1;2\n") == "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 |  |"
+    assert await read(b"a|b\n1|2\n") == "| a | b |\n| --- | --- |\n| 1 | 2 |"
+    assert await read(b"  \n \n") == ""
+
   async def test_reads_a_word_document_and_a_workbook_into_markdown_and_refuses_a_csv(self) -> None:
     import docx
     import openpyxl
@@ -633,7 +907,7 @@ class TestReadOfficeDocument:
     book.save(buffer)
     assert (await office.read_office_document(buffer.getvalue()))[0].text == f"## {sheet.title}\n\n| Konto | Belopp |\n| --- | --- |\n| 1930 | 100 |"
 
-    # AnyDoc told the format from the bytes and CSV has none: office.ts never read a CSV. The refusal is an ordinary
+    # Without a type, AnyDoc tells the format from the bytes and CSV has none (the router passes text/csv). The refusal is an ordinary
     # error (the store stamps read_failed), not ReaderUnavailableError (which would leave it unread for every run).
     for data in (b"a;b\n1;2\n", b"a,b\n1,2\n", b'"a","b"\n"1","2"\n', "Hyran är 19 300 kr\n".encode()):
       with pytest.raises(Exception, match=r"^unsupported input: unrecognized file content: name the format explicitly$") as caught:

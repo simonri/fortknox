@@ -11,6 +11,8 @@ the known vocabulary resolves to None and shows nothing, rather than guessing.
 import math
 from typing import Any, Literal, TypeGuard
 
+from api.common.zod import js_trim
+
 type InboxDocumentKind = Literal["receipt", "supplier_invoice", "credit_note", "government_letter", "other"]
 INBOX_DOCUMENT_KINDS: tuple[InboxDocumentKind, ...] = ("receipt", "supplier_invoice", "credit_note", "government_letter", "other")
 
@@ -43,8 +45,32 @@ def reads_as_credit(extracted: dict[str, Any] | None, *, labelled: bool) -> bool
   return labelled and _is_negative(totals.get("total"))
 
 
+def is_own_issued_invoice(extracted: dict[str, Any] | None) -> bool:
+  """Whether the reading is of the company's own sales invoice: the reader found the company itself as the seller of
+  an invoice or a credit note (stripOwnCompanyAsSupplier, crm#1830). Not a purchase: no supplier invoice, no cost
+  category, no one-click booking. It stops counting the moment a person says otherwise, by naming a seller on it or by
+  typing the document (either write moves documentKind off 'other' or fills the name), so a reading that took the
+  buyer's block for the seller is put right by hand."""
+  if not isinstance(extracted, dict) or extracted.get("sellerIsOwnCompany") is not True or extracted.get("documentKind") != "other":
+    return False
+  supplier = extracted.get("supplier")
+  name = supplier.get("name") if isinstance(supplier, dict) else None
+  return not (isinstance(name, str) and js_trim(name) != "")
+
+
+def inbox_kind_label_key(kind: InboxDocumentKind | None, extracted: dict[str, Any] | None) -> str | None:
+  """The label key of an item's kind: the company's own invoice says so, everything else is its kind."""
+  if is_own_issued_invoice(extracted):
+    return "doc_kind_own_invoice"
+  return f"doc_kind_{kind}" if kind else None
+
+
 def resolve_inbox_kind(item: dict[str, Any]) -> InboxDocumentKind | None:
   """The kind to show for an item: the declared hint first, then the AI's."""
+  # The company's own invoice is no supplier's document, whatever address it was mailed to: a +lev or +ver tag says
+  # where it was sent, not who issued it.
+  if is_own_issued_invoice(item.get("extracted_data")):
+    return "other"
   hint_value = item.get("kind_hint")
   hint: InboxDocumentKind | None = hint_value if is_inbox_document_kind(hint_value) else None
   if hint == "receipt":

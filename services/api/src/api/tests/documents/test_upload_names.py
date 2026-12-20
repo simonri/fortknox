@@ -1,9 +1,18 @@
-"""Ports of src/lib/documents/__tests__/upload-file-name.test.ts (4), upload-types.test.ts (5) and
+"""Ports of src/lib/documents/__tests__/upload-file-name.test.ts (4), upload-types.test.ts (8) and
 filename-voucher-ref.test.ts (15)."""
 
 import pytest
 from api.documents.filename_voucher_ref import parse_voucher_ref_from_file_name
-from api.documents.upload_types import ALLOWED_DOCUMENT_TYPES, DOCUMENT_UPLOAD_ACCEPT, declared_document_type, is_allowed_document_file, uploaded_file_base_name
+from api.documents.upload_types import (
+  ALLOWED_DOCUMENT_TYPES,
+  DOCUMENT_UPLOAD_ACCEPT,
+  INBOX_UPLOAD_ACCEPT,
+  INBOX_UPLOAD_TYPES,
+  declared_document_type,
+  is_allowed_document_file,
+  is_allowed_inbox_file,
+  uploaded_file_base_name,
+)
 
 
 class TestUploadedFileBaseName:
@@ -61,10 +70,29 @@ class TestDocumentUploadAccept:
   def test_offers_exactly_the_extensions_whose_type_the_allowlist_accepts(self) -> None:
     extensions = DOCUMENT_UPLOAD_ACCEPT.split(",")
     assert ".csv" in extensions
-    assert ".heic" in extensions
+    assert ".docx" in extensions
     for ext in extensions:
       assert ext.startswith(".")
       assert declared_document_type({"name": f"f{ext}", "type": ""}) in ALLOWED_DOCUMENT_TYPES
+
+  def test_leaves_heic_out_so_ios_transcodes_a_library_pick_to_jpeg_while_the_allowlist_still_takes_a_dropped_one(self) -> None:
+    assert ".heic" not in DOCUMENT_UPLOAD_ACCEPT.split(",")
+    assert ".heif" not in DOCUMENT_UPLOAD_ACCEPT.split(",")
+    assert is_allowed_document_file({"name": "IMG_7484.heic", "type": "image/heic"}) is True
+
+
+class TestInboxUploadAccept:
+  def test_offers_only_what_the_inbox_route_takes_no_office_files(self) -> None:
+    extensions = INBOX_UPLOAD_ACCEPT.split(",")
+    assert extensions == [".pdf", ".jpg", ".jpeg", ".png", ".webp"]
+    for ext in extensions:
+      assert declared_document_type({"name": f"f{ext}", "type": ""}) in INBOX_UPLOAD_TYPES
+
+  def test_reads_a_file_the_way_the_inbox_route_does_by_its_declared_type(self) -> None:
+    assert is_allowed_inbox_file({"type": "image/heic"}) is True
+    assert is_allowed_inbox_file({"type": "application/pdf"}) is True
+    assert is_allowed_inbox_file({"type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}) is False
+    assert is_allowed_inbox_file({"type": ""}) is False
 
 
 def parsed(file_name: str) -> dict[str, object] | None:

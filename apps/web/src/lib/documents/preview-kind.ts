@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/documents/preview-kind.ts (documents, documents.api.05) at the pin, TS body unchanged; the owner's port replaces it.
+// Port of Accounted's src/lib/documents/preview-kind.ts (documents.api.05): every importer is a viewer component, so it lives in the web app only.
 /**
  * How a stored document can be shown inline: a PDF in the browser's PDF
  * plugin, an image, sender HTML (mail underlag) in a sandboxed frame, or not

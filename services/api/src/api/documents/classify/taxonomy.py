@@ -59,26 +59,13 @@ DOC_TYPES: tuple[DocType, ...] = (
 )
 
 
+# The types Underlag books from: a person's type of one of these queues the document there (invoice-inbox
+# route-from-arkiv.ts); any other type files it on its shelf in Dokument.
+UNDERLAG_DOC_TYPES: tuple[DocType, ...] = ("receipt", "supplier_invoice", "credit_note")
+
+
 def is_doc_type(value: Any) -> TypeGuard[DocType]:
   return isinstance(value, str) and value in DOC_TYPES
-
-
-DocTypeGroup = Literal["agreement", "authority", "invoice_receipt", "minutes", "other"]
-
-
-def doc_type_group(type_: str | None) -> DocTypeGroup:
-  """Groups used by the Arkiv filters."""
-  if not type_:
-    return "other"
-  if type_.startswith("agreement."):
-    return "agreement"
-  if type_.startswith(("registration.", "filing.", "decision.")):
-    return "authority"
-  if type_.startswith("minutes.") or type_ in ("share_subscription_list", "annual_report"):
-    return "minutes"
-  if type_ in ("supplier_invoice", "receipt", "credit_note", "customer_invoice", "bank_statement", "tax_account_statement"):
-    return "invoice_receipt"
-  return "other"
 
 
 # One paragraph per class, written the way the classifier reads it.

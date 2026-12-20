@@ -384,15 +384,15 @@ bookkeeping.api.18,bookkeeping,api,1,14,2535,src/lib/links/record-links.ts,src/l
 bookkeeping.web.09,bookkeeping,web,1,20,3486,src/app/(dashboard)/att-bokfora/page.tsx,src/components/bookkeeping/VoucherPeekLink.tsx,todo,
 bookkeeping.web.10,bookkeeping,web,1,23,3447,src/components/bookkeeping/VoucherWarningsDialog.tsx,src/components/bookkeeping/year-end/LossCarryforwardRegister.tsx,todo,
 bookkeeping.web.11,bookkeeping,web,1,7,1060,src/components/bookkeeping/year-end/ManualAccrualsEditor.tsx,src/components/rules/HandWrittenRules.tsx,todo,
-documents.api.04,documents,api,1,31,3436,src/app/api/documents/[id]/arrivals/route.ts,src/lib/documents/inbox-extraction/own-share.ts,todo,
-documents.api.05,documents,api,1,16,3340,src/lib/documents/inbox-item-claim.ts,src/lib/documents/reading/schema.ts,todo,
-documents.api.06,documents,api,1,15,3236,src/lib/documents/reading/types.ts,src/lib/inkorg/mailboxes.ts,todo,
-documents.api.07,documents,api,1,16,3436,src/lib/inkorg/missing.ts,src/lib/intake/partner-delivery.ts,todo,
-documents.api.08,documents,api,1,1,278,src/lib/intake/sources.ts,src/lib/intake/sources.ts,todo,
-documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,scripts/backfill-arrivals.ts,todo,
-documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,todo,
-documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,todo,
-documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,todo,
+documents.api.04,documents,api,1,31,3436,src/app/api/documents/[id]/arrivals/route.ts,src/lib/documents/inbox-extraction/own-share.ts,done,all 31 rows closed (parts 1-3); part 3: own-share.ts and its test
+documents.api.05,documents,api,1,16,3340,src/lib/documents/inbox-item-claim.ts,src/lib/documents/reading/schema.ts,done,"all 31 rows closed (part 1: inbox-item-claim, inbox-purchase-category, link-holder, person-corrections, preview-kind, queued-inbox-item; part 2: the one reading (reading/*, types.ts ported early from documents.api.06) and read/document-detail; earlier chunks ported inbox-item-state, jobs/hold, link-document, model-reading, reading-correction)"
+documents.api.06,documents,api,1,15,3236,src/lib/documents/reading/types.ts,src/lib/inkorg/mailboxes.ts,done,"all 30 rows closed (part 1: underlag-bank-candidates, upload-pacing, dates, digital-mailbox-row, expectations-read's reads, decision's server half; part 2: focus, items, fields, inbox-page, expectations' pattern finding, load_expectations, decision on the web; part 3: mailboxes; earlier chunks ported reading/types, underlag-upload-route, flag); tests 280/280"
+documents.api.07,documents,api,1,16,3436,src/lib/inkorg/missing.ts,src/lib/intake/partner-delivery.ts,done,"part 1: missing, names, owner-paid, page-drop, pairs-read, pairs, pay-in-bank, portal-service, portals, remove-items, same-invoice; part 2: startable, arrival-display, arrivals, backfill, partner-delivery"
+documents.api.08,documents,api,1,1,278,src/lib/intake/sources.ts,src/lib/intake/sources.ts,done,
+documents.script.02,documents,script,1,1,295,scripts/backfill-arrivals.ts,scripts/backfill-arrivals.ts,done,1 of 1 file rows closed; no original tests
+documents.web.01,documents,web,1,11,3481,src/app/(dashboard)/inkorg/loading.tsx,src/components/inkorg/InkorgFocus.tsx,done,11/11 files and 4 tests closed (parts 1 and 2)
+documents.web.02,documents,web,1,20,3407,src/components/inkorg/InkorgList.tsx,src/components/inkorg/row-parts.tsx,done,"all 20 rows closed (part 1: InkorgList, InkorgPage, InkorgToolbar, MissingFocusStage; part 2: the rest; door-icon, follow-companion, frame, motion, row-parts ported early by documents.web.01)"
+documents.web.03,documents,web,1,6,567,src/components/inkorg/use-attach-underlag.tsx,src/components/inkorg/use-undo-removal.tsx,done,
 ledger.api.09,ledger,api,1,16,1109,src/app/api/bookkeeping/accounts/oss-countries/route.ts,src/lib/reference-data/keep-row.ts,done,"all 27 rows closed (account roles, bas-data maps, ECB rates, account balance, monthly FX revaluation, oss-countries route; parity tests/parity/ledger/test_parity_ledger_api09.py)"
 ledger.web.02,ledger,web,1,1,430,src/components/accounts/AddCardAccountDialog.tsx,src/components/accounts/AddCardAccountDialog.tsx,done,"1/1 file rows closed; 0 original cases, 3 new (AddCardAccountDialog.test.tsx)"
 banking.api.10,banking,api,2,64,3495,src/app/api/bank/connections/[id]/ledgers/route.ts,src/lib/bank-feed/cron.ts,todo,
@@ -544,7 +544,7 @@ bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg
 channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
 closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,todo,
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
-documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,todo,
+documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
 import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
@@ -653,9 +653,9 @@ bookkeeping.delta.26,bookkeeping,delta,1,10,3122,src/lib/core/bookkeeping/__test
 bookkeeping.delta.27,bookkeeping,delta,1,1,3261,src/lib/core/bookkeeping/kontantmetod-cutoff.ts,src/lib/core/bookkeeping/kontantmetod-cutoff.ts,todo,
 bookkeeping.delta.28,bookkeeping,delta,1,22,3495,src/lib/core/bookkeeping/period-service.ts,src/lib/packs/schema.ts,todo,
 bookkeeping.delta.29,bookkeeping,delta,1,24,2053,src/lib/rules/__tests__/model.test.ts,function:verifikat_without_documents,todo,
-documents.delta.01,documents,delta,1,57,3438,src/app/api/documents/[id]/__tests__/route.test.ts,src/lib/documents/__tests__/inbox-kind.test.ts,todo,
-documents.delta.02,documents,delta,1,55,3467,src/lib/documents/__tests__/inbox-removal-put-back.test.ts,src/lib/documents/upload-types.ts,todo,
-documents.delta.03,documents,delta,1,17,924,src/lib/documents/voucher-ref-resolver.ts,receipt.matched,todo,
+documents.delta.01,documents,delta,1,57,3438,src/app/api/documents/[id]/__tests__/route.test.ts,src/lib/documents/__tests__/inbox-kind.test.ts,done,"all 57 rows closed (6 dropped: the links routes and GET /documents/search, gone upstream); ported early from documents.delta.02 for this chunk's tests: direct-upload.ts and inbox-kind.ts whole, inbox-item-actions.ts' delete decision, deleteInboxItems, the update mirror, and reading-correction.ts with model-reading.ts (documents.api.05); new stubs: agent passed, snapshot_inbox_extraction, record_inbox_decision (plus the earlier parts' bookkeeping and banking stubs)"
+documents.delta.02,documents,delta,1,55,3467,src/lib/documents/__tests__/inbox-removal-put-back.test.ts,src/lib/documents/upload-types.ts,done,all 55 rows closed across 3 parts; part 3 ported html-markup.ts (with its test) and the note_document_read_unavailable RPC early for read/text.ts and read/store.ts
+documents.delta.03,documents,delta,1,17,924,src/lib/documents/voucher-ref-resolver.ts,receipt.matched,done,all 17 rows closed (voucher-ref-resolver.ts ported early by documents.delta.02); new stub api.bookkeeping.service.list_verifikat_missing_underlag (bookkeeping)
 ledger.delta.01,ledger,delta,1,59,3050,scripts/generate-taxonomy-registry.ts,src/lib/currency/__tests__/currencies.test.ts,done,all 59 rows closed; the tagging routes' lock verdict waits on bookkeeping's period_lock_verdict stub (RULINGS 14)
 ledger.delta.02,ledger,delta,1,33,3048,src/lib/currency/__tests__/riksbanken.test.ts,policy:projects.projects_update,done,"all 33 rows closed in three parts (the tests rows that follow a file closed with it); cases ported at head: account-usage-counts 6/6, dimensions-substrate 22/22, dimension-retag 17/17 (comment only)"
 banking.delta.01,banking,delta,2,16,3175,scripts/heal-twin-cash-accounts.ts,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,todo,

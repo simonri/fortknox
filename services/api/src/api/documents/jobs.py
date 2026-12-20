@@ -13,18 +13,22 @@ log lines. Every run is cross-company by design, so its SQL is never company-sco
 is not entered).
 """
 
+import asyncio
 import hashlib
 import json
 import math
+import re
+import time
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.arkiv import service as arkiv
+from api.ai.call_limit import with_ai_deadline
 from api.bookkeeping import service as bookkeeping
 from api.common.cron_context import CronContext, CronItemContext, with_cron_context
 from api.common.db import DBContext, db_context
+from api.common.error_messages import get_error_message
 from api.common.js_json import js_to_number
 from api.documents import repository, service
 from api.documents.classify.classify import classify_unclassified_documents
@@ -44,6 +48,66 @@ def verify_batch_size() -> int:
   from api.documents.js_number import js_parse_int
 
   return js_parse_int(settings.DOCUMENT_VERIFY_BATCH_SIZE or "") or DEFAULT_VERIFY_BATCH_SIZE
+
+
+# No document is started after this long. The batch size is an estimate; the median run is 106 s, and a night of slow
+# downloads has no other bound before the run is cut. A document not reached has no ledger row, so it is still first in
+# tomorrow's queue.
+VERIFY_TIME_BUDGET_MS = 240_000
+
+# Pause before the one retry of a failed download.
+DOWNLOAD_RETRY_PAUSE_MS = 500
+
+# After this many documents in a row that storage failed to serve for a moment or as a service
+# (is_transient_storage_error), the run stops and fails once: storage is failing, not the documents. Refusals of one
+# document (a 403) do not count. A document storage could not serve is a warning on its own; the run reports them in
+# one error.
+STORAGE_FAILURES_TO_STOP = 5
+
+# PostgreSQL check_violation: the ledger refuses a result its migration has not added yet.
+CHECK_VIOLATION = "23514"
+
+_BUCKET = re.compile(r"bucket", re.IGNORECASE)
+_NOT_FOUND = re.compile(r"not[\s_-]?found|NoSuchKey|invalid ?key", re.IGNORECASE)
+
+
+def is_transient_storage_error(error: Any) -> bool:
+  """Whether storage failed for a moment or as a service, saying nothing about this document: no answer at all, a 5xx,
+  429 or 408, 401 (the service's own key), or a missing bucket (configuration). The document is left first in the
+  queue for the next run."""
+  if not isinstance(error, dict):
+    return True
+  status, message = error.get("status"), error.get("message")
+  if not isinstance(status, int) or isinstance(status, bool):
+    return True
+  if isinstance(message, str) and _BUCKET.search(message):
+    return True
+  return status >= 500 or status in (429, 408, 401)
+
+
+def is_object_not_found(error: Any) -> bool:
+  """Whether storage answered that nothing is at this key: HTTP 404, the 400 with statusCode "404" Supabase Storage
+  answers for a missing object, or a 400 InvalidKey (no object can be stored under a key storage rejects). Anything
+  else (a 5xx, 429, 401, 403, no answer at all) says nothing about the object. A missing bucket answers "not found"
+  too, but that is configuration, never a lost document."""
+  if not isinstance(error, dict):
+    return False
+  status = error.get("status")
+  if isinstance(status, int) and not isinstance(status, bool) and status >= 500:
+    return False
+  text_ = " ".join(part for part in (error.get("message"), error.get("code"), error.get("error")) if isinstance(part, str))
+  if _BUCKET.search(text_):
+    return False
+  return status == 404 or error.get("statusCode") in ("404", "InvalidKey") or bool(_NOT_FOUND.search(text_))
+
+
+class DocumentVerifyStopped(RuntimeError):
+  """Storage failed for the last documents in a row: the night's check did not happen. Accounted's TRANSIENT_ERROR
+  answer, with the run's counts as its details."""
+
+  def __init__(self, reason: str, details: dict[str, Any]) -> None:
+    super().__init__(reason)
+    self.details = details
 
 
 async def _record_check(session: AsyncSession, doc: dict[str, Any], result: str, computed_hash: str | None, detail: str | None) -> dict[str, Any] | None:
@@ -84,9 +148,10 @@ async def _audit(session: AsyncSession, doc: dict[str, Any], description: str, o
 
 async def run_verify(session: AsyncSession, ctx: CronContext, commit: Any = None) -> dict[str, Any]:
   """Spot-check WORM archive integrity by recomputing SHA-256 for the next batch (least recently checked first) and
-  appending the outcome to document_integrity_checks. Hash mismatches and unreadable objects also get an
-  INTEGRITY_FAILURE audit row. Never writes document_attachments (enforce_period_lock_documents rejects every update
-  of a document in a closed or locked period).
+  appending the outcome to document_integrity_checks. Hash mismatches and objects every key answered missing also get
+  an INTEGRITY_FAILURE audit row; a document storage refuses at every key is recorded unreadable; one storage could
+  not serve is left first in the queue. Never writes document_attachments (enforce_period_lock_documents rejects
+  every update of a document in a closed or locked period).
 
   `commit` (the actor passes session.commit) runs after each document, whatever its outcome: every INTEGRITY_FAILURE
   audit row and every ledger row was its own PostgREST write in the TS, durable as soon as it was written, so a worker
@@ -96,12 +161,77 @@ async def run_verify(session: AsyncSession, ctx: CronContext, commit: Any = None
     return {"message": "No documents to verify", "processed": 0}
 
   counts = {"verified": 0, "failures": 0, "missing_objects": 0, "write_failures": 0}
+  # Documents storage could not serve twice (not every key answered "not found"): nothing written, left first in the
+  # queue.
+  storage_deferred_ids: list[str] = []
+  # Documents storage refuses to serve at every key (a 403): recorded unreadable, so they move behind the others;
+  # reported when it is new.
+  newly_unreadable_ids: list[str] = []
+  outcome = {"storage_outages": 0, "unreadable": 0, "transient_failures": 0}
+
+  async def download(doc: dict[str, Any]) -> bookkeeping.DocumentObjectDownload:
+    try:
+      return await bookkeeping.download_document_object_of_company(doc["storage_path"], doc["company_id"])
+    except Exception as err:
+      # No answer at all (a dropped connection): storage-js's StorageUnknownError.
+      return bookkeeping.DocumentObjectDownload(None, str(err), errors=({"message": str(err)},))
 
   async def check(doc: dict[str, Any], item: CronItemContext) -> None:
     # Dual-layout download: a concurrent storage-path backfill can re-home an object mid-batch; the helper tries the
     # stored pointer first, then the alternate layout.
-    stored = await bookkeeping.download_document_object(doc["storage_path"], doc["company_id"])
+    stored = await download(doc)
+    if stored.data is None:
+      # One more try before anything permanent is written: a dropped connection or a gateway hiccup on a healthy
+      # object must not become a DOCUMENT_OBJECT_MISSING row nobody can remove.
+      await asyncio.sleep(DOWNLOAD_RETRY_PAUSE_MS / 1000)
+      stored = await download(doc)
+
+    error_texts = [e.get("message") or "download_failed" for e in stored.errors]
+
+    def leave_for_next_run(transient: bool) -> None:
+      outcome["storage_outages"] += 1
+      if transient:
+        outcome["transient_failures"] += 1
+      storage_deferred_ids.append(str(doc["id"]))
+      item.log.warning("document left for the next run: storage could not serve it", documentId=str(doc["id"]), errors=error_texts)
+
+    if stored.data is None and not (len(stored.errors) > 0 and all(is_object_not_found(e) for e in stored.errors)):
+      # Missing is concluded only when every key answered "not found": a 404 on one key with anything else on the
+      # other says nothing about the object, so no audit row, the document is never written missing.
+      if any(is_transient_storage_error(e) for e in stored.errors):
+        # Storage failed for a moment or as a service: no ledger row either, the document keeps its place.
+        leave_for_next_run(True)
+        return
+      if any(is_object_not_found(e) for e in stored.errors):
+        # One key holds nothing and storage refuses the other: neither missing nor unreadable can be told.
+        leave_for_next_run(False)
+        return
+      # Storage refuses this document at every key (a 403): recorded unreadable, so it moves behind the others
+      # instead of heading the queue every night. Reported when it is new, not every time it comes up.
+      previous = await repository.fetch(
+        session,
+        "SELECT result FROM document_integrity_checks WHERE document_id = :d ORDER BY checked_at DESC LIMIT 1",
+        {"d": doc["id"]},
+      )
+      ledger_error = await _record_check(session, doc, "unreadable", None, f"UNREADABLE: {'; '.join(error_texts)}"[:1000])
+      if ledger_error is not None and ledger_error.get("code") == CHECK_VIOLATION:
+        # The ledger does not take 'unreadable' until its migration lands.
+        leave_for_next_run(False)
+        return
+      if ledger_error is not None:
+        counts["write_failures"] += 1
+        item.log.error("integrity ledger write failed", error=ledger_error["message"], documentId=str(doc["id"]), result="unreadable")
+        raise RuntimeError(f"integrity ledger write failed: {ledger_error['message']}")
+      outcome["unreadable"] += 1
+      if previous.first is not None and previous.first.get("result") == "unreadable":
+        item.log.warning("document still unreadable: storage refuses it", documentId=str(doc["id"]), errors=error_texts)
+      else:
+        newly_unreadable_ids.append(str(doc["id"]))
+      return
+
     if stored.error is not None or stored.data is None:
+      # The storage object is gone at every key: an incident in the audit log. The action stays INTEGRITY_FAILURE
+      # (audit_log_action_check); the DOCUMENT_OBJECT_MISSING marker distinguishes it from a hash mismatch.
       reason = stored.error or "download_failed"
       audit_error = await _audit(
         session,
@@ -166,27 +296,75 @@ async def run_verify(session: AsyncSession, ctx: CronContext, commit: Any = None
       if commit is not None:
         await commit()
 
-  summary = await ctx.for_each("document", documents, check_and_commit)
+  # One document at a time through ctx.for_each (its try/except and per-item log), with the clock and the run of
+  # storage failures checked before each.
+  deadline = ctx.started_at + VERIFY_TIME_BUDGET_MS
+  total = failed = deferred = storage_failures_in_a_row = 0
+  for index, doc in enumerate(documents):
+    if time.time() * 1000 >= deadline or storage_failures_in_a_row >= STORAGE_FAILURES_TO_STOP:
+      deferred = len(documents) - index
+      break
+    # Only a failure of storage itself counts toward the stop, never a refusal of one document.
+    transient_before = outcome["transient_failures"]
+    one = await ctx.for_each("document", [doc], check_and_commit)
+    total += one.total
+    failed += one.failed
+    storage_failures_in_a_row = storage_failures_in_a_row + 1 if outcome["transient_failures"] > transient_before else 0
+
   ctx.log.info(
     "document verify summary",
-    processed=summary.total,
+    processed=total,
     verified=counts["verified"],
     failures=counts["failures"],
     missingObjects=counts["missing_objects"],
     writeFailures=counts["write_failures"],
-    downloadErrors=summary.failed,
+    storageOutages=outcome["storage_outages"],
+    unreadable=outcome["unreadable"],
+    deferred=deferred,
+    downloadErrors=failed,
   )
   if counts["write_failures"] > 0:
     # Loud on its own line: a rejected ledger write means the queue does not advance.
-    ctx.log.error("integrity ledger writes rejected", processed=summary.total, writeFailures=counts["write_failures"])
-  return {
-    "processed": summary.total,
+    ctx.log.error("integrity ledger writes rejected", processed=total, writeFailures=counts["write_failures"])
+
+  result: dict[str, Any] = {
+    "processed": total,
     "verified": counts["verified"],
     "failures": counts["failures"],
     "missingObjects": counts["missing_objects"],
     "writeFailures": counts["write_failures"],
-    "errors": summary.failed,
+    "errors": failed,
   }
+  # Present only when they happened, so a normal night answers as before.
+  if outcome["storage_outages"] > 0:
+    result["storageOutages"] = outcome["storage_outages"]
+  if outcome["unreadable"] > 0:
+    result["unreadable"] = outcome["unreadable"]
+  if deferred > 0:
+    result["deferred"] = deferred
+
+  if newly_unreadable_ids:
+    # Once per document: a document still unreadable when its turn comes again is a warning.
+    ctx.log.error(
+      "documents storage refuses to serve: recorded unreadable, behind the others in the queue",
+      unreadable=len(newly_unreadable_ids),
+      documentIds=newly_unreadable_ids[:20],
+    )
+
+  if storage_failures_in_a_row >= STORAGE_FAILURES_TO_STOP:
+    # Storage failed for the last documents in a row: the night's check did not happen. One error (the run's failure)
+    # instead of one per document.
+    raise DocumentVerifyStopped(
+      f"document verify stopped: storage could not serve {storage_failures_in_a_row} documents in a row; {deferred} left for the next run", result
+    )
+
+  if outcome["storage_outages"] > 0:
+    # Some documents only: the run did its work, and they are first in the queue tomorrow. One error, so a document
+    # that storage never serves is seen every night.
+    ctx.log.error(
+      "documents left for the next run: storage could not serve them", storageOutages=outcome["storage_outages"], documentIds=storage_deferred_ids[:20]
+    )
+  return result
 
 
 # ── documents.reanchor ───────────────────────────────────────────────────────────────────────────────────────────
@@ -203,7 +381,12 @@ async def run_reanchor(session: AsyncSession, ctx: CronContext) -> dict[str, Any
 # ── documents.read ───────────────────────────────────────────────────────────────────────────────────────────────
 
 READ_BATCH = 40
+# No document is started past this point, counted from when the run started; the rest stays unread for the next run.
 READ_TIME_BUDGET_MS = 180_000
+# No model call is still open past this point (api.ai.call_limit). The budget above only stood between documents, and a
+# page read by the model had no time limit at all, so one long scan started late ran into the run's end. A document
+# cut here is not stamped: it stays unread, and leads the next run with the whole run ahead of it.
+READ_MODEL_STOP_MS = 280_000
 
 
 def backfill_pages_per_day() -> int:
@@ -221,7 +404,7 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
 
   async def on_read(doc: dict[str, Any], _outcome: dict[str, Any] | None = None) -> None:
     company_id = doc.get("company_id")
-    if not company_id or doc.get("doc_type") or not arkiv.is_arkiv_enabled(company_id):
+    if not company_id or doc.get("doc_type"):
       return
     # Booked documents are typed when someone opens them, not in the background.
     if service.is_booked(doc):
@@ -234,8 +417,11 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
       ctx.log.warning("classify not queued after backfill read", doc=str(doc["id"]), reason=str(err))
 
   # Each document's read is committed as it is counted (the store's `commit`), as each PostgREST write was.
-  counts = await service.read_unread_documents(
-    session, READ_BATCH, budget_ms=READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read, commit=session.commit
+  counts = await with_ai_deadline(
+    ctx.started_at + READ_MODEL_STOP_MS,
+    lambda: service.read_unread_documents(
+      session, READ_BATCH, deadline_at=ctx.started_at + READ_TIME_BUDGET_MS, budget_pages_per_day=budget, on_read=on_read, commit=session.commit
+    ),
   )
   ctx.log.info("document read backfill", **counts)
   return {"ok": True, **counts}
@@ -245,6 +431,14 @@ async def run_read(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
 
 CLASSIFY_BATCH_PER_COMPANY = 10
 CLASSIFY_MAX_COMPANIES = 20
+# No document is started past this point, counted from when the run started. A classification is one model call, a few
+# seconds normally and ~15 s in a provider 503 burst, so twenty companies of ten documents could take ten minutes and
+# the run was killed at 300 s. The check sits in front of every document; what is left stays untyped, and the next run
+# five minutes later takes it.
+CLASSIFY_TIME_BUDGET_MS = 200_000
+# No model call is still open past this point (api.ai.call_limit): a document started just inside the budget gets what
+# is left up to here, and the 30 s after it are for recording the outcome and re-queueing stale verdicts.
+CLASSIFY_MODEL_STOP_MS = 270_000
 # Every 5 minutes: at most 7 200 re-runs a day while a rule change drains, one cheap model call each.
 STALE_PER_RUN = 25
 
@@ -270,11 +464,19 @@ async def run_classify(session: AsyncSession, ctx: CronContext) -> dict[str, Any
     if company_id and company_id not in companies:
       companies.append(company_id)
   companies = companies[:CLASSIFY_MAX_COMPANIES]
-  totals = {"companies": len(companies), "processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0}
-  for company_id in companies:
-    c = await classify_unclassified_documents(session, company_id, CLASSIFY_BATCH_PER_COMPANY)
-    for key, value in c.to_dict().items():
-      totals[key] += value
+  totals = {"companies": len(companies), "processed": 0, "classified": 0, "held": 0, "skipped": 0, "errors": 0, "deferred": 0, "deferredCompanies": 0}
+  deadline_at = ctx.started_at + CLASSIFY_TIME_BUDGET_MS
+
+  async def classify_companies() -> None:
+    for index, company_id in enumerate(companies):
+      if time.time() * 1000 >= deadline_at:
+        totals["deferredCompanies"] = len(companies) - index
+        break
+      c = await classify_unclassified_documents(session, company_id, CLASSIFY_BATCH_PER_COMPANY, deadline_at=deadline_at)
+      for key, value in c.to_dict().items():
+        totals[key] += value
+
+  await with_ai_deadline(ctx.started_at + CLASSIFY_MODEL_STOP_MS, classify_companies)
   stale = {"candidates": 0, "queued": 0, "skipped": 0}
   try:
     async with session.begin_nested():
@@ -287,25 +489,54 @@ async def run_classify(session: AsyncSession, ctx: CronContext) -> dict[str, Any
 
 # ── documents.jobs ───────────────────────────────────────────────────────────────────────────────────────────────
 
-JOBS_BATCH = 8
 JOBS_BACKFILL_LIMIT = 20
+# No job is claimed past this point, counted from when the run started; the rest stays queued for the next tick. It is
+# the only stop while jobs are due: a cap of 8 jobs a run held a migration import's read jobs over every company's
+# documents for about 35 hours (Accounted production, 2026-11-22).
 JOBS_TIME_BUDGET_MS = 180_000
+# No model call is still open past this point (api.ai.call_limit), so the last job is settled, failed with the
+# provider's backoff if its call was cut, inside the run instead of being killed mid-step.
+JOBS_MODEL_STOP_MS = 280_000
+
+
+class DocumentJobsIncomplete(RuntimeError):
+  """The jobs ran, but the run did not do all of its work (the extraction top-up failed): Accounted's 500 with
+  `{ ok: false, backfilled, ...summary, error }`, which the run carries in `body`."""
+
+  def __init__(self, body: dict[str, Any]) -> None:
+    super().__init__(body["error"])
+    self.body = body
 
 
 async def run_jobs(session: AsyncSession, ctx: CronContext) -> dict[str, Any]:
-  """Queue extract jobs for admitted documents that never had one, then claim due document jobs and run them. Ticks
-  may overlap; the claim skips locked rows, so no job runs twice. The worker id names the release (Accounted's
-  VERCEL_DEPLOYMENT_ID)."""
+  """Queue extract jobs for admitted documents that never had one, then claim due document jobs one at a time and
+  run them until none is due or the time budget is spent. Ticks may overlap; the claim skips locked rows, so no job
+  runs twice. The worker id names the release (Accounted's VERCEL_DEPLOYMENT_ID)."""
+  # The top-up is a convenience for one kind of job; the claims are what every upload waits on. In one try with them,
+  # a failing top-up stopped every claim, and queued jobs hold their documents out of the backfills, so nothing read
+  # or typed anything while it failed. It is reported and the queue runs.
+  backfilled: int | None = None
+  top_up_error: Exception | None = None
   try:
     backfilled = await service.enqueue_missing_extractions(session, JOBS_BACKFILL_LIMIT)
+  except Exception as err:
+    top_up_error = err
+    ctx.log.error("extraction top-up failed, running the queue without it", reason=str(err))  # noqa: TRY400 (logged as the TS logged it)
+  try:
     # The claim and each settle are committed as they happen (the queue's `commit`), as each PostgREST call was.
-    summary = await service.run_document_jobs(
-      session, limit=JOBS_BATCH, worker=f"cron:{settings.RELEASE or 'local'}", budget_ms=JOBS_TIME_BUDGET_MS, commit=session.commit
+    summary = await with_ai_deadline(
+      ctx.started_at + JOBS_MODEL_STOP_MS,
+      lambda: service.run_document_jobs(
+        session, worker=f"cron:{settings.RELEASE or 'local'}", deadline_at=ctx.started_at + JOBS_TIME_BUDGET_MS, commit=session.commit
+      ),
     )
   except Exception as err:
     ctx.log.error("document jobs failed", reason=str(err))  # noqa: TRY400 (logged as the TS logged it)
     raise
   ctx.log.info("document jobs", backfilled=backfilled, **summary)
+  # The jobs ran, but the run did not do all of its work: a success would say it had.
+  if top_up_error is not None:
+    raise DocumentJobsIncomplete({"ok": False, "backfilled": backfilled, **summary, "error": str(get_error_message(top_up_error))})
   return {"ok": True, "backfilled": backfilled, **summary}
 
 

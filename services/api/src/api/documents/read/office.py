@@ -1,14 +1,14 @@
-"""Office, OpenDocument and RTF files, converted to Markdown locally: one page, no boxes (port of
+"""Office, OpenDocument, RTF and CSV files, converted to Markdown locally: one page, no boxes (port of
 src/lib/documents/read/office.ts).
 
 AnyDoc (@firecrawl/anydoc) becomes python-docx, openpyxl and odfpy (npm_deps.csv), with the presentation slides read
 from their XML by the standard library. The legacy binary formats AnyDoc also read are read here too: .xls by xlrd,
 .doc (its piece table) and .ppt (its text atoms, slide by slide) from the OLE container olefile opens, and RTF by a
 control-word stripper (DECISIONS, documents.api.03). As AnyDoc did, the format is told from the bytes' signature
-(OLE, RTF at byte 0, a PDF or a ZIP package, EPUB included), not from the declared type. Content with no format signature, CSV and plain text
-included, is refused with AnyDoc's own message, as office.ts (which named no format) was refused: a text/csv upload
-is stamped `read_failed: unsupported input: ...` and never read. The Markdown is this port's (headings, paragraphs, pipe tables), not
-AnyDoc's byte for byte: it is page text for search and for the model, never shown as a file.
+(OLE, RTF at byte 0, a PDF or a ZIP package, EPUB included), not from the declared type, except for CSV, which has no
+signature: a text/csv document is named CSV, as office.ts names it to AnyDoc, and read into one pipe table. Other
+content with no format signature is refused with AnyDoc's own message. The Markdown is this port's (headings,
+paragraphs, pipe tables), not AnyDoc's byte for byte: it is page text for search and for the model, never shown as a file.
 
 A reader library that cannot be imported is ReaderUnavailableError: the document stays unread for the next run.
 """
@@ -634,6 +634,74 @@ def _epub(archive: zipfile.ZipFile) -> str:
   return "\n\n".join(parts)
 
 
+# The delimiters a CSV is told by, in the order AnyDoc prefers them when two fit the rows as well.
+_CSV_DELIMITERS = (",", ";", "\t", "|")
+
+
+def _csv_rows(text: str, delimiter: str) -> list[list[str]]:
+  """RFC 4180 records: a quoted field may hold the delimiter, line breaks and doubled quotes."""
+  rows: list[list[str]] = []
+  row: list[str] = []
+  field: list[str] = []
+  quoted = False
+  i = 0
+  while i < len(text):
+    ch = text[i]
+    if quoted:
+      if ch == '"':
+        if text[i + 1 : i + 2] == '"':
+          field.append('"')
+          i += 1
+        else:
+          quoted = False
+      else:
+        field.append(ch)
+    elif ch == '"':
+      quoted = True
+    elif ch == delimiter:
+      row.append("".join(field))
+      field = []
+    elif ch in "\r\n":
+      if ch == "\r" and text[i + 1 : i + 2] == "\n":
+        i += 1
+      row.append("".join(field))
+      rows.append(row)
+      row, field = [], []
+    else:
+      field.append(ch)
+    i += 1
+  if field or row:
+    row.append("".join(field))
+    rows.append(row)
+  return rows
+
+
+def _csv(data: bytes) -> str:
+  """A CSV as one pipe table. UTF-8 (a BOM dropped), else Windows-1252 as Swedish bank and accounting exports write
+  it. The delimiter is the one of , ; tab and | that splits the most rows into the same number of fields (more than
+  one), then into the most fields, then the first in that order: a semicolon export with decimal-comma amounts holds
+  more commas than semicolons, and only the semicolon splits every row alike."""
+  try:
+    text = data.decode("utf-8-sig")
+  except UnicodeDecodeError:
+    text = data.decode("cp1252", errors="ignore")
+  parsed = {d: [r for r in _csv_rows(text, d) if r != [""]] for d in _CSV_DELIMITERS}
+  delimiter = max(_CSV_DELIMITERS, key=lambda d: _csv_fit(parsed[d]))
+  return _table([[_cell(c) for c in row] for row in parsed[delimiter]])
+
+
+def _csv_fit(rows: list[list[str]]) -> tuple[int, int]:
+  """(rows sharing the most common field count, that count), the larger count when two are as common; (0, 0) when
+  the delimiter splits no row."""
+  tally: dict[int, int] = {}
+  for row in rows:
+    if len(row) > 1:
+      tally[len(row)] = tally.get(len(row), 0) + 1
+  if not tally:
+    return (0, 0)
+  return max((n, width) for width, n in tally.items())
+
+
 def _to_markdown(data: bytes) -> str:
   if data.startswith(_OLE_MAGIC):
     return _ole(data)
@@ -659,11 +727,14 @@ def _to_markdown(data: bytes) -> str:
   raise ValueError(UNRECOGNIZED_CONTENT)
 
 
-async def read_office_document(data: bytes) -> list[ReadPage]:
+async def read_office_document(data: bytes, mime_type: str | None = None) -> list[ReadPage]:
+  """AnyDoc detects a format from its signature, and CSV has none: unnamed, every CSV was refused as "unrecognized file
+  content" five times and then left unread (414 files, seen 2026-09-24..10-28). A text/csv document is named CSV."""
   # The libraries load lazily, as AnyDoc did, so a missing one is about the environment, not the document.
   for name in ("docx", "openpyxl", "odf.opendocument", "xlrd", "olefile"):
     _load(name)
-  md = js_trim(await anyio.to_thread.run_sync(_to_markdown, data))
+  convert = _csv if mime_type == "text/csv" else _to_markdown
+  md = js_trim(await anyio.to_thread.run_sync(convert, data))
   if not md:
     return []
   return [ReadPage(page_no=1, text=md, reader="office", has_text_layer=True)]

@@ -110,6 +110,16 @@ def documents_bucket() -> DocumentsBucket:
   return DocumentsBucket(download=download, upload=upload)
 
 
+async def _download_original(bucket: DocumentsBucket, storage_path: str, company_id: str) -> bytes | None:
+  """storage-key.ts downloadDocumentObject over this bucket (the TS ran it on the same storage client): the object at
+  the stored pointer, else at its company-scoped copy; nothing for a key outside the company, which is never read."""
+  for candidate in bookkeeping.document_storage_path_candidates_of_company(storage_path, company_id):
+    stored = await bucket.download(candidate)
+    if stored.error is None and stored.data is not None:
+      return stored.data
+  return None
+
+
 async def ensure_preview(bucket: DocumentsBucket | None, doc: PreviewDocument | dict[str, Any], original: bytes | None = None) -> bytes | None:
   """The preview for a document: the kept one when it exists, otherwise made from the original (given, or
   downloaded) and kept for next time. None when it cannot be made; the caller then serves the original. Never
@@ -128,10 +138,10 @@ async def ensure_preview(bucket: DocumentsBucket | None, doc: PreviewDocument | 
   try:
     data = original
     if data is None:
-      stored = await bucket.download(doc["storage_path"])
-      if stored.error is not None or stored.data is None:
+      # The original through the one door for a row's key: only a key inside the document's company is read.
+      data = await _download_original(bucket, doc["storage_path"], doc["company_id"])
+      if data is None:
         return None
-      data = stored.data
     preview = await make_preview(data, doc["mime"])
     upload_error = await bucket.upload(path, preview, "image/jpeg")
     if upload_error is not None:

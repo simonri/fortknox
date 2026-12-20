@@ -19,7 +19,7 @@ from api.documents.extract.schemas import ExtractionSchemaDef, json_schema_for, 
 
 # Recorded as the software agent of every model extraction; bump when prompts or merge rules change.
 EXTRACTOR_NAME = "arkiv.extract"
-EXTRACTOR_VERSION = "1"
+EXTRACTOR_VERSION = "2"
 
 # Characters (UTF-16 code units) of page text sent per reading. A longer document sends its opening, its last page and
 # its most relevant pages.

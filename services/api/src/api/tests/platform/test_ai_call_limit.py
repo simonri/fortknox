@@ -302,7 +302,6 @@ class TestWithAiDeadline:
     await clock.advance(5_000)
     assert isinstance(await call, AiCallTimeoutError)
 
-  @pytest.mark.needs_stub("api.documents.service.classify_extraction_error")
   @pytest.mark.asyncio
   async def test_the_extraction_reads_a_cut_call_as_the_provider_being_unavailable(self, clock: FakeClock) -> None:
     from api.documents.service import classify_extraction_error

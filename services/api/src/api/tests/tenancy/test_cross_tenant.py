@@ -20,7 +20,7 @@ from api.companies.scoping import active_scope, company_scope, unscoped
 from api.models.base import CompanyScoped, Model
 from api.models.tenancy import CompanyInvitation, CompanyMember, CompanySettings
 from api.models.user import User
-from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user, seed_company
+from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_document, insert_user, seed_company
 from api.tests.ledger import owner_fakes as ledger_owner_fakes
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import delete, event, literal, select, text, update
@@ -316,6 +316,11 @@ async def _party_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tu
   return party_id, f"SELECT display_name || status || (SELECT count(*) FROM party_facts WHERE party_id = '{party_id}') FROM parties WHERE id = '{party_id}'"
 
 
+async def _document_row(session: AsyncSession, company_id: UUID, owner: UUID) -> tuple[UUID, str]:
+  document_id = await insert_document(session, Seeded(owner, company_id, uuid4()), None)
+  return document_id, f"SELECT count(*) || coalesce(min(journal_entry_id::text), '') FROM document_attachments WHERE id = '{document_id}'"
+
+
 CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/company/members/{id}", _member_row),
   CrossTenantRoute("POST", "/company/members/invite/{id}", _invite_row),
@@ -349,6 +354,9 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("PATCH", "/articles/{id}", _article_row, {"active": False}, status=404),
   CrossTenantRoute("DELETE", "/articles/{id}", _article_row, status=404),
   # The party dossier (parties, party_facts, party_identities, party_decisions read on the caller's company).
+  CrossTenantRoute("GET", "/documents/{id}", _document_row, status=404),
+  CrossTenantRoute("DELETE", "/documents/{id}", _document_row, status=404),
+  CrossTenantRoute("POST", "/documents/{id}/link", _document_row, {"journal_entry_id": str(uuid4())}, status=404),
   CrossTenantRoute("GET", "/parties/{id}", _party_row, status=404),
   # /company/{id}/migration-reset (GET, POST) and its /archive call the reset RPC and archive export stubs before
   # anything else; their non-owner refusals are pinned in test_company_routes.py (the eligibility RPC rejecting a

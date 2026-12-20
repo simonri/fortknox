@@ -124,3 +124,33 @@ class TestMatchInboxItemTransaction:
     assert await match_inbox_item_transaction(ctx, str(item), str(theirs)) == {"ok": False, "code": "TX_CATEGORIZE_TX_NOT_FOUND"}
     assert await match_inbox_item_transaction(ctx, str(foreign_item), str(mine)) == {"ok": False, "code": "INBOX_ITEM_NOT_FOUND"}
     assert completed == []
+
+  async def test_refuses_before_writing_when_the_fit_check_refuses_and_does_not_judge_the_row_it_already_has(
+    self, session: AsyncSession, seeded: Seeded, completed: list[str]
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    item = await insert_item(session, seeded, document_id=doc)
+    tx = await insert_transaction(session, seeded.company_id, seeded.user_id)
+    asked: list[tuple[str, dict[str, Any]]] = []
+
+    async def refuse(document_id: str, tx_row: dict[str, Any]) -> dict[str, Any] | None:
+      asked.append((document_id, tx_row))
+      return {"code": "DOCUMENT_FITS_ANOTHER_PURCHASE", "details": {"reason": "amount"}}
+
+    ctx = ctx_of(session, seeded)
+    assert await match_inbox_item_transaction(ctx, str(item), str(tx), fit_check=refuse) == {
+      "ok": False,
+      "code": "DOCUMENT_FITS_ANOTHER_PURCHASE",
+      "details": {"reason": "amount"},
+    }
+    # The check sees the document and the row with what it compares: amounts, currency, texts, date.
+    assert [d for d, _ in asked] == [str(doc)]
+    assert {"amount", "currency", "description", "merchant_name", "date", "instructed_amount"} <= set(asked[0][1])
+    assert (await row(session, "SELECT matched_transaction_id FROM invoice_inbox_items WHERE id = :i", i=item)) == {"matched_transaction_id": None}
+    assert (await row(session, "SELECT document_id FROM transactions WHERE id = :t", t=tx)) == {"document_id": None}
+    assert completed == []
+
+    # Matched to its row already: not judged again.
+    await session.execute(text("UPDATE invoice_inbox_items SET matched_transaction_id = :t WHERE id = :i"), {"t": tx, "i": item})
+    assert (await match_inbox_item_transaction(ctx, str(item), str(tx), fit_check=refuse))["ok"] is True
+    assert len(asked) == 1

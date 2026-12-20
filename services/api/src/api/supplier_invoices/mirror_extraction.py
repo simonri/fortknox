@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.js_error import error_message
 from api.common.js_json import js_stringify, to_js_value
 from api.common.logger import create_logger
+from api.common.port_stub import PortStub
 from api.documents import repository
 
 log = create_logger("invoice-inbox-mirror")
@@ -44,3 +45,17 @@ async def mirror_extraction_to_document(session: AsyncSession, document_id: str,
       log.warn("mirror failed", {"doc": document_id, "extractionModel": extraction_model, "err": fetched.error.get("message")})
   except Exception as err:
     log.warn("mirror threw", {"doc": document_id, "err": error_message(err)})
+
+
+# Owned by purchasing.delta.08 (mirror-extraction.ts at the pin); stubs so documents.delta.02's port of its new test
+# file imports them (stubs/documents.csv).
+def extraction_stamp(outcome: dict[str, Any]) -> str:
+  raise PortStub("src/lib/documents/inbox-extraction/mirror-extraction.ts:extractionStamp")
+
+
+def provider_unavailable_stamp(attempt: int) -> str:
+  raise PortStub("src/lib/documents/inbox-extraction/mirror-extraction.ts:providerUnavailableStamp")
+
+
+def provider_unavailable_attempt(stamp: str | None) -> int | None:
+  raise PortStub("src/lib/documents/inbox-extraction/mirror-extraction.ts:providerUnavailableAttempt")

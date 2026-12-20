@@ -10,6 +10,7 @@ write (the period-lock trigger on a stamp) only failed that call.
 """
 
 import json
+import math
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -17,16 +18,30 @@ from datetime import UTC, datetime
 from typing import Any
 
 from api.ai import get_ai_status
+from api.ai.call_limit import AI_CALL_LIMIT_MS, current_ai_deadline, is_run_deadline_cut
+from api.ai.config import ai_call_limit_ms
 from api.ai.meter import with_ai_meter
 from api.ai.types import AiMeter, AiTier
 from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
+from api.common.dates import today_iso_stockholm
 from api.common.js_error import js_slice
 from api.common.logger import create_logger
 from api.documents import repository
+from api.documents.extraction_failure import classify_extraction_error
 from api.documents.preview import documents_bucket, kept_preview
 from api.documents.read import lanes, router
-from api.documents.read.types import READER_UNAVAILABLE, ReaderUnavailableError, ReadOptions, ReadOutcome, reader_for_mime
+from api.documents.read.types import (
+  READ_GAVE_UP,
+  READ_GIVE_UP_AFTER,
+  READ_RETRY_WAIT_MINUTES,
+  READER_UNAVAILABLE,
+  UNAVAILABLE_IN_A_ROW,
+  ReaderUnavailableError,
+  ReadOptions,
+  ReadOutcome,
+  reader_for_mime,
+)
 
 log = create_logger("documents/read")
 
@@ -49,6 +64,11 @@ def _message(err: BaseException) -> str:
   return str(err)
 
 
+def _now_ms() -> float:
+  """Date.now() (tests swap it for a fake clock)."""
+  return time.time() * 1000
+
+
 async def read_and_store_document(
   session: Any,
   doc: ReadableDocumentRow,
@@ -60,9 +80,11 @@ async def read_and_store_document(
   """Read one document and store its pages. Idempotent: pages for the document are replaced, and pages_read_at is
   stamped on every outcome about the document so the backfill moves on (read_error names why when no or only some
   pages were produced). A reader that could not be loaded is an outcome about the environment: nothing is stamped and
-  the document stays unread. Never touches the file itself. The model is called only for companies in the Arkiv
-  rollout; text layers are read for everyone."""
-  allow = allow_model if allow_model is not None else arkiv.is_arkiv_enabled(doc.get("company_id"))
+  the document stays unread. A reading the model provider did not answer is not stamped either, but it is counted,
+  once per wait, and the document is given up on at the fifth in a row (see _note_unanswered and _give_up). Never
+  touches the file itself. The model is called only for a document that belongs to a company; text layers are read
+  for everyone."""
+  allow = allow_model if allow_model is not None else bool(doc.get("company_id"))
   doc_id = str(doc["id"])
   company_id = doc.get("company_id")
   if not company_id:
@@ -83,8 +105,21 @@ async def read_and_store_document(
   else:
     stored = await bookkeeping.download_document_object(doc["storage_path"], company_id)
     if stored.error is not None or stored.data is None:
-      return await _stamp(session, doc_id, {"status": "error", "reason": f"download_failed: {stored.error if stored.error is not None else 'no data'}"}, None)
+      reason = f"download_failed: {stored.error if stored.error is not None else 'no data'}"
+      # The stored file could not be fetched: a storage fault, or an archived document whose object is gone. It was
+      # stamped without a word, so nobody knew the document had no text. Stamped still, so the backfill moves on, and
+      # reported once: a retry of the same failure (the job's later attempts) only warns.
+      fields = {"doc": doc_id, "company": company_id, "storagePath": doc.get("storage_path"), "reason": reason}
+      if (doc.get("read_error") or "").startswith("download_failed"):
+        log.warn("document file could not be downloaded, again", fields)
+      else:
+        log.error("document file could not be downloaded, left without page text", fields)
+      return await _stamp(session, doc_id, {"status": "error", "reason": reason}, None)
     data = stored.data
+
+  # What the reading has of its run when it starts: all of it, unless the run has a stop for its model calls.
+  model_stop = current_ai_deadline()
+  time_at_start = math.inf if model_stop is None else model_stop - _now_ms()
 
   try:
     opts = ReadOptions(allow_model=allow, max_model_pages=max_model_pages, tier=tier)
@@ -93,13 +128,30 @@ async def read_and_store_document(
       return await router.read_document_bytes(data, mime, opts)
 
     outcome = await with_ai_meter(AiMeter(feature="document_read", company_id=company_id), read)
-  except ReaderUnavailableError as err:
-    # Not stamped: the document is fine, the reader is missing. It stays unread for the next run.
-    reason = _message(err)
-    log.warn("reader unavailable, document left unread", {"doc": doc_id, "mime": doc.get("mime_type"), "reason": reason})
-    return {"status": "error", "reason": f"{READER_UNAVAILABLE}: {js_slice(reason, 300)}"}
   except Exception as err:
     reason = _message(err)
+    reader_missing = isinstance(err, ReaderUnavailableError)
+    if reader_missing or classify_extraction_error(err) == "provider_unavailable":
+      # Not stamped: the document is fine, the reader is missing or its model provider is down (a Bedrock 503 stamped
+      # read_failed left 75 documents unread for good, seen 2026-10-19..26). It stays unread for the next run. Counted,
+      # though, when it was the provider: see _note_unanswered. Not counted: a reader that could not be loaded (the
+      # deployment's fault, the same for every document), and a reading the run's stop cut before it had the time one
+      # model call gets (it started too late to say anything about the document). That time is the deployment's
+      # limit, but never more than the default two minutes: a self-host that raised its limit past what a run has
+      # would otherwise never count a cut, and a scan too long for a run would be read every run.
+      started_late = is_run_deadline_cut(err) and time_at_start < min(ai_call_limit_ms(), AI_CALL_LIMIT_MS)
+      unanswered = None if reader_missing or started_late else await _note_unanswered(session, doc_id)
+      # Given up only by the reading that counted the fifth (or a later one, a day apart): never by a retry inside a
+      # wait.
+      if unanswered is not None and unanswered["counted"] and unanswered["failures"] >= READ_GIVE_UP_AFTER:
+        gave_up = await _give_up(session, doc, unanswered["failures"], reason)
+        if gave_up is not None:
+          return gave_up
+      fields: dict[str, Any] = {"doc": doc_id, "mime": doc.get("mime_type"), "reason": reason}
+      if unanswered is not None:
+        fields |= {"unanswered": unanswered["failures"], "counted": unanswered["counted"]}
+      log.warn("reader unavailable, document left unread", fields)
+      return {"status": "error", "reason": f"{READER_UNAVAILABLE}: {js_slice(reason, 300)}"}
     log.warn("read failed", {"doc": doc_id, "mime": doc.get("mime_type"), "reason": reason})
     return await _stamp(session, doc_id, {"status": "error", "reason": f"read_failed: {js_slice(reason, 300)}"}, None)
   if not outcome.ok:
@@ -150,6 +202,59 @@ async def read_and_store_document(
   return await _stamp(session, doc_id, read_outcome, outcome.page_count)
 
 
+async def _note_unanswered(session: Any, document_id: str) -> dict[str, Any] | None:
+  """One more reading of this document that the model provider did not answer: how many there are in a row
+  (`failures`), and whether this one `counted`. None when it could not be recorded.
+
+  A reading without an answer is tried again, and nothing used to count the tries: a scan too long to read inside one
+  run (the recent lane has no page cap, the model reads three pages at a time) was read from the start every five
+  minutes for as long as it existed, each run spending what the model read before the cut. The database keeps the
+  count and when the next try may start (note_document_read_unavailable), and counts a failure only once the last
+  wait is over: the upload screen retries a failed read every 1.5 s, and a one-minute provider burst must not add up
+  to five. The backfill's candidates leave the document out until then.
+
+  None, and the document is left exactly as before, when the count cannot be kept: the row refuses the update (a
+  document on a locked period, which the backfill never takes anyway)."""
+  noted = await repository.note_document_read_unavailable(session, document_id, READ_RETRY_WAIT_MINUTES)
+  if noted.error is not None:
+    log.warn("unanswered reading not counted", {"doc": document_id, "reason": noted.error["message"]})
+    return None
+  row = noted.first
+  if row is None or not isinstance(row.get("failures"), int):
+    return None
+  return {"failures": row["failures"], "counted": row.get("counted") is True}
+
+
+async def _give_up(session: Any, doc: ReadableDocumentRow, failures: int, reason: str) -> StoreOutcome | None:
+  """The document got no answer READ_GIVE_UP_AFTER readings in a row, at least 7.5 hours apart in all: not the
+  provider having a bad hour, but this document (too long to read inside one run, or one the provider fails on every
+  time). read_error says so, and the next try waits a day (the fifth wait). Its pages_read_at stays NULL, so it is
+  still an unread document: the backfill takes it again once the day is over, and a question or an agent asking for
+  its text reads it at once; a reading that gets an answer stamps it read like any other.
+
+  Only a document nothing has been read from: the write is conditional on pages_read_at still being NULL, so a
+  document a pass already stored pages for is never marked failed, and a reading that landed meanwhile wins. None when
+  nothing was written. Reported once, when the document is first given up on; a later daily try that fails again only
+  warns, and writes nothing: the mark is there already, and writing the same value again would add an audit row a day
+  for every such document. It only checks that no reading landed meanwhile."""
+  if doc.get("pages_read_at"):
+    return None
+  doc_id = str(doc["id"])
+  already = doc.get("read_error") == READ_GAVE_UP
+  found = await repository.give_up_document_read(session, doc_id, READ_GAVE_UP, write=not already)
+  if found.error is not None:
+    log.warn("give-up not recorded", {"doc": doc_id, "reason": found.error["message"]})
+    return None
+  if not found.rows:
+    return None
+  fields = {"doc": doc_id, "company": doc.get("company_id"), "mime": doc.get("mime_type"), "unanswered": failures, "reason": reason}
+  if already:
+    log.warn("document given up on still gets no answer, tried again in a day", fields)
+  else:
+    log.error("document could not be read and is given up on, tried again once a day", fields)
+  return {"status": "error", "reason": f"{READ_GAVE_UP} after {failures} readings without an answer: {js_slice(reason, 220)}"}
+
+
 _CONTROL_RE = re.compile("[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]")
 # In a Python str every surrogate code point is unpaired (a pair is one astral character).
 _SURROGATE_RE = re.compile("[\ud800-\udfff]")
@@ -166,7 +271,7 @@ def plan_for_document(doc: ReadableDocumentRow, now: datetime | None = None) -> 
   """The lane's plan for this document now: None when nothing more is read up front."""
   return lanes.read_plan_for(
     lane=lanes.read_lane_for(doc, now),
-    in_rollout=arkiv.is_arkiv_enabled(doc.get("company_id")),
+    in_rollout=bool(doc.get("company_id")),
     doc_type=doc.get("doc_type"),
     pages_read=bool(doc.get("pages_read_at")),
     tied=lanes.is_booked(doc),
@@ -200,7 +305,7 @@ async def read_unread_documents(
   session: Any,
   limit: int,
   *,
-  budget_ms: int | None = None,
+  deadline_at: float | None = None,
   budget_pages_per_day: int | None = None,
   now: datetime | None = None,
   on_read: OnRead | None = None,
@@ -211,18 +316,25 @@ async def read_unread_documents(
   (only when a model is configured, and for voucher-tied history only while the company's daily page budget,
   ARKIV_BACKFILL_PAGES_PER_DAY, has room), then the newest unread documents of everyone else, text layers only. The
   platform holds far more unread files than one run reads, so without that order a company switched on today waits
-  behind every other archive. budget_ms stops the batch between documents. `commit` (the cron passes its session's)
+  behind every other archive. No document is started at or after `deadline_at` (epoch ms); the rest stays unread for
+  the next run. `commit` (the cron passes its session's)
   makes each document's pages and stamp durable once it is counted, as each PostgREST write was."""
   at = now or datetime.now(UTC)
   budget = max(0, int(budget_pages_per_day or 0))
   counts = {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
-  started_at = time.monotonic()
+  unavailable_in_a_row = 0
 
   def spent_time() -> bool:
-    return counts["processed"] >= limit or (budget_ms is not None and (time.monotonic() - started_at) * 1000 >= budget_ms)
+    return counts["processed"] >= limit or (deadline_at is not None and _now_ms() >= deadline_at)
+
+  def reader_down() -> bool:
+    """True once the reader or the provider has failed several documents in a row: the pass stops."""
+    return unavailable_in_a_row >= UNAVAILABLE_IN_A_ROW
 
   async def tally(doc: ReadableDocumentRow, out: StoreOutcome) -> None:
+    nonlocal unavailable_in_a_row
     counts["processed"] += 1
+    unavailable_in_a_row = unavailable_in_a_row + 1 if is_reader_unavailable(out) else 0
     if out["status"] == "read":
       counts["read"] += 1
       # The caller queues what follows a read (the classification); the store stays free of the queue.
@@ -235,11 +347,10 @@ async def read_unread_documents(
     if commit is not None:
       await commit()
 
-  async def walk_by_plan(docs: list[ReadableDocumentRow]) -> bool:
-    """False when the reader is missing: that fails every document the same way, so stop and try again next run."""
+  async def walk_by_plan(docs: list[ReadableDocumentRow]) -> None:
     for doc in docs:
-      if spent_time():
-        return True
+      if spent_time() or reader_down():
+        return
       plan = plan_for_document(doc, at)
       # History costs the model only while the company has a budget; without one the backfill reads text layers and a
       # question reads the rest.
@@ -251,15 +362,12 @@ async def read_unread_documents(
         else {"status": "skipped", "reason": "lane_done"}
       )
       await tally(doc, out)
-      if is_reader_unavailable(out):
-        return False
-    return True
 
   # The shelf is on for every company: nobody goes first, and everyone's gated rows are retried under the budget.
   if not spent_time() and get_ai_status().configured:
     room = limit - counts["processed"]
     # Oldest stamp first, leaving out rows the stamp cannot land on: a gated document on a locked period was read
-    # again with the model every run and led the next batch (prod 2026-09-24: 19 rows took every run's budget).
+    # again with the model every run and led the next batch (seen 2026-09-24: 19 rows took every run's budget).
     retry = await repository.document_retry_candidates(session, RETRY_REASONS, room * 4)
     if retry.error is not None:
       raise RuntimeError(f"fetch retry documents failed: {retry.error['message']}")
@@ -273,7 +381,7 @@ async def read_unread_documents(
         fetched = await repository.fetch(
           session,
           "SELECT units FROM arkiv_usage_daily WHERE company_id = :c AND activity = 'pages_vision' AND day = CAST(CAST(:day AS text) AS date)",
-          {"c": company_id, "day": at.astimezone(UTC).date().isoformat()},
+          {"c": company_id, "day": today_iso_stockholm(at)},
         )
         units = fetched.first.get("units") if fetched.first is not None else None
         spent[company_id] = int(units or 0)
@@ -284,7 +392,7 @@ async def read_unread_documents(
       if taken >= room or spent_time():
         break
       company_id = doc.get("company_id")
-      if not company_id or not arkiv.is_arkiv_enabled(company_id):
+      if not company_id:
         continue
       lane = lanes.read_lane_for(doc, at)
       tier = lanes.history_reader_tier()
@@ -307,7 +415,7 @@ async def read_unread_documents(
       taken += 1
       out = await read_and_store_document(session, doc, **plan)
       await tally(doc, out)
-      if is_reader_unavailable(out):
+      if reader_down():
         return counts
       if lane != "live" and out["status"] == "read":
         spent[company_id] = spent.get(company_id, 0) + out["pages"]
@@ -315,7 +423,7 @@ async def read_unread_documents(
   if spent_time():
     return counts
   # Only documents the stamp can land on: a bank response is never read, and a row on a locked period or an archived
-  # reset source refuses the update, so it stayed the newest unread and was read again every run (prod 2026-09-24:
+  # reset source refuses the update, so it stayed the newest unread and was read again every run (seen 2026-09-24:
   # backlog reads down to 3 a day). Those are read when someone opens them.
   unread = await repository.document_backfill_candidates(session, limit - counts["processed"])
   if unread.error is not None:

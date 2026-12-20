@@ -7,7 +7,7 @@ import {
 import { MENU_SEPARATOR_CLASS } from "@/components/ui/field-classes";
 import { VOUCHER_WARNING_CODES } from "@/lib/bookkeeping/voucher-plausibility";
 import { CARD_LEDGER_PATTERN } from "@/lib/cash-accounts/card-ledger";
-import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/inbox-upload-accept";
+import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import { EXPENSE_CLAIM_REVERSE_CHARGE_KINDS } from "@/lib/expenses/expense-claim-vat";
 
 /**

@@ -17,7 +17,7 @@ src/app/(dashboard)/__tests__/detail-loading-states.test.ts,test,web_shell,3,52,
 src/app/(dashboard)/__tests__/help-utlagg-path.test.ts,test,web_shell,6,83,done,apps/web/src/routes/_app/-help-utlagg-path.test.ts; cases 6/6 (4 wait for their subjects)
 src/app/(dashboard)/__tests__/hem-checklist-vat-deadline.test.ts,test,web_shell,2,79,todo,
 src/app/(dashboard)/__tests__/home-invoicer-redirect.test.ts,test,web_shell,2,149,todo,
-src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,todo,
+src/app/(dashboard)/__tests__/inbox-routes.test.ts,test,web_shell,12,249,done,"cases 12/12, 7 needs_stub on workspace.web.01 (test_inkorg_page_route.py and routes/_app/-inkorg-route.test.ts)"
 src/app/(dashboard)/__tests__/pending-approve-drops-row.test.ts,test,web_shell,5,85,done,apps/web/src/routes/_app/-pending-approve-drops-row.test.ts; cases 5/5 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/pending-refused-approval.test.ts,test,web_shell,6,97,done,apps/web/src/routes/_app/-pending-refused-approval.test.ts; cases 6/6 (wait for agent.web.01)
 src/app/(dashboard)/__tests__/request-context.test.ts,test,web_shell,12,238,done,apps/web/src/lib/dashboard/context.test.ts; cases 5/12 (3 React cache() and 4 proxy-verdict cases replaced: Next server-render machinery)
@@ -299,29 +299,29 @@ src/app/api/dimensions/__tests__/value-id.test.ts,test,ledger,11,228,done,servic
 src/app/api/dimensions/__tests__/values.test.ts,test,ledger,7,175,done,services/api/src/api/tests/ledger/test_dimension_registry_routes.py; cases 7/7
 src/app/api/dimensions/tagging/__tests__/apply.test.ts,test,ledger,10,269,done,delta b0b481b9d..f55bc8614: +80/-4; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py TestTaggingApply; cases 10/10 (5 needs_stub on api.bookkeeping.period_status.period_lock_verdict; plus 1 new case: a failed lock read refuses the whole retag)
 src/app/api/dimensions/tagging/__tests__/lines.test.ts,test,ledger,14,375,done,delta b0b481b9d..f55bc8614: +60/-1; services/api/src/api/tests/ledger/test_dimension_tagging_routes.py TestTaggingLines; cases 14/14 (6 needs_stub on api.bookkeeping.period_status.period_lock_verdict; the lock-read 500 case runs now)
-src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,19,501,delta,"delta b0b481b9d..f55bc8614: +81/-1; services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument); cases 15/15; 8 DELETE cases (12 items) needs_stub api.bookkeeping.service.delete_document (deleteDocument, bookkeeping.api.12)"
+src/app/api/documents/[id]/__tests__/route.test.ts,test,documents,19,501,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_routes.py (TestGetDocument, TestDeleteDocument, TestDeleteDocumentFiles); cases 19/19 (the GET it.each over keys outside the company runs; 2 of the 3 new DELETE file-cleanup cases are strict behind_pin on document-service.ts (bookkeeping.delta.28), and the second half of the repointed-key case, a failed read of the rows naming a key, is left to document-service.test.ts: a real database does not fail that read)"
 src/app/api/documents/[id]/admission/__tests__/route.test.ts,test,documents,6,81,done,services/api/src/api/tests/documents/test_arkiv_routes.py (TestAdmission); cases 6/6
-src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,documents,5,138,todo,
-src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,7,103,delta,delta b0b481b9d..f55bc8614: +15/-6; services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 6/6
-src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,128,delta,delta b0b481b9d..f55bc8614: +7/-4; services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the ported RPC runs for real)
-src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,62,delta,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
-src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,test,documents,7,103,delta,delta b0b481b9d..f55bc8614: +27/-2; services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 5/5
-src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,test,documents,19,226,delta,"delta b0b481b9d..f55bc8614: +102/-3; services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute); cases 11/11; 1 needs_stub api.transactions.service.read_underlag_facts"
-src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,14,306,delta,delta b0b481b9d..f55bc8614: +11/-1; services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 14/14 (13 it and one it.each)
-src/app/api/documents/[id]/integrity/__tests__/route.test.ts,test,documents,12,258,delta,"delta b0b481b9d..f55bc8614: +18/-0; services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 11/11 (the two source-text checks are behavior checks here: no download before the membership read, superseded versions 404)"
-src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,20,373,delta,delta b0b481b9d..f55bc8614: +184/-25; services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink); cases 12/12
-src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,test,documents,7,174,delta,delta b0b481b9d..f55bc8614: +49/-0; services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 5/5 (documentTitle faked while arkiv's stub)
-src/app/api/documents/[id]/text/__tests__/route.test.ts,test,documents,4,61,delta,delta b0b481b9d..f55bc8614: +11/-1; services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 3/3
-src/app/api/documents/[id]/versions/__tests__/route.test.ts,test,documents,8,183,delta,delta b0b481b9d..f55bc8614: +88/-9; services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 4/4
-src/app/api/documents/__tests__/route.test.ts,test,documents,17,296,delta,delta b0b481b9d..f55bc8614: +127/-1; services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 9/9
-src/app/api/documents/classify/cron/__tests__/route.test.ts,test,documents,5,96,delta,"delta b0b481b9d..f55bc8614: +49/-2; services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 1/2; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/documents/counts/__tests__/route.test.ts,test,documents,15,257,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 14/14
+src/app/api/documents/[id]/arrivals/__tests__/route.test.ts,test,documents,5,138,done,services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestArrivals); cases 5/5 (2 of them reading the arrival rows from the database)
+src/app/api/documents/[id]/classification/__tests__/route.test.ts,test,documents,7,103,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestClassification); cases 7/7
+src/app/api/documents/[id]/detach/__tests__/route.test.ts,test,documents,5,128,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestDetach); cases 5/5 (the TS change is uuid ids only; the cases already used uuids; the ported RPC runs for real)
+src/app/api/documents/[id]/extraction/__tests__/route.test.ts,test,documents,3,62,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtraction); cases 3/3
+src/app/api/documents/[id]/extraction/fields/__tests__/route.test.ts,test,documents,7,103,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestExtractionFields); cases 7/7
+src/app/api/documents/[id]/extraction-status/__tests__/route.test.ts,test,documents,19,226,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_file_routes.py (TestDeriveExtractionStatus, TestExtractionStatusRoute, TestAbandonedReading); cases 19/19"
+src/app/api/documents/[id]/inline/__tests__/route.test.ts,test,documents,14,306,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_file_routes.py (TestInline); cases 15/15
+src/app/api/documents/[id]/integrity/__tests__/route.test.ts,test,documents,12,258,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_file_routes.py (TestIntegrity); cases 12/12 (the two source-text checks are the behavior cases they pinned)
+src/app/api/documents/[id]/link/__tests__/route.test.ts,test,documents,20,373,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_collection_routes.py (TestLink, TestLinkCopy); cases 20/20; 1 strict behind_pin on document-service.ts"
+src/app/api/documents/[id]/pipeline/__tests__/route.test.ts,test,documents,7,174,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestPipeline); cases 7/7 (documentTitle faked while arkiv's stub)
+src/app/api/documents/[id]/text/__tests__/route.test.ts,test,documents,4,61,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_arkiv_routes.py (TestText); cases 4/4
+src/app/api/documents/[id]/versions/__tests__/route.test.ts,test,documents,8,183,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_collection_routes.py (TestVersions); cases 8/8 (plus the port's version-chain list case)
+src/app/api/documents/__tests__/route.test.ts,test,documents,17,296,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_routes.py (TestPostDocuments); cases 15/15
+src/app/api/documents/classify/cron/__tests__/route.test.ts,test,documents,5,96,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestClassifyCron); cases 4/5; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
+src/app/api/documents/counts/__tests__/route.test.ts,test,documents,15,257,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_collection_routes.py (TestCounts); cases 15/15
 src/app/api/documents/inbox-available/__tests__/route.test.ts,test,documents,4,127,done,services/api/src/api/tests/documents/test_document_collection_routes.py (TestInboxAvailable); cases 4/4
-src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,4,69,delta,delta b0b481b9d..f55bc8614: +30/-6; services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 2/3; dropped 1 (CRON_SECRET 401); the 500 raises in the actor
-src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,6,92,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 4/5; dropped 1 (CRON_SECRET 401)
-src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,4,76,delta,delta b0b481b9d..f55bc8614: +24/-8; services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 1/3; dropped 2 (CRON_SECRET 401; missing Supabase configuration: no Supabase)
-src/app/api/documents/uploads/__tests__/route.test.ts,test,documents,7,138,todo,
-src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,27,646,delta,delta b0b481b9d..f55bc8614: +320/-29; services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 10/12; dropped 2 (CRON_SECRET 401; maxDuration declaration); the queue-fetch 500 raises in the actor
+src/app/api/documents/jobs/cron/__tests__/route.test.ts,test,documents,4,69,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestJobsCron); cases 3/4; dropped 1 (CRON_SECRET 401)
+src/app/api/documents/read/cron/__tests__/route.test.ts,test,documents,6,92,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestReadCron); cases 5/6; dropped 1 (CRON_SECRET 401)
+src/app/api/documents/reanchor/cron/__tests__/route.test.ts,test,documents,4,76,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestReanchorCron); cases 2/4; dropped 2 (CRON_SECRET 401; missing Supabase config)
+src/app/api/documents/uploads/__tests__/route.test.ts,test,documents,7,138,done,services/api/src/api/tests/documents/test_document_upload_arrivals_routes.py (TestUploads); cases 7/7
+src/app/api/documents/verify/cron/__tests__/route.test.ts,test,documents,27,646,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_document_crons.py (TestVerifyCron); cases 25/27; dropped 2 (CRON_SECRET 401; maxDuration declaration)
 src/app/api/events/__tests__/route.test.ts,test,events,47,898,done,"services/api/src/api/tests/events/test_events_route.py; cases 47/47 (auth and tenancy stubs replaced per test, real event_log rows; the per-type read shape asserted on the recorded SQL; the failing-type case asserts no read after it, the reads run one after another); closed by events.delta.01 at f55bc8614"
 src/app/api/events/cleanup/cron/__tests__/route.test.ts,test,events,10,260,done,"services/api/src/api/tests/events/test_bus_and_handlers.py (TestEventLogCleanup, TestEventsCleanupActor, TestCleanupCommitsEachCall); cases 10/10 (remove_event_personal_details and rollup_agent_telemetry replaced per test, both tested on real Postgres in tests/events/test_retention.py; real telemetry deletes; a failed step raises in the actor instead of a 500, keeping every call it committed; TestCleanupCommitsEachCall on a scratch database shows a kill keeps the finished batches); closed by events.delta.01 at f55bc8614"
 src/app/api/events/dispatch/cron/__tests__/route.test.ts,test,events,4,81,done,"services/api/src/api/tests/events/test_outbox.py (TestEventsDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
@@ -410,15 +410,15 @@ src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_
 src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,todo,
 src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,23,404,todo,
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,4,101,todo,
-src/app/api/inkorg/expectations/__tests__/route.test.ts,test,documents,5,164,todo,
-src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,documents,28,445,todo,
-src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,documents,7,88,todo,
-src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,documents,13,304,todo,
-src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,documents,7,108,todo,
-src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,documents,3,66,todo,
-src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,documents,6,89,todo,
-src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,documents,9,125,todo,
-src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,todo,
+src/app/api/inkorg/expectations/__tests__/route.test.ts,test,documents,5,164,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestExpectations); cases 5/5 (the three reads faked as the TS mocked them; the planners run for real)
+src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,documents,28,445,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestBook: the 6 route-level cases) and services/api/src/api/tests/documents/test_inkorg_book_routes.py (TestBookBehaviour, TestBookingPlanBehaviour); cases 28/28 (22 needs_stub on api.agent.service.book_inkorg_item/read_inkorg_booking_plan, agent.api.21: the collaborators the TS mocked are faked where TARGETS names them)"
+src/app/api/inkorg/items/[id]/companion/__tests__/route.test.ts,test,documents,7,88,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestCompanion); cases 7/7
+src/app/api/inkorg/items/[id]/register-and-settle/__tests__/route.test.ts,test,documents,13,304,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestRegisterAndSettle: the 3 route-level cases) and services/api/src/api/tests/documents/test_inkorg_book_routes.py (TestRegisterAndSettleBehaviour); cases 13/13 (10 needs_stub on api.agent.service.register_and_settle_inbox_item, agent.api.20)"
+src/app/api/inkorg/items/remove/__tests__/route.test.ts,test,documents,7,108,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemove); cases 7/7
+src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,documents,3,66,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRemoved); cases 3/3
+src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,documents,6,89,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRestore); cases 6/6 (the it.each of 4 as one parametrized test)
+src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,documents,9,125,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortal); cases 9/9 (5 read from the database)
+src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortals); cases 11/11 (7 read from the database)
 src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,invoicing,6,165,todo,
 src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,19,426,delta,delta b0b481b9d..f55bc8614: +79/-0; cases 14/14 (test_invoice_id_route.py TestPatch; the narrowed VAT rates are patched as the TS mocked them)
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)
@@ -1098,11 +1098,11 @@ src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,todo,
 src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
 src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
-src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,todo,
-src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,todo,
-src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,todo,
-src/components/inkorg/__tests__/remove-several.test.ts,test,documents,9,213,todo,
-src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,documents,2,30,todo,
+src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
+src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
+src/components/inkorg/__tests__/inkorg-return-to-list.test.ts,test,documents,3,28,done,"cases 3/3: apps/web/src/components/inkorg/inkorg-return-to-list.test.ts, live since documents.web.02 ported InkorgPage.tsx"
+src/components/inkorg/__tests__/remove-several.test.ts,test,documents,9,213,done,apps/web/src/components/inkorg/remove-several.test.ts; cases 9/9
+src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,documents,2,30,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
 src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,done,"apps/web/src/components/invoices/entry-row-pointer-targets.test.ts; cases 10/10, all running since invoicing.web.04 (the editor patterns accept the formatter's line breaks)"
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,done,apps/web/src/components/invoices/invoice-editor-flow-gron-teknik.test.ts; cases 4/4 (ported early by invoicing.web.04)
 src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,404,delta,delta b0b481b9d..f55bc8614: +7/-122; apps/web/src/components/invoices/invoice-editor-flow.test.ts; cases 49/49 (ported early by invoicing.web.04)
@@ -1333,7 +1333,7 @@ src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_e
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,todo,
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,todo,
-src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,delta,delta b0b481b9d..f55bc8614: +93/-8; services/api/src/api/tests/documents/test_extraction_extension.py; cases 11/11
+src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
 src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
 src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,todo,
 src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,todo,
@@ -2850,7 +2850,7 @@ src/lib/core/bookkeeping/__tests__/correction-bank-leg-moved.pg.test.ts,pg_test,
 src/lib/core/bookkeeping/__tests__/correction-bank-leg.test.ts,test,bookkeeping,10,190,todo,
 src/lib/core/bookkeeping/__tests__/correction-chain.test.ts,test,bookkeeping,17,251,delta,delta b0b481b9d..f55bc8614: +106/-0; services/api/src/api/tests/bookkeeping/test_correction_chain.py; cases 7/7 (real Postgres chains)
 src/lib/core/bookkeeping/__tests__/correction-column-policy.pg.test.ts,pg_test,platform,2,132,todo,"blocked by open stub api.bookkeeping.correction_column_policy.CORRECTION_COLUMN_POLICY (bookkeeping, wave 1): the test pins src/lib/core/bookkeeping/correction-column-policy.ts, bookkeeping's, against journal_entries; both are chunked into bookkeeping.api.16, which ports them together"
-src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,delta,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
+src/lib/core/bookkeeping/__tests__/correction-document-relink.pg.test.ts,pg_test,documents,9,333,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): comment-only upstream; services/api/src/api/tests/documents/test_pg_correction_document_relink.py; cases 8/9
 src/lib/core/bookkeeping/__tests__/correction-junction-relink.pg.test.ts,pg_test,platform,4,281,done,services/api/src/api/tests/integrity/test_pg_correction_junction_relink.py; cases 4/4 (3 run as the user; the tenant case is needs_stub api.companies.scoping.company_scope); tenancy gate: the api.companies.scoping.company_scope cases run (stub closed)
 src/lib/core/bookkeeping/__tests__/correction-paths.test.ts,test,bookkeeping,15,110,todo,
 src/lib/core/bookkeeping/__tests__/correction-payment-relink.pg.test.ts,pg_test,platform,2,138,todo,"blocked by open stub api.bookkeeping.correction_payment_relink.relink_payment_rows_to_entry (bookkeeping, wave 1): the test runs correction-payment-relink.ts's UPDATE as the user (RLS invoice_payments_update, the writer-role gate, the payment-row triggers); in Fortknox the company half is the function's company scope, so bookkeeping.api.16 ports the test with the function"
@@ -2887,7 +2887,7 @@ src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closin
 src/lib/core/bookkeeping/__tests__/year-end-service.engine-input.test.ts,test,bookkeeping,6,510,todo,
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,89,2311,delta,delta b0b481b9d..f55bc8614: +631/-19; services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 55/55; ported early by bookkeeping.api.01
 src/lib/core/documents/__tests__/customer-invoice-underlag.test.ts,test,bookkeeping,13,260,delta,"delta b0b481b9d..f55bc8614: +135/-26; services/api/src/api/tests/bookkeeping/test_customer_invoice_underlag.py; cases 9/9 (real rows; the .from() call counts became 'document still floating, picker never consulted')"
-src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,501,delta,delta b0b481b9d..f55bc8614: +5/-3; services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16
+src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,documents,16,501,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_pg_document_immutability.py; cases 15/16
 src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,100,2150,delta,"delta b0b481b9d..f55bc8614: +281/-65; services/api/src/api/tests/bookkeeping/test_document_content.py (33) + test_document_service.py (62, of them 2 Fortknox-only: a failing deferred emit, a rolled-back delete); cases 92/93 (93 it/it.each blocks); 1 needs_stub(api.documents.service.declared_document_type): declaredDocumentType is documents' upload-types.ts, re-exported by the service; the sharp decode of the receipt fixtures reads the 8x8 RGB geometry from the container headers; Accounted's caller-vs-service-role storage clients are one bucket client; the concurrent cases run sequentially with the loser's earlier reads replayed; deferUploadedEvent moves the whole emit to a post-commit worker job, and deletes remove the objects in one (DECISIONS)"
 src/lib/core/documents/__tests__/link-to-journal-entry.test.ts,test,bookkeeping,4,72,todo,
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,done,services/api/src/api/tests/bookkeeping/test_office_magic_bytes.py; cases 4/4
@@ -2950,88 +2950,88 @@ src/lib/dimensions/__tests__/retag-lock.test.ts,test,ledger,15,172,done,services
 src/lib/dimensions/__tests__/value-events.test.ts,test,ledger,5,113,done,services/api/src/api/tests/ledger/test_dimension_value_events.py; cases 5/5; ported early by ledger.delta.01
 src/lib/docs/__tests__/nav.test.ts,test,public_api,5,71,todo,
 src/lib/docs/content/__tests__/reference.test.ts,test,public_api,10,110,todo,
-src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,todo,
+src/lib/documents/__tests__/archive-upload.test.ts,test,documents,11,132,done,apps/web/src/lib/documents/archive-upload.test.ts; cases 11/11 (FORTKNOX_SELF_HOSTED for NEXT_PUBLIC_SELF_HOSTED)
 src/lib/documents/__tests__/channel-context-notes.test.ts,test,documents,13,210,done,services/api/src/api/tests/documents/test_channel_context_notes.py; also web: apps/web/src/lib/documents/channel-context-notes.test.ts (verbatim); cases 13/13
-src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,44,349,delta,delta b0b481b9d..f55bc8614: +28/-0; services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 40/40
-src/lib/documents/__tests__/deletion.test.ts,test,documents,17,186,delta,delta b0b481b9d..f55bc8614: +65/-5; services/api/src/api/tests/documents/test_deletion.py; cases 11/11 (the pin reads run against real rows)
-src/lib/documents/__tests__/direct-upload.test.ts,test,documents,11,237,delta,delta b0b481b9d..f55bc8614: +128/-24; apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 5/5
+src/lib/documents/__tests__/core-receipt-matcher.test.ts,test,documents,44,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_core_receipt_matcher.py; cases 44/44 (amountAgreesForMatch cases xfail until documents.delta.02 closes)
+src/lib/documents/__tests__/deletion.test.ts,test,documents,17,186,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_deletion.py; cases 17/17 (signing-request and inbox_items_left_empty cases xfail until documents.delta.02 closes)
+src/lib/documents/__tests__/direct-upload.test.ts,test,documents,11,237,done,delta b0b481b9d..f55bc8614: +128/-24; apps/web/src/lib/documents/direct-upload.test.ts (verbatim: the tests inject fetchImpl); cases 11/11
 src/lib/documents/__tests__/filename-voucher-ref.test.ts,test,documents,15,179,done,services/api/src/api/tests/documents/test_upload_names.py; cases 15/15
-src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,todo,
-src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,todo,
-src/lib/documents/__tests__/inbox-available.test.ts,test,documents,6,71,todo,
-src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,todo,
-src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,todo,
-src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,todo,
+src/lib/documents/__tests__/html-markup.test.ts,test,documents,6,79,done,"ported early by documents.delta.02 (read/text.ts imports it): services/api/src/api/tests/documents/test_read.py (TestReplaceUpToLastCloser, TestReplaceBlocks); cases 7/7 plus 1 port case"
+src/lib/documents/__tests__/inbox-address.test.ts,test,documents,11,97,done,services/api/src/api/tests/documents/test_inbox_address.py; cases 11/11
+src/lib/documents/__tests__/inbox-available.test.ts,test,documents,6,71,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inbox_available.py; cases 6/6
+src/lib/documents/__tests__/inbox-bank-match.test.ts,test,documents,33,366,done,services/api/src/api/tests/documents/test_inbox_bank_match.py; cases 33/33
+src/lib/documents/__tests__/inbox-delete-decision.test.ts,test,documents,2,81,done,services/api/src/api/tests/documents/test_inbox_delete_decision.py; cases 2/2
+src/lib/documents/__tests__/inbox-delete-several.test.ts,test,documents,4,123,done,services/api/src/api/tests/documents/test_inbox_delete_several.py; cases 4/4
 src/lib/documents/__tests__/inbox-field-visibility.test.ts,test,documents,6,72,done,apps/web/src/lib/documents/inbox-field-visibility.test.ts (verbatim); cases 6/6
-src/lib/documents/__tests__/inbox-item-claim.test.ts,test,documents,18,186,todo,
-src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,todo,
-src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,delta,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 15/15
-src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,todo,
-src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,todo,
-src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,todo,
-src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,todo,
+src/lib/documents/__tests__/inbox-item-claim.test.ts,test,documents,18,186,done,services/api/src/api/tests/documents/test_inbox_item_claim.py; cases 18/18
+src/lib/documents/__tests__/inbox-item-fields-mirror.test.ts,test,documents,4,80,done,services/api/src/api/tests/documents/test_inbox_item_fields_mirror.py; cases 4/4
+src/lib/documents/__tests__/inbox-kind.test.ts,test,documents,19,158,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/documents/inbox-kind.test.ts (verbatim); also services/api/src/api/tests/documents/test_inbox_kind.py; cases 19/19
+src/lib/documents/__tests__/inbox-purchase-category.test.ts,test,documents,26,318,done,services/api/src/api/tests/documents/test_inbox_purchase_category.py; cases 26/26 (3 read-back cases needs_stub on purchasing.api.07)
+src/lib/documents/__tests__/inbox-removal-put-back.test.ts,test,documents,8,85,done,delta b0b481b9d..f55bc8614 new (documents.delta.02): services/api/src/api/tests/documents/test_inbox_removal_put_back.py (removal_can_be_put_back and deleteInboxItem's dry run against real rows) and apps/web/src/lib/documents/inbox-removal-put-back.test.ts (the web copy's removalCanBePutBack); cases 8/8
+src/lib/documents/__tests__/link-document-copy.test.ts,test,documents,16,277,done,services/api/src/api/tests/documents/test_link_document_copy.py; cases 16/16
+src/lib/documents/__tests__/link-document.test.ts,test,documents,11,232,done,"ported early by documents.delta.01: services/api/src/api/tests/documents/test_link_document.py; cases 11/11 (the it.each holder runs posted, draft and reversed)"
 src/lib/documents/__tests__/link-documents.test.ts,test,documents,12,192,done,apps/web/src/lib/documents/link-documents.test.ts (paths minus /api); cases 12/12
-src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,todo,
-src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,todo,
-src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,todo,
-src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,delta,delta b0b481b9d..f55bc8614: +9/-0; services/api/src/api/tests/documents/test_preview.py; cases 7/7
+src/lib/documents/__tests__/model-reading.test.ts,test,documents,9,92,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_model_reading.py; cases 9/9
+src/lib/documents/__tests__/person-corrections.test.ts,test,documents,11,136,done,services/api/src/api/tests/documents/test_person_corrections.py; cases 11/11
+src/lib/documents/__tests__/preview-kind.test.ts,test,documents,6,64,done,apps/web/src/lib/documents/preview-kind.test.ts; cases 6/6 (the four bookkeeping viewer scans skipIf until bookkeeping.delta.05 closes)
+src/lib/documents/__tests__/preview.test.ts,test,documents,8,96,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_preview.py; cases 8/8
 src/lib/documents/__tests__/provenance.test.ts,test,documents,5,58,done,services/api/src/api/tests/documents/test_provenance.py; cases 5/5
-src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,todo,
-src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,todo,
-src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,todo,
+src/lib/documents/__tests__/queued-inbox-item.test.ts,test,documents,7,131,done,services/api/src/api/tests/documents/test_queued_inbox_item.py; cases 7/7
+src/lib/documents/__tests__/reading-correction.test.ts,test,documents,6,93,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_reading_correction.py; cases 6/6 (real rows and a real period lock in place of the queued mock; the read and write failures are a repository.fetch answering an error)
+src/lib/documents/__tests__/underlag-bank-candidates.test.ts,test,documents,12,167,done,services/api/src/api/tests/documents/test_underlag_bank_candidates.py (plus a case for the today anchor); also web: apps/web/src/lib/documents/underlag-bank-candidates.test.ts; cases 12/12
 src/lib/documents/__tests__/underlag-import.test.ts,test,documents,23,378,done,services/api/src/api/tests/documents/test_underlag_import.py; cases 23/23 (real posted entries with source refs; the isPeriodLocked case reads the live trigger with pg_get_functiondef)
-src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,todo,
-src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,delta,delta b0b481b9d..f55bc8614: +8/-8; services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the eight referencing tables claims a real row)
+src/lib/documents/__tests__/underlag-upload-route.test.ts,test,documents,6,44,done,ported early by documents.api.04: apps/web/src/lib/documents/underlag-upload-route.test.ts; cases 6/6
+src/lib/documents/__tests__/unlinked-documents.test.ts,test,documents,7,113,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_unlinked_documents.py; cases 7/7 (each of the ten referencing tables claims a real row)
 src/lib/documents/__tests__/upload-file-name.test.ts,test,documents,4,28,done,services/api/src/api/tests/documents/test_upload_names.py; cases 4/4
-src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,todo,
-src/lib/documents/__tests__/upload-size.test.ts,test,documents,16,154,delta,delta b0b481b9d..f55bc8614: +27/-14; apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 15/15
-src/lib/documents/__tests__/upload-types.test.ts,test,documents,8,87,delta,delta b0b481b9d..f55bc8614: +27/-1; services/api/src/api/tests/documents/test_upload_names.py; cases 5/5
-src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,22,260,delta,delta b0b481b9d..f55bc8614: +67/-0; services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 15/15
-src/lib/documents/bank-match/__tests__/card-token.test.ts,test,documents,5,44,todo,
-src/lib/documents/bank-match/__tests__/decide.test.ts,test,documents,68,535,todo,
-src/lib/documents/bank-match/__tests__/facts.test.ts,test,documents,14,137,todo,
-src/lib/documents/bank-match/__tests__/fit.test.ts,test,documents,20,244,todo,
-src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,todo,
-src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,todo,
-src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,delta,delta b0b481b9d..f55bc8614: +76/-6; services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); cases 3/3
-src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,delta,delta b0b481b9d..f55bc8614: +81/-5; services/api/src/api/tests/documents/test_classify.py; cases 16/16
-src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,todo,
+src/lib/documents/__tests__/upload-pacing.test.ts,test,documents,10,102,done,apps/web/src/lib/documents/upload-pacing.test.ts (the integrations_core web copy); cases 10/10
+src/lib/documents/__tests__/upload-size.test.ts,test,documents,16,154,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): apps/web/src/lib/documents/upload-size.test.ts (NEXT_PUBLIC_SELF_HOSTED stubbed as FORTKNOX_SELF_HOSTED); cases 16/16
+src/lib/documents/__tests__/upload-types.test.ts,test,documents,8,87,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_upload_names.py; cases 8/8
+src/lib/documents/__tests__/voucher-ref-resolver.test.ts,test,documents,22,260,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_voucher_ref_resolver.py; cases 22/22
+src/lib/documents/bank-match/__tests__/card-token.test.ts,test,documents,5,44,done,services/api/src/api/tests/documents/test_bank_match_card_token.py; cases 5/5
+src/lib/documents/bank-match/__tests__/decide.test.ts,test,documents,68,535,done,services/api/src/api/tests/documents/test_bank_match_decide.py; cases 68/68 (18 needs_stub on invoicing.delta.17's findSupplierInvoiceMatch: the head bankgiro pass reads the row's counterparty giro; all 68 pass against a shim of that pass)
+src/lib/documents/bank-match/__tests__/facts.test.ts,test,documents,14,137,done,services/api/src/api/tests/documents/test_bank_match_facts.py; cases 19/19 (tests.csv counts the it.each of 6 once: 14)
+src/lib/documents/bank-match/__tests__/fit.test.ts,test,documents,20,244,done,services/api/src/api/tests/documents/test_bank_match_fit.py; cases 20/20
+src/lib/documents/bank-match/__tests__/known-cards.test.ts,test,documents,5,44,done,services/api/src/api/tests/documents/test_bank_match_known_cards.py; cases 5/5 (against the database; statements watched for the tables read)
+src/lib/documents/bank-match/__tests__/refresh.test.ts,test,documents,36,684,done,services/api/src/api/tests/documents/test_bank_match_refresh.py; cases 37/37 (8 needs_stub on invoicing.delta.17)
+src/lib/documents/classify/__tests__/classify-backfill.test.ts,test,documents,7,127,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py (TestClassifyUnclassifiedDocuments); documents.delta.01 ported the deadlineAt case with the cron; the queue-held cases remain; cases 7/7; the queue-held and schema-miss cases with document_jobs rows
+src/lib/documents/classify/__tests__/classify.test.ts,test,documents,24,349,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_classify.py; cases 24/24; plus a Python-only ai_switched_off case
+src/lib/documents/classify/__tests__/set-type.test.ts,test,documents,7,99,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_set_type.py; cases 7/7
 src/lib/documents/classify/__tests__/stale.test.ts,test,documents,3,83,done,services/api/src/api/tests/documents/test_classify_stale.py; cases 3/3 (the oldest-first case expects 4 candidates: the TS double ignored .limit(limit * 2))
 src/lib/documents/extract/__tests__/acting.test.ts,test,documents,1,26,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
 src/lib/documents/extract/__tests__/audit-sample.test.ts,test,documents,1,16,done,services/api/src/api/tests/documents/test_extract.py; cases 1/1
 src/lib/documents/extract/__tests__/eager.test.ts,test,documents,2,34,done,services/api/src/api/tests/documents/test_extract.py; cases 2/2
-src/lib/documents/extract/__tests__/extract.test.ts,test,documents,9,120,delta,delta b0b481b9d..f55bc8614: +19/-0; services/api/src/api/tests/documents/test_extract.py; cases 7/7
-src/lib/documents/extract/__tests__/fields.test.ts,test,documents,9,79,delta,delta b0b481b9d..f55bc8614: +12/-10; services/api/src/api/tests/documents/test_extract.py; cases 8/8
+src/lib/documents/extract/__tests__/extract.test.ts,test,documents,9,120,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_extract.py; cases 9/9; TestBuildExtractSystemDueDate
+src/lib/documents/extract/__tests__/fields.test.ts,test,documents,9,79,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/extract/__tests__/locate.test.ts,test,documents,4,35,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
 src/lib/documents/extract/__tests__/merge.test.ts,test,documents,9,88,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
 src/lib/documents/extract/__tests__/schemas.test.ts,test,documents,4,50,done,services/api/src/api/tests/documents/test_extract.py; cases 4/4
 src/lib/documents/extract/__tests__/store.test.ts,test,documents,9,185,done,services/api/src/api/tests/documents/test_extract.py; cases 9/9
-src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,documents,8,111,todo,
-src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,documents,16,134,todo,
-src/lib/documents/inbox-extraction/__tests__/extract-and-mirror.test.ts,test,documents,4,61,todo,
+src/lib/documents/inbox-extraction/__tests__/carry-to-queue.test.ts,test,documents,8,111,done,services/api/src/api/tests/documents/test_carry_to_queue.py; cases 8/8
+src/lib/documents/inbox-extraction/__tests__/email-date-context.test.ts,test,documents,16,134,done,services/api/src/api/tests/documents/test_email_date_context.py; cases 16/16
+src/lib/documents/inbox-extraction/__tests__/extract-and-mirror.test.ts,test,documents,4,61,done,services/api/src/api/tests/documents/test_extract_and_mirror.py; cases 4/4
 src/lib/documents/inbox-extraction/__tests__/extract-invoice-fields.test.ts,test,purchasing,70,1211,delta,"delta b0b481b9d..f55bc8614: +318/-4; renamed upstream from src/extensions/general/invoice-inbox/__tests__/extract-invoice-fields.test.ts (b0b481b9d..f55bc8614, similarity 65%); cases 48/48 services/api/src/api/tests/purchasing/test_extract_invoice_fields.py"
-src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,todo,
-src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,documents,10,99,todo,
-src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,test,documents,20,261,todo,
-src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,delta,delta b0b481b9d..f55bc8614: +336/-25; services/api/src/api/tests/documents/test_job_queue.py; cases 17/17 plus one port case (a step the trigger refuses rolls back to its savepoint)
-src/lib/documents/read/__tests__/document-detail.test.ts,test,documents,19,338,todo,
-src/lib/documents/read/__tests__/image.test.ts,test,documents,9,97,delta,delta b0b481b9d..f55bc8614: +55/-0; services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 4/4
-src/lib/documents/read/__tests__/lanes.test.ts,test,documents,10,89,delta,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/tests/documents/test_read.py (lanes); cases 9/9 plus 1 port case (legacy office stamps cured)
-src/lib/documents/read/__tests__/office.test.ts,test,documents,2,24,todo,
-src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,4,72,delta,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 3/3
+src/lib/documents/inbox-extraction/__tests__/extraction-failure.test.ts,test,documents,11,94,done,ported early by documents.delta.02: services/api/src/api/tests/documents/test_extraction_failure.py; cases 11/11
+src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts,test,documents,10,99,done,"new at f55bc8614, ported (documents.delta.02): services/api/src/api/tests/documents/test_mirror_extraction.py; cases 10/10 (4 needs_stub on the outage stamps until purchasing.delta.08 brings mirror-extraction.ts to the pin; stubs extraction_stamp, provider_unavailable_stamp, provider_unavailable_attempt in api.supplier_invoices.mirror_extraction)"
+src/lib/documents/inbox-extraction/__tests__/own-share.test.ts,test,documents,20,261,done,"services/api/src/api/tests/documents/test_own_share.py; cases 22/22 (6 needs_stub on extract_invoice_fields at head, purchasing.delta.08)"
+src/lib/documents/jobs/__tests__/queue.test.ts,test,documents,36,550,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_job_queue.py; cases 36/36 plus two port cases (a step the trigger refuses rolls back to its savepoint; the sweep, each claim and each settle committed as they happen)"
+src/lib/documents/read/__tests__/document-detail.test.ts,test,documents,19,338,done,services/api/src/api/tests/documents/test_document_detail.py; cases 19/19
+src/lib/documents/read/__tests__/image.test.ts,test,documents,9,97,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestFitImageForModel); cases 9/9
+src/lib/documents/read/__tests__/lanes.test.ts,test,documents,10,89,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (lanes); cases 10/10 plus 1 port case (legacy office stamps cured)
+src/lib/documents/read/__tests__/office.test.ts,test,documents,2,24,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestReadOfficeDocument); cases 2/2 plus 1 port case (CSV as AnyDoc reads it)
+src/lib/documents/read/__tests__/on-demand.test.ts,test,documents,4,72,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read_store.py (TestEnsureDocumentRead); cases 4/4
 src/lib/documents/read/__tests__/pdf.test.ts,test,documents,4,84,done,services/api/src/api/tests/documents/test_read.py (TestReadPdfTextLayer; PDFs made with WeasyPrint); cases 5/5 (the it.skipIf picture-page case runs unconditionally)
 src/lib/documents/read/__tests__/reader-unavailable.test.ts,test,documents,2,35,done,services/api/src/api/tests/documents/test_read.py (TestNativeReaderLoaders); cases 2/2
-src/lib/documents/read/__tests__/router.test.ts,test,documents,14,212,delta,delta b0b481b9d..f55bc8614: +19/-2; services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 13/13 plus 3 port cases (page failures unwrapped)
+src/lib/documents/read/__tests__/router.test.ts,test,documents,14,212,done,delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestReadDocumentBytes); cases 14/14 plus 3 port cases (page failures unwrapped)
 src/lib/documents/read/__tests__/search.test.ts,test,documents,3,39,done,services/api/src/api/tests/documents/test_read_store.py (TestSearchDocumentPages); cases 3/3
-src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,7,158,delta,"delta b0b481b9d..f55bc8614: +18/-0; services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 6/6"
-src/lib/documents/read/__tests__/store.test.ts,test,documents,33,437,delta,"delta b0b481b9d..f55bc8614: +219/-5; services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestStorableText, TestReadUnreadDocuments); cases 15/15 plus 3 port cases (page failures through the real router; a CSV upload stamped read_failed)"
-src/lib/documents/read/__tests__/text.test.ts,test,documents,6,60,delta,delta b0b481b9d..f55bc8614: +35/-0; services/api/src/api/tests/documents/test_read.py (TestHtmlToText); cases 4/4
+src/lib/documents/read/__tests__/store-lanes.test.ts,test,documents,7,158,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read_store.py (TestPlanForDocument, TestTheMeter, TestTheLanesAndTheBudget); cases 7/7"
+src/lib/documents/read/__tests__/store.test.ts,test,documents,33,437,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read_store.py (TestReadAndStoreDocument, TestReadingsTheProviderDidNotAnswer, TestStorableText, TestReadUnreadDocuments); cases 33/33 plus 3 port cases; the RPC note_document_read_unavailable runs for real on rows set to each count"
+src/lib/documents/read/__tests__/text.test.ts,test,documents,6,60,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02): services/api/src/api/tests/documents/test_read.py (TestHtmlToText, TestHtmlToTextOnMailAsSendersWriteIt); cases 6/6"
 src/lib/documents/read/__tests__/vision.test.ts,test,documents,4,42,done,"services/api/src/api/tests/documents/test_read.py (TestIsReaderCommentary, TestTranscribeWithModel); cases 4/4"
-src/lib/documents/reading/__tests__/assemble-vat.test.ts,test,documents,4,39,todo,
-src/lib/documents/reading/__tests__/fixtures.ts,test,documents,0,159,todo,
-src/lib/documents/reading/__tests__/load.test.ts,test,documents,6,121,todo,
-src/lib/documents/reading/__tests__/prepaid-amount.test.ts,test,documents,11,131,todo,
-src/lib/documents/reading/__tests__/resolve.test.ts,test,documents,24,421,todo,
+src/lib/documents/reading/__tests__/assemble-vat.test.ts,test,documents,4,39,done,services/api/src/api/tests/documents/test_reading_assemble_vat.py; cases 4/4 (1 needs_stub)
+src/lib/documents/reading/__tests__/fixtures.ts,test,documents,0,159,done,services/api/src/api/tests/documents/reading_fixtures.py; cases 0/0
+src/lib/documents/reading/__tests__/load.test.ts,test,documents,6,121,done,services/api/src/api/tests/documents/test_reading_load.py; cases 6/6
+src/lib/documents/reading/__tests__/prepaid-amount.test.ts,test,documents,11,131,done,services/api/src/api/tests/documents/test_reading_prepaid_amount.py; cases 11/11 (1 needs_stub)
+src/lib/documents/reading/__tests__/resolve.test.ts,test,documents,24,421,done,services/api/src/api/tests/documents/test_reading_resolve.py; cases 24/24
 src/lib/domains/__tests__/legacy-redirect.test.ts,test,tenancy,3,30,dropped,"cases 0/3: the subject (legacy-redirect.ts) is dropped, Fortknox has no legacy host"
 src/lib/domains/__tests__/production-white-label-backend.test.ts,test,tenancy,14,196,dropped,"cases 0/14: the subject (production-white-label-backend.ts) is dropped, Fortknox has no Supabase or Vercel project to pin"
 src/lib/domains/__tests__/trusted-app-origin.test.ts,test,tenancy,12,187,done,"services/api/src/api/tests/tenancy/test_trusted_origin.py; cases 11/12 (the Vercel deployment-own hostnames case dropped with those hosts, DECISIONS tenancy.api.01)"
@@ -3295,34 +3295,34 @@ src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,todo,
 src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
 src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,todo,
-src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,todo,
-src/lib/inkorg/__tests__/decision.test.ts,test,documents,73,650,todo,
-src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,todo,
-src/lib/inkorg/__tests__/expectations-read.test.ts,test,documents,6,171,todo,
-src/lib/inkorg/__tests__/expectations.test.ts,test,documents,47,488,todo,
-src/lib/inkorg/__tests__/fields.test.ts,test,documents,18,248,todo,
-src/lib/inkorg/__tests__/fixtures.ts,test,documents,0,49,todo,
-src/lib/inkorg/__tests__/flag.test.ts,test,documents,5,49,todo,
-src/lib/inkorg/__tests__/focus.test.ts,test,documents,15,102,todo,
-src/lib/inkorg/__tests__/inbox-page.test.ts,test,documents,19,239,todo,
-src/lib/inkorg/__tests__/items.test.ts,test,documents,37,375,todo,
-src/lib/inkorg/__tests__/mailboxes.test.ts,test,documents,11,106,todo,
-src/lib/inkorg/__tests__/missing.test.ts,test,documents,32,283,todo,
-src/lib/inkorg/__tests__/names.test.ts,test,documents,5,39,todo,
-src/lib/inkorg/__tests__/owner-paid.test.ts,test,documents,8,63,todo,
-src/lib/inkorg/__tests__/page-drop.test.ts,test,documents,4,29,todo,
-src/lib/inkorg/__tests__/pairs-read.test.ts,test,documents,3,49,todo,
-src/lib/inkorg/__tests__/pairs.test.ts,test,documents,33,330,todo,
-src/lib/inkorg/__tests__/pay-in-bank.test.ts,test,documents,13,141,todo,
-src/lib/inkorg/__tests__/portal-service.test.ts,test,documents,4,31,todo,
-src/lib/inkorg/__tests__/portals.test.ts,test,documents,6,72,todo,
-src/lib/inkorg/__tests__/remove-items.test.ts,test,documents,10,91,todo,
-src/lib/inkorg/__tests__/same-invoice.test.ts,test,documents,7,82,todo,
-src/lib/inkorg/__tests__/startable.test.ts,test,documents,8,80,todo,
-src/lib/intake/__tests__/arrival-display.test.ts,test,documents,48,525,todo,
-src/lib/intake/__tests__/arrivals.test.ts,test,documents,28,495,todo,
-src/lib/intake/__tests__/backfill.test.ts,test,documents,6,159,todo,
-src/lib/intake/__tests__/sources.test.ts,test,documents,28,240,todo,
+src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,done,apps/web/src/lib/inkorg/dates.test.ts; cases 7/7
+src/lib/inkorg/__tests__/decision.test.ts,test,documents,73,650,done,services/api/src/api/tests/documents/test_inkorg_decision.py (nothingRead) and apps/web/src/lib/inkorg/decision.test.ts (verbatim); cases 73/73
+src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,done,apps/web/src/lib/inkorg/digital-mailbox-row.test.ts; cases 14/14
+src/lib/inkorg/__tests__/expectations-read.test.ts,test,documents,6,171,done,services/api/src/api/tests/documents/test_expectations_read.py against real Postgres; cases 6/6 (the 3 loadExpectations cases needs_stub on read_company_portals; green against a scratch read before commit)
+src/lib/inkorg/__tests__/expectations.test.ts,test,documents,47,488,done,"services/api/src/api/tests/documents/test_expectations.py; cases 47/47 (20 needs_stub on resolve_portal, all run green against a scratch resolvePortal before commit; the salary-and-tax case a strict xfail until purchasing.delta.09 brings can_have_email_receipt to the pin)"
+src/lib/inkorg/__tests__/fields.test.ts,test,documents,18,248,done,apps/web/src/lib/inkorg/fields.test.ts (verbatim); cases 18/18
+src/lib/inkorg/__tests__/fixtures.ts,test,documents,0,49,done,apps/web/src/lib/inkorg/fixtures.ts (verbatim); cases 0/0
+src/lib/inkorg/__tests__/flag.test.ts,test,documents,5,49,done,ported early by documents.delta.01: services/api/src/api/tests/documents/test_inkorg_flag.py; cases 5/5
+src/lib/inkorg/__tests__/focus.test.ts,test,documents,15,102,done,apps/web/src/lib/inkorg/focus.test.ts; cases 15/15
+src/lib/inkorg/__tests__/inbox-page.test.ts,test,documents,19,239,done,services/api/src/api/tests/documents/test_inbox_page.py (hasCapability and getExtensionDefinition faked as the TS mocked them; the two it.each of 16 parametrized); cases 19/19
+src/lib/inkorg/__tests__/items.test.ts,test,documents,37,375,done,apps/web/src/lib/inkorg/items.test.ts (verbatim) and services/api/src/api/tests/documents/test_inkorg_items.py (doorOf; inboxScope); cases 37/37
+src/lib/inkorg/__tests__/mailboxes.test.ts,test,documents,11,106,done,apps/web/src/lib/inkorg/mailboxes.test.ts (verbatim); cases 11/11
+src/lib/inkorg/__tests__/missing.test.ts,test,documents,32,283,done,apps/web/src/lib/inkorg/missing.test.ts; cases 32/32 (2 it.fails needs_stub parties.api.05)
+src/lib/inkorg/__tests__/names.test.ts,test,documents,5,39,done,apps/web/src/lib/inkorg/names.test.ts; cases 5/5 (1 it.fails needs_stub parties.api.05)
+src/lib/inkorg/__tests__/owner-paid.test.ts,test,documents,8,63,done,apps/web/src/lib/inkorg/owner-paid.test.ts; cases 8/8 (1 it.fails needs_stub bookkeeping.delta.18)
+src/lib/inkorg/__tests__/page-drop.test.ts,test,documents,4,29,done,apps/web/src/lib/inkorg/page-drop.test.ts; cases 4/4
+src/lib/inkorg/__tests__/pairs-read.test.ts,test,documents,3,49,done,services/api/src/api/tests/documents/test_inkorg_pairs_read.py; cases 3/3 (real Postgres)
+src/lib/inkorg/__tests__/pairs.test.ts,test,documents,33,330,done,services/api/src/api/tests/documents/test_inkorg_pairs.py; cases 33/33
+src/lib/inkorg/__tests__/pay-in-bank.test.ts,test,documents,13,141,done,apps/web/src/lib/inkorg/pay-in-bank.test.ts; cases 13/13 (1 it.fails needs_stub banking.api.17)
+src/lib/inkorg/__tests__/portal-service.test.ts,test,documents,4,31,done,services/api/src/api/tests/documents/test_inkorg_portal_service.py; cases 4/4 (owner stubs faked while stubbed)
+src/lib/inkorg/__tests__/portals.test.ts,test,documents,6,72,done,apps/web/src/lib/inkorg/portals.test.ts; cases 6/6
+src/lib/inkorg/__tests__/remove-items.test.ts,test,documents,10,91,done,apps/web/src/lib/inkorg/remove-items.test.ts; cases 10/10
+src/lib/inkorg/__tests__/same-invoice.test.ts,test,documents,7,82,done,services/api/src/api/tests/documents/test_same_invoice.py; cases 7/7
+src/lib/inkorg/__tests__/startable.test.ts,test,documents,8,80,done,services/api/src/api/tests/documents/test_inkorg_startable.py; cases 8/8
+src/lib/intake/__tests__/arrival-display.test.ts,test,documents,48,525,done,apps/web/src/lib/intake/arrival-display.test.ts; cases 48/48
+src/lib/intake/__tests__/arrivals.test.ts,test,documents,28,495,done,services/api/src/api/tests/documents/test_intake_arrivals.py; cases 28/28
+src/lib/intake/__tests__/backfill.test.ts,test,documents,6,159,done,services/api/src/api/tests/documents/test_arrivals_backfill.py; cases 6/6
+src/lib/intake/__tests__/sources.test.ts,test,documents,28,240,done,cases 28/28: services/api/src/api/tests/documents/test_intake_sources.py and apps/web/src/lib/intake/sources.test.ts
 src/lib/invariants/__tests__/formats.test.ts,test,platform,10,94,done,services/api/src/api/tests/platform/test_invariants.py; cases 10/10
 src/lib/invariants/__tests__/org-number-cross-path.test.ts,test,platform,5,150,done,"delta b0b481b9d..f55bc8614: +5/-43; services/api/src/api/tests/platform/test_org_number_cross_path.py; cases 5/5 at f55bc8614 (the two KU10 cases and KU10 in the rest dropped upstream); all 5 needs_stub (skatteverket formatRedovisare, salary AGI generator, closing iXBRL preflight)"
 src/lib/invariants/__tests__/org-number-doors.test.ts,test,platform,26,345,done,"new at f55bc8614; services/api/src/api/tests/platform/test_org_number_doors.py; cases 27/27: 6 live, 4 behind_pin (salary xml-generator.ts x3, invoicing peppol-registration.ts), 17 needs_stub (tax SRU, skatteverket OCR, tenancy org-number/org-number-rule, reports eSKD, salary Fora, invoicing beslutsfil, arkiv lint, import_export classify/skattekonto, corporate); 4 mixed cases split, their org_number halves live; clock frozen at 2026-11-01 as the TS"
@@ -3734,7 +3734,7 @@ src/lib/operations/__tests__/inbox-book-direct-bank-link.test.ts,test,agent,4,16
 src/lib/operations/__tests__/inbox-book-direct-busy-retry.test.ts,test,agent,4,154,todo,
 src/lib/operations/__tests__/inbox-book-direct-gate.test.ts,test,agent,3,82,todo,
 src/lib/operations/__tests__/inbox-companion.test.ts,test,agent,26,343,todo,
-src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,documents,5,196,delta,"delta b0b481b9d..f55bc8614: +62/-5; renamed upstream from src/lib/documents/__tests__/inbox-convert-booking-moment.test.ts (b0b481b9d..f55bc8614, similarity 62%); services/api/src/api/tests/documents/test_inbox_convert.py; cases 3/3, needs_stub (vat default_vat_rate_for_treatment, currency resolve_supplier_invoice_exchange_rate, bookkeeping books_invoices_on_issue, purchasing get_next_arrival_number; bookkeeping's supplier-invoice handler on the real bus)"
+src/lib/operations/__tests__/inbox-convert-booking-moment.test.ts,test,documents,5,196,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03); services/api/src/api/tests/documents/test_inbox_convert.py; cases 5/5, needs_stub (see the files row); the EU cases wait for agent.api.20's inbox-convert at the pin"
 src/lib/operations/__tests__/inbox-convert-default-dimensions.test.ts,test,agent,2,51,todo,
 src/lib/operations/__tests__/inbox-convert-document-vat.test.ts,test,agent,5,116,todo,
 src/lib/operations/__tests__/inbox-convert-payee.test.ts,test,agent,4,95,todo,
@@ -4975,7 +4975,7 @@ tests/pg/account-default-vat-treatment.pg.test.ts,pg_test,vat,6,157,todo,
 tests/pg/account-deletion-rpcs.pg.test.ts,pg_test,auth,9,184,done,"services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 8/9 (through api.common.account_erasure.anonymize_user_account; 'exists and is SECURITY DEFINER' as 'not a SQL function', anon call-time denial as the not-signed-in refusal, auth.users scrub as the users tombstone; dropped: the anon/PUBLIC EXECUTE-grant case, no roles or grants under PLAN 4.1 step 4)"
 tests/pg/account-dimension-rules.pg.test.ts,pg_test,ledger,10,232,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/ledger/test_pg_account_dimension_rules.py; cases 10/10 (the two RLS cases inside tenancy's company_scope: ORM reads see only the member's company, a cross-company ORM write is CrossTenantWriteError; registry seeded through api.dimensions.ensure); ledger.delta.02: comment dashes only"
 tests/pg/account-erasure.pg.test.ts,pg_test,platform,6,804,done,"delta b0b481b9d..f55bc8614: +213/-8; services/api/src/api/tests/integrity/test_pg_account_erasure.py at the pin; cases 5/6 (5 run: the FK ratchet over FKs to public.users with Accounted's ERASED/RETAINED/DELETED_FOR_USER lists as at the pin (brought there with the schema chunks: company_formations, payment_signers, the retained K3/attest/collections/payment-order columns, extension_toggles/cost_centers/projects gone), the erase_user_personal_data reach check, both behavioural cases through api.common.account_erasure.anonymize_user_account (extension_toggles no longer seeded), and the new PSU-ID erasure case (bank_connection_psus, payment_batch_psus); auth.users assertions read the users tombstone, the auth.identities/refresh_tokens/sessions ones are dropped as Auth0's; 'cannot be executed by anon, authenticated or service_role' dropped under PLAN 4.1 step 4; plus a guards test of the port)"
-tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,done,"services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases needs_stub api.reconciliation.service.insert_attachment_row, which carries the insert policy)"
+tests/pg/account-reconciliation-attachments.pg.test.ts,pg_test,documents,7,188,done,services/api/src/api/tests/documents/test_pg_account_reconciliation_attachments.py; cases 7/7 (RLS reads on company_scope; 'no DELETE policy' as the no-delete trigger refusing the member too; the viewer and attach-as-someone-else INSERT cases run against reconciliation's insert_attachment_row)
 tests/pg/account-reconciliation-settlements.pg.test.ts,pg_test,reconciliation,9,342,todo,
 tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,done,"services/api/src/api/tests/reconciliation/test_pg_account_reconciliations.py; cases 7/7 (RLS reads on company_scope; the INSERT/UPDATE policies through signoff_store.insert_signoff/stamp_reopen, which now carry them; no DELETE policy = no delete path in the store or the routes; plus a viewer-reopen and a cross-company case for the write policies)"
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,6,260,done,delta b0b481b9d..f55bc8614: +79/-4; services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 6/6 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String()); ledger.delta.02: the summaries-vs-lines case
@@ -5058,7 +5058,7 @@ tests/pg/bank-row-open-read.pg.test.ts,pg_test,banking,5,141,todo,
 tests/pg/bank-row-single-booking.pg.test.ts,pg_test,banking,8,236,todo,
 tests/pg/bank-rows-booked-twice.pg.test.ts,pg_test,banking,9,348,todo,
 tests/pg/bank-second-leg-link.pg.test.ts,pg_test,banking,8,350,todo,
-tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,25,234,delta,"delta b0b481b9d..f55bc8614: +45/-2; services/api/src/api/tests/auth/test_pg_bank_session_attachment.py (against api.auth.bank_session_attach, auth's port of the RPC; the 4 races on a scratch database with two committing sessions); cases 20/21; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants; no roles or grants under PLAN 4.1 step 4)"
+tests/pg/bank-session-attachment.pg.test.ts,pg_test,documents,25,234,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/auth/test_pg_bank_session_attachment.py; cases 24/25; dropped: 'keeps the mutation service-only for anon/authenticated' (EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/bank-session-revocation.pg.test.ts,pg_test,auth,14,146,done,"services/api/src/api/tests/auth/test_pg_bank_session_revocation.py; cases 12/14 (against api.auth.bank_session_revocation, ported here; the races on a scratch database with two committing sessions; dropped: 'denies authenticated/anon access to claims and completion' and 'authenticated caller cannot read the marker table', no roles/RLS under PLAN 4.1 step 4)"
 tests/pg/bank-supersede.pg.test.ts,pg_test,banking,21,235,done,"cases 21/21 (services/api/src/api/tests/banking/test_pg_bank_supersede.py, 28 rows; 'denies the %s role' asserts no SQL function is left (the service-only grant); DECISIONS banking.tests.01)"
 tests/pg/bank-switch-campaign.pg.test.ts,pg_test,banking,7,179,todo,
@@ -5168,7 +5168,7 @@ tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,done,cases 1
 tests/pg/credit-note-creation-guards.pg.test.ts,pg_test,invoicing,2,91,done,cases 2/2 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestCreditNoteCreationGuards)
 tests/pg/credit-note-link-refund-voucher.pg.test.ts,pg_test,invoicing,2,197,todo,
 tests/pg/credit-note-refund-booked-ore.pg.test.ts,pg_test,invoicing,2,196,todo,
-tests/pg/credited-underlag-registers-again.pg.test.ts,pg_test,documents,3,332,todo,
+tests/pg/credited-underlag-registers-again.pg.test.ts,pg_test,documents,3,332,done,"services/api/src/api/tests/documents/test_pg_credited_underlag_registers_again.py; cases 3/3; 1 needs_stub on api.mcp.service.execute_gnubok_tool (with agent's commit_pending_operation); 2 strict behind_pin on src/lib/supplier-invoices/create.ts (purchasing.delta.11); the shared setup also runs as a case of its own, which found inbox_convert handing the ledger date objects (fixed)"
 tests/pg/cron-runs.pg.test.ts,pg_test,platform,9,214,done,"services/api/src/api/tests/integrity/test_pg_cron_runs.py; cases 7/9, 2 dropped (grants, signed-in member)"
 tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,parties,15,642,todo,
 tests/pg/customer-invoice-marking.pg.test.ts,pg_test,parties,3,76,todo,
@@ -5202,18 +5202,18 @@ tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d.
 tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
 tests/pg/dimensions-substrate.pg.test.ts,pg_test,ledger,22,549,done,"delta b0b481b9d..f55bc8614: +78/-1; services/api/src/api/tests/ledger/test_pg_dimensions_substrate.py; cases 22/22 (ledger.delta.02: the viewer/owner pure-read, viewer-on-unseeded and missing-dimension cases of 20261026209000, the TS's txid_current_if_assigned() proof as no dimensions writes in pg_stat_xact_user_tables since the test shares its seed's transaction; ensure_company_dimensions through api.dimensions.ensure; the two RLS cases inside company_scope; commitEntry posts with the fixtures' draft -> posted instead of the commit_journal_entry PortStub, DECISIONS)"
-tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,17,494,delta,"delta b0b481b9d..f55bc8614: +399/-1; services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 4/5; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
-tests/pg/document-carried-sek.pg.test.ts,pg_test,documents,24,346,todo,
+tests/pg/document-backfill-candidates.pg.test.ts,pg_test,documents,17,494,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/documents/test_pg_document_backfill_candidates.py; cases 16/17; dropped: 'is for the service role only' (EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/document-carried-sek.pg.test.ts,pg_test,documents,24,346,done,"services/api/src/api/tests/documents/test_pg_document_carried_sek.py; cases 21/24; document_carried_sek ported to api.documents.carried_sek; not ported: the 3 cases of ""the API roles"" (EXECUTE grants on SQL functions that do not exist here)"
 tests/pg/document-classifications.pg.test.ts,pg_test,documents,4,69,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentClassifications); cases 4/4 (RLS read on company_scope; dropped: the 'members cannot write' half (RLS with no write policy, PLAN 4.1 step 4; no member write path exists))"
-tests/pg/document-integrity-checks.pg.test.ts,pg_test,documents,20,427,delta,"delta b0b481b9d..f55bc8614: +15/-1; services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 15/19 (the closed/locked legacy stamp parametrized); dropped 4: service_role-only EXECUTE, pg_policy/relrowsecurity, role table grants, authenticated INSERT (no roles, grants or RLS under PLAN 4.1 step 4)"
-tests/pg/document-jobs-abandoned.pg.test.ts,pg_test,documents,5,94,todo,
-tests/pg/document-jobs-fair-claim.pg.test.ts,pg_test,documents,4,127,todo,
-tests/pg/document-jobs.pg.test.ts,pg_test,documents,11,215,delta,"delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11 (RLS reads on company_scope; dropped: the queue-hidden-from-members, member EXECUTE denial and member UPDATE halves (RLS and grants, PLAN 4.1 step 4; no member path)); dropped: the agents read policy case (RLS, PLAN 4.1 step 4; agent's policy row 'agents.view software agents and your own' carries it, FOLLOWUPS)"
+tests/pg/document-integrity-checks.pg.test.ts,pg_test,documents,20,427,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/documents/test_pg_document_integrity_checks.py; cases 16/20; dropped 4 (roles, grants, RLS: PLAN 4.1 step 4)"
+tests/pg/document-jobs-abandoned.pg.test.ts,pg_test,documents,5,94,done,"services/api/src/api/tests/documents/test_pg_document_jobs_abandoned.py; cases 4/5; not ported: ""is closed to members"" (EXECUTE grant, no counterpart)"
+tests/pg/document-jobs-fair-claim.pg.test.ts,pg_test,documents,4,127,done,services/api/src/api/tests/documents/test_pg_document_jobs_fair_claim.py; cases 4/4; the SKIP LOCKED case commits in a scratch database with two connections
+tests/pg/document-jobs.pg.test.ts,pg_test,documents,11,215,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/documents/test_pg_document_jobs.py; cases 10/11; dropped: the agents read policy case (RLS, PLAN 4.1 step 4)"
 tests/pg/document-pages.pg.test.ts,pg_test,documents,4,92,done,"services/api/src/api/tests/documents/test_pg_document_classifications_and_pages.py (TestDocumentPagesAndSearch); cases 3/4 ('another company even with the company id in hand' through GET /documents/search, which searches the active company only); dropped: 'refuses page writes from a member' (RLS, PLAN 4.1 step 4; only api.documents.read.store writes pages)"
-tests/pg/document-storage-path-inside-company.pg.test.ts,pg_test,documents,9,169,todo,
-tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,14,857,delta,"delta b0b481b9d..f55bc8614: +24/-2; services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 13/13 (11 needs_stub api.bookkeeping.service.verifikat_without_documents / api.transactions.service.transactions_without_documents; the two migration backfills run verbatim; the reversed registration is posted, then reversed)"
+tests/pg/document-storage-path-inside-company.pg.test.ts,pg_test,documents,9,169,done,services/api/src/api/tests/documents/test_pg_document_storage_path_inside_company.py; cases 9/9; kept trigger guard_document_storage_path; the service role is a session with no acting user
+tests/pg/document-surfaces-unification.pg.test.ts,pg_test,documents,14,857,done,delta b0b481b9d..f55bc8614 ported (documents.delta.03): services/api/src/api/tests/documents/test_pg_document_surfaces_unification.py; cases 14/14 (2 tests needs_stub api.bookkeeping.service.list_verifikat_missing_underlag)
 tests/pg/documents-bucket-company-scope.pg.test.ts,pg_test,documents,12,261,replaced,"cases 0/12; Supabase storage.objects RLS policies (company-scoped read and insert, Phase A legacy coexistence) with no counterpart: objects are in S3 and no client holds storage credentials (PLAN 4.1 step 4, 4.6); company scoping of document bytes is the documents routes' (services/api/src/api/tests/documents/test_document_file_routes.py: 404 outside the active company, 404 for a non-member) (DECISIONS documents.tests.01)"
-tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,253,delta,"delta b0b481b9d..f55bc8614: +5/-6; services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6 (no DELETE/PATCH/POST under the /storage proxy, the client-reachable storage surface; DELETE of the legacy and company-scoped keys refused); dropped 3: the pg_policy ratchet probes over storage.objects (PLAN 4.1 step 4)"
+tests/pg/documents-bucket-worm.pg.test.ts,pg_test,documents,6,253,done,delta b0b481b9d..f55bc8614 ported (documents.delta.03): comments only upstream; services/api/src/api/tests/documents/test_documents_bucket_worm.py; cases 3/6; dropped 3: pg_policy probes (PLAN 4.1 step 4)
 tests/pg/drop-dead-callable-functions.pg.test.ts,pg_test,platform,4,114,done,services/api/src/api/tests/integrity/test_pg_drop_dead_callable_functions.py; cases 4/4
 tests/pg/drop-hosted-connector-tables.pg.test.ts,pg_test,mcp,3,42,todo,
 tests/pg/drop-redundant-indexes.pg.test.ts,pg_test,platform,3,351,done,services/api/src/api/tests/integrity/test_pg_drop_redundant_indexes.py; cases 3/3
@@ -5275,7 +5275,7 @@ tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
 tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,done,"services/api/src/api/tests/integrity/test_pg_inbox_item_open_doors.py; cases 11/11, 10 needs_stub (public_api, documents, agent, mcp)"
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
 tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
-tests/pg/ink3-underlag-inputs.pg.test.ts,pg_test,documents,10,194,todo,
+tests/pg/ink3-underlag-inputs.pg.test.ts,pg_test,documents,10,194,done,"services/api/src/api/tests/documents/test_pg_ink3_underlag_inputs.py; cases 9/10; not ported: ""is never deleted by a member"" (a missing DELETE grant and policy, no counterpart); the half ""in someone else's name"" is needs_stub on route:PUT /api/reports/ink3/inputs (reports.api.10)"
 tests/pg/inline-date-rattelse-booked-salary-run.pg.test.ts,pg_test,bookkeeping,15,484,todo,
 tests/pg/inline-rattelse-actor.pg.test.ts,pg_test,bookkeeping,8,213,todo,
 tests/pg/inline-rattelse-bank-origin.pg.test.ts,pg_test,bookkeeping,7,96,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_bank_origin.py; cases 7/7 (the it.each as one parametrized case)
@@ -5286,7 +5286,7 @@ tests/pg/inline-rattelse.pg.test.ts,pg_test,bookkeeping,24,726,delta,delta b0b48
 tests/pg/intake-arrivals.pg.test.ts,pg_test,platform,10,208,done,services/api/src/api/tests/integrity/test_pg_intake_arrivals.py; cases 10/10
 tests/pg/inventory-counts.pg.test.ts,pg_test,platform,11,210,done,"services/api/src/api/tests/integrity/test_pg_inventory_counts.py; cases 11/11, +1 added"
 tests/pg/invoice-article-number.pg.test.ts,pg_test,invoicing,6,126,todo,
-tests/pg/invoice-attachments.pg.test.ts,pg_test,documents,8,260,todo,
+tests/pg/invoice-attachments.pg.test.ts,pg_test,documents,8,260,done,services/api/src/api/tests/documents/test_pg_invoice_attachments.py; cases 8/8; the viewer case is needs_stub on route:POST /api/invoices/[id]/attachments (invoicing)
 tests/pg/invoice-backfill-snapshot-lockdown.pg.test.ts,pg_test,invoicing,6,187,dropped,"cases 0/6; the suite recreates a production-only incident snapshot (_backfill_remaining_20260817) and asserts Supabase role grants and RLS on it; Fortknox has no roles, grants or RLS (PLAN 4.1 step 4) and starts fresh (PLAN 1 Data); test_db_baseline.py pins the no-RLS invariant (DECISIONS invoicing.tests.01)"
 tests/pg/invoice-completion-drafts.pg.test.ts,pg_test,invoicing,1,15,todo,
 tests/pg/invoice-completion-end.pg.test.ts,pg_test,invoicing,1,15,todo,
@@ -5305,7 +5305,7 @@ tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,141,delta,d
 tests/pg/invoice-reminders-engine.pg.test.ts,pg_test,invoicing,15,242,todo,
 tests/pg/invoice-reminders-outcome-and-grants.pg.test.ts,pg_test,invoicing,10,294,todo,
 tests/pg/invoice-rows-completed-event.pg.test.ts,pg_test,invoicing,3,66,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoiceRowsCompletedEvent)
-tests/pg/invoice-underlag.pg.test.ts,pg_test,documents,7,226,todo,
+tests/pg/invoice-underlag.pg.test.ts,pg_test,documents,7,226,done,services/api/src/api/tests/documents/test_pg_invoice_underlag.py; cases 7/7; the viewer's write half is needs_stub on route:POST /api/invoices/[id]/underlag (invoicing)
 tests/pg/invoice-voucher-books-sale-parity.pg.test.ts,pg_test,invoicing,3,78,todo,
 tests/pg/invoice-write-offs.pg.test.ts,pg_test,invoicing,12,659,todo,
 tests/pg/invoicer-role.pg.test.ts,pg_test,invoicing,11,350,todo,
@@ -5461,7 +5461,7 @@ tests/pg/prune-delivery-events.pg.test.ts,pg_test,platform,4,80,done,services/ap
 tests/pg/quote-partial-invoicing.pg.test.ts,pg_test,invoicing,7,203,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_quote_source_conversion_guards.py; the concurrent case on a scratch database)
 tests/pg/rattelse-actor-names.pg.test.ts,pg_test,bookkeeping,7,251,todo,
-tests/pg/reconciliation-attachment-key-inside-company.pg.test.ts,pg_test,documents,7,117,todo,
+tests/pg/reconciliation-attachment-key-inside-company.pg.test.ts,pg_test,documents,7,117,done,services/api/src/api/tests/documents/test_pg_reconciliation_attachment_key_inside_company.py; cases 7/7; kept trigger guard_reconciliation_attachment_storage_path; the service role and the superuser are one session with no acting user; the file name with % ? # is strict behind_pin on src/lib/reconciliation/attachments.ts (reconciliation.delta.04)
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,platform,6,181,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
 tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,done,cases 2/2; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestRecordPartyFacts
 tests/pg/recurring-record-fence.pg.test.ts,pg_test,invoicing,4,269,todo,
@@ -5567,7 +5567,7 @@ tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,to
 tests/pg/sql-posting-business-events.pg.test.ts,pg_test,platform,8,660,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_business_events.py; cases 7/8 (dropped 1: the helper's grants case, PLAN 4.1 step 4; the event-id cases and the IB replacement needs_stub)"
 tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_paths_actor.py; cases 5/5 (1 split: grants and comment half dropped, PLAN 4.1 step 4)"
 tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
-tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,todo,
+tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,replaced,"cases 0/8; replays a one-time Supabase migration over storage.buckets rows and storage.objects RLS, with no counterpart (PLAN 4.1 step 4, 4.6): Fortknox has no receipts bucket and no client upload into a public one; the logos half (no SVG) is the two logo doors' magic-byte allowlist (tests/tenancy/test_settings_routes.py and test_byra_routes.py refuse SVG) (DECISIONS documents.tests.02)"
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,todo,
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
 tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,platform,7,187,done,services/api/src/api/tests/integrity/test_pg_suggestion_log_provenance.py; cases 7/7
@@ -5616,8 +5616,8 @@ tests/pg/trial-balance-aggregates-rpc.pg.test.ts,pg_test,bookkeeping,34,1151,del
 tests/pg/trial-suppression-byra.pg.test.ts,pg_test,billing,6,148,todo,
 tests/pg/underlag-attach-period-lock.pg.test.ts,pg_test,bookkeeping,5,132,done,services/api/src/api/tests/integrity/test_pg_underlag_attach_period_lock.py; cases 5/5
 tests/pg/underlag-customer-invoice-reference.pg.test.ts,pg_test,parties,9,240,delta,"delta b0b481b9d..f55bc8614: +20/-7; cases 8/8; services/api/src/api/tests/parties/test_underlag_customer_invoice_reference_pg.py (1 needs_stub: the bank-driven case reads api.transactions.service.transactions_without_documents, banking's)"
-tests/pg/underlag-left-on-replaced-copies.pg.test.ts,pg_test,documents,1,15,todo,
-tests/pg/underlag-on-booking-doors.pg.test.ts,pg_test,documents,9,488,todo,
+tests/pg/underlag-left-on-replaced-copies.pg.test.ts,pg_test,documents,1,15,done,"services/api/src/api/tests/documents/test_pg_underlag_left_on_replaced_copies.py; cases 1/1; the script tests/pg/sql/underlag-left-on-replaced-copies.sql translated; the RPC is api.documents.replaced_copy_underlag, its RLS the company scope"
+tests/pg/underlag-on-booking-doors.pg.test.ts,pg_test,documents,9,488,done,"services/api/src/api/tests/documents/test_pg_underlag_on_booking_doors.py; cases 9/9 (11 runs: two over 2 doors); 1 live; 2 strict behind_pin (match-batch.ts in banking.delta.19, expense-claim-actions.ts in purchasing.delta.08); the rest needs_stub (book_customer_bank_match, book_supplier_bank_match, the two v1 match routes, commit_pending_operation, book_inbox_item_directly); 2 cases of its own show the behind_pin doors book the row today"
 tests/pg/unlink-supplier-invoice-voucher.pg.test.ts,pg_test,purchasing,20,655,todo,
 tests/pg/usage-requests.pg.test.ts,pg_test,platform,3,76,done,"services/api/src/api/tests/integrity/test_pg_usage_requests.py; cases 3/3 (1 split: the grants half dropped, PLAN 4.1 step 4)"
 tests/pg/usage-statements.pg.test.ts,pg_test,platform,7,155,done,"services/api/src/api/tests/integrity/test_pg_usage_statements.py; cases 7/7 (2 split: the grants halves dropped, PLAN 4.1 step 4)"
@@ -5698,9 +5698,9 @@ src/app/api/connect/entitlements/__tests__/route.test.ts,test,billing,6,127,drop
 src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,test,skatteverket,9,123,dropped,deleted upstream at f55bc8614
 src/app/api/connect/skv/oauth/authorize-url/__tests__/route.test.ts,test,skatteverket,5,67,dropped,deleted upstream at f55bc8614
 src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,test,skatteverket,11,155,dropped,deleted upstream at f55bc8614
-src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/documents/test_arkiv_routes.py (TestRetireLink); cases 1/1
-src/app/api/documents/[id]/links/__tests__/route.test.ts,test,documents,5,77,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/documents/test_arkiv_routes.py (TestLinks); cases 5/5
-src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/documents/test_document_collection_routes.py (TestSearch); cases 4/4 (the search RPC runs for real)
+src/app/api/documents/[id]/links/[linkId]/__tests__/route.test.ts,test,documents,1,42,dropped,"deleted upstream (f55bc8614), no successor: TestRetireLink removed (documents.delta.01)"
+src/app/api/documents/[id]/links/__tests__/route.test.ts,test,documents,5,77,dropped,"deleted upstream (f55bc8614), no successor: TestLinks removed (documents.delta.01)"
+src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,dropped,deleted upstream (b0b481b9d..f55bc8614; documents.delta.01): TestSearch removed from services/api/src/api/tests/documents/test_document_collection_routes.py
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,dropped,deleted upstream with the settings route; TestSettingsRoute removed; cases 0/0
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,dropped,deleted upstream at f55bc8614
 src/app/api/import/sie/mappings/__tests__/route.test.ts,test,import_export,20,477,dropped,deleted upstream at f55bc8614

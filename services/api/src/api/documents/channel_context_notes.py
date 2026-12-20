@@ -34,7 +34,7 @@ def _utf16_slice(s: str, end: int) -> str:
 
 
 def render_channel_participant(p: dict[str, Any]) -> str:
-  """ "Anna Berg (Volvo)" with a company, bare "Jakob W" without (the sender themselves usually answers without
+  """ "Anna Berg (Volvo)" with a company, bare "Kim L" without (the sender themselves usually answers without
   naming their own company)."""
   name = js_trim(p.get("name") or "")
   if not name:

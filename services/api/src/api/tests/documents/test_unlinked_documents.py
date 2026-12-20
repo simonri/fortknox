@@ -1,5 +1,5 @@
 """Port of src/lib/documents/__tests__/unlinked-documents.test.ts (7 cases). The TS queued doubles per query; here
-the candidates and the claims are real rows (each of the eight referencing tables claims a document in turn)."""
+the candidates and the claims are real rows (each of the ten referencing tables claims a document in turn)."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -47,6 +47,8 @@ async def claim(session: AsyncSession, seeded: Seeded, table: str, document_id: 
       VALUES (:c, gen_random_uuid(), 'email', 'pending', ARRAY['kund@example.se'], 'Faktura', 'Hej', '<p>Hej</p>', 'faktura.pdf',
               'application/pdf', repeat('a', 64), :d, DATE '2033-12-31')
     """,
+    "invoice_attachments": "INSERT INTO invoice_attachments (company_id, invoice_id, document_id) VALUES (:c, gen_random_uuid(), :d)",
+    "invoice_underlag": "INSERT INTO invoice_underlag (company_id, invoice_id, document_id) VALUES (:c, gen_random_uuid(), :d)",
     "peppol_inbound_documents": """
       INSERT INTO peppol_inbound_documents (company_id, provider, provider_document_id, document_type, xml_document_id)
       VALUES (:c, 'test', 'peppol-1', 'Invoice', :d)
@@ -110,11 +112,11 @@ class TestFetchUnlinkedDocuments:
       "created_at": "2026-08-01T00:00:00+00:00",
     }
 
-  async def test_drops_a_candidate_claimed_by_any_one_of_the_eight_referencing_tables(self, session: AsyncSession, seeded: Seeded) -> None:
+  async def test_drops_a_candidate_claimed_by_any_one_of_the_ten_referencing_tables(self, session: AsyncSession, seeded: Seeded) -> None:
     # One table at a time: a document claimed only by the Nth table must still be excluded.
     claimed = await doc(session, seeded, "d-claimed", 0)
     free = await doc(session, seeded, "d-free", 1)
-    assert len(module.REFERENCING_COLUMNS) == 8
+    assert len(module.REFERENCING_COLUMNS) == 10
     for table, _column in module.REFERENCING_COLUMNS:
       savepoint = await session.begin_nested()
       await claim(session, seeded, table, claimed)
@@ -130,7 +132,7 @@ class TestFetchUnlinkedDocuments:
     assert result.capped is True
     assert result.count == 3
 
-  async def test_keeps_the_scan_cap_small_enough_that_the_eight_in_lookups_stay_valid_urls(self) -> None:
+  async def test_keeps_the_scan_cap_small_enough_that_the_ten_in_lookups_stay_valid_urls(self) -> None:
     assert UNLINKED_DOCUMENT_SCAN_CAP * 38 < 16_000
 
 

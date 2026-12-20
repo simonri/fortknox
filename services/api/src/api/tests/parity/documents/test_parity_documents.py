@@ -17,10 +17,10 @@ the adapters convert them at the boundary with money.from_double, which gives th
 from decimal import Decimal
 from typing import Any
 
-import pytest
 from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.classify.classify import CompanyIdentity, build_classify_prompt, build_classify_system, content_hash
 from api.documents.core_receipt_matcher import (
+  amount_agrees_for_match,
   amount_variance_for_match,
   calculate_match_confidence,
   calculate_merchant_similarity,
@@ -28,7 +28,7 @@ from api.documents.core_receipt_matcher import (
   normalize_merchant_name,
 )
 from api.documents.filename_voucher_ref import parse_voucher_ref_from_file_name
-from api.documents.inbox_convert import invoice_totals, price_line
+from api.documents.inbox_convert import _fold_seller_vat_into_cost, invoice_totals, price_line
 from api.money import from_double, round_ore, to_double
 
 
@@ -56,6 +56,10 @@ def test_merchant_similarity_matches_the_ts(parity_fixture, assert_parity) -> No
 
 def test_amount_variance_matches_the_ts(parity_fixture, assert_parity) -> None:
   assert_parity(lambda *args: _score(amount_variance_for_match(*args)), parity_fixture("documents/amount_variance.expected.json.gz"))
+
+
+def test_amount_agrees_matches_the_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(amount_agrees_for_match, parity_fixture("documents/amount_agrees.expected.json.gz"))
 
 
 def _confidence(*args: Any) -> dict[str, Any]:
@@ -146,9 +150,7 @@ def _priced_items(lines: list[dict[str, Any]], default_vat_rate: Any) -> list[di
 def _priced_invoice(lines: list[dict[str, Any]], default_vat_rate: Any, fold: bool) -> dict[str, Any]:
   items = _priced_items(lines, default_vat_rate)
   if fold:
-    from api.bookkeeping import service as bookkeeping
-
-    items = bookkeeping.fold_seller_vat_into_cost(items)["lines"]
+    items = _fold_seller_vat_into_cost(items)["lines"]
   subtotal, total_vat, total = invoice_totals(items)
   return {"items": items, "subtotal": round_ore(subtotal), "vat_amount": round_ore(total_vat), "total": total}
 
@@ -169,7 +171,6 @@ def test_inbox_convert_priced_items_and_totals_match_the_ts(parity_fixture, asse
   assert_parity(_priced_invoice, fixture)
 
 
-@pytest.mark.needs_stub("api.bookkeeping.service.fold_seller_vat_into_cost")
 def test_inbox_convert_priced_items_folded_for_a_non_registered_company_match_the_ts(parity_fixture, assert_parity) -> None:
   fixture = _priced_cases(parity_fixture("documents/priced_invoice.expected.json.gz"), fold=True)
   assert len(fixture.cases) > 300

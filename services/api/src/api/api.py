@@ -14,6 +14,7 @@ from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
 from api.customers.endpoints import router as customers_router
 from api.dimensions.endpoints import router as dimensions_router
+from api.documents import inkorg_endpoints  # noqa: F401 - registers the Inkorg routes on the documents router
 from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.expenses.endpoints import router as expenses_router

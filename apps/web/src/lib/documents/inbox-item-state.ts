@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/documents/inbox-item-state.ts (documents, documents.api.05) at the pin, TS body unchanged; the owner's port replaces it.
+// Web copy of Accounted's src/lib/documents/inbox-item-state.ts; the server's reading is api.documents.inbox_item_state.
 /**
  * Where an inbox item stands, and whether it is still open: the one reading.
  *

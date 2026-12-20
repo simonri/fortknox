@@ -9,16 +9,18 @@ behavior while they raise PortStub.
 
 import base64
 import json
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from api.common.logger import create_logger
+from api.documents import repository
 from api.documents.document_actions import get_document_metadata, list_documents_page, next_day, remove_document
 from api.documents.inbox_convert import OperationContext
 from api.documents.inbox_item_actions import delete_inbox_item, get_inbox_item, list_inbox_items_page, unmatch_inbox_item_transaction, update_inbox_item_fields
 from api.public_v1 import service as public_v1
-from api.tests.documents.conftest import fake_while_stubbed, insert_doc, row, seed
+from api.tests.documents.conftest import fake_while_stubbed, insert_classification, insert_doc, row, seed
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry, insert_transaction
 from api.transactions import service as transactions
 from sqlalchemy import text
@@ -101,6 +103,40 @@ class TestDocumentMetadata:
     data = out["data"]
     assert (data["document_id"], data["file_name"], data["linked"], data["is_current_version"]) == (doc, "kvitto.pdf", False, True)
     assert (data["transaction_ids"], data["inbox_item_id"]) == ([tx], item)
+    assert data["doc_type"] is None
+
+  async def test_names_a_booked_documents_type_from_its_classification_and_spreads_the_parts_it_was_asked_for(
+    self, session: AsyncSession, seeded: Seeded
+  ) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    doc = await insert_doc(session, seeded, journal_entry_id=entry, page_count=2)
+    await insert_classification(session, seeded, doc, doc_type="receipt")
+    calls: list[tuple[Any, ...]] = []
+
+    async def read_detail(s: Any, company_id: Any, document: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+      calls.append((company_id, document, options))
+      return {"pages": [{"page": 1, "text": "Kvitto"}]}
+
+    ctx = ctx_of(session, seeded)
+    plain = await get_document_metadata(ctx, str(doc), {"read_detail": read_detail})
+    assert (plain["data"]["doc_type"], "pages" in plain["data"], calls) == ("receipt", False, [])
+
+    out = await get_document_metadata(ctx, str(doc), {"include": ["pages"], "from_page": 2, "max_chars": 500, "read_detail": read_detail})
+    assert out["data"]["pages"] == [{"page": 1, "text": "Kvitto"}]
+    [(company_id, document, options)] = calls
+    assert company_id == seeded.company_id
+    assert (document["id"], document["doc_type"], document["page_count"], document["journal_entry_id"]) == (doc, "receipt", 2, entry)
+    assert (options["include"], options["from_page"], options["max_chars"]) == (["pages"], 2, 500)
+    assert options["hints"] == {"file": "the file (GET /documents/{id}/download)"}
+
+  async def test_answers_a_failed_read_of_the_detail_as_unknown_error(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded)
+
+    async def read_detail(*_: Any) -> dict[str, Any]:
+      raise RuntimeError("pages read failed")
+
+    out = await get_document_metadata(ctx_of(session, seeded), str(doc), {"include": ["pages"], "read_detail": read_detail})
+    assert (out["ok"], out["code"], str(out["error"])) == (False, "UNKNOWN_ERROR", "pages read failed")
 
 
 class TestRemoveDocumentDryRun:
@@ -125,8 +161,31 @@ class TestRemoveDocumentDryRun:
   async def test_previews_the_delete_of_a_loose_document_and_writes_nothing(self, session: AsyncSession, seeded: Seeded) -> None:
     doc = await insert_doc(session, seeded, file_name="kvitto.pdf")
     out = await remove_document(ctx_of(session, seeded), str(doc), dry_run=True)
-    assert out == {"ok": True, "dryRun": True, "preview": {"document_id": doc, "file_name": "kvitto.pdf", "would_delete": True}}
+    preview = {"document_id": doc, "file_name": "kvitto.pdf", "would_delete": True, "inbox_item_ids_deleted_too": []}
+    assert out == {"ok": True, "dryRun": True, "preview": preview}
     assert await row(session, "SELECT id FROM document_attachments WHERE id = :d", d=doc) is not None
+
+  async def test_names_the_inbox_items_that_go_with_the_document_and_keeps_the_matched_one(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded, file_name="faktura.pdf")
+    emptied = await insert_item(session, seeded, document_id=doc)
+    tx = await insert_transaction(session, seeded.company_id, seeded.user_id)
+    await insert_item(session, seeded, document_id=doc, matched_transaction_id=tx)
+    out = await remove_document(ctx_of(session, seeded), str(doc), dry_run=True)
+    assert out["ok"] is True
+    assert out["preview"]["inbox_item_ids_deleted_too"] == [str(emptied)]
+    assert await row(session, "SELECT id FROM invoice_inbox_items WHERE id = :i", i=emptied) is not None
+
+  async def test_refuses_a_document_an_open_signing_request_covers(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded)
+    await session.execute(
+      text("""
+        INSERT INTO signing_requests (company_id, created_by, created_via, document_id, document_sha256, title, expires_at)
+        VALUES (:c, :u, 'app', :d, :h, 'Avtal', now() + interval '30 days')
+      """),
+      {"c": seeded.company_id, "u": seeded.user_id, "d": doc, "h": "c" * 64},
+    )
+    out = await remove_document(ctx_of(session, seeded), str(doc), dry_run=True)
+    assert out == {"ok": False, "code": "SIGNING_DOCUMENT_IN_USE", "details": {"blocked_by": "signing_request"}}
 
 
 class TestListDocumentsPage:
@@ -153,6 +212,48 @@ class TestListDocumentsPage:
     # bound is 2026-03-03) and answers a page, not a 500.
     rolled = await list_documents_page(ctx, {"uploaded_to": "2026-02-30"})
     assert [d["document_id"] for d in rolled["data"]["documents"]] == [docs[1], docs[0]]
+
+  async def test_filters_on_the_type_readers_show_the_rows_or_a_booked_documents_classification(self, session: AsyncSession, seeded: Seeded) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    typed = await insert_doc(session, seeded, doc_type="receipt", created_at="2026-03-05T10:00:00Z")
+    # Booked, typed after its period closed: the type sits on the classification only.
+    booked = await insert_doc(session, seeded, journal_entry_id=entry, created_at="2026-03-04T10:00:00Z")
+    await insert_classification(session, seeded, booked, doc_type="receipt")
+    # Unbooked with a classification: readers show no type, so it lists as untyped.
+    loose = await insert_doc(session, seeded, created_at="2026-03-03T10:00:00Z")
+    await insert_classification(session, seeded, loose, doc_type="receipt")
+    other = await insert_doc(session, seeded, doc_type="supplier_invoice", created_at="2026-03-02T10:00:00Z")
+    ctx = ctx_of(session, seeded)
+
+    receipts = await list_documents_page(ctx, {"types": ["receipt"]})
+    assert [(d["document_id"], d["doc_type"]) for d in receipts["data"]["documents"]] == [(typed, "receipt"), (booked, "receipt")]
+    either = await list_documents_page(ctx, {"types": ["receipt", "supplier_invoice"]})
+    assert [d["document_id"] for d in either["data"]["documents"]] == [typed, booked, other]
+    untyped = await list_documents_page(ctx, {"types": None})
+    assert [(d["document_id"], d["doc_type"]) for d in untyped["data"]["documents"]] == [(loose, None)]
+    everything = await list_documents_page(ctx, {})
+    assert [(d["document_id"], d["doc_type"]) for d in everything["data"]["documents"]] == [
+      (typed, "receipt"),
+      (booked, "receipt"),
+      (loose, None),
+      (other, "supplier_invoice"),
+    ]
+
+  async def test_answers_a_failed_type_read_as_unknown_error_instead_of_an_untyped_page(
+    self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    await insert_doc(session, seeded, journal_entry_id=entry)
+    failing = repository.fetch
+
+    async def fetch(s: AsyncSession, sql: str, params: dict[str, Any] | None = None) -> repository.Fetched:
+      if "document_classifications" in sql:
+        return repository.Fetched(rows=[], error={"code": "42501", "message": "permission denied for table document_classifications"})
+      return await failing(s, sql, params)
+
+    monkeypatch.setattr(repository, "fetch", fetch)
+    out = await list_documents_page(ctx_of(session, seeded), {})
+    assert (out["ok"], out["code"], getattr(out["error"], "code", None)) == (False, "UNKNOWN_ERROR", "42501")
 
 
 @pytest.mark.parametrize(
@@ -239,13 +340,95 @@ class TestInboxItems:
     unprocessed = await list_inbox_items_page(ctx, {"unprocessed_only": "true"})
     assert [i["inbox_item_id"] for i in unprocessed["data"]["inbox_items"]] == [open_item]
 
+  async def test_the_open_filter_drops_an_item_a_verifikat_holds_the_document_of_and_the_page_runs_short_with_a_cursor(
+    self, session: AsyncSession, seeded: Seeded
+  ) -> None:
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    held_doc = await insert_doc(session, seeded, journal_entry_id=entry)
+    older = await insert_item(session, seeded, created_at=datetime(2026, 3, 1, tzinfo=UTC))
+    held = await insert_item(session, seeded, document_id=held_doc, created_at=datetime(2026, 3, 3, tzinfo=UTC))
+    newest = await insert_item(session, seeded, created_at=datetime(2026, 3, 4, tzinfo=UTC))
+    routed = await insert_item(session, seeded, routed_to_arkiv_at=datetime(2026, 3, 5, tzinfo=UTC), created_at=datetime(2026, 3, 2, tzinfo=UTC))
+    ctx = ctx_of(session, seeded)
+
+    # The item's own columns pass it; the verifikat holding its document leaves a page of two with one item.
+    first = (await list_inbox_items_page(ctx, {"unprocessed_only": "true", "limit": 2}))["data"]
+    assert [i["inbox_item_id"] for i in first["inbox_items"]] == [newest]
+    assert first["next_cursor"] is not None
+    rest = (await list_inbox_items_page(ctx, {"unprocessed_only": "true", "limit": 2, "cursor": first["next_cursor"]}))["data"]
+    assert [i["inbox_item_id"] for i in rest["inbox_items"]] == [older]
+    # Unfiltered, both list; the held and the routed item read as processed.
+    everything = {i["inbox_item_id"]: i["processed"] for i in (await list_inbox_items_page(ctx, {}))["data"]["inbox_items"]}
+    assert everything == {newest: False, held: True, routed: True, older: False}
+
+  async def test_answers_the_door_the_purchase_category_and_the_bank_match_of_an_item(
+    self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.documents import inbox_item_actions
+
+    mcp_doc = await insert_doc(session, seeded, upload_source="api")
+    via_mcp = await insert_item(session, seeded, document_id=mcp_doc)
+    by_mail = await insert_item(session, seeded, source="email")
+    stamped = await insert_item(session, seeded, source="upload", channel_context=json.dumps({"intake_source": "kivra"}))
+    plain = await insert_item(session, seeded)
+    ctx = ctx_of(session, seeded)
+    doors = {item: (await get_inbox_item(ctx, str(item)))["data"]["intake_source"] for item in (via_mcp, by_mail, stamped, plain)}
+    assert doors == {via_mcp: "mcp", by_mail: "intake_email", stamped: "kivra", plain: "upload"}
+
+    # No category until purchasing reads one; a bank match that cannot be read is no proposal, never a failed read.
+    data = (await get_inbox_item(ctx, str(plain)))["data"]
+    assert (data["purchase_category"], data["bank_match"]) == (None, None)
+    assert "reading" not in data
+
+    async def proposal(_session: Any, _company_id: Any, item: dict[str, Any]) -> dict[str, Any]:
+      return {"transaction_id": "tx-1", "for": item["id"]}
+
+    monkeypatch.setattr(inbox_item_actions, "read_inbox_bank_match", proposal)
+    assert (await get_inbox_item(ctx, str(plain)))["data"]["bank_match"] == {"transaction_id": "tx-1", "for": plain}
+
+  async def test_answers_the_one_reading_when_the_caller_passes_its_loader_and_fails_with_it(self, session: AsyncSession, seeded: Seeded) -> None:
+    doc = await insert_doc(session, seeded, extracted_data={"supplier": {"name": "ICA"}})
+    item = await insert_item(session, seeded, document_id=doc)
+    asked: list[dict[str, Any]] = []
+
+    async def reading(_session: Any, _company_id: Any, of: dict[str, Any]) -> dict[str, Any]:
+      asked.append(of)
+      return {"source": "document"}
+
+    data = (await get_inbox_item(ctx_of(session, seeded), str(item), reading=reading))["data"]
+    assert data["reading"] == {"source": "document"}
+    # The item as stored: the document's reading has not stood in for its own yet.
+    assert asked[0]["item"]["extracted_data"] is None
+
+    async def broken(*_args: Any) -> dict[str, Any]:
+      raise RuntimeError("reading failed")
+
+    out = await get_inbox_item(ctx_of(session, seeded), str(item), reading=broken)
+    assert out["ok"] is False
+
   async def test_refuses_to_delete_a_booked_item_previews_and_deletes_a_loose_one(self, session: AsyncSession, seeded: Seeded) -> None:
     entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
     booked = await insert_item(session, seeded, created_journal_entry_id=entry)
     loose = await insert_item(session, seeded)
     ctx = ctx_of(session, seeded)
     assert await delete_inbox_item(ctx, str(booked)) == {"ok": False, "code": "INBOX_ITEM_DELETE_BOOKED", "details": {"journal_entry_id": entry}}
-    assert (await delete_inbox_item(ctx, str(loose), dry_run=True))["preview"] == {"inbox_item_id": loose, "document_id": None, "would_delete": True}
+    preview = (await delete_inbox_item(ctx, str(loose), dry_run=True))["preview"]
+    assert preview == {
+      "inbox_item_id": loose,
+      "document_id": None,
+      "inbox_item_deleted": True,
+      "document_kept": True,
+      "can_be_put_back": False,
+      "file_name": None,
+      "supplier_name": None,
+      "amount": None,
+      "currency": None,
+      "invoice_date": None,
+      "email_from": None,
+      "email_subject": None,
+      "received_at": preview["received_at"],
+    }
+    assert preview["received_at"] is not None
     assert await delete_inbox_item(ctx, str(loose)) == {"ok": True, "data": {"id": str(loose), "deleted": True}}
     assert await row(session, "SELECT id FROM invoice_inbox_items WHERE id = :i", i=loose) is None
     assert await delete_inbox_item(ctx, str(uuid4())) == {"ok": False, "code": "INBOX_ITEM_NOT_FOUND"}
@@ -293,7 +476,20 @@ class TestInboxItems:
       "vatBreakdown": [],
       "confidence": 0,
       "documentKind": "credit_note",
+      # The paths the correction named, beside the reading (person-corrections.ts), in PERSON_FIELD_PATHS order.
+      "personFields": ["documentKind", "supplier.name", "totals.total"],
     }
+
+  async def test_a_hand_set_total_is_the_amount_due_and_drops_a_read_prepaid_deduction(self, session: AsyncSession, seeded: Seeded) -> None:
+    reading = {"totals": {"total": 900, "prepaidAmount": 100}, "personFields": ["supplier.name"]}
+    item = await insert_item(session, seeded, extracted_data=reading)
+    out = await update_inbox_item_fields(ctx_of(session, seeded), str(item), {"totals": {"total": 1000}}, dry_run=True)
+    merged = out["preview"]["extracted_data"]
+    assert merged["totals"] == {"total": 1000, "prepaidAmount": None}
+    assert merged["personFields"] == ["supplier.name", "totals.total"]
+    # A correction that leaves the total alone keeps the deduction.
+    out = await update_inbox_item_fields(ctx_of(session, seeded), str(item), {"totals": {"vatAmount": 20}}, dry_run=True)
+    assert out["preview"]["extracted_data"]["totals"] == {"total": 900, "prepaidAmount": 100, "vatAmount": 20}
 
   @pytest.mark.parametrize(
     ("reading", "spread"),
@@ -313,4 +509,5 @@ class TestInboxItems:
       "lineItems": [],
       "vatBreakdown": [],
       "confidence": 0,
+      "personFields": ["supplier.name"],
     }

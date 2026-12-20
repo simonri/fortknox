@@ -15,12 +15,9 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.uuid_params import MalformedUuidParam, malformed_uuid_param
 from api.tests.platform.test_with_route_context import REQUEST_ID, Collaborators, collab, make_client  # noqa: F401 (fixtures)
-from api.tests.port_manifest import behind_pin
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
-
-ROUTES_AT_PIN = behind_pin("files", "src/app/api/articles/[id]/route.ts", "the session routes declare uuid_params")
 
 ASSET_ID = "7b0c1e2a-4d5f-4a6b-8c9d-0e1f2a3b4c5d"
 COMPONENT_ID = "2f1e0d9c-8b7a-4c6d-9e5f-4a3b2c1d0e9f"
@@ -129,7 +126,6 @@ def declared_codes() -> list[tuple[str, str, str]]:
 
 
 class TestTheCodesTheSessionRoutesDeclare:
-  @ROUTES_AT_PIN
   def test_finds_the_declarations(self) -> None:
     assert len(declared_codes()) > 0
 
