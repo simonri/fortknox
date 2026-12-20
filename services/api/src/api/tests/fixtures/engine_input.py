@@ -11,7 +11,12 @@ modules porting those tests compare against, so they stay as recorded. Python ha
 left out is passed as UNDEFINED, so a real None is recorded as null and not as an absent argument.
 """
 
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, Final, TypedDict
+
+from sqlalchemy import event as sa_event
 
 RECORDED_SUPABASE: Final = "<supabase>"
 RECORDED_UNDEFINED: Final = "<undefined>"
@@ -81,3 +86,19 @@ def calls_without_event_links(calls: dict[str, list[list[Any]]]) -> dict[str, li
 def role_for_kind(kind: Any) -> str:
   """The role a link of an event of this kind carries."""
   return "reversal" if kind == "ledger.storno" else "correction" if kind == "ledger.correction" else "produced"
+
+
+@contextmanager
+def event_inserts(connection: Any) -> Iterator[list[str]]:
+  """The business_events inserts sent on the session's connection, the refused ones included."""
+  seen: list[str] = []
+
+  def on_execute(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
+    if re.match(r'\s*INSERT INTO (public\.)?"?business_events\b', statement, re.IGNORECASE):
+      seen.append(statement)
+
+  sa_event.listen(connection, "before_cursor_execute", on_execute)
+  try:
+    yield seen
+  finally:
+    sa_event.remove(connection, "before_cursor_execute", on_execute)

@@ -28,7 +28,7 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
-from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, record_engine_call
+from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_inserts, event_links_of, record_engine_call
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -306,20 +306,29 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, 
       generate, head_args = supplier_invoice_entries.create_supplier_credit_note_entry, [scenario.get("payable_sek"), posting]
     outcome: dict[str, Any] | None
     try:
-      entry = await generate(
-        session,
-        seeded.company_id,
-        seeded.user_id,
-        scenario["invoice"],
-        scenario["items"],
-        scenario["supplier_type"],
-        scenario.get("supplier_name"),
-        *head_args,
-      )
+      with event_inserts((await session.connection()).sync_connection) as inserts:
+        entry = await generate(
+          session,
+          seeded.company_id,
+          seeded.user_id,
+          scenario["invoice"],
+          scenario["items"],
+          scenario["supplier_type"],
+          scenario.get("supplier_name"),
+          *head_args,
+        )
       outcome = {"posted": entry["id"]} if entry else None
     except BookkeepingDatabaseError:
       outcome = {"threw": "BookkeepingDatabaseError"}
-    out.append({"name": scenario["name"], "calls": [as_recorded(record_engine_call(c)) for c in calls], "outcome": outcome, "postingReads": reads[0]})
+    out.append(
+      {
+        "name": scenario["name"],
+        "calls": [as_recorded(record_engine_call(c)) for c in calls],
+        "outcome": outcome,
+        "postingReads": reads[0],
+        "eventInserts": len(inserts),
+      }
+    )
   return out
 
 
@@ -332,7 +341,7 @@ class TestSupplierInvoiceGeneratorsEngineInput:
     runs = await run_scenarios(monkeypatch, session, seeded)
     recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "outcome": r["outcome"]} for r in runs]
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
-    assert [event_ids(r) for r in runs] == [[] for _ in runs]
+    assert [r["eventInserts"] for r in runs] == [0 for _ in runs]
     # Off, the door's context is never even read.
     assert [r["postingReads"] for r in runs] == [0 for _ in runs]
 
@@ -369,6 +378,8 @@ class TestSupplierInvoiceGeneratorsEngineInput:
     monkeypatch.setenv("POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session, seeded)
     assert [{"calls": r["calls"], "outcome": r["outcome"]} for r in refused] == [{"calls": r["calls"], "outcome": r["outcome"]} for r in off]
+    # The write was tried once per posting, and refused.
+    assert [r["eventInserts"] for r in refused] == [len(r["calls"]) for r in off]
 
   @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_posting_before_the_engine_is_called(

@@ -17,8 +17,7 @@ bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_s
 
 import json
 import re
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -30,10 +29,9 @@ from api.bookkeeping.supplier_bank_match_entry import create_supplier_bank_match
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
-from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, record_engine_call
+from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_inserts, event_links_of, record_engine_call
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.port_manifest import behind_pin
-from sqlalchemy import event as sa_event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -374,22 +372,6 @@ async def generate(session: AsyncSession, seeded: Seeded, scenario: dict[str, An
       "posting": head_args[0] if head_args else None,
     },
   )
-
-
-@contextmanager
-def event_inserts(connection: Any) -> Iterator[list[str]]:
-  """The business_events inserts sent on the session's connection, the refused ones included."""
-  seen: list[str] = []
-
-  def on_execute(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
-    if re.match(r'\s*INSERT INTO (public\.)?"?business_events\b', statement, re.IGNORECASE):
-      seen.append(statement)
-
-  sa_event.listen(connection, "before_cursor_execute", on_execute)
-  try:
-    yield seen
-  finally:
-    sa_event.remove(connection, "before_cursor_execute", on_execute)
 
 
 async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, seeded: Seeded) -> list[dict[str, Any]]:
