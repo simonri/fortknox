@@ -468,7 +468,6 @@ def row_lines(**over: Any) -> list[tuple[str, Decimal, Decimal, str]]:
   return [(line["account_number"], Decimal(str(line["debit_amount"])), Decimal(str(line["credit_amount"])), line["description"]) for line in lines]
 
 
-@VAT_HEAD
 class TestBankRowVatLines:
   @pytest.mark.parametrize(
     ("treatment", "abs_sek", "vat", "output", "rate"),

@@ -27,7 +27,6 @@ from api.tests.platform.api_schemas_helpers import ok
 from api.tests.port_manifest import behind_pin
 
 LINE_VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-line-amounts.ts", "computeLineVat (invoicing.delta.07)")
-VAT_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/vat-entries.ts", "fiktiv moms rounds the exact half up, netVat (bookkeeping.delta.23)")
 TEMPLATE_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "applyTemplate rounds the exact half up, netVat (bookkeeping.delta.22)")
 INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "a header books the VAT it states, splitDeductionShare (bookkeeping.delta.21)")
 ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "validateBalance sums the lines as stored (bookkeeping.delta.20)")
@@ -64,7 +63,6 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
     compute_line_vat: Any = getattr(line_amounts, "compute_line_vat")  # noqa: B009
     assert [compute_line_vat(net, rate * 100) for net, rate, _ in HALF_ORE] == [vat for *_, vat in HALF_ORE]
 
-  @VAT_ENTRIES_HEAD
   def test_the_fiktiv_moms_of_a_reverse_charge_purchase_on_both_legs(self) -> None:
     for base, rate, vat in HALF_ORE:
       lines = generate_reverse_charge_purchase_lines(base=base, rate=rate, kind="eu_services")

@@ -22,7 +22,7 @@ from api.tests.bookkeeping.conftest import insert_period
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.fixtures.pg import insert_cash_account
-from api.tests.port_manifest import behind_pin, pending_repin
+from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +30,6 @@ pytestmark = pytest.mark.asyncio
 
 TRANSACTION_ENTRIES = "src/lib/bookkeeping/transaction-entries.ts"
 ERRORS = "src/lib/bookkeeping/errors.ts"
-ENTRIES_HEAD = behind_pin("files", TRANSACTION_ENTRIES, "the utgående moms taken back on a refund sits beside the debited revenue line")
 MISSING_SEK_HEAD = pytest.mark.xfail(
   condition=bool({TRANSACTION_ENTRIES, ERRORS} & pending_repin("files")),
   reason=f"behind the pin until {TRANSACTION_ENTRIES} and {ERRORS} close: a foreign row without a SEK value is refused",
@@ -386,7 +385,6 @@ CUSTOMER_REFUND = {
 }
 
 
-@ENTRIES_HEAD
 async def test_nets_the_revenue_line_against_utgaende_moms_taken_back_on_a_refund_to_a_customer() -> None:
   # crm#1136: a refund to a customer debits the revenue account and the utgående moms it carried. The money-out branch
   # used to take only 2641 off the business line, so a 26x1 debit sat on top of the gross: 150 debit against 125 credit,
@@ -418,7 +416,6 @@ async def test_keeps_the_gross_on_the_cost_line_beside_a_reverse_charge_set() ->
   assert_balanced(lines)
 
 
-@ENTRIES_HEAD
 async def test_books_the_refund_on_the_bank_ledger_named_in_the_source_snapshot(captured: Captured) -> None:
   # Money out credits it.
   tx = make_transaction(amount=-125, description="Återbetalning kund")
@@ -629,7 +626,6 @@ BRANCHES: list[Any] = [
     -1250,
     {"debit_account": "3001", "credit_account": "1930", "vat_lines": [_v("2611", 250, 0)]},
     "3001",
-    marks=ENTRIES_HEAD,
   ),
   (
     "refund from a supplier (cost and input VAT credited)",

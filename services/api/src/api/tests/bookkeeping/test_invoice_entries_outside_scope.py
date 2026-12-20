@@ -119,7 +119,6 @@ class TestTheVerifikatOfARantefaktura:
     interest = line(input_, "8313")
     assert interest is not None and interest["line_description"] == "Dröjsmålsränta faktura 1060"
 
-  @INVOICE_ACCOUNTS_HEAD
   async def test_the_header_only_fallback_no_items_books_8313_too(self, captured: Captured) -> None:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(items=[]), "aktiebolag")  # type: ignore[arg-type]
     expect_interest_only(captured.input, "credit")

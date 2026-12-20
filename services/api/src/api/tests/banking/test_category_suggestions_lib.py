@@ -183,9 +183,9 @@ class TestRulesThatMatchedVsTemplatesUsedLately:
     assert (out[0]["template_id"], out[0]["source"], out[0]["rule_own"], out[0]["rule_requires_review"]) == ("telecom_mobile", "rule", True, False)
 
   async def test_finds_the_catalog_template_for_a_rule_that_only_names_an_account(self) -> None:
-    out = await get_suggested_templates(TELIA, "aktiebolag", [{**BASE_RULE, "merchant_pattern": "^telia", "debit_account": "6211"}])
+    out = await get_suggested_templates(TELIA, "aktiebolag", [{**BASE_RULE, "merchant_pattern": "^telia", "debit_account": "6212"}])
     assert out[0]["source"] == "rule"
-    assert out[0]["debit_account"] == "6211"
+    assert out[0]["debit_account"] == "6212"
 
   async def test_offers_a_template_a_rule_points_at_but_did_not_match_as_recent_below_a_keyword_match(self) -> None:
     out = await get_suggested_templates(TELIA, "aktiebolag", [{**BASE_RULE, "description_pattern": "spotify", "template_id": "representation_external"}])
