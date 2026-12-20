@@ -154,3 +154,5 @@ web:apps/web/src/lib/operations/inbox-restore.ts,agent,documents.web.02,"src/lib
 web:apps/web/src/lib/receipt-hunt/company-portals.ts,purchasing,documents.web.02,"src/lib/receipt-hunt/company-portals.ts:normalizePortalUrl,MAX_PORTAL_URL_LENGTH,PortalUrlResult (owner value copied verbatim, RULINGS 1, pinned by company-portals.test.ts with the TS's normalizePortalUrl cases; for PortalLinkForm)"
 web:apps/web/src/components/inkorg/PayInBankDialog.tsx supplier-invoices payee route,purchasing,documents.web.02,"src/app/api/supplier-invoices/[id]/payee/route.ts GET (route not served: the read answers 404, so PayInBankDialog shows its failed line with the link to the invoice, as the TS does for any failed read)"
 api.invoices.service.book_supplier_bank_match,invoicing,documents.tests.02,src/lib/invoices/book-supplier-bank-match.ts:bookSupplierBankMatch
+api.invoices.service.book_customer_bank_match,invoicing,documents.tests.02,src/lib/invoices/book-customer-bank-match.ts:bookCustomerBankMatch
+api.agent.service.book_inbox_item_directly,agent,documents.tests.02,src/lib/operations/inbox-book-direct.ts:bookInboxItemDirectly

@@ -3,13 +3,13 @@ migration workspace (src/extensions/general/arcim-migration/lib/replaced-copy-un
 
 The RPC ran as its caller, so RLS hid another company's verifikat from a member. The three tables are read through
 their CompanyScoped models, so the session's company scope does the same here, on top of the explicit company filter.
-The SQL function's own settings are not carried: instead of its 8 s statement_timeout the connection's command timeout
-bounds the read, and plan_cache_mode only tuned the function's cached plan.
+The SQL function's 8 s statement_timeout is kept for the read and put back after it; its plan_cache_mode only tuned the
+function's cached plan.
 """
 
 from uuid import UUID
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -36,7 +36,7 @@ async def underlag_left_on_replaced_copies(session: AsyncSession, company_id: UU
     .correlate(live)
     .exists()
   )
-  count = await session.scalar(
+  query = (
     select(func.count(live.id))
     .join(FiscalPeriod, (FiscalPeriod.id == live.fiscal_period_id) & (FiscalPeriod.company_id == company_id))
     .where(
@@ -50,4 +50,9 @@ async def underlag_left_on_replaced_copies(session: AsyncSession, company_id: UU
       left_on_the_copy,
     )
   )
+  async with session.begin_nested():
+    previous = await session.scalar(text("SELECT current_setting('statement_timeout')"))
+    await session.execute(text("SELECT set_config('statement_timeout', '8s', true)"))
+    count = await session.scalar(query)
+    await session.execute(text("SELECT set_config('statement_timeout', :t, true)"), {"t": previous})
   return count or 0

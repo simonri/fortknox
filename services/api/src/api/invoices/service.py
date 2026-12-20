@@ -651,6 +651,17 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   return impl(args)
 
 
+async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/book-customer-bank-match.ts bookCustomerBankMatch (ctx = OperationContext {session, company_id,
+  user_id, log}): book one bank row as the payment of a customer invoice, the one path of the session route, the v1 route
+  and the approval of a staged match. `args` is the TS's, as camelCase keys ({transactionId, invoiceId, customLines?,
+  manualExchangeRate?, overpaymentAccount?, overpaymentAmount?, feeAccount?, feeAmount?, force?, expectedJournalEntryId?,
+  overrideVia, unattended?}); answers {ok: true, journalEntryId, invoiceStatus, paidAt, paidAmount, remainingAmount,
+  category, saleJournalEntryId, saleWarnings, overpayment, fee} or {ok: false, code, details?, error?}. Stub (PLAN 4.10),
+  needed by documents.tests.02 (the booking doors' underlag)."""
+  raise PortStub("src/lib/invoices/book-customer-bank-match.ts:bookCustomerBankMatch")
+
+
 async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/book-supplier-bank-match.ts bookSupplierBankMatch: book one bank row as the payment of a supplier
   invoice, the one path of every door and of the debit of a signed payment order. `args` is the TS's, as camelCase keys
