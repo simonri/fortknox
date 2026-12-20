@@ -1233,3 +1233,5 @@ files,src/lib/bookkeeping/accruals/__tests__/single-month.test.ts,done,new at f5
 tests,src/lib/bookkeeping/accruals/__tests__/single-month.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_accruals_single_month.py; cases 5/5; bookkeeping.delta.17
 files,src/lib/bookkeeping/invoice-line-vat-treatment.ts,done,services/api/src/api/bookkeeping/invoice_line_vat_treatment.py; ported early by bookkeeping.delta.17 (from-invoices.ts); treatmentForRate with it in gross_split.py; invoices/vat_rules.py and invoice_lines.py keep their own copies until their head ports
 chunks,bookkeeping.delta.17,done,8 of 8 rows closed in 2 parts; the head tests of service.ts are behind_pin until bookkeeping.delta.18 closes
+stubs,api.bookkeeping.accruals_accounts.past_period_deferral_suggestion,done,ported: services/api/src/api/bookkeeping/accruals_accounts.py; bookkeeping.delta.17
+stubs,api.bookkeeping.accruals_compute.invoice_month_only_accrual_rows,done,ported: services/api/src/api/bookkeeping/accruals_compute.py; bookkeeping.delta.17
