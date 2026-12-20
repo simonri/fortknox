@@ -24,6 +24,7 @@ from api.dimensions import service as dimensions
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import replace
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -297,6 +298,28 @@ class TestPostDueInstallmentsWithAnArchivedDimensionValue:
       ("1730", Decimal("0.00"), Decimal("1000.00"), {"6": "P001"}),
     ]
     # Claimed, not parked with a last_error for the cron to retry forever.
+    assert await installment(session, schedule_id) == ("posted", None)
+
+  @behind_pin("files", "src/lib/bookkeeping/accruals/service.ts", "postDueInstallments posts the month through commit_accrual_installment")
+  async def test_posts_the_month_together_with_its_draft(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first case's head assertion: the month is posted in one step with its draft, not claimed after it."""
+    s = await seeded(session)
+    await project_p001(session, s, archived=True)
+    schedule_id = await schedule(session, s, [("2026-07-01", 1000)], bag={"6": "P001"})
+    month = await scalar(session, "SELECT id::text FROM accrual_schedule_installments WHERE schedule_id = :s", s=schedule_id)
+    calls: list[tuple[Any, ...]] = []
+    real = engine.commit_accrual_installment
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+      calls.append((*args[1:], *kwargs.values()))
+      return await real(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "commit_accrual_installment", spy)
+    result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-07-20")
+    assert (result.posted, result.failed, result.skipped, result.errors) == (1, 0, 0, [])
+    entry = await scalar(session, "SELECT journal_entry_id::text FROM accrual_schedule_installments WHERE id = CAST(:m AS uuid)", m=month)
+    assert len(calls) == 1
+    assert {str(s.company_id), month, entry} <= {str(a) for a in calls[0]}
     assert await installment(session, schedule_id) == ("posted", None)
 
   async def test_posts_the_dissolution_when_the_tagged_value_is_gone_from_the_registry(self, session: AsyncSession) -> None:

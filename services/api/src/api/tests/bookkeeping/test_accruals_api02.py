@@ -2,7 +2,8 @@
 
 - lib/bookkeeping/accruals/__tests__/service.test.ts: the createAccrualSchedule (4) and cancelSchedulesForSource (4)
   cases (its postDueInstallments / dissolveScheduleNow cases are in test_accruals_service.py, bookkeeping.api.01).
-- lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts (3).
+- lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts (18 of 26: the 8 accrualValueAfterEdit cases are the
+  form's, run against the web copy in apps/web/src/lib/bookkeeping/accruals/account-suggestions.test.ts).
 - lib/bookkeeping/__tests__/bank-booking-context.test.ts (15: the 11 the f55bc8614 pin added are behind it).
 """
 
@@ -13,7 +14,18 @@ from uuid import uuid4
 
 import pytest
 from api.bookkeeping import accruals_service, engine
-from api.bookkeeping.accruals_accounts import is_valid_balance_account, resolve_booking_account, suggest_balance_account
+from api.bookkeeping.accruals_accounts import (
+  is_accrued_balance_account,
+  is_accrued_cost_account,
+  is_accrued_income_account,
+  is_valid_balance_account,
+  past_period_deferral_suggestion,
+  period_ends_before_invoice_month,
+  resolve_booking_account,
+  suggest_balance_account,
+  suggest_expense_balance_account,
+  suggest_revenue_balance_account,
+)
 from api.bookkeeping.accruals_service import AccrualScheduleSpec, cancel_schedules_for_source, create_accrual_schedule
 from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines
@@ -188,11 +200,95 @@ class TestSuggestBalanceAccount:
     assert resolve_booking_account("revenue", period, "3001") == "2970"
     assert resolve_booking_account("expense", {"accrual_balance_account": "1790"}, "5010") == "5010"
 
+  @behind_pin("files", "src/lib/bookkeeping/accruals/account-suggestions.ts", "isValidBalanceAccount takes 17xx and 29xx in both directions")
   async def test_is_valid_balance_account_mirrors_the_db_check_ranges(self) -> None:
-    cases = [("expense", "1730", True), ("expense", "1790", True), ("expense", "2970", False), ("expense", "5010", False)]
-    cases += [("revenue", "2970", True), ("revenue", "2990", True), ("revenue", "1790", False)]
-    for direction, account, expected in cases:
-      assert is_valid_balance_account(direction, account) is expected  # type: ignore[arg-type]
+    cases = [("expense", "1730", True), ("expense", "1790", True)]
+    # Upplupen kostnad (20261016004700): any 29xx on an expense schedule.
+    cases += [("expense", "2990", True), ("expense", "2960", True), ("expense", "1510", False), ("expense", "5010", False)]
+    cases += [("revenue", "2970", True), ("revenue", "2990", True)]
+    # Upplupen intäkt (20261021002400): any 17xx on a revenue schedule.
+    cases += [("revenue", "1790", True), ("revenue", "1750", True), ("revenue", "1510", False), ("revenue", "3001", False), ("revenue", "179", False)]
+    assert [(d, a, is_valid_balance_account(d, a)) for d, a, _ in cases] == cases  # type: ignore[arg-type]
+
+
+class TestAccruedIncome:
+  """upplupen intäkt (17xx)"""
+
+  async def test_recognises_a_17xx_account_and_nothing_else(self) -> None:
+    assert [is_accrued_income_account(a) for a in ("1790", "1750", "2970", "179", None)] == [True, True, False, False, False]
+
+  async def test_reads_upplupen_per_direction_29xx_on_a_cost_17xx_on_revenue(self) -> None:
+    assert is_accrued_balance_account("expense", "2990") is True
+    assert is_accrued_balance_account("expense", "1790") is False
+    assert is_accrued_balance_account("revenue", "1790") is True
+    assert is_accrued_balance_account("revenue", "2970") is False
+
+  async def test_suggests_1790_for_a_period_wholly_before_the_invoice_month(self) -> None:
+    assert suggest_revenue_balance_account("2026-09-30", "2026-10-15") == "1790"
+    assert suggest_revenue_balance_account("2025-12-31", "2026-01-20") == "1790"
+
+  async def test_keeps_2970_when_the_period_reaches_the_invoice_month_or_a_date_is_missing(self) -> None:
+    assert suggest_revenue_balance_account("2026-10-31", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("2026-12-31", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("", "2026-10-15") == "2970"
+    assert suggest_revenue_balance_account("2026-09-30", None) == "2970"
+
+
+class TestAccruedCost:
+  """upplupen kostnad (29xx)"""
+
+  async def test_recognises_a_29xx_account_and_nothing_else(self) -> None:
+    assert [is_accrued_cost_account(a) for a in ("2990", "2960", "1790", "299", None)] == [True, True, False, False, False]
+
+  async def test_needs_the_period_to_end_before_the_invoice_month(self) -> None:
+    assert period_ends_before_invoice_month("2026-09-30", "2026-10-05") is True
+    assert period_ends_before_invoice_month("2025-12-31", "2026-01-20") is True
+    assert period_ends_before_invoice_month("2026-10-01", "2026-10-05") is False
+    assert period_ends_before_invoice_month("2026-10-31", "2026-10-05") is False
+    assert period_ends_before_invoice_month("2026-11-30", "2026-10-05") is False
+
+  async def test_suggests_2990_or_2960_for_interest_for_a_period_wholly_before_the_invoice_month(self) -> None:
+    assert suggest_expense_balance_account("5020", "2026-09-30", "2026-10-05") == "2990"
+    assert suggest_expense_balance_account("8410", "2026-09-30", "2026-10-05") == "2960"
+    assert suggest_expense_balance_account("", "2026-09-30", "2026-10-05") == "2990"
+
+  async def test_keeps_the_17xx_suggestion_when_the_period_reaches_the_invoice_month_or_a_date_is_missing(self) -> None:
+    assert suggest_expense_balance_account("6310", "2026-12-31", "2026-10-05") == "1730"
+    assert suggest_expense_balance_account("6540", "2026-10-31", "2026-10-05") == "1790"
+    assert suggest_expense_balance_account("6540", "", "2026-10-05") == "1790"
+    assert suggest_expense_balance_account("6540", "2026-09-30", None) == "1790"
+
+
+class TestPastPeriodDeferralSuggestion:
+  """accounted#113: a deferral (17xx cost, 29xx revenue) of months that ended before the invoice month books them all
+  on the invoice date."""
+
+  async def test_names_1790_for_a_29xx_revenue_period_wholly_before_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-09-30", "2026-10-26") == "1790"
+
+  async def test_names_2990_or_2960_for_rantekostnader_for_a_17xx_cost_period_wholly_before_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("expense", "6540", "1790", "2026-09-30", "2026-10-08") == "2990"
+    assert past_period_deferral_suggestion("expense", "8410", "1740", "2026-09-30", "2026-10-08") == "2960"
+
+  async def test_treats_a_missing_account_as_the_deferral_the_booking_falls_back_to(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, None, "2026-09-30", "2026-10-26") == "1790"
+    assert past_period_deferral_suggestion("expense", "5020", None, "2026-09-30", "2026-10-26") == "2990"
+
+  async def test_leaves_a_period_that_overlaps_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-11-30", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "5020", "1790", "2026-11-30", "2026-10-26") is None
+
+  async def test_leaves_a_period_after_the_invoice_month(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2027-03-31", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "6310", "1730", "2027-09-30", "2026-10-26") is None
+
+  async def test_leaves_an_upplupen_post_which_is_the_right_kind_for_past_months(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "1790", "2026-09-30", "2026-10-26") is None
+    assert past_period_deferral_suggestion("expense", "5020", "2990", "2026-09-30", "2026-10-26") is None
+
+  async def test_answers_none_for_a_date_that_is_not_iso_shaped(self) -> None:
+    assert past_period_deferral_suggestion("revenue", None, "2970", "2026-09-30", "") is None
+    assert past_period_deferral_suggestion("revenue", None, "2970", None, "2026-10-26") is None
 
 
 def line(account: str, debit: int, credit: int) -> dict[str, Any]:
