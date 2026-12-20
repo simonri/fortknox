@@ -8,13 +8,11 @@ acts for, and every read is filtered on it.
 
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.bookkeeping.live_journal_entry import live_journal_entry
 
 # Past any real invoice: a handful of part payments, a storno or two.
 _MAX_PAYMENT_ROWS = 50
@@ -66,6 +64,55 @@ def _refuse(reason: str, **details: Any) -> dict[str, Any]:
   return {"ok": False, "reason": reason, **details}
 
 
+# `FOR v_hop IN 0..10`: the entry itself and ten corrections of it.
+_MAX_HOPS = 11
+
+
+class _LiveEntry(NamedTuple):
+  """`entry_id`: the posted verifikat that stands for the one asked about, None when there is none. `exhausted`: the
+  chain of corrections is longer than any real one."""
+
+  entry_id: UUID | None
+  exhausted: bool
+
+
+async def _live_journal_entry(session: AsyncSession, company_id: UUID, entry_id: UUID) -> _LiveEntry:
+  """The SQL helper live_journal_entry(p_company_id, p_entry_id): the verifikat that carries this one's booking now.
+  Itself while posted, else the one live correction of a reversed verifikat, followed until a posted one. A reversed
+  verifikat with no correction, or with several, has none."""
+  current = entry_id
+  seen: set[UUID] = set()
+  for _ in range(_MAX_HOPS):
+    if current in seen:
+      return _LiveEntry(None, False)
+    seen.add(current)
+    status = (
+      await session.execute(text("SELECT je.status::text FROM journal_entries je WHERE je.id = :id AND je.company_id = :c"), {"id": current, "c": company_id})
+    ).scalar_one_or_none()
+    if status == "posted":
+      return _LiveEntry(current, False)
+    if status != "reversed":
+      return _LiveEntry(None, False)
+    corrections = (
+      (
+        await session.execute(
+          text("""
+            SELECT je.id FROM journal_entries je
+             WHERE je.company_id = :c AND je.correction_of_id = :id AND je.status IN ('posted', 'reversed')
+             LIMIT 2
+          """),
+          {"c": company_id, "id": current},
+        )
+      )
+      .scalars()
+      .all()
+    )
+    if len(corrections) != 1:
+      return _LiveEntry(None, False)
+    current = corrections[0]
+  return _LiveEntry(None, True)
+
+
 async def document_carried_sek(session: AsyncSession, company_id: UUID, side: str, document_id: UUID) -> dict[str, Any]:
   """What the ledger carries for a customer ('customer') or supplier ('supplier') invoice: `{ok: True, sek}`, or
   `{ok: False, reason}` when its vouchers do not answer that (with expected_sek and ledger_sek on a
@@ -89,7 +136,7 @@ async def document_carried_sek(session: AsyncSession, company_id: UUID, side: st
   if document.registration is None:
     return _refuse("no_registration_voucher")
 
-  registration = await live_journal_entry(session, company_id, document.registration)
+  registration = await _live_journal_entry(session, company_id, document.registration)
   if registration.exhausted:
     return _refuse("ledger_history_too_long")
   if registration.entry_id is None:
@@ -126,7 +173,7 @@ async def document_carried_sek(session: AsyncSession, company_id: UUID, side: st
 
   live_entries = [registration.entry_id]
   for payment_entry in payments.entries:
-    payment = await live_journal_entry(session, company_id, payment_entry)
+    payment = await _live_journal_entry(session, company_id, payment_entry)
     if payment.exhausted:
       return _refuse("ledger_history_too_long")
     if payment.entry_id is None:
