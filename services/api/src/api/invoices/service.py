@@ -651,6 +651,16 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   return impl(args)
 
 
+async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/invoices/book-supplier-bank-match.ts bookSupplierBankMatch: book one bank row as the payment of a supplier
+  invoice, the one path of every door and of the debit of a signed payment order. `args` is the TS's, as camelCase keys
+  ({transaction, invoice (with supplier and items), userId, companyId, log, customLines?, match: {action, method,
+  confidence, newState?}, linkBasis, stornoExisting?, force?, expectedJournalEntryId?}); answers {ok: true,
+  journalEntryId, plan, settledInvoice, paidAt, registrationJournalEntryId, paymentRowId} or {ok: false, code, details?,
+  error?}. Stub (PLAN 4.10), needed by documents.tests.02 (the booking doors' underlag)."""
+  raise PortStub("src/lib/invoices/book-supplier-bank-match.ts:bookSupplierBankMatch")
+
+
 async def guard_already_explained(
   session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any], override: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> dict[str, Any]:
