@@ -44,6 +44,12 @@ def _to_month_iso(year: int, month: int) -> str:
   return f"{year}-{month:02d}-01"
 
 
+def _to_iso_slice(year: int, month: int, day: int) -> str:
+  """toISOString().slice(0, 10): an expanded (±YYYYYY) year cuts the day off, as it did in the TS."""
+  year_text = f"{year:04d}" if 0 <= year <= 9999 else f"{'+' if year > 0 else '-'}{abs(year):06d}"
+  return f"{year_text}-{month:02d}-{day:02d}"[:10]
+
+
 def first_of_month(value: str) -> str:
   """'2026-01-15' → '2026-01-01'."""
   year, month = _parse_iso(value)
@@ -55,7 +61,7 @@ def last_of_month(value: str) -> str:
   year, month = _parse_iso(value)
   if 0 <= year <= 99:
     year += 1900
-  return f"{year:04d}-{month:02d}-{calendar.monthrange(year, month)[1]:02d}"
+  return _to_iso_slice(year, month, calendar.monthrange(year, month)[1])
 
 
 def count_calendar_months(period_start: str, period_end: str) -> int:
@@ -172,10 +178,7 @@ def day_after(value: str) -> str:
   days = days_from_civil(math.floor(ym / 12), ym - math.floor(ym / 12) * 12 + 1, 1) + day
   if abs(days) > _MAX_DAYS:
     raise ValueError("Invalid time value")
-  y, m, d = civil_from_days(days)
-  year_text = f"{y:04d}" if 0 <= y <= 9999 else f"{'+' if y > 0 else '-'}{abs(y):06d}"
-  # toISOString().slice(0, 10): an expanded (±YYYYYY) year cuts the day off, as it did in the TS.
-  return f"{year_text}-{m:02d}-{d:02d}"[:10]
+  return _to_iso_slice(*civil_from_days(days))
 
 
 def deferral_release_date(period_month: str, release_day: int | None) -> str:
