@@ -456,6 +456,8 @@ api.onboarding.service.closable_imported_years,onboarding,bookkeeping.delta.11,s
 api.sie.service.precheck_fiscal_period,import_export,bookkeeping.delta.11,src/lib/import/sie-import.ts:precheckFiscalPeriod,todo,
 api.bookkeeping.sql_posting_business_events.batch_allocation_settled_amount,bookkeeping,bookkeeping.delta.13,"src/lib/bookkeeping/sql-posting-business-events.ts:batchAllocationSettledAmount (same module, bookkeeping.api.15)",todo,
 api.bookkeeping.proposal_preview.to_proposal_lines,bookkeeping,bookkeeping.delta.13,"src/lib/bookkeeping/proposal-preview.ts:toProposalLines (same module, bookkeeping.api.15)",todo,
+api.cash_accounts.primary.payment_bank_row,banking,bookkeeping.delta.14,src/lib/cash-accounts/primary.ts:paymentBankRow (the mirror of resolvePrimaryBankAccountRow; banking.delta.09),todo,
+api.bookkeeping.chart_vat_treatments.fetch_chart_vat_treatments,bookkeeping,bookkeeping.delta.14,"src/lib/bookkeeping/chart-vat-treatments.ts:fetchChartVatTreatments (same module, bookkeeping.api.14)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

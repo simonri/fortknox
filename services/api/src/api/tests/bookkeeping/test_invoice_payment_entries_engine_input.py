@@ -363,7 +363,7 @@ def _without_absent_dimensions(value: Any) -> Any:
   return value
 
 
-def _as_recorded(value: Any) -> Any:
+def as_recorded(value: Any) -> Any:
   """A call as the TS recorded it through JSON (amounts as numbers)."""
   return _without_absent_dimensions(json.loads(json.dumps(value, default=_number, ensure_ascii=False)))
 
@@ -434,7 +434,7 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: Any = None) ->
     out.append(
       {
         "name": scenario["name"],
-        "calls": [_as_recorded(record_engine_call(c)) for c in calls],
+        "calls": [as_recorded(record_engine_call(c)) for c in calls],
         "outcome": outcome,
         "postingReads": reads[0],
       }
@@ -458,7 +458,7 @@ async def events_of(session: AsyncSession, ids: list[str]) -> list[dict[str, Any
   return [by_id[i] for i in ids if i in by_id]
 
 
-def _event_ids(run: dict[str, Any]) -> list[str]:
+def event_ids(run: dict[str, Any]) -> list[str]:
   return [link["id"] for c in run["calls"] for link in event_links_of(c)]
 
 
@@ -483,7 +483,7 @@ class TestCustomerInvoicePaymentGeneratorsEngineInput:
     runs = await run_scenarios(monkeypatch)
     recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "outcome": r["outcome"]} for r in runs]
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
-    assert [_event_ids(r) for r in runs] == [[] for _ in runs]
+    assert [event_ids(r) for r in runs] == [[] for _ in runs]
     # Off, the door's context is never even read.
     assert [r["postingReads"] for r in runs] == [0 for _ in runs]
 
@@ -499,7 +499,7 @@ class TestCustomerInvoicePaymentGeneratorsEngineInput:
       assert run["outcome"] == before["outcome"], run["name"]
       assert len(run["calls"]) == len(before["calls"]), run["name"]
       # No period: nothing posted and nothing recorded.
-      assert len(await events_of(session, _event_ids(run))) == len(before["calls"]), run["name"]
+      assert len(await events_of(session, event_ids(run))) == len(before["calls"]), run["name"]
       for call, before_call in zip(run["calls"], before["calls"], strict=True):
         # Off, the adapter's six-argument call: the producer's four plus two undefined positions.
         assert trim_trailing_undefined(before_call)[0] == 4, run["name"]
@@ -538,7 +538,7 @@ class TestCustomerInvoicePaymentGeneratorsEngineInput:
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
-    events = {r["name"]: await events_of(session, _event_ids(r)) for r in runs}
+    events = {r["name"]: await events_of(session, event_ids(r)) for r in runs}
 
     def event(prefix: str) -> dict[str, Any]:
       return next(rows for name, rows in events.items() if name.startswith(prefix))[0]
