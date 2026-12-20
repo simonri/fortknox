@@ -4,15 +4,12 @@ older cases are in test_accruals_service.py, test_accruals_service_api02.py and 
 A month is a draft committed together with its own row (engine.commit_accrual_installment), the rest of a schedule one
 draft committed together with every pending month (engine.commit_accrual_dissolution); where the TS asserts what those
 doors are handed, or answers for them, they are replaced here as it mocked them. Every other case reads the verifikat
-and the months the run left. Cases waiting on service.ts are behind the pin until bookkeeping.delta.18.
+and the months the run left.
 
 Not ported (7 of 59): the cases of a database without the two commit functions ("the deploy window", outcome
-posted_unclaimed). The functions are engine code here and cannot be missing. The four of them that came from the claim
-the service made itself before (the compare-and-set and its storno) have their cases in test_accruals_service_api02.py
-until bookkeeping.delta.18 removes that claim.
+posted_unclaimed). The functions are engine code here and cannot be missing.
 """
 
-import importlib
 import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -22,7 +19,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import structlog
-from api.bookkeeping import accruals_service, engine
+from api.bookkeeping import accruals_service, engine, journal_rpc
 from api.bookkeeping.accruals_errors import AccrualReplanInvalidError, is_accrual_error
 from api.bookkeeping.accruals_service import AbandonedDraftsResult, cancel_schedules_for_source, dissolve_schedule_now, post_due_installments
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
@@ -30,17 +27,10 @@ from api.bookkeeping.service import EntryAlreadyReversedError
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import Calls, replace
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_fiscal_period, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-HEAD: Any = importlib.import_module("api.bookkeeping.accruals_service")
-
-
-def waits(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/bookkeeping/accruals/service.ts", reason)
 
 
 @pytest.fixture(autouse=True)
@@ -190,9 +180,8 @@ class Doors:
   def __init__(self, monkeypatch: pytest.MonkeyPatch, *, outcome: str = "posted", refused: str | None = None) -> None:
     answer = {"outcome": outcome} if outcome == "not_pending" else {"outcome": outcome, "entry": {"id": "je-new"}}
     raises = RuntimeError(refused) if refused else None
-    # bookkeeping.delta.18 brings the two commit doors with the service; until then the engine has no such names.
     for name in ("commit_accrual_installment", "commit_accrual_dissolution"):
-      monkeypatch.setattr(engine, name, None, raising=False)
+      monkeypatch.setattr(engine, name, None)
     self.drafts = replace(monkeypatch, engine, "create_draft_entry", returns={"id": "je-new"})
     self.installment = replace(monkeypatch, engine, "commit_accrual_installment", returns=answer, raises=raises)
     self.dissolution = replace(monkeypatch, engine, "commit_accrual_dissolution", returns=answer, raises=raises)
@@ -228,7 +217,6 @@ def reversing(monkeypatch: pytest.MonkeyPatch, answers: dict[UUID, Exception]) -
 
 
 class TestPostDueInstallments:
-  @waits("a month is a draft committed together with its row")
   async def test_commits_the_draft_together_with_the_month_never_as_a_separate_claim(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session)
     schedule_id = await insert_schedule(session, s, [("2026-01-01", 1000)])
@@ -239,7 +227,6 @@ class TestPostDueInstallments:
     assert handed(doors.installment) == [(s.company_id, str(s.user_id), {"id": "je-new"}, month["id"])]
     assert (doors.create.args, doors.commit.args) == ([], [])
 
-  @waits("a month another run took is a cancelled draft, not a storno")
   async def test_posts_nothing_and_reverses_nothing_when_another_run_took_the_month_first(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session)
     await insert_schedule(session, s, [("2026-01-01", 1000)])
@@ -249,7 +236,6 @@ class TestPostDueInstallments:
     # The loser's draft had no voucher number: no storno pair, no second verifikat.
     assert (doors.reverse.args, doors.commit.args) == ([], [])
 
-  @waits("the commit of the draft can be refused")
   async def test_leaves_the_month_pending_with_its_error_when_the_commit_is_refused(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session)
     schedule_id = await insert_schedule(session, s, [("2026-01-01", 1000)])
@@ -274,7 +260,6 @@ class TestPostDueInstallments:
 
 
 class TestDissolveScheduleNow:
-  @waits("the rest of a schedule is one draft committed together with its months")
   async def test_posts_one_combined_entry_for_the_remaining_months_committed_together_with_exactly_those_months(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -297,7 +282,6 @@ class TestDissolveScheduleNow:
     assert await schedule_status(session, schedule_id) == "active"
     assert (doors.create.args, doors.commit.args) == ([], [])
 
-  @waits("a changed set of months is a cancelled draft, not a storno")
   async def test_posts_nothing_and_reverses_nothing_when_the_pending_months_changed_underneath(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -326,7 +310,6 @@ class TestCancelSchedulesForSource:
     assert (result.cancelled_schedules, result.reversed_entries, result.failed_reversals) == (1, 1, 0)
     assert stornoes(calls) == [(str(january), "2026-05-01")]
 
-  @waits("a storno takes the credit date only inside its original's fiscal year")
   async def test_dates_a_dissolution_from_an_earlier_year_on_its_own_date_not_the_credit_date(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -353,7 +336,6 @@ class TestCancelSchedulesForSource:
     await set_months(session, schedule_id, {"2026-09-01": september})
     return schedule_id, september, correction
 
-  @waits("a corrected dissolution is stornoed through its live correction")
   async def test_stornoes_the_live_correction_of_a_dissolution_corrected_before_the_credit(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -367,7 +349,6 @@ class TestCancelSchedulesForSource:
     assert stornoes(calls)[1:] == [(str(correction), "2026-10-14")]
     assert await schedule_status(session, schedule_id) == "cancelled"
 
-  @waits("a corrected dissolution is stornoed through its live correction")
   async def test_leaves_the_schedule_active_when_the_correction_of_a_dissolution_cannot_be_stornoed(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -390,7 +371,6 @@ class TestAccruedIncome:
   async def _accrued(self, session: AsyncSession, s: Seeded, months: list[tuple[str, Any]], *, balance: str = "1790") -> str:
     return await insert_schedule(session, s, months, direction="revenue", balance=balance, target="3001", floor="2026-10-15", period_end="2026-10-31")
 
-  @waits("an upplupen post books on its month's last day")
   async def test_posts_every_month_on_its_last_day_with_dr_17xx_cr_revenue_ignoring_the_invoice_date_floor(self, session: AsyncSession) -> None:
     s = await seeded(session)
     await self._accrued(session, s, [("2026-08-01", 10000), ("2026-09-01", 10000)])
@@ -400,7 +380,6 @@ class TestAccruedIncome:
     lines = [("1790", Decimal(10000), Decimal(0)), ("3001", Decimal(0), Decimal(10000))]
     assert await booked(session, s) == [("2026-08-31", s.fiscal_period_id, lines), ("2026-09-30", s.fiscal_period_id, lines)]
 
-  @waits("an upplupen post is never moved by a lock")
   async def test_never_moves_a_month_behind_the_company_lock_date_it_fails_and_stays_pending(self, session: AsyncSession) -> None:
     s = await seeded(session)
     schedule_id = await self._accrued(session, s, [("2026-08-01", 10000)])
@@ -431,7 +410,6 @@ class TestAccruedCost:
   async def _accrued(self, session: AsyncSession, s: Seeded, months: list[tuple[str, Any]], *, floor: str = "2026-10-05", source: str | None = None) -> str:
     return await insert_schedule(session, s, months, balance="2990", target="5020", floor=floor, source=source)
 
-  @waits("an upplupen post books on its month's last day")
   async def test_posts_every_month_on_its_last_day_with_dr_cost_cr_29xx_ignoring_the_invoice_date_floor(self, session: AsyncSession) -> None:
     s = await seeded(session)
     await self._accrued(session, s, [*self.SUMMER])
@@ -441,7 +419,6 @@ class TestAccruedCost:
     lines = [("5020", Decimal(1000), Decimal(0)), ("2990", Decimal(0), Decimal(1000))]
     assert await booked(session, s) == [(day, s.fiscal_period_id, lines) for day in ("2026-07-31", "2026-08-31", "2026-09-30")]
 
-  @waits("an upplupen post books on its month's last day")
   async def test_books_a_december_cost_in_the_previous_fiscal_year(self, session: AsyncSession) -> None:
     """On a January invoice."""
     s = await seeded(session)
@@ -450,7 +427,6 @@ class TestAccruedCost:
     await post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
     assert [(day, period) for day, period, _ in await booked(session, s)] == [("2025-12-31", year_2025)]
 
-  @waits("an upplupen post is never moved by a lock")
   async def test_never_moves_a_month_behind_the_company_lock_date_it_fails_and_stays_pending(self, session: AsyncSession) -> None:
     s = await seeded(session)
     schedule_id = await self._accrued(session, s, [("2026-07-01", 1000)])
@@ -465,7 +441,6 @@ class TestAccruedCost:
     assert (month["status"], month["last_error"]) == ("pending", message)
     assert "låsdatum" in message
 
-  @waits("an upplupen post is never clamped into the next open year")
   async def test_never_clamps_into_the_next_open_year_when_its_own_year_is_closed_or_missing(self, session: AsyncSession) -> None:
     s = await seeded(session, is_closed=True)
     await insert_fiscal_period(session, s.user_id, s.company_id, period_start=date(2027, 1, 1), period_end=date(2027, 12, 31), name="2027")
@@ -516,9 +491,8 @@ class TestReplanRemainingInstallments:
 
   async def _replan(self, session: AsyncSession, s: Seeded, schedule_id: str, change: dict[str, Any], **options: Any) -> OperationOutcome:
     ctx = OperationContext(session=session, company_id=s.company_id, user_id=s.user_id, log=structlog.get_logger("test"))
-    return await HEAD.replan_remaining_installments(ctx, schedule_id, change, **options)
+    return await accruals_service.replan_remaining_installments(ctx, schedule_id, change, **options)
 
-  @waits("replanRemainingInstallments")
   async def test_dry_run_answers_the_months_before_and_after_on_the_new_release_day_and_writes_nothing(self, session: AsyncSession) -> None:
     s = await seeded(session)
     schedule_id = await self._schedule(session, s)
@@ -534,7 +508,6 @@ class TestReplanRemainingInstallments:
     assert await month_rows(session, schedule_id) == before
     assert await scalar(session, "SELECT release_day FROM accrual_schedules WHERE id = CAST(:s AS uuid)", s=schedule_id) is None
 
-  @waits("replanRemainingInstallments")
   async def test_commits_a_new_end_then_books_the_months_already_due(self, session: AsyncSession) -> None:
     """The TS asserts the payload of the replan_accrual_installments RPC; here the plan it leaves in the table."""
     s = await seeded(session)
@@ -549,21 +522,52 @@ class TestReplanRemainingInstallments:
     )
     assert tuple(stored.one()) == (date(2026, 6, 30), 6, None, "active")
 
-  @waits("replanRemainingInstallments")
   async def test_answers_a_conflict_when_the_write_finds_the_plan_changed_underneath(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """replan_accrual_installments, the RPC's port in the service, refuses with the RPC's own text."""
     s = await seeded(session)
     schedule_id = await self._schedule(session, s)
     replace(
       monkeypatch,
-      HEAD,
+      accruals_service,
       "replan_accrual_installments",
       raises=RuntimeError("ACCRUAL_REPLAN_CONFLICT: the months no longer cover the period once or add up to the total"),
     )
     outcome = await self._replan(session, s, schedule_id, {"release_day": 14})
     assert (outcome.ok, outcome.code, outcome.details) == (False, "ACCRUAL_REPLAN_CONFLICT", None)
 
-  @waits("replanRemainingInstallments")
+  @pytest.mark.parametrize(
+    ("over", "end", "plan", "refusal"),
+    [
+      pytest.param({}, "2026-02-28", [("2026-02-01", 1000)], "ACCRUAL_REPLAN_CONFLICT", id="less than the total"),
+      pytest.param({}, "2026-03-31", [("2026-02-01", 11000)], "ACCRUAL_REPLAN_CONFLICT", id="a month left out"),
+      pytest.param({}, "2026-02-28", [("2026-01-01", 5500), ("2026-02-01", 5500)], "ACCRUAL_REPLAN_CONFLICT", id="a posted month planned again"),
+      pytest.param({"cancelled": True}, "2026-02-28", [("2026-02-01", 11000)], "ACCRUAL_REPLAN_CONFLICT", id="cancelled months"),
+      pytest.param({"status": "completed"}, "2026-02-28", [("2026-02-01", 11000)], "ACCRUAL_SCHEDULE_NOT_ACTIVE: completed", id="not active"),
+      pytest.param({}, "2025-12-31", [("2026-02-01", 11000)], "ACCRUAL_REPLAN_INVALID", id="an end before the start"),
+    ],
+  )
+  async def test_the_write_refuses_a_plan_that_no_longer_fits(
+    self, session: AsyncSession, over: dict[str, Any], end: str, plan: list[tuple[str, int]], refusal: str
+  ) -> None:
+    """Fortknox: the checks of the replan_accrual_installments RPC (python_service), which the TS left to the database."""
+    s = await seeded(session)
+    schedule_id = await self._schedule(session, s, **over)
+    before = await month_rows(session, schedule_id)
+    rows = [{"period_month": month, "amount": amount} for month, amount in plan]
+    with pytest.raises(journal_rpc.RpcError, match=refusal):
+      await accruals_service.replan_accrual_installments(session, s.company_id, schedule_id, s.user_id, end, None, rows)
+    assert await month_rows(session, schedule_id) == before
+
+  async def test_a_viewer_may_not_re_plan(self, session: AsyncSession) -> None:
+    """Fortknox: the RPC's own role check, answered as FORBIDDEN."""
+    s = await seeded(session)
+    schedule_id = await self._schedule(session, s)
+    await session.execute(text("UPDATE company_members SET role = 'viewer' WHERE company_id = :c"), {"c": s.company_id})
+    before = await month_rows(session, schedule_id)
+    outcome = await self._replan(session, s, schedule_id, {"release_day": 14})
+    assert (outcome.ok, outcome.code) == (False, "FORBIDDEN")
+    assert await month_rows(session, schedule_id) == before
+
   @pytest.mark.parametrize(
     ("over", "change", "code", "reason"),
     [
@@ -602,7 +606,6 @@ class TestAccrualReplanInvalidError:
 class TestReleaseDay:
   """installmentDueDate and the wait for the release day are in test_accrual_due_date.py and test_accruals_service.py."""
 
-  @waits("a deferral posts on its release day")
   async def test_posts_the_month_on_its_release_day_once_the_day_has_come(self, session: AsyncSession) -> None:
     s = await seeded(session)
     await insert_schedule(session, s, [("2026-02-01", 1000), ("2026-03-01", 1000)], release_day=14)
@@ -627,7 +630,6 @@ class TestAManualPlanFollowsItsOriginVerifikat:
     assert (result.posted, result.failed) == (1, 0)
     assert len(await booked(session, s)) == 1
 
-  @waits("a manual plan stops with its origin verifikat")
   async def test_books_no_month_once_the_origin_is_reversed_without_a_rattelse(self, session: AsyncSession) -> None:
     s = await seeded(session)
     schedule_id = await self._manual(session, s, "reversed")

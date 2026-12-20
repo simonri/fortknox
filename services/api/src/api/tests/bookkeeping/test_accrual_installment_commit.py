@@ -8,9 +8,9 @@ draft, which only these doors post.
 
 Fortknox: both RPCs are python_service (db_objects.csv): the doors run them in the engine's own transaction, so these
 cases assert outcomes on real Postgres (the verifikat, the months, the cancelled draft, the events) where the TS
-asserted the RPC payloads of a mocked client. The doors, AccrualDraftPostedByScheduleError and the generic commit's
-refusal come with bookkeeping.delta.20 (src/lib/bookkeeping/engine.ts and errors.ts at f55bc8614): those cases wait on
-it. Not ported (4 of 14), because there is no PostgREST function that can be missing or answer an empty row set: "a
+asserted the RPC payloads of a mocked client. The doors came early with bookkeeping.delta.18; AccrualDraftPostedByScheduleError
+and the generic commit's refusal come with bookkeeping.delta.20 (engine.ts and errors.ts at f55bc8614): those cases wait
+on it. Not ported (4 of 14), because there is no PostgREST function that can be missing or answer an empty row set: "a
 database without the function yet (PGRST202)", "a fallback commit that fails leaves the draft cancelled", "42883 is a
 failure inside the function, not a missing deploy" and "an answer without an outcome is an error". Of "only PGRST202
 posts the draft the old way; any other refusal cancels it and throws" the refusal half is ported.
@@ -32,14 +32,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-DELTA_20 = "src/lib/bookkeeping/engine.ts commitAccrualInstallment/commitAccrualDissolution and the accrual refusal (bookkeeping.delta.20)"
+DELTA_20 = "src/lib/bookkeeping/engine.ts and errors.ts: the generic commit refuses an accrual draft (bookkeeping.delta.20)"
 ACCOUNTS = ("6310", "1730")
 
 
 async def schedule(session: AsyncSession, s: Seeded, months: list[str]) -> tuple[UUID, list[UUID]]:
   """An expense schedule (1730 against 6310) with one pending 1000 kr month per entry of `months`. Its source invoice is
-  not part of what the doors read, so the foreign keys are off while it is inserted."""
+  not part of what the doors read, so its foreign key is dropped (the dissolution updates the schedule, which would check it again)."""
   schedule_id = uuid4()
+  await session.execute(text("ALTER TABLE accrual_schedules DROP CONSTRAINT IF EXISTS accrual_schedules_supplier_invoice_id_fkey"))
   await session.execute(text("SET LOCAL session_replication_role = replica"))
   await session.execute(
     text("""
@@ -96,7 +97,6 @@ async def months(session: AsyncSession, ids: list[UUID]) -> list[tuple[str, str 
 
 
 class TestCommitAccrualInstallment:
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_sends_the_month_and_its_draft_to_the_one_function_then_announces_the_posted_verifikat(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -113,7 +113,6 @@ class TestCommitAccrualInstallment:
     assert await months(session, [month]) == [("posted", d["id"])]
     assert [kind for kind, _ in emitted.events] == ["journal_entry.committed"]
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_a_month_another_run_took_first_the_draft_is_cancelled_nothing_is_posted_or_announced(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -129,7 +128,6 @@ class TestCommitAccrualInstallment:
     assert await entry_state(session, d["id"]) == ("cancelled", 0)
     assert emitted.events == []
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_a_refused_commit_cancels_the_draft_and_throws_nothing_was_numbered(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """The TS refused with a locked period (P0001) on a mock; on Postgres the lock would refuse the cancel too, so the
     function's own refusal stands in: the month is 1000, the draft voucher 500."""
@@ -147,7 +145,6 @@ class TestCommitAccrualInstallment:
 
 
 class TestCommitAccrualDissolution:
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_sends_the_schedule_the_months_its_amount_was_added_up_from_and_the_draft_to_the_one_function(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -166,7 +163,6 @@ class TestCommitAccrualDissolution:
     assert await months(session, ids) == [("posted", d["id"]), ("posted", d["id"])]
     assert [kind for kind, _ in emitted.events] == ["journal_entry.committed"]
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_the_pending_months_changed_underneath_the_draft_is_cancelled_nothing_is_posted_or_announced(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -184,7 +180,6 @@ class TestCommitAccrualDissolution:
     assert await entry_state(session, d["id"]) == ("cancelled", 0)
     assert emitted.events == []
 
-  @pytest.mark.needs_stub(DELTA_20)
   async def test_any_refusal_cancels_the_draft_and_throws(self, session: AsyncSession) -> None:
     """The refusal half of "only PGRST202 posts the draft the old way; any other refusal cancels it and throws": the
     pending months add up to 2000, the draft voucher to 1000."""

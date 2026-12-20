@@ -450,7 +450,6 @@ class TestVerifyWebhookNow:
 
   @pytest.mark.asyncio
   async def test_names_an_oauth_connector_or_a_service_account_as_what_it_is(self, session: AsyncSession, tenant: Tenant) -> None:
-    # 'service_account' is head's CommitActor type; Fortknox's CommitActorType gains it with bookkeeping.delta.18.
     for credential in (CommitActor(type="mcp_oauth", label="Claude (Anthropic)"), CommitActor(type="service_account", label="Lönekörning")):
       webhook = await make_webhook(session, tenant)
       await verify_webhook_now(

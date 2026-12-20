@@ -18,6 +18,7 @@ goes on (each PostgREST call was a transaction of its own).
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
 import json
+from collections.abc import Awaitable, Mapping
 from typing import Any, Literal
 from uuid import UUID
 
@@ -29,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.accounts import account_backfill
 from api.assets import service as assets
 from api.bookkeeping import journal_rpc, payment_sync, support_sie_removal
+from api.bookkeeping.actor_context import default_commit_method, get_actor
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.line_side import credit_natural
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_code, pg_error_message, pg_row
@@ -1439,3 +1441,108 @@ async def replace_opening_balance_entry(
       event(JournalEntryReversed(original_entry=original_entry, reversal_entry=storno_entry, user_id=str(user_id), company_id=company)), session=session
     )
   return result
+
+
+# ── bookkeeping.delta.18: the accrual doors, ported early for accruals/service.ts ────────────────────────────────
+
+
+async def _commit_accrual_draft(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  draft_id: str,
+  fn: Literal["commit_accrual_installment", "commit_accrual_dissolution"],
+  entity: tuple[str, str],
+  commit: Awaitable[dict[str, Any]],
+) -> dict[str, Any]:
+  """commitAccrualDraft: the one function's answer. On a refusal, and when nothing was waiting for the draft any more,
+  the draft (which has no voucher number) is cancelled; a posted verifikat is announced."""
+
+  async def cancel_draft() -> None:
+    cancel_error = await _set_status(session, draft_id, "cancelled", " AND status = 'draft'")
+    if cancel_error is not None:
+      log.error(
+        "orphan posting draft cleanup failed (phantom draft remains)",
+        error=pg_error_message(cancel_error),
+        operation=f"{fn}.cleanup",
+        companyId=str(company_id),
+        entityType="journal_entry",
+        entityId=draft_id,
+      )
+
+  try:
+    answer = await commit
+  except journal_rpc.RpcError as e:
+    # One transaction, so on any error the draft is still a draft.
+    await cancel_draft()
+    log.error(
+      f"{fn} RPC failed",
+      error=e.message,
+      operation=fn,
+      companyId=str(company_id),
+      userId=str(user_id),
+      entityType=entity[0],
+      entityId=entity[1],
+      journalEntryId=draft_id,
+      pgCode=e.code,
+    )
+    raise BookkeepingDatabaseError(fn, e.message, e.code) from None  # no cause, as in the TS
+  if answer["outcome"] == "not_pending":
+    await cancel_draft()
+    return {"outcome": "not_pending"}
+
+  what = "accrual installment" if fn == "commit_accrual_installment" else "accrual dissolution"
+  entry, last_error = await _reload_twice(session, company_id, draft_id)
+  if entry is None:
+    log.error(
+      f"{what} committed but posted entry reload failed",
+      error=last_error,
+      operation=fn,
+      companyId=str(company_id),
+      userId=str(user_id),
+      journalEntryId=draft_id,
+    )
+    raise BookkeepingDatabaseError(
+      "fetch_accrual_installment_entry" if fn == "commit_accrual_installment" else "fetch_accrual_dissolution_entry",
+      f"{what} voucher is committed but could not be reloaded: {last_error or 'posted entry not found'}",
+    )
+  await event_bus.emit(event(JournalEntryCommitted(entry=entry, user_id=str(user_id), company_id=str(company_id))), session=session)
+  return {"outcome": "posted", "entry": entry}
+
+
+async def commit_accrual_installment(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], installment_id: str
+) -> dict[str, Any]:
+  """commitAccrualInstallment: commit a periodisering month's draft, the verifikat AND the month's row (pending to
+  posted) in one transaction. {"outcome": "posted", "entry"}, or {"outcome": "not_pending"} for a month that is no
+  longer waiting (another run posted it, a credit cancelled it, a re-plan removed it): the draft, which has no voucher
+  number, is cancelled and nothing is posted. Any other refusal cancels the draft too and raises."""
+  return await _commit_accrual_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    "commit_accrual_installment",
+    ("accrual_schedule_installment", installment_id),
+    journal_rpc.commit_accrual_installment(session, company_id, installment_id, draft["id"], default_commit_method(get_actor())),
+  )
+
+
+async def commit_accrual_dissolution(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], link: Mapping[str, Any]
+) -> dict[str, Any]:
+  """commitAccrualDissolution: commit the one verifikat that dissolves the rest of a periodisering, with every pending
+  month of the schedule and its completion, in one transaction. `link` is {"scheduleId", "installmentIds"}: the months
+  the draft's amount was added up from. When the pending months are no longer exactly those the answer is not_pending,
+  as commit_accrual_installment's."""
+  return await _commit_accrual_draft(
+    session,
+    company_id,
+    user_id,
+    draft["id"],
+    "commit_accrual_dissolution",
+    ("accrual_schedule", link["scheduleId"]),
+    journal_rpc.commit_accrual_dissolution(
+      session, company_id, link["scheduleId"], draft["id"], list(link["installmentIds"]), default_commit_method(get_actor())
+    ),
+  )

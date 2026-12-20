@@ -8,8 +8,7 @@ when the invoice is credited. Every argument of every engine call is recorded, i
 The schedules and their months are real rows, in a company per scenario; the ids recorded are mapped to the fixture's.
 
 A month is a draft committed together with its own row (commit_accrual_installment), the rest of a schedule one draft
-committed together with every pending month (commit_accrual_dissolution). Both come with service.ts at f55bc8614, so the
-first case is behind the pin until bookkeeping.delta.18 lands.
+committed together with every pending month (commit_accrual_dissolution).
 
 Not run, though in the fixture: the three scenarios named "before the function exists", a database without the two
 commit functions (PGRST202, outcome posted_unclaimed). Both are engine code here, so they cannot be missing.
@@ -39,7 +38,6 @@ from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
 from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call, without_event_links
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_user, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -360,9 +358,8 @@ def patch_engine(monkeypatch: pytest.MonkeyPatch, scenario: Scenario, w: World, 
 
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)
   monkeypatch.setattr(engine, "create_draft_entry", create_draft_entry)
-  # bookkeeping.delta.18 ports the two commit doors early with the service; until then the engine has no such names.
-  monkeypatch.setattr(engine, "commit_accrual_installment", commit_accrual_installment, raising=False)
-  monkeypatch.setattr(engine, "commit_accrual_dissolution", commit_accrual_dissolution, raising=False)
+  monkeypatch.setattr(engine, "commit_accrual_installment", commit_accrual_installment)
+  monkeypatch.setattr(engine, "commit_accrual_dissolution", commit_accrual_dissolution)
   monkeypatch.setattr(engine, "commit_entry", commit_entry)
   monkeypatch.setattr(engine, "reverse_entry", reverse_entry)
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
@@ -398,7 +395,6 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) 
 
 
 class TestAccrualScheduleServiceEngineInput:
-  @behind_pin("files", "src/lib/bookkeeping/accruals/service.ts", "a month and the rest of a schedule are a draft committed with their rows")
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session)

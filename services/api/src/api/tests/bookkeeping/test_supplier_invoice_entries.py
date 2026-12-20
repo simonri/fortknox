@@ -2171,7 +2171,7 @@ ACCRUAL = {"accounting_method": "accrual"}
 
 
 def books_on_registration(settings: dict[str, Any], invoice: dict[str, Any], supplier_type: str) -> bool:
-  return booking_mode.supplier_invoice_books_on_registration(settings, invoice, supplier_type)  # type: ignore[attr-defined]
+  return booking_mode.supplier_invoice_books_on_registration(settings, invoice, supplier_type)
 
 
 def vat_accounts(lines: list[dict[str, Any]]) -> list[str]:

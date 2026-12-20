@@ -1,5 +1,6 @@
-"""How deep a verifikat sits in a rättelse chain (port of lib/core/bookkeeping/correction-chain.ts, ported early by
-bookkeeping.api.01 for reverseEntry's chain-depth guard)."""
+"""How deep a verifikat sits in a rättelse chain, and which verifikat of it stands (port of
+lib/core/bookkeeping/correction-chain.ts, ported early by bookkeeping.api.01 for reverseEntry's chain-depth guard;
+liveEntryOf by bookkeeping.delta.18 for the accrual service)."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -8,6 +9,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.db_error import db_error
 
 # A storno/rättelse on an entry this many backward hops deep is refused unless the caller opts in (allowDeepChain).
 CORRECTION_CHAIN_GUARD_DEPTH = 3
@@ -71,3 +74,74 @@ async def correction_chain_depth(session: AsyncSession, company_id: UUID | str, 
     else None
   )
   return CorrectionChainInfo(depth=depth, root_voucher=root_voucher)
+
+
+@dataclass(slots=True)
+class HopBudget:
+  """The hops left, shared by every walk of one resolution."""
+
+  hops: int = MAX_CHAIN_WALK + 1
+
+
+@dataclass(frozen=True, slots=True)
+class LiveEntry:
+  """`id` of the verifikat posted now; None when there is no single live one, with `exhausted` when the walk ran out of
+  budget instead."""
+
+  id: str | None = None
+  exhausted: bool = False
+
+
+async def live_entry_of(session: AsyncSession, company_id: UUID | str, entry_id: str, budget: HopBudget | None = None) -> LiveEntry:
+  """liveEntryOf: follow a verifikat forwards through storno corrections (correct_entry links the replacement by
+  correction_of_id) to the one that is posted now. No id when there is no single live one (stornoed without a
+  replacement, never posted, or missing).
+
+  A register that stores a voucher id (a supplier payment row, an accrual installment) keeps pointing at the original
+  after a rättelse, while the books carry the correction: a caller acting on the register's voucher acts on this one."""
+  budget = budget or HopBudget()
+  seen: set[str] = set()
+  current_id = str(entry_id)
+  for _hop in range(MAX_CHAIN_WALK + 1):
+    if current_id in seen:
+      return LiveEntry()
+    seen.add(current_id)
+    if budget.hops <= 0:
+      return LiveEntry(exhausted=True)
+    budget.hops -= 1
+
+    try:
+      async with session.begin_nested():
+        status = (
+          await session.execute(
+            text("SELECT status FROM journal_entries WHERE company_id = :c AND id = CAST(CAST(:id AS text) AS uuid)"), {"c": str(company_id), "id": current_id}
+          )
+        ).scalar_one_or_none()
+    except DBAPIError as e:
+      raise db_error(e, "correction chain: live voucher") from e
+    if status == "posted":
+      return LiveEntry(id=current_id)
+    if status != "reversed":
+      return LiveEntry()
+
+    try:
+      async with session.begin_nested():
+        corrections = (
+          (
+            await session.execute(
+              text("""
+                SELECT id::text FROM journal_entries
+                 WHERE company_id = :c AND correction_of_id = CAST(CAST(:id AS text) AS uuid) AND status IN ('posted', 'reversed') LIMIT 2
+              """),
+              {"c": str(company_id), "id": current_id},
+            )
+          )
+          .scalars()
+          .all()
+        )
+    except DBAPIError as e:
+      raise db_error(e, "correction chain: voucher correction") from e
+    if len(corrections) != 1:
+      return LiveEntry()
+    current_id = corrections[0]
+  return LiveEntry()

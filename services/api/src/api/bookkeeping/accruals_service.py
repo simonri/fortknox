@@ -1,38 +1,72 @@
 """Periodisering (accrual schedule) service (lib/bookkeeping/accruals/service.ts).
 
-Ported early by bookkeeping.api.01: postDueInstallments and dissolveScheduleNow with their helpers (fetchLockDateFloor,
-findNextOpenPeriodStart, dissolutionLines, completeScheduleIfDone); createAccrualSchedule and
-cancelSchedulesForSource by bookkeeping.api.02.
+A schedule spreads one invoice line's net amount over the calendar months of a service period. The origin entry books
+the net to an interim account (17xx/29xx); this service posts the monthly dissolutions:
 
-Supabase calls whose error the TS ignored run in a savepoint (a refusal never fails the run); the installment claim
-and the schedule completion keep the TS's compare-and-set filters.
+  expense:  Dr target (5xxx/6xxx) / Cr balance (17xx förutbetald, 29xx upplupen kostnad)
+  revenue:  Dr balance (29xx förutbetald, 17xx upplupen intäkt) / Cr target (3xxx)
+
+A month reaches the books at most once, whichever door posts it: its verifikat and its own row (pending to posted) are
+committed in one transaction, a single month through engine.commit_accrual_installment (post_due_installments: the
+cron, Bokför förfallna, the catch-up), the rest of a schedule through engine.commit_accrual_dissolution
+(dissolve_schedule_now), which marks exactly the months its amount was added up from. A run that finds its month, or its
+set of months, taken or changed cancels its draft, which has no voucher number, so overlapping runs post one verifikat
+and no storno. The TS's fallback for a database without the two functions is not ported: they are engine code here.
+
+A deferral posts on max(release date, posting_floor_date, company lock date + 1), so catch-up months book correctly and
+the interim account never goes negative. An upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx)
+covers months before the invoice and posts on the last day of each month, never moved by the floor or a lock.
+
+Accounted hands every input to the engine through its posting port (src/lib/posting/port.ts), which passes it on
+unchanged and, while POSTING_EVENTS is shadow or strict, also records a business event per verifikat. The port and the
+events (accruals/business-events.ts) are bookkeeping.api.18 and .13; until then the engine is called directly.
+
+Supabase calls whose error the TS ignored run in a savepoint (a refusal never fails the run).
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
 import json
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import structlog
-from sqlalchemy import bindparam, text
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import engine, journal_rpc
 from api.bookkeeping.accruals_accounts import is_accrued_cost_account, is_accrued_income_account
-from api.bookkeeping.accruals_compute import compute_installments, day_after, deferral_release_date, first_of_month, max_iso_date
-from api.bookkeeping.accruals_errors import AccrualNothingToDissolveError, AccrualScheduleNotActiveError, AccrualScheduleNotFoundError
-from api.bookkeeping.rows import pg_error_message, pg_row
+from api.bookkeeping.accruals_compute import (
+  compute_installments,
+  day_after,
+  deferral_release_date,
+  first_of_month,
+  last_of_month,
+  list_calendar_months,
+  max_iso_date,
+  replan_pending_installments,
+)
+from api.bookkeeping.accruals_errors import (
+  AccrualNothingToDissolveError,
+  AccrualReplanInvalidError,
+  AccrualScheduleNotActiveError,
+  AccrualScheduleNotFoundError,
+)
+from api.bookkeeping.correction_chain import live_entry_of
+from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
-from api.common.dates import today_iso_stockholm, today_iso_utc
-from api.common.db import DBContext, set_session_context
+from api.common.dates import today_iso_stockholm
+from api.common.db import DBContext, current_db_context, set_session_context
+from api.common.shared_types import AccrualReplanMonth, AccrualReplanResult
 from api.dimensions import service as dimensions
-from api.money import round_ore, sum_ore
+from api.money import js_math_round, round_ore, sum_ore, to_double
 
 log = structlog.get_logger("bookkeeping.accruals")
 
@@ -53,7 +87,7 @@ class DissolveResult:
   amount: Decimal
 
 
-def is_accrued_schedule(schedule: dict[str, Any]) -> bool:
+def is_accrued_schedule(schedule: Mapping[str, Any]) -> bool:
   """An upplupen kostnad (29xx on an expense) or intäkt (17xx on revenue), not a deferral."""
   return (
     is_accrued_cost_account(schedule.get("balance_account"))
@@ -62,10 +96,19 @@ def is_accrued_schedule(schedule: dict[str, Any]) -> bool:
   )
 
 
-def installment_due_date(schedule: dict[str, Any], period_month: str) -> str:
+def installment_due_date(schedule: Mapping[str, Any], period_month: str) -> str:
   """installmentDueDate (ported early by bookkeeping.delta.02, the accrual list's due count): the day a month of
   `schedule` falls due, its release day for a deferral and its month's first day for an upplupen kostnad or intäkt."""
   return first_of_month(period_month) if is_accrued_schedule(schedule) else deferral_release_date(period_month, schedule.get("release_day"))
+
+
+def installment_entry_date(schedule: Mapping[str, Any], period_month: str, lock_floor: str | None) -> str:
+  """installmentEntryDate: the day a month of `schedule` posts on, before a closed fiscal year moves a deferral on: an
+  upplupen kostnad or intäkt on its own month's last day, a deferral on its release day, never before the posting floor
+  or the lock date. One rule for the postings and for what a staged proposal says its approval changes."""
+  if is_accrued_schedule(schedule):
+    return last_of_month(period_month)
+  return max_iso_date(deferral_release_date(period_month, schedule.get("release_day")), schedule.get("posting_floor_date"), lock_floor)
 
 
 def post_due_result_json(result: PostDueResult) -> dict[str, Any]:
@@ -115,8 +158,46 @@ async def _find_next_open_period_start(session: AsyncSession, company_id: UUID |
   return (row[0], row[1]) if row is not None else None
 
 
+async def _deferral_posting(
+  session: AsyncSession, company_id: UUID | str, period_month: str, schedule: Mapping[str, Any], lock_floor: str | None
+) -> tuple[str, str]:
+  """deferralPosting: (entry date, fiscal period) of a deferral's month, never before the origin entry put the amount on
+  the interim account, and a closed year clamps to the next open one."""
+  entry_date = installment_entry_date(schedule, period_month, lock_floor)
+  fiscal_period_id = await engine.find_fiscal_period(session, company_id, entry_date)
+  if fiscal_period_id:
+    return entry_date, fiscal_period_id
+  # A date inside a CLOSED period (bokslut done while the lock date lags): clamp to the next open period instead of
+  # retrying the same impossible date forever.
+  clamped = await _find_next_open_period_start(session, company_id, entry_date)
+  if clamped is None:
+    raise RuntimeError(f"Ingen öppen räkenskapsperiod för {entry_date} eller senare: skapa nästa räkenskapsår för att kunna bokföra periodiseringen")
+  return clamped[1], clamped[0]
+
+
+async def _accrued_posting(session: AsyncSession, company_id: UUID | str, period_month: str, direction: str, lock_floor: str | None) -> tuple[str, str]:
+  """accruedPosting: an upplupen kostnad or intäkt books on the last day of its own month, before the invoice that
+  clears the interim account, so neither the posting floor nor a clamp applies. A month that cannot take the entry fails
+  here (it stays pending with last_error) instead of landing in another month. Booking refuses such months up front;
+  this only fires when a period was locked or closed in between."""
+  entry_date = last_of_month(period_month)
+  subject = "Den upplupna kostnaden" if direction == "expense" else "Den upplupna intäkten"
+  if lock_floor and entry_date < lock_floor:
+    raise RuntimeError(
+      f"{subject} för {period_month[:7]} ska bokföras {entry_date}, men datumet ligger inom företagets låsdatum. "
+      + "Den flyttas inte till en annan månad: flytta låsdatumet och välj Bokför förfallna, eller kreditera fakturan."
+    )
+  fiscal_period_id = await engine.find_fiscal_period(session, company_id, entry_date)
+  if not fiscal_period_id:
+    raise RuntimeError(
+      f"{subject} för {period_month[:7]} ska bokföras {entry_date}, men inget öppet räkenskapsår täcker datumet. "
+      + "Den flyttas inte till en annan period: lägg upp räkenskapsåret om det saknas och välj Bokför förfallna, annars kreditera fakturan."
+    )
+  return entry_date, fiscal_period_id
+
+
 def _dissolution_lines(schedule: dict[str, Any], amount: Any, line_description: str) -> list[dict[str, Any]]:
-  """Expense: Dr target / Cr balance (17xx); revenue: Dr balance (29xx) / Cr target. Both lines carry the schedule's
+  """Expense: Dr target / Cr balance; revenue: Dr balance / Cr target. Both lines carry the schedule's
   dimensions bag, so per-dimension views of the interim account net to zero."""
   if schedule["direction"] == "expense":
     lines = [
@@ -268,6 +349,25 @@ async def cancel_abandoned_accrual_drafts(session: AsyncSession, *, now: datetim
   return AbandonedDraftsResult(cancelled=cancelled, failed=failed, locked=locked)
 
 
+_MANUAL_ORIGIN_REVERSED_MESSAGE = (
+  "Verifikatet som periodiseringen utgår från är makulerat utan rättelse, så månaden bokförs inte. "
+  + "Ångra periodiseringen, och lägg vid behov upp en ny från det verifikat som står kvar."
+)
+
+
+async def _manual_origin_stands(session: AsyncSession, company_id: UUID | str, schedule: Mapping[str, Any], cache: dict[str, bool]) -> bool:
+  """Whether a manual periodisering's origin verifikat still stands: posted, or stornoed with a posted rättelse in its
+  place. Reversing the origin cancels its manual plans; this keeps a month from posting when that did not run. Invoice
+  plans and plans from an ingående balans have no origin to check. Cached per run."""
+  origin_id = schedule.get("origin_journal_entry_id") if schedule.get("source_kind") == "manual" else None
+  if not origin_id:
+    return True
+  if origin_id not in cache:
+    live = await live_entry_of(session, company_id, origin_id)
+    cache[origin_id] = live.id is not None or live.exhausted
+  return cache[origin_id]
+
+
 async def post_due_installments(
   session: AsyncSession,
   company_id: UUID | str,
@@ -278,11 +378,10 @@ async def post_due_installments(
   deadline: float | None = None,
 ) -> PostDueResult:
   """postDueInstallments: post every pending installment that has fallen due on the Stockholm day (installment_due_date:
-  a deferral's month waits for its release day; ported early by bookkeeping.delta.02, so the list's due_count and what
-  posts agree), one verifikat each, CAS claimed pending→posted so a concurrent runner never double-books; one failure
-  never blocks the rest. Cron runs fall back to each schedule's creator as the acting user. `deadline` (epoch ms, the
-  cron's time budget; ported early by bookkeeping.delta.02) stops it starting further months: those stay pending,
-  counted in `deferred`."""
+  a deferral's month waits for its release day), one verifikat each, committed together with the month's row so a
+  concurrent runner never double-books; one failure never blocks the rest. Cron runs fall back to each schedule's creator
+  as the acting user. `deadline` (epoch ms, the cron's time budget) stops it starting further months: those stay
+  pending, counted in `deferred`."""
   today = today or today_iso_stockholm()
   result = PostDueResult()
 
@@ -317,6 +416,7 @@ async def post_due_installments(
 
   lock_floor = await _fetch_lock_date_floor(session, company_id)
   touched: list[str] = []
+  origin_standing: dict[str, bool] = {}
 
   for index, installment in enumerate(due):
     # A month not started stays pending, untouched: the next run takes it.
@@ -326,18 +426,19 @@ async def post_due_installments(
     schedule = installment["schedule"]
     acting_user = str(user_id) if user_id is not None else schedule["user_id"]
     try:
-      entry_date = max_iso_date(installment["period_month"], schedule.get("posting_floor_date"), lock_floor)
-      fiscal_period_id = await engine.find_fiscal_period(session, company_id, entry_date)
-      if not fiscal_period_id:
-        # A date inside a CLOSED period (bokslut done while the lock date lags): clamp to the next open period.
-        clamped = await _find_next_open_period_start(session, company_id, entry_date)
-        if clamped is None:
-          raise RuntimeError(f"Ingen öppen räkenskapsperiod för {entry_date} eller senare: skapa nästa räkenskapsår för att kunna bokföra periodiseringen")
-        fiscal_period_id, entry_date = clamped
+      if not await _manual_origin_stands(session, company_id, schedule, origin_standing):
+        raise RuntimeError(_MANUAL_ORIGIN_REVERSED_MESSAGE)
+      entry_date, fiscal_period_id = (
+        await _accrued_posting(session, company_id, installment["period_month"], schedule["direction"], lock_floor)
+        if is_accrued_schedule(schedule)
+        else await _deferral_posting(session, company_id, installment["period_month"], schedule, lock_floor)
+      )
 
       month_label = installment["period_month"][:7]
       description = f"Periodisering {month_label}: {schedule['description']}" if schedule.get("description") else f"Periodisering {month_label}"
-      entry = await engine.create_journal_entry(
+      # Draft first: it holds no voucher number, so a month another run takes in the meantime costs a cancelled draft and
+      # nothing else.
+      draft = await engine.create_draft_entry(
         session,
         company_id,
         acting_user,
@@ -351,39 +452,15 @@ async def post_due_installments(
         },
       )
 
-      # CAS claim: only the runner that flips pending→posted keeps its entry.
-      try:
-        async with session.begin_nested():
-          claimed = (
-            await session.execute(
-              text("""
-                UPDATE accrual_schedule_installments
-                   SET status = 'posted', journal_entry_id = CAST(:je AS uuid), posted_at = :now, last_error = NULL
-                 WHERE id = CAST(:id AS uuid) AND status = 'pending' RETURNING id
-              """),
-              {"je": entry["id"], "now": datetime.now(UTC), "id": installment["id"]},
-            )
-          ).all()
-      except DBAPIError as claim_error:
-        # The entry is committed but the installment did not flip: reverse our own entry, then record the failure.
-        reversal_note = ""
-        try:
-          await engine.reverse_entry(session, company_id, acting_user, entry["id"])
-        except Exception as reversal_error:
-          log.error(
-            "failed to reverse accrual entry after claim error",
-            error=_message(reversal_error),
-            companyId=str(company_id),
-            installmentId=installment["id"],
-            entryId=entry["id"],
-          )
-          reversal_note = f"; storno av verifikat {entry['id']} misslyckades också: {_message(reversal_error)}"
-        raise RuntimeError(f"Failed to mark installment posted: {pg_error_message(claim_error)}{reversal_note}") from claim_error
-      if not claimed:
-        log.warning(
-          "accrual installment claimed concurrently; reversing duplicate entry", companyId=str(company_id), installmentId=installment["id"], entryId=entry["id"]
+      # The voucher number and the month's pending to posted in one transaction, under the month's row lock.
+      committed = await engine.commit_accrual_installment(session, company_id, acting_user, draft, installment["id"])
+      if committed["outcome"] == "not_pending":
+        log.info(
+          "accrual installment already taken by another run; draft cancelled, nothing posted",
+          companyId=str(company_id),
+          installmentId=installment["id"],
+          draftId=draft["id"],
         )
-        await engine.reverse_entry(session, company_id, acting_user, entry["id"])
         result.skipped += 1
         continue
 
@@ -410,9 +487,10 @@ async def dissolve_schedule_now(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, schedule_id: str, *, today: str | None = None
 ) -> DissolveResult:
   """dissolveScheduleNow: book what remains on a schedule in one verifikat dated today (clamped by the lock date and
-  posting floor) and complete the schedule. Raises AccrualScheduleNotFoundError, AccrualScheduleNotActiveError or
+  posting floor) and complete the schedule. For an upplupen kostnad or intäkt whose month can no longer take its entry
+  this is the explicit way out: the confirm dialog says the remainder books today. Raises AccrualScheduleNotFoundError, AccrualScheduleNotActiveError or
   AccrualNothingToDissolveError."""
-  today = today or today_iso_utc()
+  today = today or today_iso_stockholm()
   result = await _quiet(
     session,
     text("SELECT * FROM accrual_schedules WHERE company_id = :c AND id = CAST(CAST(:s AS text) AS uuid)"),
@@ -452,7 +530,7 @@ async def dissolve_schedule_now(
     raise RuntimeError(f"Ingen öppen räkenskapsperiod för {entry_date}")
 
   description = f"Periodisering, slutupplösning: {schedule['description']}" if schedule.get("description") else "Periodisering, slutupplösning"
-  entry = await engine.create_journal_entry(
+  draft = await engine.create_draft_entry(
     session,
     company_id,
     user_id,
@@ -466,54 +544,15 @@ async def dissolve_schedule_now(
     },
   )
 
-  pending_ids = [i["id"] for i in pending]
-  try:
-    async with session.begin_nested():
-      claimed = (
-        await session.execute(
-          text("""
-            UPDATE accrual_schedule_installments
-               SET status = 'posted', journal_entry_id = CAST(:je AS uuid), posted_at = :now, last_error = NULL
-             WHERE id::text IN :ids AND status = 'pending' RETURNING id
-          """).bindparams(bindparam("ids", expanding=True)),
-          {"je": entry["id"], "now": datetime.now(UTC), "ids": pending_ids},
-        )
-      ).all()
-  except DBAPIError:
-    claimed = None
-  if claimed is None or len(claimed) != len(pending_ids):
-    # The set changed under us: undo the combined entry and let the caller retry against the new state.
-    try:
-      await engine.reverse_entry(session, company_id, user_id, entry["id"])
-    except Exception as reversal_error:
-      message = _message(reversal_error)
-      log.error(
-        "failed to reverse combined dissolution entry after lost claim race",
-        error=message,
-        companyId=str(company_id),
-        scheduleId=schedule_id,
-        entryId=entry["id"],
-      )
-      await _quiet(
-        session,
-        text("UPDATE accrual_schedule_installments SET last_error = :m WHERE id::text IN :ids AND company_id = :c").bindparams(
-          bindparam("ids", expanding=True)
-        ),
-        {
-          "m": f"Storno av samlad upplösning (verifikat {entry['id']}) misslyckades: kontrollera interimskontot: {message}"[:2000],
-          "ids": pending_ids,
-          "c": str(company_id),
-        },
-      )
-      raise RuntimeError(f"Periodiseringen ändrades samtidigt och vändningen av det samlade verifikatet misslyckades: {message}") from reversal_error
+  # The voucher number, every pending month and the schedule's completion in one transaction, for exactly the months the
+  # amount was added up from.
+  link = {"scheduleId": schedule["id"], "installmentIds": [i["id"] for i in pending]}
+  committed = await engine.commit_accrual_dissolution(session, company_id, user_id, draft, link)
+  if committed["outcome"] == "not_pending":
+    # The posting run booked a month, a credit cancelled them or a re-plan replaced them since they were read. Nothing
+    # was posted: the draft had no number and is cancelled, and no month was touched.
     raise RuntimeError("Periodiseringen ändrades samtidigt: försök igen")
-
-  await _quiet(
-    session,
-    text("UPDATE accrual_schedules SET status = 'completed' WHERE id = CAST(:s AS uuid) AND company_id = :c AND status = 'active'"),
-    {"c": str(company_id), "s": schedule["id"]},
-  )
-  return DissolveResult(journal_entry_id=entry["id"], amount=amount)
+  return DissolveResult(journal_entry_id=committed["entry"]["id"], amount=amount)
 
 
 # ── createAccrualSchedule / cancelSchedulesForSource (bookkeeping.api.02) ─────────────────────────────────────
@@ -521,7 +560,9 @@ async def dissolve_schedule_now(
 
 @dataclass(frozen=True, slots=True)
 class AccrualScheduleSpec:
-  """AccrualScheduleSpec: one deferred invoice line."""
+  """AccrualScheduleSpec: one deferred invoice line, or a manual plan. `balance_account` is the interim account (17xx or
+  29xx, in either direction), `target_account` the P&L account the amount dissolves to, `dimensions` the bag as booked
+  on the origin entry's interim line."""
 
   direction: str
   balance_account: str
@@ -535,6 +576,7 @@ class AccrualScheduleSpec:
   invoice_id: str | None = None
   invoice_item_id: str | None = None
   dimensions: dict[str, str] | None = None
+  source_kind: str = "invoice"
 
 
 async def create_accrual_schedule(
@@ -559,10 +601,10 @@ async def create_accrual_schedule(
           await session.execute(
             text("""
               INSERT INTO accrual_schedules
-                (user_id, company_id, direction, supplier_invoice_id, supplier_invoice_item_id, invoice_id, invoice_item_id, balance_account,
+                (user_id, company_id, direction, source_kind, supplier_invoice_id, supplier_invoice_item_id, invoice_id, invoice_item_id, balance_account,
                  target_account, total_amount, period_start, period_end, months, origin_journal_entry_id, posting_floor_date, status,
                  description, dimensions)
-              VALUES (:u, :c, :direction, CAST(:si AS uuid), CAST(:sii AS uuid), CAST(:inv AS uuid), CAST(:ii AS uuid), :balance, :target, :total,
+              VALUES (:u, :c, :direction, :source_kind, CAST(:si AS uuid), CAST(:sii AS uuid), CAST(:inv AS uuid), CAST(:ii AS uuid), :balance, :target, :total,
                       CAST(CAST(:start AS text) AS date), CAST(CAST(:end AS text) AS date), :months, CAST(:origin AS uuid),
                       CAST(CAST(:floor AS text) AS date), 'active', :description, CAST(:dims AS jsonb))
               RETURNING *
@@ -571,6 +613,7 @@ async def create_accrual_schedule(
               "u": str(user_id),
               "c": str(company_id),
               "direction": spec.direction,
+              "source_kind": spec.source_kind,
               "si": spec.supplier_invoice_id,
               "sii": spec.supplier_invoice_item_id,
               "inv": spec.invoice_id,
@@ -617,11 +660,320 @@ async def create_accrual_schedule(
   return schedule_row
 
 
+# ── replanRemainingInstallments (bookkeeping.delta.18) ────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class _PlannedReplan:
+  result: AccrualReplanResult
+  plan: list[dict[str, Any]]
+
+
+async def _plan_replan(ctx: OperationContext, schedule_id: str, change: Mapping[str, Any]) -> _PlannedReplan:
+  params = {"c": str(ctx.company_id), "s": schedule_id}
+  try:
+    async with ctx.session.begin_nested():
+      row = (
+        (await ctx.session.execute(text("SELECT * FROM accrual_schedules WHERE company_id = :c AND id = CAST(CAST(:s AS text) AS uuid)"), params))
+        .mappings()
+        .one_or_none()
+      )
+      installments = [
+        {"period_month": r.period_month.isoformat(), "amount": r.amount, "status": r.status}
+        for r in await ctx.session.execute(
+          text("""
+            SELECT period_month, amount, status FROM accrual_schedule_installments
+             WHERE company_id = :c AND schedule_id = CAST(CAST(:s AS text) AS uuid) ORDER BY period_month
+          """),
+          params,
+        )
+      ]
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to load accrual schedule: {pg_error_message(e)}") from e
+  if row is None:
+    raise AccrualScheduleNotFoundError()
+  schedule = pg_row(row)
+  if schedule["status"] != "active":
+    raise AccrualScheduleNotActiveError(schedule["status"])
+  if is_accrued_schedule(schedule):
+    raise AccrualReplanInvalidError("accrued_cost" if schedule["direction"] == "expense" else "accrued_income")
+
+  # A credit cancels the pending months before it stornoes the posted ones; a schedule left active with cancelled months
+  # is a credit still settling.
+  if any(i["status"] == "cancelled" for i in installments):
+    raise AccrualReplanInvalidError("cancelled_months")
+  pending = [i for i in installments if i["status"] == "pending"]
+  posted = [i for i in installments if i["status"] == "posted"]
+  if not pending:
+    raise AccrualReplanInvalidError("nothing_pending")
+
+  given_end = change.get("period_end")
+  period_end: str = given_end if given_end is not None else schedule["period_end"]
+  release_day_before: int | None = schedule.get("release_day")
+  release_day: int | None = change.get("release_day", release_day_before)
+  if period_end < schedule["period_start"]:
+    raise AccrualReplanInvalidError("end_before_start")
+  if period_end == schedule["period_end"] and release_day == release_day_before:
+    raise AccrualReplanInvalidError("no_change")
+  last_month = first_of_month(period_end)
+  if any(i["period_month"] > last_month for i in posted):
+    raise AccrualReplanInvalidError("end_before_posted")
+
+  remaining = round_ore(to_double(schedule["total_amount"]) - to_double(sum_ore(i["amount"] for i in posted)))
+  posted_months = {i["period_month"] for i in posted}
+  open_months = [m for m in list_calendar_months(schedule["period_start"], period_end) if m not in posted_months]
+  if not open_months:
+    raise AccrualReplanInvalidError("no_month_left")
+  if js_math_round(to_double(remaining) * 100) < len(open_months):
+    raise AccrualReplanInvalidError("amount_too_small")
+
+  plan = [
+    {"period_month": i.period_month, "amount": i.amount}
+    for i in replan_pending_installments(total_amount=schedule["total_amount"], period_start=schedule["period_start"], period_end=period_end, posted=posted)
+  ]
+  lock_floor = await _fetch_lock_date_floor(ctx.session, ctx.company_id)
+
+  def months(rows: Sequence[Mapping[str, Any]], day: int | None) -> list[AccrualReplanMonth]:
+    booked_on = {**schedule, "release_day": day}
+    return [
+      {"period_month": r["period_month"], "amount": r["amount"], "booking_date": installment_entry_date(booked_on, r["period_month"], lock_floor)} for r in rows
+    ]
+
+  return _PlannedReplan(
+    plan=plan,
+    result={
+      "accrual_schedule_id": schedule["id"],
+      "period_start": schedule["period_start"],
+      "period_end_before": schedule["period_end"],
+      "period_end_after": period_end,
+      "release_day_before": release_day_before,
+      "release_day_after": release_day,
+      "remaining_amount": remaining,
+      "before": months(pending, release_day_before),
+      "after": months(plan, release_day),
+    },
+  )
+
+
+async def replan_accrual_installments(
+  session: AsyncSession,
+  company_id: UUID | str,
+  schedule_id: str,
+  user_id: UUID | str,
+  period_end: str,
+  release_day: int | None,
+  installments: Sequence[Mapping[str, Any]],
+) -> dict[str, int]:
+  """The replan_accrual_installments RPC (disposition python_service): replace a schedule's pending months with
+  `installments` ({period_month, amount}) and set its new end and release day, after checking under the schedule's row
+  lock that the posted and the new months cover the period exactly once and add up to the total. A refusal is an RpcError
+  with the RPC's own text. Runs in the caller's transaction; the caller wraps it in a savepoint."""
+  ctx = current_db_context(session)
+  if ctx is not None and ctx.user_id is not None and str(ctx.user_id) != str(user_id):
+    raise journal_rpc.RpcError("unauthorized: user attribution does not match caller", "42501")
+  params = {"c": str(company_id), "s": schedule_id}
+  role = (
+    await session.execute(
+      text("""
+        SELECT cm.role::text FROM company_members cm JOIN companies co ON co.id = cm.company_id AND co.archived_at IS NULL
+         WHERE cm.company_id = :c AND cm.user_id = :u
+      """),
+      {"c": str(company_id), "u": str(user_id)},
+    )
+  ).scalar_one_or_none()
+  if role not in ("owner", "admin", "member"):
+    raise journal_rpc.RpcError(f"unauthorized: caller cannot write to company {company_id}", "42501")
+
+  # The schedule row serialises re-plans of one schedule.
+  schedule = (
+    (
+      await session.execute(
+        text("SELECT * FROM accrual_schedules WHERE id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c FOR UPDATE"),
+        params,
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if schedule is None:
+    raise journal_rpc.RpcError("ACCRUAL_SCHEDULE_NOT_FOUND")
+  if schedule["status"] != "active":
+    raise journal_rpc.RpcError(f"ACCRUAL_SCHEDULE_NOT_ACTIVE: {schedule['status']}")
+  period_start = schedule["period_start"].isoformat()
+  if period_end < period_start:
+    raise journal_rpc.RpcError("ACCRUAL_REPLAN_INVALID: the period end precedes the period start")
+  if not installments:
+    raise journal_rpc.RpcError("ACCRUAL_REPLAN_INVALID: no months to plan")
+
+  kept = (
+    await session.execute(
+      text("SELECT period_month, amount, status FROM accrual_schedule_installments WHERE schedule_id = CAST(CAST(:s AS text) AS uuid) AND status <> 'pending'"),
+      params,
+    )
+  ).all()
+  # A credit cancels the pending months before it stornoes the posted ones: cancelled months on an active schedule are a
+  # credit still settling.
+  if any(r.status == "cancelled" for r in kept):
+    raise journal_rpc.RpcError("ACCRUAL_REPLAN_CONFLICT: the schedule has cancelled months")
+
+  # Posted and new months together: every month of the period exactly once, adding up to the schedule's total.
+  months = list_calendar_months(period_start, period_end)
+  covered = [i["period_month"] for i in installments] + [r.period_month.isoformat() for r in kept if r.status == "posted"]
+  total = sum((Decimal(str(i["amount"])) for i in installments), Decimal(0)) + sum((r.amount for r in kept if r.status == "posted"), Decimal(0))
+  if sorted(covered) != months or total != schedule["total_amount"]:
+    raise journal_rpc.RpcError("ACCRUAL_REPLAN_CONFLICT: the months no longer cover the period once or add up to the total")
+
+  await session.execute(
+    text("""
+      DELETE FROM accrual_schedule_installments
+       WHERE schedule_id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c AND status = 'pending' AND journal_entry_id IS NULL
+    """),
+    params,
+  )
+  await session.execute(
+    text("""
+      INSERT INTO accrual_schedule_installments (user_id, company_id, schedule_id, period_month, amount, status)
+      VALUES (:u, :c, CAST(CAST(:s AS text) AS uuid), CAST(CAST(:m AS text) AS date), :a, 'pending')
+    """),
+    [{**params, "u": schedule["user_id"], "m": i["period_month"], "a": i["amount"]} for i in installments],
+  )
+  await session.execute(
+    text("""
+      UPDATE accrual_schedules SET period_end = CAST(CAST(:end AS text) AS date), months = :n, release_day = :day
+       WHERE id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c
+    """),
+    {**params, "end": period_end, "n": len(months), "day": release_day},
+  )
+  return {"months": len(months), "pending_months": len(installments)}
+
+
+def _replan_failure(ctx: OperationContext, schedule_id: str, error: Exception) -> OperationOutcome:
+  message = _message(error)
+  if "ACCRUAL_SCHEDULE_NOT_FOUND" in message:
+    return OperationOutcome(ok=False, code="ACCRUAL_NOT_FOUND")
+  if "ACCRUAL_SCHEDULE_NOT_ACTIVE" in message:
+    return OperationOutcome(ok=False, code="ACCRUAL_NOT_ACTIVE")
+  # The posting run booked a month, or another re-plan won, between the read and the write.
+  if "ACCRUAL_REPLAN_CONFLICT" in message:
+    return OperationOutcome(ok=False, code="ACCRUAL_REPLAN_CONFLICT")
+  code = pg_error_code(error) if isinstance(error, DBAPIError) else getattr(error, "code", None)
+  if code == "42501":
+    return OperationOutcome(ok=False, code="FORBIDDEN")
+  ctx.log.error("replan_accrual_installments failed", error=message, scheduleId=schedule_id)
+  return OperationOutcome(ok=False, code="ACCRUAL_REPLAN_FAILED")
+
+
+async def replan_remaining_installments(
+  ctx: OperationContext, schedule_id: str, change: Mapping[str, Any], *, dry_run: bool = False, today: str | None = None
+) -> OperationOutcome:
+  """replanRemainingInstallments, "Ändra periodisering": re-plan the months of a schedule that are not yet posted.
+  `change` is {"period_end"?, "release_day"?}: the period's new last day, and the day each month books on (1-31, clamped
+  to the month's last day; None is the first of the month); a missing key is unchanged. Posted months and their verifikat
+  stay exactly as they are; what remains is split equally over the calendar months of the new period that have no posted
+  month. A deferral only: an upplupen kostnad books each month's last day before its invoice.
+
+  Months whose day has already come are then booked at once, as at creation. The one service behind the dashboard route,
+  the v1 endpoint and the staged MCP tool; a dry run answers the before and after months and writes nothing."""
+  try:
+    planned = await _plan_replan(ctx, schedule_id, change)
+  except AccrualScheduleNotFoundError:
+    return OperationOutcome(ok=False, code="ACCRUAL_NOT_FOUND")
+  except AccrualScheduleNotActiveError as e:
+    return OperationOutcome(ok=False, code="ACCRUAL_NOT_ACTIVE", details={"currentStatus": e.current_status})
+  except AccrualReplanInvalidError as e:
+    return OperationOutcome(ok=False, code="ACCRUAL_REPLAN_INVALID", details={"reason": e.reason}, message_sv=str(e))
+
+  result = planned.result
+  if dry_run:
+    return OperationOutcome(ok=True, dry_run=True, preview=dict(result))
+
+  try:
+    async with ctx.session.begin_nested():
+      await replan_accrual_installments(
+        ctx.session, ctx.company_id, schedule_id, ctx.user_id, result["period_end_after"], result["release_day_after"], planned.plan
+      )
+  except Exception as error:
+    return _replan_failure(ctx, schedule_id, error)
+
+  catch_up = await post_due_installments(ctx.session, ctx.company_id, user_id=ctx.user_id, schedule_id=schedule_id, today=today)
+  if catch_up.failed > 0:
+    log.warning(
+      "accrual catch-up posting after re-plan failed for some installments", companyId=str(ctx.company_id), scheduleId=schedule_id, failed=catch_up.failed
+    )
+  return OperationOutcome(ok=True, data={**result, "posted_now": catch_up.posted})
+
+
+# ── cancelSchedulesForSource / cancelSchedules ────────────────────────────────────────────────────────────────
+
+
 @dataclass(frozen=True, slots=True)
 class CancelSchedulesResult:
   cancelled_schedules: int
   reversed_entries: int
   failed_reversals: int
+
+
+type _FiscalYearBounds = tuple[str, str]
+
+
+def _is_already_reversed(error: Exception) -> bool:
+  return isinstance(error, EntryAlreadyReversedError) or (
+    isinstance(error, CannotReverseNonPostedError) and getattr(error, "currentStatus", None) == "reversed"
+  )
+
+
+def reversal_date_within(year: _FiscalYearBounds | None, reversal_date: str | None) -> str | None:
+  """reversalDateWithin: the credit date when it lies inside the verifikat's own fiscal year (its first and last day),
+  else None: a storno is numbered and booked in its original's year, so it then takes the verifikat's own date."""
+  return reversal_date if reversal_date and year and year[0] <= reversal_date <= year[1] else None
+
+
+async def _storno_installment_dissolution(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, own_year: _FiscalYearBounds | None, reversal_date: str | None
+) -> bool:
+  """stornoInstallmentDissolution: storno a posted month's dissolution for a credit. True when a storno was booked,
+  False when nothing was left to reverse. Raises when a storno fails.
+
+  A dissolution that is already stornoed was undone by an earlier (partially failed) cancel run, which is fine, or by a
+  rättelse: correct_entry posts the corrected month as a new verifikat while the installment keeps pointing at the
+  original, so the books still carry the month. Its live correction is stornoed in its place, or the credit leaves it
+  standing on the interim account and on the cost or revenue account."""
+  try:
+    await engine.reverse_entry(session, company_id, user_id, entry_id, reversal_date_within(own_year, reversal_date))
+    return True
+  except Exception as error:
+    if not _is_already_reversed(error):
+      raise
+
+  live = await live_entry_of(session, company_id, entry_id)
+  if live.exhausted:
+    raise RuntimeError("rättelsekedjan är för lång för att följas")
+  if live.id is None:
+    return False
+
+  try:
+    async with session.begin_nested():
+      live_year = (
+        await session.execute(
+          text("""
+            SELECT to_char(fp.period_start, 'YYYY-MM-DD'), to_char(fp.period_end, 'YYYY-MM-DD')
+              FROM journal_entries je JOIN fiscal_periods fp ON fp.id = je.fiscal_period_id
+             WHERE je.company_id = :c AND je.id = CAST(CAST(:id AS text) AS uuid)
+          """),
+          {"c": str(company_id), "id": live.id},
+        )
+      ).one_or_none()
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to load the corrected dissolution: {pg_error_message(e)}") from e
+  try:
+    await engine.reverse_entry(
+      session, company_id, user_id, live.id, reversal_date_within(cast(_FiscalYearBounds, tuple(live_year)) if live_year else None, reversal_date)
+    )
+    return True
+  except Exception as error:
+    if _is_already_reversed(error):
+      return False
+    raise
 
 
 async def cancel_schedules_for_source(
@@ -633,10 +985,9 @@ async def cancel_schedules_for_source(
   invoice_id: str | None = None,
   reversal_date: str | None = None,
 ) -> CancelSchedulesResult:
-  """cancelSchedulesForSource: when the source invoice is credited, cancel its schedules' pending months and storno
-  every posted dissolution, so origin + dissolutions + stornos + credit net to zero. A schedule is cancelled only when
-  ALL its posted dissolutions reversed cleanly; otherwise it stays active and the stuck installments get a
-  descriptive last_error (callers surface failed_reversals > 0 as a warning)."""
+  """cancelSchedulesForSource: when the source invoice is credited, cancel its schedules (cancel_schedules), so origin +
+  dissolutions + stornos + credit net to zero. Callers surface failed_reversals > 0 as a warning. `reversal_date` (the
+  credit note's date) dates a dissolution's storno only when it lies inside that dissolution's own fiscal year."""
   if not supplier_invoice_id and not invoice_id:
     raise ValueError("cancelSchedulesForSource requires a source invoice id")
   column, source = ("supplier_invoice_id", supplier_invoice_id) if supplier_invoice_id else ("invoice_id", invoice_id)
@@ -653,7 +1004,22 @@ async def cancel_schedules_for_source(
       ]
   except DBAPIError as e:
     raise RuntimeError(f"Failed to load accrual schedules: {pg_error_message(e)}") from e
+  return await cancel_schedules(session, company_id, user_id, schedules, reversal_date=reversal_date, failure_prefix="Storno vid kreditering misslyckades")
 
+
+async def cancel_schedules(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  schedules: Sequence[Mapping[str, Any]],
+  *,
+  failure_prefix: str,
+  reversal_date: str | None = None,
+) -> CancelSchedulesResult:
+  """cancelSchedules: undo what each schedule booked: cancel its pending months, storno every posted dissolution and mark
+  it cancelled, so the interim account holds the whole amount again. The credit of an invoice and the undo of a manual
+  periodisering (accruals/manual.ts) run the same steps; `failure_prefix` names the action in a stuck month's last_error.
+  A schedule whose stornos did not all go through stays active, so the UI keeps showing the un-reversed remainder."""
   cancelled = reversed_count = failed = 0
   for schedule in schedules:
     # Pending months first, so the posting cron cannot book new dissolutions for a credited invoice meanwhile.
@@ -662,27 +1028,27 @@ async def cancel_schedules_for_source(
       text("UPDATE accrual_schedule_installments SET status = 'cancelled' WHERE company_id = :c AND schedule_id = CAST(:s AS uuid) AND status = 'pending'"),
       {"c": str(company_id), "s": schedule["id"]},
     )
+    # The dissolution's own fiscal year rides along: its storno may take the credit date only inside that year.
     posted = await _quiet(
       session,
       text("""
-        SELECT id::text, journal_entry_id::text FROM accrual_schedule_installments
-         WHERE company_id = :c AND schedule_id = CAST(:s AS uuid) AND status = 'posted'
+        SELECT i.id::text, i.journal_entry_id::text, to_char(fp.period_start, 'YYYY-MM-DD'), to_char(fp.period_end, 'YYYY-MM-DD')
+          FROM accrual_schedule_installments i
+          LEFT JOIN journal_entries je ON je.id = i.journal_entry_id
+          LEFT JOIN fiscal_periods fp ON fp.id = je.fiscal_period_id
+         WHERE i.company_id = :c AND i.schedule_id = CAST(:s AS uuid) AND i.status = 'posted'
       """),
       {"c": str(company_id), "s": schedule["id"]},
     )
     schedule_failures = 0
-    for installment_id, journal_entry_id in posted.all() if posted is not None else []:
+    for installment_id, journal_entry_id, year_start, year_end in posted.all() if posted is not None else []:
       if not journal_entry_id:
         continue
       try:
-        await engine.reverse_entry(session, company_id, user_id, journal_entry_id, reversal_date)
-        reversed_count += 1
+        own_year = (year_start, year_end) if year_start else None
+        if await _storno_installment_dissolution(session, company_id, user_id, journal_entry_id, own_year, reversal_date):
+          reversed_count += 1
       except Exception as error:
-        # A dissolution stornoed by an earlier (partially failed) cancel run is fine: idempotent re-credit.
-        if isinstance(error, EntryAlreadyReversedError) or (
-          isinstance(error, CannotReverseNonPostedError) and getattr(error, "currentStatus", None) == "reversed"
-        ):
-          continue
         schedule_failures += 1
         message = _message(error)
         log.warning(
@@ -692,11 +1058,11 @@ async def cancel_schedules_for_source(
           journalEntryId=journal_entry_id,
           message=message,
         )
-        # Posted installments freeze their financial fields, but last_error stays writable.
+        # Posted installments freeze their financial fields, but last_error stays writable: surface the stuck storno.
         await _quiet(
           session,
           text("UPDATE accrual_schedule_installments SET last_error = :e WHERE id = CAST(:id AS uuid) AND company_id = :c"),
-          {"e": f"Storno vid kreditering misslyckades: {message}", "id": installment_id, "c": str(company_id)},
+          {"e": f"{failure_prefix}: {message}", "id": installment_id, "c": str(company_id)},
         )
     if schedule_failures > 0:
       failed += schedule_failures

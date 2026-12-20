@@ -6,8 +6,7 @@ The cases exercise the engine together with ledger's dimension resolver and rule
 dimension-rules.ts, dimension-errors.ts; ledger.api.08), against the real registry tables (company_settings
 .dimensions_enabled, dimensions, dimension_values, account_dimension_rules) instead of the TS's table-keyed mock; a
 "never queried" assertion reads the statements the session executed. The dissolution that a required rule must not
-strand posts through commitAccrualInstallment at f55bc8614, which is engine.ts's bookkeeping.delta.20: behind the pin
-until then.
+strand posts through commitAccrualInstallment.
 """
 
 from typing import Any
@@ -20,13 +19,10 @@ from api.tests.bookkeeping import test_accrual_installment_commit as accrual_doo
 from api.tests.bookkeeping.engine_api05 import Statements, count_statements, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-INSTALLMENT_DOOR = behind_pin("files", "src/lib/bookkeeping/engine.ts", "the dissolution posts through commitAccrualInstallment")
 
 
 @pytest.fixture(autouse=True)
@@ -346,7 +342,6 @@ async def test_never_applies_default_or_fixed_rules_onto_an_opening_balance_entr
   assert (await stored_bags(session, entry["id"]))[0] == {}
 
 
-@INSTALLMENT_DOOR
 async def test_commits_an_untagged_dissolution_despite_a_required_rule_added_after_the_schedule(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   """A dissolution is posted only by its schedule's door, and the required rule must not bite. The TS forced the door's
   fallback (commit_accrual_installment not deployed, PGRST202: outcome posted_unclaimed, through commit_journal_entry).

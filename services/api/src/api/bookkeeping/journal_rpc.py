@@ -2,8 +2,8 @@
 `commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
 `cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000), `correct_entry_metadata`
 (20260723210000) and `correct_entry_lines_inline` (20260831150000 as patched by 20260921181008 and 20260922081830) by
-bookkeeping.api.02. Only
-api.bookkeeping.engine calls them (PLAN 4.3).
+bookkeeping.api.02; `commit_accrual_installment` (20261113020117) and `commit_accrual_dissolution` (20261112181809) by
+bookkeeping.delta.18. Only api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
 SQLSTATE, which the engine wraps in BookkeepingDatabaseError as it wrapped the PostgREST error.
@@ -154,6 +154,146 @@ async def commit_journal_entry(
       {"t": (ctx.actor_type if ctx is not None else None) or "", "l": (ctx.actor_label if ctx is not None else None) or ""},
     )
   return {"voucher_number": next_number}
+
+
+async def _lock_accrual_draft(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str, schedule_id: UUID) -> Decimal:
+  """Pin what the accrual functions can post: an accrual draft of this company for this schedule, with its lines, locked
+  so the lines summed are the lines posted. Returns the draft's debit total."""
+  draft = (
+    await session.execute(
+      text("""
+        SELECT 1 FROM journal_entries
+         WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND status = 'draft' AND source_type = 'accrual' AND source_id = :s
+           FOR UPDATE
+      """),
+      {"id": str(entry_id), "c": str(company_id), "s": schedule_id},
+    )
+  ).scalar_one_or_none()
+  if draft is None:
+    raise RpcError(f"Valid accrual draft not found: {entry_id}", "22023")
+  return (
+    await session.execute(
+      text("""
+        SELECT coalesce(sum(locked.debit_amount), 0)
+          FROM (SELECT debit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(CAST(:id AS text) AS uuid) FOR UPDATE) AS locked
+      """),
+      {"id": str(entry_id)},
+    )
+  ).scalar_one()
+
+
+@_as_rpc_error
+async def commit_accrual_installment(
+  session: AsyncSession, company_id: UUID | str, installment_id: str, entry_id: str, commit_method: str | None = None
+) -> dict[str, Any]:
+  """`commit_accrual_installment(...)` (20261113020117): a periodisering month's verifikat and the month's own row
+  (pending to posted) in one transaction. Returns {"outcome": "posted", "voucher_number"}, or {"outcome": "not_pending"}
+  with nothing written when the month is no longer waiting. The actor is the run_with_actor() scope's."""
+  # commit_journal_entry's first lock, taken before the month's row: two transactions that hold both cannot wait on each
+  # other.
+  await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": str(company_id)})
+  # The month's row is what two posting runs, a credit and a re-plan serialise on.
+  month = (
+    (
+      await session.execute(
+        text("""
+          SELECT schedule_id, status, journal_entry_id, amount FROM accrual_schedule_installments
+           WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c FOR UPDATE
+        """),
+        {"id": str(installment_id), "c": str(company_id)},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if month is None or month["status"] != "pending" or month["journal_entry_id"] is not None:
+    return {"outcome": "not_pending"}
+
+  draft_debit = await _lock_accrual_draft(session, company_id, entry_id, month["schedule_id"])
+  if abs(draft_debit - month["amount"]) > Decimal("0.005"):
+    raise RpcError(f"Accrual installment amount {month['amount']} does not match the draft voucher total {draft_debit}", "23514")
+
+  committed = await commit_journal_entry(session, company_id, entry_id, commit_method)
+  marked = (
+    await session.execute(
+      text("""
+        UPDATE accrual_schedule_installments
+           SET status = 'posted', journal_entry_id = CAST(CAST(:je AS text) AS uuid), posted_at = now(), last_error = NULL
+         WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND status = 'pending' RETURNING id
+      """),
+      {"je": str(entry_id), "id": str(installment_id), "c": str(company_id)},
+    )
+  ).all()
+  # A flip that did not take must not leave the voucher posted: raising rolls the number back too.
+  if not marked:
+    raise RpcError(f"Accrual installment {installment_id} could not be marked posted", "23514")
+  return {"outcome": "posted", **committed}
+
+
+@_as_rpc_error
+async def commit_accrual_dissolution(
+  session: AsyncSession, company_id: UUID | str, schedule_id: str, entry_id: str, installment_ids: list[str], commit_method: str | None = None
+) -> dict[str, Any]:
+  """`commit_accrual_dissolution(...)` (20261112181809): the one verifikat for the rest of a schedule, every pending
+  month and the schedule's completion in one transaction. {"outcome": "not_pending"}, with nothing written, when the
+  pending months are not exactly the ones the draft's amount was added up from."""
+  await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": str(company_id)})
+  params = {"s": str(schedule_id), "c": str(company_id)}
+  schedule = (
+    (
+      await session.execute(
+        text("SELECT id, status FROM accrual_schedules WHERE id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c FOR UPDATE"),
+        params,
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if schedule is None or schedule["status"] != "active":
+    return {"outcome": "not_pending"}
+
+  # Every month still waiting, locked: a single month's posting, a credit and a re-plan write these rows and wait.
+  pending = (
+    (
+      await session.execute(
+        text("""
+          SELECT id, journal_entry_id, amount FROM accrual_schedule_installments
+           WHERE schedule_id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c AND status = 'pending' FOR UPDATE
+        """),
+        params,
+      )
+    )
+    .mappings()
+    .all()
+  )
+  if not pending or any(m["journal_entry_id"] is not None for m in pending) or {str(m["id"]) for m in pending} != {str(i) for i in installment_ids}:
+    return {"outcome": "not_pending"}
+
+  amount = sum((m["amount"] for m in pending), Decimal(0))
+  draft_debit = await _lock_accrual_draft(session, company_id, entry_id, schedule["id"])
+  if abs(draft_debit - amount) > Decimal("0.005"):
+    raise RpcError(f"The pending months add up to {amount}, the draft voucher to {draft_debit}", "23514")
+
+  committed = await commit_journal_entry(session, company_id, entry_id, commit_method)
+  marked = (
+    await session.execute(
+      text("""
+        UPDATE accrual_schedule_installments
+           SET status = 'posted', journal_entry_id = CAST(CAST(:je AS text) AS uuid), posted_at = now(), last_error = NULL
+         WHERE id = ANY(:ids) AND company_id = :c AND status = 'pending' RETURNING id
+      """),
+      {"je": str(entry_id), "ids": [m["id"] for m in pending], "c": str(company_id)},
+    )
+  ).all()
+  # A month that was not marked must not leave the combined voucher posted.
+  if len(marked) != len(pending):
+    raise RpcError(f"Accrual schedule {schedule_id}: {len(marked)} of {len(pending)} months could be marked posted", "23514")
+
+  # Nothing is left to dissolve.
+  await session.execute(
+    text("UPDATE accrual_schedules SET status = 'completed' WHERE id = CAST(CAST(:s AS text) AS uuid) AND company_id = :c AND status = 'active'"), params
+  )
+  return {"outcome": "posted", **committed}
 
 
 @_as_rpc_error
