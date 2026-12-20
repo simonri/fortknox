@@ -576,7 +576,6 @@ class TestPost:
 
   # The pin's BookkeepingDatabaseError reads a lock refusal in its cause as PERIOD_LOCKED (lib/bookkeeping/errors.ts,
   # bookkeeping.delta.20); the Fortknox class still answers BOOKKEEPING_DATABASE_ERROR.
-  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts:BookkeepingDatabaseError (bookkeeping.delta.20)")
   async def test_answers_deferred_tax_that_commit_deferred_tax_refuses_behind_a_lock_as_400_period_locked_not_a_500(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, mocks: Mocks
   ) -> None:

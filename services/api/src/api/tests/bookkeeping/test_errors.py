@@ -346,27 +346,61 @@ EXPORTED_CODES = (
   "JOURNAL_ENTRY_NOT_FOUND",
   "CANNOT_REVERSE_NON_POSTED",
   "CANNOT_REVERSE_STORNO",
+  "CANNOT_REVERSE_COLLECTED_PAYMENT",
   "CANNOT_CORRECT_NON_POSTED",
   "CANNOT_EDIT_NON_DRAFT",
   "CANNOT_CANCEL_NON_DRAFT",
   "ENTRY_ALREADY_REVERSED",
+  "MIGRATED_DEDUCTION_HELD_BY_REQUEST",
+  "REVERSAL_HOOK_MISSING",
+  "SI_REGISTRATION_STORNO_HAS_PAYMENTS",
+  "INVOICE_STORNO_ISSUED",
+  "SALARY_RUN_STORNO_BOOKED",
+  "INVOICE_STORNO_WITHDRAWN",
+  "SI_REGISTRATION_STORNO_CREDITED",
+  "EXPENSE_CLAIM_STORNO_REGISTERED",
+  "EXPENSE_CLAIM_STORNO_PAID",
   "CURRENCY_REVALUATION_ALREADY_EXISTS",
   "ASSET_DEPRECIATION_REFUSED",
   "INVALID_MAPPING_RESULT",
+  "TX_MISSING_SEK_VALUE",
+  "TX_LINES_NOT_BALANCED",
   "BOOKKEEPING_DATABASE_ERROR",
+  "BANK_BOOKING_CONTEXT_REQUIRED",
   "MEANINGLESS_CORRECTION",
   "CORRECTION_CHAIN_TOO_DEEP",
   "NO_OPEN_PERIOD_FOR_DATE",
   "TARGET_PERIOD_CLOSED",
   "TARGET_PERIOD_LOCKED",
+  "SI_ACCRUED_COST_PERIOD_INVALID",
+  "SI_ACCRUED_COST_PERIOD_LOCKED",
+  "INVOICE_ACCRUED_INCOME_PERIOD_INVALID",
+  "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED",
+  "SI_PREPAID_COST_PERIOD_PAST",
+  "INVOICE_DEFERRED_INCOME_PERIOD_PAST",
+  "CUTOFF_CARRY_REVERSAL_DATE",
+  "KONTANTMETOD_CARRY_HAS_SETTLEMENTS",
+  "CUTOFF_CARRY_CORRECTION_REFUSED",
+  "OPENING_BALANCE_CORRECTION_OWN_FLOW",
+  "SALARY_RUN_CORRECTION_OWN_FLOW",
+  "DEPRECIATION_CORRECTION_OWN_FLOW",
+  "IMPORT_VAT_WITHOUT_BASE",
+  "CORRECTION_BANK_ACCOUNT_CHANGED",
+  "UNATTENDED_COMMIT_LIMIT_EXCEEDED",
+  "BOOKING_REVIEW_REQUIRED",
+  "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE",
+  "BOOKING_REVIEW_LIMIT",
 )
+# Codes errors.ts exports that no class carries as its own: the bank-booking guard's (a BookkeepingDatabaseError code)
+# and DeferralPeriodPastError's two, set per instance by direction.
+NOT_A_CLASS_CODE = frozenset({"BANK_BOOKING_CONTEXT_REQUIRED", "SI_PREPAID_COST_PERIOD_PAST", "INVOICE_DEFERRED_INCOME_PERIOD_PAST"})
 
 
 class TestExportedErrorCodes:
   def test_every_code_errors_ts_exports_is_a_module_constant_with_its_own_name_as_value(self) -> None:
     from api.bookkeeping import service
 
-    assert len(EXPORTED_CODES) == 22
+    assert len(EXPORTED_CODES) == 53
     for name in EXPORTED_CODES:
       assert getattr(service, name, None) == name, name
 
@@ -375,4 +409,6 @@ class TestExportedErrorCodes:
 
     classes = [c for c in vars(service).values() if isinstance(c, type) and issubclass(c, service._BookkeepingError)]
     for name in EXPORTED_CODES:
-      assert sum(1 for c in classes if getattr(c, "code", None) == name) == 1, name
+      # A subclass that inherits its code (SIESourceVoucherTakenError) is not counted.
+      owners = sum(1 for c in classes if c.__dict__.get("code") == name)
+      assert owners == (0 if name in NOT_A_CLASS_CODE else 1), name

@@ -164,7 +164,9 @@ def get_category_account_mapping(
     # The sale's treatment, legal form and nature pick the revenue account, as on an invoice. income_other stays on 3999
     # whatever its treatment (3900 är gruppkonto): other operating income is not nettoomsättning.
     income_account = (
-      INCOME_ACCOUNTS["income_other"] if category == "income_other" else get_revenue_account(resolved_vat, entity_type, {"goods": category == "income_products"})
+      INCOME_ACCOUNTS["income_other"]
+      if category == "income_other"
+      else get_revenue_account(resolved_vat, entity_type, {"goods": category == "income_products"})
     )
     return _orient_business_mapping("income", is_category_reversal(category, amount), income_account, resolved_vat)
 

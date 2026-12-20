@@ -2,10 +2,10 @@
 
 import math
 import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
-from collections.abc import Mapping
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -65,10 +65,11 @@ from api.bookkeeping.storage_proxy import storage_token_from_authorization as st
 from api.bookkeeping.supplier_invoice_underlag import sweep_floating_supplier_invoice_documents as sweep_floating_supplier_invoice_documents
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
+from api.common.database_refusal import database_refusal
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
-from api.common.structured_errors import conflict_code
+from api.common.structured_errors import conflict_code, get_error_entry
 
 
 def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", options: Mapping[str, bool] | None = None) -> str:
@@ -140,7 +141,8 @@ def standard_voucher_series_map() -> dict[str, str]:
 # ── Typed bookkeeping errors (lib/bookkeeping/errors.ts, ported early by bookkeeping.api.01) ─────────────────
 #
 # The contract the error dispatch (api.common.errors, api.common.error_messages) reads: `code` (BookkeepingDatabaseError:
-# conflict_code(cause) for a PT409, else BOOKKEEPING_DATABASE_ERROR) and `name`, and the public fields as instance
+# conflict_code(cause) for a PT409, BANK_BOOKING_CONTEXT_REQUIRED for the bank-booking guard, a lock refusal's
+# registry code, else BOOKKEEPING_DATABASE_ERROR) and `name`, and the public fields as instance
 # attributes named as in the TS (camelCase), listed per class in FIELDS in the order of Object.keys.
 # tests/parity/platform/test_parity_stub_error_classes.py pins code, FIELDS, the constructor parameters and
 # is_bookkeeping_error membership against Node.
@@ -156,19 +158,51 @@ ENTRY_DATE_OUTSIDE_FISCAL_PERIOD = "ENTRY_DATE_OUTSIDE_FISCAL_PERIOD"
 JOURNAL_ENTRY_NOT_FOUND = "JOURNAL_ENTRY_NOT_FOUND"
 CANNOT_REVERSE_NON_POSTED = "CANNOT_REVERSE_NON_POSTED"
 CANNOT_REVERSE_STORNO = "CANNOT_REVERSE_STORNO"
+CANNOT_REVERSE_COLLECTED_PAYMENT = "CANNOT_REVERSE_COLLECTED_PAYMENT"
 CANNOT_CORRECT_NON_POSTED = "CANNOT_CORRECT_NON_POSTED"
 CANNOT_EDIT_NON_DRAFT = "CANNOT_EDIT_NON_DRAFT"
 CANNOT_CANCEL_NON_DRAFT = "CANNOT_CANCEL_NON_DRAFT"
 ENTRY_ALREADY_REVERSED = "ENTRY_ALREADY_REVERSED"
+MIGRATED_DEDUCTION_HELD_BY_REQUEST = "MIGRATED_DEDUCTION_HELD_BY_REQUEST"
+REVERSAL_HOOK_MISSING = "REVERSAL_HOOK_MISSING"
+SI_REGISTRATION_STORNO_HAS_PAYMENTS = "SI_REGISTRATION_STORNO_HAS_PAYMENTS"
+INVOICE_STORNO_ISSUED = "INVOICE_STORNO_ISSUED"
+SALARY_RUN_STORNO_BOOKED = "SALARY_RUN_STORNO_BOOKED"
+INVOICE_STORNO_WITHDRAWN = "INVOICE_STORNO_WITHDRAWN"
+SI_REGISTRATION_STORNO_CREDITED = "SI_REGISTRATION_STORNO_CREDITED"
+EXPENSE_CLAIM_STORNO_REGISTERED = "EXPENSE_CLAIM_STORNO_REGISTERED"
+EXPENSE_CLAIM_STORNO_PAID = "EXPENSE_CLAIM_STORNO_PAID"
 CURRENCY_REVALUATION_ALREADY_EXISTS = "CURRENCY_REVALUATION_ALREADY_EXISTS"
 ASSET_DEPRECIATION_REFUSED = "ASSET_DEPRECIATION_REFUSED"
 INVALID_MAPPING_RESULT = "INVALID_MAPPING_RESULT"
+TX_MISSING_SEK_VALUE = "TX_MISSING_SEK_VALUE"
+TX_LINES_NOT_BALANCED = "TX_LINES_NOT_BALANCED"
 BOOKKEEPING_DATABASE_ERROR = "BOOKKEEPING_DATABASE_ERROR"
+# guard_bank_booking_context's refusal of a bank row's verifikat that does not name its row (23514).
+BANK_BOOKING_CONTEXT_REQUIRED = "BANK_BOOKING_CONTEXT_REQUIRED"
 MEANINGLESS_CORRECTION = "MEANINGLESS_CORRECTION"
 CORRECTION_CHAIN_TOO_DEEP = "CORRECTION_CHAIN_TOO_DEEP"
 NO_OPEN_PERIOD_FOR_DATE = "NO_OPEN_PERIOD_FOR_DATE"
 TARGET_PERIOD_CLOSED = "TARGET_PERIOD_CLOSED"
 TARGET_PERIOD_LOCKED = "TARGET_PERIOD_LOCKED"
+SI_ACCRUED_COST_PERIOD_INVALID = "SI_ACCRUED_COST_PERIOD_INVALID"
+SI_ACCRUED_COST_PERIOD_LOCKED = "SI_ACCRUED_COST_PERIOD_LOCKED"
+INVOICE_ACCRUED_INCOME_PERIOD_INVALID = "INVOICE_ACCRUED_INCOME_PERIOD_INVALID"
+INVOICE_ACCRUED_INCOME_PERIOD_LOCKED = "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"
+SI_PREPAID_COST_PERIOD_PAST = "SI_PREPAID_COST_PERIOD_PAST"
+INVOICE_DEFERRED_INCOME_PERIOD_PAST = "INVOICE_DEFERRED_INCOME_PERIOD_PAST"
+CUTOFF_CARRY_REVERSAL_DATE = "CUTOFF_CARRY_REVERSAL_DATE"
+KONTANTMETOD_CARRY_HAS_SETTLEMENTS = "KONTANTMETOD_CARRY_HAS_SETTLEMENTS"
+CUTOFF_CARRY_CORRECTION_REFUSED = "CUTOFF_CARRY_CORRECTION_REFUSED"
+OPENING_BALANCE_CORRECTION_OWN_FLOW = "OPENING_BALANCE_CORRECTION_OWN_FLOW"
+SALARY_RUN_CORRECTION_OWN_FLOW = "SALARY_RUN_CORRECTION_OWN_FLOW"
+DEPRECIATION_CORRECTION_OWN_FLOW = "DEPRECIATION_CORRECTION_OWN_FLOW"
+IMPORT_VAT_WITHOUT_BASE = "IMPORT_VAT_WITHOUT_BASE"
+CORRECTION_BANK_ACCOUNT_CHANGED = "CORRECTION_BANK_ACCOUNT_CHANGED"
+UNATTENDED_COMMIT_LIMIT_EXCEEDED = "UNATTENDED_COMMIT_LIMIT_EXCEEDED"
+BOOKING_REVIEW_REQUIRED = "BOOKING_REVIEW_REQUIRED"
+ACCRUAL_DRAFT_POSTED_BY_SCHEDULE = "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
+BOOKING_REVIEW_LIMIT = "BOOKING_REVIEW_LIMIT"
 
 
 def _js(value: Any) -> str:
@@ -392,9 +426,21 @@ class InvalidMappingResultError(_BookkeepingError):
     )
 
 
+type MeaninglessCorrectionReason = Literal["net_zero_per_account", "identical_to_original", "no_date_change", "negates_original", "currency_incomplete"]
+
 _MEANINGLESS = {
   "net_zero_per_account": "Correction lines net to zero on every account: no economic event represented (BFL 5 kap. 5 §).",
   "no_date_change": "New date equals the current date: nothing to move.",
+  "negates_original": (
+    "Correction lines are the original with debit and credit swapped: the storno already reverses the original, so this "
+    + "would reverse it a second time. To only cancel the entry, reverse it (storno). Pass sides_swapped=true only when the original itself was "
+    + "booked with debit and credit swapped."
+  ),
+  "currency_incomplete": (
+    "Correction changes only currency, and a line's currency is incomplete: a line whose original is in a foreign "
+    + "currency would post in kronor without it, and a foreign-currency line needs its amount in currency and rate. State currency, "
+    + "amount_in_currency and exchange_rate on every such line, or currency 'SEK' to post it in kronor."
+  ),
 }
 
 
@@ -402,7 +448,7 @@ class MeaninglessCorrectionError(_BookkeepingError):
   code = MEANINGLESS_CORRECTION
   FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
 
-  def __init__(self, reason: Literal["net_zero_per_account", "identical_to_original", "no_date_change"]) -> None:
+  def __init__(self, reason: MeaninglessCorrectionReason) -> None:
     self._init(_MEANINGLESS.get(reason, "Correction lines are identical to the original entry: nothing to correct."), reason=reason)
 
 
@@ -444,6 +490,59 @@ class TargetPeriodLockedError(_BookkeepingError):
     self._init(f"The fiscal period covering {date} is locked{f' (lock date {lock_date})' if lock_date else ''}", date=date, lockDate=lock_date)
 
 
+# BookkeepingOperation: the `operation` tags BookkeepingDatabaseError carries, kept for logs. The constructor is typed
+# `str` because some call sites pass a tag held in a variable.
+type BookkeepingOperation = Literal[
+  "import_sie_chunk",
+  "undo_sie_import_chunk",
+  "undo_sie_duplicate_repair_chunk",
+  "get_next_voucher_number",
+  "peek_next_voucher_number",
+  "resolve_account_ids",
+  "create_draft_entry",
+  "create_entry_lines",
+  "cancel_draft_entry",
+  "commit_entry",
+  "commit_asset_disposal",
+  "fetch_asset_disposal_entry",
+  "commit_asset_depreciation",
+  "fetch_asset_depreciation_entry",
+  "commit_asset_component_replacement",
+  "fetch_asset_component_replacement_entry",
+  "commit_asset_value_adjustment",
+  "fetch_asset_value_adjustment_entry",
+  "commit_accrual_installment",
+  "fetch_accrual_installment_entry",
+  "commit_accrual_dissolution",
+  "fetch_accrual_dissolution_entry",
+  "commit_deferred_tax",
+  "fetch_deferred_tax_entry",
+  "commit_contract_revenue",
+  "fetch_contract_revenue_entry",
+  "commit_k3_transition",
+  "fetch_k3_transition_entry",
+  "load_collected_payment_rows",
+  "load_collections_rebook",
+  "create_reversal_entry",
+  "create_reversal_lines",
+  "post_reversal_entry",
+  "load_stornos_of_original",
+  "load_open_periods",
+  "load_correction_register",
+  "replace_opening_balance",
+  "create_corrected_entry",
+  "create_corrected_lines",
+  "post_corrected_entry",
+  "fetch_currency_receivables",
+  "fetch_currency_payables",
+  "check_existing_revaluation",
+  "resolve_settlement_account",
+  "resolve_paying_account",
+  "record_business_event",
+  "link_business_event",
+]
+
+
 class BookkeepingDatabaseError(_BookkeepingError):
   code = BOOKKEEPING_DATABASE_ERROR
   FIELDS: ClassVar[tuple[str, ...]] = ("operation", "cause", "pgCode")
@@ -454,12 +553,520 @@ class BookkeepingDatabaseError(_BookkeepingError):
     self.cause = cause if cause is not None else UNDEFINED
     self.pgCode = pg_code if pg_code is not None else UNDEFINED
     self.name = "BookkeepingDatabaseError"
-    # A PT409 refusal keeps the name the database raised it with.
-    self.code = conflict_code(cause) if pg_code == "PT409" else BOOKKEEPING_DATABASE_ERROR  # type: ignore[misc]
+    # A PT409 refusal keeps the name the database raised it with, so the user reads what was refused rather than a
+    # generic conflict. So does the bank-booking guard's 23514 for a bank row's verifikat that does not name its row
+    # (no retry posts it), and a write behind a period lock, a closed year or the lock date: the lock holds, so it is
+    # PERIOD_LOCKED, not a retryable 500.
+    refusal = database_refusal(cause) if cause else None
+    if pg_code == "PT409":
+      code = conflict_code(cause)
+    elif is_bank_booking_context_refusal(pg_code, cause):
+      code = BANK_BOOKING_CONTEXT_REQUIRED
+    elif refusal is not None:
+      code = refusal.code
+    else:
+      code = BOOKKEEPING_DATABASE_ERROR
+    self.code = code  # type: ignore[misc]
+
+
+def is_bank_booking_context_refusal(pg_code: Any, message: Any) -> bool:
+  """isBankBookingContextRefusal: guard_bank_booking_context's refusal as the database raises it (23514, named
+  BANK_BOOKING_CONTEXT_REQUIRED). An answer, not a failure: the doors reply 409 with where to book the bank row."""
+  return pg_code == "23514" and message == BANK_BOOKING_CONTEXT_REQUIRED
+
+
+class SIESourceVoucherTakenError(BookkeepingDatabaseError):
+  """An SIE voucher chunk refused by journal_import_source_owned_idx: one of its vouchers has the source series and
+  number of a posted imported verifikat of the same fiscal year. The chunk is refused the same way on every try, so the
+  SIE worker stops the job instead of retrying it. `voucherRef` names the voucher ("A762") when the refusal's key does."""
+
+  FIELDS: ClassVar[tuple[str, ...]] = ("operation", "cause", "pgCode", "voucherRef")
+
+  def __init__(self, cause: str, voucher_ref: str | None) -> None:
+    super().__init__("import_sie_chunk", cause, "23505")
+    self.voucherRef = voucher_ref
+    self.name = "SIESourceVoucherTakenError"
+
+
+_SIE_SOURCE_VOUCHER_KEY = re.compile(r"=\([0-9a-f-]{36}, [0-9a-f-]{36}, (.*), (-?\d+)\) already exists")
+
+
+def sie_source_voucher_taken(error: Mapping[str, Any]) -> SIESourceVoucherTakenError | None:
+  """sieSourceVoucherTaken: the journal_import_source_owned_idx refusal in an import_sie_chunk error ({code, message,
+  details}), or None for any other failure. The unique violation's detail names the key: "Key (company_id,
+  fiscal_period_id, source_voucher_series, source_voucher_number)=(<uuid>, <uuid>, A, 762) already exists." """
+  message = error.get("message") or ""
+  if error.get("code") != "23505" or '"journal_import_source_owned_idx"' not in message:
+    return None
+  key = _SIE_SOURCE_VOUCHER_KEY.search(error.get("details") or "")
+  return SIESourceVoucherTakenError(message, f"{key.group(1).strip()}{key.group(2)}" if key else None)
+
+
+class CannotReverseCollectedPaymentError(_BookkeepingError):
+  """A payment the collections provider collected (invoice_payments.source 'collections') is corrected only through the
+  collections rebook, never a generic storno: the payment row cannot be removed (block_delete_collected_payment), so a
+  storno would reopen the receivable in the ledger while the invoice stays paid."""
+
+  code = CANNOT_REVERSE_COLLECTED_PAYMENT
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    self._init("A payment collected by the collections provider cannot be reversed through the generic storno")
+
+
+class MigratedDeductionHeldByRequestError(_BookkeepingError):
+  """The reclassification voucher of a migrated invoice's household deduction would be reversed while a begäran made
+  here holds that invoice: the begäran must be cancelled first."""
+
+  code = MIGRATED_DEDUCTION_HELD_BY_REQUEST
+  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
+
+  def __init__(self, invoice_id: str) -> None:
+    self._init("The invoice is held by a ROT/RUT request; cancel the request before reversing", invoiceId=invoice_id)
+
+
+class ReversalHookMissingError(_BookkeepingError):
+  """reverse_entry refuses before anything is written when the entry's source type needs a business-state mirror on
+  storno and no reversal hook for it is registered."""
+
+  code = REVERSAL_HOOK_MISSING
+  FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
+
+  def __init__(self, source_type: str) -> None:
+    self._init(f"No reversal hook is registered for source type {source_type}; the storno was refused before anything was written", sourceType=source_type)
+
+
+class SupplierInvoiceRegistrationHasPaymentsError(_BookkeepingError):
+  """The registration verifikat of a supplier invoice would be reversed while the invoice has payments: they clear 2440
+  against the registration, so they are undone first (lib/supplier-invoices/registration-reversal.ts)."""
+
+  code = SI_REGISTRATION_STORNO_HAS_PAYMENTS
+  FIELDS: ClassVar[tuple[str, ...]] = ("supplierInvoiceId",)
+
+  def __init__(self, supplier_invoice_id: str) -> None:
+    self._init(
+      "The supplier invoice this voucher registers has payments. Undo the payments first, then reverse the voucher.",
+      supplierInvoiceId=supplier_invoice_id,
+    )
+
+
+class IssuedInvoiceStornoError(_BookkeepingError):
+  """The verifikat of a customer invoice would be reversed after the invoice was sent or paid: such an invoice is
+  withdrawn with Kreditera (lib/invoices/invoice-verifikat-reversal.ts)."""
+
+  code = INVOICE_STORNO_ISSUED
+  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
+
+  def __init__(self, invoice_id: str) -> None:
+    self._init("The voucher books a customer invoice that has been sent or paid. Credit the invoice instead.", invoiceId=invoice_id)
+
+
+class BookedSalaryRunStornoError(_BookkeepingError):
+  """A verifikat of a booked salary run would be reversed on its own: Korrigera lönekörning reverses all of the run's
+  verifikat together (lib/salary/run-verifikat-reversal.ts)."""
+
+  code = SALARY_RUN_STORNO_BOOKED
+  FIELDS: ClassVar[tuple[str, ...]] = ("salaryRunId",)
+
+  def __init__(self, salary_run_id: str) -> None:
+    self._init("The voucher belongs to a booked payroll run. Correct the payroll run instead.", salaryRunId=salary_run_id)
+
+
+class WithdrawnInvoiceStornoError(_BookkeepingError):
+  """The verifikat of a customer invoice would be reversed after the invoice was credited or written off as a
+  kundförlust: the sale is already out of the ledger (lib/invoices/invoice-verifikat-reversal.ts)."""
+
+  code = INVOICE_STORNO_WITHDRAWN
+  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId", "invoiceStatus")
+
+  def __init__(self, invoice_id: str, invoice_status: str) -> None:
+    self._init(
+      "The voucher books a customer invoice that is already credited or written off. Its voucher is not reversed again.",
+      invoiceId=invoice_id,
+      invoiceStatus=invoice_status,
+    )
+
+
+class SupplierInvoiceRegistrationCreditedError(_BookkeepingError):
+  """The registration verifikat of a supplier invoice would be reversed while the invoice is credited: the crediting is
+  undone first (lib/supplier-invoices/registration-reversal.ts)."""
+
+  code = SI_REGISTRATION_STORNO_CREDITED
+  FIELDS: ClassVar[tuple[str, ...]] = ("supplierInvoiceId",)
+
+  def __init__(self, supplier_invoice_id: str) -> None:
+    self._init(
+      "The supplier invoice this voucher registers is credited. Undo the credit first, then reverse the voucher.",
+      supplierInvoiceId=supplier_invoice_id,
+    )
+
+
+class RegisteredExpenseClaimStornoError(_BookkeepingError):
+  """The verifikat of an expense claim would be reversed while the claim stands and is not yet repaid: Ta bort on the
+  claim reverses the verifikat and removes the claim together (lib/expenses/claim-verifikat-reversal.ts)."""
+
+  code = EXPENSE_CLAIM_STORNO_REGISTERED
+  FIELDS: ClassVar[tuple[str, ...]] = ("expenseClaimId",)
+
+  def __init__(self, expense_claim_id: str) -> None:
+    self._init("The voucher books an expense claim. Delete the claim instead, which reverses the voucher with it.", expenseClaimId=expense_claim_id)
+
+
+class PaidExpenseClaimStornoError(_BookkeepingError):
+  """The verifikat of an expense claim would be reversed after the claim was paid out or put on a payslip past draft:
+  the verifikat is corrected instead (lib/expenses/claim-verifikat-reversal.ts)."""
+
+  code = EXPENSE_CLAIM_STORNO_PAID
+  FIELDS: ClassVar[tuple[str, ...]] = ("expenseClaimId",)
+
+  def __init__(self, expense_claim_id: str) -> None:
+    self._init("The voucher books an expense claim that is paid out or repaid with salary. Correct the voucher instead.", expenseClaimId=expense_claim_id)
+
+
+class AssetComponentsChangedError(_BookkeepingError):
+  """The K3 component split a posting was computed with no longer matches the register: recalculate the proposal."""
+
+  code = "ASSET_COMPONENTS_CHANGED"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    self._init("Asset components changed: recalculate the proposal before posting")
+
+
+# The refusals of a component replacement that leave nothing posted.
+type AssetComponentRefusal = Literal[
+  "ASSET_COMPONENT_NOT_FOUND", "ASSET_COMPONENT_NOT_ACTIVE", "ASSET_LAST_COMPONENT", "ASSET_COMPONENT_STATE_CHANGED", "ASSET_COMPONENT_IMPAIRED"
+]
+_ASSET_COMPONENT_REFUSALS: tuple[str, ...] = (
+  "ASSET_COMPONENT_NOT_FOUND",
+  "ASSET_COMPONENT_NOT_ACTIVE",
+  "ASSET_LAST_COMPONENT",
+  "ASSET_COMPONENT_STATE_CHANGED",
+  "ASSET_COMPONENT_IMPAIRED",
+)
+
+
+class AssetComponentRefusedError(_BookkeepingError):
+  """A component replacement refused (its code per instance: a known reason, else ASSET_COMPONENT_STATE_CHANGED)."""
+
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self, reason: str) -> None:
+    code = reason if reason in _ASSET_COMPONENT_REFUSALS else "ASSET_COMPONENT_STATE_CHANGED"
+    Exception.__init__(self, code)
+    self.code: AssetComponentRefusal = code  # type: ignore[assignment]
+    self.name = "AssetComponentRefusedError"
+
+
+# Why a nedskrivning or its reversal (ÅRL 4:5, K3 27) cannot be posted.
+type AssetValueAdjustmentBlock = Literal[
+  "disposed",
+  "period_locked",
+  "before_acquisition",
+  "not_at_balance_sheet_date",
+  "later_depreciation_posted",
+  "later_adjustment",
+  "year_not_depreciated",
+  "history_incomplete",
+  "no_write_down",
+  "nothing_to_reverse",
+  "goodwill_reversal",
+  "components_changed",
+  "exceeds_carrying_amount",
+  "exceeds_write_down",
+]
+
+VALUE_ADJUSTMENT_BLOCK_SV: dict[str, str] = {
+  "disposed": "Tillgången är avyttrad och kan inte skrivas ned.",
+  "period_locked": "Räkenskapsåret är låst eller stängt.",
+  "before_acquisition": "Räkenskapsåret slutar före tillgångens anskaffningsdatum.",
+  "not_at_balance_sheet_date": "En nedskrivning bokförs per balansdagen, räkenskapsårets sista dag.",
+  "later_depreciation_posted": "Avskrivning för ett senare räkenskapsår är redan bokförd. Återför den med storno först.",
+  "later_adjustment": "En senare nedskrivning eller återföring är redan bokförd. Återför den med storno först.",
+  "year_not_depreciated": "Bokför årets avskrivning för tillgången först: nedskrivningen prövas mot det redovisade värdet efter avskrivning.",
+  "history_incomplete": (
+    "Avskrivningen för tidigare år finns inte i anläggningsregistret, så det redovisade värdet är inte känt. Bokför de "
+    + "åren eller ange redan avskrivet belopp först."
+  ),
+  "no_write_down": "Återvinningsvärdet är inte lägre än det redovisade värdet: ingen nedskrivning behövs (K3 27.2).",
+  "nothing_to_reverse": (
+    "Det finns ingen nedskrivning att återföra: ingen är bokförd, eller återvinningsvärdet ryms inte över det redovisade " + "värdet (K3 27.15)."
+  ),
+  "goodwill_reversal": "En nedskrivning av goodwill får inte återföras (ÅRL 4 kap. 5 §).",
+  "components_changed": "Komponenterna har ändrats sedan beräkningen. Räkna om och försök igen.",
+  "exceeds_carrying_amount": "Nedskrivningen är större än det redovisade värdet. Räkna om och försök igen.",
+  "exceeds_write_down": "Återföringen är större än nedskrivningen som återstår. Räkna om och försök igen.",
+}
+
+# The refusals commit_asset_value_adjustment raises (PT409 message) by reason.
+_VALUE_ADJUSTMENT_RPC_REFUSALS: dict[str, AssetValueAdjustmentBlock] = {
+  "ASSET_DISPOSED": "disposed",
+  "NOT_AT_BALANCE_SHEET_DATE": "not_at_balance_sheet_date",
+  "LATER_DEPRECIATION_POSTED": "later_depreciation_posted",
+  "LATER_ADJUSTMENT_POSTED": "later_adjustment",
+  "EXCEEDS_CARRYING_AMOUNT": "exceeds_carrying_amount",
+  "EXCEEDS_WRITE_DOWN": "exceeds_write_down",
+  "GOODWILL_REVERSAL_FORBIDDEN": "goodwill_reversal",
+  "ASSET_COMPONENTS_CHANGED": "components_changed",
+}
+
+
+def value_adjustment_block_from_rpc(message: str) -> AssetValueAdjustmentBlock | None:
+  """valueAdjustmentBlockFromRpc: the block a commit_asset_value_adjustment refusal names, or None."""
+  return _VALUE_ADJUSTMENT_RPC_REFUSALS.get(message)
+
+
+class AssetValueAdjustmentBlockedError(_BookkeepingError):
+  """A nedskrivning or reversal that cannot be posted, before or by commit_asset_value_adjustment; nothing was posted.
+  The message is the Swedish reason (409 ASSET_VALUE_ADJUSTMENT_BLOCKED)."""
+
+  code = "ASSET_VALUE_ADJUSTMENT_BLOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
+
+  def __init__(self, reason: AssetValueAdjustmentBlock) -> None:
+    # `new Error(undefined)` for a reason outside the map: an empty message.
+    self._init(VALUE_ADJUSTMENT_BLOCK_SV.get(reason, ""), reason=reason)
+
+
+# Why the transition to K3 (BFNAR 2012:1 kap. 35), or a split at it, cannot proceed.
+type K3TransitionBlock = Literal[
+  "not_k3",
+  "already_started",
+  "not_started",
+  "committed",
+  "has_splits",
+  "period_locked",
+  "asset_disposed",
+  "asset_not_splittable",
+  "asset_acquired_under_k3",
+  "later_depreciation_posted",
+  "asset_impaired",
+  "asset_has_components",
+  "split_in_use",
+  "asset_changed",
+]
+
+K3_TRANSITION_BLOCK_SV: dict[str, str] = {
+  "not_k3": "Räkenskapsåret upprättas inte enligt K3. Välj K3 för året först.",
+  "already_started": "Övergången till K3 är redan påbörjad. Kapitel 35 tillämpas en gång (K3 punkt 35.1).",
+  "not_started": "Påbörja övergången till K3 först.",
+  "committed": "Övergången till K3 är redan bokförd. Återför övergångsverifikationen med storno för att ändra den.",
+  "has_splits": "Ångra komponentuppdelningarna som gjorts vid övergången först.",
+  "period_locked": "Räkenskapsåret är låst eller stängt.",
+  "asset_disposed": "Tillgången är avyttrad.",
+  "asset_not_splittable": "Bara materiella anläggningstillgångar delas upp på komponenter (K3 punkt 17.4), och mark skrivs aldrig av.",
+  "asset_acquired_under_k3": "Tillgången är anskaffad under ett K3-år: dela upp den på komponenter i anläggningsregistret i stället.",
+  "later_depreciation_posted": "Avskrivning är redan bokförd för tillgången från övergångsdagen. Återför den med storno först.",
+  "asset_impaired": "Tillgången har en nedskrivning. Återför den innan tillgången delas upp på komponenter.",
+  "asset_has_components": "Tillgången är redan uppdelad på komponenter.",
+  "split_in_use": "Uppdelningen kan inte ändras längre: en komponent har avskrivits, bytts ut eller tillkommit efter övergången.",
+  "asset_changed": "Tillgången har ändrats sedan beräkningen. Räkna om och försök igen.",
+}
+
+# The refusals the K3 transition RPCs raise (PT409 message) by reason.
+_K3_TRANSITION_RPC_REFUSALS: dict[str, K3TransitionBlock] = {
+  "K3_TRANSITION_NOT_STARTED": "not_started",
+  "K3_TRANSITION_NOT_K3": "not_k3",
+  "K3_TRANSITION_COMMITTED": "committed",
+  "K3_TRANSITION_HAS_SPLITS": "has_splits",
+  "ASSET_DISPOSED": "asset_disposed",
+  "ASSET_NOT_SPLITTABLE": "asset_not_splittable",
+  "ASSET_ACQUIRED_UNDER_K3": "asset_acquired_under_k3",
+  "LATER_DEPRECIATION_POSTED": "later_depreciation_posted",
+  "ASSET_IMPAIRED": "asset_impaired",
+  "ASSET_HAS_COMPONENTS": "asset_has_components",
+  "TRANSITION_SPLIT_IN_USE": "split_in_use",
+  "ASSET_COMPONENTS_CHANGED": "asset_changed",
+}
+
+
+def k3_transition_block_from_rpc(message: str) -> K3TransitionBlock | None:
+  """k3TransitionBlockFromRpc: the block a K3 transition RPC refusal names, or None."""
+  return _K3_TRANSITION_RPC_REFUSALS.get(message)
+
+
+class K3TransitionBlockedError(_BookkeepingError):
+  """The transition to K3, or a component split at it, refused before or by its RPC; nothing was written. The message is
+  the Swedish reason (409 K3_TRANSITION_BLOCKED)."""
+
+  code = "K3_TRANSITION_BLOCKED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
+
+  def __init__(self, reason: K3TransitionBlock) -> None:
+    self._init(K3_TRANSITION_BLOCK_SV.get(reason, ""), reason=reason)
+
+
+class K3TransitionInvalidError(_BookkeepingError):
+  """Transition input that cannot be booked, with the Swedish rule (400 INVALID_K3_TRANSITION)."""
+
+  code = "INVALID_K3_TRANSITION"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self, message: str) -> None:
+    self._init(message)
+
+
+class DeferredTaxAlreadyPostedError(_BookkeepingError):
+  """The year's deferred tax is already posted (commit_deferred_tax): a new calculation needs the earlier voucher
+  reversed first (409)."""
+
+  code = "DEFERRED_TAX_ALREADY_POSTED"
+  FIELDS: ClassVar[tuple[str, ...]] = ()
+
+  def __init__(self) -> None:
+    self._init("DEFERRED_TAX_ALREADY_POSTED")
+
+
+type ContractRevenueRefusal = Literal["not_k3", "stale", "later_year"]
+
+_CONTRACT_REVENUE_REFUSALS: dict[str, str] = {
+  "not_k3": "CONTRACT_REVENUE_NOT_K3",
+  "stale": "CONTRACT_REVENUE_STALE",
+  "later_year": "CONTRACT_REVENUE_LATER_YEAR_BOOKED",
+}
+
+
+def contract_revenue_refusal_from_rpc(message: str) -> ContractRevenueRefusal | None:
+  """contractRevenueRefusalFromRpc: the refusal commit_contract_revenue raised (PT409 with this message), or None."""
+  for reason, raised in _CONTRACT_REVENUE_REFUSALS.items():
+    if raised == message:
+      return reason  # type: ignore[return-value]
+  return None
+
+
+class ContractRevenueRefusedError(_BookkeepingError):
+  """commit_contract_revenue refused the pågående-arbeten adjustment (409): the year is not reported under K3, the
+  register changed since the adjustment was computed, or a later year's booking stands on this year's balance. Nothing
+  was posted."""
+
+  code = "CONTRACT_REVENUE_REFUSED"
+  FIELDS: ClassVar[tuple[str, ...]] = ("reason",)
+
+  def __init__(self, reason: ContractRevenueRefusal) -> None:
+    self._init(_CONTRACT_REVENUE_REFUSALS.get(reason, ""), reason=reason)
+
+
+class AccruedCostPeriodInvalidError(_BookkeepingError):
+  """A supplier invoice line books an upplupen kostnad (29xx) for a period that does not end before the invoice month:
+  the line has to be split instead."""
+
+  code = SI_ACCRUED_COST_PERIOD_INVALID
+  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
+
+  def __init__(self, period_start: str, period_end: str, invoice_date: str) -> None:
+    self._init(
+      (
+        f"An accrued cost (29xx) must cover months before the invoice month: the period {_js(period_start)} to {_js(period_end)} reaches the "
+        + f"month of the invoice dated {_js(invoice_date)}. Split the line."
+      ),
+      periodStart=period_start,
+      periodEnd=period_end,
+      invoiceDate=invoice_date,
+    )
+
+
+# Why a month-end date cannot take an upplupen kostnad (checkPeriodLock's reasons).
+type AccruedCostBlockReason = Literal["company_lock_date_covers", "period_locked_at_set", "period_is_closed", "no_fiscal_period", "lookup_failed"]
+
+
+class AccruedCostBlockedDate(TypedDict):
+  date: str
+  reason: AccruedCostBlockReason
+
+
+def _blocked_dates(blocked: list[AccruedCostBlockedDate]) -> str:
+  return ", ".join(f"{_js(b['date'])} ({_js(b['reason'])})" for b in blocked)
+
+
+class AccruedCostPeriodLockedError(_BookkeepingError):
+  """An upplupen kostnad (29xx) would book on a month-end that cannot take an entry: the whole registration is refused
+  and nothing is written."""
+
+  code = SI_ACCRUED_COST_PERIOD_LOCKED
+  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
+
+  def __init__(self, blocked: list[AccruedCostBlockedDate]) -> None:
+    self._init(f"An accrued cost (29xx) would post on {_blocked_dates(blocked)}, which cannot take entries. Nothing was booked.", blocked=blocked)
+
+
+class AccruedIncomePeriodInvalidError(_BookkeepingError):
+  """A customer invoice line books an upplupen intäkt (17xx) for a period that does not end before the invoice month
+  (#62): the line has to be split instead."""
+
+  code = INVOICE_ACCRUED_INCOME_PERIOD_INVALID
+  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
+
+  def __init__(self, period_start: str, period_end: str, invoice_date: str) -> None:
+    self._init(
+      (
+        f"Accrued income (17xx) must cover months before the invoice month: the period {_js(period_start)} to {_js(period_end)} reaches the "
+        + f"month of the invoice dated {_js(invoice_date)}. Split the line."
+      ),
+      periodStart=period_start,
+      periodEnd=period_end,
+      invoiceDate=invoice_date,
+    )
+
+
+class AccruedIncomePeriodLockedError(_BookkeepingError):
+  """An upplupen intäkt (17xx) would book on a month-end that cannot take an entry: nothing is written."""
+
+  code = INVOICE_ACCRUED_INCOME_PERIOD_LOCKED
+  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
+
+  def __init__(self, blocked: list[AccruedCostBlockedDate]) -> None:
+    self._init(f"Accrued income (17xx) would post on {_blocked_dates(blocked)}, which cannot take entries. Nothing was booked.", blocked=blocked)
+
+
+class DeferralPeriodPastError(_BookkeepingError):
+  """A line defers (förutbetald: a cost on 17xx, revenue on 29xx) a period that ends before the invoice month
+  (accounted#113): the line needs the upplupen account instead (suggestedAccount). Its code is set per instance, by
+  direction."""
+
+  CODES: ClassVar[dict[str, str]] = {"expense": SI_PREPAID_COST_PERIOD_PAST, "revenue": INVOICE_DEFERRED_INCOME_PERIOD_PAST}
+  FIELDS: ClassVar[tuple[str, ...]] = ("direction", "periodStart", "periodEnd", "invoiceDate", "balanceAccount", "suggestedAccount")
+
+  def __init__(
+    self,
+    direction: Literal["expense", "revenue"],
+    period_start: str,
+    period_end: str,
+    invoice_date: str,
+    balance_account: str | None,
+    suggested_account: str,
+  ) -> None:
+    Exception.__init__(
+      self,
+      f"The period {_js(period_start)} to {_js(period_end)} ends before the month of the invoice dated {_js(invoice_date)}, so it cannot be deferred on "
+      + f"{_js(balance_account if balance_account is not None else 'the default account')}: book it as "
+      + f"{'an accrued cost' if direction == 'expense' else 'accrued income'} on {_js(suggested_account)}.",
+    )
+    self.direction = direction
+    self.periodStart = period_start
+    self.periodEnd = period_end
+    self.invoiceDate = invoice_date
+    self.balanceAccount = balance_account
+    self.suggestedAccount = suggested_account
+    self.code = self.CODES["expense"] if direction == "expense" else self.CODES["revenue"]
+    self.name = "DeferralPeriodPastError"
+
+
+def deferral_period_past_details(err: DeferralPeriodPastError) -> dict[str, Any]:
+  """deferralPeriodPastDetails: the details a DeferralPeriodPastError answers with, in every envelope."""
+  return {
+    "periodStart": err.periodStart,
+    "periodEnd": err.periodEnd,
+    "invoiceDate": err.invoiceDate,
+    "balanceAccount": err.balanceAccount,
+    "suggestedAccount": err.suggestedAccount,
+  }
 
 
 class CutoffCarryReversalDateError(_BookkeepingError):
-  code = "CUTOFF_CARRY_REVERSAL_DATE"
+  """A kontantmetod year-end carry (årsomföring, #3440) may only be stornoed on its own date (the database refuses the
+  same thing, kontantmetod_carry_on_reversal); this is the readable refusal before any write."""
+
+  code = CUTOFF_CARRY_REVERSAL_DATE
   FIELDS: ClassVar[tuple[str, ...]] = ("carryDate", "reversalDate")
 
   def __init__(self, carry_date: str, reversal_date: str) -> None:
@@ -471,65 +1078,115 @@ class CutoffCarryReversalDateError(_BookkeepingError):
 
 
 class KontantmetodCarryHasSettlementsError(_BookkeepingError):
-  code = "KONTANTMETOD_CARRY_HAS_SETTLEMENTS"
+  """A kontantmetod year-end carry whose invoice has been paid or credited since cannot be stornoed."""
+
+  code = KONTANTMETOD_CARRY_HAS_SETTLEMENTS
   FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
 
   def __init__(self, invoice_id: str) -> None:
     self._init("The carried invoice has payments or a booked credit note: undo them before reversing the carry", invoiceId=invoice_id)
 
 
-def is_bank_booking_context_refusal(pg_code: Any, message: Any) -> bool:
-  """isBankBookingContextRefusal: guard_bank_booking_context's refusal as the database raises it (23514, named
-  BANK_BOOKING_CONTEXT_REQUIRED). An answer, not a failure: the doors reply 409 with where to book the bank row."""
-  return pg_code == "23514" and message == "BANK_BOOKING_CONTEXT_REQUIRED"
+class CutoffCarryCorrectionRefusedError(_BookkeepingError):
+  """A kontantmetod year-end carry is never corrected in place: it is stornoed on its own date and the cut-off is run
+  again, which rebuilds it from the invoice."""
 
-
-class _BookkeepingErrorStub(_BookkeepingError):
-  """A typed bookkeeping error the f55bc8614 pin adds (src/lib/bookkeeping/errors.ts, bookkeeping.delta.20), stubbed
-  so get-structured-error's dispatch can name it (stubs/platform.csv, platform.delta.05; RULINGS 1). Constructing one
-  raises PortStub; bookkeeping replaces each class with its port and adds it to is_bookkeeping_error."""
-
-  def __init__(self, *args: Any, **kwargs: Any) -> None:
-    del args, kwargs
-    raise PortStub(f"src/lib/bookkeeping/errors.ts:{type(self).__name__}")
-
-
-class CannotReverseCollectedPaymentError(_BookkeepingError):
-  code = "CANNOT_REVERSE_COLLECTED_PAYMENT"
+  code = CUTOFF_CARRY_CORRECTION_REFUSED
   FIELDS: ClassVar[tuple[str, ...]] = ()
 
   def __init__(self) -> None:
-    self._init("A payment collected by the collections provider cannot be reversed through the generic storno")
+    self._init("A kontantmetod year-end carry cannot be corrected: reverse it on its own date and run the cut-off again")
 
 
-class MigratedDeductionHeldByRequestError(_BookkeepingError):
-  code = "MIGRATED_DEDUCTION_HELD_BY_REQUEST"
-  FIELDS: ClassVar[tuple[str, ...]] = ("invoiceId",)
+class OpeningBalanceCorrectionOwnFlowError(_BookkeepingError):
+  """A rättelse of the verifikat the year's opening balance pointer names, while Korrigera ingående balanser can correct
+  it (lib/core/bookkeeping/own-correction-flow.ts)."""
 
-  def __init__(self, invoice_id: str) -> None:
-    self._init("The invoice is held by a ROT/RUT request; cancel the request before reversing", invoiceId=invoice_id)
+  code = OPENING_BALANCE_CORRECTION_OWN_FLOW
+  FIELDS: ClassVar[tuple[str, ...]] = ("fiscalPeriodId",)
 
-
-class ReversalHookMissingError(_BookkeepingError):
-  code = "REVERSAL_HOOK_MISSING"
-  FIELDS: ClassVar[tuple[str, ...]] = ("sourceType",)
-
-  def __init__(self, source_type: str) -> None:
-    self._init(f"No reversal hook is registered for source type {source_type}; the storno was refused before anything was written", sourceType=source_type)
+  def __init__(self, fiscal_period_id: str) -> None:
+    self._init("The voucher is the year's opening balance: correct it with Correct opening balances", fiscalPeriodId=fiscal_period_id)
 
 
-class TransactionMissingSekValueError(_BookkeepingErrorStub):
-  code = "TX_MISSING_SEK_VALUE"
+class SalaryRunCorrectionOwnFlowError(_BookkeepingError):
+  """A rättelse of a verifikat a booked salary run names, while Korrigera lönekörning can correct the run."""
+
+  code = SALARY_RUN_CORRECTION_OWN_FLOW
+  FIELDS: ClassVar[tuple[str, ...]] = ("salaryRunId",)
+
+  def __init__(self, salary_run_id: str) -> None:
+    self._init("The voucher belongs to a booked payroll run: correct it with Correct payroll run", salaryRunId=salary_run_id)
+
+
+class DepreciationCorrectionOwnFlowError(_BookkeepingError):
+  """A rättelse of a planenlig avskrivning the asset register names, while its year is open: a storno releases the row
+  and the register books the year again."""
+
+  code = DEPRECIATION_CORRECTION_OWN_FLOW
+  FIELDS: ClassVar[tuple[str, ...]] = ("assetId",)
+
+  def __init__(self, asset_id: str) -> None:
+    self._init("The voucher is a depreciation from the fixed asset register: reverse it and book the depreciation again", assetId=asset_id)
+
+
+class ImportVatWithoutBaseError(_BookkeepingError):
+  """A rättelse that would leave importmoms (rutor 60-62) with no beskattningsunderlag in ruta 50 (#94). The message is
+  the Swedish sentence naming the accounts and what to change."""
+
+  code = IMPORT_VAT_WITHOUT_BASE
+  FIELDS: ClassVar[tuple[str, ...]] = ("importVatAccounts",)
+
+  def __init__(self, import_vat_accounts: list[str], message_sv: str) -> None:
+    self._init(message_sv, importVatAccounts=import_vat_accounts)
+
+
+class CorrectionBankAccountChangedError(_BookkeepingError):
+  """A storno + rättelse that moves the bank leg of a bank row the original anchors to another bank account
+  (lib/core/bookkeeping/correction-bank-leg.ts). The message is the Swedish sentence naming both accounts."""
+
+  code = CORRECTION_BANK_ACCOUNT_CHANGED
+  FIELDS: ClassVar[tuple[str, ...]] = ("bankAccount", "movedTo")
+
+  def __init__(self, bank_account: str, moved_to: list[str], message_sv: str) -> None:
+    self._init(message_sv, bankAccount=bank_account, movedTo=moved_to)
+
+
+class TransactionMissingSekValueError(_BookkeepingError):
+  """A foreign-currency bank transaction has neither amount_sek nor an exchange_rate, so its SEK value is unknown:
+  booking refuses (journal lines are always kronor, BFL 4 kap 6 §); the next step is refresh-exchange-rate."""
+
+  code = TX_MISSING_SEK_VALUE
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "currency", "date")
 
+  def __init__(self, transaction_id: str, currency: str, date: str) -> None:
+    self._init(
+      f"Transaction {_js(transaction_id)} is in {_js(currency)} but has neither amount_sek nor exchange_rate; it cannot be booked until its SEK value is known",
+      transactionId=transaction_id,
+      currency=currency,
+      date=date,
+    )
 
-class TransactionLinesNotBalancedError(_BookkeepingErrorStub):
-  code = "TX_LINES_NOT_BALANCED"
+
+class TransactionLinesNotBalancedError(_BookkeepingError):
+  """The lines a kontering builds for a bank row do not balance, so the booking is refused where the lines are built,
+  before any draft. `fromLinePattern`: the lines came from a learned line pattern, not a single pair."""
+
+  code = TX_LINES_NOT_BALANCED
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")
+
+  def __init__(self, transaction_id: str, total_debit: Any, total_credit: Any, from_line_pattern: bool) -> None:
+    self._init(
+      f"The booking built for transaction {_js(transaction_id)} does not balance: debits ({_js(total_debit)}) != credits ({_js(total_credit)})",
+      transactionId=transaction_id,
+      totalDebit=total_debit,
+      totalCredit=total_credit,
+      fromLinePattern=from_line_pattern,
+    )
 
 
 class UnattendedCommitLimitExceededError(_BookkeepingError):
-  code = "UNATTENDED_COMMIT_LIMIT_EXCEEDED"
+  code = UNATTENDED_COMMIT_LIMIT_EXCEEDED
   FIELDS: ClassVar[tuple[str, ...]] = ("attempted", "limit")
 
   def __init__(self, attempted: Any, limit: Any) -> None:
@@ -543,7 +1200,7 @@ class UnattendedCommitLimitExceededError(_BookkeepingError):
 
 
 class AccrualDraftPostedByScheduleError(_BookkeepingError):
-  code = "ACCRUAL_DRAFT_POSTED_BY_SCHEDULE"
+  code = ACCRUAL_DRAFT_POSTED_BY_SCHEDULE
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
   def __init__(self, journal_entry_id: str | None = None) -> None:
@@ -551,7 +1208,7 @@ class AccrualDraftPostedByScheduleError(_BookkeepingError):
 
 
 class BookingReviewRequiredError(_BookkeepingError):
-  code = "BOOKING_REVIEW_REQUIRED"
+  code = BOOKING_REVIEW_REQUIRED
   FIELDS: ClassVar[tuple[str, ...]] = ("journalEntryId",)
 
   def __init__(self, journal_entry_id: str | None = None) -> None:
@@ -559,7 +1216,7 @@ class BookingReviewRequiredError(_BookkeepingError):
 
 
 class BookingReviewLimitError(_BookkeepingError):
-  code = "BOOKING_REVIEW_LIMIT"
+  code = BOOKING_REVIEW_LIMIT
   FIELDS: ClassVar[tuple[str, ...]] = ("amountSek", "limitSek")
 
   def __init__(self, amount_sek: Any, limit_sek: Any) -> None:
@@ -570,64 +1227,6 @@ class BookingReviewLimitError(_BookkeepingError):
       amountSek=amount_sek,
       limitSek=limit_sek,
     )
-
-
-class ImportVatWithoutBaseError(_BookkeepingErrorStub):
-  code = "IMPORT_VAT_WITHOUT_BASE"
-  FIELDS: ClassVar[tuple[str, ...]] = ("importVatAccounts",)
-
-
-class CorrectionBankAccountChangedError(_BookkeepingErrorStub):
-  code = "CORRECTION_BANK_ACCOUNT_CHANGED"
-  FIELDS: ClassVar[tuple[str, ...]] = ("bankAccount", "movedTo")
-
-
-class OpeningBalanceCorrectionOwnFlowError(_BookkeepingErrorStub):
-  code = "OPENING_BALANCE_CORRECTION_OWN_FLOW"
-  FIELDS: ClassVar[tuple[str, ...]] = ("fiscalPeriodId",)
-
-
-class SalaryRunCorrectionOwnFlowError(_BookkeepingErrorStub):
-  code = "SALARY_RUN_CORRECTION_OWN_FLOW"
-  FIELDS: ClassVar[tuple[str, ...]] = ("salaryRunId",)
-
-
-class DepreciationCorrectionOwnFlowError(_BookkeepingErrorStub):
-  code = "DEPRECIATION_CORRECTION_OWN_FLOW"
-  FIELDS: ClassVar[tuple[str, ...]] = ("assetId",)
-
-
-class AccruedCostPeriodInvalidError(_BookkeepingErrorStub):
-  code = "SI_ACCRUED_COST_PERIOD_INVALID"
-  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
-
-
-class AccruedIncomePeriodInvalidError(_BookkeepingErrorStub):
-  code = "INVOICE_ACCRUED_INCOME_PERIOD_INVALID"
-  FIELDS: ClassVar[tuple[str, ...]] = ("periodStart", "periodEnd", "invoiceDate")
-
-
-class AccruedCostPeriodLockedError(_BookkeepingErrorStub):
-  code = "SI_ACCRUED_COST_PERIOD_LOCKED"
-  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
-
-
-class AccruedIncomePeriodLockedError(_BookkeepingErrorStub):
-  code = "INVOICE_ACCRUED_INCOME_PERIOD_LOCKED"
-  FIELDS: ClassVar[tuple[str, ...]] = ("blocked",)
-
-
-class DeferralPeriodPastError(_BookkeepingErrorStub):
-  """Its code is set per instance, by direction."""
-
-  CODES: ClassVar[dict[str, str]] = {"expense": "SI_PREPAID_COST_PERIOD_PAST", "revenue": "INVOICE_DEFERRED_INCOME_PERIOD_PAST"}
-  FIELDS: ClassVar[tuple[str, ...]] = ("direction", "periodStart", "periodEnd", "invoiceDate", "balanceAccount", "suggestedAccount")
-
-
-def deferral_period_past_details(err: DeferralPeriodPastError) -> dict[str, Any]:
-  """The details a DeferralPeriodPastError answers with, in every envelope."""
-  del err
-  raise PortStub("src/lib/bookkeeping/errors.ts:deferralPeriodPastDetails")
 
 
 @dataclass(frozen=True, slots=True)
@@ -671,10 +1270,17 @@ def is_bookkeeping_error(err: Any) -> bool:
     | EntryAlreadyReversedError
     | MigratedDeductionHeldByRequestError
     | ReversalHookMissingError
-    | CutoffCarryReversalDateError
-    | KontantmetodCarryHasSettlementsError
+    | SupplierInvoiceRegistrationHasPaymentsError
+    | IssuedInvoiceStornoError
+    | BookedSalaryRunStornoError
+    | WithdrawnInvoiceStornoError
+    | SupplierInvoiceRegistrationCreditedError
+    | RegisteredExpenseClaimStornoError
+    | PaidExpenseClaimStornoError
     | CurrencyRevaluationAlreadyExistsError
     | InvalidMappingResultError
+    | TransactionMissingSekValueError
+    | TransactionLinesNotBalancedError
     | UnattendedCommitLimitExceededError
     | BookingReviewRequiredError
     | AccrualDraftPostedByScheduleError
@@ -685,6 +1291,19 @@ def is_bookkeeping_error(err: Any) -> bool:
     | NoOpenPeriodForDateError
     | TargetPeriodClosedError
     | TargetPeriodLockedError
+    | AccruedCostPeriodInvalidError
+    | AccruedCostPeriodLockedError
+    | AccruedIncomePeriodInvalidError
+    | AccruedIncomePeriodLockedError
+    | DeferralPeriodPastError
+    | CutoffCarryReversalDateError
+    | KontantmetodCarryHasSettlementsError
+    | CutoffCarryCorrectionRefusedError
+    | OpeningBalanceCorrectionOwnFlowError
+    | SalaryRunCorrectionOwnFlowError
+    | DepreciationCorrectionOwnFlowError
+    | ImportVatWithoutBaseError
+    | CorrectionBankAccountChangedError
     | DimensionValidationError
     | MandatoryDimensionMissingError,
   )
@@ -709,34 +1328,70 @@ def accounts_not_in_chart_response(err: AccountsNotInChartError) -> Any:
   )
 
 
-def _error_response_table() -> list[tuple[type[BaseException], int, tuple[str, ...] | None]]:
-  """bookkeepingErrorResponse's branches in order: the class, its HTTP status and the fields its `details` carries
-  (None: no details)."""
+# A details entry: a field read off the error under its own name, a (key, field) pair for a details key the TS names
+# differently, or a function of the error.
+type _Details = tuple[str | tuple[str, str], ...] | Callable[[Any], dict[str, Any]] | None
+
+
+def _error_response_table() -> list[tuple[tuple[type[BaseException], ...], int, _Details]]:
+  """bookkeepingErrorResponse's branches in order, BookkeepingDatabaseError aside: the classes, the HTTP status and what
+  `details` carries (None: no details)."""
   from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError
 
   return [
-    (JournalEntryNotBalancedError, 400, ("totalDebit", "totalCredit", "kind")),
-    (JournalLineNegativeAmountError, 400, ("accountNumber", "debitAmount", "creditAmount")),
-    (JournalLineBothSidesNonZeroError, 400, ("accountNumber", "debitAmount", "creditAmount")),
-    (FiscalPeriodNotFoundError, 404, None),
-    (EntryDateOutsideFiscalPeriodError, 400, ("entryDate", "periodName", "periodStart", "periodEnd")),
-    (JournalEntryNotFoundError, 404, None),
-    (CannotReverseNonPostedError, 400, ("currentStatus",)),
-    (CannotReverseStornoError, 400, ("sourceType",)),
-    (CannotCorrectNonPostedError, 400, ("currentStatus",)),
-    (CannotEditNonDraftError, 409, ("currentStatus",)),
-    (CannotCancelNonDraftError, 409, ("currentStatus",)),
-    (EntryAlreadyReversedError, 409, None),
-    (CurrencyRevaluationAlreadyExistsError, 409, None),
-    (InvalidMappingResultError, 400, ("debitAccount", "creditAccount")),
-    (MeaninglessCorrectionError, 400, ("reason",)),
-    (CorrectionChainTooDeepError, 409, ("depth", "chainRootVoucher")),
-    (NoOpenPeriodForDateError, 400, ("date",)),
-    (TargetPeriodClosedError, 409, ("date",)),
-    (TargetPeriodLockedError, 409, ("date", "lockDate")),
-    (DimensionValidationError, 400, ("issues",)),
-    (MandatoryDimensionMissingError, 400, ("violations",)),
+    ((JournalEntryNotBalancedError,), 400, ("totalDebit", "totalCredit", "kind")),
+    ((JournalLineNegativeAmountError,), 400, ("accountNumber", "debitAmount", "creditAmount")),
+    ((JournalLineBothSidesNonZeroError,), 400, ("accountNumber", "debitAmount", "creditAmount")),
+    ((FiscalPeriodNotFoundError,), 404, None),
+    ((EntryDateOutsideFiscalPeriodError,), 400, ("entryDate", "periodName", "periodStart", "periodEnd")),
+    ((JournalEntryNotFoundError,), 404, None),
+    ((CannotReverseNonPostedError,), 400, ("currentStatus",)),
+    ((CannotReverseStornoError,), 400, ("sourceType",)),
+    ((CannotCorrectNonPostedError,), 400, ("currentStatus",)),
+    ((CannotEditNonDraftError,), 409, ("currentStatus",)),
+    ((CannotCancelNonDraftError,), 409, ("currentStatus",)),
+    ((EntryAlreadyReversedError,), 409, None),
+    ((MigratedDeductionHeldByRequestError,), 409, ("invoiceId",)),
+    ((ReversalHookMissingError,), 500, ("sourceType",)),
+    ((SupplierInvoiceRegistrationHasPaymentsError,), 409, ("supplierInvoiceId",)),
+    ((IssuedInvoiceStornoError,), 409, ("invoiceId",)),
+    ((BookedSalaryRunStornoError,), 409, ("salaryRunId",)),
+    ((WithdrawnInvoiceStornoError,), 409, ("invoiceId", "invoiceStatus")),
+    ((SupplierInvoiceRegistrationCreditedError,), 409, ("supplierInvoiceId",)),
+    ((RegisteredExpenseClaimStornoError, PaidExpenseClaimStornoError), 409, ("expenseClaimId",)),
+    ((CurrencyRevaluationAlreadyExistsError,), 409, None),
+    ((InvalidMappingResultError,), 400, ("debitAccount", "creditAccount")),
+    ((TransactionMissingSekValueError,), 400, ("transactionId", "currency", "date")),
+    ((TransactionLinesNotBalancedError,), 400, ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")),
+    ((MeaninglessCorrectionError,), 400, ("reason",)),
+    ((CorrectionChainTooDeepError,), 409, ("depth", "chainRootVoucher")),
+    ((NoOpenPeriodForDateError,), 400, ("date",)),
+    ((TargetPeriodClosedError,), 409, ("date",)),
+    ((TargetPeriodLockedError,), 409, ("date", "lockDate")),
+    ((CutoffCarryReversalDateError,), 409, ("carryDate", "reversalDate")),
+    ((KontantmetodCarryHasSettlementsError,), 409, ("invoiceId",)),
+    ((CutoffCarryCorrectionRefusedError,), 409, None),
+    ((OpeningBalanceCorrectionOwnFlowError,), 409, ("fiscalPeriodId",)),
+    ((SalaryRunCorrectionOwnFlowError,), 409, ("salaryRunId",)),
+    ((DepreciationCorrectionOwnFlowError,), 409, ("assetId",)),
+    ((ImportVatWithoutBaseError,), 400, (("import_vat_accounts", "importVatAccounts"),)),
+    ((CorrectionBankAccountChangedError,), 409, (("bank_account", "bankAccount"), ("moved_to", "movedTo"))),
+    ((DimensionValidationError,), 400, ("issues",)),
+    ((MandatoryDimensionMissingError,), 400, ("violations",)),
+    ((AccruedCostPeriodInvalidError, AccruedIncomePeriodInvalidError), 400, ("periodStart", "periodEnd", "invoiceDate")),
+    ((DeferralPeriodPastError,), 400, deferral_period_past_details),
+    ((AccruedCostPeriodLockedError, AccruedIncomePeriodLockedError), 400, ("blocked",)),
   ]
+
+
+def _details(err: Any, details: _Details) -> dict[str, Any]:
+  if callable(details):
+    return details(err)
+  out: dict[str, Any] = {}
+  for entry in details or ():
+    key, field = entry if isinstance(entry, tuple) else (entry, entry)
+    out[key] = getattr(err, field, UNDEFINED)
+  return out
 
 
 def _json_value(value: Any) -> Any:
@@ -753,22 +1408,25 @@ def _json_value(value: Any) -> Any:
 def bookkeeping_error_response(err: Any) -> Any:
   """bookkeepingErrorResponse: the structured `{ error: { code, message, details? } }` response for any typed
   bookkeeping error, None for any other (callers fall through to their generic handling). 404 for *_NOT_FOUND, 409
-  for concurrent/duplicate conflicts, 500 for BOOKKEEPING_DATABASE_ERROR, 400 otherwise."""
+  for concurrent/duplicate conflicts, 500 for BOOKKEEPING_DATABASE_ERROR, 400 for a lock refusal and otherwise."""
   from fastapi.responses import JSONResponse
 
   if isinstance(err, AccountsNotInChartError):
     return accounts_not_in_chart_response(err)
-  for cls, status, fields in _error_response_table():
-    if isinstance(err, cls):
-      body: dict[str, Any] = {"code": getattr(err, "code", None), "message": str(err)}
-      if fields is not None:
-        body["details"] = _json_value({f: getattr(err, f, UNDEFINED) for f in fields})
-      return JSONResponse({"error": body}, status_code=status)
   if isinstance(err, BookkeepingDatabaseError):
+    # A refusal the database raised on purpose answers with its code's registry status: 409 for a conflict or the
+    # bank-booking guard, 400 for a lock (PERIOD_LOCKED, as the doors that check the lock first answer).
+    entry = get_error_entry(err.code)
     return JSONResponse(
       {"error": {"code": err.code, "message": str(err), "details": {"operation": err.operation}}},
-      status_code=500 if err.code == BOOKKEEPING_DATABASE_ERROR else 409,
+      status_code=500 if err.code == BOOKKEEPING_DATABASE_ERROR else (entry.http_status if entry is not None else 409),
     )
+  for classes, status, details in _error_response_table():
+    if isinstance(err, classes):
+      body: dict[str, Any] = {"code": getattr(err, "code", None), "message": str(err)}
+      if details is not None:
+        body["details"] = _json_value(_details(err, details))
+      return JSONResponse({"error": body}, status_code=status)
   return None
 
 

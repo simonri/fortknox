@@ -39,7 +39,6 @@ async def w(session: AsyncSession) -> World:
 
 
 class TestBankBookingContextRequired:
-  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts BANK_BOOKING_CONTEXT_REQUIRED mapping (bookkeeping.delta.20)")
   async def test_commit_entry_the_guard_refusing_the_draft_surfaces_as_the_named_code_nothing_posted(self, w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     emitted = record_events(monkeypatch)
     await w.set_context([])
@@ -60,7 +59,6 @@ class TestBankBookingContextRequired:
     assert entry["voucher_number"] > 0
     assert [kind for kind, _ in emitted.events] == ["journal_entry.committed"]
 
-  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts BANK_BOOKING_CONTEXT_REQUIRED mapping (bookkeeping.delta.20)")
   async def test_answers_409_with_where_to_book_the_row_the_same_sentence_wherever_it_is_shown(self) -> None:
     error = BookkeepingDatabaseError("commit_entry", "BANK_BOOKING_CONTEXT_REQUIRED", "23514")
     response = error_response(error)

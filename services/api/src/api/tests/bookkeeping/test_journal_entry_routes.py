@@ -179,7 +179,6 @@ class TestCommit:
     assert error["message"].startswith("Periodiseringens verifikat bokförs av periodiseringen själv")
     assert error["details"] == {"journal_entry_id": str(draft)}
 
-  @pytest.mark.needs_stub("src/lib/bookkeeping/errors.ts BANK_BOOKING_CONTEXT_REQUIRED mapping (bookkeeping.delta.20)")
   async def test_answers_a_bank_row_draft_without_its_bank_link_with_409_and_where_to_book_it(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

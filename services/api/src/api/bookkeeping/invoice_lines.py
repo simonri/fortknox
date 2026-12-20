@@ -165,7 +165,9 @@ def generate_per_rate_lines(
     treatment = _treatment_for(rate, invoice_vat_treatment)
     is_special = treatment in ("reverse_charge", "export")
     pl_account = (
-      item["revenue_account"] if not is_special and item.get("revenue_account") else get_revenue_account(treatment, entity_type, {"goods": bool(goods_delivery_country)})
+      item["revenue_account"]
+      if not is_special and item.get("revenue_account")
+      else get_revenue_account(treatment, entity_type, {"goods": bool(goods_delivery_country)})
     )
     account = pl_account if is_special or not defer_accruals else resolve_booking_account("revenue", item, pl_account)
     bag = dimensions.merge_dimension_bags(default_dimensions, item.get("dimensions"))
