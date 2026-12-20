@@ -34,10 +34,10 @@ pytestmark = pytest.mark.asyncio
 ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry's storno options and REVERSAL_HOOKS")
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
 PAYMENT_SYNC_HEAD = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "syncInvoiceStatusFromPaymentEntry's requirePaymentRow")
-REGISTRATION = pytest.mark.needs_stub("api.supplier_invoices.registration_reversal")
+REGISTRATION = pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
-CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal")
-SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal")
+CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
+SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
 EXPENSE_CLAIM = pytest.mark.needs_stub("api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible")
 
 
@@ -362,6 +362,7 @@ class TestTheStornoOfACorrectionOfAPaymentVerifikat:
       source=source,
     )
 
+  @ENGINE_HEAD
   @PAYMENT_SYNC_HEAD
   async def test_the_invoice_the_original_paid_is_reopened_and_the_payment_row_that_followed_the_correction_goes(self, reg: Register, record_id: str) -> None:
     await self.paid_invoice(reg, record_id, payment_names="entry_id")

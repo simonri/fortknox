@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "reverseEntry selects and runs REVERSAL_HOOKS")
-STORNO_SERVICE_HEAD = behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry moves the payment rows whatever booked the payment")
+STORNO_SERVICE_HEAD = behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry announces both commits before the correction")
 
 SOURCE_TYPES: tuple[str, ...] = get_args(JournalEntrySourceType.__value__)
 PAYMENT_SYNC = "sync_invoice_status_from_payment_entry"
@@ -265,7 +265,7 @@ class TestCorrectEntryRunsNoReversalHook:
       "emit journal_entry.corrected [reversed/posted]",
     ]
 
-  @STORNO_SERVICE_HEAD
+  @pytest.mark.needs_stub("api.bookkeeping.correction_payment_relink.relink_payment_rows_to_entry")
   async def test_moves_the_payment_rows_of_an_original_that_no_payment_source_type_names(self, rec: Reversal, monkeypatch: pytest.MonkeyPatch) -> None:
     """A privately paid supplier invoice is paid by the verifikat of its utlägg, source_type 'expense_claim': its rows
     used to stay on the reversed original."""
