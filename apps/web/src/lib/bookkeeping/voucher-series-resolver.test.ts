@@ -54,6 +54,9 @@ const _sourceTypesExhaustive: [
   : false = true;
 void _sourceTypesExhaustive;
 
+// A source type the web's JournalEntrySourceType gains when its types come to f55bc8614.
+const TAX_ACCOUNT = "tax_account" as unknown as JournalEntrySourceType;
+
 // The head signatures (bookkeeping.delta.23 brings voucher-series-resolver.ts to f55bc8614): the it.fails cases below
 // lose their .fails, and the cases with extra letters go, when it lands.
 const headOptions = buildVoucherSeriesOptions as unknown as (
@@ -122,14 +125,14 @@ describe("resolveDefaultSeriesForSource", () => {
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { tax_account: "S" } },
-        "tax_account",
+        TAX_ACCOUNT,
       ),
     ).toBe("S");
-    expect(resolveDefaultSeriesForSource(null, "tax_account")).toBe("A");
+    expect(resolveDefaultSeriesForSource(null, TAX_ACCOUNT)).toBe("A");
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { manual: "B" } },
-        "tax_account",
+        TAX_ACCOUNT,
       ),
     ).toBe("A");
   });
@@ -140,12 +143,9 @@ describe("resolveDefaultSeriesForSource", () => {
     const legacy = {
       default_voucher_series_per_source_type: { manual: "A", system: "S" },
     };
-    expect(resolveDefaultSeriesForSource(legacy, "tax_account")).toBe("S");
+    expect(resolveDefaultSeriesForSource(legacy, TAX_ACCOUNT)).toBe("S");
     expect(
-      resolveDefaultSeriesForSource(
-        { manual: "A", system: "S" },
-        "tax_account",
-      ),
+      resolveDefaultSeriesForSource({ manual: "A", system: "S" }, TAX_ACCOUNT),
     ).toBe("S");
     // An own Skattekonto letter wins over the system one.
     expect(
@@ -156,7 +156,7 @@ describe("resolveDefaultSeriesForSource", () => {
             tax_account: "T",
           },
         },
-        "tax_account",
+        TAX_ACCOUNT,
       ),
     ).toBe("T");
     // An invalid own letter falls through to system, an invalid system letter to A.
@@ -168,13 +168,13 @@ describe("resolveDefaultSeriesForSource", () => {
             tax_account: "x",
           },
         },
-        "tax_account",
+        TAX_ACCOUNT,
       ),
     ).toBe("S");
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { system: "ss" } },
-        "tax_account",
+        TAX_ACCOUNT,
       ),
     ).toBe("A");
   });
