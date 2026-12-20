@@ -169,13 +169,13 @@ class TestPostDueInstallments:
     s = await seeded(session)
     await schedule(session, s, [("2026-01-01", 1000)])
     created: list[dict[str, Any]] = []
-    real = engine.create_journal_entry
+    real = engine.create_draft_entry
 
     async def spy(*args: Any, **kwargs: Any) -> Any:
       created.append(args[3])
       return await real(*args, **kwargs)
 
-    monkeypatch.setattr(engine, "create_journal_entry", spy)
+    monkeypatch.setattr(engine, "create_draft_entry", spy)
     await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-01-20")
     assert len(created[0]["lines"]) == 2
     assert all("dimensions" not in line for line in created[0]["lines"])
@@ -318,8 +318,8 @@ class TestPostDueInstallmentsWithAnArchivedDimensionValue:
     result = await accruals_service.post_due_installments(session, s.company_id, user_id=s.user_id, today="2026-07-20")
     assert (result.posted, result.failed, result.skipped, result.errors) == (1, 0, 0, [])
     entry = await scalar(session, "SELECT journal_entry_id::text FROM accrual_schedule_installments WHERE id = CAST(:m AS uuid)", m=month)
-    assert len(calls) == 1
-    assert {str(s.company_id), month, entry} <= {str(a) for a in calls[0]}
+    [(company, _, draft, installment_id)] = calls
+    assert (str(company), draft["id"], installment_id) == (str(s.company_id), entry, month)
     assert await installment(session, schedule_id) == ("posted", None)
 
   async def test_posts_the_dissolution_when_the_tagged_value_is_gone_from_the_registry(self, session: AsyncSession) -> None:

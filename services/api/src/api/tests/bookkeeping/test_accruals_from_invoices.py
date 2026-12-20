@@ -12,7 +12,12 @@ from uuid import uuid4
 import pytest
 from api.accounts import service as currency
 from api.bookkeeping import accruals_service
-from api.bookkeeping.accruals_from_invoices import ScheduleCreationResult, create_schedules_for_customer_invoice, create_schedules_for_supplier_invoice
+from api.bookkeeping.accruals_from_invoices import (
+  ScheduleCreationResult,
+  create_schedules_for_customer_invoice,
+  create_schedules_for_supplier_invoice,
+  customer_invoice_accrual_plans,
+)
 from api.bookkeeping.accruals_service import PostDueResult
 from api.dimensions import service as dimensions
 from api.invoices import service as invoicing
@@ -302,3 +307,11 @@ class TestCreateSchedulesForCustomerInvoice:
     # An item's own revenue account wins for an ordinary domestic rate.
     await create_schedules_for_customer_invoice(session, s.company_id, s.user_id, customer_invoice(), [invoice_item(revenue_account="3041")], "je")
     assert schedules.args[0][3].target_account == "3041"
+
+  async def test_plans_a_domestic_reverse_charge_line_never_and_an_outside_scope_line_on_its_own_account(self) -> None:
+    """Extra (customerInvoiceAccrualPlans): the zero-rated treatments keep the net on their statutory account; an
+    invoice outside scope keeps the line's own account and defers."""
+    item = invoice_item(vat_rate=0, revenue_account="8313", accrual_balance_account=None)
+    assert customer_invoice_accrual_plans(customer_invoice(vat_treatment="reverse_charge_domestic"), [item], "aktiebolag") == []
+    [plan] = customer_invoice_accrual_plans(customer_invoice(vat_treatment="outside_scope"), [item], "aktiebolag")
+    assert (plan.item, plan.target_account, plan.balance_account, plan.total_sek) == (item, "8313", "2970", 12000)

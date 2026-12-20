@@ -6,7 +6,7 @@ draft committed together with every pending month (engine.commit_accrual_dissolu
 doors are handed, or answers for them, they are replaced here as it mocked them. Every other case reads the verifikat
 and the months the run left. Cases waiting on service.ts are behind the pin until bookkeeping.delta.18.
 
-Not ported (7 of 63): the cases of a database without the two commit functions ("the deploy window", outcome
+Not ported (7 of 59): the cases of a database without the two commit functions ("the deploy window", outcome
 posted_unclaimed). The functions are engine code here and cannot be missing. The four of them that came from the claim
 the service made itself before (the compare-and-set and its storno) have their cases in test_accruals_service_api02.py
 until bookkeeping.delta.18 removes that claim.
@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 import pytest
 import structlog
 from api.bookkeeping import accruals_service, engine
+from api.bookkeeping.accruals_errors import AccrualReplanInvalidError, is_accrual_error
 from api.bookkeeping.accruals_service import AbandonedDraftsResult, cancel_schedules_for_source, dissolve_schedule_now, post_due_installments
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.service import EntryAlreadyReversedError
@@ -585,6 +586,17 @@ class TestReplanRemainingInstallments:
     if reason:
       assert outcome.details == {"reason": reason}
     assert await month_rows(session, schedule_id) == before
+
+
+class TestAccrualReplanInvalidError:
+  async def test_carries_its_code_its_reason_and_the_swedish_sentence(self) -> None:
+    error = AccrualReplanInvalidError("no_change")
+    assert (error.code, error.reason, str(error)) == (
+      "ACCRUAL_REPLAN_INVALID",
+      "no_change",
+      "Inget ändras: välj ett annat slutdatum eller en annan bokföringsdag.",
+    )
+    assert is_accrual_error(error)
 
 
 class TestReleaseDay:
