@@ -337,6 +337,10 @@ class Settings(BaseSettings):
   # (unset included) keeps the extraction tier (Accounted's ARKIV_HISTORY_READER_TIER).
   ARKIV_HISTORY_READER_TIER: str = ""
 
+  # The new Inkorg page's rollout (api.documents.inkorg_flag, Accounted's INKORG_V2_COMPANY_IDS): `*` for every
+  # company, else comma-separated company ids, matched as written; unset is nobody.
+  INKORG_V2_COMPANY_IDS: str = ""
+
   # The booking screen at /bokfor (api.common.switches.booking_screen_switch): `*` opens it for every company, a
   # comma-separated list of company ids for those only; unset is nobody.
   BOOKING_SCREEN_COMPANY_IDS: str = ""

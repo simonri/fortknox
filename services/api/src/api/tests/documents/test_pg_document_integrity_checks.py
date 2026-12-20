@@ -129,6 +129,19 @@ class TestNextDocumentsForIntegrityCheckOrdering:
     ids = [r["id"] for r in await next_documents_for_integrity_check(session, 1000)]
     assert [i for i in ids if i in (never, stale, fresh)] == [never, stale, fresh]
 
+  async def test_takes_an_unreadable_outcome_and_puts_the_document_behind_the_never_checked_and_older_ones(self, session: AsyncSession) -> None:
+    """Migration 20261113041501 admits the 'unreadable' outcome."""
+    s = await seed_company(session)
+    never = await attach_document(session, s, None, "never.pdf")
+    older = await attach_document(session, s, None, "older.pdf")
+    refused_ = await attach_document(session, s, None, "refused.pdf")
+    await record_check(session, s.company_id, older, checked_at="2026-01-01")
+    # Storage refused it tonight: before the migration this row could not be written, and it headed the queue every night.
+    await record_check(session, s.company_id, refused_, result="unreadable")
+
+    ids = [r["id"] for r in await next_documents_for_integrity_check(session, 1000)]
+    assert [i for i in ids if i in (never, older, refused_)] == [never, older, refused_]
+
   async def test_reads_only_the_newest_check_per_document(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     document_id = await attach_document(session, s, None)

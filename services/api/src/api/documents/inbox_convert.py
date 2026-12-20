@@ -37,6 +37,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.rows import pg_row
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.logger import Logger
 from api.currency import service as currency
@@ -378,9 +379,11 @@ async def convert_inbox_item_to_supplier_invoice(
   registration_journal_entry_id: str | None = None
   # #967: deferred companies register WITHOUT booking; ekonomi books later.
   if bookkeeping.books_invoices_on_issue(settings):
+    # The ledger services take the row as PostgREST returned it: ISO dates, not date objects.
+    ledger_invoice = pg_row(invoice)
     try:
       journal_entry = await bookkeeping.create_supplier_invoice_registration_entry(
-        session, company_id, user_id, invoice, items, supplier.get("supplier_type"), supplier.get("name")
+        session, company_id, user_id, ledger_invoice, items, supplier.get("supplier_type"), supplier.get("name")
       )
       if journal_entry:
         registration_journal_entry_id = str(journal_entry["id"])
@@ -399,7 +402,9 @@ async def convert_inbox_item_to_supplier_invoice(
           # failures surface on the periodiseringar page.
           id_by_sort_order = {r["sort_order"]: r["id"] for r in inserted_items.rows}
           items_with_ids = [{**line, "id": id_by_sort_order.get(line["sort_order"])} for line in items]
-          schedule_result = await bookkeeping.create_schedules_for_supplier_invoice(session, company_id, user_id, invoice, items_with_ids, journal_entry["id"])
+          schedule_result = await bookkeeping.create_schedules_for_supplier_invoice(
+            session, company_id, user_id, ledger_invoice, items_with_ids, journal_entry["id"]
+          )
           if schedule_result.failed > 0:
             log.error("accrual schedule creation failed on inbox convert", {"supplierInvoiceId": str(invoice_id), "failed": schedule_result.failed})
       else:

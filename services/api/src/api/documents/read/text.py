@@ -5,6 +5,7 @@ import re
 
 from api.common.js_error import js_record_get
 from api.common.zod import js_trim
+from api.documents.html_markup import js_ascii_i, replace_blocks, replace_up_to_last_closer
 from api.documents.read.types import ReadPage
 
 
@@ -36,11 +37,9 @@ NAMED_ENTITIES: dict[str, str] = {
   "Eacute": "É",
 }
 
-# JS `\b` is an ASCII word boundary: spelled out, since Python's is Unicode-aware.
-_SCRIPT_RE = re.compile(r"<script(?![A-Za-z0-9_])[^>]*>[\s\S]*?</script[^>]*>", re.IGNORECASE)
-_STYLE_RE = re.compile(r"<style(?![A-Za-z0-9_])[^>]*>[\s\S]*?</style[^>]*>", re.IGNORECASE)
 _COMMENT_RE = re.compile(r"<!--[\s\S]*?--!?>")
-_BLOCK_END_RE = re.compile(r"<br(?![A-Za-z0-9_])[^>]*>|</(?:p|div|li|tr|h[1-6]|table|section|article)\s*>", re.IGNORECASE)
+_COMMENT_CLOSER_RE = re.compile(r"--!?>")
+_BLOCK_END_RE = js_ascii_i(r"<br\b[^>]*>|<\/(?:p|div|li|tr|h[1-6]|table|section|article)\s*>")
 _TAG_RE = re.compile(r"<[^>]*>")
 _SPACES_RE = re.compile("[ \t\u00a0]+")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
@@ -51,11 +50,12 @@ def html_to_text(html: str) -> str:
   """The words of an HTML body as plain text, for search and model reading; the result is never rendered as HTML.
   Script and style bodies and comments are dropped whatever their end tags look like, block ends become line breaks,
   and entities are decoded in one pass so an escaped ampersand is never decoded twice."""
-  without_tags = _SCRIPT_RE.sub(" ", html)
-  without_tags = _STYLE_RE.sub(" ", without_tags)
-  without_tags = _COMMENT_RE.sub(" ", without_tags)
-  without_tags = _BLOCK_END_RE.sub("\n", without_tags)
-  without_tags = _TAG_RE.sub(" ", without_tags)
+  # Markup that is never closed is read in time that grows with the body (api.documents.html_markup).
+  without_scripts = replace_blocks(html, ["script"], "attributes", " ")
+  without_styles = replace_blocks(without_scripts, ["style"], "attributes", " ")
+  without_comments = replace_up_to_last_closer(without_styles, _COMMENT_RE, " ", _COMMENT_CLOSER_RE)
+  with_breaks = replace_up_to_last_closer(without_comments, _BLOCK_END_RE, "\n", ">")
+  without_tags = replace_up_to_last_closer(with_breaks, _TAG_RE, " ", ">")
   collapsed = _SPACES_RE.sub(" ", _decode_entities(without_tags))
   joined = "\n".join(js_trim(line) for line in collapsed.split("\n"))
   return js_trim(_BLANK_LINES_RE.sub("\n\n", joined))

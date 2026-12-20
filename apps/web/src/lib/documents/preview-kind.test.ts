@@ -5,11 +5,11 @@ import {
   documentPreviewKind,
   isUnpreviewableType,
 } from "@/lib/documents/preview-kind";
+import { ownerAtPin } from "@/routes/_app/-source-pins";
 
 /**
- * Pins the stub to Accounted's src/lib/documents/__tests__/preview-kind.test.ts at the pin (RULINGS ruling 1): every
- * isUnpreviewableType and documentPreviewKind case, and the shared-preview scan for InvoiceInboxWorkspace, this
- * module's viewer. The other four viewers are bookkeeping's, and their scans move with its port.
+ * Port of Accounted's src/lib/documents/__tests__/preview-kind.test.ts at the pin. The four bookkeeping viewers take
+ * the shared preview body with bookkeeping.delta.05; their scans run once that chunk closes.
  */
 describe("isUnpreviewableType", () => {
   it("is true only for a recorded type no viewer draws", () => {
@@ -55,18 +55,30 @@ describe("documentPreviewKind", () => {
   });
 });
 
+/*
+ * Every surface that shows a stored document renders it through the one
+ * DocumentPreview body and asks documentPreviewKind what it is. A local
+ * <object>/<embed> or a local isImageType/isPdfType is a copy coming back.
+ */
 describe("document viewers on the shared preview body", () => {
-  it("components/extensions/general/InvoiceInboxWorkspace.tsx", () => {
-    const src = fs.readFileSync(
-      path.resolve(
-        __dirname,
-        "../../components/extensions/general/InvoiceInboxWorkspace.tsx",
-      ),
-      "utf8",
-    );
+  const scan = (rel: string) => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../..", rel), "utf8");
     expect(src).toMatch(/<DocumentPreview(Body)?\b/);
     expect(src).toContain("documentPreviewKind(");
     expect(src).not.toMatch(/<object\b|<embed\b/);
     expect(src).not.toMatch(/function is(Image|Pdf)Type\b/);
+  };
+
+  it
+    .skipIf(!ownerAtPin("bookkeeping.delta.05"))
+    .each([
+      "components/bookkeeping/DocumentViewerPane.tsx",
+      "components/bookkeeping/AttachmentPreviewSheet.tsx",
+      "components/bookkeeping/JournalEntryAttachments.tsx",
+      "components/bookkeeping/InboxDocumentPicker.tsx",
+    ])("%s", scan);
+
+  it("components/extensions/general/InvoiceInboxWorkspace.tsx", () => {
+    scan("components/extensions/general/InvoiceInboxWorkspace.tsx");
   });
 });

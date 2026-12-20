@@ -20,7 +20,7 @@ from api.common.zod import safe_parse, zod_output
 from api.documents.classify.classify import CompanyIdentity
 from api.documents.extract.eager import eager_fields, eager_schema
 from api.documents.extract.extract import build_extract_prompt, build_extract_system, select_pages
-from api.documents.extract.fields import is_valid_org_number, normalize_amount, normalize_date, normalize_org_number, normalize_value, values_agree
+from api.documents.extract.fields import normalize_amount, normalize_date, normalize_value, values_agree
 from api.documents.extract.locate import locate_quote
 from api.documents.extract.merge import merge_readings, run_checks
 from api.documents.extract.schemas import SCHEMAS, field_kinds, json_schema_for, primary_fields, schema_for_type
@@ -95,12 +95,8 @@ def test_normalize_date_matches_the_ts(parity_fixture, assert_parity) -> None:
   assert_parity(normalize_date, parity_fixture("documents/extract_normalize_date.expected.json.gz"))
 
 
-def test_normalize_org_number_matches_the_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(normalize_org_number, parity_fixture("documents/extract_normalize_org_number.expected.json.gz"))
-
-
-def test_the_luhn_check_matches_the_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(is_valid_org_number, parity_fixture("documents/extract_is_valid_org_number.expected.json.gz"))
+def test_normalize_value_of_an_org_number_matches_the_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(normalize_value, parity_fixture("documents/extract_normalize_orgnr.expected.json.gz"))
 
 
 def test_normalize_value_matches_the_ts(parity_fixture, assert_parity) -> None:

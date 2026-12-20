@@ -1,5 +1,6 @@
-"""Ports of the Arkiv document routes' tests under src/app/api/documents/[id]/: admission (6), classification (6),
-detach (5), extraction (3), extraction/fields (5), links (5), links/[linkId] (1), pipeline (5) and text (3).
+"""Ports of the Arkiv document routes' tests under src/app/api/documents/[id]/: admission (6), classification (7),
+detach (5), extraction (3), extraction/fields (7), pipeline (7) and text (4). The links and links/[linkId] routes are
+gone upstream (f55bc8614), and their cases with them.
 
 The routes run for real against the migrated database. arkiv's flag is `arkiv_fake` (conftest): the TS tests set
 ARKIV_COMPANY_IDS / ARKIV_BRAIN_COMPANY_IDS, here `arkiv_fake.brain` decides. The classifier and the job queue are
@@ -8,16 +9,19 @@ detach RPC is ported (repository.detach_underlag_duplicate) and runs for real; i
 branches are reached by replacing it, as the TS mocked the RPC.
 """
 
+import time
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.ai.call_limit import current_ai_deadline
 from api.arkiv import service as arkiv
 from api.bookkeeping import service as bookkeeping
 from api.documents import repository
 from api.documents import service as documents_service
 from api.events import bus
+from api.settings import settings
 from api.tests.documents.conftest import ArkivFake, anonymous, insert_doc, insert_page, make_viewer, row, rows, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
 from fastapi import FastAPI
@@ -137,6 +141,13 @@ def withdraw(monkeypatch: pytest.MonkeyPatch) -> Withdrawer:
 
 
 class TestClassification:
+  async def test_returns_401_when_the_caller_is_not_signed_in_and_records_nothing(
+    self, app: FastAPI, tenant: Seeded, session: AsyncSession, withdraw: Withdrawer
+  ) -> None:
+    doc = await insert_doc(session, tenant)
+    assert (await anonymous(app, "POST", f"/documents/{doc}/classification", json={"doc_type": "minutes.board"})).status_code == 401
+    assert await current_classification(session, doc) is None
+
   async def test_rejects_a_type_outside_the_taxonomy(self, client: httpx.AsyncClient, tenant: Seeded, arkiv_fake: ArkivFake, withdraw: Withdrawer) -> None:
     arkiv_fake.brain = True
     assert (await client.post(f"/documents/{uuid4()}/classification", json={"doc_type": "spaceship"})).status_code == 400
@@ -320,22 +331,29 @@ async def insert_extraction(session: AsyncSession, tenant: Seeded, document_id: 
 
 
 class TestExtraction:
-  async def test_is_404_outside_the_rollout(self, client: httpx.AsyncClient, tenant: Seeded, arkiv_fake: ArkivFake) -> None:
+  async def test_answers_no_reading_200_null_outside_the_rollout_without_a_read(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake
+  ) -> None:
     arkiv_fake.brain = False
-    assert (await client.get(f"/documents/{uuid4()}/extraction")).status_code == 404
+    doc = await insert_doc(session, tenant)
+    # A current record is there; outside the rollout the route never reads it.
+    await insert_extraction(session, tenant, doc)
+    res = await client.get(f"/documents/{doc}/extraction")
+    assert (res.status_code, res.json()) == (200, {"data": None})
 
-  async def test_is_404_before_the_first_extraction_and_reads_only_the_companys_current_record(
+  async def test_answers_no_reading_before_the_first_extraction_and_reads_only_the_companys_current_record(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake
   ) -> None:
     arkiv_fake.brain = True
     doc = await insert_doc(session, tenant)
-    assert (await client.get(f"/documents/{doc}/extraction")).status_code == 404
+    res = await client.get(f"/documents/{doc}/extraction")
+    assert (res.status_code, res.json()) == (200, {"data": None})
     await insert_extraction(session, tenant, doc, is_current=False)
-    assert (await client.get(f"/documents/{doc}/extraction")).status_code == 404
+    assert (await client.get(f"/documents/{doc}/extraction")).json() == {"data": None}
     other = await seed(session, name="Annat AB")
     foreign = await insert_doc(session, other)
     await insert_extraction(session, other, foreign)
-    assert (await client.get(f"/documents/{foreign}/extraction")).status_code == 404
+    assert (await client.get(f"/documents/{foreign}/extraction")).json() == {"data": None}
 
   async def test_returns_the_current_record_with_the_schemas_field_definitions(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, arkiv_fake: ArkivFake
@@ -376,6 +394,17 @@ def settle(monkeypatch: pytest.MonkeyPatch, arkiv_fake: ArkivFake) -> FieldRecor
 
 
 class TestExtractionFields:
+  async def test_answers_401_without_a_session_and_records_nothing(self, app: FastAPI, tenant: Seeded, settle: FieldRecorder) -> None:
+    assert (await anonymous(app, "POST", f"/documents/{uuid4()}/extraction/fields", json={"fields": {"interest_rate": 11.1}})).status_code == 401
+    assert settle.calls == []
+
+  async def test_is_403_for_a_viewer_and_records_nothing(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, settle: FieldRecorder) -> None:
+    doc = await insert_doc(session, tenant)
+    await make_viewer(session, tenant)
+    assert (await client.post(f"/documents/{doc}/extraction/fields", json={"fields": {"interest_rate": 11.1}})).status_code == 403
+    assert settle.calls == []
+    assert await jobs(session, doc) == []
+
   async def test_rejects_an_empty_field_map_and_values_that_are_not_scalars(self, client: httpx.AsyncClient, tenant: Seeded, settle: FieldRecorder) -> None:
     assert (await client.post(f"/documents/{uuid4()}/extraction/fields", json={"fields": {}})).status_code == 400
     assert (await client.post(f"/documents/{uuid4()}/extraction/fields", json={"fields": {"principal": {"nested": True}}})).status_code == 400
@@ -384,7 +413,7 @@ class TestExtractionFields:
     assert (await client.post(f"/documents/{uuid4()}/extraction/fields", json={"fields": {"interest_rate": 11.1}})).status_code == 404
     assert settle.calls == []
 
-  async def test_records_the_persons_values_on_top_of_the_current_record(
+  async def test_records_a_members_values_on_top_of_the_current_record(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, settle: FieldRecorder
   ) -> None:
     doc = await insert_doc(session, tenant)
@@ -416,146 +445,17 @@ class TestExtractionFields:
     assert "permission denied" not in res.text
 
 
-# ── links ───────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-class Linker:
-  def __init__(self) -> None:
-    self.calls: list[dict[str, Any]] = []
-    self.answer = arkiv.LinkByPersonResult(id="link-1")
-
-  async def __call__(self, session: Any, **kwargs: Any) -> arkiv.LinkByPersonResult:
-    self.calls.append(kwargs)
-    return self.answer
-
-
-@pytest.fixture
-def linker(monkeypatch: pytest.MonkeyPatch) -> Linker:
-  fake = Linker()
-  monkeypatch.setattr(arkiv, "link_by_person", fake)
-  return fake
-
-
-async def insert_asset(session: AsyncSession, tenant: Seeded) -> UUID:
-  return (
-    await session.execute(
-      text("""
-        INSERT INTO assets
-          (company_id, user_id, name, category, acquisition_date, acquisition_cost, useful_life_months,
-           bas_asset_account, bas_accumulated_account, bas_expense_account)
-        VALUES (:c, :u, 'Bil', 'vehicle', '2026-01-01', 100000, 60, '1240', '1249', '7832')
-        RETURNING id
-      """),
-      {"c": tenant.company_id, "u": tenant.user_id},
-    )
-  ).scalar_one()
-
-
-class TestLinks:
-  async def test_lists_the_live_links(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
-    doc = await insert_doc(session, tenant)
-    asset = await insert_asset(session, tenant)
-    for retired in (False, True):
-      await session.execute(
-        text("""
-          INSERT INTO document_links (company_id, document_id, target_kind, asset_id, basis, method, retired_at)
-          VALUES (:c, :d, 'asset', :a, 'proven', 'person', CASE WHEN :r THEN now() END)
-        """),
-        {"c": tenant.company_id, "d": doc, "a": asset, "r": retired},
-      )
-    res = await client.get(f"/documents/{doc}/links")
-    assert res.status_code == 200
-    data = res.json()["data"]
-    assert len(data) == 1
-    assert list(data[0]) == ["id", "target_kind", "target_id", "basis", "method", "confidence", "created_at"]
-
-  async def test_port_shows_none_of_another_companys_links(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
-
-    other = await seed(session, name="Annat AB")
-    foreign = await insert_doc(session, other)
-    asset = await insert_asset(session, other)
-    await session.execute(
-      text("""
-        INSERT INTO document_links (company_id, document_id, target_kind, asset_id, basis, method)
-        VALUES (:c, :d, 'asset', :a, 'proven', 'person')
-      """),
-      {"c": other.company_id, "d": foreign, "a": asset},
-    )
-    res = await client.get(f"/documents/{foreign}/links")
-    # As the TS: the list is filtered on the active company, so another company's document lists nothing.
-    assert (res.status_code, res.json()) == (200, {"data": []})
-
-  async def test_rejects_an_unknown_kind_or_a_malformed_id(self, client: httpx.AsyncClient, tenant: Seeded, linker: Linker) -> None:
-    asset = str(uuid4())
-    assert (await client.post(f"/documents/{uuid4()}/links", json={"target_kind": "invoice", "target_id": asset})).status_code == 400
-    assert (await client.post(f"/documents/{uuid4()}/links", json={"target_kind": "asset", "target_id": "nope"})).status_code == 400
-
-  async def test_is_404_when_the_document_or_the_target_is_not_the_companys(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
-  ) -> None:
-    asset = await insert_asset(session, tenant)
-    assert (await client.post(f"/documents/{uuid4()}/links", json={"target_kind": "asset", "target_id": str(asset)})).status_code == 404
-    doc = await insert_doc(session, tenant)
-    assert (await client.post(f"/documents/{doc}/links", json={"target_kind": "asset", "target_id": str(uuid4())})).status_code == 404
-    assert linker.calls == []
-
-  async def test_creates_a_proven_person_link_and_answers_409_for_a_duplicate(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker
-  ) -> None:
-    doc = await insert_doc(session, tenant)
-    asset = str(await insert_asset(session, tenant))
-    res = await client.post(f"/documents/{doc}/links", json={"target_kind": "asset", "target_id": asset})
-    assert (res.status_code, res.json()) == (201, {"data": {"id": "link-1", "document_id": str(doc), "target_kind": "asset", "target_id": asset}})
-    assert linker.calls == [
-      {"company_id": str(tenant.company_id), "document_id": str(doc), "user_id": str(tenant.user_id), "target_kind": "asset", "target_id": asset}
-    ]
-    linker.answer = arkiv.LinkByPersonResult(conflict=True)
-    assert (await client.post(f"/documents/{doc}/links", json={"target_kind": "asset", "target_id": asset})).status_code == 409
-
-  async def test_only_links_live_parties(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, linker: Linker) -> None:
-    doc = await insert_doc(session, tenant)
-    live, merged = uuid4(), uuid4()
-    for party_id, merged_into in ((live, None), (merged, live)):
-      await session.execute(
-        text("INSERT INTO parties (id, company_id, user_id, display_name, merged_into) VALUES (:id, :c, :u, 'Part', :m)"),
-        {"id": party_id, "c": tenant.company_id, "u": tenant.user_id, "m": merged_into},
-      )
-    assert (await client.post(f"/documents/{doc}/links", json={"target_kind": "party", "target_id": str(merged)})).status_code == 404
-    assert (await client.post(f"/documents/{doc}/links", json={"target_kind": "party", "target_id": str(live)})).status_code == 201
-
-
-class TestRetireLink:
-  async def test_retires_a_live_link_of_the_companys_document_and_answers_404_when_none_is_live(
-    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
-  ) -> None:
-    doc = await insert_doc(session, tenant)
-    asset = await insert_asset(session, tenant)
-    link = (
-      await session.execute(
-        text("""
-          INSERT INTO document_links (company_id, document_id, target_kind, asset_id, basis, method)
-          VALUES (:c, :d, 'asset', :a, 'proven', 'person') RETURNING id
-        """),
-        {"c": tenant.company_id, "d": doc, "a": asset},
-      )
-    ).scalar_one()
-    res = await client.delete(f"/documents/{doc}/links/{link}")
-    assert (res.status_code, res.json()) == (200, {"data": {"id": str(link), "retired": True}})
-    retired = await row(session, "SELECT retired_at, retired_reason FROM document_links WHERE id = :l", l=link)
-    assert retired is not None and retired["retired_at"] is not None
-    assert retired["retired_reason"] == f"retired by person {tenant.user_id}"
-    assert (await client.delete(f"/documents/{doc}/links/{link}")).status_code == 404
-
-
 # ── pipeline and text ───────────────────────────────────────────────────────────────────────────────────────────
 
 
 class Runner:
   def __init__(self) -> None:
     self.calls: list[tuple[str, str]] = []
+    self.model_stops: list[float | None] = []
 
   async def __call__(self, session: Any, document_id: str, worker: str) -> None:
     self.calls.append((document_id, worker))
+    self.model_stops.append(current_ai_deadline())
 
 
 @pytest.fixture
@@ -630,6 +530,36 @@ class TestPipeline:
     assert (data["stage"], data["title"]) == ("landing", "Kvitto Balzac")
     assert data["landed"] == {"kind": "underlag", "href": "/e/general/invoice-inbox", "label": None, "matched": True}
 
+  async def test_says_a_receipt_landed_in_the_new_inbox_page_for_a_company_in_its_rollout_and_in_the_workspace_for_any_other(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, runner: Runner, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    doc = await insert_doc(session, tenant, admission_state="admitted", doc_type="receipt")
+    await insert_job(session, tenant, doc, "read", "done")
+    await insert_job(session, tenant, doc, "classify", "done")
+    monkeypatch.setattr(settings, "INKORG_V2_COMPANY_IDS", str(tenant.company_id))
+    landed = (await client.get(f"/documents/{doc}/pipeline")).json()["data"]["landed"]
+    assert (landed["kind"], landed["href"]) == ("underlag", "/inkorg")
+    monkeypatch.setattr(settings, "INKORG_V2_COMPANY_IDS", str(uuid4()))
+    landed = (await client.get(f"/documents/{doc}/pipeline")).json()["data"]["landed"]
+    assert (landed["kind"], landed["href"]) == ("underlag", "/e/general/invoice-inbox")
+
+  async def test_ends_the_model_calls_of_an_advanced_step_before_the_function_is_killed(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, runner: Runner
+  ) -> None:
+    """One model call's own limit is twice the minute this route had in Accounted: the step's calls end 45 s after the
+    handler starts."""
+    doc = await insert_doc(session, tenant, admission_state="admitted")
+    await insert_job(session, tenant, doc, "read", "failed", last_error="reader_unavailable: Request timed out: the run's time was up 44 s into the model call")
+    before = time.time() * 1000
+    res = await client.get(f"/documents/{doc}/pipeline?advance=1")
+    after = time.time() * 1000
+    assert res.status_code == 200
+    # A step cut by the clock with attempts left is still on its way: the worker has it.
+    data = res.json()["data"]
+    assert (data["stage"], data["steps"]["read"]) == ("reading", "queued")
+    [stop] = runner.model_stops
+    assert stop is not None and before + 45_000 <= stop <= after + 45_000
+
   async def test_outside_the_brain_an_untyped_document_and_an_agreement_land_on_the_document_page(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, runner: Runner, arkiv_fake: ArkivFake
   ) -> None:
@@ -687,6 +617,12 @@ def reader(monkeypatch: pytest.MonkeyPatch) -> Reader:
 class TestText:
   async def test_is_404_for_a_document_that_is_not_the_companys(self, client: httpx.AsyncClient, tenant: Seeded, reader: Reader) -> None:
     assert (await client.get(f"/documents/{uuid4()}/text")).status_code == 404
+    assert reader.calls == []
+
+  async def test_is_404_for_an_id_that_is_not_a_uuid_before_any_query(self, client: httpx.AsyncClient, tenant: Seeded, reader: Reader) -> None:
+    # Postgres refused `new` in the document filter, and the route answered 500.
+    res = await client.get("/documents/new/text")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "DOC_NOT_FOUND")
     assert reader.calls == []
 
   async def test_reads_on_demand_what_the_lanes_left_then_returns_the_pages(

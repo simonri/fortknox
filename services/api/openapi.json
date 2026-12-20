@@ -2095,6 +2095,7 @@
           "documents"
         ],
         "summary": "Upload a document",
+        "description": "Upload a document to the WORM archive. multipart/form-data: `file`, or for a file sent straight to storage first\n(POST /documents/uploads) `upload_id` + `file_name` + `mime_type`; `upload_source`, `journal_entry_id` and\n`journal_entry_line_id` (optional); `dedupe_by_content` ('true': answer the archived document when the same bytes\nare already there and reached a verifikat or Underlag, `deduplicated: true` and `duplicate_of`, instead of storing a\ncopy). Sent by the Arkiv drop, whose upload is free-floating; ignored when the upload names a verifikat or a line:\nthe same underlag legitimately sits on several verifikat as one copy each, and a document another verifikat holds\ncannot be linked to this one (enforce_document_journal_entry_immutability).",
         "operationId": "upload_document",
         "responses": {
           "200": {
@@ -2119,7 +2120,7 @@
           "documents"
         ],
         "summary": "Underlag counts per journal entry",
-        "description": "Underlag counts per journal entry id (max 50, each a UUID). `data` counts direct attachments and the anchored\ndocuments of supplier invoices that reference the entry (BFL 5 kap 7 \u00a7: underlag via h\u00e4nvisning), each document\nonce per entry; `invoice_references` counts the customer invoices that point at it.",
+        "description": "Underlag counts per journal entry id (max 50, each a UUID): `data` is the underlag document count per entry,\n`invoice_references` the customer invoices referencing it and `no_doc_required` the \"Inget underlag kr\u00e4vs\" marks\n(underlag-counts.ts says what counts). The verifikat list gets them with its rows and calls this only when that\npart of its response is missing.",
         "operationId": "document_counts",
         "responses": {
           "200": {
@@ -2144,32 +2145,8 @@
           "documents"
         ],
         "summary": "Inbox documents available as underlag",
-        "description": "Unconsumed invoice-inbox items with an attachable file: no supplier invoice, no journal entry, no matched\ntransaction, not routed to Arkiv, and whose current document is not linked to a verifikat yet (BFL 7 kap).",
+        "description": "Unconsumed invoice-inbox items with an attachable file. The read is api.documents.inbox_available\n(inbox-available.ts), which the booking screen shares for the receipt found for a bank row.",
         "operationId": "inbox_available",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/documents/search": {
-      "get": {
-        "tags": [
-          "documents"
-        ],
-        "summary": "Search document text",
-        "operationId": "search_documents",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2328,7 +2305,7 @@
           "documents"
         ],
         "summary": "Set the document's type",
-        "description": "A person says what the document is: the current classification, never overridden by the model. A held document\nis admitted by this answer too. The type decides the schema, so the extraction is queued again (in the brain); what\nthe old type derived is withdrawn unless the new type is the same kind of agreement.",
+        "description": "A person says what the document is: the rules are in api.documents.classify.set_type, which an approved\ngnubok_set_document_type runs too.",
         "operationId": "classification",
         "security": [
           {
@@ -2420,7 +2397,7 @@
           "documents"
         ],
         "summary": "The document's current record",
-        "description": "Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the\nschema's field definitions. 404 outside the rollout, for another company's document, and before the first\nextraction.",
+        "description": "Every field with its value, page, quote and region, the failed checks, the fields waiting for a person, and the\nschema's field definitions. The decision sheet asks for the reading of every document it opens, and \"this document\nhas none\" (the company is outside the rollout, or nothing has read it yet) is an answer to that question, not a\nfailed request: `{ data: null }`, never a 404.",
         "operationId": "extraction",
         "security": [
           {
@@ -2466,7 +2443,7 @@
           "documents"
         ],
         "summary": "Settle fields of the record",
-        "description": "A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled\nfields out of review. An agreement is derived again from the settled record.",
+        "description": "A person settles fields of the document's current record: a new current extraction (pass 'human'), the settled\nfields out of review. An agreement is derived again from the settled record. A viewer is refused (require_write):\nthe record is written past the member's own rights.",
         "operationId": "extraction_fields",
         "security": [
           {
@@ -2512,7 +2489,7 @@
           "documents"
         ],
         "summary": "The extraction's status",
-        "description": "Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it\nalso returns the facts a booking needs off it.",
+        "description": "Light-weight polling for the AI extraction pipeline, without touching storage. Once the extraction succeeded it\nalso returns the facts a booking needs off it.\n\nA reading that never stamped: the upload answers before the document is read, so a run that is frozen or killed\nmid-reading leaves extracted_at NULL for good, and this route answered \"running\" for that document on every later\nvisit. A reading still open ten minutes after the upload is taken as interrupted: stamped failed:abandoned, reported\nonce, answered \"failed\". A later reading (the inbox's \"read again\") overwrites the stamp.",
         "operationId": "extraction_status",
         "security": [
           {
@@ -2650,7 +2627,7 @@
           "documents"
         ],
         "summary": "Link a document to a journal entry",
-        "description": "Link a document to a journal entry. With `inbox_item_id` the inbox item that owns the document is stamped with\nthe verifikat so it drops out of the active inbox; with `transaction_id` the document is pinned to the transaction\nwhen it has no pin yet. Both are best effort after the legally relevant link.",
+        "description": "Link a document to a journal entry. The rules are api.documents.link_document, shared with v1 and the MCP tools:\nownership, the line belonging to the verifikat, a set link never moving, the period lock, and the stamp of every\ninbox item that carries the document (with or without `inbox_item_id`, which no longer decides the stamp). With\n`copy` a document another verifikat holds gets a byte-identical copy on this one instead of the 409; the response's\ncopy_of_document_id names the original. With `transaction_id` the linked row is pinned to the transaction when it\nhas no pin yet. The stamp and the pin are best effort after the legally relevant link.",
         "operationId": "link",
         "security": [
           {
@@ -2665,150 +2642,6 @@
             "schema": {
               "type": "string",
               "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/documents/{id}/links": {
-      "get": {
-        "tags": [
-          "documents"
-        ],
-        "summary": "The document's live links",
-        "operationId": "list_links",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "documents"
-        ],
-        "summary": "Link a document to a party, agreement or asset",
-        "description": "A person ties a document to a party, an agreement or an asset of the company: basis proven, method person. The\nlegal link to a verifikat is POST /documents/{id}/link, a different thing.",
-        "operationId": "create_link",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/documents/{id}/links/{link_id}": {
-      "delete": {
-        "tags": [
-          "documents"
-        ],
-        "summary": "Retire a link",
-        "description": "Links are never deleted: the row keeps who made it and why it was retired, and a derivation may make the same\nlink again.",
-        "operationId": "retire_link",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Id"
-            }
-          },
-          {
-            "name": "link_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Link Id"
             }
           }
         ],
@@ -2932,6 +2765,7 @@
           "documents"
         ],
         "summary": "Create a new version",
+        "description": "A new version of an existing document (atomic). The multipart body carries `file`, or `upload_id` + `file_name` +\n`mime_type` for one sent straight to storage first (staged-upload.ts).",
         "operationId": "create_version",
         "security": [
           {
@@ -2976,6 +2810,513 @@
         ],
         "summary": "List the version chain",
         "operationId": "list_versions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/uploads": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Reserve a direct-to-storage upload",
+        "description": "Reserve a direct-to-storage upload for a document too large for a request body on hosted\n(lib/documents/upload-size.ts). Answers a short-lived signed storage URL. The browser PUTs the bytes there, then\nposts its usual multipart form to the route that takes the file, with `upload_id`, `file_name` and `mime_type` in\nplace of `file`. The URL is the raw storage URL on purpose: a proxy would buffer the body and hit the same\nceiling.",
+        "operationId": "reserve_document_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/documents/{id}/arrivals": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "How the document came in",
+        "description": "Every arrival (mail, chat message, e-invoice, upload, API) that produced the document, oldest first, with the\nsender, subject and message text, and a short-lived signed URL of the original as it came. The Inkorg reads it for\n\"Visa originalet\" and \"Kom \u00e4ven via\". A later version answers for the arrivals of the first one too: a new version\ndoes not arrive, it replaces. The answer carries signed URLs and sender addresses: never cached.",
+        "operationId": "document_arrivals",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/expectations": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "What the Inkorg expects to arrive",
+        "description": "What the Saknar underlag view needs beyond the purchases: the next document from each supplier that bills on a\nregular cadence, due within the next 45 days (V\u00e4ntas senare), and the purchases whose document usually arrives by\nitself and is still within the days it usually takes (P\u00e5 v\u00e4g). Each expectation carries the vendor's stored icon as\nlogo_url (none stored: None). Computed from the company's own bank rows and supplier invoices, never from extracted\nagreements; the open purchases are the same read GET /purchases lists. Read only: nothing is stored, nobody is\nnotified.",
+        "operationId": "get_expectations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/page": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Whether the company's inbox is the Inkorg, and what it may start",
+        "description": "What Accounted's /inkorg server page (src/app/(dashboard)/inkorg/page.tsx) decided before it rendered, for the\nweb route: `why` the company's inbox is not the new page (lib/inkorg/inbox-page.ts; None when it is), and for the\nnew page what the company can start and the owner's account (lib/inkorg/startable.ts). The web route answers\n`no_extension` with its not-found page, any other reason with the workspace's address.\n\nOutside the rollout nothing is read. The capabilities are read without the obligation probe, and only when the\nanswer is the new page; a failed read counts every package on, as the start gate does. The legal form is the\nsettings row's, else the canonical companies row's, never a guess: a failed read is unknown.",
+        "operationId": "get_inkorg_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/{id}/book": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Book an inbox item by its plan",
+        "operationId": "book_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/booking-plan": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The one-click booking plan",
+        "operationId": "booking_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/companion": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The receipt follows its invoice",
+        "operationId": "follow_companion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/{id}/register-and-settle": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Register an item and settle it on a bank row",
+        "operationId": "register_and_settle",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inkorg/items/remove": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Take inbox items out of the Inkorg",
+        "operationId": "remove_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/removed": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The removed inbox items",
+        "operationId": "removed_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/items/restore": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Put a removed inbox item back",
+        "operationId": "restore_item",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/portals": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The company's supplier portals",
+        "operationId": "list_portals",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Store a supplier's portal",
+        "operationId": "create_portal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/inkorg/portals/{id}": {
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "A new link for a portal",
+        "operationId": "update_portal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Take a portal away",
+        "operationId": "delete_portal",
         "security": [
           {
             "HTTPBearer": []

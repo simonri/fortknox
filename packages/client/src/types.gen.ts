@@ -1482,20 +1482,6 @@ export type InboxAvailableResponses = {
   200: unknown;
 };
 
-export type SearchDocumentsData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/documents/search";
-};
-
-export type SearchDocumentsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type DeleteDocumentData = {
   body?: never;
   path: {
@@ -1808,94 +1794,6 @@ export type LinkResponses = {
   200: unknown;
 };
 
-export type ListLinksData = {
-  body?: never;
-  path: {
-    /**
-     * Id
-     */
-    id: string;
-  };
-  query?: never;
-  url: "/documents/{id}/links";
-};
-
-export type ListLinksErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type ListLinksError = ListLinksErrors[keyof ListLinksErrors];
-
-export type ListLinksResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type CreateLinkData = {
-  body?: never;
-  path: {
-    /**
-     * Id
-     */
-    id: string;
-  };
-  query?: never;
-  url: "/documents/{id}/links";
-};
-
-export type CreateLinkErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type CreateLinkError = CreateLinkErrors[keyof CreateLinkErrors];
-
-export type CreateLinkResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type RetireLinkData = {
-  body?: never;
-  path: {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Link Id
-     */
-    link_id: string;
-  };
-  query?: never;
-  url: "/documents/{id}/links/{link_id}";
-};
-
-export type RetireLinkErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type RetireLinkError = RetireLinkErrors[keyof RetireLinkErrors];
-
-export type RetireLinkResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type PipelineData = {
   body?: never;
   path: {
@@ -2002,6 +1900,317 @@ export type CreateVersionErrors = {
 export type CreateVersionError = CreateVersionErrors[keyof CreateVersionErrors];
 
 export type CreateVersionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReserveDocumentUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/documents/uploads";
+};
+
+export type ReserveDocumentUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DocumentArrivalsData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/documents/{id}/arrivals";
+};
+
+export type DocumentArrivalsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DocumentArrivalsError =
+  DocumentArrivalsErrors[keyof DocumentArrivalsErrors];
+
+export type DocumentArrivalsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetExpectationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/expectations";
+};
+
+export type GetExpectationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInkorgPageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/page";
+};
+
+export type GetInkorgPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookItemData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/items/{id}/book";
+};
+
+export type BookItemErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookItemError = BookItemErrors[keyof BookItemErrors];
+
+export type BookItemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookingPlanData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/items/{id}/booking-plan";
+};
+
+export type BookingPlanErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookingPlanError = BookingPlanErrors[keyof BookingPlanErrors];
+
+export type BookingPlanResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type FollowCompanionData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/items/{id}/companion";
+};
+
+export type FollowCompanionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type FollowCompanionError =
+  FollowCompanionErrors[keyof FollowCompanionErrors];
+
+export type FollowCompanionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RegisterAndSettleData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/items/{id}/register-and-settle";
+};
+
+export type RegisterAndSettleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RegisterAndSettleError =
+  RegisterAndSettleErrors[keyof RegisterAndSettleErrors];
+
+export type RegisterAndSettleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemoveItemsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/items/remove";
+};
+
+export type RemoveItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemovedItemsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/items/removed";
+};
+
+export type RemovedItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RestoreItemData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/items/restore";
+};
+
+export type RestoreItemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListPortalsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/portals";
+};
+
+export type ListPortalsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreatePortalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/inkorg/portals";
+};
+
+export type CreatePortalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeletePortalData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/portals/{id}";
+};
+
+export type DeletePortalErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeletePortalError = DeletePortalErrors[keyof DeletePortalErrors];
+
+export type DeletePortalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdatePortalData = {
+  body?: never;
+  path: {
+    /**
+     * Id
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/inkorg/portals/{id}";
+};
+
+export type UpdatePortalErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdatePortalError = UpdatePortalErrors[keyof UpdatePortalErrors];
+
+export type UpdatePortalResponses = {
   /**
    * Successful Response
    */

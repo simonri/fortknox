@@ -14,6 +14,7 @@ from api.documents.deletion import DocumentDeleteRefusal as DocumentDeleteRefusa
 from api.documents.deletion import can_delete_document as can_delete_document
 from api.documents.deletion import document_delete_refusal as document_delete_refusal
 from api.documents.deletion import read_document_delete_pins as read_document_delete_pins
+from api.documents.reading_correction import mirror_corrected_reading_to_document as mirror_corrected_reading_to_document
 from api.documents.upload_types import ALLOWED_DOCUMENT_TYPES as ALLOWED_DOCUMENT_TYPES
 from api.documents.upload_types import OFFICE_DOCUMENT_TYPES as OFFICE_DOCUMENT_TYPES
 from api.documents.upload_types import declared_document_type as declared_document_type
@@ -31,7 +32,8 @@ async def create_document_version(
 ) -> UUID:
   """The `create_document_version(...)` RPC (db_objects: documents, python_service): a new current version of a
   document, returning its id. Refuses a non-member, a viewer (sqlstate 42501) and a storage path outside
-  `documents/<company_id>/` or the caller's own legacy `documents/<user_id>/` (42501, 20260902093000).
+  `documents/<company_id>/` or the caller's own legacy `documents/<user_id>/` (42501, 20260902093000). The new version
+  takes over the current one's verifikat link with its link basis and evidence (20261016180700): the same link, moved.
 
   The RPC's caller was auth.uid(), checked against p_user_id; here the caller is `user_id`, the authenticated user the
   route passes (no JWT reaches the database). The RPC's SECURITY_EVENT audit row for a non-member was written just
@@ -43,7 +45,8 @@ async def create_document_version(
     (
       await session.execute(
         text("""
-          SELECT id, company_id, original_id, version, upload_source, journal_entry_id, journal_entry_line_id, sha256_hash
+          SELECT id, company_id, original_id, version, upload_source, journal_entry_id, journal_entry_line_id, sha256_hash,
+                 link_basis
           FROM document_attachments
           WHERE id = CAST(CAST(:d AS text) AS uuid) AND is_current_version = true
           FOR UPDATE
@@ -80,10 +83,12 @@ async def create_document_version(
             user_id, company_id, storage_path, file_name, file_size_bytes,
             mime_type, sha256_hash, version, original_id, is_current_version,
             uploaded_by, upload_source, digitization_date,
-            journal_entry_id, journal_entry_line_id, prev_version_hash
+            journal_entry_id, journal_entry_line_id, prev_version_hash,
+            link_basis, link_evidence
           ) VALUES (
             :u, :c, :path, :name, :size, :mime, :hash, :version, :root, true,
-            :u, :source, now(), :je, :jel, :prev_hash
+            :u, :source, now(), :je, :jel, :prev_hash,
+            :link_basis, (SELECT link_evidence FROM document_attachments WHERE id = :current_id)
           )
           RETURNING id
         """),
@@ -101,6 +106,8 @@ async def create_document_version(
           "je": current["journal_entry_id"],
           "jel": current["journal_entry_line_id"],
           "prev_hash": current["sha256_hash"],
+          "link_basis": current["link_basis"],
+          "current_id": current["id"],
         },
       )
     ).scalar_one()
@@ -310,12 +317,12 @@ async def enqueue_missing_extractions(session: AsyncSession, limit: int) -> int:
   return await job_queue.enqueue_missing_extractions(session, limit)
 
 
-async def run_document_jobs(session: AsyncSession, *, limit: int, worker: str, budget_ms: int, commit: Any = None) -> dict[str, int]:
-  """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs and run them (`{claimed, done, failed,
-  returned}`)."""
+async def run_document_jobs(session: AsyncSession, *, worker: str, deadline_at: float, commit: Any = None) -> dict[str, int]:
+  """src/lib/documents/jobs/queue.ts runDocumentJobs: claim due jobs one at a time and run them until none is due or
+  `deadline_at` (epoch ms) passes (`{claimed, done, failed}`)."""
   from api.documents import job_queue
 
-  return await job_queue.run_document_jobs(session, limit=limit, worker=worker, budget_ms=budget_ms, commit=commit)
+  return await job_queue.run_document_jobs(session, worker=worker, deadline_at=deadline_at, commit=commit)
 
 
 async def ensure_document_read(session: AsyncSession, company_id: UUID, document_id: str) -> Any:
@@ -326,13 +333,13 @@ async def ensure_document_read(session: AsyncSession, company_id: UUID, document
 
 
 async def read_unread_documents(
-  session: AsyncSession, limit: int, *, budget_ms: int, budget_pages_per_day: int, on_read: Any, commit: Any = None
+  session: AsyncSession, limit: int, *, deadline_at: float, budget_pages_per_day: int, on_read: Any, commit: Any = None
 ) -> dict[str, Any]:
   """src/lib/documents/read/store.ts readUnreadDocuments: the read backfill batch, calling `on_read(doc, outcome)`
-  after each document read; the counts."""
+  after each document read, no document started past `deadline_at` (epoch ms); the counts."""
   from api.documents.read import store
 
-  return await store.read_unread_documents(session, limit, budget_ms=budget_ms, budget_pages_per_day=budget_pages_per_day, on_read=on_read, commit=commit)
+  return await store.read_unread_documents(session, limit, deadline_at=deadline_at, budget_pages_per_day=budget_pages_per_day, on_read=on_read, commit=commit)
 
 
 def is_booked(doc: dict[str, Any]) -> bool:
@@ -367,15 +374,16 @@ def preview_path(company_id: str, document_id: str) -> str:
 
 def classify_extraction_error(err: object, deadline_reached: bool = False) -> str:
   """src/lib/documents/inbox-extraction/extraction-failure.ts classifyExtractionError: 'provider_unavailable' for a
-  failure that says the provider could not answer (a time limit included), else 'error'."""
-  from api.common.port_stub import PortStub
+  failure that says the provider could not answer (a time limit included), else 'error'. Ported early by
+  documents.delta.02 into api.documents.extraction_failure."""
+  from api.documents.extraction_failure import classify_extraction_error as port
 
-  raise PortStub("src/lib/documents/inbox-extraction/extraction-failure.ts:classifyExtractionError")
+  return port(err, deadline_reached)
 
 
 def item_stage(item: dict[str, Any]) -> Literal["needs_action", "linked", "booked"]:
   """src/lib/documents/inbox-item-state.ts itemStage: the Inkorg stage of a listed item (an InkorgItem of GET /items),
-  from the one definition of "still open". Stub (PLAN 4.10), needed by platform.tests.08 (inbox item open doors)."""
-  from api.common.port_stub import PortStub
+  from the one definition of "still open". Ported early by documents.delta.02 into api.documents.inbox_item_state."""
+  from api.documents.inbox_item_state import item_stage as port
 
-  raise PortStub("src/lib/documents/inbox-item-state.ts:itemStage")
+  return port(item)  # type: ignore[return-value]

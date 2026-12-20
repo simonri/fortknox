@@ -1,6 +1,7 @@
 """Bookkeeping services. Stubs for the parts other modules need before bookkeeping is ported (PLAN 4.10)."""
 
 import math
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar, Literal
@@ -849,6 +850,109 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
+def link_basis_columns(door: str) -> dict[str, Any]:
+  """src/lib/links/stamp.ts linkBasisColumns without evidence (behaving stub until bookkeeping.api.18): the
+  link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
+  client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
+  pending-operation scope (agent_proposed_user_approved) is the owner's to add with its commit scope."""
+  from api.bookkeeping.actor_context import get_actor
+  from api.common.link_basis import door_link_basis
+
+  actor = get_actor()
+  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": None}
+
+
+# underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.
+UNDERLAG_COUNTS_CHUNK = 50
+
+
+async def _underlag_rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  """One read of countUnderlagForJournalEntries; a failed read raises (the TS threw the first read error)."""
+  from sqlalchemy import text
+
+  async with session.begin_nested():
+    return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
+
+
+async def count_underlag_for_journal_entries(session: AsyncSession, company_id: UUID | str, journal_entry_ids: list[str]) -> dict[str, dict[str, Any]]:
+  """src/lib/core/documents/underlag-counts.ts countUnderlagForJournalEntries (behaving stub until bookkeeping.api.17):
+  per requested entry, `counts` (distinct underlag documents: direct attachments plus the ANCHORED documents of
+  supplier invoices that reference the entry, BFL 5 kap 7 §), `invoice_references` (customer invoices pointing at it)
+  and `no_doc_required` (the "Inget underlag krävs" reason). Entries with none are absent. The ids must already be
+  validated UUIDs."""
+  out: dict[str, dict[str, Any]] = {"counts": {}, "invoice_references": {}, "no_doc_required": {}}
+  for start in range(0, len(journal_entry_ids), UNDERLAG_COUNTS_CHUNK):
+    ids = list(journal_entry_ids[start : start + UNDERLAG_COUNTS_CHUNK])
+    values = {"c": str(company_id), "ids": ids}
+    direct = await _underlag_rows(
+      session,
+      """
+        SELECT id, journal_entry_id FROM document_attachments
+        WHERE company_id = CAST(:c AS uuid) AND is_current_version = true AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    si = await _underlag_rows(
+      session,
+      """
+        SELECT si.document_id, si.registration_journal_entry_id, si.payment_journal_entry_id, d.journal_entry_id AS document_journal_entry_id
+        FROM supplier_invoices si
+        LEFT JOIN document_attachments d ON d.id = si.document_id
+        WHERE si.company_id = CAST(:c AS uuid) AND si.document_id IS NOT NULL
+          AND (si.registration_journal_entry_id = ANY(CAST(:ids AS uuid[])) OR si.payment_journal_entry_id = ANY(CAST(:ids AS uuid[])))
+      """,
+      values,
+    )
+    sip = await _underlag_rows(
+      session,
+      """
+        SELECT p.journal_entry_id, si.document_id, d.journal_entry_id AS document_journal_entry_id
+        FROM supplier_invoice_payments p
+        LEFT JOIN supplier_invoices si ON si.id = p.supplier_invoice_id
+        LEFT JOIN document_attachments d ON d.id = si.document_id
+        WHERE p.company_id = CAST(:c AS uuid) AND p.journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    exempt = await _underlag_rows(
+      session,
+      """
+        SELECT journal_entry_id, reason FROM journal_entry_no_doc_required
+        WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
+      """,
+      values,
+    )
+    invoice_refs = await get_invoice_references_for_journal_entries(session, company_id, ids)
+
+    # Distinct doc ids per entry: a supplier invoice's document referenced from both FK paths, or already directly
+    # linked, must not double count.
+    docs_by_entry: dict[str, set[str]] = {}
+
+    def add(journal_entry_id: Any, document_id: Any, docs: dict[str, set[str]] = docs_by_entry) -> None:
+      if journal_entry_id and document_id:
+        docs.setdefault(str(journal_entry_id), set()).add(str(document_id))
+
+    for row in direct:
+      add(row["journal_entry_id"], row["id"])
+    for row in si:
+      if not row["document_journal_entry_id"]:
+        continue  # unanchored: not underlag
+      add(row["registration_journal_entry_id"], row["document_id"])
+      add(row["payment_journal_entry_id"], row["document_id"])
+    for row in sip:
+      if not row["document_journal_entry_id"]:
+        continue  # unanchored
+      add(row["journal_entry_id"], row["document_id"])
+
+    # Referenced entries outside the requested set (an SI FK can point at an entry the caller didn't ask about) must
+    # not leak into the response.
+    requested = set(ids)
+    out["counts"].update({entry: len(docs) for entry, docs in docs_by_entry.items() if entry in requested})
+    out["invoice_references"].update({entry: len(refs) for entry, refs in invoice_refs.items() if entry in requested})
+    out["no_doc_required"].update({str(r["journal_entry_id"]): r["reason"] for r in exempt if str(r["journal_entry_id"]) in requested})
+  return out
+
+
 async def verifikat_without_documents(
   session: AsyncSession, company_id: Any, since: Any = None, min_amount: Any = 0, limit: int | None = 20, offset: int | None = 0
 ) -> Any:
@@ -880,6 +984,27 @@ async def create_journal_entry(session: AsyncSession, company_id: UUID | str, us
   return await port(session, company_id, user_id, input_)  # type: ignore[return-value]
 
 
+async def list_verifikat_missing_underlag(
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  period_id: UUID | str | None = None,
+  series: str | None = None,
+  date_from: str | None = None,
+  date_to: str | None = None,
+  search_pattern: str | None = None,
+  search_voucher_series: str | None = None,
+  search_voucher_number: int | None = None,
+  order: list[str] | None = None,
+  limit: int | None = 50,
+  offset: int | None = 0,
+) -> dict[str, Any]:
+  """The `list_verifikat_missing_underlag(...)` RPC (crm#1390): the verifikat list's "saknar underlag" filter, the
+  missing-document predicate narrowed by the list's filters; answers `{ok, total_count, ids, ...}`. Stub (PLAN 4.10),
+  needed by documents.delta.03 (tests/pg/document-surfaces-unification)."""
+  raise PortStub("function:list_verifikat_missing_underlag")
+
+
 async def commit_k3_transition(
   session: AsyncSession,
   company_id: UUID | str,
@@ -895,3 +1020,191 @@ async def commit_k3_transition(
   [{voucher_number}]. Refusals as RpcError with the SQL's SQLSTATE (23514, 22023, PT409 K3_TRANSITION_COMMITTED /
   K3_TRANSITION_NOT_K3). Stub (PLAN 4.10), needed by platform.tests.08 (tests/pg/k3-transition)."""
   raise PortStub("function:commit_k3_transition")
+
+
+# What documents.delta.01's routes call of src/lib/core/documents/storage-key.ts and staged-upload.ts (bookkeeping.api.17,
+# not ported yet): stubs that already behave as the TS does, built on the document service above, so the routes keep
+# working until the owner replaces them with its port (stubs/documents.csv).
+
+_UNSAFE_KEY_CHARACTER = re.compile(r"[\u0000-\u001f\u007f\\%?#]")
+
+
+def is_plain_storage_key(storage_path: str | None) -> bool:
+  """isPlainStorageKey: no empty, "." or ".." part and no control character, \\, %, ? or #."""
+  if not storage_path or _UNSAFE_KEY_CHARACTER.search(storage_path):
+    return False
+  return not any(part in ("", ".", "..") for part in storage_path.split("/"))
+
+
+def _document_key_parts(storage_path: str | None) -> list[str] | None:
+  if not is_plain_storage_key(storage_path):
+    return None
+  parts = str(storage_path).split("/")
+  return parts if parts[0] == "documents" else None
+
+
+def _same_company(segment: str | None, company_id: str) -> bool:
+  return segment is not None and segment.lower() == company_id.lower()
+
+
+def is_company_folder_document_key(storage_path: str | None, company_id: UUID | str | None) -> bool:
+  """isCompanyFolderDocumentKey: the key lies in the company's own folder, documents/{companyId}/..."""
+  parts = _document_key_parts(storage_path)
+  return parts is not None and bool(company_id) and _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) and len(parts) >= 3
+
+
+def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
+  """isDocumentKeyOfCompany: the service role follows this key for a document row of this company, its folder
+  (documents/{companyId}/..., at least one level below) or a legacy key one folder deep (documents/{userId}/{file})."""
+  parts = _document_key_parts(storage_path)
+  if not parts or not company_id:
+    return False
+  return len(parts) >= 3 if _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) else len(parts) == 3
+
+
+# signDocumentObject's and downloadDocumentObject's answer for a key outside the company: a 403, never a not found.
+KEY_OUTSIDE_COMPANY = "storage key is not inside the document company"
+
+
+async def sign_document_object(storage_path: str, company_id: UUID | str, expires_in_seconds: int) -> tuple[str | None, str | None]:
+  """signDocumentObject: a signed URL only for a key inside the company, else (None, the 403 refusal)."""
+  if not is_document_key_of_company(storage_path, company_id):
+    return None, KEY_OUTSIDE_COMPANY
+  return await sign_documents_bucket_url(storage_path, expires_in_seconds)
+
+
+@dataclass(frozen=True, slots=True)
+class UploadedFile:
+  name: str
+  content: bytes
+  type: str
+
+
+@dataclass(frozen=True, slots=True)
+class UploadedFileResult:
+  ok: bool
+  file: UploadedFile | None = None
+  code: Literal["DOC_UPLOAD_NO_FILE", "DOCUMENT_UPLOAD_NOT_FOUND"] | None = None
+
+
+async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | str) -> UploadedFileResult:
+  """readUploadedFile: the multipart `file`, or the object a large upload staged first (`upload_id`, `file_name`,
+  `mime_type`), read back from the caller's own pending prefix and removed once read."""
+  from starlette.datastructures import UploadFile
+
+  from api.bookkeeping.document_content import build_pending_document_storage_path
+  from api.bookkeeping.document_service import bucket
+  from api.common.invariants.uuid import is_uuid
+  from api.common.zod import js_trim
+
+  inline = form.get("file")
+  if isinstance(inline, UploadFile):
+    return UploadedFileResult(ok=True, file=UploadedFile(inline.filename or "", await inline.read(), inline.content_type or ""))
+  upload_id, file_name, mime_type = form.get("upload_id"), form.get("file_name"), form.get("mime_type")
+  if mime_type is None:
+    mime_type = ""
+  if not is_uuid(upload_id) or not isinstance(file_name, str) or not isinstance(mime_type, str):
+    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
+  file_name, mime_type = js_trim(file_name), js_trim(mime_type)
+  if not 1 <= len(file_name.encode("utf-16-le")) // 2 <= 255 or len(mime_type.encode("utf-16-le")) // 2 > 120:
+    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
+
+  store = bucket()
+  pending_path = build_pending_document_storage_path(str(company_id), str(user_id), upload_id, file_name)
+  blob, error = await store.download(pending_path)
+  if error is not None or blob is None:
+    return UploadedFileResult(ok=False, code="DOCUMENT_UPLOAD_NOT_FOUND")
+  await store.remove([pending_path])
+  return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, mime_type))
+
+
+def document_storage_path_candidates_of_company(storage_path: str, company_id: UUID | str | None) -> list[str]:
+  """storage-key.ts documentStoragePathCandidates: every key that could hold a document row's bytes, the stored pointer
+  first; empty when the pointer is not the company's. A legacy pointer adds its company-scoped copy; no candidate is
+  derived by taking a folder off a key."""
+  if not company_id or not is_document_key_of_company(storage_path, company_id):
+    return []
+  parts = storage_path.split("/")
+  if _same_company(parts[1], str(company_id)):
+    return [storage_path]
+  return [storage_path, "/".join(["documents", str(company_id).lower(), *parts[1:]])]
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentObjectDownload(StoredObject):
+  """StoredObject plus `errors`: every candidate key's storage error, in order, in storage-js's shape (`message`, and
+  `status` / `statusCode` when storage answered). A caller that concludes the object is gone (the integrity check)
+  needs every key to have answered "not found", not only the first."""
+
+  errors: tuple[dict[str, Any], ...] = ()
+
+
+# The S3 error codes the documents bucket reports ("An error occurred (<Code>) when calling ..."), as the HTTP status
+# Supabase Storage answered them with; a code not here is no answer about the object (no status).
+_S3_ERROR_CODE = re.compile(r"An error occurred \(([^)]+)\)")
+_S3_STATUS_BY_CODE = {
+  "NoSuchKey": 404,
+  "NotFound": 404,
+  "404": 404,
+  "NoSuchBucket": 404,
+  "InvalidKey": 400,
+  "KeyTooLongError": 400,
+  "AccessDenied": 403,
+  "AllAccessDisabled": 403,
+  "Forbidden": 403,
+  "403": 403,
+  "InvalidAccessKeyId": 401,
+  "SignatureDoesNotMatch": 401,
+  "ExpiredToken": 401,
+  "RequestTimeout": 408,
+  "SlowDown": 503,
+  "ServiceUnavailable": 503,
+  "503": 503,
+  "InternalError": 500,
+  "500": 500,
+}
+
+
+def storage_error_shape(message: str | None) -> dict[str, Any]:
+  """The storage-js error a documents-bucket error message stands for: a StorageApiError (HTTP status, Storage's
+  statusCode) when storage answered, a StorageUnknownError (no status) when it did not."""
+  from api.bookkeeping.documents_bucket import NOT_FOUND_MESSAGE
+
+  if not message:
+    return {"message": "download returned no data"}
+  if message == NOT_FOUND_MESSAGE:
+    return {"message": message, "status": 400, "statusCode": "404"}
+  if message == KEY_OUTSIDE_COMPANY:
+    return {"message": message, "status": 403}
+  code = _S3_ERROR_CODE.search(message)
+  if code is None:
+    return {"message": message}
+  status = _S3_STATUS_BY_CODE.get(code.group(1))
+  if status is None:
+    return {"message": message, "statusCode": code.group(1)}
+  return {"message": message, "status": status, "statusCode": "InvalidKey" if status == 400 else str(status)}
+
+
+async def download_document_object_of_company(storage_path: str, company_id: UUID | str | None) -> DocumentObjectDownload:
+  """storage-key.ts downloadDocumentObject: the object at the stored pointer, else at its company-scoped copy. When
+  every candidate fails, the FIRST error, and `errors` holds every candidate's; a key outside the company is not
+  fetched at all and answers the 403."""
+  from api.bookkeeping.document_service import bucket
+
+  candidates = document_storage_path_candidates_of_company(storage_path, company_id)
+  if not candidates:
+    return DocumentObjectDownload(None, KEY_OUTSIDE_COMPANY, errors=(storage_error_shape(KEY_OUTSIDE_COMPANY),))
+  store = bucket()
+  errors: list[str] = []
+  for candidate in candidates:
+    blob, error = await store.download(candidate)
+    if error is None and blob is not None:
+      return DocumentObjectDownload(blob.data, None, candidate, blob.type)
+    errors.append(error or "download returned no data")
+  return DocumentObjectDownload(None, errors[0], None, errors=tuple(storage_error_shape(e) for e in errors))
+
+
+def to_same_origin_storage_request(signed_url: str, app_base_url: str | None = None) -> dict[str, Any]:
+  """storage-proxy.ts toSameOriginStorageRequest ({url, headers}: the proxy URL without the token, the token as a Bearer
+  header). Stub (PLAN 4.10) until bookkeeping.delta.28 ports it; document_actions hands it to a document-detail reader."""
+  raise PortStub("src/lib/core/documents/storage-proxy.ts:toSameOriginStorageRequest")

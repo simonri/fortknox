@@ -186,3 +186,42 @@ async def finalize_open_payments_consent(
   from api.common.port_stub import PortStub
 
   raise PortStub("supabase/migrations/20261012120000_open_payments_bank_feed.sql:finalize_open_payments_consent")
+
+
+async def stamp_inbox_items_for_linked_document(
+  session: AsyncSession, company_id: Any, document_id: str, journal_entry_id: str, *, expect_inbox_item: bool = True
+) -> None:
+  """Every not-yet-handled inbox item carrying the document gets the verifikat it was linked to (port of
+  stampInboxItemsForLinkedDocument, src/lib/transactions/inbox-underlag.ts, new upstream in f55bc8614). Behaving stub
+  (PLAN 4.10) placed by documents.delta.01 for POST /documents/{id}/link until banking's delta of inbox-underlag.ts
+  lands. Best effort: the link is committed and is the legally relevant write, so a failure only logs."""
+  import structlog
+
+  log = structlog.get_logger("transactions/inbox-underlag")
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("""
+            UPDATE invoice_inbox_items SET created_journal_entry_id = CAST(CAST(:je AS text) AS uuid)
+            WHERE document_id = CAST(CAST(:d AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)
+              AND created_journal_entry_id IS NULL AND created_supplier_invoice_id IS NULL
+            RETURNING id
+          """),
+          {"je": journal_entry_id, "d": document_id, "c": str(company_id)},
+        )
+      ).all()
+  except Exception as err:
+    log.warning(
+      "Failed to mark inbox item handled after document link (link still committed)",
+      documentId=document_id,
+      journalEntryId=journal_entry_id,
+      error=str(err),
+    )
+    return
+  if not rows and expect_inbox_item:
+    log.warning(
+      "No inbox item stamped after document link: document has no inbox row or it was already claimed",
+      documentId=document_id,
+      journalEntryId=journal_entry_id,
+    )

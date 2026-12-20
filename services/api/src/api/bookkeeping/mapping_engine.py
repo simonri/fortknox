@@ -45,8 +45,9 @@ PRISBASBELOPP_HALVES: dict[int, int] = {
   2024: 28650,  # PBB 57,300
   2025: 29400,  # PBB 58,800
   2026: 29600,  # PBB 59,200
+  2027: 29800,  # PBB 59,600 (regeringen.se, 2026-09-24)
 }
-LATEST_KNOWN_YEAR = 2026
+LATEST_KNOWN_YEAR = 2027
 
 CAPITALIZATION_THRESHOLD_YEARS: frozenset[int] = frozenset(PRISBASBELOPP_HALVES)
 """The years with a known threshold; a year missing here silently uses LATEST_KNOWN_YEAR."""

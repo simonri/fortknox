@@ -1,4 +1,5 @@
-"""Ports of src/lib/documents/read/__tests__: store (15), store-lanes (6), on-demand (3) and search (3).
+"""Ports of src/lib/documents/read/__tests__: store (32), store-lanes (7, one of them a table), on-demand (4) and search
+(3).
 
 The TS cases ran the store over a Supabase double that answered the backfill selects from a script and recorded the
 writes. Here the documents are rows in the migrated database, the candidate functions are the ported RPCs, and the
@@ -6,18 +7,21 @@ writes are read back. The router (readDocumentBytes), the download and the kept 
 mocked them; arkiv's meter is `arkiv_fake.usage` (conftest).
 """
 
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
+from api.ai.call_limit import AiCallTimeoutError, with_ai_deadline
 from api.bookkeeping import service as bookkeeping
 from api.documents import repository
 from api.documents import service as documents_service
 from api.documents.read import lanes, on_demand, pdf, router, search, store, vision
 from api.documents.read.lanes import ReadPlan
-from api.documents.read.types import ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped, WordBox
+from api.documents.read.types import READ_GAVE_UP, ReaderUnavailableError, ReadOk, ReadOptions, ReadPage, ReadSkipped, WordBox
+from api.settings import settings
 from api.tests.documents.conftest import ArkivFake, insert_doc, insert_page, row, rows
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
 from sqlalchemy import text
@@ -74,6 +78,42 @@ def reading(monkeypatch: pytest.MonkeyPatch) -> Reading:
   monkeypatch.setattr(store, "kept_preview", kept_preview)
   monkeypatch.setattr(store, "get_ai_status", lambda: _Status(True))
   return r
+
+
+@dataclass
+class Log:
+  """The store's logger, as the TS test mocked createLogger: (level, message, fields)."""
+
+  records: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
+
+  def _note(self, level: str, message: str, *args: Any) -> None:
+    self.records.append((level, message, args[0] if args else {}))
+
+  def info(self, message: str, *args: Any) -> None:
+    self._note("info", message, *args)
+
+  def warn(self, message: str, *args: Any) -> None:
+    self._note("warn", message, *args)
+
+  def error(self, message: str, *args: Any) -> None:
+    self._note("error", message, *args)
+
+  def at(self, level: str) -> list[tuple[str, dict[str, Any]]]:
+    return [(m, f) for lvl, m, f in self.records if lvl == level]
+
+
+@pytest.fixture
+def log(monkeypatch: pytest.MonkeyPatch) -> Log:
+  spy = Log()
+  monkeypatch.setattr(store, "log", spy)
+  return spy
+
+
+def no_answer() -> Exception:
+  """The Bedrock SDK error as it reaches the store: the message and a numeric status."""
+  err = RuntimeError("Bedrock is unable to process your request.")
+  err.status = 503  # type: ignore[attr-defined]
+  return err
 
 
 def page(page_no: int, reader: str = "pdf_text", page_text: str = "t", **over: Any) -> ReadPage:
@@ -163,6 +203,30 @@ class TestReadAndStoreDocument:
     assert out == {"status": "error", "reason": "download_failed: Object not found"}
     assert (await doc_row(session, doc))["read_error"] == "download_failed: Object not found"
 
+  async def test_reports_a_download_failure_once_it_was_stamped_without_a_word_and_nobody_knew_the_document_had_no_text(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.download_error = "Object not found"
+    await store.read_and_store_document(session, await readable(session, doc))
+    assert len(log.at("error")) == 1
+    message, fields = log.at("error")[0]
+    assert "could not be downloaded" in message
+    assert fields | {"doc": str(doc), "company": str(seeded.company_id), "reason": "download_failed: Object not found"} == fields
+    # The job's later attempts meet the same failure on a row already stamped with it: a warning, not a second report.
+    await store.read_and_store_document(session, await readable(session, doc))
+    assert len(log.at("error")) == 1
+    assert any("could not be downloaded" in m and f["doc"] == str(doc) for m, f in log.at("warn"))
+
+  async def test_never_stamps_a_document_because_the_model_provider_is_down(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.raises = RuntimeError("503 Bedrock is unable to process your request.")
+    reading.raises.status = 503  # type: ignore[attr-defined]
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "error", "reason": "reader_unavailable: 503 Bedrock is unable to process your request."}
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
+
   async def test_never_stamps_a_document_because_the_reader_itself_could_not_be_loaded(self, session: AsyncSession, seeded: Seeded, reading: Reading) -> None:
     doc = await insert_doc(session, seeded)
     reading.raises = ReaderUnavailableError("pdf_text", "Cannot find native binding")
@@ -204,11 +268,11 @@ class TestReadAndStoreDocument:
     stamped = await doc_row(session, doc)
     assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
 
-  async def test_port_stamps_a_csv_upload_read_failed_as_anydoc_refused_it(
+  async def test_port_reads_a_csv_upload_into_one_page_now_that_the_router_names_its_format(
     self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # The real router and office reader: text/csv is an office type, and AnyDoc (called without a format) could not
-    # tell CSV from its bytes, so Accounted stamped every CSV upload read_failed. No pages, nothing to classify.
+    # The real router and office reader: text/csv is an office type, and AnyDoc could not tell CSV from its bytes, so
+    # every CSV upload was stamped read_failed until office.ts named the format from the type.
     monkeypatch.setattr(router, "read_document_bytes", _REAL_READ_DOCUMENT_BYTES)
 
     async def download_csv(storage_path: str, _company_id: Any) -> bookkeeping.StoredObject:
@@ -218,12 +282,10 @@ class TestReadAndStoreDocument:
     # the CSV instead.
     monkeypatch.setattr(bookkeeping, "download_document_object", download_csv)
     doc = await insert_doc(session, seeded, mime_type="text/csv", file_name="export.csv")
-    reason = "read_failed: unsupported input: unrecognized file content: name the format explicitly"
-    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "error", "reason": reason}
+    assert await store.read_and_store_document(session, await readable(session, doc)) == {"status": "read", "pages": 1, "reader": "office"}
     stamped = await doc_row(session, doc)
-    assert stamped["read_error"] == reason
-    assert stamped["pages_read_at"] is not None
-    assert await stored_pages(session, doc) == []
+    assert (stamped["read_error"], stamped["page_count"]) == (None, 1)
+    assert [p["text"] for p in await stored_pages(session, doc)] == ["| Konto | Belopp |\n| --- | --- |\n| 1930 | 100 |"]
 
 
 _REAL_READ_DOCUMENT_BYTES = router.read_document_bytes
@@ -249,6 +311,212 @@ def real_router_with_pages(monkeypatch: pytest.MonkeyPatch, failure: Exception) 
   monkeypatch.setattr(pdf, "read_pdf_text_layer", read_pdf_text_layer)
   monkeypatch.setattr(pdf, "extract_single_page_pdf", extract_single_page_pdf)
   monkeypatch.setattr(vision, "transcribe_with_model", transcribe_with_model)
+
+
+# A reading the provider did not answer is tried again, and nothing counted the tries: a scan too long for one run was
+# read from the start every five minutes for as long as it existed. The database counts them, once per wait (the
+# ported note_document_read_unavailable runs for real here; the TS mocked the RPC's answer); this is what the reader
+# does with the count. A count of n is a row whose last wait is over with n - 1 failures noted.
+
+
+async def _noted(session: AsyncSession, doc: UUID, failures: int, *, wait_over: bool = True, pages_read_days_ago: int | None = None) -> None:
+  await session.execute(
+    text(f"""
+      UPDATE document_attachments
+         SET read_failures = :n,
+             read_retry_after = now() {"-" if wait_over else "+"} interval '1 minute',
+             pages_read_at = CASE WHEN CAST(:p AS integer) IS NULL THEN NULL ELSE now() - make_interval(days => CAST(:p AS integer)) END
+       WHERE id = :d
+    """),
+    {"n": failures, "d": doc, "p": pages_read_days_ago},
+  )
+
+
+async def _count(session: AsyncSession, doc: UUID) -> tuple[int, float]:
+  """The count and its wait from now, in minutes."""
+  found = await row(session, "SELECT read_failures, EXTRACT(epoch FROM read_retry_after - now()) / 60 AS wait FROM document_attachments WHERE id = :d", d=doc)
+  assert found is not None
+  return found["read_failures"], float(found["wait"])
+
+
+@dataclass
+class Notes:
+  calls: list[tuple[str, list[int]]] = field(default_factory=list)
+
+
+@pytest.fixture
+def notes(monkeypatch: pytest.MonkeyPatch) -> Notes:
+  n = Notes()
+  real = repository.note_document_read_unavailable
+
+  async def note(session: Any, document_id: str, backoff: list[int]) -> Any:
+    n.calls.append((document_id, list(backoff)))
+    return await real(session, document_id, backoff)
+
+  monkeypatch.setattr(repository, "note_document_read_unavailable", note)
+  return n
+
+
+class TestReadingsTheProviderDidNotAnswer:
+  async def test_counts_the_reading_with_the_waits_before_the_next_tries_and_leaves_the_document_unstamped(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log, notes: Notes
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    await _noted(session, doc, 1)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out == {"status": "error", "reason": "reader_unavailable: Bedrock is unable to process your request."}
+    # The queue's outage backoff, then a day: five take at least 7.5 hours, and a document given up on is tried daily.
+    assert notes.calls == [(str(doc), [30, 60, 120, 240, 1440])]
+    assert await _count(session, doc) == (2, 60.0)
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"]) == (None, None)
+    assert log.at("error") == []
+
+  async def test_gives_the_document_up_when_the_fifth_reading_in_a_row_counted_it_stays_unread_marked_reported_once(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    await _noted(session, doc, 4)
+    reading.raises = AiCallTimeoutError("call_limit", 120_000)
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["status"] == "error"
+    assert out["reason"].startswith("read_failed: gave up after 5 readings without an answer: Request timed out")
+    # read_error only: pages_read_at stays NULL, so the backfill takes it again after its day and a question reads it.
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"]) == (None, READ_GAVE_UP)
+    assert len(log.at("error")) == 1
+    message, fields = log.at("error")[0]
+    assert "given up on" in message
+    assert fields | {"doc": str(doc), "company": str(seeded.company_id), "unanswered": 5} == fields
+
+  async def test_never_gives_up_on_a_retry_inside_a_wait_a_one_minute_burst_while_someone_watches_the_upload_is_one_failure(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    # The count already stands at five: this failure did not count, so it decides nothing.
+    await _noted(session, doc, 5, wait_over=False)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert (await doc_row(session, doc))["read_error"] is None
+    assert (await _count(session, doc))[0] == 5
+    assert log.at("error") == []
+
+  async def test_never_marks_a_document_a_pass_already_stored_pages_for(self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log) -> None:
+    doc = await insert_doc(session, seeded, read_error="partial:budget")
+    await _noted(session, doc, 4, pages_read_days_ago=1)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert (await doc_row(session, doc))["read_error"] == "partial:budget"
+    assert log.at("error") == []
+
+  async def test_loses_to_a_reading_that_landed_meanwhile_the_conditional_write_matched_no_row_nothing_is_reported(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    await _noted(session, doc, 4)
+    seen = await readable(session, doc)
+    # Stamped by another pass after this reading fetched the row (before its last unanswered reading was noted).
+    await _noted(session, doc, 4, pages_read_days_ago=1)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, seen)
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert (await doc_row(session, doc))["read_error"] is None
+    assert log.at("error") == []
+
+  async def test_reports_a_document_given_up_on_only_the_first_time_its_daily_try_that_fails_again_warns(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    doc = await insert_doc(session, seeded, read_error=READ_GAVE_UP)
+    await _noted(session, doc, 5)
+    reading.raises = no_answer()
+    writes: list[bool] = []
+    real = repository.give_up_document_read
+
+    async def give_up(session: Any, document_id: str, read_error: str, *, write: bool) -> repository.Fetched:
+      writes.append(write)
+      return await real(session, document_id, read_error, write=write)
+
+    monkeypatch.setattr(repository, "give_up_document_read", give_up)
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["reason"].startswith("read_failed: gave up after 6 ")
+    assert log.at("error") == []
+    assert any("still gets no answer" in m and f["doc"] == str(doc) for m, f in log.at("warn"))
+    # The mark is there already: writing it again would only add an audit row a day. Only whether it is still unread.
+    assert writes == [False]
+
+  async def test_loses_a_daily_try_to_a_reading_that_landed_meanwhile_on_a_document_given_up_on_nothing_is_reported(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log
+  ) -> None:
+    doc = await insert_doc(session, seeded, read_error=READ_GAVE_UP)
+    await _noted(session, doc, 5)
+    seen = await readable(session, doc)
+    await _noted(session, doc, 5, pages_read_days_ago=1)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, seen)
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert not any("still gets no answer" in m for m, _ in log.at("warn"))
+
+  async def test_counts_a_reading_the_run_cut_after_it_had_its_time_that_is_the_document_that_does_not_fit(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, notes: Notes
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.raises = AiCallTimeoutError("run_deadline", 275_000)
+    readable_doc = await readable(session, doc)
+    await with_ai_deadline(time.time() * 1000 + 275_000, lambda: store.read_and_store_document(session, readable_doc))
+    assert len(notes.calls) == 1
+
+  async def test_does_not_count_a_reading_the_run_cut_before_it_had_the_time_one_model_call_gets(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, notes: Notes
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    await _noted(session, doc, 4)
+    reading.raises = AiCallTimeoutError("run_deadline", 90_000)
+    readable_doc = await readable(session, doc)
+    out = await with_ai_deadline(time.time() * 1000 + 90_000, lambda: store.read_and_store_document(session, readable_doc))
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert notes.calls == []
+
+  async def test_takes_the_time_one_call_gets_from_the_deployments_limit_never_more_than_the_default(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, notes: Notes, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    reading.raises = AiCallTimeoutError("run_deadline", 90_000)
+    # A deployment whose calls get a minute: 90 s at the start was more than a call's time, so the cut counts.
+    monkeypatch.setattr(settings, "AI_CALL_TIMEOUT_SECONDS", "60")
+    first = await readable(session, await insert_doc(session, seeded))
+    await with_ai_deadline(time.time() * 1000 + 90_000, lambda: store.read_and_store_document(session, first))
+    assert len(notes.calls) == 1
+    # A self-host whose calls get ten minutes, longer than any run has: a reading with 200 s still counts.
+    monkeypatch.setattr(settings, "AI_CALL_TIMEOUT_SECONDS", "600")
+    second = await readable(session, await insert_doc(session, seeded))
+    await with_ai_deadline(time.time() * 1000 + 200_000, lambda: store.read_and_store_document(session, second))
+    assert len(notes.calls) == 2
+
+  async def test_does_not_count_a_reader_that_could_not_be_loaded_the_deployment_is_broken_not_the_document(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, notes: Notes
+  ) -> None:
+    doc = await insert_doc(session, seeded)
+    reading.raises = ReaderUnavailableError("pdf_text", "Cannot find native binding")
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["reason"].startswith("reader_unavailable: ")
+    assert notes.calls == []
+
+  async def test_leaves_the_document_as_before_when_the_count_cannot_be_kept(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, log: Log, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def refused(_session: Any, _document_id: str, _backoff: list[int]) -> repository.Fetched:
+      return repository.Fetched(rows=[], error={"message": "new row violates the period lock"})
+
+    monkeypatch.setattr(repository, "note_document_read_unavailable", refused)
+    doc = await insert_doc(session, seeded)
+    reading.raises = no_answer()
+    out = await store.read_and_store_document(session, await readable(session, doc))
+    assert out["reason"].startswith("reader_unavailable: ")
+    stamped = await doc_row(session, doc)
+    assert (stamped["pages_read_at"], stamped["read_error"], stamped["read_failures"]) == (None, None, 0)
+    assert log.at("error") == []
 
 
 class TestStorableText:
@@ -332,7 +600,26 @@ class TestReadUnreadDocuments:
     await insert_doc(session, seeded)
     await insert_doc(session, seeded)
     reading.outcome = read_ok((1, "pdf_text"))
-    assert await store.read_unread_documents(session, 10, budget_ms=0) == {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
+    assert await store.read_unread_documents(session, 10, deadline_at=time.time() * 1000) == {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
+
+  async def test_starts_no_document_at_or_after_the_deadline_in_the_retry_pass_or_the_unread_one(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    now = 1_000.0
+    monkeypatch.setattr(store, "_now_ms", lambda: now)
+
+    async def a_minute_each(_data: bytes, _mime: str | None, _opts: ReadOptions | None = None) -> ReadOk:
+      nonlocal now
+      now += 60_000
+      return read_ok((1, "pdf_text"))
+
+    monkeypatch.setattr(router, "read_document_bytes", a_minute_each)
+    for n in (1, 2):
+      await insert_doc(session, seeded, pages_read_at=days_ago(n), read_error="ai_gated")
+    for _ in range(3):
+      await insert_doc(session, seeded)
+    # Deadline at 150 s: r1 starts at 0, r2 at 60, u1 at 120; u2 would start at 180.
+    assert await store.read_unread_documents(session, 10, deadline_at=151_000) == {"processed": 3, "read": 3, "skipped": 0, "errors": 0}
 
   async def test_walks_the_unread_batch_and_counts_outcomes(self, session: AsyncSession, seeded: Seeded, reading: Reading, candidates: Candidates) -> None:
     await insert_doc(session, seeded, mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -362,15 +649,55 @@ class TestReadUnreadDocuments:
     assert commits == [1, 2]
     assert counted == [1]
 
-  async def test_stops_the_batch_at_the_first_document_the_missing_reader_fails_leaving_the_rest_unread(
+  async def test_goes_on_to_the_next_document_when_the_provider_fails_one_the_same_document_no_longer_heads_every_run_alone(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    docs = [await insert_doc(session, seeded, created_at=days_ago(n)) for n in (1, 2, 3)]
+    _fail_first(monkeypatch, reading)
+    assert await store.read_unread_documents(session, 10) == {"processed": 3, "read": 2, "skipped": 0, "errors": 1}
+    # The failed one is not stamped: it stays unread for the next run.
+    assert [(await doc_row(session, d))["pages_read_at"] is not None for d in docs] == [False, True, True]
+
+  async def test_goes_on_in_the_retry_pass_too_and_into_the_unread_pass_after_it(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await insert_doc(session, seeded)
+    for n in (1, 2):
+      await insert_doc(session, seeded, pages_read_at=days_ago(n), read_error="ai_gated")
+    _fail_first(monkeypatch, reading)
+    assert await store.read_unread_documents(session, 10) == {"processed": 3, "read": 2, "skipped": 0, "errors": 1}
+
+  async def test_stops_the_batch_once_the_missing_reader_has_failed_three_documents_in_a_row_leaving_the_rest_unread(
     self, session: AsyncSession, seeded: Seeded, reading: Reading
   ) -> None:
-    docs = [await insert_doc(session, seeded) for _ in range(3)]
+    docs = [await insert_doc(session, seeded) for _ in range(5)]
     reading.raises = ReaderUnavailableError("pdf_text", "Cannot find native binding")
-    assert await store.read_unread_documents(session, 10) == {"processed": 1, "read": 0, "skipped": 0, "errors": 1}
-    assert len(reading.calls) == 1
+    assert await store.read_unread_documents(session, 10) == {"processed": 3, "read": 0, "skipped": 0, "errors": 3}
+    assert len(reading.calls) == 3
     for doc in docs:
       assert (await doc_row(session, doc))["pages_read_at"] is None
+
+  async def test_stops_for_the_run_when_the_retry_pass_met_the_provider_down_the_unread_pass_is_not_started(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, candidates: Candidates
+  ) -> None:
+    await insert_doc(session, seeded)
+    for n in (1, 2, 3, 4):
+      await insert_doc(session, seeded, pages_read_at=days_ago(n), read_error="ai_gated")
+    reading.raises = no_answer()
+    assert await store.read_unread_documents(session, 10) == {"processed": 3, "read": 0, "skipped": 0, "errors": 3}
+    assert "document_backfill_candidates" not in [name for name, _ in candidates.calls]
+
+
+def _fail_first(monkeypatch: pytest.MonkeyPatch, reading: Reading) -> None:
+  """The router fails its first document as the provider would, and reads every later one."""
+
+  async def read_document_bytes(data: bytes, mime: str | None, opts: ReadOptions | None = None) -> ReadOk:
+    reading.calls.append((data, mime, opts or ReadOptions()))
+    if len(reading.calls) == 1:
+      raise no_answer()
+    return read_ok((1, "pdf_text"))
+
+  monkeypatch.setattr(router, "read_document_bytes", read_document_bytes)
 
 
 # ── store-lanes.test.ts ─────────────────────────────────────────────────────────────────────────────────────────
@@ -487,6 +814,25 @@ class TestTheLanesAndTheBudget:
     assert len(reading.calls) == 1
     assert reading.calls[0][1:] == ("image/jpeg", ReadOptions(allow_model=True, max_model_pages=None, tier="extraction"))
 
+  # accounted#18: the vision budget is read on the Swedish calendar day, the day record_arkiv_usage keys its adds on.
+  # 23:30 UTC is already the next day in Stockholm, in summer (UTC+2) and in winter (UTC+1).
+  @pytest.mark.parametrize(("season", "instant", "day"), [("summer", "2026-07-01T23:30:00Z", "2026-07-02"), ("winter", "2026-01-15T23:30:00Z", "2026-01-16")])
+  async def test_the_budget_reads_the_vision_pages_spent_on_the_stockholm_day(
+    self, session: AsyncSession, seeded: Seeded, reading: Reading, season: str, instant: str, day: str
+  ) -> None:
+    at = datetime.fromisoformat(instant)
+    entry = await insert_posted_journal_entry(session, seeded, voucher_number=1)
+    tied = {"journal_entry_id": entry, "read_error": "ai_gated", "mime_type": "image/jpeg", "pages_read_at": (at - timedelta(days=1)).isoformat()}
+    await insert_doc(session, seeded, created_at=(at - timedelta(days=60)).isoformat(), **tied)
+    reading.outcome = read_ok((1, "claude_vision"))
+    # The day's budget is spent on the Stockholm day: the UTC day, one earlier, has nothing spent.
+    await session.execute(
+      text("INSERT INTO arkiv_usage_daily (company_id, day, activity, units) VALUES (:c, CAST(CAST(:d AS text) AS date), 'pages_vision', 4)"),
+      {"c": seeded.company_id, "d": day},
+    )
+    assert await store.read_unread_documents(session, 10, now=at, budget_pages_per_day=4) == {"processed": 0, "read": 0, "skipped": 0, "errors": 0}
+    assert reading.calls == []
+
   async def test_finishes_a_loose_history_document_that_turned_out_to_be_an_acting_type_under_a_budget_and_skips_one_that_did_not(
     self, session: AsyncSession, seeded: Seeded, reading: Reading
   ) -> None:
@@ -514,6 +860,7 @@ class TestTheLanesAndTheBudget:
 @dataclass
 class OnDemand:
   reads: list[dict[str, Any]] = field(default_factory=list)
+  read_opts: list[dict[str, Any]] = field(default_factory=list)
   enqueued: list[tuple[str, str, str]] = field(default_factory=list)
   page_lookups: list[str] = field(default_factory=list)
 
@@ -523,8 +870,9 @@ def demand(monkeypatch: pytest.MonkeyPatch) -> OnDemand:
   d = OnDemand()
   has_stored_pages = on_demand.has_stored_pages
 
-  async def read_and_store_document(_session: Any, doc: dict[str, Any], **_opts: Any) -> dict[str, Any]:
+  async def read_and_store_document(_session: Any, doc: dict[str, Any], **opts: Any) -> dict[str, Any]:
     d.reads.append(doc)
+    d.read_opts.append(opts)
     return {"status": "read", "pages": 1}
 
   async def enqueue(_session: Any, company_id: Any, document_id: Any, kind: str) -> bool:
@@ -561,6 +909,15 @@ class TestEnsureDocumentRead:
     assert await on_demand.ensure_document_read(session, seeded.company_id, str(doc)) == {"status": "read", "pages": 1}
     assert len(demand.reads) == 1
     assert demand.enqueued == [(str(seeded.company_id), str(doc), "classify")]
+
+  async def test_reads_a_document_given_up_on_when_someone_asks_for_its_text_a_question_or_an_agent_is_a_try_of_its_own(
+    self, session: AsyncSession, seeded: Seeded, demand: OnDemand
+  ) -> None:
+    # Given up on after five readings without an answer: still unread, read_error says why.
+    doc = await insert_doc(session, seeded, read_error=READ_GAVE_UP)
+    assert await on_demand.ensure_document_read(session, seeded.company_id, str(doc)) == {"status": "read", "pages": 1}
+    assert [(d["id"], d["read_error"]) for d in demand.reads] == [(str(doc), READ_GAVE_UP)]
+    assert demand.read_opts[0]["allow_model"] is True
 
   async def test_never_looks_for_pages_of_a_document_already_stamped_as_read(self, session: AsyncSession, seeded: Seeded, demand: OnDemand) -> None:
     doc = await self._doc(session, seeded, pages_read_at="2026-09-01T10:00:00Z")

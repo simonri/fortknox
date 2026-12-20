@@ -15,6 +15,7 @@ import unicodedata
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
 
+from api.common.invariants.org_number import org_number_key
 from api.common.js_json import js_number, js_to_number
 from api.common.zod import js_trim
 from api.documents.extract.schemas import FieldKind
@@ -86,33 +87,6 @@ def js_string_of(v: Any) -> str:
   if math.isinf(d):
     return "Infinity" if d > 0 else "-Infinity"
   return js_number(d)
-
-
-_DIGITS = re.compile(r"[^0-9]")
-_CENTURY = re.compile(r"(16|19|20)")
-
-
-def normalize_org_number(raw: Any) -> str | None:
-  """Swedish organisation or personal identity number as ten digits; a 12-digit form drops its century."""
-  if not isinstance(raw, str):
-    return None
-  digits = _DIGITS.sub("", raw)
-  if len(digits) == 10:
-    return digits
-  if len(digits) == 12 and _CENTURY.match(digits):
-    return digits[2:]
-  return None
-
-
-def is_valid_org_number(digits: str) -> bool:
-  """The Luhn check digit over the first nine digits."""
-  if not re.fullmatch(r"[0-9]{10}", digits):
-    return False
-  total = 0
-  for i, ch in enumerate(digits[:9]):
-    n = int(ch) * (2 if i % 2 == 0 else 1)
-    total += n - 9 if n > 9 else n
-  return (10 - (total % 10)) % 10 == int(digits[9])
 
 
 # `/\s|kr|sek|:-|,-|%/gi`: JS whitespace, and `kr`/`sek` in any ASCII case (no `u` flag, so nothing beyond ASCII folds).
@@ -191,7 +165,7 @@ def normalize_value(kind: FieldKind, raw: Any) -> Scalar:
     case "date":
       return normalize_date(raw)
     case "orgnr":
-      return normalize_org_number(raw)
+      return org_number_key(raw) if isinstance(raw, str) else None
     case "enum":
       return js_trim(raw).lower() if isinstance(raw, str) and js_trim(raw) else None
     case "text" | "prose":

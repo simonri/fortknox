@@ -19,7 +19,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.agent.service import NEEDS_DOC_SOURCE_TYPES
-from api.bookkeeping.service import verifikat_without_documents
+from api.bookkeeping.service import list_verifikat_missing_underlag, verifikat_without_documents
 from api.money import js_round2
 from api.tests.fixtures.pg import (
   Line,
@@ -40,6 +40,7 @@ pytestmark = pytest.mark.asyncio
 
 VERIFIKAT_STUB = "api.bookkeeping.service.verifikat_without_documents"
 TRANSACTIONS_STUB = "api.transactions.service.transactions_without_documents"
+MISSING_LIST_STUB = "api.bookkeeping.service.list_verifikat_missing_underlag"
 
 
 async def verifikat_surface(session: AsyncSession, company_id: UUID | None) -> dict[str, Any]:
@@ -48,6 +49,14 @@ async def verifikat_surface(session: AsyncSession, company_id: UUID | None) -> d
 
 async def transactions_surface(session: AsyncSession, company_id: UUID | None) -> dict[str, Any]:
   return await transactions_without_documents(session, company_id, since=None, limit=100, offset=0)
+
+
+async def missing_list_ids(session: AsyncSession, company_id: UUID) -> tuple[int, list[str]]:
+  """The verifikat list's "saknar underlag" filter (list_verifikat_missing_underlag, crm#1390): the same predicate
+  narrowed by the list's filters, none here. Every id of the set, sorted, for a set comparison with the badge's RPC."""
+  r = await list_verifikat_missing_underlag(session, company_id, limit=1000)
+  assert r["ok"] is True
+  return r["total_count"], sorted(str(i) for i in r["ids"])
 
 
 def verifikat_ids(result: dict[str, Any]) -> list[str]:
@@ -246,6 +255,15 @@ class TestDocumentSurfacesUnification:
     assert res["total_count"] == 5
     assert str(m.invoice_created) not in ids
 
+  @pytest.mark.needs_stub(MISSING_LIST_STUB)
+  async def test_the_verifikat_list_filter_finds_the_same_set_as_the_badge_arm_by_arm(self, session: AsyncSession) -> None:
+    """crm#1390."""
+    m = await matrix(session)
+    badge = await verifikat_surface(session, m.s.company_id)
+    total, ids = await missing_list_ids(session, m.s.company_id)
+    assert ids == sorted(verifikat_ids(badge))
+    assert total == badge["total_count"]
+
   async def test_supplier_invoice_references_with_an_anchored_doc_silence_both_fk_paths_and_the_partial_payment_path(self, session: AsyncSession) -> None:
     m = await matrix(session)
     ids = verifikat_ids(await verifikat_surface(session, m.s.company_id))
@@ -269,6 +287,17 @@ class TestDocumentSurfacesUnification:
       assert str(row["journal_entry_id"]) in ver, f"tx surface row {row['journal_entry_id']} missing from verifikat surface"
 
   async def test_pins_the_needs_doc_list_to_needs_doc_source_types_per_source_type(self, session: AsyncSession) -> None:
+    s, expected = await self.one_entry_per_needs_doc_source_type(session)
+    assert sorted(verifikat_ids(await verifikat_surface(session, s.company_id))) == sorted(expected)
+
+  @pytest.mark.needs_stub(MISSING_LIST_STUB)
+  async def test_pins_the_verifikat_list_filters_own_copy_of_the_needs_doc_list(self, session: AsyncSession) -> None:
+    """The second half of the TS case above: the verifikat list filter carries its own copy of the needs-doc list. Split
+    off so the badge half runs while the list's RPC is a stub."""
+    s, expected = await self.one_entry_per_needs_doc_source_type(session)
+    assert (await missing_list_ids(session, s.company_id))[1] == sorted(expected)
+
+  async def one_entry_per_needs_doc_source_type(self, session: AsyncSession) -> tuple[Seeded, list[str]]:
     s = await seed_company(session)
     expected = []
     for voucher, source_type in enumerate(NEEDS_DOC_SOURCE_TYPES, start=1):
@@ -279,7 +308,7 @@ class TestDocumentSurfacesUnification:
           )
         )
       )
-    assert sorted(verifikat_ids(await verifikat_surface(session, s.company_id))) == sorted(expected)
+    return s, expected
 
   async def test_webshop_order_flagged_without_underlag_silenced_by_the_archived_orderunderlag(self, session: AsyncSession) -> None:
     s = await seed_company(session)

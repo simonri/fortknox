@@ -4,7 +4,6 @@ src/lib/documents/read/on-demand.ts)."""
 from typing import Any
 from uuid import UUID
 
-from api.arkiv import service as arkiv
 from api.common.logger import create_logger
 from api.documents import repository
 from api.documents import service as documents_service
@@ -38,8 +37,8 @@ async def ensure_document_read(session: Any, company_id: UUID | str, document_id
     return {"status": "skipped", "reason": "already_read"}
   # History is read by the history reader even when a question fetches it; a live document keeps the extraction tier.
   tier = None if lanes.read_lane_for(doc) == "live" else lanes.history_reader_tier()
-  out = await store.read_and_store_document(session, doc, allow_model=arkiv.is_arkiv_enabled(doc.get("company_id")), max_model_pages=None, tier=tier)
-  if out["status"] == "read" and not doc.get("doc_type") and doc.get("company_id") and arkiv.is_arkiv_enabled(doc["company_id"]):
+  out = await store.read_and_store_document(session, doc, allow_model=bool(doc.get("company_id")), max_model_pages=None, tier=tier)
+  if out["status"] == "read" and not doc.get("doc_type") and doc.get("company_id"):
     try:
       await documents_service.enqueue_document_job(session, doc["company_id"], doc["id"], "classify")
     except Exception as err:

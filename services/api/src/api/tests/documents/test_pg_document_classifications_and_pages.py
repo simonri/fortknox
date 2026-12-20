@@ -7,17 +7,16 @@ Accounted's RLS read policies are the company scope here (PLAN 4.1 step 4, 4.2):
 `company_scope`, a stranger sees nothing. The write denials ("members cannot write", "service role only") were RLS
 with no write policy; Fortknox has no member write path to either table (api.documents.classify and
 api.documents.read.store write them), so those halves are not ported. "Answers nothing for another company, even with
-the company id in hand": the port has no caller-supplied company, GET /documents/search searches the active company
-only, and that is what is asserted.
+the company id in hand": the port has no caller-supplied company (its callers pass the active company; GET
+/documents/search went upstream at f55bc8614), so a search for another company is what is asserted.
 """
 
 from uuid import UUID, uuid4
 
-import httpx
 import pytest
 from api.companies.scoping import company_scope
 from api.documents.repository import search_document_pages
-from api.models.documents import DocumentClassification, DocumentPage
+from api.models.documents import DocumentClassification, DocumentLink, DocumentPage
 from api.tests.fixtures.pg import Seeded, insert_user, refused, scalar, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -120,9 +119,41 @@ class TestDocumentPagesAndSearch:
     assert (hits[0]["document_id"], hits[0]["page_no"], hits[0]["file_name"]) == (document_id, 2, "hyresavtal.pdf")
     assert "<b>" in hits[0]["headline"]
 
-  async def test_answers_nothing_for_another_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
-    """The signed-in user of the `client` fixture searches; the pages belong to a company they are not a member of."""
+  async def test_answers_nothing_for_another_company(self, tenant: Seeded, session: AsyncSession) -> None:
+    """The `tenant` company searches; the pages belong to a company it is not."""
     await self._seed(session)
-    res = await client.get("/documents/search?q=hyran")
-    assert res.status_code == 200
-    assert res.json()["data"] == []
+    assert await search_document_pages(session, tenant.company_id, "hyran", 10) == []
+
+
+class TestDocumentLinks:
+  """document_links' select policy ("view own-company document links"). Its tenancy case lived on GET
+  /documents/{id}/links until that route went upstream (f55bc8614); the arkiv readers that remain are not ported."""
+
+  async def test_lets_a_member_read_the_links_and_a_stranger_see_none(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    document_id = await insert_document(session, s, "faktura.pdf")
+    asset_id = (
+      await session.execute(
+        text("""
+          INSERT INTO assets
+            (company_id, user_id, name, category, acquisition_date, acquisition_cost, useful_life_months,
+             bas_asset_account, bas_accumulated_account, bas_expense_account)
+          VALUES (:c, :u, 'Bil', 'vehicle', '2026-01-01', 100000, 60, '1240', '1249', '7832')
+          RETURNING id
+        """),
+        {"c": s.company_id, "u": s.user_id},
+      )
+    ).scalar_one()
+    await session.execute(
+      text("""
+        INSERT INTO document_links (company_id, document_id, target_kind, asset_id, basis, method)
+        VALUES (:c, :d, 'asset', :a, 'proven', 'person')
+      """),
+      {"c": s.company_id, "d": document_id, "a": asset_id},
+    )
+    stranger = await insert_user(session)
+    query = select(DocumentLink.asset_id).where(DocumentLink.document_id == document_id)
+    async with company_scope(session, s.user_id, s.company_id):
+      assert (await session.execute(query)).scalars().all() == [asset_id]
+    async with company_scope(session, stranger, s.company_id):
+      assert (await session.execute(query)).scalars().all() == []

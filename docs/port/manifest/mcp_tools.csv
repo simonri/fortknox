@@ -242,7 +242,7 @@ gnubok_get_capital_events,src/lib/operations/bolaget-capital.ts,agent,,todo,
 gnubok_get_ku31_status,src/lib/operations/bolaget-capital.ts,agent,,todo,
 gnubok_pay_dividend,src/lib/operations/bolaget-capital.ts,corporate,,todo,
 gnubok_create_owner_loan,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
-gnubok_get_k10_underlag,src/lib/operations/bolaget-owner-tax.ts,documents,,todo,
+gnubok_get_k10_underlag,src/lib/operations/bolaget-owner-tax.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/bolaget-owner-tax.ts operations (agent, wave 6): defined in src/lib/operations/bolaget-owner-tax.ts (agent.api.18)"
 gnubok_get_ku20_status,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
 gnubok_get_owner_loans,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
 gnubok_set_k10_owner_inputs,src/lib/operations/bolaget-owner-tax.ts,agent,,todo,
@@ -329,7 +329,7 @@ gnubok_update_dimension,src/lib/operations/dimensions.ts,ledger,,todo,"blocked b
 gnubok_attach_document_to_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over banking's ported services (RULINGS 14)"
 gnubok_delete_document,src/lib/operations/documents.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, wave 6): the operation over api.documents.service.remove_document"
 gnubok_detach_document_from_transaction,src/lib/operations/documents.ts,banking,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, not on master): defined in src/lib/operations/documents.ts (agent.api.07) over banking's ported detach service (RULINGS 14)"
-gnubok_set_document_type,src/lib/operations/documents.ts,documents,,todo,
+gnubok_set_document_type,src/lib/operations/documents.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/documents.ts operations (agent, wave 6): defined in src/lib/operations/documents.ts (agent.api.07)"
 gnubok_get_exchange_rate,src/lib/operations/exchange-rates.ts,agent,,todo,
 gnubok_create_expense_claim,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
 gnubok_delete_expense_claim,src/lib/operations/expense-claims.ts,purchasing,,todo,"blocked by open stub agent:src/lib/operations/expense-claims.ts operations (agent, wave 6, not on master): defined in src/lib/operations/expense-claims.ts (agent.api.07) over purchasing's ported services (RULINGS 14)"
@@ -343,7 +343,7 @@ gnubok_get_cash_flow_statement,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_get_dimension_cross,src/lib/operations/filing-reports.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts dimension cross operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_get_dimension_cross_lines,src/lib/operations/filing-reports.ts,ledger,,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts dimension cross operations (agent, wave 6, not on master): the tool definition is agent's; the ledger services it calls are ported (RULINGS 14)"
 gnubok_get_ink2_declaration,src/lib/operations/filing-reports.ts,tax,,todo,
-gnubok_get_ink3_underlag,src/lib/operations/filing-reports.ts,documents,,todo,
+gnubok_get_ink3_underlag,src/lib/operations/filing-reports.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts ink3 operations (agent, wave 6): defined in src/lib/operations/filing-reports.ts (agent.api.08)"
 gnubok_get_ne_bilaga,src/lib/operations/filing-reports.ts,tax,,todo,
 gnubok_get_periodisk_sammanstallning,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_close_fiscal_period_external,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
@@ -368,9 +368,9 @@ gnubok_book_supplier_invoice,src/lib/operations/invoice-booking.ts,purchasing,,t
 gnubok_bulk_book_invoices,src/lib/operations/invoice-booking.ts,invoicing,,todo,"blocked by open stub agent:src/lib/operations/invoice-booking.ts operations (agent, wave 6): defined in src/lib/operations/invoice-booking.ts (agent.api.08) over invoicing's ported book_service (RULINGS 14)"
 gnubok_cancel_quote_or_proforma,src/lib/operations/invoice-cancel.ts,invoicing,,todo,
 gnubok_link_credit_note_to_invoice,src/lib/operations/invoice-credit-link.ts,invoicing,,todo,
-gnubok_attach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
-gnubok_detach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
-gnubok_list_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,
+gnubok_attach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/invoice-underlag.ts operations (agent, wave 6): defined in src/lib/operations/invoice-underlag.ts (agent.api.21)"
+gnubok_detach_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/invoice-underlag.ts operations (agent, wave 6): defined in src/lib/operations/invoice-underlag.ts (agent.api.21)"
+gnubok_list_invoice_underlag,src/lib/operations/invoice-underlag.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/invoice-underlag.ts operations (agent, wave 6): defined in src/lib/operations/invoice-underlag.ts (agent.api.21)"
 gnubok_cancel_draft_entry,src/lib/operations/journal-entries.ts,agent,,todo,
 gnubok_correct_entry_lines,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/journal-entries.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_correct_entry_metadata,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/journal-entries.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
@@ -488,6 +488,6 @@ gnubok_book_vat_settlement,src/lib/operations/vat-settlement.ts,vat,,todo,
 gnubok_get_vat_settlement_proposal,src/lib/operations/vat-settlement.ts,vat,,todo,
 gnubok_book_webshop_day,src/lib/operations/webshop-orders.ts,webshops,,todo,
 gnubok_book_webshop_order,src/lib/operations/webshop-orders.ts,webshops,,todo,
-gnubok_get_oss_underlag,src/lib/operations/webshop-orders.ts,documents,,todo,
+gnubok_get_oss_underlag,src/lib/operations/webshop-orders.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/webshop-orders.ts operations (agent, wave 6): defined in src/lib/operations/webshop-orders.ts (agent.api.23)"
 gnubok_get_webshop_order,src/lib/operations/webshop-orders.ts,webshops,,todo,
 gnubok_list_webshop_orders,src/lib/operations/webshop-orders.ts,webshops,,todo,

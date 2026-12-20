@@ -1,5 +1,7 @@
 import { PortStub } from "@/lib/port-stub";
 import {
+  DOCUMENT_MAX_UPLOAD_BYTES,
+  documentTooLargeMessage,
   exceedsHostedUploadLimit,
   HOSTED_MAX_UPLOAD_BYTES,
   isShrinkableImage,
@@ -89,11 +91,32 @@ export type PreparedUpload =
   | { ok: false; message: string };
 
 /**
- * The gate every multipart document upload goes through before it leaves the
- * browser. A file over the platform ceiling is shrunk when it is a photo; one
- * that still does not fit is refused here, with its size, instead of being
- * sent into a 413 that no route ever sees (crm#203: a phone photo replacing a
- * voucher's underlag failed as a bare "network error").
+ * The gate every document upload goes through before it leaves the browser
+ * (postDocumentForm then sends it inline or straight to Storage). A photo over
+ * the platform ceiling is still shrunk: the archive keeps a faithful copy
+ * either way, and a smaller one is cheaper to keep for seven years. What is
+ * refused here is only a file over the archive's own ceiling, with its size,
+ * instead of a refusal from the route after the bytes were sent (crm#203: a
+ * phone photo replacing a voucher's underlag failed as a bare "network error").
+ */
+export async function prepareDocumentUpload(
+  file: File,
+): Promise<PreparedUpload> {
+  const prepared = exceedsHostedUploadLimit(file.size)
+    ? await shrinkImageForUpload(file)
+    : file;
+  if (prepared.size > DOCUMENT_MAX_UPLOAD_BYTES) {
+    return { ok: false, message: documentTooLargeMessage(prepared.size) };
+  }
+  return { ok: true, file: prepared };
+}
+
+/**
+ * The previous pin's gate (prepareForMultipartUpload), kept only for the
+ * bookkeeping components that still post a multipart body until
+ * bookkeeping.delta.05 moves them to prepareDocumentUpload and
+ * postDocumentForm and deletes it. A file over the platform ceiling is shrunk
+ * when it is a photo; one that still does not fit is refused with its size.
  */
 export async function prepareForMultipartUpload(
   file: File,

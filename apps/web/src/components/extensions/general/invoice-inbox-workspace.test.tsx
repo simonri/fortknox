@@ -76,7 +76,8 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   }),
   useAccounts: () => ({ accounts: [], isLoading: false }),
 }));
-vi.mock("@/lib/documents/inbox-kind", () => ({
+vi.mock("@/lib/documents/inbox-kind", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/documents/inbox-kind")>()),
   resolveInboxKind: (item: { kind_hint?: string | null }) =>
     item.kind_hint ?? null,
   readsAsCredit: () => false,

@@ -133,12 +133,11 @@ import {
   itemStage,
   removalCanBePutBack,
 } from "@/lib/documents/inbox-item-state";
-import { resolveInboxKind } from "@/lib/documents/inbox-kind";
 import {
   inboxKindLabelKey,
   isOwnIssuedInvoice,
-} from "@/lib/documents/inbox-kind-label";
-import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/inbox-upload-accept";
+  resolveInboxKind,
+} from "@/lib/documents/inbox-kind";
 import { documentPreviewKind } from "@/lib/documents/preview-kind";
 import { shrinkImageForUpload } from "@/lib/documents/shrink-image";
 import { sendPacedUpload } from "@/lib/documents/upload-pacing";
@@ -147,6 +146,7 @@ import {
   exceedsInboxUploadLimit,
   inboxTooLargeMessage,
 } from "@/lib/documents/upload-size";
+import { INBOX_UPLOAD_ACCEPT } from "@/lib/documents/upload-types";
 import { CAPABILITY } from "@/lib/entitlements/keys";
 import {
   type ErrorLocale,

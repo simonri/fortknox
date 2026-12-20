@@ -1,20 +1,25 @@
-"""Port of src/extensions/general/document-extraction/__tests__/handler.test.ts (11 cases).
+"""Port of src/extensions/general/document-extraction/__tests__/handler.test.ts (17 cases).
 
 The handler runs on the test's session (the ExtensionContext the registry hands it). The stamps and the persisted
 result are read back from document_attachments. The invoice inbox's extractInvoiceFields and fetchOwnCompanyIdentity
-(purchasing), the entitlement check, the AI status and the documents bucket are replaced as the TS mocked them.
+(purchasing), the entitlement check, the AI status, the documents bucket, the supplier match and the bank check are
+replaced as the TS mocked them; the mirror and the Underlag items are real rows.
 """
 
 from dataclasses import dataclass, field
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping import service as bookkeeping
+from api.agent import service as agent
+from api.bookkeeping import document_service
+from api.bookkeeping.documents_bucket import StoredBlob
 from api.documents import extraction_extension as ext
 from api.events.types import DocumentUploaded
 from api.supplier_invoices import service as purchasing
+from api.suppliers import match as supplier_match
 from api.tests.documents.conftest import insert_doc, row
+from api.tests.documents.test_document_collection_routes import inbox_item
 from api.tests.fixtures.pg import Seeded
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,7 +39,12 @@ class World:
   )
   extract_calls: list[dict[str, Any]] = field(default_factory=list)
   capability_calls: int = 0
-  download: bookkeeping.StoredObject = field(default_factory=lambda: bookkeeping.StoredObject(data=b"%PDF-1.4"))
+  download_error: str | None = None
+  downloads: list[str] = field(default_factory=list)
+  extract_raises: Exception | None = None
+  supplier_id: str | None = None
+  supplier_calls: list[Any] = field(default_factory=list)
+  bank_checks: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -53,6 +63,8 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
 
   async def extract(**kwargs: Any) -> dict[str, Any]:
     w.extract_calls.append(kwargs)
+    if w.extract_raises is not None:
+      raise w.extract_raises
     return w.extract_result
 
   async def identity(_session: Any, _company_id: str) -> dict[str, Any]:
@@ -62,14 +74,25 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
     w.capability_calls += 1
     return w.entitled
 
-  async def download(_path: str) -> bookkeeping.StoredObject:
-    return w.download
+  class Bucket:
+    async def download(self, path: str) -> tuple[Any, str | None]:
+      w.downloads.append(path)
+      return (None, w.download_error) if w.download_error else (StoredBlob(b"%PDF-1.4", "application/pdf"), None)
+
+  async def supplier(_session: Any, company_id: Any, identity: Any) -> str | None:
+    w.supplier_calls.append((str(company_id), identity))
+    return w.supplier_id
+
+  async def bank_check(_session: Any, _company_id: Any, item_id: Any, _log: Any = None) -> None:
+    w.bank_checks.append(str(item_id))
 
   monkeypatch.setattr(purchasing, "extract_invoice_fields", extract)
   monkeypatch.setattr(purchasing, "fetch_own_company_identity", identity)
   monkeypatch.setattr(ext, "has_capability", capability)
   monkeypatch.setattr(ext, "get_ai_status", lambda: _Status(w.configured))
-  monkeypatch.setattr(bookkeeping, "download_documents_bucket_object", download)
+  monkeypatch.setattr(document_service, "bucket", Bucket)
+  monkeypatch.setattr(supplier_match, "match_supplier_id", supplier)
+  monkeypatch.setattr(agent, "propose_bank_match_for_inbox_item", bank_check)
   return w
 
 
@@ -143,9 +166,18 @@ class TestDocumentExtractionHandler:
     assert world.extract_calls == []
 
   async def test_stamps_a_storage_download_failure(self, session: AsyncSession, seeded: Seeded, world: World) -> None:
-    world.download = bookkeeping.StoredObject(data=None, error="boom")
+    world.download_error = "boom"
     doc, document = await uploaded(session, seeded)
     await handle(session, payload(seeded, document))
+    assert (await stamp(session, doc))["extraction_model"] == "failed:storage_download"
+    assert world.extract_calls == []
+
+  async def test_reads_no_file_whose_key_is_not_inside_the_company_and_stamps_it_a_download_failure(
+    self, session: AsyncSession, seeded: Seeded, world: World
+  ) -> None:
+    doc, document = await uploaded(session, seeded, storage_path=f"documents/{uuid4()}/user-9/p.pdf")
+    await handle(session, payload(seeded, document))
+    assert world.downloads == []
     assert (await stamp(session, doc))["extraction_model"] == "failed:storage_download"
     assert world.extract_calls == []
 
@@ -169,9 +201,70 @@ class TestDocumentExtractionHandler:
     await handle(session, payload(seeded, document))
     assert (await stamp(session, doc))["extraction_model"] == "failed:no_raw_text"
 
+  async def test_stamps_failed_exception_when_the_extraction_raises_then_raises_to_the_event_bus(
+    self, session: AsyncSession, seeded: Seeded, world: World
+  ) -> None:
+    # Nothing retries it.
+    world.extract_raises = RuntimeError("pdfjs blew up")
+    doc, document = await uploaded(session, seeded)
+    with pytest.raises(RuntimeError, match="pdfjs blew up"):
+      await handle(session, payload(seeded, document))
+    assert (await stamp(session, doc))["extraction_model"] == "failed:exception"
+
   async def test_is_registered_on_document_uploaded_through_the_integrations_loader(self) -> None:
     from api.integrations.loader import FIRST_PARTY_ENTRY_POINTS
 
     assert FIRST_PARTY_ENTRY_POINTS["document-extraction"] == "api.documents.extraction_extension:document_extraction_extension"
     [registration] = ext.document_extraction_extension.event_handlers or []
     assert registration.event_type == "document.uploaded"
+
+
+class TestTheUnderlagItemQueuedBeforeTheReadingLanded:
+  """PH 101: a receipt dropped into Dokument is queued in Underlag by Arkiv seconds before this reading lands; the item
+  used to stay unread."""
+
+  async def test_gets_the_reading_the_supplier_match_and_a_bank_check(self, session: AsyncSession, seeded: Seeded, world: World) -> None:
+    supplier = await row(
+      session,
+      "INSERT INTO suppliers (company_id, user_id, name) VALUES (:c, :u, 'Elgiganten') RETURNING id",
+      c=seeded.company_id,
+      u=seeded.user_id,
+    )
+    assert supplier is not None
+    world.supplier_id = str(supplier["id"])
+    doc, document = await uploaded(session, seeded, doc_type="receipt")
+    item = await inbox_item(session, seeded, doc)
+    await handle(session, payload(seeded, document))
+    filled = await row(session, "SELECT extracted_data, extraction_skipped, matched_supplier_id FROM invoice_inbox_items WHERE id = :i", i=item)
+    assert filled == {"extracted_data": {"supplier": {"name": "Elgiganten"}}, "extraction_skipped": False, "matched_supplier_id": supplier["id"]}
+    assert world.supplier_calls == [(str(seeded.company_id), {"name": "Elgiganten"})]
+    assert world.bank_checks == [str(item)]
+    assert (await stamp(session, doc))["extraction_model"] == "eu.anthropic.claude-sonnet-5"
+
+  async def test_leaves_the_queue_alone_when_nothing_is_waiting_no_supplier_lookup_no_bank_check(
+    self, session: AsyncSession, seeded: Seeded, world: World
+  ) -> None:
+    doc, document = await uploaded(session, seeded)
+    taken = await inbox_item(session, seeded, doc, extracted_data={"supplier": {"name": "Någon"}})
+    await handle(session, payload(seeded, document))
+    assert (await row(session, "SELECT extracted_data FROM invoice_inbox_items WHERE id = :i", i=taken)) == {"extracted_data": {"supplier": {"name": "Någon"}}}
+    assert (world.supplier_calls, world.bank_checks) == ([], [])
+
+  async def test_carries_nothing_when_no_reading_came_back(self, session: AsyncSession, seeded: Seeded, world: World) -> None:
+    world.extract_result = {"data": {}, "rawText": None, "skipped": "pdf_rasterizer_missing"}
+    doc, document = await uploaded(session, seeded)
+    item = await inbox_item(session, seeded, doc)
+    await handle(session, payload(seeded, document))
+    assert (await row(session, "SELECT extracted_data FROM invoice_inbox_items WHERE id = :i", i=item)) == {"extracted_data": None}
+
+  async def test_keeps_the_reading_stamped_on_the_document_when_the_carry_fails(
+    self, session: AsyncSession, seeded: Seeded, world: World, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def boom(*_: Any, **__: Any) -> list[str]:
+      raise RuntimeError("queued item select failed: boom")
+
+    monkeypatch.setattr(ext, "carry_reading_to_queued_items", boom)
+    doc, document = await uploaded(session, seeded)
+    await handle(session, payload(seeded, document))
+    assert (await stamp(session, doc))["extraction_model"] == "eu.anthropic.claude-sonnet-5"
+    assert world.bank_checks == []

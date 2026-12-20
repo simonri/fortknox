@@ -280,3 +280,10 @@ async def precheck_fiscal_period(session: AsyncSession, company_id: UUID, start_
   """Whether a SIE file's räkenskapsår can be imported, before anything is written: {verdict: 'match', periodId},
   {verdict: 'create', replacesEmptyPeriodId?} or {verdict: 'invalid', message} (the fiscal-year law doors)."""
   raise PortStub("src/lib/import/sie-import.ts:precheckFiscalPeriod")
+
+
+async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
+  """`storage.from('sie-files').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error). The SIE
+  import's own archive, where an SIE arrival's original stays. Stub (PLAN 4.10), needed by documents.api.07
+  (intake/arrivals summariseArrivals); until import_export ports the archive an SIE original is answered unsigned."""
+  raise PortStub("storage:sie-files createSignedUrl")
