@@ -4,23 +4,38 @@ cash account's verifikationsserie), buildTransactionEntryLines and buildDomestic
 Accounted mocked the engine's findFiscalPeriod and createJournalEntry (`captured` here) and answered the
 earliest-fiscal-period and cash-account reads from a queued Supabase mock; here those reads run against real Postgres
 rows. Ledger's currency helpers are faked with their TS bodies while they are PortStubs.
+
+The moms taken back on a refund (crm#1136) and the refusal of a foreign row without a SEK value are
+transaction-entries.ts at f55bc8614 (bookkeeping.delta.22), the latter raising an error class errors.ts adds
+(bookkeeping.delta.20): strict xfails until those chunks land. buildDomesticExpenseLines is gone there; its cases stay
+until the function goes.
 """
 
 from typing import Any
 from uuid import UUID
 
 import pytest
-from api.bookkeeping.service import InvalidMappingResultError
+from api.bookkeeping.service import InvalidMappingResultError, TransactionMissingSekValueError
 from api.bookkeeping.transaction_entries import build_domestic_expense_lines, build_transaction_entry_lines, create_transaction_journal_entry
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.conftest import insert_period
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.fixtures.pg import insert_cash_account
+from api.tests.port_manifest import behind_pin, pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+TRANSACTION_ENTRIES = "src/lib/bookkeeping/transaction-entries.ts"
+ERRORS = "src/lib/bookkeeping/errors.ts"
+ENTRIES_HEAD = behind_pin("files", TRANSACTION_ENTRIES, "the utgående moms taken back on a refund sits beside the debited revenue line")
+MISSING_SEK_HEAD = pytest.mark.xfail(
+  condition=bool({TRANSACTION_ENTRIES, ERRORS} & pending_repin("files")),
+  reason=f"behind the pin until {TRANSACTION_ENTRIES} and {ERRORS} close: a foreign row without a SEK value is refused",
+  strict=True,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -364,6 +379,108 @@ async def test_nets_sek_vat_against_the_sek_gross_for_foreign_income(captured: C
   assert_balanced(lines)
 
 
+CUSTOMER_REFUND = {
+  "debit_account": "3001",
+  "credit_account": "1686",
+  "vat_lines": [vat_line("2611", 25, 0, "Återföring utgående moms 25%")],
+}
+
+
+@ENTRIES_HEAD
+async def test_nets_the_revenue_line_against_utgaende_moms_taken_back_on_a_refund_to_a_customer() -> None:
+  # crm#1136: a refund to a customer debits the revenue account and the utgående moms it carried. The money-out branch
+  # used to take only 2641 off the business line, so a 26x1 debit sat on top of the gross: 150 debit against 125 credit,
+  # an entry the balance trigger refuses.
+  lines = build_transaction_entry_lines(make_transaction(amount=-125, description="Återbetalning kund"), make_mapping_result(**CUSTOMER_REFUND))
+  assert [[row["account_number"], to_double(row["debit_amount"]), to_double(row["credit_amount"])] for row in lines] == [
+    ["2611", 25, 0],
+    ["3001", 100, 0],
+    ["1686", 0, 125],
+  ]
+  assert_balanced(lines)
+
+
+async def test_keeps_the_gross_on_the_cost_line_beside_a_reverse_charge_set() -> None:
+  # The set nets to zero.
+  mapping = make_mapping_result(
+    debit_account="6540",
+    credit_account="1930",
+    vat_lines=[
+      vat_line("2645", 250, 0, "Fiktiv ingående moms"),
+      vat_line("2614", 0, 250, "Fiktiv utgående moms"),
+      vat_line("4535", 1000, 0, "Basbelopp"),
+      vat_line("4598", 0, 1000, "Motkonto"),
+    ],
+  )
+  lines = build_transaction_entry_lines(make_transaction(amount=-1000, description="EU SaaS"), mapping)
+  assert amt(lines, "6540", "debit_amount") == 1000
+  assert amt(lines, "1930", "credit_amount") == 1000
+  assert_balanced(lines)
+
+
+@ENTRIES_HEAD
+async def test_books_the_refund_on_the_bank_ledger_named_in_the_source_snapshot(captured: Captured) -> None:
+  # Money out credits it.
+  tx = make_transaction(amount=-125, description="Återbetalning kund")
+  await book(tx, make_mapping_result(**CUSTOMER_REFUND))
+  context = captured.input["bank_booking_context"][0]
+  assert (context["transaction_id"], context["settlement_account"], context["amount"]) == (tx["id"], "1686", -125)
+  assert_balanced(captured.input["lines"])
+
+
+# buildTransactionEntryLines: a foreign row needs a SEK value. Agent feedback seq 887729: a foreign row with neither
+# amount_sek nor exchange_rate was booked with the foreign figure as kronor (the lenient resolver's fallback). It is
+# refused, at preview and at commit alike.
+
+
+def rateless_cad() -> dict[str, Any]:
+  return make_transaction(id="tx-cad", amount=-200, currency="CAD", amount_sek=None, exchange_rate=None, date="2026-09-30", description="Card purchase")
+
+
+PRIVATE = {"debit_account": "2013", "credit_account": "1930", "default_private": True}
+
+
+@MISSING_SEK_HEAD
+async def test_refuses_the_preview_lines_with_tx_missing_sek_value() -> None:
+  with pytest.raises(TransactionMissingSekValueError) as raised:
+    build_transaction_entry_lines(rateless_cad(), make_mapping_result(**PRIVATE))
+  error: Any = raised.value
+  assert (error.code, error.transactionId, error.currency, error.date) == ("TX_MISSING_SEK_VALUE", "tx-cad", "CAD", "2026-09-30")
+
+
+@MISSING_SEK_HEAD
+async def test_refuses_the_commit_before_any_journal_entry_is_created(captured: Captured) -> None:
+  with pytest.raises(TransactionMissingSekValueError):
+    await book(rateless_cad(), make_mapping_result(**PRIVATE))
+  assert captured.inputs == []
+  assert captured.period_lookups == []
+
+
+@MISSING_SEK_HEAD
+async def test_refuses_every_branch_not_only_the_private_one() -> None:
+  # income without VAT
+  tx = make_transaction(amount=200, currency="CAD", amount_sek=None, exchange_rate=None)
+  with pytest.raises(TransactionMissingSekValueError):
+    build_transaction_entry_lines(tx, make_mapping_result(debit_account="1930", credit_account="3900"))
+
+
+async def test_books_a_eur_row_with_amount_sek_in_kronor_the_foreign_amount_only_as_metadata(captured: Captured) -> None:
+  tx = make_transaction(amount=-100, currency="EUR", amount_sek=-1148.5, exchange_rate=11.485, description="EUR purchase")
+  await book(tx, make_mapping_result(debit_account="6991", credit_account="1930"))
+  lines = captured.input["lines"]
+  assert amt(lines, "6991", "debit_amount") == 1148.5
+  assert amt(lines, "1930", "credit_amount") == 1148.5
+  assert line(lines, "1930")["currency"] == "EUR"
+  assert to_double(line(lines, "1930")["amount_in_currency"]) == 100
+  assert_balanced(lines)
+
+
+async def test_leaves_a_sek_row_and_a_legacy_null_currency_row_untouched() -> None:
+  for currency in ("SEK", None):
+    lines = build_transaction_entry_lines(make_transaction(amount=-200, currency=currency), make_mapping_result(debit_account="6991", credit_account="1930"))
+    assert amt(lines, "1930", "credit_amount") == 200
+
+
 # buildDomesticExpenseLines
 
 
@@ -498,7 +615,7 @@ def _v(account: str, debit: float, credit: float, **extra: Any) -> dict[str, Any
   return vat_line(account, debit, credit, account, **extra)
 
 
-BRANCHES: list[tuple[str, float, dict[str, Any], str]] = [
+BRANCHES: list[Any] = [
   ("expense with input VAT", -1250, {"debit_account": "5410", "credit_account": "1930", "vat_lines": [_v("2641", 250, 0)]}, "5410"),
   ("expense without VAT", -1000, {"debit_account": "5410", "credit_account": "1930", "vat_lines": []}, "5410"),
   (
@@ -506,6 +623,19 @@ BRANCHES: list[tuple[str, float, dict[str, Any], str]] = [
     -1000,
     {"debit_account": "6540", "credit_account": "1930", "vat_lines": [_v("2645", 250, 0), _v("2614", 0, 250), _v("4535", 1000, 0), _v("4598", 0, 1000)]},
     "6540",
+  ),
+  pytest.param(
+    "refund to a customer (revenue and output VAT debited)",
+    -1250,
+    {"debit_account": "3001", "credit_account": "1930", "vat_lines": [_v("2611", 250, 0)]},
+    "3001",
+    marks=ENTRIES_HEAD,
+  ),
+  (
+    "refund from a supplier (cost and input VAT credited)",
+    1250,
+    {"debit_account": "1930", "credit_account": "5410", "vat_lines": [_v("2641", 0, 250)]},
+    "5410",
   ),
   ("income with output VAT", 12500, {"debit_account": "1930", "credit_account": "3001", "vat_lines": [_v("2611", 0, 2500)]}, "3001"),
   ("income without VAT (not VAT-registered, or exempt income)", 10000, {"debit_account": "1930", "credit_account": "3004", "vat_lines": []}, "3004"),
@@ -540,7 +670,7 @@ BRANCHES: list[tuple[str, float, dict[str, Any], str]] = [
 ]
 
 
-@pytest.mark.parametrize(("branch", "amount", "mapping", "business"), BRANCHES, ids=[b[0] for b in BRANCHES])
+@pytest.mark.parametrize(("branch", "amount", "mapping", "business"), BRANCHES, ids=[b.values[0] if hasattr(b, "values") else b[0] for b in BRANCHES])
 async def test_the_business_line_carries_the_bag_in_every_branch(branch: str, amount: float, mapping: dict[str, Any], business: str) -> None:
   lines = build_transaction_entry_lines(make_transaction(amount=amount, description="Rad"), make_mapping_result(**mapping, dimensions=BAG))
   business_lines = [row for row in lines if row["account_number"] == business]

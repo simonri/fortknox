@@ -4,7 +4,6 @@ machine category derived from a template's lines, and the source_type a category
 import re
 from typing import Any
 
-from api.bookkeeping.booking_templates import get_template_groups
 from api.bookkeeping.template_groups import GROUP_LABEL_KEYS, GROUP_ORDER, derive_library_category, group_for_account, library_template_group
 from api.bookkeeping.template_source_type import source_type_for_template_category
 
@@ -17,7 +16,8 @@ def line(account: str, type_: str = "business", side: str = "debit") -> dict[str
 
 
 def test_group_order_lists_every_family_of_the_catalog_exactly_once_with_a_label_key() -> None:
-  catalog = sorted(g["group"] for g in get_template_groups())
+  # GROUP_LABEL_KEYS is keyed by TemplateGroup, so its keys are every family the type knows.
+  catalog = sorted(GROUP_LABEL_KEYS)
   assert sorted(GROUP_ORDER) == catalog
   assert len(set(GROUP_ORDER)) == len(GROUP_ORDER)
   for g in GROUP_ORDER:

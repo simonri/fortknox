@@ -7,9 +7,10 @@ commit_journal_entry refused it (BANK_BOOKING_SETTLEMENT_CHANGED). These tests g
 (build_mapping_result_from_counterparty_template), the shared rewrite (apply_settlement_account) and the real line
 assembly (build_transaction_entry_lines), and assert exactly what that guard checks.
 
-Every case reads code the pin moved: applySettlementAccount's transaction-amount argument and its bank-leg rewrite
-(mapping-engine.ts, bookkeeping.delta.21, which also brings bank-leg.ts's bankSideOf and settleBankLeg along, since
-mapping-engine.ts imports them) and bindTemplateToSettlementAccount (counterparty-templates.ts, bookkeeping.delta.19).
+Every case but one (bankSideOf and isCashLedger, live since bookkeeping.delta.16 ported bankSideOf early) reads code
+the pin moved: applySettlementAccount's transaction-amount argument and its bank-leg rewrite
+(mapping-engine.ts, bookkeeping.delta.21, which also brings bank-leg.ts's settleBankLeg along, since mapping-engine.ts
+imports it) and bindTemplateToSettlementAccount (counterparty-templates.ts, bookkeeping.delta.19).
 So each is a strict xfail until the chunks it reads close.
 """
 
@@ -211,14 +212,15 @@ class TestOwnAccountTransfersKeepTheirCounterLeg:
     assert mapping["credit_account"] == "1932"
 
 
-@ENGINE_HEAD
 class TestApplySettlementAccountTheSharedBankLegRewrite:
+  @ENGINE_HEAD
   def test_still_moves_the_1930_placeholder_of_a_category_booking_onto_the_settlement_ledger(self) -> None:
     tx = make_transaction(amount=D(-29), currency="SEK")
     mapping = build_mapping_result_from_category("expense_bank_fees", tx, True, "enskild_firma")
     assert mapping["credit_account"] == "1930"
     assert apply_settlement_account(mapping, "1940", tx["amount"])["credit_account"] == "1940"
 
+  @ENGINE_HEAD
   def test_never_rewrites_a_1930_counter_leg_a_transfer_to_the_main_account_stays_one(self) -> None:
     transfer_to_main = {
       **build_mapping_result_from_category("expense_bank_fees", make_transaction(amount=D(-500)), True, "enskild_firma"),
@@ -229,11 +231,13 @@ class TestApplySettlementAccountTheSharedBankLegRewrite:
     assert out["debit_account"] == "1930"
     assert out["credit_account"] == "1932"
 
+  @ENGINE_HEAD
   def test_leaves_a_non_cash_money_leg_2440_alone(self) -> None:
     # That is a different booking, not a stale bank account.
     pair = {"debit_account": "6570", "credit_account": "2440"}
     assert settle_bank_leg(pair, "credit", "1932") == pair
 
+  @ENGINE_HEAD
   def test_is_a_no_op_when_the_bank_leg_already_is_the_settlement_ledger(self) -> None:
     pair = {"debit_account": "6570", "credit_account": "1930"}
     assert settle_bank_leg(pair, "credit", "1930") is pair
