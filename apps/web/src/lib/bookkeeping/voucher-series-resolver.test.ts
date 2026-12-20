@@ -54,6 +54,16 @@ const _sourceTypesExhaustive: [
   : false = true;
 void _sourceTypesExhaustive;
 
+// The head signatures (bookkeeping.delta.23 brings voucher-series-resolver.ts to f55bc8614): the it.fails cases below
+// lose their .fails, and the cases with extra letters go, when it lands.
+const headOptions = buildVoucherSeriesOptions as unknown as (
+  labels: Record<string, string> | null,
+) => Array<{ letter: string; label: string }>;
+const headFormat = formatVoucher as unknown as (
+  entry: { voucher_series?: string | null; voucher_number?: number | null },
+  options: { separator?: "" | "-" },
+) => string;
+
 describe("resolveDefaultSeriesForSource", () => {
   it("returns A when settings is null", () => {
     expect(resolveDefaultSeriesForSource(null, "manual")).toBe("A");
@@ -106,6 +116,74 @@ describe("resolveDefaultSeriesForSource", () => {
         "salary_payment",
       ),
     ).toBe("C");
+  });
+
+  it("resolves tax_account from the company map and defaults to A", () => {
+    expect(
+      resolveDefaultSeriesForSource(
+        { default_voucher_series_per_source_type: { tax_account: "S" } },
+        "tax_account",
+      ),
+    ).toBe("S");
+    expect(resolveDefaultSeriesForSource(null, "tax_account")).toBe("A");
+    expect(
+      resolveDefaultSeriesForSource(
+        { default_voucher_series_per_source_type: { manual: "B" } },
+        "tax_account",
+      ),
+    ).toBe("A");
+  });
+
+  it.fails("resolves tax_account to the system letter for a map saved before tax_account existed", () => {
+    // Skattekonto bookings were 'system' until #172: a company that moved
+    // system to S keeps its skattekonto in S after the deploy.
+    const legacy = {
+      default_voucher_series_per_source_type: { manual: "A", system: "S" },
+    };
+    expect(resolveDefaultSeriesForSource(legacy, "tax_account")).toBe("S");
+    expect(
+      resolveDefaultSeriesForSource(
+        { manual: "A", system: "S" },
+        "tax_account",
+      ),
+    ).toBe("S");
+    // An own Skattekonto letter wins over the system one.
+    expect(
+      resolveDefaultSeriesForSource(
+        {
+          default_voucher_series_per_source_type: {
+            system: "S",
+            tax_account: "T",
+          },
+        },
+        "tax_account",
+      ),
+    ).toBe("T");
+    // An invalid own letter falls through to system, an invalid system letter to A.
+    expect(
+      resolveDefaultSeriesForSource(
+        {
+          default_voucher_series_per_source_type: {
+            system: "S",
+            tax_account: "x",
+          },
+        },
+        "tax_account",
+      ),
+    ).toBe("S");
+    expect(
+      resolveDefaultSeriesForSource(
+        { default_voucher_series_per_source_type: { system: "ss" } },
+        "tax_account",
+      ),
+    ).toBe("A");
+  });
+
+  it("does not let other source types inherit the system letter", () => {
+    const legacy = { default_voucher_series_per_source_type: { system: "S" } };
+    expect(resolveDefaultSeriesForSource(legacy, "manual")).toBe("A");
+    expect(resolveDefaultSeriesForSource(legacy, "vat_settlement")).toBe("A");
+    expect(resolveDefaultSeriesForSource(legacy, "system")).toBe("S");
   });
 
   it("accepts a bare map (no settings wrapper)", () => {
@@ -224,6 +302,27 @@ describe("formatVoucher", () => {
     expect(formatVoucher({ voucher_series: "b", voucher_number: 3 })).toBe(
       "B3",
     );
+  });
+
+  it.fails('gives the hyphenated form only when asked, for the v1 fields documented as "A-12"', () => {
+    expect(
+      headFormat(
+        { voucher_series: "A", voucher_number: 12 },
+        { separator: "-" },
+      ),
+    ).toBe("A-12");
+    expect(
+      headFormat(
+        { voucher_series: null, voucher_number: 7 },
+        { separator: "-" },
+      ),
+    ).toBe("A-7");
+    expect(
+      headFormat(
+        { voucher_series: "A", voucher_number: 0 },
+        { separator: "-" },
+      ),
+    ).toBe("-");
   });
 });
 
@@ -365,6 +464,77 @@ describe("buildVoucherSeriesOptions", () => {
   it("ignores malformed keys in the label map", () => {
     const options = buildVoucherSeriesOptions({ ab: "x", n: "y", "": "z" }, []);
     expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLM");
+  });
+});
+
+describe("buildVoucherSeriesOptions at f55bc8614", () => {
+  it.fails("offers the presets first, in their fixed order, with preset labels", () => {
+    const options = headOptions(null);
+    expect(options.slice(0, VOUCHER_SERIES_PRESETS.length)).toEqual(
+      VOUCHER_SERIES_PRESETS.map((p) => ({ letter: p.letter, label: p.label })),
+    );
+    expect(options[0]).toEqual({ letter: "A", label: "Redovisning" });
+  });
+
+  it.fails("then offers every other single letter A-Z, once each, in alphabetical order", () => {
+    const letters = headOptions(null).map((o) => o.letter);
+    expect(letters).toHaveLength(26);
+    expect(new Set(letters).size).toBe(26);
+    expect(letters.slice(VOUCHER_SERIES_PRESETS.length).join("")).toBe(
+      "NOPQRSTUVWXYZ",
+    );
+    for (const letter of letters) expect(letter).toMatch(/^[A-Z]$/);
+  });
+
+  it.fails("leaves a letter without preset or company name unlabelled", () => {
+    const options = headOptions(null);
+    expect(options.find((o) => o.letter === "S")).toEqual({
+      letter: "S",
+      label: "",
+    });
+    expect(options.find((o) => o.letter === "Z")).toEqual({
+      letter: "Z",
+      label: "",
+    });
+  });
+
+  it.fails("applies company names to presets and to the other letters in place", () => {
+    const options = headOptions({ L: "Lön", S: "Skatteverket" });
+    expect(options.find((o) => o.letter === "L")).toEqual({
+      letter: "L",
+      label: "Lön",
+    });
+    expect(options.find((o) => o.letter === "K")).toEqual({
+      letter: "K",
+      label: "Lön",
+    });
+    expect(options.find((o) => o.letter === "S")).toEqual({
+      letter: "S",
+      label: "Skatteverket",
+    });
+    // A name never moves a letter: the order stays presets first, then A-Z.
+    expect(options.map((o) => o.letter)).toEqual(
+      headOptions(null).map((o) => o.letter),
+    );
+  });
+
+  it.fails("never offers anything but a single uppercase letter, whatever the label map holds", () => {
+    const options = headOptions({ ab: "x", n: "y", "": "z", SKV: "w" });
+    expect(options.map((o) => o.letter)).toEqual(
+      headOptions(null).map((o) => o.letter),
+    );
+    expect(options.find((o) => o.letter === "N")).toEqual({
+      letter: "N",
+      label: "",
+    });
+  });
+
+  it.fails("offers every letter the resolver accepts as a series", () => {
+    for (const { letter } of headOptions(null)) {
+      expect(resolveDefaultSeriesForSource({ manual: letter }, "manual")).toBe(
+        letter,
+      );
+    }
   });
 });
 

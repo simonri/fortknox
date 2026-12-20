@@ -5,8 +5,14 @@ The TS mocked supabase.rpc; here the ported RPCs run against the database (api.b
 failed and rolled back" is a real refusal whose savepoint takes the sequence increment with it. Where the TS made the
 RPC answer an error the database cannot be asked to produce (an overload ambiguity, a PT409 bank-source conflict, a
 cleanup write that throws), the Python test makes the same call raise.
+
+engine.ts at f55bc8614 (bookkeeping.delta.20) renames getNextVoucherNumber to allocateVoucherNumber and reads the
+draft's source_type before the RPC, the one read around the commit: the two cases on that read wait for it.
 """
 
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
@@ -16,10 +22,66 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.engine_api05 import entry_row, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines
-from sqlalchemy import text
+from api.tests.port_manifest import behind_pin
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+# allocateVoucherNumber is getNextVoucherNumber renamed at f55bc8614; bookkeeping.delta.20 renames the port.
+allocate_voucher_number: Any = getattr(engine, "allocate_voucher_number", None) or getattr(engine, "get_next_voucher_number", None)
+SOURCE_TYPE_HEAD = behind_pin("files", "src/lib/bookkeeping/engine.ts", "commitEntry reads the draft's source_type before the RPC (bookkeeping.delta.20)")
+
+
+@dataclass
+class EntryReads:
+  """The SELECTs commit_entry sends against journal_entries itself, before and after the commit RPC; the RPC's own
+  statements are not counted."""
+
+  before: list[str] = field(default_factory=list)
+  after: list[str] = field(default_factory=list)
+
+
+async def commit_reading(
+  session: AsyncSession, s: Seeded, draft: str, monkeypatch: pytest.MonkeyPatch, rpc: Callable[..., Any] = journal_rpc.commit_journal_entry
+) -> tuple[EntryReads, BookkeepingDatabaseError | None]:
+  reads = EntryReads()
+  sink: list[str] | None = reads.before
+
+  def record(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+    sql = " ".join(statement.split())
+    if sink is not None and sql.upper().startswith("SELECT") and re.search(r"\bjournal_entries\b", sql):
+      sink.append(sql)
+
+  async def watched(*args: Any) -> Any:
+    nonlocal sink
+    sink = None
+    try:
+      return await rpc(*args)
+    finally:
+      sink = reads.after
+
+  monkeypatch.setattr(journal_rpc, "commit_journal_entry", watched)
+  connection = (await session.connection()).sync_connection
+  event.listen(connection, "before_cursor_execute", record)
+  refused = None
+  try:
+    await engine.commit_entry(session, s.company_id, s.user_id, draft)
+  except BookkeepingDatabaseError as e:
+    refused = e
+  finally:
+    event.remove(connection, "before_cursor_execute", record)
+  return reads, refused
+
+
+def assert_source_type_only(reads: list[str]) -> None:
+  assert len(reads) == 1
+  assert "source_type" in reads[0]
+  assert "journal_entry_lines" not in reads[0]
+
+
+async def source_changed(*_args: Any) -> Any:
+  raise journal_rpc.RpcError("BANK_BOOKING_SOURCE_CHANGED", "PT409")
 
 
 @pytest.fixture(autouse=True)
@@ -51,16 +113,16 @@ def payment_input(s: Seeded) -> dict[str, Any]:
 
 
 class TestVoucherNumberAtomicity:
-  async def test_get_next_voucher_number_returns_incrementing_numbers_from_the_rpc(self, session: AsyncSession) -> None:
+  async def test_allocate_voucher_number_returns_incrementing_numbers_from_the_rpc(self, session: AsyncSession) -> None:
     s = await seeded(session)
-    numbers = [await engine.get_next_voucher_number(session, s.company_id, s.fiscal_period_id, "A") for _ in range(3)]
+    numbers = [await allocate_voucher_number(session, s.company_id, s.fiscal_period_id, "A") for _ in range(3)]
     assert numbers == [1, 2, 3]
 
-  async def test_get_next_voucher_number_throws_on_rpc_error(self, session: AsyncSession) -> None:
+  async def test_allocate_voucher_number_throws_on_rpc_error(self, session: AsyncSession) -> None:
     s = await seeded(session)
     # A company with no attributable user: the RPC refuses.
     with pytest.raises(BookkeepingDatabaseError):
-      await engine.get_next_voucher_number(session, "00000000-0000-4000-8000-000000000000", s.fiscal_period_id, "A")
+      await allocate_voucher_number(session, "00000000-0000-4000-8000-000000000000", s.fiscal_period_id, "A")
 
   async def test_commit_entry_rpc_failure_does_not_burn_a_sequence_number(self, session: AsyncSession) -> None:
     s = await seeded(session, "1930", "1510")
@@ -114,12 +176,35 @@ class TestVoucherNumberAtomicity:
     row = await entry_row(session, draft)
     assert (row["commit_method"], row["committed_actor_type"], row["committed_actor_label"]) == ("api_key", "api_key", "Claude Desktop")
 
-  async def test_get_next_voucher_number_remains_available_for_reversal_and_storno_flows(self, session: AsyncSession) -> None:
+  async def test_allocate_voucher_number_draws_from_next_voucher_number_in_the_given_series(self, session: AsyncSession) -> None:
     s = await seeded(session)
     for _ in range(6):
-      await engine.get_next_voucher_number(session, s.company_id, s.fiscal_period_id, "B")
-    assert await engine.get_next_voucher_number(session, s.company_id, s.fiscal_period_id, "B") == 7
+      await allocate_voucher_number(session, s.company_id, s.fiscal_period_id, "B")
+    assert await allocate_voucher_number(session, s.company_id, s.fiscal_period_id, "B") == 7
     assert await sequence(session, s, "A") is None
+
+
+class TestReadsAroundTheCommit:
+  async def test_nothing_is_read_after_a_refused_commit(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seeded(session, "1930", "1510")
+    reads, refused = await commit_reading(session, s, await balanced_draft(session, s), monkeypatch, source_changed)
+    assert refused is not None
+    assert refused.code == "BANK_BOOKING_SOURCE_CHANGED"
+    assert reads.after == []
+
+  @SOURCE_TYPE_HEAD
+  async def test_a_refused_commit_read_only_the_source_type_before_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seeded(session, "1930", "1510")
+    reads, _ = await commit_reading(session, s, await balanced_draft(session, s), monkeypatch, source_changed)
+    assert_source_type_only(reads.before)
+
+  @SOURCE_TYPE_HEAD
+  async def test_a_commit_reads_the_source_type_then_the_complete_entry(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seeded(session, "1930", "1510")
+    reads, refused = await commit_reading(session, s, await balanced_draft(session, s), monkeypatch)
+    assert refused is None
+    assert len(reads.after) > 0
+    assert_source_type_only(reads.before)
 
 
 class TestCreateJournalEntryOrphanDraftCleanup:

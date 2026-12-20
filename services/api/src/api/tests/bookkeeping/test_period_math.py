@@ -1,6 +1,6 @@
 """Ports of the pure period-math tests of the files bookkeeping.api.01 ported early:
 
-- src/lib/bookkeeping/__tests__/validate-period-duration.test.ts (26)
+- src/lib/bookkeeping/__tests__/validate-period-duration.test.ts (36)
 - src/lib/bookkeeping/accruals/__tests__/compute.test.ts (12)
 """
 
@@ -17,7 +17,13 @@ from api.bookkeeping.accruals_compute import (
   list_calendar_months,
   max_iso_date,
 )
-from api.bookkeeping.validate_period_duration import months_between, validate_period_duration
+from api.bookkeeping.validate_period_duration import (
+  check_period_duration,
+  exceeds_fiscal_year_cap,
+  is_first_fiscal_period,
+  months_between,
+  validate_period_duration,
+)
 from api.money import sum_ore
 
 # ── validate-period-duration ─────────────────────────────────────────────────────────────────────────────────
@@ -111,6 +117,67 @@ class TestValidatePeriodDuration:
 
 
 # ── accruals/compute ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestExceedsFiscalYearCap:
+  @pytest.mark.parametrize(
+    ("start", "end", "over"),
+    [
+      ("2024-03-01", "2025-08-31", False),  # exactly 18 months
+      ("2024-03-15", "2025-08-31", False),  # a mid-month start counts its month, and fits
+      ("2024-01-31", "2025-07-31", True),  # the day of the 31st, then 18 whole months
+      ("2024-03-31", "2025-09-30", True),  # the same, ending in a shorter month
+      ("2024-02-29", "2025-08-31", True),
+      ("2024-03-01", "2025-09-30", True),  # 19 months
+      ("2024-01-01", "2026-12-31", True),  # the 36 months on prod
+    ],
+  )
+  def test_start_to_end(self, start: str, end: str, over: bool) -> None:
+    assert exceeds_fiscal_year_cap(start, end) is over
+
+  def test_is_the_cap_check_period_duration_refuses(self) -> None:
+    issue = check_period_duration("2024-01-31", "2025-07-31", is_first_period=True)
+    assert issue is not None
+    assert (issue.rule, issue.months) == ("exceeds_18_months", 19)
+    assert check_period_duration("2024-03-15", "2025-08-31", is_first_period=True) is None
+
+
+class TestIsFirstFiscalPeriod:
+  def test_is_the_year_no_recorded_year_starts_before(self) -> None:
+    assert is_first_fiscal_period("2024-03-14", ["2025-01-01", "2026-01-01"]) is True
+    assert is_first_fiscal_period("2025-01-01", ["2024-03-14", "2026-01-01"]) is False
+
+  def test_is_not_the_year_behind_a_gap(self) -> None:
+    assert is_first_fiscal_period("2025-01-01", ["2023-01-01"]) is False
+
+  def test_takes_a_lone_year_as_the_first_and_may_be_handed_the_year_itself(self) -> None:
+    assert is_first_fiscal_period("2025-01-01", []) is True
+    assert is_first_fiscal_period("2025-01-01", ["2025-01-01"]) is True
+
+
+def calendar_rule(start: str, end: str, *, is_first_period: bool = False) -> str | None:
+  issue = check_period_duration(start, end, is_first_period=is_first_period, calendar_year_only=True)
+  return issue.rule if issue else None
+
+
+class TestCheckPeriodDurationOnAFormBoundToTheCalendarYear:
+  def test_takes_a_calendar_year_and_a_first_year_from_any_day_to_31_december(self) -> None:
+    assert calendar_rule("2026-01-01", "2026-12-31") is None
+    assert calendar_rule("2026-03-10", "2026-12-31", is_first_period=True) is None
+    assert calendar_rule("2025-07-14", "2026-12-31", is_first_period=True) is None
+
+  def test_refuses_any_other_end_the_first_year_included(self) -> None:
+    assert calendar_rule("2026-01-01", "2026-06-30") == "not_calendar_year_end"
+    assert calendar_rule("2026-03-10", "2026-06-30", is_first_period=True) == "not_calendar_year_end"
+
+  def test_refuses_a_later_year_starting_after_1_january(self) -> None:
+    assert calendar_rule("2026-02-01", "2026-12-31") == "not_calendar_year_start"
+
+  def test_still_holds_a_first_year_to_18_months(self) -> None:
+    assert calendar_rule("2025-06-14", "2026-12-31", is_first_period=True) == "exceeds_18_months"
+
+  def test_leaves_every_other_form_its_broken_year(self) -> None:
+    assert check_period_duration("2025-09-01", "2026-08-31") is None
 
 
 class TestFirstOfMonth:
