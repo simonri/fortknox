@@ -1,11 +1,18 @@
 """lib/bookkeeping/__tests__/supplier-payment-amounts.test.ts (#2955): a manual payment of a foreign-currency supplier
 invoice clears the SEK its linked vouchers carry on 244x, never the invoice-currency figure.
 
-Accounted ran the loader against a queued Supabase mock (each read taking the next queued result); here every case
-builds the same ledger as real rows: the registration and payment vouchers posted with the accounting guards on, a
-storno as correctEntry leaves it (original reversed by a storno, its correction linked by correction_of_id), the
-supplier invoice and its payment rows. Where the TS counted the reads (company scoping, the payment-row cap, no line
-read after a refusal) the port checks what those reads decide, and spies on the line read.
+At f55bc8614 the door asks public.document_carried_sek (api.documents.carried_sek, module documents) what the ledger
+carries, and the test mocks that RPC's answer: `carried` is the same mock. Until supplier-payment-amounts.ts lands
+(bookkeeping.delta.22) the old-pin port still reads the vouchers itself, so each such case also builds the ledger that
+makes the answer true, and runs against both; the case the old port cannot meet is marked HEAD.
+
+The OLD PIN sections test the loader f55bc8614 removed (its cases moved to tests/pg/document-carried-sek.pg.test.ts)
+and the overpayment refusal that moved to planSupplierPayment; they go with that code in bookkeeping.delta.22.
+Accounted ran the loader against a queued Supabase mock; here every case builds the same ledger as real rows: the
+registration and payment vouchers posted with the accounting guards on, a storno as correctEntry leaves it (original
+reversed by a storno, its correction linked by correction_of_id), the supplier invoice and its payment rows. Where the
+TS counted the reads (company scoping, the payment-row cap, no line read after a refusal) the port checks what those
+reads decide, and spies on the line read.
 """
 
 from datetime import date
@@ -27,14 +34,18 @@ from api.bookkeeping.supplier_payment_amounts import (
   resolve_supplier_payment_sek,
   supplier_payment_sek_input_issue,
 )
+from api.documents import carried_sek
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier_invoice
 from api.tests.fixtures.pg import Line, Seeded, insert_lines, insert_posted_journal_entry, post, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-payment-amounts.ts", "the ledger's figure comes from document_carried_sek")
 
 
 @pytest.fixture(autouse=True)
@@ -42,12 +53,36 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_supplier_owner_stubs(monkeypatch)
 
 
+class Carried:
+  """document_carried_sek's queued answers and the arguments it was asked with. An unqueued read answers the RPC's null."""
+
+  def __init__(self) -> None:
+    self.answers: list[dict[str, Any]] = []
+    self.calls: list[tuple[str, str, str]] = []
+
+  def sek(self, sek: Any) -> None:
+    self.answers.append({"ok": True, "sek": Decimal(str(sek))})
+
+
+@pytest.fixture(autouse=True)
+def carried(monkeypatch: pytest.MonkeyPatch) -> Carried:
+  state = Carried()
+
+  async def document_carried_sek(_session: Any, company_id: Any, side: str, document_id: Any) -> dict[str, Any] | None:
+    state.calls.append((str(company_id), side, str(document_id)))
+    return state.answers.pop(0) if state.answers else None
+
+  monkeypatch.setattr(carried_sek, "document_carried_sek", document_carried_sek)
+  return state
+
+
 class Ledger:
   """One company's supplier ledger, as real rows."""
 
-  def __init__(self, session: AsyncSession, s: Seeded) -> None:
+  def __init__(self, session: AsyncSession, s: Seeded, carried: Carried) -> None:
     self.session = session
     self.s = s
+    self.carried = carried
     self._numbers = count(1)
 
   async def _entry(self, lines: tuple[Line, ...], **kw: Any) -> UUID:
@@ -134,7 +169,7 @@ class Ledger:
 
 
 @pytest_asyncio.fixture
-async def ledger(session: AsyncSession) -> Ledger:
+async def ledger(session: AsyncSession, carried: Carried) -> Ledger:
   s = await seed_company(session)
   await session.execute(
     text("""
@@ -146,7 +181,7 @@ async def ledger(session: AsyncSession) -> Ledger:
     """),
     {"u": s.user_id, "c": s.company_id},
   )
-  return Ledger(session, s)
+  return Ledger(session, s, carried)
 
 
 def usd_invoice(invoice_id: Any, registration: Any, **overrides: Any) -> dict[str, Any]:
@@ -169,7 +204,8 @@ def usd_invoice(invoice_id: Any, registration: Any, **overrides: Any) -> dict[st
 
 
 async def fresh(ledger: Ledger, credit_sek: Any, **overrides: Any) -> dict[str, Any]:
-  """An open invoice whose registration is posted and that has no payments yet."""
+  """ledgerCarries(sek): an open invoice whose registration is posted and that has no payments yet."""
+  ledger.carried.sek(credit_sek)
   registration = await ledger.registration(credit_sek)
   invoice_id = await ledger.invoice(registration, total=overrides.get("total", 37.5), remaining_amount=overrides.get("remaining_amount", 37.5))
   return usd_invoice(invoice_id, registration, **overrides)
@@ -195,7 +231,7 @@ def shape(lines: list[dict[str, Any]]) -> list[list[Any]]:
   return [[line["account_number"], to_double(line["debit_amount"]), to_double(line["credit_amount"])] for line in lines]
 
 
-# prorateSupplierPaymentSek
+# OLD PIN: prorateSupplierPaymentSek
 
 
 async def test_prorate_a_full_settlement_clears_exactly_the_sek_left() -> None:
@@ -235,10 +271,11 @@ async def test_input_issue_refuses(issue_input: dict[str, Any]) -> None:
 # resolveSupplierPaymentSek
 
 
-async def test_a_sek_invoice_passes_its_amount_through_without_reading_the_ledger() -> None:
+async def test_a_sek_invoice_passes_its_amount_through_without_reading_the_ledger(carried: Carried) -> None:
   # A None session: any read would raise.
   result = await resolve_supplier_payment_sek(None, "company-1", make_supplier_invoice(), {"amount": 10000})  # type: ignore[arg-type]
   assert result == {"ok": True, "clearingSek": 10000, "exchangeRateDifference": None}
+  assert carried.calls == []
 
 
 async def test_the_ticket_37_50_usd_fully_settled_clears_361_55_kr(ledger: Ledger) -> None:
@@ -264,9 +301,9 @@ async def test_amount_sek_books_the_difference_to_the_cleared_sek(ledger: Ledger
   invoice = await fresh(ledger, 361.55)
   result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5, "amountSek": amount_sek})
   assert result == {"ok": True, "clearingSek": Decimal("361.55"), "exchangeRateDifference": Decimal(repr(diff))}
-  lines = build_supplier_invoice_payment_lines(invoice, {"paymentAmount": result["clearingSek"], "exchangeRateDifference": result["exchangeRateDifference"]})[
-    "lines"
-  ]
+  lines = build_supplier_invoice_payment_lines(
+    invoice, {"paymentAccount": "1930", "paymentAmount": result["clearingSek"], "exchangeRateDifference": result["exchangeRateDifference"]}
+  )["lines"]
   assert next(line for line in lines if line["account_number"] == "2440")["debit_amount"] == Decimal("361.55")
   assert next(line for line in lines if line["account_number"] == "1930")["credit_amount"] == amount_sek
   fx = next(line for line in lines if line["account_number"] == account)
@@ -279,30 +316,31 @@ async def test_keeps_a_legacy_exchange_rate_difference_on_the_sek_cleared_from_t
   assert result == {"ok": True, "clearingSek": Decimal("361.55"), "exchangeRateDifference": -2}
 
 
-async def test_an_earlier_bank_matched_partial_is_subtracted_as_booked(ledger: Ledger) -> None:
-  registration = await ledger.registration(361.55)
-  invoice_id = await ledger.invoice(registration, paid_amount=12.5, remaining_amount=25)
-  await ledger.payment_row(invoice_id, 12.5, await ledger.payment_voucher(125))
-  invoice = usd_invoice(invoice_id, registration, paid_amount=12.5, remaining_amount=25, status="partially_paid")
-  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 25})
-  assert result["ok"] is True
-  assert result["clearingSek"] == Decimal("236.55")
+@HEAD
+async def test_asks_the_ledger_for_this_invoice_on_this_company(ledger: Ledger, carried: Carried) -> None:
+  invoice = await fresh(ledger, 361.55)
+  await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5})
+  assert carried.calls == [(str(ledger.s.company_id), "supplier", invoice["id"])]
 
 
-async def test_a_stornoed_registration_is_followed_to_its_correction(ledger: Ledger, monkeypatch: pytest.MonkeyPatch) -> None:
-  # The original booked 37.50 kr (no rate); its rättelse books 361.55 kr.
-  registration = await ledger.registration(37.5)
-  correction = await ledger.storno(registration, (Line("6540", debit_amount=Decimal("361.55")), Line("2440", credit_amount=Decimal("361.55"))))
-  invoice = usd_invoice(await ledger.invoice(registration), registration)
-  reads = spy_line_reads(monkeypatch)
-  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5})
-  assert result["ok"] is True
-  assert result["clearingSek"] == Decimal("361.55")
-  # Lines are read for the live correction, not the reversed original.
-  assert reads[0] == [str(correction)]
+async def test_a_part_payment_clears_its_share_and_the_rest_what_is_left(ledger: Ledger, carried: Carried) -> None:
+  invoice = await fresh(ledger, 361.55)
+  part = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 12.5})
+  assert part["ok"] is True
+  assert part["clearingSek"] == Decimal("120.52")
+  await ledger.payment_row(UUID(invoice["id"]), 12.5, await ledger.payment_voucher(120.52))
+  carried.sek(241.03)
+  rest = await resolve_supplier_payment_sek(
+    ledger.session, ledger.s.company_id, {**invoice, "paid_amount": 12.5, "remaining_amount": 25, "status": "partially_paid"}, {"amount": 25}
+  )
+  assert rest["ok"] is True
+  assert rest["clearingSek"] == Decimal("241.03")
 
 
-async def test_a_ledger_skuld_far_from_the_invoice_rate_is_refused(ledger: Ledger) -> None:
+async def test_a_ledger_skuld_far_from_the_invoice_rate_is_refused(ledger: Ledger, carried: Carried) -> None:
+  # 99.58 USD at 9.2738 owes 923.49 kr, but the registration was corrected to omvänd skattskyldighet and its rättelse
+  # credits 2440 only 738.75 kr. Paying 930 kr would otherwise book 191.25 kr on 7960 as a kursförlust.
+  carried.answers.append({"ok": False, "reason": "ledger_rate_mismatch", "expected_sek": Decimal("923.49"), "ledger_sek": Decimal("738.75")})
   registration = await ledger.registration(923.49)
   await ledger.storno(registration, (Line("6540", debit_amount=Decimal("738.75")), Line("2440", credit_amount=Decimal("738.75"))))
   invoice_id = await ledger.invoice(registration, total=99.58, remaining_amount=99.58)
@@ -333,6 +371,41 @@ async def test_a_foreign_invoice_with_neither_a_registration_nor_a_rate_is_refus
   assert result["code"] == "SI_FX_RATE_MISSING"
 
 
+async def test_an_unresolvable_ledger_is_refused_with_its_reason(ledger: Ledger, carried: Carried) -> None:
+  carried.answers.append({"ok": False, "reason": "registration_voucher_not_live"})
+  registration = await ledger.registration(361.55)
+  await ledger.storno(registration)  # stornoed with no correction
+  invoice = usd_invoice(await ledger.invoice(registration), registration)
+  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5})
+  assert result == {"ok": False, "code": "SI_PAID_SEK_UNRESOLVED", "details": {"reason": "registration_voucher_not_live", "invoice_currency": "USD"}}
+
+
+# OLD PIN: resolveSupplierPaymentSek over the loader's own reads
+
+
+async def test_an_earlier_bank_matched_partial_is_subtracted_as_booked(ledger: Ledger) -> None:
+  registration = await ledger.registration(361.55)
+  invoice_id = await ledger.invoice(registration, paid_amount=12.5, remaining_amount=25)
+  await ledger.payment_row(invoice_id, 12.5, await ledger.payment_voucher(125))
+  invoice = usd_invoice(invoice_id, registration, paid_amount=12.5, remaining_amount=25, status="partially_paid")
+  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 25})
+  assert result["ok"] is True
+  assert result["clearingSek"] == Decimal("236.55")
+
+
+async def test_a_stornoed_registration_is_followed_to_its_correction(ledger: Ledger, monkeypatch: pytest.MonkeyPatch) -> None:
+  # The original booked 37.50 kr (no rate); its rättelse books 361.55 kr.
+  registration = await ledger.registration(37.5)
+  correction = await ledger.storno(registration, (Line("6540", debit_amount=Decimal("361.55")), Line("2440", credit_amount=Decimal("361.55"))))
+  invoice = usd_invoice(await ledger.invoice(registration), registration)
+  reads = spy_line_reads(monkeypatch)
+  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5})
+  assert result["ok"] is True
+  assert result["clearingSek"] == Decimal("361.55")
+  # Lines are read for the live correction, not the reversed original.
+  assert reads[0] == [str(correction)]
+
+
 async def test_an_overpayment_of_a_foreign_invoice_is_refused_before_the_ledger_is_read() -> None:
   # A None session: the ledger read would raise.
   result = await resolve_supplier_payment_sek(None, "company-1", usd_invoice(uuid4(), uuid4()), {"amount": 40, "amountSek": 385})  # type: ignore[arg-type]
@@ -341,15 +414,7 @@ async def test_an_overpayment_of_a_foreign_invoice_is_refused_before_the_ledger_
   assert result["details"]["field"] == "amount"
 
 
-async def test_an_unresolvable_ledger_is_refused_with_its_reason(ledger: Ledger) -> None:
-  registration = await ledger.registration(361.55)
-  await ledger.storno(registration)  # stornoed with no correction
-  invoice = usd_invoice(await ledger.invoice(registration), registration)
-  result = await resolve_supplier_payment_sek(ledger.session, ledger.s.company_id, invoice, {"amount": 37.5})
-  assert result == {"ok": False, "code": "SI_PAID_SEK_UNRESOLVED", "details": {"reason": "registration_voucher_not_live", "invoice_currency": "USD"}}
-
-
-# loadSupplierInvoiceRemainingSek: contradictions are refused, not guessed
+# OLD PIN: loadSupplierInvoiceRemainingSek: contradictions are refused, not guessed
 
 
 async def test_scopes_every_read_to_the_company(ledger: Ledger, session: AsyncSession) -> None:
@@ -428,7 +493,7 @@ async def test_nothing_left_on_244x_for_an_invoice_the_reskontra_calls_open(ledg
   assert await load_supplier_invoice_remaining_sek(ledger.session, ledger.s.company_id, load_input(invoice)) == {"ok": False, "reason": "no_liability_left"}
 
 
-# loadSupplierInvoiceRemainingSek: the work one resolution does is bounded
+# OLD PIN: loadSupplierInvoiceRemainingSek: the work one resolution does is bounded
 
 
 async def test_reads_up_to_max_payment_rows_payment_rows(ledger: Ledger) -> None:
