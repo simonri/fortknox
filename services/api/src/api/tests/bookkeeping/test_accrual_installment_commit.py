@@ -194,6 +194,47 @@ class TestCommitAccrualDissolution:
     assert await months(session, ids) == [("pending", None), ("pending", None)]
 
 
+async def unmarkable(session: AsyncSession, month: UUID) -> None:
+  """The month's update to posted silently writes nothing."""
+  await session.execute(
+    text(f"""
+      CREATE FUNCTION pg_temp.skip_month() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.id = '{month}' AND NEW.status = 'posted' THEN RETURN NULL; END IF; RETURN NEW; END $$
+    """)
+  )
+  await session.execute(text("CREATE TRIGGER aa_skip_month BEFORE UPDATE ON accrual_schedule_installments FOR EACH ROW EXECUTE FUNCTION pg_temp.skip_month()"))
+
+
+class TestAMonthThatCannotBeMarked:
+  """Two cases of tests/pg/accrual-installment-commit.pg.test.ts: the refusal comes after the voucher was numbered."""
+
+  async def test_takes_the_voucher_down_with_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seeded(session, *ACCOUNTS)
+    schedule_id, (month,) = await schedule(session, s, ["2026-03-01"])
+    d = await draft(session, s, schedule_id)
+    await unmarkable(session, month)
+    emitted = record_events(monkeypatch)
+
+    with pytest.raises(BookkeepingDatabaseError, match="could not be marked posted"):
+      await engine.commit_accrual_installment(session, s.company_id, s.user_id, d, str(month))
+
+    assert await entry_state(session, d["id"]) == ("cancelled", 0)
+    assert await months(session, [month]) == [("pending", None)]
+    assert emitted.events == []
+
+  async def test_takes_the_dissolution_and_the_other_months_down_with_it(self, session: AsyncSession) -> None:
+    s = await seeded(session, *ACCOUNTS)
+    schedule_id, ids = await schedule(session, s, ["2026-11-01", "2026-12-01"])
+    d = await draft(session, s, schedule_id, amount=2000)
+    await unmarkable(session, ids[1])
+
+    with pytest.raises(BookkeepingDatabaseError, match="1 of 2 months could be marked posted"):
+      await engine.commit_accrual_dissolution(session, s.company_id, s.user_id, d, {"scheduleId": str(schedule_id), "installmentIds": [str(i) for i in ids]})
+
+    assert await entry_state(session, d["id"]) == ("cancelled", 0)
+    assert await months(session, ids) == [("pending", None), ("pending", None)]
+
+
 class TestTheGenericCommitRefusesAPeriodiseringDraft:
   @pytest.mark.needs_stub(DELTA_20)
   async def test_commit_entry_a_draft_with_source_type_accrual_is_refused_before_anything_is_posted(
