@@ -1596,6 +1596,21 @@ async def create_asset_depreciation_entry(
   AssetOpeningChangedError when the opening snapshot moved; no voucher is posted then, and the draft is cancelled
   (CAS on draft) on every RPC failure. `link` is AssetDepreciationLink."""
   draft = await create_draft_entry(session, company_id, user_id, input_)
+  return await commit_asset_depreciation(session, company_id, user_id, draft, link)
+
+
+async def commit_asset_depreciation(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, draft: Mapping[str, Any], link: dict[str, Any]
+) -> dict[str, Any]:
+  """commitAssetDepreciation: commit an existing year_end draft as the asset's planenlig avskrivning (the second half of
+  create_asset_depreciation_entry, also used by the closing flow's own drafts). A draft above the acting key's
+  unattended ceiling is cancelled and refused before the RPC."""
+  over_ceiling = await entry_unattended_ceiling_refusal(session, draft["id"], get_actor())
+  if over_ceiling is not None:
+    await _set_status(session, draft["id"], "cancelled", " AND status = 'draft'")
+    raise over_ceiling
+  # p_components (the component split, ASSET_COMPONENTS_CHANGED) is the assets module's function at f55bc8614.
+  _unported_door_params("commitAssetDepreciation", link, "components")
 
   try:
     data = await assets.commit_asset_depreciation(

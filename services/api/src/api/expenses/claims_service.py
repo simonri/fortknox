@@ -461,7 +461,7 @@ async def delete_expense_claim(session: AsyncSession, company_id: Any, user_id: 
   if entry is not None and entry["status"] == "reversed":
     reversal_entry_id = str(entry["reversed_by_id"]) if entry["reversed_by_id"] is not None else None
   else:
-    reversal = await engine.reverse_entry(session, company, user_id, entry_id)
+    reversal = await engine.reverse_entry(session, company, user_id, entry_id, expense_claim_removal=True)
     reversal_entry_id = str(reversal["id"])
 
   try:

@@ -554,7 +554,7 @@ class TestDeleteExpenseClaim:
   ) -> None:
     # Retry after a delete that failed with the storno already posted: the entry is 'reversed', so reverseEntry would
     # refuse it.
-    storno = await engine.reverse_entry(session, company, user.id, registered["journal_entry_id"])
+    storno = await engine.reverse_entry(session, company, user.id, registered["journal_entry_id"], expense_claim_removal=True)
     result = ok(await delete_expense_claim(session, company, user.id, registered["id"]))
     assert result == {"ok": True, "reversal_entry_id": str(storno["id"])}
     assert (await session.execute(text("SELECT count(*) FROM journal_entries WHERE company_id = :c"), {"c": company})).scalar_one() == 2
