@@ -6431,7 +6431,7 @@ src/lib/bookkeeping/fiscal-year-gaps.ts,lib,api,56,bookkeeping,bookkeeping.api.0
 src/lib/bookkeeping/form-accounts.ts,lib,api,36,bookkeeping,bookkeeping.api.05,delta,delta b0b481b9d..f55bc8614: +3/-1; ported early by bookkeeping.api.03 in services/api/src/api/bookkeeping/form_accounts.py
 src/lib/bookkeeping/fx-line-slot.ts,lib,api,214,bookkeeping,bookkeeping.api.05,delta,delta b0b481b9d..f55bc8614: +2/-1; apps/web/src/lib/bookkeeping/fx-line-slot.ts (browser-only helper of JournalEntryForm); CURRENCY_LEDGER_DEFAULTS from banking's owner-value stub apps/web/src/lib/cash-accounts/ledger-slots.ts
 src/lib/bookkeeping/fx-settlement.ts,lib,api,99,bookkeeping,bookkeeping.api.14,todo,
-src/lib/bookkeeping/gross-split.ts,lib,api,148,bookkeeping,bookkeeping.api.14,todo,
+src/lib/bookkeeping/gross-split.ts,lib,api,148,bookkeeping,bookkeeping.api.14,todo,"ported early in part by bookkeeping.delta.18: splitGrossVat, grossVat, HIGHEST_VAT_RATE, maxVatInGross and vatWithinGrossCeiling in services/api/src/api/bookkeeping/gross_split.py (statedVatFitsRate and rateOfStatedVat open); also web: apps/web/src/lib/bookkeeping/gross-split.ts (the whole file at f55bc8614)"
 src/lib/bookkeeping/handlers/__tests__/cancel-accruals-on-origin-reversal.test.ts,test,api,63,bookkeeping,bookkeeping.api.14,todo,
 src/lib/bookkeeping/handlers/__tests__/unlearn-on-reversal.test.ts,test,api,396,bookkeeping,bookkeeping.api.14,todo,
 src/lib/bookkeeping/handlers/cancel-accruals-on-origin-reversal.ts,lib,api,53,bookkeeping,bookkeeping.api.14,todo,
@@ -10403,7 +10403,7 @@ src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.
 src/lib/skatteverket/popup-origin.ts,lib,api,32,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/session-lifetime.ts,lib,api,87,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/skattekonto-account-service.ts,lib,api,305,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/skattekonto-account.ts,lib,api,172,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/skattekonto-account.ts,lib,api,172,skatteverket,skatteverket.api.07,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts)"
 src/lib/skatteverket/skattekonto-cancelled-entries.ts,lib,api,214,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/skattekonto-link.ts,lib,api,777,skatteverket,skatteverket.api.06,todo,

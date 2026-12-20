@@ -1241,3 +1241,4 @@ files,src/lib/bookkeeping/cash-account-busy.ts,done,ported early by bookkeeping.
 files,src/lib/bookkeeping/__tests__/cash-account-busy.test.ts,done,ported early by bookkeeping.delta.18: services/api/src/api/tests/bookkeeping/test_cash_account_busy.py; cases 6/6
 tests,src/lib/bookkeeping/__tests__/cash-account-busy.test.ts,done,ported early by bookkeeping.delta.18: services/api/src/api/tests/bookkeeping/test_cash_account_busy.py; cases 6/6
 chunks,bookkeeping.delta.18,done,11 of 11 rows closed in 2 parts
+files,src/lib/bookkeeping/gross-split.ts,todo,"ported early in part by bookkeeping.delta.18: splitGrossVat, grossVat, HIGHEST_VAT_RATE, maxVatInGross and vatWithinGrossCeiling in services/api/src/api/bookkeeping/gross_split.py (statedVatFitsRate and rateOfStatedVat open); also web: apps/web/src/lib/bookkeeping/gross-split.ts (the whole file at f55bc8614)"
