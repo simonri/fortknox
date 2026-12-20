@@ -4,10 +4,9 @@
   cases (its postDueInstallments / dissolveScheduleNow cases are in test_accruals_service.py, bookkeeping.api.01).
 - lib/bookkeeping/accruals/__tests__/account-suggestions.test.ts (18 of 26: the 8 accrualValueAfterEdit cases are the
   form's, run against the web copy in apps/web/src/lib/bookkeeping/accruals/account-suggestions.test.ts).
-- lib/bookkeeping/__tests__/bank-booking-context.test.ts (15: the 11 the f55bc8614 pin added are behind it).
+- lib/bookkeeping/__tests__/bank-booking-context.test.ts (15).
 """
 
-import importlib
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -27,14 +26,13 @@ from api.bookkeeping.accruals_accounts import (
   suggest_revenue_balance_account,
 )
 from api.bookkeeping.accruals_service import AccrualScheduleSpec, cancel_schedules_for_source, create_accrual_schedule
-from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction
+from api.bookkeeping.invoice_entries import books_bank_line_in_bank_direction, books_foreign_amount_as_kronor, with_bank_leg_currency
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines
 from api.bookkeeping.ledger_line_amount import ledger_line_amount_in
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.bookkeeping.journal_fixtures import replace
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -310,41 +308,27 @@ class TestBooksBankLineInBankDirection:
     assert books_bank_line_in_bank_direction([line("6200", 0, 0)], "1930", 0) is True
 
 
-# bank-booking-context.ts at f55bc8614 (bookkeeping.delta.18) adds booksForeignAmountAsKronor and withBankLegCurrency;
-# their cases are behind the pin until that chunk ports them next to books_bank_line_in_bank_direction.
-BANK_CONTEXT_HEAD = behind_pin("files", "src/lib/bookkeeping/bank-booking-context.ts", "booksForeignAmountAsKronor and withBankLegCurrency")
-
-
-def _bank_context(name: str) -> Any:
-  return getattr(importlib.import_module("api.bookkeeping.invoice_entries"), name)
-
-
 NO_RATE: dict[str, Any] = {"amount": -100, "currency": "EUR", "amount_sek": None, "exchange_rate": None}
 
 
-@BANK_CONTEXT_HEAD
 class TestBooksForeignAmountAsKronor:
   # accounted#58
   async def test_catches_the_prefill_that_books_a_rate_less_eur_row_1_to_1_on_the_bank_ledger(self) -> None:
-    books = _bank_context("books_foreign_amount_as_kronor")
-    assert books([line("6200", 100, 0), line("1930", 0, 100)], "1930", NO_RATE) is True
-    assert books([line("1930", 250, 0), line("3001", 0, 250)], "1930", {**NO_RATE, "amount": 250}) is True
+    assert books_foreign_amount_as_kronor([line("6200", 100, 0), line("1930", 0, 100)], "1930", NO_RATE) is True
+    assert books_foreign_amount_as_kronor([line("1930", 250, 0), line("3001", 0, 250)], "1930", {**NO_RATE, "amount": 250}) is True
 
   async def test_lets_kronor_typed_from_the_bank_statement_through(self) -> None:
-    books = _bank_context("books_foreign_amount_as_kronor")
-    assert books([line("6200", 1150, 0), line("1930", 0, 1150)], "1930", NO_RATE) is False
+    assert books_foreign_amount_as_kronor([line("6200", 1150, 0), line("1930", 0, 1150)], "1930", NO_RATE) is False
 
   async def test_never_fires_for_a_row_that_carries_a_sek_value_or_is_in_sek(self) -> None:
-    books = _bank_context("books_foreign_amount_as_kronor")
     lines = [line("6200", 100, 0), line("1930", 0, 100)]
-    assert books(lines, "1930", {**NO_RATE, "amount_sek": -1150}) is False
-    assert books(lines, "1930", {**NO_RATE, "exchange_rate": 11.5}) is False
-    assert books(lines, "1930", {**NO_RATE, "currency": "SEK"}) is False
-    assert books(lines, "1930", {**NO_RATE, "currency": None}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "amount_sek": -1150}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "exchange_rate": 11.5}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "currency": "SEK"}) is False
+    assert books_foreign_amount_as_kronor(lines, "1930", {**NO_RATE, "currency": None}) is False
 
   async def test_looks_only_at_the_bank_ledger_line(self) -> None:
-    books = _bank_context("books_foreign_amount_as_kronor")
-    assert books([line("6200", 100, 0), line("1930", 0, 1150), line("3740", 0, -1050)], "1930", NO_RATE) is False
+    assert books_foreign_amount_as_kronor([line("6200", 100, 0), line("1930", 0, 1150), line("3740", 0, -1050)], "1930", NO_RATE) is False
 
 
 def _ctx(**over: Any) -> dict[str, Any]:
@@ -363,22 +347,19 @@ def _sek_line(account_number: str, debit_amount: float, credit_amount: float) ->
   return {"account_number": account_number, "debit_amount": debit_amount, "credit_amount": credit_amount}
 
 
-@BANK_CONTEXT_HEAD
 class TestWithBankLegCurrency:
   # crm#1590
   async def test_stamps_a_eur_deposit_on_its_bank_debit_line_kronor_untouched(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [_sek_line("1940", 24470.6, 0), _sek_line("1510", 0, 24470.6)]
-    out = stamp(lines, [_ctx()])
+    out = with_bank_leg_currency(lines, [_ctx()])
     assert out[0] == {**lines[0], "currency": "EUR", "amount_in_currency": 2200}
     assert out[1] is lines[1]
     # The caller's lines are not mutated.
     assert "currency" not in lines[0]
 
   async def test_stamps_a_withdrawal_on_its_bank_credit_line_as_a_magnitude(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [_sek_line("2440", 618.75, 0), _sek_line("1932", 0, 622.18), _sek_line("7960", 3.43, 0)]
-    out = stamp(lines, [_ctx(settlement_account="1932", amount=-56.75)])
+    out = with_bank_leg_currency(lines, [_ctx(settlement_account="1932", amount=-56.75)])
     assert {k: out[1][k] for k in ("credit_amount", "currency", "amount_in_currency")} == {
       "credit_amount": 622.18,
       "currency": "EUR",
@@ -387,30 +368,26 @@ class TestWithBankLegCurrency:
     assert ledger_line_amount_in(out[1], "EUR") == Decimal("-56.75")
 
   async def test_returns_the_same_lines_for_a_sek_row_no_context_or_a_zero_amount(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [_sek_line("1930", 100, 0), _sek_line("3001", 0, 100)]
-    assert stamp(lines, [_ctx(currency="SEK", settlement_account="1930", amount=100)]) is lines
-    assert stamp(lines, None) is lines
-    assert stamp(lines, []) is lines
-    assert stamp(lines, [_ctx(settlement_account="1930", amount=0)]) is lines
+    assert with_bank_leg_currency(lines, [_ctx(currency="SEK", settlement_account="1930", amount=100)]) is lines
+    assert with_bank_leg_currency(lines, None) is lines
+    assert with_bank_leg_currency(lines, []) is lines
+    assert with_bank_leg_currency(lines, [_ctx(settlement_account="1930", amount=0)]) is lines
 
   async def test_keeps_a_figure_the_builder_stamped_itself_the_categorize_path(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [
       {"account_number": "1940", "debit_amount": 6800, "credit_amount": 0, "currency": "EUR", "amount_in_currency": 611.67, "exchange_rate": 11.117},
       _sek_line("3001", 0, 6800),
     ]
-    assert stamp(lines, [_ctx(amount=611.67)]) is lines
+    assert with_bank_leg_currency(lines, [_ctx(amount=611.67)]) is lines
 
   async def test_stamps_nothing_when_the_bank_side_is_split_over_two_lines(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [_sek_line("1940", 12000, 0), _sek_line("1940", 12470.6, 0), _sek_line("1510", 0, 24470.6)]
-    assert stamp(lines, [_ctx()]) is lines
+    assert with_bank_leg_currency(lines, [_ctx()]) is lines
 
   async def test_stamps_nothing_when_two_foreign_rows_share_the_account_and_side(self) -> None:
-    stamp = _bank_context("with_bank_leg_currency")
     lines = [_sek_line("1940", 24470.6, 0), _sek_line("1510", 0, 24470.6)]
-    assert stamp(lines, [_ctx(), _ctx(transaction_id="tx-2", amount=100)]) is lines
+    assert with_bank_leg_currency(lines, [_ctx(), _ctx(transaction_id="tx-2", amount=100)]) is lines
 
   async def test_the_matched_eur_payment_reads_2200_eur_on_the_eur_account_after_the_stamp(self) -> None:
     # The reported symptom.
@@ -430,7 +407,6 @@ class TestWithBankLegCurrency:
     )["lines"]
     bank_before = next(entry for entry in lines if entry["account_number"] == "1940")
     assert ledger_line_amount_in(bank_before, "EUR") is None
-    stamp = _bank_context("with_bank_leg_currency")
-    bank_after = next(entry for entry in stamp(lines, [_ctx()]) if entry["account_number"] == "1940")
+    bank_after = next(entry for entry in with_bank_leg_currency(lines, [_ctx()]) if entry["account_number"] == "1940")
     assert ledger_line_amount_in(bank_after, "EUR") == Decimal(2200)
-    assert bank_after["debit_amount"] == 24470.6
+    assert bank_after["debit_amount"] == Decimal("24470.6")

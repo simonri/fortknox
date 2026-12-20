@@ -192,6 +192,15 @@ def reverse_charge_kind_for_supplier_type(supplier_type: ReverseChargeSupplierTy
   return "eu_services"
 
 
+def supplier_invoice_reverse_charge_kind(supplier_type: ReverseChargeSupplierType, invoice_kind: str | None) -> ReverseChargeKind:
+  """supplierInvoiceReverseChargeKind (ported early by bookkeeping.delta.18 for booking_mode): the kind a supplier
+  invoice's reverse charge books. An EU supplier's invoice says goods (ruta 20) in reverse_charge_kind (crm#1323);
+  None, and every other supplier type, books what the type books."""
+  if supplier_type == "eu_business" and invoice_kind == "eu_goods":
+    return "eu_goods"
+  return reverse_charge_kind_for_supplier_type(supplier_type)
+
+
 def _round2(value: float) -> float:
   """`Math.round(x * 100) / 100` in doubles."""
   return js_math_round(value * 100) / 100

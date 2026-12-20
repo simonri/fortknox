@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import * as prefill from "@/lib/bookkeeping/book-direct-prefill";
 import {
   applyCostAccountSuggestion,
+  type BookDirectBankRow,
   type BookDirectFormLine,
   type BookDirectLineRole,
+  bankRowSekAmount,
+  bookDirectDocumentCurrency,
+  bookDirectFxRefusal,
   buildBookDirectPrefillLines,
   manualBookDirectLines,
   reconcileBookDirectLines,
@@ -11,31 +14,12 @@ import {
   withExplicitAccountEdit,
 } from "@/lib/bookkeeping/book-direct-prefill";
 import { roundOre } from "@/lib/money";
-import { ownerAtPin } from "@/routes/_app/-source-pins";
 import type { InvoiceExtractionResult } from "@/types";
 
-// book-direct-prefill.ts at f55bc8614 (crm#1146: a foreign document is no kronor amount) is bookkeeping.delta.18:
-// its cases run once that chunk closes, and its new exports are read off the module until then.
-const AT_HEAD = ownerAtPin("bookkeeping.delta.18");
 type FxLine = {
   account_number: string;
   debit_amount: number;
   credit_amount: number;
-};
-type BankRow = {
-  amount: number;
-  amount_sek?: number | null;
-  currency?: string | null;
-  exchange_rate?: number | null;
-};
-const head = prefill as unknown as {
-  bankRowSekAmount: (row: BankRow) => number | null;
-  bookDirectDocumentCurrency: (extracted: unknown) => string;
-  bookDirectFxRefusal: (
-    extracted: unknown,
-    row: BankRow | null,
-    lines: FxLine[],
-  ) => string | null;
 };
 
 function receipt(
@@ -234,54 +218,48 @@ describe("buildBookDirectPrefillLines", () => {
   // showed 100 in both columns and posted as 100 kr. A foreign total is not
   // kronor, and before a bank row is chosen nothing in the dialog knows what
   // was paid in kronor.
-  it.skipIf(!AT_HEAD)(
-    "leaves a foreign document unresolved until a bank row supplies the kronor amount",
-    () => {
-      for (const currency of ["USD", "usd", "EUR", " eur "]) {
-        const lines = buildBookDirectPrefillLines(
-          receipt({ total: 100, vat: 20, currency }),
-          null,
-          "1930",
-        );
-        expect(pairs(lines)).toEqual([
-          { role: "cost", account: "", debit: "", credit: "" },
-          { role: "settlement", account: "", debit: "", credit: "" },
-        ]);
-        expect(sums(lines).balanced).toBe(false);
-      }
-    },
-  );
-
-  it.skipIf(!AT_HEAD)(
-    "fills the unresolved legs of a foreign document once a bank row is picked, and empties them again when it is cleared",
-    () => {
-      const extracted = receipt({ total: 100, vat: 0, currency: "EUR" });
-      const opened = chooseCost(
-        buildBookDirectPrefillLines(extracted, null, "1930"),
-        "6540",
+  it("leaves a foreign document unresolved until a bank row supplies the kronor amount", () => {
+    for (const currency of ["USD", "usd", "EUR", " eur "]) {
+      const lines = buildBookDirectPrefillLines(
+        receipt({ total: 100, vat: 20, currency }),
+        null,
+        "1930",
       );
-
-      const picked = reconcileBookDirectLines(
-        opened,
-        buildBookDirectPrefillLines(extracted, -1150, "1930"),
-      );
-      expect(pairs(picked)).toEqual([
-        { role: "cost", account: "6540", debit: "1150", credit: "" },
-        { role: "settlement", account: "1930", debit: "", credit: "1150" },
+      expect(pairs(lines)).toEqual([
+        { role: "cost", account: "", debit: "", credit: "" },
+        { role: "settlement", account: "", debit: "", credit: "" },
       ]);
+      expect(sums(lines).balanced).toBe(false);
+    }
+  });
 
-      const cleared = reconcileBookDirectLines(
-        picked,
-        buildBookDirectPrefillLines(extracted, null, "1930"),
-      );
-      expect(
-        cleared.map((line) => line.debit_amount + line.credit_amount).join(""),
-      ).toBe("");
-      expect(cleared.find((line) => line.role === "cost")?.account_number).toBe(
-        "6540",
-      );
-    },
-  );
+  it("fills the unresolved legs of a foreign document once a bank row is picked, and empties them again when it is cleared", () => {
+    const extracted = receipt({ total: 100, vat: 0, currency: "EUR" });
+    const opened = chooseCost(
+      buildBookDirectPrefillLines(extracted, null, "1930"),
+      "6540",
+    );
+
+    const picked = reconcileBookDirectLines(
+      opened,
+      buildBookDirectPrefillLines(extracted, -1150, "1930"),
+    );
+    expect(pairs(picked)).toEqual([
+      { role: "cost", account: "6540", debit: "1150", credit: "" },
+      { role: "settlement", account: "1930", debit: "", credit: "1150" },
+    ]);
+
+    const cleared = reconcileBookDirectLines(
+      picked,
+      buildBookDirectPrefillLines(extracted, null, "1930"),
+    );
+    expect(
+      cleared.map((line) => line.debit_amount + line.credit_amount).join(""),
+    ).toBe("");
+    expect(cleared.find((line) => line.role === "cost")?.account_number).toBe(
+      "6540",
+    );
+  });
 
   it("leaves missing, zero and non-finite totals unresolved instead of emitting NaN or a negative cost", () => {
     const badTotals = [
@@ -428,9 +406,9 @@ describe("buildBookDirectPrefillLines", () => {
 // foreign-currency underlag has no kronor amount of its own. Kronor typed by
 // hand are a real booking, with or without a bank row; a line that carries
 // the document's foreign total as kronor is the bug.
-describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
+describe("booking a foreign-currency underlag", () => {
   const EUR_100 = receipt({ total: 100, vat: 0, currency: "EUR" });
-  const SEK_ROW: BankRow = {
+  const SEK_ROW: BookDirectBankRow = {
     amount: -1150,
     amount_sek: null,
     currency: "SEK",
@@ -464,23 +442,23 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
   const TYPED_AGAINST_BANK = [line("6540", 1150, 0), line("1930", 0, 1150)];
 
   it("reads the document currency the same way everywhere: missing or blank is SEK, case and padding ignored", () => {
-    expect(head.bookDirectDocumentCurrency(null)).toBe("SEK");
-    expect(head.bookDirectDocumentCurrency(undefined)).toBe("SEK");
-    expect(head.bookDirectDocumentCurrency({})).toBe("SEK");
-    expect(head.bookDirectDocumentCurrency({ invoice: null })).toBe("SEK");
-    expect(
-      head.bookDirectDocumentCurrency({ invoice: { currency: null } }),
-    ).toBe("SEK");
-    expect(head.bookDirectDocumentCurrency({ invoice: { currency: "" } })).toBe(
+    expect(bookDirectDocumentCurrency(null)).toBe("SEK");
+    expect(bookDirectDocumentCurrency(undefined)).toBe("SEK");
+    expect(bookDirectDocumentCurrency({})).toBe("SEK");
+    expect(bookDirectDocumentCurrency({ invoice: null })).toBe("SEK");
+    expect(bookDirectDocumentCurrency({ invoice: { currency: null } })).toBe(
       "SEK",
     );
-    expect(
-      head.bookDirectDocumentCurrency({ invoice: { currency: " sek " } }),
-    ).toBe("SEK");
-    expect(
-      head.bookDirectDocumentCurrency({ invoice: { currency: "eur" } }),
-    ).toBe("EUR");
-    expect(head.bookDirectDocumentCurrency(receipt({ currency: "USD" }))).toBe(
+    expect(bookDirectDocumentCurrency({ invoice: { currency: "" } })).toBe(
+      "SEK",
+    );
+    expect(bookDirectDocumentCurrency({ invoice: { currency: " sek " } })).toBe(
+      "SEK",
+    );
+    expect(bookDirectDocumentCurrency({ invoice: { currency: "eur" } })).toBe(
+      "EUR",
+    );
+    expect(bookDirectDocumentCurrency(receipt({ currency: "USD" }))).toBe(
       "USD",
     );
   });
@@ -490,46 +468,40 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
     ["cost against the bank", COST_AND_BANK],
     ["on the settlement line only, the debit side split", SETTLEMENT_LINE_ONLY],
   ])("refuses the document total booked as kronor: %s", (_label, lines) => {
-    expect(head.bookDirectFxRefusal(EUR_100, null, lines)).toBe("face_amount");
+    expect(bookDirectFxRefusal(EUR_100, null, lines)).toBe("face_amount");
     // A bank row with another kronor amount does not turn the figure into kronor.
-    expect(head.bookDirectFxRefusal(EUR_100, SEK_ROW, lines)).toBe(
-      "face_amount",
-    );
+    expect(bookDirectFxRefusal(EUR_100, SEK_ROW, lines)).toBe("face_amount");
   });
 
   it("lets kronor typed by hand through, with or without a bank row", () => {
-    expect(head.bookDirectFxRefusal(EUR_100, null, PRIVATE_OUTLAY)).toBeNull();
+    expect(bookDirectFxRefusal(EUR_100, null, PRIVATE_OUTLAY)).toBeNull();
+    expect(bookDirectFxRefusal(EUR_100, null, TYPED_AGAINST_BANK)).toBeNull();
     expect(
-      head.bookDirectFxRefusal(EUR_100, null, TYPED_AGAINST_BANK),
-    ).toBeNull();
-    expect(
-      head.bookDirectFxRefusal(EUR_100, SEK_ROW, TYPED_AGAINST_BANK),
+      bookDirectFxRefusal(EUR_100, SEK_ROW, TYPED_AGAINST_BANK),
     ).toBeNull();
     // Nothing ties the lines to the bank row: a bank line that differs from
     // it is a wider question than this rule answers.
     expect(
-      head.bookDirectFxRefusal(EUR_100, SEK_ROW, [
+      bookDirectFxRefusal(EUR_100, SEK_ROW, [
         line("6540", 1140, 0),
         line("1930", 0, 1140),
       ]),
     ).toBeNull();
-    expect(
-      head.bookDirectFxRefusal(EUR_100, SEK_ROW, PRIVATE_OUTLAY),
-    ).toBeNull();
+    expect(bookDirectFxRefusal(EUR_100, SEK_ROW, PRIVATE_OUTLAY)).toBeNull();
   });
 
   it("lets the figure through when it is the picked bank row kronor amount", () => {
     // The bank drew 100,00 kr: the currency was read wrongly off the receipt,
     // or the rate was exactly one. Either way the figure is kronor.
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         EUR_100,
         { amount: -100, currency: "SEK" },
         COST_AND_BANK,
       ),
     ).toBeNull();
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         EUR_100,
         { amount: -9.5, amount_sek: -100, currency: "USD" },
         COST_AND_BANK,
@@ -543,24 +515,24 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
       line("2893", 0, amount),
     ];
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         receipt({ total: 100.004, currency: "EUR" }),
         null,
         lines(100),
       ),
     ).toBe("face_amount");
-    expect(head.bookDirectFxRefusal(EUR_100, null, lines(100.01))).toBeNull();
-    expect(head.bookDirectFxRefusal(EUR_100, null, lines(99.99))).toBeNull();
+    expect(bookDirectFxRefusal(EUR_100, null, lines(100.01))).toBeNull();
+    expect(bookDirectFxRefusal(EUR_100, null, lines(99.99))).toBeNull();
     // A credit note's total may be read as negative; the lines never are.
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         receipt({ total: -100, currency: "EUR" }),
         null,
         lines(100),
       ),
     ).toBe("face_amount");
     expect(
-      head.bookDirectFxRefusal(EUR_100, null, [
+      bookDirectFxRefusal(EUR_100, null, [
         line("2893", 0, 100),
         line("6540", 60, 0),
         line("6541", 40, 0),
@@ -571,7 +543,7 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
   it("does not compare when the document has no usable total", () => {
     for (const total of [null, 0, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(
-        head.bookDirectFxRefusal(
+        bookDirectFxRefusal(
           receipt({ total, currency: "EUR" }),
           null,
           COST_AND_BANK,
@@ -579,7 +551,7 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
       ).toBeNull();
     }
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         { invoice: { currency: "EUR" } },
         null,
         COST_AND_BANK,
@@ -590,7 +562,7 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
   it("never applies to a SEK document: its own total is kronor", () => {
     for (const currency of ["SEK", "sek", " Sek "]) {
       expect(
-        head.bookDirectFxRefusal(
+        bookDirectFxRefusal(
           receipt({ total: 100, currency }),
           null,
           COST_AND_BANK,
@@ -598,26 +570,26 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
       ).toBeNull();
     }
     expect(
-      head.bookDirectFxRefusal({ totals: { total: 100 } }, null, COST_AND_BANK),
+      bookDirectFxRefusal({ totals: { total: 100 } }, null, COST_AND_BANK),
     ).toBeNull();
-    expect(head.bookDirectFxRefusal(null, null, COST_AND_BANK)).toBeNull();
+    expect(bookDirectFxRefusal(null, null, COST_AND_BANK)).toBeNull();
   });
 
   it("refuses a picked bank row that has no kronor amount, whatever the lines say", () => {
-    const noSek: BankRow = {
+    const noSek: BookDirectBankRow = {
       amount: -100,
       amount_sek: null,
       currency: "EUR",
       exchange_rate: null,
     };
-    expect(head.bookDirectFxRefusal(EUR_100, noSek, TYPED_AGAINST_BANK)).toBe(
+    expect(bookDirectFxRefusal(EUR_100, noSek, TYPED_AGAINST_BANK)).toBe(
       "bank_row_without_sek",
     );
-    expect(head.bookDirectFxRefusal(EUR_100, noSek, COST_AND_BANK)).toBe(
+    expect(bookDirectFxRefusal(EUR_100, noSek, COST_AND_BANK)).toBe(
       "bank_row_without_sek",
     );
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         EUR_100,
         { ...noSek, exchange_rate: 0 },
         TYPED_AGAINST_BANK,
@@ -625,14 +597,14 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
     ).toBe("bank_row_without_sek");
     // With a stored kronor amount or a rate the row answers for itself.
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         EUR_100,
         { ...noSek, amount_sek: -1150 },
         TYPED_AGAINST_BANK,
       ),
     ).toBeNull();
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         EUR_100,
         { ...noSek, exchange_rate: 11.5 },
         TYPED_AGAINST_BANK,
@@ -640,7 +612,7 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
     ).toBeNull();
     // A SEK document is outside the rule, as before.
     expect(
-      head.bookDirectFxRefusal(
+      bookDirectFxRefusal(
         receipt({ total: 100, currency: "SEK" }),
         noSek,
         TYPED_AGAINST_BANK,
@@ -649,22 +621,22 @@ describe.skipIf(!AT_HEAD)("booking a foreign-currency underlag", () => {
   });
 
   it("never answers the face amount for a foreign bank row", () => {
-    expect(head.bankRowSekAmount(SEK_ROW)).toBe(-1150);
+    expect(bankRowSekAmount(SEK_ROW)).toBe(-1150);
     expect(
-      head.bankRowSekAmount({
+      bankRowSekAmount({
         amount: -100,
         amount_sek: -1150.004,
         currency: "EUR",
       }),
     ).toBe(-1150);
     expect(
-      head.bankRowSekAmount({
+      bankRowSekAmount({
         amount: -100,
         currency: "USD",
         exchange_rate: 10.5,
       }),
     ).toBe(-1050);
-    expect(head.bankRowSekAmount({ amount: -100, currency: "EUR" })).toBeNull();
+    expect(bankRowSekAmount({ amount: -100, currency: "EUR" })).toBeNull();
   });
 });
 
@@ -1291,42 +1263,39 @@ describe("manualBookDirectLines and toBookDirectPayloadLine", () => {
     ).toBeUndefined();
   });
 
-  it.skipIf(!AT_HEAD)(
-    "keeps the dimensions a template set on a line, so they are posted with it",
-    () => {
-      const lines = manualBookDirectLines([
-        {
-          account_number: "5410",
-          debit_amount: "1000",
-          credit_amount: "",
-          dimensions: { "6": "P001" },
-        },
-        {
-          account_number: "2641",
-          debit_amount: "250",
-          credit_amount: "",
-          dimensions: {},
-        },
-        { account_number: "1930", debit_amount: "", credit_amount: "1250" },
-        // A template line's dimensions are the f55bc8614 input shape (bookkeeping.delta.18).
-      ] as Parameters<typeof manualBookDirectLines>[0]);
-      expect(lines).toEqual([
-        {
-          account_number: "5410",
-          debit_amount: "1000",
-          credit_amount: "",
-          dimensions: { "6": "P001" },
-        },
-        { account_number: "2641", debit_amount: "250", credit_amount: "" },
-        { account_number: "1930", debit_amount: "", credit_amount: "1250" },
-      ]);
-      // An empty bag would open the line's picker row: a template line without tags gets none.
-      expect(lines[1]).not.toHaveProperty("dimensions");
-      expect(toBookDirectPayloadLine(lines[0]).dimensions).toEqual({
-        "6": "P001",
-      });
-    },
-  );
+  it("keeps the dimensions a template set on a line, so they are posted with it", () => {
+    const lines = manualBookDirectLines([
+      {
+        account_number: "5410",
+        debit_amount: "1000",
+        credit_amount: "",
+        dimensions: { "6": "P001" },
+      },
+      {
+        account_number: "2641",
+        debit_amount: "250",
+        credit_amount: "",
+        dimensions: {},
+      },
+      { account_number: "1930", debit_amount: "", credit_amount: "1250" },
+      // A template line's dimensions are the f55bc8614 input shape (bookkeeping.delta.18).
+    ] as Parameters<typeof manualBookDirectLines>[0]);
+    expect(lines).toEqual([
+      {
+        account_number: "5410",
+        debit_amount: "1000",
+        credit_amount: "",
+        dimensions: { "6": "P001" },
+      },
+      { account_number: "2641", debit_amount: "250", credit_amount: "" },
+      { account_number: "1930", debit_amount: "", credit_amount: "1250" },
+    ]);
+    // An empty bag would open the line's picker row: a template line without tags gets none.
+    expect(lines[1]).not.toHaveProperty("dimensions");
+    expect(toBookDirectPayloadLine(lines[0]).dimensions).toEqual({
+      "6": "P001",
+    });
+  });
 
   it("tags neither 2641 nor a 19-account when a template is applied", () => {
     const lines = manualBookDirectLines([

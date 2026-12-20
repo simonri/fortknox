@@ -457,7 +457,7 @@ async def _dispatch_request(request: Request, path: str, route_session: DBSessio
     # Boolean(user.is_anonymous): Fortknox's users have no anonymous sign-in yet (onboarding's sandbox), so it is False.
     is_anonymous = bool(getattr(user, "is_anonymous", False))
     ctx = create_extension_context(route_session, str(user.id), str(company_id), extension_id, request_id, is_anonymous)
-    response = await run_with_actor(CommitActor(type="user"), lambda: route.handler(handler_request, ctx))
+    response = await run_with_actor(CommitActor(type="user", user_id=user.id), lambda: route.handler(handler_request, ctx))
   finally:
     clear_scope(route_session)
   # A 403 from the handler is a check of its own after the gates passed.

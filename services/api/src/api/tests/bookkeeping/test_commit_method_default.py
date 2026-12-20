@@ -4,8 +4,8 @@ method follows from WHO is committing (default_commit_method).
 
 The TS asserted the commit_journal_entry / bulk_book_transactions payloads on a mocked client; here the doors run on
 real Postgres and the cases read the posted verifikat's commit_method and committed_actor_*. What waits on later
-chunks: default_commit_method on actor-context.ts (bookkeeping.delta.18), commit_entry deriving the method on
-engine.ts (bookkeeping.delta.20), both strict xfail until they close; commit_bulk_booking's two cases also need
+chunks: commit_entry deriving the method on engine.ts (bookkeeping.delta.20), strict xfail until it closes;
+commit_bulk_booking's two cases also need
 bulk_book_transactions to take the method and the actor (banking.delta.19). The three commit_entry cases whose answer
 the port already gives (a named method, cron, no scope) run unmarked.
 """
@@ -15,32 +15,25 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.bookkeeping import engine
-from api.bookkeeping.actor_context import CommitActor, run_with_actor
+from api.bookkeeping.actor_context import CommitActor, default_commit_method, run_with_actor
 from api.tests.fixtures.pg import Seeded, insert_balanced_lines, insert_draft_journal_entry, seed_company
 from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-ACTOR_CONTEXT = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "defaultCommitMethod (bookkeeping.delta.18)")
 ENGINE = behind_pin("files", "src/lib/bookkeeping/engine.ts", "commitEntry derives the method from the actor (bookkeeping.delta.20)")
 BULK_BOOK_ACTOR = "function:bulk_book_transactions p_commit_method/p_actor_type/p_actor_label (banking.delta.19)"
 
 
 class TestDefaultCommitMethod:
-  @ACTOR_CONTEXT
   @pytest.mark.parametrize(
     ("actor_type", "method"),
     [("user", "user_accept"), ("api_key", "api_key"), ("mcp_oauth", "api_key"), ("agent_chat", "agent"), ("cron", None), ("system", None)],
   )
   def test_commits_as(self, actor_type: Any, method: str | None) -> None:
-    from api.bookkeeping.actor_context import default_commit_method  # type: ignore[attr-defined]
-
     assert default_commit_method(CommitActor(actor_type, None)) == method
 
-  @ACTOR_CONTEXT
   def test_no_actor_no_method(self) -> None:
-    from api.bookkeeping.actor_context import default_commit_method  # type: ignore[attr-defined]
-
     assert default_commit_method(None) is None
 
 

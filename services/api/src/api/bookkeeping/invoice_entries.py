@@ -2,11 +2,13 @@
 lines of api.bookkeeping.invoice_lines.
 
 createInvoicePaymentJournalEntry was ported early by bookkeeping.api.01 (with bank-booking-context.ts's
-bankBookingContext); bookkeeping.api.06 adds createInvoiceJournalEntry, buildInvoiceJournalEntryInput,
-createCreditNoteJournalEntry and createInvoiceCashEntry. The TS re-exports of invoice-accounts.ts and invoice-lines.ts
-are kept as re-exports here.
+bankBookingContext; its booksForeignAmountAsKronor and withBankLegCurrency by bookkeeping.delta.18); bookkeeping.api.06
+adds createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJournalEntry and createInvoiceCashEntry.
+The TS re-exports of invoice-accounts.ts and invoice-lines.ts are kept as re-exports here.
 """
 
+import math
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
@@ -24,8 +26,9 @@ from api.bookkeeping.invoice_lines import build_invoice_description as build_inv
 from api.bookkeeping.invoice_lines import header_to_sek_or_throw as header_to_sek_or_throw
 from api.bookkeeping.service import get_output_vat_account as get_output_vat_account
 from api.bookkeeping.service import get_revenue_account as get_revenue_account
+from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null
 from api.dimensions import service as dimensions
-from api.money import Number, js_round2, round_ore, to_double
+from api.money import Number, equal_ore, js_round2, round_ore, to_double
 
 log = structlog.get_logger("invoice-entries")
 
@@ -54,6 +57,65 @@ def books_bank_line_in_bank_direction(lines: Sequence[Mapping[str, Any]], settle
   return any(
     line["account_number"] == settlement_account and ((line["credit_amount"] or 0) > 0 if amount < 0 else (line["debit_amount"] or 0) > 0) for line in lines
   )
+
+
+def books_foreign_amount_as_kronor(lines: Sequence[Mapping[str, Any]], settlement_account: str, transaction: Mapping[str, Any]) -> bool:
+  """bank-booking-context.ts booksForeignAmountAsKronor: whether the lines book a foreign-currency row that has no SEK
+  value (neither amount_sek nor exchange_rate: the rate lookup failed at ingest) with its foreign amount on the bank
+  ledger as if it were kronor. The booking dialog prefills that figure when the row has no rate (accounted#58), and
+  journal lines are always SEK. Kronor typed from the bank statement are a real booking, so only that signature is
+  refused: a bank-ledger line equal to the foreign amount. A row with a SEK value, or in SEK, never matches."""
+  currency = transaction.get("currency")
+  if is_kronor_currency(currency):
+    return False
+  if resolve_sek_amount_or_null(transaction["amount"], transaction.get("amount_sek"), currency, transaction.get("exchange_rate")) is not None:
+    return False
+  foreign = abs(transaction["amount"])
+  if foreign == 0:
+    return False
+  return any(
+    line["account_number"] == settlement_account and (equal_ore(line["debit_amount"], foreign) or equal_ore(line["credit_amount"], foreign)) for line in lines
+  )
+
+
+def with_bank_leg_currency(lines: list[dict[str, Any]], contexts: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
+  """bank-booking-context.ts withBankLegCurrency: the lines with each foreign bank row's own figure on the line that
+  books it, `currency` + `amount_in_currency` (the magnitude; readers take the direction from the debit or credit
+  side, see ledger_line_amount_in).
+
+  Journal lines are kronor. On a cash account kept in another currency the only figure reconciliation can read in that
+  currency is amount_in_currency on the bank line; without it the line is unconvertible and the account answers
+  gl_lines_missing_currency_amount (crm#1590). Every door that books a bank row declares the row and its ledger account
+  in bank_booking_context, so the engine stamps the figure once, instead of each line builder remembering to.
+
+  The figure is the bank's, whatever kronor the line carries. Stamped only where the line is unambiguous: one foreign
+  row on the account and side, exactly one line there, and that line not already carrying a foreign label or figure.
+  SEK rows are untouched. A posted line is never stamped afterwards (BFL 5 kap 5 §)."""
+  if not contexts:
+    return lines
+
+  def side_of(amount: Any) -> str:
+    return "credit_amount" if amount < 0 else "debit_amount"
+
+  def slot(context: Mapping[str, Any]) -> tuple[str, str]:
+    return context["settlement_account"], side_of(context["amount"])
+
+  rows_per_slot = Counter(slot(c) for c in contexts)
+  out = lines
+  for c in contexts:
+    if is_kronor_currency(c["currency"]) or not math.isfinite(c["amount"]) or c["amount"] == 0 or rows_per_slot[slot(c)] != 1:
+      continue
+    account, side = slot(c)
+    on_slot = [i for i, line in enumerate(lines) if line["account_number"] == account and (line.get(side) or 0) > 0]
+    if len(on_slot) != 1:
+      continue
+    line = lines[on_slot[0]]
+    if not is_kronor_currency(line.get("currency")) or line.get("amount_in_currency") is not None:
+      continue
+    if out is lines:
+      out = [*lines]
+    out[on_slot[0]] = {**line, "currency": c["currency"], "amount_in_currency": abs(c["amount"])}
+  return out
 
 
 def _number(value: Any) -> bool:

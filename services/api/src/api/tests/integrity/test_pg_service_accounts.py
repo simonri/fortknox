@@ -447,7 +447,7 @@ class TestActorTypeServiceAccount:
     await insert_balanced_lines(session, entry_id)
 
     # CommitActorType lacks 'service_account' (the TS type has it since this migration): FOLLOWUPS, bookkeeping delta.
-    actor = CommitActor("service_account", "Nattlig fakturasynk")  # type: ignore[arg-type]
+    actor = CommitActor("service_account", "Nattlig fakturasynk")
     await run_with_actor(actor, lambda: journal_rpc.commit_journal_entry(session, c.company_id, entry_id, "api_key"))
     entry = (
       (

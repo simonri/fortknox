@@ -3,9 +3,8 @@ getTemplateScope, convertLibraryToBookingTemplate, the names and shares a saved 
 account of a system template.
 
 The cases f55bc8614 added that read template-library.ts's own changes (dimensions on business lines, the basis pair,
-the bank line of a tie, templateAccountNames, templateShareLines) wait for bookkeeping.delta.22; the line schema's
-dimensions (booking-template-schemas.ts) for bookkeeping.delta.18. They run against the port as it is, as strict
-xfails.
+the bank line of a tie, templateAccountNames, templateShareLines) wait for bookkeeping.delta.22. They run against
+the port as it is, as strict xfails.
 """
 
 import copy
@@ -36,7 +35,6 @@ LIBRARY_HEAD = behind_pin(
   "src/lib/bookkeeping/template-library.ts",
   "a mall carries dimensions, leaves a 45xx/4598 basis pair out of the total and prefers the bank line on a tie",
 )
-SCHEMA_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-template-schemas.ts", "a template line carries dimensions")
 
 
 def make_library_template(lines: Any, **overrides: Any) -> dict[str, Any]:
@@ -654,7 +652,6 @@ def test_leaves_the_lines_alone_on_1630_without_an_account_or_without_a_skatteko
 SCHEMA_LINE = {"account": "5410", "label": "Förbrukning", "side": "debit", "type": "business"}
 
 
-@SCHEMA_HEAD
 def test_accepts_optional_dimensions_on_template_lines_and_keeps_them() -> None:
   parsed = safe_parse(BookingTemplateLineSchema, {**SCHEMA_LINE, "dimensions": {"1": "KS01", "6": "P001"}})
   assert parsed.success is True
@@ -665,7 +662,6 @@ def test_still_accepts_a_line_without_dimensions() -> None:
   assert safe_parse(BookingTemplateLineSchema, SCHEMA_LINE).success is True
 
 
-@SCHEMA_HEAD
 def test_refuses_a_bag_the_journal_lines_would_refuse() -> None:
   assert safe_parse(BookingTemplateLineSchema, {**SCHEMA_LINE, "dimensions": {"projekt": "P001"}}).success is False
   assert safe_parse(BookingTemplateLineSchema, {**SCHEMA_LINE, "dimensions": {"6": "P{1}"}}).success is False

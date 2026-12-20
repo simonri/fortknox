@@ -3,20 +3,17 @@ actor scope labelled with the job, so commit_journal_entry stamps journal_entrie
 job name instead of NULL (and the audit_log COMMIT row stops defaulting to 'user').
 
 with_cron_context opens the scope with lib/api/with-cron-context.ts at the pin (platform.delta.03, which adds
-`cron_commit_actor`); the commit method waits on actor-context.ts at the pin. The CRON_SECRET mock has no counterpart: a Fortknox cron is
-a Dramatiq actor with no request to authenticate (PLAN 4.5).
+`cron_commit_actor`). The CRON_SECRET mock has no counterpart: a Fortknox cron is a Dramatiq actor with no request to
+authenticate (PLAN 4.5).
 """
 
 import asyncio
 from typing import Any
 
 import pytest
-from api.bookkeeping.actor_context import CommitActor, get_actor, run_with_actor
+from api.bookkeeping.actor_context import CommitActor, default_commit_method, get_actor, run_with_actor
 from api.common import cron_context
 from api.common.cron_context import CronContext, with_cron_context
-from api.tests.port_manifest import behind_pin
-
-ACTOR_CONTEXT_AT_PIN = behind_pin("files", "src/lib/bookkeeping/actor-context.ts", "default_commit_method")
 
 
 class TestWithCronContextCommitActor:
@@ -59,10 +56,6 @@ class TestWithCronContextCommitActor:
     await run()
     assert get_actor() is None
 
-  @ACTOR_CONTEXT_AT_PIN
   def test_records_no_commit_method_for_a_cron_commit(self) -> None:
-    from api.bookkeeping import actor_context
-
-    default_commit_method = actor_context.default_commit_method
     cron_commit_actor = cron_context.cron_commit_actor
     assert default_commit_method(cron_commit_actor("cron.bank_sync")) is None

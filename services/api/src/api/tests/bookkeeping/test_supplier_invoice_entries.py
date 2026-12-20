@@ -37,7 +37,6 @@ from api.tests.port_manifest import behind_pin
 pytestmark = pytest.mark.asyncio
 
 HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the generators at f55bc8614")
-BOOKING_MODE_HEAD = behind_pin("files", "src/lib/bookkeeping/booking-mode.ts", "supplierInvoiceBooksOnRegistration, supplierInvoiceRegistrationDate")
 
 S = None  # the session the mocked engine never reads
 
@@ -2180,7 +2179,6 @@ def vat_accounts(lines: list[dict[str, Any]]) -> list[str]:
 
 
 @HEAD
-@BOOKING_MODE_HEAD
 async def test_kontantmetoden_eu_goods_book_the_moms_on_the_invoice_date_and_the_payment_only_clears_2440(captured: Captured) -> None:
   invoice = inv(
     invoice_date="2026-03-10",
@@ -2228,7 +2226,6 @@ async def test_kontantmetoden_eu_goods_book_the_moms_on_the_invoice_date_and_the
   assert_balanced(paid)
 
 
-@BOOKING_MODE_HEAD
 async def test_kontantmetoden_an_eu_service_stays_at_payment(captured: Captured) -> None:
   """7 kap. 16 § andra stycket, 34 §."""
   invoice = inv(invoice_date="2026-03-10", subtotal=1000, vat_amount=0, total=1000, reverse_charge=True, reverse_charge_kind="eu_services")
@@ -2239,7 +2236,6 @@ async def test_kontantmetoden_an_eu_service_stays_at_payment(captured: Captured)
   assert_balanced(captured.input)
 
 
-@BOOKING_MODE_HEAD
 async def test_kontantmetoden_a_domestic_invoice_stays_at_payment_with_its_2641(captured: Captured) -> None:
   invoice = inv(invoice_date="2026-03-10", subtotal=1000, vat_amount=250, total=1250)
   assert books_on_registration(KONTANT, invoice, "swedish_business") is False
@@ -2250,7 +2246,6 @@ async def test_kontantmetoden_a_domestic_invoice_stays_at_payment_with_its_2641(
   assert_balanced(captured.input)
 
 
-@BOOKING_MODE_HEAD
 async def test_faktureringsmetoden_registers_every_supplier_invoice(captured: Captured) -> None:
   assert books_on_registration(ACCRUAL, {"reverse_charge": True, "reverse_charge_kind": "eu_goods"}, "eu_business") is True
   assert books_on_registration(ACCRUAL, {"reverse_charge": True, "reverse_charge_kind": "eu_services"}, "eu_business") is True
@@ -2281,7 +2276,6 @@ def eu_goods(**overrides: Any) -> dict[str, Any]:
 
 
 @HEAD
-@BOOKING_MODE_HEAD
 @pytest.mark.parametrize("settings", [pytest.param(KONTANT, id="kontantmetoden"), pytest.param(ACCRUAL, id="faktureringsmetoden")])
 async def test_eu_goods_a_january_delivery_invoiced_in_march_is_dated_15_february(captured: Captured, settings: dict[str, Any]) -> None:
   invoice = eu_goods(invoice_date="2026-03-05", delivery_date="2026-01-10")
