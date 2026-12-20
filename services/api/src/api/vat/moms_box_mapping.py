@@ -15,23 +15,24 @@ from api.common.port_stub import PortStub
 type VatBasisKind = Literal["eu_goods", "eu_services", "non_eu_services", "domestic_goods", "domestic_services", "import"]
 type BookingVatRole = Literal["reverse_charge", "standard_25", "reduced_12", "reduced_6", "input", "other_vat", "not_vat"]
 
-# The basis rows of VAT_ACCOUNT_TABLE, in its order: (account, kind, rate).
+# The basis rows of VAT_ACCOUNT_TABLE in Object.entries order: its keys are integer-like, so ascending by account.
+# (account, kind, rate).
 BASIS_ACCOUNTS: tuple[tuple[str, VatBasisKind, float], ...] = (
-  ("4515", "eu_goods", 0.25),
-  ("4516", "eu_goods", 0.12),
-  ("4517", "eu_goods", 0.06),
-  ("4535", "eu_services", 0.25),
-  ("4536", "eu_services", 0.12),
-  ("4537", "eu_services", 0.06),
-  ("4531", "non_eu_services", 0.25),
-  ("4532", "non_eu_services", 0.12),
-  ("4533", "non_eu_services", 0.06),
   ("4415", "domestic_goods", 0.25),
   ("4416", "domestic_goods", 0.12),
   ("4417", "domestic_goods", 0.06),
   ("4425", "domestic_services", 0.25),
   ("4426", "domestic_services", 0.12),
   ("4427", "domestic_services", 0.06),
+  ("4515", "eu_goods", 0.25),
+  ("4516", "eu_goods", 0.12),
+  ("4517", "eu_goods", 0.06),
+  ("4531", "non_eu_services", 0.25),
+  ("4532", "non_eu_services", 0.12),
+  ("4533", "non_eu_services", 0.06),
+  ("4535", "eu_services", 0.25),
+  ("4536", "eu_services", 0.12),
+  ("4537", "eu_services", 0.06),
   ("4545", "import", 0.25),
   ("4546", "import", 0.12),
   ("4547", "import", 0.06),

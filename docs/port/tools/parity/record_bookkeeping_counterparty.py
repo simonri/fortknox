@@ -433,8 +433,8 @@ def record_counterparty(t: Path) -> None:
 def main() -> None:
   with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
-    # Accounted's counterparty-templates.ts at the pin is ported by bookkeeping.delta.19: until then its recordings stay
-    # the previous pin's, and `--without-counterparty` leaves them alone.
+    # bookkeeping.delta.19 re-recorded the counterparty-templates.ts fixtures at the pin; `--without-counterparty`
+    # leaves them alone.
     if "--without-counterparty" not in sys.argv[1:]:
       record_counterparty(t)
     names = [[s] for s in CHARSET_CORPUS]

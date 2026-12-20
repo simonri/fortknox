@@ -225,7 +225,11 @@ export function legacyTemplateDirection(
  * A reverse-charge basis pair inside a learned line pattern: the basis leg
  * (4531, 4535, 4515 and so on; ruta 20-24) and its offset (4598, or a
  * company's own 4599) on opposite sides with the same ratio, beside the cost
- * lines. A replay books them apart instead of sharing the payment over them.
+ * lines. SIE learning keeps both legs as business lines, since the basis
+ * account is what tells EU from non-EU, and drops the fiktiv moms. Shared out
+ * like cost lines they shrank every real line to a fraction of the purchase
+ * and left the entry unbalanced, so a replay books them apart
+ * (patternReverseChargeLines).
  */
 export interface PatternReverseChargePair {
   basis: LinePatternEntry;
@@ -253,8 +257,14 @@ export interface PatternReplayPlan {
 
 /**
  * The net of a pattern's business and tax ratios when they sit on both
- * sides: the payment is what the larger side covers beyond the other
- * (crm#1746). null for a one-sided pattern, which replays exactly as before.
+ * sides. Ratios are stored normalized over every line whichever side it is on
+ * (normalizeRatios), so a pattern with an offsetting pair beside its cost,
+ * such as tjänstepension on 7412 with its särskild löneskatt on 7533 against
+ * 2514, shared the payment over the pair too: replayed at those ratios the
+ * pension took two thirds of the payment and the entry did not balance. The
+ * payment is what the larger side covers beyond the other, so a replay scales
+ * by that net (crm#1746). null for a one-sided pattern, which replays exactly
+ * as before.
  */
 function twoSidedNet(
   entries: readonly LinePatternEntry[],
