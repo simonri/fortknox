@@ -48,9 +48,7 @@ async def job(session: AsyncSession, s: Seeded, status: str, attempts: int, lock
 
 
 async def read(session: AsyncSession, document_id: UUID) -> dict[str, Any]:
-  row = await session.execute(
-    text("SELECT status, attempts, locked_at, locked_by, last_error FROM document_jobs WHERE document_id = :d"), {"d": document_id}
-  )
+  row = await session.execute(text("SELECT status, attempts, locked_at, locked_by, last_error FROM document_jobs WHERE document_id = :d"), {"d": document_id})
   return dict(row.mappings().one())
 
 

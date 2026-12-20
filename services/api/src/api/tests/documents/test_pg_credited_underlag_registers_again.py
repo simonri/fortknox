@@ -166,9 +166,7 @@ def ctx(session: AsyncSession, s: Seed) -> OperationContext:
 async def convert(session: AsyncSession, s: Seed, item: UUID, supplier_id: UUID) -> inbox_convert.ConvertOutcome:
   context = inbox_convert.OperationContext(session=session, company_id=s.company_id, user_id=s.user_id, log=log)
   parsed = CreateSupplierInvoiceSchema.model_validate(body(supplier_id))
-  return await run_with_actor(
-    A_PERSON, lambda: inbox_convert.convert_inbox_item_to_supplier_invoice(context, str(item), parsed, emit=_emit_nothing)
-  )
+  return await run_with_actor(A_PERSON, lambda: inbox_convert.convert_inbox_item_to_supplier_invoice(context, str(item), parsed, emit=_emit_nothing))
 
 
 async def register(session: AsyncSession, s: Seed, supplier_id: UUID, document_id: UUID, number: str = NUMBER) -> CreateSupplierInvoiceResult:
