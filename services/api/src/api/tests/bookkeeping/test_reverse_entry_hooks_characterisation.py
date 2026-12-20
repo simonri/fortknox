@@ -136,7 +136,7 @@ class TestReversalHooksPerSourceType:
   @ENGINE_HEAD
   async def test_runs_the_migrated_deduction_check_after_the_chain_depth_guard(self, rec: Reversal) -> None:
     chain: list[str | None] = [None]
-    for number in range(1, 5):
+    for number in range(11, 15):
       chain.append(await original_of(rec, "rot_rut_reclassification", number=number, correction_of_id=chain[-1]))
     shallow, deep = chain[2], chain[4]
     assert shallow and deep

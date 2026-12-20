@@ -61,9 +61,7 @@ class Register:
     self.original_id = await insert_entry(
       self.session, self.s, root_type, number=3, source_id=root_source_id or str(uuid4()), status=root_status, reverses_id=reverses_id
     )
-    self.entry_id = await insert_entry(
-      self.session, self.s, "correction", correction_of_id=self.original_id, lines=(("4010", 100, 0), ("2440", 0, 100))
-    )
+    self.entry_id = await insert_entry(self.session, self.s, "correction", correction_of_id=self.original_id, lines=(("4010", 100, 0), ("2440", 0, 100)))
     return self.entry_id
 
   async def book(self, how: str, source_type: str, source_id: str) -> str:
@@ -93,8 +91,7 @@ class Register:
   async def supplier_payment(self, invoice_id: str) -> None:
     await replica(
       self.session,
-      "INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount)"
-      + " VALUES (:u, :c, :si, DATE '2026-03-10', 50)",
+      "INSERT INTO supplier_invoice_payments (user_id, company_id, supplier_invoice_id, payment_date, amount)" + " VALUES (:u, :c, :si, DATE '2026-03-10', 50)",
       u=self.s.user_id,
       c=self.s.company_id,
       si=invoice_id,
@@ -180,7 +177,7 @@ class Register:
   async def assert_refused(self, error: str, code: str) -> Exception:
     """Refused with that error class and code, before anything is written."""
     before = await self.rows()
-    with pytest.raises(Exception) as refusal:  # noqa: PT011
+    with pytest.raises(Exception) as refusal:
       await self.rec.run(self.entry_id)
     assert (type(refusal.value).__name__, getattr(refusal.value, "code", None)) == (error, code)
     await self.rec.assert_nothing_written()
@@ -282,15 +279,13 @@ class TestACustomerInvoiceVerifikat:
   @INVOICE_VERIFIKAT
   @BOTH
   async def test_generic_storno_of_a_draft_invoices_passes_and_the_invoice_is_not_written(self, reg: Register, record_id: str, how: str) -> None:
-    await reg.invoice(record_id, status="draft", voucher=await reg.book(how, "invoice_created", record_id))
+    """Postgres refuses a draft that names a verifikat (invoices_draft_has_no_verifikat): only the source_id does."""
+    await reg.book(how, "invoice_created", record_id)
+    await reg.invoice(record_id, status="draft", voucher=None)
     await reg.assert_passes_untouched()
 
-  @pytest.mark.parametrize(
-    ("source_type", "status"), [("credit_note", "credited"), pytest.param("customer_loss", "written_off", marks=CUSTOMER_LOSS)]
-  )
-  async def test_the_undo_of_a_credit_or_a_kundforlust_does_not_read_the_invoice(
-    self, reg: Register, record_id: str, source_type: str, status: str
-  ) -> None:
+  @pytest.mark.parametrize(("source_type", "status"), [("credit_note", "credited"), pytest.param("customer_loss", "written_off", marks=CUSTOMER_LOSS)])
+  async def test_the_undo_of_a_credit_or_a_kundforlust_does_not_read_the_invoice(self, reg: Register, record_id: str, source_type: str, status: str) -> None:
     """Ångra kreditering reverses the credit note's verifikat; a kundförlust is undone by the storno of its own
     verifikat, whose hook reads invoice_write_offs, empty here."""
     await reg.invoice(record_id, status=status, voucher=await reg.booked(source_type, record_id))
@@ -330,9 +325,7 @@ class TestAnExpenseClaimVerifikat:
       ("paid", "PaidExpenseClaimStornoError", "EXPENSE_CLAIM_STORNO_PAID"),
     ],
   )
-  async def test_generic_storno_of_a_standing_claims_is_refused(
-    self, reg: Register, record_id: str, status: str, error: str, code: str, how: str
-  ) -> None:
+  async def test_generic_storno_of_a_standing_claims_is_refused(self, reg: Register, record_id: str, status: str, error: str, code: str, how: str) -> None:
     await reg.expense_claim(record_id, status=status, voucher=await reg.book(how, "expense_claim", record_id))
     await reg.assert_refused(error, code)
 
@@ -370,9 +363,7 @@ class TestTheStornoOfACorrectionOfAPaymentVerifikat:
     )
 
   @PAYMENT_SYNC_HEAD
-  async def test_the_invoice_the_original_paid_is_reopened_and_the_payment_row_that_followed_the_correction_goes(
-    self, reg: Register, record_id: str
-  ) -> None:
+  async def test_the_invoice_the_original_paid_is_reopened_and_the_payment_row_that_followed_the_correction_goes(self, reg: Register, record_id: str) -> None:
     await self.paid_invoice(reg, record_id, payment_names="entry_id")
     await reg.reverse()
     invoice = (
