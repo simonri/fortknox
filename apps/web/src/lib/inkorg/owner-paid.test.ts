@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/inkorg/__tests__/owner-paid.test.ts (documents.api.07). The foreign-receipt case is it.fails (needs_stub bookkeeping.delta.18): the web book-direct-prefill.ts is still at the old pin, before crm#1146 stopped prefilling a foreign total.
+// Port of Accounted's src/lib/inkorg/__tests__/owner-paid.test.ts (documents.api.07).
 import { describe, expect, it } from "vitest";
 import { reading } from "./fixtures";
 import { ownerPaidLines, templateCostAccount } from "./owner-paid";
@@ -61,7 +61,7 @@ describe("ownerPaidLines", () => {
     ]);
   });
 
-  it.fails("a foreign receipt gets no amounts (its kronor are typed), and still the owner's account (needs_stub bookkeeping.delta.18)", () => {
+  it("a foreign receipt gets no amounts (its kronor are typed), and still the owner's account", () => {
     const foreign = reading({
       invoice: { currency: "EUR" },
       totals: { total: 100, vatAmount: 20 },

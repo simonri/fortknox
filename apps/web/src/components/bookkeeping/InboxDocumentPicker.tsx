@@ -72,7 +72,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 // with copy: true); the original stays where it is.
 //
 // Fortknox: the previews read the API's inline proxy into object URLs (an
-// <img>/<object>/<a> cannot carry the bearer token); Accounted pointed the
+// img/object/a elements cannot carry the bearer token); Accounted pointed the
 // elements at its same-origin /api/documents/:id/inline.
 
 export type { AvailableInboxDoc } from "@/lib/documents/inbox-available";

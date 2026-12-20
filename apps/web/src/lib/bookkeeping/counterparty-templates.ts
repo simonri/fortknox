@@ -15,24 +15,6 @@ import {
  * basis pair (patternReplayPlan) carries no direction.
  */
 
-/** Swedish company suffixes that should be uppercased */
-const UPPER_SUFFIXES = new Set(["ab", "hb", "kb", "ek", "ef", "uf"]);
-
-/**
- * Capitalize a normalized counterparty name for display.
- * "telia sverige ab" → "Telia Sverige AB"
- */
-export function formatCounterpartyName(name: string): string {
-  return name
-    .split(" ")
-    .map((w) =>
-      UPPER_SUFFIXES.has(w)
-        ? w.toUpperCase()
-        : w.charAt(0).toUpperCase() + w.slice(1),
-    )
-    .join(" ");
-}
-
 // Copied by banking.web.02.
 
 /**
@@ -187,18 +169,14 @@ export function normalizeCounterpartyName(raw: string): string {
   return normalizeMerchantName(stripTrailingNoiseTokens(cleaned));
 }
 
-// ── Counterparty Template ID Convention ──────────────────────
+// ── Display and Counterparty Template ID Convention ──────────
 
-export const COUNTERPARTY_PREFIX = "counterparty:";
-export function isCounterpartyTemplateId(id: string): boolean {
-  return id.startsWith(COUNTERPARTY_PREFIX);
-}
-export function extractCounterpartyId(id: string): string {
-  return id.slice(COUNTERPARTY_PREFIX.length);
-}
-export function toCounterpartyTemplateId(id: string): string {
-  return COUNTERPARTY_PREFIX + id;
-}
+export {
+  COUNTERPARTY_PREFIX,
+  formatCounterpartyName,
+  isCounterpartyTemplateId,
+  toCounterpartyTemplateId,
+} from "./counterparty-template-format";
 
 /** Which side of a template the money settles on. */
 export type TemplateDirection = "expense" | "income" | "unknown";

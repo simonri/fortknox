@@ -368,10 +368,6 @@ def is_counterparty_template_id(id_: str) -> bool:
   return id_.startswith(COUNTERPARTY_PREFIX)
 
 
-def extract_counterparty_id(id_: str) -> str:
-  return id_[len(COUNTERPARTY_PREFIX) :]
-
-
 def to_counterparty_template_id(id_: str) -> str:
   return COUNTERPARTY_PREFIX + id_
 

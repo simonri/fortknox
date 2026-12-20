@@ -107,7 +107,7 @@ export default function JournalEntryAttachments({
   // (Stil v3 states), never an empty list that reads as "no underlag".
   const [loadFailed, setLoadFailed] = useState(false);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
-  // Fortknox: the expanded preview reads the API's inline proxy into an object URL (an <img>/<object> src
+  // Fortknox: the expanded preview reads the API's inline proxy into an object URL (an img or object element src
   // cannot carry the bearer token); Accounted pointed the element at its same-origin /api/documents/:id/inline.
   const expandedInline = useInlineDocument(expandedDoc);
   const [showUpload, setShowUpload] = useState(false);

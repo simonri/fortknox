@@ -85,7 +85,7 @@ export default function AttachmentPreviewSheet({
   const [replacingDocId, setReplacingDocId] = useState<string | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement | null>(null);
   const replaceTargetIdRef = useRef<string | null>(null);
-  // Fortknox: the previews read the API's inline proxy into object URLs (an <img>/<object> src cannot carry the
+  // Fortknox: the previews read the API's inline proxy into object URLs (an img or object element src cannot carry the
   // bearer token); Accounted pointed each element at its same-origin /api/documents/:id/inline.
   const inlineUrls = useInlineDocumentUrls(
     documents

@@ -24,10 +24,10 @@ import { cn } from "@/lib/utils";
  * Unlike AttachmentPreviewSheet this is keyed off a document id, not a
  * journal_entry_id: during manual booking the entry does not exist yet.
  *
- * Fortknox: the inline proxy is GET /documents/{id}/inline on the API's origin and takes the bearer token, which an
- * <object>/<img>/<a> cannot send. The preview reads the bytes with apiFetch into an object URL (useInlineDocument,
+ * Fortknox: the inline proxy is GET /documents/{id}/inline on the API's origin and takes the bearer token, which
+ * no object, img or a element can send. The preview reads the bytes with apiFetch into an object URL (useInlineDocument,
  * the bookkeeping.web.01 precedent) and shows the skeleton until they are in; a refused or failed read shows the
- * DocumentPreview fallback, which is what Accounted's <object> rendered when its data did not load. Without a
+ * DocumentPreview fallback, which is what Accounted's object element rendered when its data did not load. Without a
  * downloadUrl, "open in new tab" opens the tab in the click and points it at the `?original=1` bytes as an object
  * URL (the DocumentViewButton precedent).
  */
