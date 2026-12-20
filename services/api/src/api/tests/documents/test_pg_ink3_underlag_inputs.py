@@ -98,14 +98,15 @@ class TestAccess:
     await insert_company_member(session, company, owner, "owner")
     period = await insert_fiscal_period(session, owner, company)
 
-    response = await client.put(
-      f"/reports/ink3/inputs?period_id={period}",
-      json={"allmannyttig": True, "account_treatments": {}, "field_overrides": {}, "updated_by": str(owner)},
-    )
+    path = f"/reports/ink3/inputs?period_id={period}"
+    body = {"allmannyttig": True, "account_treatments": {}, "field_overrides": {}}
 
-    assert response.status_code in (200, 400), response.text
-    names = (await session.execute(text("SELECT updated_by FROM ink3_underlag_inputs WHERE fiscal_period_id = :p"), {"p": period})).scalars().all()
-    assert names == ([user.id] if response.status_code == 200 else [])
+    # The body names no one (Ink3InputsBodySchema is strict): the row is the caller's.
+    named = await client.put(path, json={**body, "updated_by": str(owner)})
+    own = await client.put(path, json=body)
+
+    assert (named.status_code, own.status_code) == (400, 200), own.text
+    assert await scalar(session, "SELECT updated_by FROM ink3_underlag_inputs WHERE fiscal_period_id = :p", p=period) == user.id
 
 
 class TestConstraintsAndAudit:
