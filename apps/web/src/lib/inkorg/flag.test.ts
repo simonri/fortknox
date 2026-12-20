@@ -10,8 +10,7 @@ import {
   LEGACY_INBOX_HREF,
 } from "./flag";
 
-// The typed stub values of Accounted's src/lib/inkorg/flag.ts and src/components/settings/company-deletion.ts
-// (RULINGS 1) that the command palette reads, pinned verbatim to the f55bc8614 pin.
+// The values of Accounted's src/lib/inkorg/flag.ts and src/components/settings/company-deletion.ts that the command palette reads, pinned verbatim to the f55bc8614 pin.
 describe("the inbox's addresses and words", () => {
   it("are Accounted's", () => {
     expect(LEGACY_INBOX_HREF).toBe("/e/general/invoice-inbox");

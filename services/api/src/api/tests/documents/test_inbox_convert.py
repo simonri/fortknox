@@ -32,12 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-_WAITS_FOR_OWNERS = (
-  pytest.mark.needs_stub("api.vat.service.default_vat_rate_for_treatment"),
-  pytest.mark.needs_stub("api.currency.service.resolve_supplier_invoice_exchange_rate"),
-  pytest.mark.needs_stub("api.bookkeeping.service.books_invoices_on_issue"),
-  pytest.mark.needs_stub("api.supplier_invoices.service.get_next_arrival_number"),
-)
+_WAITS_FOR_OWNERS = (pytest.mark.needs_stub("api.vat.service.default_vat_rate_for_treatment"),)
 
 
 def _chunk_open(chunk: str) -> bool:

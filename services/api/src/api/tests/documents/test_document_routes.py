@@ -3,8 +3,8 @@ src/app/api/documents/[id]/__tests__/route.test.ts (GET and DELETE /documents/{i
 
 The routes run for real against the migrated database (auth, active company, write guard). What the TS mocked of
 their owners is faked here the same way: bookkeeping's uploadDocument and the documents bucket's signer. The DELETE
-cases that pin removeDocument's and deleteDocument's own rules (document-actions.ts, documents.api.02, and
-document-service.ts, bookkeeping.api.12) seed the rows Accounted queued and are needs_stub until those land.
+cases that pin removeDocument's and deleteDocument's own rules (document-actions.ts and document-service.ts) seed the
+rows Accounted queued.
 """
 
 from typing import Any
@@ -19,6 +19,7 @@ from api.events import bus
 from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, seed
 from api.tests.documents.test_document_collection_routes import StagedBucket, inbox_item
 from api.tests.fixtures.pg import Seeded, insert_posted_journal_entry
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +29,10 @@ pytestmark = pytest.mark.asyncio
 JE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 PDF = b"%PDF-1.4\nreceipt\n%%EOF\n"
 UPLOAD_ID = "33333333-3333-4333-8333-333333333333"
+
+FILE_CLEANUP = behind_pin(
+  "files", "src/lib/core/documents/document-service.ts", "delete_document removes the files without the head's still-named and company checks"
+)
 
 
 class UploadRecorder:
@@ -57,6 +62,13 @@ class TestPostDocuments:
   async def test_returns_401_when_the_caller_is_not_authenticated(self, app: FastAPI, tenant: Seeded, upload: UploadRecorder) -> None:
     res = await anonymous(app, "POST", "/documents", files=files())
     assert res.status_code == 401
+    assert upload.calls == []
+
+  async def test_returns_403_when_caller_has_read_only_role(
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, upload: UploadRecorder
+  ) -> None:
+    await make_viewer(session, tenant)
+    assert (await client.post("/documents", files=files())).status_code == 403
     assert upload.calls == []
 
   async def test_returns_400_when_no_file_is_sent(self, client: httpx.AsyncClient, tenant: Seeded, upload: UploadRecorder) -> None:
@@ -413,13 +425,11 @@ class TestDeleteDocument:
     res = await client.delete(f"/documents/{uuid4()}")
     assert res.status_code == 403
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_404_when_document_not_found_in_company(self, client: httpx.AsyncClient, tenant: Seeded) -> None:
     res = await client.delete(f"/documents/{uuid4()}")
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "DOC_NOT_FOUND"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_with_bfl_message_when_doc_is_linked_to_a_journal_entry(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -430,7 +440,6 @@ class TestDeleteDocument:
     assert "Bokföringslagen" in res.json()["error"]["message"]
     assert "7 kap" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_deletes_the_row_and_emits_document_deleted_on_an_unlinked_doc(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, accessed: list[Any]
   ) -> None:
@@ -440,7 +449,6 @@ class TestDeleteDocument:
     assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one() == 0
     assert [e.type for e in accessed] == ["document.deleted"]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_with_bfl_message_when_the_db_trigger_blocks_deletion(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -454,7 +462,6 @@ class TestDeleteDocument:
     assert res.status_code == 409
     assert "Bokföringslagen" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_doc_delete_linked_for_a_document_linked_only_at_a_verifikat_line(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -466,7 +473,6 @@ class TestDeleteDocument:
     assert res.json()["error"]["code"] == "DOC_DELETE_LINKED"
     assert "7 kap" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_returns_409_document_delete_blocked_by_transaction_when_a_bank_transaction_pins_the_document(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession
   ) -> None:
@@ -482,7 +488,6 @@ class TestDeleteDocument:
     assert "banktransaktion" in body["message"]
     assert "bank transaction" in body["message_en"]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   @pytest.mark.parametrize(
     ("pin", "code", "sv", "en"),
     [
@@ -504,7 +509,6 @@ class TestDeleteDocument:
     assert sv in body["message"] and en in body["message_en"]
     assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one() == 1
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_deletes_a_loose_document_whose_inbox_item_was_never_booked(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession) -> None:
     doc = await insert_doc(session, tenant)
     await session.execute(
@@ -538,7 +542,7 @@ def removing(monkeypatch: pytest.MonkeyPatch) -> RemovingBucket:
 class TestDeleteDocumentFiles:
   """deleteDocument's file cleanup after the row is gone (document-service.ts at f55bc8614, bookkeeping.delta.28)."""
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
+  @FILE_CLEANUP
   async def test_keeps_a_file_another_row_still_names_and_removes_the_rest(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket
   ) -> None:
@@ -550,7 +554,6 @@ class TestDeleteDocumentFiles:
     assert res.status_code == 200
     assert removing.removed == [[f"documents/{tenant.company_id}/{tenant.user_id}/kvitto.pdf", preview.preview_path(str(tenant.company_id), str(doc))]]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
   async def test_removes_the_legacy_key_a_repointed_row_was_copied_from(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket
   ) -> None:
@@ -561,7 +564,7 @@ class TestDeleteDocumentFiles:
     assert (await client.delete(f"/documents/{doc}")).status_code == 200
     assert removing.removed == [[repointed, f"documents/{tenant.user_id}/kvitto.pdf", preview.preview_path(str(tenant.company_id), str(doc))]]
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.delete_document")
+  @FILE_CLEANUP
   async def test_removes_only_keys_inside_the_company(self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, removing: RemovingBucket) -> None:
     """A row whose key is in another company's folder loses its row, not that file."""
     doc = await insert_doc(session, tenant, file_name="faktura.pdf", storage_path=f"documents/{uuid4()}/user-9/1767000000000_faktura.pdf")

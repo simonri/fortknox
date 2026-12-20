@@ -64,7 +64,7 @@ api.bookkeeping.service.verifikat_without_documents,bookkeeping,documents.tests.
 api.transactions.service.transactions_without_documents,banking,documents.tests.01,function:transactions_without_documents
 api.agent.service.NEEDS_DOC_SOURCE_TYPES,agent,documents.tests.01,src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES
 mcp:src/extensions/general/mcp-server/arkiv-tools.ts tool registry,mcp,documents (mcp_tools rows),"the Arkiv MCP tools (mcp.api.02): gnubok_ask_document and gnubok_read_document are defined in that file over documents' read layer (api.documents.read, api.documents.service)"
-agent:src/lib/operations/documents.ts operations,agent,documents (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_delete_document over documents' remove rule (api.documents.service.remove_document)"
+agent:src/lib/operations/documents.ts operations,agent,documents (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_delete_document over documents' remove rule (api.documents.service.remove_document) and gnubok_set_document_type"
 agent:src/lib/operations/journal-entries.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_mark_no_document_required
 banking:src/app/api/transactions/[id]/categorize/route.ts receipts,banking,documents (db_objects policy rows),"the routes that read and write receipts (banking.api.01 categorize; agent.api.04 lib/agent/categorize/underlag.ts); their cross-tenant tests close the receipts policies"
 invoicing:src/lib/invoices/peppol-inbound.ts inbound documents,invoicing,documents (db_objects policy rows),"the reader and writer of peppol_inbound_documents (invoicing.api.09, with lib/invoices/peppol-health.ts); its cross-tenant test closes the SELECT policy"
@@ -156,3 +156,10 @@ web:apps/web/src/components/inkorg/PayInBankDialog.tsx supplier-invoices payee r
 api.invoices.service.book_supplier_bank_match,invoicing,documents.tests.02,src/lib/invoices/book-supplier-bank-match.ts:bookSupplierBankMatch
 api.invoices.service.book_customer_bank_match,invoicing,documents.tests.02,src/lib/invoices/book-customer-bank-match.ts:bookCustomerBankMatch
 api.agent.service.book_inbox_item_directly,agent,documents.tests.02,src/lib/operations/inbox-book-direct.ts:bookInboxItemDirectly
+agent:src/lib/operations/bolaget-owner-tax.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.18) that defines gnubok_get_k10_underlag
+agent:src/lib/operations/filing-reports.ts ink3 operations,agent,documents (mcp_tools rows),the operation registry (agent.api.08) that defines gnubok_get_ink3_underlag
+agent:src/lib/operations/invoice-underlag.ts operations,agent,documents (mcp_tools rows),"the operation registry (agent.api.21) that defines gnubok_attach_invoice_underlag, gnubok_detach_invoice_underlag, gnubok_list_invoice_underlag"
+agent:src/lib/operations/webshop-orders.ts operations,agent,documents (mcp_tools rows),the operation registry (agent.api.23) that defines gnubok_get_oss_underlag
+route:POST /api/invoices/[id]/attachments,invoicing,documents.tests.02,src/app/api/invoices/[id]/attachments/route.ts and [documentId]/route.ts (invoicing.api.15); the viewer 403 case closes documents' invoice_attachments insert and delete policy rows
+route:POST /api/invoices/[id]/underlag,invoicing,documents.tests.02,src/app/api/invoices/[id]/underlag/route.ts and [documentId]/route.ts (invoicing.api.15); the viewer 403 case closes documents' invoice_underlag insert and delete policy rows
+route:PUT /api/reports/ink3/inputs,reports,documents.tests.02,src/app/api/reports/ink3/inputs/route.ts (reports.api.10); updated_by = the caller closes documents' ink3_underlag_inputs insert and update policy rows

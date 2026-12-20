@@ -122,7 +122,6 @@ class TestExtractionStatusRoute:
     doc = await insert_doc(session, tenant)
     assert (await client.get(f"/documents/{doc}/extraction-status")).json()["data"]["status"] == "disabled"
 
-  @pytest.mark.needs_stub("api.transactions.service.read_underlag_facts")
   async def test_returns_the_documents_facts_once_it_is_read_so_a_review_can_book_its_moms(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, ai_configured: list[bool]
   ) -> None:

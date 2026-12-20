@@ -262,7 +262,6 @@ class TestReceiptImageUploadMetadata:
     assert validate_document_file({"size": 100, "type": "image/heic"}) is None
     assert validate_document_file({"size": 100, "type": "image/heif"}) is None
 
-  @pytest.mark.needs_stub("api.documents.service.declared_document_type")
   async def test_takes_the_type_from_the_extension_when_the_browser_declared_none(self) -> None:
     # declaredDocumentType is documents' (upload-types.ts); the document service re-exported it.
     d = documents.declared_document_type

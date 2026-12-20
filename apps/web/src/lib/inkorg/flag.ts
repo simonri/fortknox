@@ -1,8 +1,6 @@
 /**
- * Owner-module values of Accounted's src/lib/inkorg/flag.ts (documents.api.06), copied as typed stub values
- * (RULINGS 1) because the command palette (web_shell.delta.01) names the inbox by them; the view and focus
- * queries are the Inkorg page's (documents.web.02). Pinned by
- * lib/inkorg/flag.test.ts.
+ * The addresses, queries and search words of Accounted's src/lib/inkorg/flag.ts. The rollout itself
+ * (INKORG_V2_COMPANY_IDS, inboxHref) is read on the server: api.documents.inkorg_flag.
  */
 
 /** Where the inbox lives without the flag: the workspace of the invoice-inbox extension. */

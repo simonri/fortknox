@@ -20,6 +20,7 @@ from api.common.structured_errors import get_error_entry
 from api.documents import endpoints, link_document, repository
 from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, row, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_transaction
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -203,7 +204,7 @@ class TestLink:
     res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
     assert res.json()["error"]["code"] == "DOC_LINK_ALREADY_LINKED"
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.link_to_journal_entry")
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "link_to_journal_entry still raises the trigger's raw text")
   async def test_answers_409_doc_link_already_linked_not_a_500_when_the_immutability_trigger_refuses_a_raced_write(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
