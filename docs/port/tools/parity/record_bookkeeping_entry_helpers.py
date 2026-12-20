@@ -100,6 +100,10 @@ def preview_cases(rng: random.Random) -> list[list[object]]:
   for i in range(800):
     lines = balanced_lines(rng) if i % 2 else _lines(rng)
     cases.append([{"fiscal_period_id": f"period-{i}", "entry_date": "2026-03-15", "description": f"Verifikat {i}", "source_type": "manual", "lines": lines}])
+  # f55bc8614: the period is optional (a skattekonto stager previews without resolving it); a falsy one is left out.
+  unresolved = [{"account_number": "1630", "debit_amount": 100, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 100}]
+  for period in ({}, {"fiscal_period_id": ""}, {"fiscal_period_id": None}):
+    cases.append([{**period, "entry_date": "2026-03-15", "description": "Skattekonto", "source_type": "manual", "lines": unresolved}])
   return cases
 
 

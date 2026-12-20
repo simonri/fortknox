@@ -9,7 +9,8 @@ from the standard chart that a reviewer has to justify.
 3901 Medlemsavgifter (ekonomisk förening): a sub-account under BAS group 39 Övriga rörelseintäkter. Membership fees
 are tax-exempt for the association (Skatteverket, "Deklarera för en ekonomisk förening") and must be isolated from
 other operating income so the INK2S 4.5c adjustment can be detected from the ledger
-(lib/bokslut/tax-provision/tax-adjustment-service.ts).
+(lib/bokslut/tax-provision/tax-adjustment-service.ts). An ideell förening's chart seeds the same account, without the
+INK2R SRU code, for the Medlemsavgifter post of its förenklat årsbokslut (BFNAR 2010:1).
 """
 
 from types import MappingProxyType

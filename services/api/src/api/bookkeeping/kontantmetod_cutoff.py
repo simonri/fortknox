@@ -233,7 +233,7 @@ def build_cutoff_lines(receivables: list[CutoffReceivable], payables: list[Cutof
     vat_ore = _to_ore(row.vat)
     net_ore = outstanding_ore - vat_ore
     receivable_ore += outstanding_ore
-    revenue_account = get_revenue_account(row.vat_treatment, entity_type, row.goods_delivery_country)
+    revenue_account = get_revenue_account(row.vat_treatment, entity_type, {"goods": bool(row.goods_delivery_country)})
     revenue_by_account[revenue_account] = revenue_by_account.get(revenue_account, 0) + net_ore
     if vat_ore != 0:
       output_vat_by_treatment[row.vat_treatment] = output_vat_by_treatment.get(row.vat_treatment, 0) + vat_ore

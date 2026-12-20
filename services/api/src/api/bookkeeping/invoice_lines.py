@@ -125,7 +125,7 @@ def generate_per_rate_lines(
   has_per_line_vat = any(item.get("vat_rate") is not None for item in items)
 
   if not has_per_line_vat:
-    revenue_account = get_revenue_account(invoice_vat_treatment, entity_type, goods_delivery_country)
+    revenue_account = get_revenue_account(invoice_vat_treatment, entity_type, {"goods": bool(goods_delivery_country)})
     subtotal = 0.0
     for item in items:
       subtotal = subtotal + _num(item.get("line_total"))
@@ -165,7 +165,7 @@ def generate_per_rate_lines(
     treatment = _treatment_for(rate, invoice_vat_treatment)
     is_special = treatment in ("reverse_charge", "export")
     pl_account = (
-      item["revenue_account"] if not is_special and item.get("revenue_account") else get_revenue_account(treatment, entity_type, goods_delivery_country)
+      item["revenue_account"] if not is_special and item.get("revenue_account") else get_revenue_account(treatment, entity_type, {"goods": bool(goods_delivery_country)})
     )
     account = pl_account if is_special or not defer_accruals else resolve_booking_account("revenue", item, pl_account)
     bag = dimensions.merge_dimension_bags(default_dimensions, item.get("dimensions"))
@@ -277,7 +277,7 @@ def _header_fallback_lines(
   is_foreign = invoice.get("currency") != "SEK"
   lines.append(
     {
-      "account_number": get_revenue_account(invoice["vat_treatment"], entity_type, invoice.get("delivery_country")),
+      "account_number": get_revenue_account(invoice["vat_treatment"], entity_type, {"goods": bool(invoice.get("delivery_country"))}),
       "debit_amount": Decimal(0),
       "credit_amount": _d(header_to_sek_or_throw(invoice["subtotal"], invoice.get("subtotal_sek"), invoice.get("currency"), invoice.get("exchange_rate"))),
       "line_description": f"Försäljning faktura {tag}",
@@ -395,7 +395,7 @@ def build_credit_note_lines(credit_note: Mapping[str, Any], entity_type: str, or
     abs_vat = abs(_num(header_to_sek_or_throw(credit_note["vat_amount"], credit_note.get("vat_amount_sek"), cur, rate)))
     debit_lines.append(
       {
-        "account_number": get_revenue_account(credit_note["vat_treatment"], entity_type, credit_note.get("delivery_country")),
+        "account_number": get_revenue_account(credit_note["vat_treatment"], entity_type, {"goods": bool(credit_note.get("delivery_country"))}),
         "debit_amount": from_double(abs_subtotal),
         "credit_amount": Decimal(0),
         "line_description": f"Kreditfaktura {tag}",

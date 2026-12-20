@@ -581,5 +581,5 @@ def test_the_header_ruta_and_the_booked_revenue_account_always_agree(customer: d
   # moms_ruta is written from the rule; the momsdeklaration reads the account the booking picks (ACCOUNT_RUTA).
   resolved = resolve_invoice_vat_rules(customer, override)
   assert resolved.ok and resolved.rules is not None
-  account = get_revenue_account(resolved.rules.treatment, "aktiebolag", (override or {}).get("delivery_country"))
+  account = get_revenue_account(resolved.rules.treatment, "aktiebolag", {"goods": bool((override or {}).get("delivery_country"))})
   assert ACCOUNT_RUTA[account]["box"] == f"ruta{resolved.rules.moms_ruta}"

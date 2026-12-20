@@ -59,7 +59,7 @@ class TestTheRevenueAccountOfACategorySale:
   def test_every_treatment_books_the_account_an_invoice_books(self, form: str) -> None:
     for treatment in ("standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"):
       assert credit_on("income_services", treatment, form) == get_revenue_account(treatment, form)
-      assert credit_on("income_products", treatment, form) == get_revenue_account(treatment, form, goods=True)  # type: ignore[call-arg]
+      assert credit_on("income_products", treatment, form) == get_revenue_account(treatment, form, {"goods": True})
 
   def test_a_momsfri_sale_books_the_legal_forms_own_account(self) -> None:
     assert credit_on("income_services", "exempt", "aktiebolag") == "3004"

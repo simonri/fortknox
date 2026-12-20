@@ -19,8 +19,12 @@ ENTRY_PREVIEW_NOTE = (
 
 
 def to_entry_preview(input_: dict[str, Any]) -> dict[str, Any]:
-  """toEntryPreview: the EntryPreview of a CreateJournalEntryInput (fiscal_period_id, entry_date, description, lines,
-  total_debit, total_credit, balanced, note). A line carries `dimensions` only when its bag is non-empty."""
+  """toEntryPreview: the EntryPreview of an EntryPreviewInput (fiscal_period_id, entry_date, description, lines,
+  total_debit, total_credit, balanced, note). A line carries `dimensions` only when its bag is non-empty.
+
+  The period is optional: the lines do not depend on it, and a stager that shows them (one verifikat per skattekonto
+  row) leaves period resolution to the executor, which refuses a row without an open period on its own terms. The
+  preview carries `fiscal_period_id` only when the input has a truthy one."""
   valid, total_debit, total_credit = validate_balance(input_["lines"])
   lines = []
   for line in input_["lines"]:
@@ -33,8 +37,9 @@ def to_entry_preview(input_: dict[str, Any]) -> dict[str, Any]:
     if line.get("dimensions"):
       preview["dimensions"] = line["dimensions"]
     lines.append(preview)
+  preview_period = {"fiscal_period_id": input_["fiscal_period_id"]} if input_.get("fiscal_period_id") else {}
   return {
-    "fiscal_period_id": input_["fiscal_period_id"],
+    **preview_period,
     "entry_date": input_["entry_date"],
     "description": input_["description"],
     "lines": lines,

@@ -4,6 +4,7 @@ import math
 import re
 from dataclasses import dataclass
 from decimal import Decimal
+from collections.abc import Mapping
 from typing import Any, ClassVar, Literal
 from uuid import UUID
 
@@ -70,14 +71,14 @@ from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code
 
 
-def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", goods_delivery_country: str | None = None, *, goods: bool = False) -> str:
+def get_revenue_account(vat_treatment: str, entity_type: str = "enskild_firma", options: Mapping[str, bool] | None = None) -> str:
   """src/lib/bookkeeping/invoice-accounts.ts getRevenueAccount (ported early by bookkeeping.api.01 for the kontantmetoden
-  cut-off): the revenue account for a VAT treatment and form. A sale of goods (`goods`: a bank row on the
-  income_products category; or a `goods_delivery_country`, which bookkeeping.delta.20 folds into `goods`) books the goods
-  accounts 3108/3105 instead of the service accounts 3308/3305."""
+  cut-off): the revenue account for a VAT treatment and form. `options` is the TS's `{ goods }` object: a sale of goods
+  (an invoice that stated a goods delivery abroad, a bank row on the income_products category) books the goods accounts
+  3108/3105 instead of the service accounts 3308/3305."""
   from api.companies.entity_type import template_account_for_form
 
-  goods = goods or bool(goods_delivery_country)
+  goods = bool((options or {}).get("goods", False))
 
   match vat_treatment:
     case "standard_25":
