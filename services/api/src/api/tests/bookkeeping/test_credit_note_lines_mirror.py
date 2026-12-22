@@ -5,8 +5,8 @@ A full kreditfaktura is the original turned around (accounted#58): the credit no
 registration lines on the other side. The original and its credit then net to zero on every account and dimension
 cell, a row that reduces the sale (a rabatt, an öresavrundning downwards) included.
 
-The subjects are invoice-lines.ts (bookkeeping.delta.21) and build-credit-note(-item).ts (invoicing.delta.13) at
-f55bc8614: a case that needs the turned-around credit note waits for both owners (strict xfail until both close).
+A case that needs the turned-around credit note waits for build-credit-note(-item).ts at f55bc8614
+(invoicing.delta.13): strict xfail until it closes.
 """
 
 from decimal import Decimal

@@ -1,5 +1,4 @@
-"""Port of src/lib/bookkeeping/__tests__/ore-rounding.test.ts (10 cases at f55bc8614). fxDifferenceLine and
-bookedOreRounding are head names, reached through the module while ore-rounding.ts is behind the pin."""
+"""Port of src/lib/bookkeeping/__tests__/ore-rounding.test.ts (10 cases at f55bc8614)."""
 
 from decimal import Decimal
 from typing import Any

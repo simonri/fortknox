@@ -6,8 +6,7 @@ verbatim), taken before the producers went through the port. create_invoice_jour
 every registration door; create_credit_note_journal_entry the one behind every kreditfaktura. Every argument of every
 create_journal_entry call is recorded (record_engine_call), trailing absent ones dropped.
 
-The door's posting context (`posting`, read only while the port is on) is the f55bc8614 signature of
-invoice-entries.ts (bookkeeping.delta.21), so the first case is behind the pin until that chunk lands. The other four
+The first case runs with the port off. The other four
 run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are bookkeeping.api.18
 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """

@@ -1,9 +1,7 @@
 """lib/bookkeeping/__tests__/invoice-payment-lines.test.ts: the clearing verifikat of a customer-invoice payment matched
 to a bank transaction (Dr 1930 / Cr 1510, the 3960/7960 kursdiff, the 3740 öresavrundning).
 
-Every call names the settlement account, as the f55bc8614 tests do. The head cases on the overpayment and fee accounts,
-the ledger's carried_sek and the foreign figures on the 1510 leg hold the subject to the head invoice-payment-lines.ts
-(bookkeeping.delta.21): strict xfails until that row closes. The two new accounts are passed as the keywords
+Every call names the settlement account, as the f55bc8614 tests do. The overpayment and fee accounts are passed as the keywords
 `overpayment_account` / `fee_account`, the TS sixth and seventh arguments.
 """
 

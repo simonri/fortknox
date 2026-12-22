@@ -7,9 +7,7 @@ payment (the 1510 clearing) behind every mark-paid door; create_invoice_cash_ent
 sale and its moms at payment) behind mark-paid, the kontantfaktura at issue and every bank match door. Every argument
 of every create_journal_entry call is recorded (record_engine_call), trailing absent ones dropped.
 
-The door's posting context (`posting`, read only while the port is on) and the cash entry's overpayment account are
-the f55bc8614 signatures of invoice-entries.ts (bookkeeping.delta.21), so the first case is behind the pin until that
-chunk lands. The other four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are
+The first case runs with the port off. The other four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are
 bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """
 

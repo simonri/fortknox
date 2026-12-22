@@ -7,6 +7,7 @@
  * Recorded by docs/port/tools/parity/record_bookkeeping_invoice_lines.py.
  */
 
+import { buildInvoicePaymentLines } from "@/lib/bookkeeping/invoice-entries";
 import {
   buildCreditNoteLines,
   buildDeductionCarryLines,
@@ -14,8 +15,8 @@ import {
   buildInvoiceCashLines,
   buildInvoiceCashPartialLines,
   buildInvoiceRegistrationLines,
-  installmentOutputVat,
   type InvoiceCashLinesSource,
+  installmentOutputVat,
 } from "@/lib/bookkeeping/invoice-lines";
 import {
   buildInvoiceMatchClearingLines,
@@ -24,7 +25,6 @@ import {
   type PaymentClearingInvoice,
   type PaymentClearingTx,
 } from "@/lib/bookkeeping/invoice-payment-lines";
-import { buildInvoicePaymentLines } from "@/lib/bookkeeping/invoice-entries";
 import { DEDUCTION_TYPE_LABELS } from "@/lib/bookkeeping/rot-rut-rules";
 import { ACCOUNT_RUTA } from "@/lib/reports/vat-declaration";
 import type { EntityType, Invoice } from "@/types";

@@ -4,8 +4,7 @@ As in the TS, the engine's createDraftEntry / commitEntry / cancelDraftEntry and
 real dimension-rules policy runs: ledger's applyDimensionRules / assertMandatoryDimensions and the two dimension error
 classes are faked with their TS bodies while they are still PortStubs (fake_while_stubbed).
 
-The f55bc8614 cases on the periodisering refusal and the posting port's event link hold the subject to the head
-journal-entry-batch.ts (bookkeeping.delta.21): strict xfails until that row closes. The link travels as the TS options
+The posting port's event link travels as the TS options
 dict `{"businessEvent": link}`, positional on create_journal_entries and create_draft_entry, as the engine-input
 recorder (tests/fixtures/engine_input.py) reads it.
 """

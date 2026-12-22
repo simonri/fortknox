@@ -23,9 +23,8 @@ pytestmark = pytest.mark.asyncio
 ACCRUAL = {"accrual_period_start": "2026-01-01", "accrual_period_end": "2026-12-31"}
 
 
-# The upplupen kostnad (29xx) and upplupen intäkt (17xx) guards of f55bc8614 (accruals/accrued-cost-guard.ts) live in
-# supplier-invoice-entries.ts (bookkeeping.delta.22) and invoice-entries.ts (bookkeeping.delta.21); their cases are
-# behind the pin until those chunks port them. Cases the old-pin builders already pass run unmarked.
+# The upplupen kostnad (29xx) guard of f55bc8614 lives in supplier-invoice-entries.ts: its cases are behind the pin until
+# bookkeeping.delta.22 ports it.
 SUPPLIER_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the upplupen kostnad month-end guard")
 
 UNLOCKED: dict[str, Any] = {"locked": False, "fiscal_period_id": "period-1"}

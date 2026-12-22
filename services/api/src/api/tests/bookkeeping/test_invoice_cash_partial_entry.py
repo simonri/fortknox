@@ -2,8 +2,7 @@
 createInvoiceCashPartialEntry books the lines the builder produced, and checkPriorCashRecognition refuses to book the next
 installment on top of earlier payments the ledger does not show as pro-rata ones.
 
-Both functions are invoice-entries.ts at f55bc8614 (bookkeeping.delta.21): every case is behind the pin. They are called
-as the TS calls them. Accounted mocked the engine for the first (faked here the same way) and queued Supabase reads for
+Accounted mocked the engine for the first (faked here the same way) and queued Supabase reads for
 the second; here checkPriorCashRecognition reads real Postgres rows, seeded with posted vouchers. Three kinds of TS case
 have no Postgres counterpart and are not ported: the query-shape assertions (findCalls), "reads one voucher once when
 two payment rows share it" (idx_invoice_payments_je_inv_unique allows one row per voucher and invoice) and the three

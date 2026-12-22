@@ -2,8 +2,7 @@
 port. Its event is a sale.payment_received that states the installment's own share of the moms and the kronor on its
 payment leg, not the whole invoice's moms.
 
-installmentOutputVat (invoice-lines.ts) and createInvoiceCashPartialEntry (invoice-entries.ts) arrive with
-bookkeeping.delta.21; the event case also needs the posting port (lib/posting/port.ts, bookkeeping.api.18) and
+The event case needs the posting port (lib/posting/port.ts, bookkeeping.api.18) and
 invoicePaymentBusinessEvent (invoice-business-events.ts, bookkeeping.api.14).
 """
 

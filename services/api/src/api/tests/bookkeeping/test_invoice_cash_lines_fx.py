@@ -2,8 +2,6 @@
 (crm#1551). The cash entry books the bank leg at the SEK that arrived on the matched row, revenue and moms at the
 invoice's own rate, and the gap as the realised kursvinst (3960) or kursförlust (7960). It used to book the bank leg at
 the invoice's rate, so 1930 disagreed with the bank statement and no kursdiff was booked.
-
-The kursdiff is invoice-lines.ts at f55bc8614 (bookkeeping.delta.21): those cases are behind the pin, the rest run.
 """
 
 from typing import Any

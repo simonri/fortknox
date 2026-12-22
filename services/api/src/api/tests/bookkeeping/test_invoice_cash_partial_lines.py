@@ -3,8 +3,7 @@ books one installment of a never-booked customer invoice, revenue and utgående 
 received. The installments must add up to exactly what one payment of the whole invoice books (buildInvoiceCashLines),
 per account and dimension bag, to the öre, however the invoice is split.
 
-buildInvoiceCashPartialLines is invoice-lines.ts at f55bc8614 (bookkeeping.delta.21): every case is behind the pin. It is
-called as the TS calls it, `(invoice, entity_type, {priorPaid, amount}, customer_name, settlement)`, and its result read
+It is called as the TS calls it, `(invoice, entity_type, {priorPaid, amount}, customer_name, settlement)`, and its result read
 with the TS's keys (ok, reason, lines, settles, paidAfter, description, recognisedBefore).
 """
 

@@ -6,9 +6,6 @@ Skatteverket's payout arrives.
 
 Skatteverket's worked example: arbete 10 000, material 8 000, resa 400, moms 25 % 4 600, rotavdrag 30 % of the labour
 incl. moms 3 750, the customer pays 19 250. Step 1: 19 250 * 0,20 = 3 850 kr moms. Step 2: 3 750 * 0,20 = 750 kr moms.
-
-The split, its recognition and carry, and the deferDeductionShare / deductionBookedSek options are invoice-lines.ts at
-f55bc8614 (bookkeeping.delta.21): those cases read them from the module by name and are strict xfails until it lands.
 """
 
 from decimal import Decimal as D

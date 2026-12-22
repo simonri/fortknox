@@ -10,8 +10,7 @@ from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, fake_invoice_owner_stubs
 
-# invoice-lines.ts and invoice-entries.ts at f55bc8614 (bookkeeping.delta.21) add the overpayment account (crm#253) and
-# the payment fee account (crm#1364) to buildInvoiceCashLines / createInvoiceCashEntry, passed as the TS passes them.
+# The overpayment account (crm#253) and the payment fee account (crm#1364) are passed as the TS passes them.
 cash_lines = cast(Any, build_invoice_cash_lines)
 cash_entry = cast(Any, create_invoice_cash_entry)
 

@@ -1,8 +1,5 @@
 """lib/bookkeeping/__tests__/invoice-entries-domestic-reverse-charge.test.ts: a domestic reverse charge sale
 (byggtjänster, ML 16 kap. 13 §) books its revenue on 3231 (ruta 41) with no output VAT, through every verifikat path.
-
-reverse_charge_domestic arrives in invoice-accounts.ts (bookkeeping.delta.20) and invoice-lines.ts (bookkeeping.delta.21)
-at f55bc8614: the cases are behind the pin until both close.
 """
 
 from typing import Any

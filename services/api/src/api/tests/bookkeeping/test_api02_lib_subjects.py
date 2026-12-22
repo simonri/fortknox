@@ -1,8 +1,6 @@
 """Ports of the src/lib/bookkeeping/__tests__ files filed under bookkeeping.api.02 whose subjects are ported in full:
 
-- line-side.test.ts (15) against api.bookkeeping.line_side (bookkeeping.api.01's port); the 9 cases the f55bc8614 pin
-  added (roundOre's exact öre halves, buildStornoLines, amountInCurrencyToStore) are behind the pin until
-  bookkeeping.delta.21 brings line-side.ts to head
+- line-side.test.ts (15) against api.bookkeeping.line_side, at f55bc8614
 - cash-account-voucher-series.test.ts (7)
 - no-doc-required.test.ts (5): markEntriesNoDocRequired
 - update-draft-entry.test.ts (3): engine.updateDraftEntry
@@ -41,8 +39,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 D = Decimal
-
-# buildStornoLines and amountInCurrencyToStore came early with bookkeeping.delta.20; roundOre is delta.21's.
 
 
 def is_positive_zero(x: Any) -> bool:

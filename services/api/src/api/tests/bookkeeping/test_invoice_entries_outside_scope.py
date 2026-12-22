@@ -2,10 +2,6 @@
 its dröjsmålsränta on the interest-income account 8313 with no output VAT, and 8313 is no ruta of the momsdeklaration.
 Every booking path of a customer invoice (registration, credit note, kontantmetoden payment, header-only fallback) must
 agree.
-
-outside_scope arrived in invoice-accounts.ts with bookkeeping.delta.20 and arrives in invoice-lines.ts with
-bookkeeping.delta.21. The registration case (its 'Dröjsmålsränta' line text) and the header-only fallback (no line account to
-fall back from) are behind the pin until that closes; the credit note and the cash entry already keep the line's 8313.
 """
 
 from typing import Any

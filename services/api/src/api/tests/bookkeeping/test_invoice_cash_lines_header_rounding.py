@@ -3,9 +3,6 @@ its rounded amount to pay while its rows carry the öre (an invoice imported fro
 the total and folds the öresavrundning into the header net). The cash entry books the bank at what is owed, revenue and
 moms at the rows, and the invoice's own öresavrundning on 3740, the way the source system booked it. Without that line
 the entry did not balance and the engine refused it, so the invoice could be neither marked paid nor matched.
-
-The header öresavrundning is invoice-lines.ts at f55bc8614 (bookkeeping.delta.21): those cases are behind the pin, the
-cases the old-pin builder already passes run.
 """
 
 from typing import Any

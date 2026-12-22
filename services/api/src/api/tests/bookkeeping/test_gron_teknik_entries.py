@@ -11,8 +11,7 @@ The proposal and payout/reclaim cases exercise propose-send-lines.ts, propose-pa
 
 At f55bc8614 the kontantmetoden payment preview books only the customer's share (bokslutsmetoden: the grön teknik
 share and its moms wait for the payout) and the year-end carry, buildDeductionCarryLines (invoice-lines.ts), names
-Skatteverket's share. Those cases are strict xfails behind propose-payment-lines.ts (bookkeeping.delta.22) and
-invoice-lines.ts (bookkeeping.delta.21); vat-entries runs unmocked, as at head.
+Skatteverket's share. The preview case is a strict xfail behind propose-payment-lines.ts (bookkeeping.delta.22); vat-entries runs unmocked, as at head.
 """
 
 from decimal import Decimal as D
