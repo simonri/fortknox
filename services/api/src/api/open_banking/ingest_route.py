@@ -39,7 +39,7 @@ async def resolve_bank_ingest_route_rpc(
   lock: bool = False,
 ) -> dict[str, Any]:
   """resolve_bank_ingest_route(p_company_id, p_connection_id, p_account_uid, p_currency, p_lock): the jsonb route
-  `{connectionId, sessionId, accountUid, cashAccountId, ledgerAccount, currency, token}`. Refusals raise PT409 with
+  `{connectionId, sessionId, accountUid, cashAccountId, ledgerAccount, currency, token, aggregator, bic}`. Refusals raise PT409 with
   the SQL's names: BANK_INGEST_CONNECTION_CHANGED (no live connection with a session), BANK_INGEST_ACCOUNT_CHANGED (the
   uid is not exactly one enabled entry in that currency), BANK_INGEST_ROUTE_UNRESOLVED (no enabled cash account bound
   to it in that currency on the entry's ledger) and BANK_INGEST_IDENTITY_CHANGED (the entry's IBAN differs from the
@@ -50,7 +50,8 @@ async def resolve_bank_ingest_route_rpc(
     (
       await session.execute(
         text(
-          f"SELECT id, status, superseded_by, session_id FROM public.bank_connections WHERE company_id = CAST(:c AS uuid) AND id = CAST(:conn AS uuid){share}"
+          f"""SELECT id, status, superseded_by, session_id, aggregator, bic FROM public.bank_connections
+               WHERE company_id = CAST(:c AS uuid) AND id = CAST(:conn AS uuid){share}"""
         ),
         params,
       )
@@ -137,6 +138,8 @@ async def resolve_bank_ingest_route_rpc(
     "ledgerAccount": cash["ledger_account"],
     "currency": cash["currency"],
     "token": cash["token"],
+    "aggregator": connection["aggregator"],
+    "bic": connection["bic"],
   }
 
 

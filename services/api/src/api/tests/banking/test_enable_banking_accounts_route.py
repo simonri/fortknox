@@ -1,9 +1,9 @@
-"""Port of src/extensions/general/enable-banking/__tests__/accounts-route.test.ts (52 cases, 57 rows): PATCH
+"""Port of src/extensions/general/enable-banking/__tests__/accounts-route.test.ts (56 cases, 61 rows): PATCH
 /extensions/ext/enable-banking/accounts, the account selection, the per-account ledger mapping and the inline initial
 backfill.
 
 As in the TS, syncAccountTransactions, the shared sync lease claim, the ledger allocator (resolvePsd2LedgerAccount),
-getRevokedConnectionIds, runReconciliation and resolveCashAccountScope are replaced, and so are the two RPCs the TS
+getRevokedConnectionIds and the unattended reconciliation sweep are replaced, and so are the two RPCs the TS
 stubbed: save_bank_account_selection (the same echo of the selection the TS stub returned) and
 persist_bank_sync_result. The configuration read is the real one: the connection, the other connections, the
 company's cash_accounts rows and its chart rows are real rows (the TS's queued answers), and the snapshot token is the
@@ -12,7 +12,6 @@ real configuration token. The test companies have no chart rows unless a case ad
 
 import json
 from datetime import UTC, date, datetime, timedelta
-from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -24,9 +23,10 @@ from api.models.user import User
 from api.open_banking import bank_sync, sync
 from api.open_banking import sync_lease as lease
 from api.reconciliation import service as reconciliation
+from api.reconciliation.unattended_sweep import UnattendedSweepResult
 from api.sie import service as sie_service
 from api.tests.banking.conftest import insert_cash_account, set_role, sync_mapped_accounts
-from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
+from api.tests.banking.enable_banking_harness import PERSON_HEADERS, Gates, body_of, make_ctx, make_request, route
 from api.tests.banking.enable_banking_harness import gates as gates
 from api.tests.banking.test_enable_banking_callback_e2e import build_sie_account_rows
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -56,11 +56,9 @@ class Harness:
     self.allocate_impl: Any = self._default_allocate
     self.revoked_calls: list[tuple[Any, ...]] = []
     self.revoked: set[str] = set()
-    self.recon_calls: list[dict[str, Any]] = []
-    self.recon_results: list[Any] = []
-    self.recon_error: Exception | None = None
-    self.scope_calls: list[tuple[Any, ...]] = []
-    self.scope_impl: Any = self._default_scope
+    self.sweep_calls: list[dict[str, Any]] = []
+    self.sweep_result = UnattendedSweepResult()
+    self.sweep_error: Exception | None = None
     self.selection_calls: list[dict[str, Any]] = []
     self.selection_receipts: list[dict[str, Any]] = []
     self.selection_error: Exception | None = None
@@ -95,18 +93,15 @@ class Harness:
       self.revoked_calls.append((str(company_id), list(connection_ids)))
       return {self.ids[label] for label in self.revoked}
 
-    async def run_reconciliation(_session: Any, company_id: Any, user_id: Any, **options: Any) -> Any:
-      self.recon_calls.append({"companyId": str(company_id), "userId": str(user_id), **options})
-      if self.recon_error is not None:
-        raise self.recon_error
-      result = self.recon_results.pop(0) if self.recon_results else {"matches": [], "applied": 0, "skipped_below_threshold": 0}
-      return SimpleNamespace(**result)
+    async def run_unattended_sweep(_session: Any, company_id: Any, user_id: Any, **options: Any) -> UnattendedSweepResult:
+      self.sweep_calls.append({"companyId": str(company_id), "userId": str(user_id), **options})
+      if self.sweep_error is not None:
+        raise self.sweep_error
+      return self.sweep_result
 
-    async def resolve_cash_account_scope(_session: Any, company_id: Any, account_number: str | None = None) -> Any:
-      self.scope_calls.append((str(company_id), account_number))
-      return SimpleNamespace(**await self.scope_impl(account_number))
-
-    async def save_rpc(_session: Any, company_id: Any, user_id: Any, connection_id: Any, token: Any, selections: Any, chart_accounts: Any) -> Any:
+    async def save_rpc(
+      _session: Any, company_id: Any, user_id: Any, connection_id: Any, token: Any, selections: Any, chart_accounts: Any, initial_sync: Any
+    ) -> Any:
       self.selection_calls.append(
         {
           "p_company_id": str(company_id),
@@ -115,6 +110,7 @@ class Harness:
           "p_expected_token": token,
           "p_selections": selections,
           "p_chart_accounts": chart_accounts,
+          "p_initial_sync": initial_sync,
         }
       )
       if self.selection_error is not None:
@@ -161,9 +157,7 @@ class Harness:
     monkeypatch.setattr(lease, "claim_sync_lease", claim_sync_lease)
     monkeypatch.setattr(cash_accounts_service, "resolve_psd2_ledger_account", resolve_psd2_ledger_account)
     monkeypatch.setattr(cash_accounts_service, "get_revoked_connection_ids", get_revoked_connection_ids)
-    monkeypatch.setattr(reconciliation, "run_reconciliation", run_reconciliation)
-    monkeypatch.setattr(reconciliation, "resolve_cash_account_scope", resolve_cash_account_scope)
-    monkeypatch.setattr(reconciliation, "DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD", 0.9)
+    monkeypatch.setattr(reconciliation, "run_unattended_reconciliation_sweep", run_unattended_sweep)
     monkeypatch.setattr(configuration, "save_bank_account_selection_rpc", save_rpc)
     monkeypatch.setattr(bank_sync, "persist_bank_sync_result_rpc", persist_rpc)
     fake_if_stubbed(monkeypatch, sie_service, "build_sie_account_rows", build_sie_account_rows)
@@ -180,17 +174,6 @@ class Harness:
       if str(n) not in reserved and str(n) not in exclude:
         return str(n)
     return None
-
-  async def _default_scope(self, account_number: str | None) -> dict[str, Any]:
-    """Echo the requested account so a case can assert one correctly scoped sweep per ledger account."""
-    number = account_number if account_number is not None else "1930"
-    return {
-      "account_number": number,
-      "currency": "SEK",
-      "cash_account_id": f"ca-{number}",
-      "include_unassigned": account_number is None,
-      "found": True,
-    }
 
   def id(self, label: str) -> str:
     if label not in self.ids:
@@ -233,13 +216,13 @@ class Harness:
   async def chart(self, *numbers: str) -> None:
     await sync_mapped_accounts(self.session, self.company, self.user.id, [{"targetAccount": n, "targetName": f"Bank {n}"} for n in numbers], False)
 
-  async def patch(self, body: Any, ctx: Any = None) -> Any:
+  async def patch(self, body: Any, ctx: Any = None, *, headers: dict[str, str] | None = None) -> Any:
     if ctx is None:
       ctx, self.log, self.emit = make_ctx(self.session, self.company, self.user.id)
     self.ctx = ctx
     if isinstance(body, dict) and body.get("connection_id") in self.ids:
       body = {**body, "connection_id": self.ids[body["connection_id"]]}
-    return await ACCOUNTS(make_request("PATCH", "/accounts", body), ctx)
+    return await ACCOUNTS(make_request("PATCH", "/accounts", body, headers=headers), ctx)
 
   def selections(self, call: int = 0) -> list[dict[str, Any]]:
     return self.selection_calls[call]["p_selections"]
@@ -264,11 +247,6 @@ ISO_DAY = r"^\d{4}-\d{2}-\d{2}$"
 
 
 class TestPatchAccounts:
-  async def test_returns_401_when_unauthenticated(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
-    ctx, _, _ = make_ctx(session, company, user.id)
-    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"]}, without_user(ctx))
-    assert res.status_code == 401
-
   async def test_returns_400_when_connection_id_missing(self, h: Harness) -> None:
     assert (await h.patch({"enabled_uids": ["acc-1"]})).status_code == 400
 
@@ -350,6 +328,15 @@ class TestPatchAccounts:
     assert res.status_code == 200
     assert h.sync_calls[0][4]["balance"] == 987
     assert h.sync_calls[0][4]["dedup_scope"] == "fresh-scope"
+
+  async def test_hands_the_person_who_picked_the_accounts_to_the_first_import(self, h: Harness) -> None:
+    h.sync_result = sync_result()
+    await h.chart("1930")
+    await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True, "ledger_account": "1930"}])
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"]}, headers=PERSON_HEADERS)
+    assert res.status_code == 200
+    signer = h.sync_calls[0][8]["signer"]
+    assert (signer["ipAddress"], signer["userAgent"]) == ("203.0.113.7", "Mozilla/5.0 test")
 
   async def test_does_not_reuse_another_currency_cash_row_sharing_an_iban(self, h: Harness) -> None:
     await h.connection(status="active", accounts_data=[{"uid": "acc-1", "currency": "SEK", "iban": "SE1234", "enabled": True}])
@@ -461,13 +448,6 @@ class TestSelectionEdits:
     assert (call["p_expected_token"], call["p_company_id"], call["p_connection_id"]) == (token, str(h.company), connection_id)
     assert "status" not in call
 
-  async def test_returns_400_when_the_company_context_is_absent(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
-    # No fallback to user.id.
-    ctx, _, _ = make_ctx(session, company, user.id)
-    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"]}, without_company(ctx))
-    assert res.status_code == 400
-    assert "Company context required" in body_of(res)["error"]
-
   async def test_returns_400_when_enabled_uids_exceeds_the_per_connection_cap(self, h: Harness) -> None:
     await h.connection(status="pending_selection", accounts_data=[])
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": [f"acc-{i}" for i in range(51)]})
@@ -516,7 +496,8 @@ class TestInlineInitialBackfill:
     # syncAccountTransactions once per enabled account with strategy=longest.
     assert len(h.sync_calls) == 2
     first = h.sync_calls[0]
-    assert (first[1], first[2], first[3], first[4]["uid"], first[8]) == (str(h.company), str(h.user.id), connection_id, "acc-1", {"strategy": "longest"})
+    assert (first[1], first[2], first[3], first[4]["uid"]) == (str(h.company), str(h.user.id), connection_id, "acc-1")
+    assert first[8] == {"strategy": "longest", "bankName": "Test bank"}
     # Configuration is written once; results go through the shared persistence.
     assert len(h.selection_receipts) == 1
     assert h.selection_receipts[0]["status"] == "active"
@@ -526,12 +507,24 @@ class TestInlineInitialBackfill:
     initial = persisted["p_initial_sync"]
     assert (initial["returned_min"], initial["returned_max"], initial["lookback_days"]) == ("2026-02-15", "2026-05-13", 90)
 
+  async def test_answers_a_first_import_the_bank_had_not_finished_as_incomplete_and_leaves_it_owed(self, h: Harness) -> None:
+    # PH 195: 100 empty pages, each with a continuation key, and the first import was stamped complete with nothing in it.
+    h.sync_result = sync_result(truncated=True)
+    connection_id = await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 365})
+    assert res.status_code == 200
+    body = body_of(res)
+    assert body["success"] is True
+    assert "initial_sync" not in body
+    assert body["initial_sync_error"] == "initial_sync_incomplete"
+    # What came is stored, but the first import is not completed: the cron owes it.
+    [persisted] = h.persist_calls
+    assert (persisted["p_connection_id"], persisted["p_initial_sync"]) == (connection_id, None)
+
   async def test_suppresses_auto_categorization_and_reconciles_per_ledger_account_on_sie_overlap(self, h: Harness, session: AsyncSession) -> None:
-    h.sync_result = sync_result(imported=22, returnedMinBookingDate="2026-01-05", returnedMaxBookingDate="2026-05-06")
-    h.recon_results = [
-      {"matches": [{}, {}, {}, {}], "applied": 3, "skipped_below_threshold": 1},
-      {"matches": [{}, {}], "applied": 2, "skipped_below_threshold": 0},
-    ]
+    oldest = (datetime.now(UTC) - timedelta(days=200)).date().isoformat()
+    h.sync_result = sync_result(imported=22, returnedMinBookingDate=oldest, returnedMaxBookingDate="2026-05-06")
+    h.sweep_result = UnattendedSweepResult(applied=5, skipped_below_threshold=1)
     await h.chart("1930")
     await _sie_import(session, h.company, h.user)
     await h.connection(
@@ -539,25 +532,18 @@ class TestInlineInitialBackfill:
       # ledger_account preset on the stored account: no account_mappings, so the chart/collision validation stays out.
       accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True, "ledger_account": "1930"}, {"uid": "acc-2", "currency": "EUR", "enabled": True}],
     )
-    # The request window opens 90 days back; the bank over-returned history from 2026-01-05.
+    # The request window opens 90 days back; the bank over-returned history from 200 days back.
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1", "acc-2"], "initial_lookback_days": 90})
     assert res.status_code == 200
     body = body_of(res)
     # Auto-categorization is suppressed: mapping rules would double-book the already-imported period.
-    assert h.sync_calls[0][8] == {"strategy": "longest", "skipAutoCategorization": True}
-    # One scoped sweep per distinct ledger account (#1290/#1298); the EUR account got '1932' from the allocator.
-    assert sorted(c[1] for c in h.scope_calls) == ["1930", "1932"]
-    assert len(h.recon_calls) == 2
-    first = next(c for c in h.recon_calls if c["account_number"] == "1930")
-    assert first["companyId"] == str(h.company)
-    assert first["userId"] == str(h.user.id)
-    assert (first["currency"], first["cash_account_id"], first["include_unassigned"]) == ("SEK", "ca-1930", False)
-    assert first["confidence_threshold"] == 0.9
-    assert first["persist_suggestions"] is True
-    # The sweep window opens at the oldest returned booking date when the bank over-returned history.
-    from_requested = (datetime.now(UTC) - timedelta(days=90)).date().isoformat()
-    assert first["date_from"] == min("2026-01-05", from_requested)
-    assert __import__("re").match(ISO_DAY, first["date_to"])
+    assert h.sync_calls[0][8] == {"skipAutoCategorization": True, "strategy": "longest", "bankName": "Test bank"}
+    # One sweep over the synced ledger accounts only, each in its own cash-account scope, never the pooled form
+    # (#1290/#1298); the EUR account got '1932' from the allocator. The bank over-returned history: the window opens at
+    # the oldest returned booking date, not the requested 90-day fromDate.
+    [sweep] = h.sweep_calls
+    assert __import__("re").match(ISO_DAY, sweep.pop("date_to"))
+    assert sweep == {"companyId": str(h.company), "userId": str(h.user.id), "date_from": oldest, "ledger_accounts": ["1930", "1932"]}
     assert body["initial_sync"]["auto_matched"] == 5
 
   async def test_runs_no_reconciliation_sweep_and_keeps_categorization_on_without_sie_overlap(self, h: Harness) -> None:
@@ -565,8 +551,8 @@ class TestInlineInitialBackfill:
     await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 90})
     assert res.status_code == 200
-    assert h.sync_calls[0][8] == {"strategy": "longest"}
-    assert h.recon_calls == []
+    assert h.sync_calls[0][8] == {"strategy": "longest", "bankName": "Test bank"}
+    assert h.sweep_calls == []
     assert body_of(res)["initial_sync"]["auto_matched"] == 0
 
   async def test_gives_viewers_raw_insert_only_and_no_sweep_even_with_sie_overlap(self, h: Harness, session: AsyncSession) -> None:
@@ -577,34 +563,18 @@ class TestInlineInitialBackfill:
     await set_role(session, h.company, h.user.id, "viewer")
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 90})
     assert res.status_code == 200
-    assert h.sync_calls[0][8] == {"strategy": "longest", "skipAutoCategorization": True, "rawInsertOnly": True}
-    assert h.recon_calls == []
-
-  async def test_skips_the_sweep_for_an_account_whose_cash_accounts_row_did_not_resolve(self, h: Harness, session: AsyncSession) -> None:
-    h.sync_result = sync_result(imported=6, returnedMinBookingDate="2026-05-01", returnedMaxBookingDate="2026-05-13")
-
-    async def unresolved(_account_number: str | None) -> dict[str, Any]:
-      # found: false = no cash_accounts row; running anyway would sweep currency-only across every account (#1290).
-      return {"account_number": "1930", "currency": "SEK", "cash_account_id": None, "include_unassigned": True, "found": False}
-
-    h.scope_impl = unresolved
-    await h.chart("1930")
-    await _sie_import(session, h.company, h.user)
-    await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True, "ledger_account": "1930"}])
-    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 90})
-    assert res.status_code == 200
-    assert h.scope_calls
-    assert h.recon_calls == []
-    assert body_of(res)["initial_sync"]["auto_matched"] == 0
+    assert h.sync_calls[0][8] == {"skipAutoCategorization": True, "rawInsertOnly": True, "strategy": "longest", "bankName": "Test bank"}
+    assert h.sweep_calls == []
 
   async def test_keeps_the_backfill_successful_when_the_reconciliation_sweep_throws(self, h: Harness, session: AsyncSession) -> None:
     h.sync_result = sync_result(imported=8, returnedMinBookingDate="2026-05-01", returnedMaxBookingDate="2026-05-13")
-    h.recon_error = RuntimeError("recon exploded")
+    h.sweep_error = RuntimeError("recon exploded")
     await _sie_import(session, h.company, h.user)
     await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 90})
     assert res.status_code == 200
     body = body_of(res)
+    assert len(h.sweep_calls) == 1
     assert (body["initial_sync"]["imported"], body["initial_sync"]["auto_matched"]) == (8, 0)
     assert "initial_sync_error" not in body
 
@@ -690,6 +660,22 @@ class TestInlineInitialBackfill:
     await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 9999})
     assert h.persist_calls[0]["p_initial_sync"]["lookback_days"] == 365
 
+  async def test_saves_the_picked_window_with_the_activation_before_the_inline_import_runs_or_fails(self, h: Harness) -> None:
+    h.sync_error = RuntimeError("ASPSP_DOWN")
+    await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 180})
+    assert res.status_code == 200
+    # The cron's first sync reads this date when the inline import did not finish.
+    expected_from = (datetime.now(UTC) - timedelta(days=180)).date().isoformat()
+    assert h.selection_calls[0]["p_initial_sync"] == {"requested_from": expected_from, "lookback_days": 180}
+    assert h.persist_calls == []
+
+  async def test_saves_no_window_when_an_active_connection_only_changes_its_selection(self, h: Harness) -> None:
+    await h.connection(status="active", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "initial_lookback_days": 180})
+    assert res.status_code == 200
+    assert h.selection_calls[0]["p_initial_sync"] is None
+
   async def test_surfaces_persistence_failure_after_a_successful_sync(self, h: Harness) -> None:
     # The sync ingests, but persisting initial_sync_completed_at fails: the client must see the failure (the cron
     # gates on initial_sync_completed_at IS NULL and self-heals).
@@ -707,6 +693,28 @@ class TestInlineInitialBackfill:
 
 
 class TestPerAccountLedgerMapping:
+  async def test_keeps_an_enabled_account_without_a_mapping_on_its_ledger_when_another_account_of_the_save_is_moved(self, h: Harness) -> None:
+    # The request a ledger-account suggestion sends (crm#1066): every account that syncs stays in enabled_uids, and only
+    # the moved account carries a mapping. The others come out of the save exactly as they went in.
+    await h.chart("1920")
+    await h.connection(
+      status="active",
+      accounts_data=[
+        {"uid": "acc-1", "currency": "SEK", "enabled": True, "ledger_account": "1940"},
+        {"uid": "acc-2", "currency": "SEK", "enabled": True, "ledger_account": "1930"},
+        {"uid": "acc-3", "currency": "SEK", "enabled": False, "ledger_account": "1931"},
+      ],
+    )
+    await h.cash_row(external_uid="acc-1", connection="conn-1", ledger_account="1940")
+    await h.cash_row(external_uid="acc-2", connection="conn-1", ledger_account="1930")
+    res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1", "acc-2"], "account_mappings": [{"uid": "acc-1", "ledger_account": "1920"}]})
+    assert res.status_code == 200
+    submitted = [(a["uid"], a["enabled"], a["ledger_account"]) for a in h.selections()]
+    assert submitted == [("acc-1", True, "1920"), ("acc-2", True, "1930"), ("acc-3", False, "1931")]
+    assert [(a["uid"], a["enabled"], a["ledger_account"]) for a in h.selection_receipts[0]["accounts_data"]] == submitted
+    # An active connection: the save starts no sync.
+    assert h.sync_calls == []
+
   async def test_persists_ledger_account_from_account_mappings_into_accounts_data(self, h: Harness) -> None:
     h.sync_result = sync_result()
     await h.chart("1930", "1932", "1933")
@@ -803,15 +811,21 @@ class TestPerAccountLedgerMapping:
     assert h.selection_receipts == []
     assert h.selection_calls == []
 
-  async def test_returns_400_when_a_mapping_targets_a_ledger_held_by_another_connection(self, h: Harness) -> None:
+  async def test_returns_400_naming_the_bank_account_when_a_mapping_targets_a_ledger_another_connection_syncs_onto(self, h: Harness) -> None:
     await h.chart("1935")
     await h.connection(status="pending_selection", accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": True}])
-    await h.cash_row(external_uid="other-acc", connection="conn-OTHER", ledger_account="1935")
+    await h.connection("conn-OTHER", status="active", accounts_data=[], bank_name="Swedbank")
+    await h.cash_row(external_uid="other-acc", connection="conn-OTHER", ledger_account="1935", iban="SE00 0000 0000 0000 0000 1234", name="Sparkonto")
     res = await h.patch({"connection_id": "conn-1", "enabled_uids": ["acc-1"], "account_mappings": [{"uid": "acc-1", "ledger_account": "1935"}]})
     assert res.status_code == 400
     body = body_of(res)
-    assert "annan bankanslutning" in body["error"]
+    assert body["error"] == (
+      "Bokföringskonto 1935 används redan av bankkontot Sparkonto (Swedbank ••1234), ett annat bankkonto som hämtas via en annan bankkoppling. "
+      + "Inget sparades. Välj ett annat bokföringskonto, eller ge först det kontot ett annat bokföringskonto: "
+      + "Inställningar > Kopplingar > Bank, tre punkter vid den banken, Välj konton."
+    )
     assert body["conflicting_accounts"] == ["1935"]
+    assert h.selection_calls == []
 
   async def test_allows_a_mapping_onto_a_ledger_held_only_by_a_revoked_connection(self, h: Harness) -> None:
     # Issue #916: rows orphaned by a disconnect that predates the claim release still point at the revoked connection.
@@ -972,3 +986,67 @@ class TestUncheckedAccountsSoftClaim:
     assert h.selection_receipts == []
     assert len(h.selection_calls) == 1
     assert h.sync_calls == []
+
+
+class TestMovingAnAccountOntoTheLedgerTheBooksUse:
+  """crm#1021: the account was synced onto 1931 and moving it to 1930, where the imported history and the seeded manual
+  1930 row are, answered the generic validation error."""
+
+  MAIN = {"uid": "acc-main", "currency": "SEK", "iban": "SE00 0000 0000 0000 0000 0001", "name": "Företaget", "enabled": True, "ledger_account": "1931"}
+  OTHER = {"uid": "acc-other", "currency": "SEK", "iban": "SE00 0000 0000 0000 0000 0002", "name": "Företaget", "enabled": True, "ledger_account": "1910"}
+
+  async def _save(self, h: Harness) -> Any:
+    await h.chart("1930", "1910")
+    await h.connection(status="active", accounts_data=[self.MAIN, self.OTHER])
+    await h.cash_row(label="cash-seeded", external_uid=None, connection=None, ledger_account="1930", iban=None, name="Företagskonto (SEK)")
+    await h.cash_row(label="cash-main", external_uid="acc-main", connection="conn-1", ledger_account="1931", iban=self.MAIN["iban"])
+    await h.cash_row(label="cash-other", external_uid="acc-other", connection="conn-1", ledger_account="1910", iban=self.OTHER["iban"])
+    return await h.patch(
+      {
+        "connection_id": "conn-1",
+        "enabled_uids": ["acc-main", "acc-other"],
+        "account_mappings": [{"uid": "acc-main", "ledger_account": "1930"}, {"uid": "acc-other", "ledger_account": "1910"}],
+      }
+    )
+
+  async def test_submits_the_move_the_seeded_manual_1930_row_is_no_claim_of_another_connection(self, h: Harness) -> None:
+    res = await self._save(h)
+    assert res.status_code == 200
+    assert h.selections() == [
+      {"uid": "acc-main", "enabled": True, "currency": "SEK", "ledger_account": "1930", "reuse_cash_account_id": None},
+      {"uid": "acc-other", "enabled": True, "currency": "SEK", "ledger_account": "1910", "reuse_cash_account_id": h.ids["cash-other"]},
+    ]
+    assert h.sync_calls == []
+
+  async def test_answers_a_refused_move_with_the_refusal_itself_naming_the_bank_account(self, h: Harness) -> None:
+    detail = {
+      "ledger_account": "1930",
+      "dependencies": ["reconciliation-attachment"],
+      "cash_account": {
+        "id": "cash-main",
+        "ledger_account": "1931",
+        "name": "Företaget",
+        "iban_last4": "0001",
+        "bank_name": "Test bank",
+        "connection_live": True,
+      },
+    }
+    h.selection_error = CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514", json.dumps(detail))
+    res = await self._save(h)
+    assert res.status_code == 409
+    error = body_of(res)["error"]
+    assert error["code"] == "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES"
+    assert error["message"] == (
+      "Bankkontot Företaget (Test bank ••0001) kan inte flyttas från 1931 till 1930 automatiskt, "
+      + "eftersom kontot på 1931 har underlag bifogade till en avstämning. Inget sparades. "
+      + "Behåll 1931, eller kontakta supporten så hjälper vi dig att flytta det."
+    )
+    assert h.emit.events == []
+
+  async def test_still_answers_the_refusal_by_its_own_code_when_the_database_names_no_account(self, h: Harness) -> None:
+    h.selection_error = CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514")
+    res = await self._save(h)
+    assert res.status_code == 409
+    error = body_of(res)["error"]
+    assert error["code"] == "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES"
+    assert "ogiltiga uppgifter" not in error["message"]

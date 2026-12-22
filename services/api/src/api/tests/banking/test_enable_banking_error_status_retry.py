@@ -104,6 +104,24 @@ class TestRetryFromErrorStatus:
     assert isinstance(persisted["p_completed_at"], str)
     assert persisted["p_accounts"] == [{"uid": "acc-1"}]
 
+  async def test_never_fetches_a_mirror_card_account_an_old_row_still_has_switched_on(self, h: Harness) -> None:
+    # crm#1097: retrying such a failed connection ("Försök igen") used to import an opposite-sign twin of every card
+    # purchase again, while the settings line said the card account is not fetched.
+    h.sync_result = sync_result()
+    connection_id = await connection(
+      h,
+      status="error",
+      error_message=RAW_EB_ERROR,
+      accounts_data=[
+        {"uid": "acc-1", "currency": "SEK", "enabled": True, "iban": "SE1"},
+        {"uid": "card", "currency": "SEK", "enabled": True, "name": "SVEA_MQ_Debit_B2B"},
+      ],
+    )
+    res = await sync(h, connection_id)
+    assert res.status_code == 200
+    assert [call[4]["uid"] for call in h.sync_calls] == ["acc-1"]
+    assert h.persist_calls[0]["p_accounts"] == [{"uid": "acc-1"}]
+
   async def test_holds_the_shared_sync_lease_before_calling_the_bank_without_ever_waiting_on_it(self, h: Harness) -> None:
     # "Synka nu" is never put on a cooldown, but the cron and the agent-triggered sync stay off the connection.
     spies: Spies = h.spies  # type: ignore[attr-defined]

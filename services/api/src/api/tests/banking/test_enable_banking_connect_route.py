@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts (16 cases, 18 rows; the zombie case's is()-filter
+"""Port of src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts (19 cases, 21 rows; the zombie case's is()-filter
 assertions are their own test, test_keeps_established_rows_out_of_the_sweep): POST
 /extensions/ext/enable-banking/connect, the credential prefill, the never-activated row sweep, the auth-method pinning
 and the existing-connection guard.
@@ -136,18 +136,18 @@ class TestConnectCredentialPrefill:
         {"name": "companyId", "required": True, "template": "^\\d{10}$"},
       ],
     }
-    await self._company(session, company, "556809-8239")
+    await self._company(session, company, "554455-6672")
     ctx, log, _ = make_ctx(session, company, user.id)
     response = await CONNECT(connect_request(), ctx)
     assert response.status_code == 200
     assert len(h.start_calls) == 1
     args = h.start_calls[0]
     assert args[5] == "BANKID"
-    assert args[7] == {"companyId": "5568098239"}
+    assert args[7] == {"companyId": "5544556672"}
     # The value never reaches the log line; only which keys were sent.
     started = started_line(log)
     assert started["credentials_prefilled"] == ["companyId"]
-    assert "5568098239" not in json.dumps(started)
+    assert "5544556672" not in json.dumps(started)
 
   async def test_sends_no_company_id_for_a_sole_trader(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
     # Nordea business: the person types it on the bank page.
@@ -162,7 +162,7 @@ class TestConnectCredentialPrefill:
     self, h: Harness, session: AsyncSession, company: UUID, user: User
   ) -> None:
     h.method = {"name": "BANKID", "approach": "DECOUPLED", "hidden_method": True}
-    await self._company(session, company, "556809-8239")
+    await self._company(session, company, "554455-6672")
     ctx, _, _ = make_ctx(session, company, user.id)
     response = await CONNECT(connect_request(), ctx)
     assert response.status_code == 200
@@ -426,3 +426,66 @@ class TestConnectExistingConnectionGuard:
     body = body_of(response)
     assert len(h.start_calls) == 1
     assert {str(r["id"]) for r in await connections(session, company)} == {dead, body["connection_id"]}
+
+
+class TestConnectWhenOpenPaymentsAlreadyReadsTheBank:
+  """The lookup itself is api.open_banking.open_payments_sibling's; here the Open Payments row is a real one and the
+  recorded call is the one the route makes."""
+
+  @pytest.fixture(autouse=True)
+  def _record(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    self.sibling_calls: list[tuple[str, str]] = []
+    original = extension.find_open_payments_sibling
+
+    async def find(session: AsyncSession, company_id: str, bank_name: str) -> Any:
+      self.sibling_calls.append((str(company_id), bank_name))
+      return await original(session, company_id, bank_name)
+
+    monkeypatch.setattr(extension, "find_open_payments_sibling", find)
+
+  async def _open_payments(self, session: AsyncSession, company: UUID, user: User) -> str:
+    return await insert_connection(
+      session,
+      company,
+      user,
+      status="active",
+      bank_name="Länsförsäkringar",
+      aggregator="open_payments",
+      provider="open_payments",
+      bic="SWEDSESS",
+      session_id="consent-1",
+    )
+
+  async def test_refuses_before_the_bank_login_and_names_the_connection_that_holds_the_bank(
+    self, h: Harness, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    held = await self._open_payments(session, company, user)
+    ctx, _, _ = make_ctx(session, company, user.id)
+    response = await CONNECT(connect_request({"aspsp_name": "Länsförsäkringar Bank", "aspsp_country": "SE", "psu_type": "business"}), ctx)
+    assert response.status_code == 409
+    body = body_of(response)
+    assert body["code"] == "OPEN_PAYMENTS_CONNECTION_EXISTS"
+    assert body["existing_connection_id"] == held
+    assert "Länsförsäkringar" in body["error"]
+    assert "Koppla bort" in body["error"]
+    assert self.sibling_calls == [(str(company), "Länsförsäkringar Bank")]
+    assert h.start_calls == []
+    # Nothing was written: no pending row for an attempt that never starts.
+    assert [str(r["id"]) for r in await connections(session, company)] == [held]
+
+  async def test_force_new_does_not_pass_it(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
+    # The callback would refuse the accounts all the same.
+    await self._open_payments(session, company, user)
+    ctx, _, _ = make_ctx(session, company, user.id)
+    response = await CONNECT(connect_request({"aspsp_name": "Länsförsäkringar Bank", "aspsp_country": "SE", "force_new": True}), ctx)
+    assert response.status_code == 409
+    assert h.start_calls == []
+
+  async def test_a_reconnect_of_an_enable_banking_row_is_not_asked(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
+    # That row already holds its own accounts.
+    await self._open_payments(session, company, user)
+    row = await insert_connection(session, company, user, status="expired", bank_name="Länsförsäkringar Bank", provider="lansforsakringar-bank-se")
+    ctx, _, _ = make_ctx(session, company, user.id)
+    response = await CONNECT(connect_request({"connection_id": row}), ctx)
+    assert self.sibling_calls == []
+    assert response.status_code == 200

@@ -7,7 +7,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
-from api.transactions import inbox_underlag, unbooked, underlag_read
+from api.transactions import bank_feed_switch_campaign, inbox_underlag, unbooked, underlag_read
+from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR as OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
 from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
 from api.transactions.payments.swish import is_valid_swish as is_valid_swish
@@ -120,7 +121,8 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
 
 
 # src/lib/bank-feed/switch-campaign.ts and switch-notifications.ts: the Enable Banking to Open Payments switch campaign
-# (banking.api.12). Stubs (PLAN 4.10) for tenancy.delta.01: the byrå client list's Bankkoppling column and POST
+# (banking.api.12; the parts the environment decides are api.transactions.bank_feed_switch_campaign, ported early by
+# banking.delta.07). The rest are stubs (PLAN 4.10) for tenancy.delta.01: the byrå client list's Bankkoppling column and POST
 # /clients/bank-switch/remind. A CompanySwitchState is a dict {state ('done' | 'pending' | 'uncovered'), pending,
 # uncovered ([{connection_id, bank_name}]), open_payments, deadline, days_left, passed, urgent}.
 
@@ -128,17 +130,17 @@ async def release_reversed_entry_transactions(session: Any, company_id: Any, ent
 def switch_campaign() -> dict[str, Any]:
   """switchCampaign: the campaign as the environment declares it (OPENPAYMENTS_SWITCH_DEADLINE): {on: True,
   deadline: 'yyyy-MM-dd'} or {on: False, deadline: None}."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchCampaign")
+  return bank_feed_switch_campaign.switch_campaign()
 
 
 def switch_mails_enabled() -> bool:
   """switchMailsEnabled: OPENPAYMENTS_SWITCH_MAILS is 'true'."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchMailsEnabled")
+  return bank_feed_switch_campaign.switch_mails_enabled()
 
 
 def switch_days_left(deadline: str, now: datetime | None = None) -> int:
   """switchDaysLeft: whole Swedish calendar days from today to the deadline; 0 on the day, negative after."""
-  raise PortStub("src/lib/bank-feed/switch-campaign.ts:switchDaysLeft")
+  return bank_feed_switch_campaign.switch_days_left(deadline, now)
 
 
 async def switch_states_for_companies(session: AsyncSession, company_ids: list[str] | None, *, now: datetime | None = None) -> dict[str, dict[str, Any]]:
@@ -152,11 +154,6 @@ async def send_byra_nudge(session: AsyncSession, *, company_id: str, state: dict
   byra_nudge, refused inside the seven-day cooldown: {outcome ('sent' | 'no_recipient' | 'not_configured' | 'failed' |
   'recently_sent' | 'not_pending'), recipients, last_sent_at}."""
   raise PortStub("src/lib/bank-feed/switch-notifications.ts:sendByraNudge")
-
-
-OPEN_PAYMENTS_AGGREGATOR = "open_payments"
-"""src/lib/bank-sync/aggregator.ts OPEN_PAYMENTS_AGGREGATOR (bank_connections.aggregator). An owner value copied for
-events.api.03 (RULINGS 1), pinned by tests/events/test_handlers.py."""
 
 
 async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:

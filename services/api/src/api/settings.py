@@ -307,6 +307,11 @@ class Settings(BaseSettings):
   # The PSU type the bank list asks for when the caller names none ("business" when unset).
   ENABLE_BANKING_PSU_TYPE: str = ""
   BANK_CONSENT_EXPIRY_EMAILS: str = ""
+  # The Enable Banking to Open Payments switch campaign (api.transactions.bank_feed_switch_campaign): the deadline (an ISO
+  # date) switches it on and closes Enable Banking to new connections, and past it the Enable Banking feed is over.
+  # Unset means no campaign. SWITCH_MAILS exactly "true" lets it send mail.
+  OPENPAYMENTS_SWITCH_DEADLINE: str = ""
+  OPENPAYMENTS_SWITCH_MAILS: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""

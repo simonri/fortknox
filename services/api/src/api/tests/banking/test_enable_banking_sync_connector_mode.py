@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts (8 cases): syncAccountTransactions
+"""Port of src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts (10 cases): syncAccountTransactions
 through the hosted connector (POST {connector}/sync).
 
 The TS stubbed the global fetch, mocked bankConnectorMode, uploadDocument and the api-client's transaction and balance
@@ -85,6 +85,7 @@ class Connector:
     self.calls: list[tuple[str, dict[str, Any]]] = []
     self.answer: Any = None
     self.uploads: list[tuple[Any, ...]] = []
+    self.upload_ids: list[str] = []
 
     async def fetch(url: str, init: dict[str, Any] | None = None) -> Any:
       self.calls.append((url, dict(init or {})))
@@ -106,7 +107,7 @@ class Connector:
 
     async def upload(*args: Any) -> Any:
       self.uploads.append(args)
-      return {"id": "doc"}
+      return {"id": self.upload_ids.pop(0) if self.upload_ids else "doc"}
 
     async def no_direct_fetch(*_: Any) -> Any:
       raise AssertionError("the direct path must not run in connector mode")
@@ -177,6 +178,8 @@ class TestSyncAccountTransactionsInConnectorMode:
     assert raw[0]["bank_connection_id"] == "conn-1"
     assert raw[1]["counterparty_iban"] is None
     assert raw[1]["counterparty_account"] == "123456789"
+    # A service that predates the optional fields: the rows sync without them.
+    assert [raw[0][key] for key in ("reference", "value_date", "provider_transaction_id", "raw_document_id")] == [None] * 4
     assert acc["dedup_scope"] == "SE4550000000058398257466"
     assert len(c.uploads) == 2
     assert result["imported"] == 2
@@ -208,6 +211,96 @@ class TestSyncAccountTransactionsInConnectorMode:
     assert [str(r["amount"]) for r in raw] == [str(d) for d in direct]
     direct_ids = build_stable_external_ids("eb", "SE4550000000058398257466", [{"date": "2026-09-01", "amount": d} for d in direct])
     assert [r["external_id"] for r in raw] == direct_ids
+
+  async def test_keeps_nordeas_card_holds_out_on_the_connector_path_too(self, session: AsyncSession, c: Connector) -> None:
+    # crm#2076.
+    hold = {
+      **REMOTE["transactions"][0],
+      "booking_date": "2026-11-21",
+      "value_date": "2026-11-21",
+      "description": "Reservation Kortköp FACEBK *7K4XZ2PQ9M",
+    }
+    c.answer = response(200, {**REMOTE, "transactions": [*REMOTE["transactions"], hold]})
+    ingest = Ingest()
+    result = await run(session, account(), ingest, {"bankName": "Nordea"})
+    assert [r["description"] for r in ingest.calls[0][3]] == ["Kortköp ICA", "Kortköp ICA"]
+    # The service's pending entry and the hold: both not booked.
+    assert (result["notBooked"], result["returnedMaxBookingDate"]) == (2, "2026-09-01")
+
+  async def test_carries_every_contract_field_to_ingest_and_links_each_row_to_the_raw_page_it_came_in(self, session: AsyncSession, c: Connector) -> None:
+    row = {
+      "booking_date": "2026-09-02",
+      "amount": 1250,
+      "currency": "SEK",
+      "description": "Faktura 1001",
+      "counterparty_name": "Kund AB",
+      "counterparty_account": "SE4550000000058398257466",
+      "reference": "1001000000017",
+      "merchant_category_code": "5411",
+      "bank_transaction_code": "PMNT/RCDT",
+      "proprietary_bank_transaction_code": "BG",
+      "value_date": "2026-09-03",
+      "provider_transaction_id": "ENTRY-1",
+      "end_to_end_id": "ACC0F3A2026",
+      "counterparty_iban": "SE4550000000058398257466",
+      "raw_page_index": 1,
+      "counterparty_org_number": "5560160680",
+      "instructed_amount": 112.5,
+      "instructed_currency": "EUR",
+      "exchange_rate": 11.11,
+      "balance_after": 20500.5,
+      "is_enriched": True,
+      "parts": [
+        {
+          "amount": 1250,
+          "currency": "SEK",
+          "counterparty_name": "Kund AB",
+          "counterparty_org_number": "5560160680",
+          "counterparty_account": None,
+          "reference": "1001000000017",
+          "invoice_numbers": ["1001"],
+          "message": None,
+          "provider_part_id": "P1",
+        }
+      ],
+    }
+    # Every contract field and the ingest field it must reach. The Bankgirot split (`parts`) lands nowhere yet.
+    lands: dict[str, dict[str, Any]] = {
+      "booking_date": {"date": "2026-09-02"},
+      "amount": {"amount": Decimal(1250)},
+      "currency": {"currency": "SEK"},
+      "description": {"description": "Faktura 1001"},
+      "counterparty_name": {"merchant_name": "Kund AB"},
+      "counterparty_account": {"counterparty_iban": "SE4550000000058398257466"},
+      "reference": {"reference": "1001000000017"},
+      "merchant_category_code": {"mcc_code": 5411},
+      "bank_transaction_code": {"bank_transaction_code": "PMNT/RCDT"},
+      "proprietary_bank_transaction_code": {"proprietary_bank_transaction_code": "BG"},
+      "value_date": {"value_date": "2026-09-03"},
+      "provider_transaction_id": {"provider_transaction_id": "ENTRY-1"},
+      "end_to_end_id": {"end_to_end_id": "ACC0F3A2026"},
+      "counterparty_iban": {"counterparty_iban": "SE4550000000058398257466"},
+      "raw_page_index": {"raw_document_id": "doc-p2"},
+      "counterparty_org_number": {"counterparty_org_number": "5560160680"},
+      "instructed_amount": {"instructed_amount": Decimal("112.5")},
+      "instructed_currency": {"instructed_currency": "EUR"},
+      # A SEK account: the bank's rate rides exchange_rate.
+      "exchange_rate": {"exchange_rate": Decimal("11.11")},
+      "balance_after": {"balance_after": Decimal("20500.5")},
+      "is_enriched": {"is_enriched": True},
+      "parts": {},
+    }
+    assert set(lands) == set(row)
+    c.upload_ids = ["doc-p1", "doc-p2"]
+    c.answer = response(200, {**REMOTE, "transactions": [row, {**row, "booking_date": "2026-09-04", "raw_page_index": 2}]})
+    ingest = Ingest()
+    await run(session, account(), ingest)
+    raw = ingest.calls[0][3]
+    for field, expected in lands.items():
+      assert {key: raw[0][key] for key in expected} == expected, field
+    assert isinstance(raw[0]["balance_after"], Decimal)
+    # An index past the archived pages links nothing rather than a wrong page.
+    assert raw[1]["raw_document_id"] is None
 
   async def test_maps_the_connector_410_onto_session_expired_error(self, session: AsyncSession, c: Connector) -> None:
     c.answer = response(410, {"error": "expired", "code": "CONNECTOR_BANK_SESSION_EXPIRED", "retryable": False})

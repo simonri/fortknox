@@ -27,3 +27,10 @@ def is_mirror_card_account(account: Mapping[str, Any]) -> bool:
   if _trimmed(account.get("iban")):
     return False
   return not _trimmed(account.get("bban"))
+
+
+def is_synced_account(account: Mapping[str, Any]) -> bool:
+  """isSyncedAccount: whether a bank sync fetches this stored account: switched on (a missing flag counts as on, for rows
+  that predate the per-account toggle) and never a mirror card account, whatever its flag says (crm#1097). Every sync
+  path filters with this."""
+  return account.get("enabled") is not False and not is_mirror_card_account(account)

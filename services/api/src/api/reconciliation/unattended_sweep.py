@@ -2,6 +2,7 @@
 reconciliation.api.01): one runReconciliation per enabled cash account, at the unattended floor, persisting the
 0.75-0.89 band as suggestions. What the post-sync path and "Kör matchning igen" (bank/run all_accounts) run."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.logger import create_logger
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db
+from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
 
 log = create_logger("reconciliation.unattended-sweep")
 
@@ -61,10 +63,17 @@ async def run_unattended_reconciliation_sweep(
   date_to: str | None = None,
   confidence_threshold: float | None = None,
   persist_suggestions: bool = True,
+  ledger_accounts: Sequence[str] | None = None,
+  journal_entry_ids: Sequence[str] | None = None,
 ) -> UnattendedSweepResult:
   """runUnattendedReconciliationSweep: every enabled cash account in ledger order (1930/SEK when the company has none),
   each scoped to its own id; the primary alone claims unassigned rows. A failed account counts one error and the
-  sweep goes on (its writes roll back with its savepoint)."""
+  sweep goes on (its writes roll back with its savepoint).
+
+  `ledger_accounts` sweeps only those ledger accounts' cash accounts (a bank sync sweeps the accounts it fetched); one
+  without an enabled row is skipped, never widened to the pooled 1930 run. `journal_entry_ids` keeps only these
+  verifikat's matches (run_reconciliation's only_journal_entry_ids): the sweep a door runs for the one verifikat it
+  just posted."""
   floor = confidence_threshold if confidence_threshold is not None else bank.DEFAULT_UNATTENDED_CONFIDENCE_THRESHOLD
   try:
     rows = await db.rows(
@@ -75,9 +84,13 @@ async def run_unattended_reconciliation_sweep(
   except Exception as err:
     raise RuntimeError("Kunde inte hämta kassakonton för avstämningssvepet") from err
 
-  scopes = (
-    [(row["id"], row["ledger_account"], row.get("currency") or "SEK", bool(row.get("is_primary"))) for row in rows] if rows else [(None, "1930", "SEK", True)]
+  scoped = rows if ledger_accounts is None else [row for row in rows if row["ledger_account"] in set(ledger_accounts)]
+  scopes: list[tuple[str | None, str, str, bool]] = (
+    [(row["id"], row["ledger_account"], row.get("currency") or "SEK", bool(row.get("is_primary"))) for row in scoped]
+    if scoped or ledger_accounts is not None
+    else [(None, DEFAULT_SETTLEMENT_ACCOUNT, "SEK", True)]
   )
+  named: dict[str, Any] = {} if journal_entry_ids is None else {"only_journal_entry_ids": journal_entry_ids}
 
   accounts: list[SweepAccountResult] = []
   for cash_account_id, account_number, currency, include_unassigned in scopes:
@@ -95,6 +108,7 @@ async def run_unattended_reconciliation_sweep(
           include_unassigned=include_unassigned,
           confidence_threshold=floor,
           persist_suggestions=persist_suggestions,
+          **named,
         )
       accounts.append(
         SweepAccountResult(

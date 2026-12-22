@@ -80,7 +80,7 @@ class TestInitialBackfillRace:
     assert (job_company, job_user, job_connection) == (str(h.company), user_id, connection_id)
     assert [a["uid"] for a in accounts] == ["acc-1"]
     assert from_date < to_date
-    assert options == {"strategy": "longest"}
+    assert options == {"strategy": "longest", "bankName": "Test bank"}
     assert any("Inline initial backfill failed" in message and fields["error"] == "initial_sync_timeout" for message, fields in h.log.calls["error"])
     # Cancelled between statements: the account's savepoint undid its import, and nothing else was rolled back (the
     # session keeps its state, the ORM user included).

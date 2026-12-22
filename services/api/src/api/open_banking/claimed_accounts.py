@@ -28,14 +28,30 @@ def partition_by_claim[T: Mapping[str, Any]](accounts: Sequence[T]) -> tuple[lis
   return own, claimed_elsewhere
 
 
+def partition_accounts[T: Mapping[str, Any]](accounts: Sequence[T]) -> tuple[list[T], list[T], list[T]]:
+  """partitionAccounts: `{own, claimedElsewhere, mirrorCards}` as a tuple, the one way every surface that lists a
+  connection's accounts splits them (crm#1097). Mirror cards are taken out before the claim split, so no claim flag can
+  put one behind the disclosure."""
+  mirror_cards = [account for account in accounts if is_mirror_card_account(account)]
+  own, claimed_elsewhere = partition_by_claim([account for account in accounts if not is_mirror_card_account(account)])
+  return own, claimed_elsewhere, mirror_cards
+
+
 def has_selectable_accounts(accounts: Any) -> bool:
   """Whether a consent leaves this company anything to pick: one account in the picker's main list, checked or not.
   False when every account is booked by another company (a login made for the wrong company), when the consent
   carries only a card account that mirrors the main account, or when it carries none (or the value is not a list)."""
   if not isinstance(accounts, list):
     return False
-  own, _ = partition_by_claim(accounts)
-  return any(not is_mirror_card_account(account) for account in own)
+  return len(partition_accounts(accounts)[0]) > 0
+
+
+def describe_mirror_cards(cards: Sequence[Mapping[str, Any]]) -> str:
+  """describeMirrorCards: one Swedish line for the card accounts partition_accounts sets aside. Empty for an empty list."""
+  if not cards:
+    return ""
+  names = ", ".join(str(card.get("name")) for card in cards)
+  return f"{'Kortkontot' if len(cards) == 1 else 'Kortkontona'} {names} hämtas inte: kortköpen finns redan på huvudkontot."
 
 
 def describe_claimed_elsewhere(accounts: Sequence[Mapping[str, Any]]) -> str:

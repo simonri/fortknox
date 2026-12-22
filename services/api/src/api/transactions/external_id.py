@@ -6,7 +6,7 @@ reconcile_stable_external_ids and shift_iso_date with the ingest pipeline, banki
 
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -72,6 +72,26 @@ def build_stable_external_ids(prefix: str, account_scope: str, txns: Sequence[Ma
     occurrences[fingerprint] = n + 1
     ids.append(f"{prefix}_{account_scope}_{fingerprint}_{n}")
   return ids
+
+
+def drop_repeated_bank_rows[T](rows: Sequence[T], identity: Callable[[T], Mapping[str, Any]]) -> list[T]:
+  """dropRepeatedBankRows: drop the repeats of a bank row that ONE fetched response served more than once, keeping the
+  first (some banks page their lists unstably, crm#1295). `identity(row)` answers {providerTransactionId, date, amount,
+  description}; a repeat carries the same non-empty bank id AND the same date, amount (öre) and description. Rows
+  without a bank id are never dropped: two equal payments on the same day are real. Callers apply this before building
+  the ids, so the occurrence index counts each entry once."""
+  seen: set[tuple[str, Any, str, Any]] = set()
+  kept: list[T] = []
+  for row in rows:
+    entry = identity(row)
+    bank_id = js_trim(entry.get("providerTransactionId") or "")
+    if bank_id:
+      key = (bank_id, entry["date"], _ore_text(amount_to_ore(entry["amount"])), entry["description"])
+      if key in seen:
+        continue
+      seen.add(key)
+    kept.append(row)
+  return kept
 
 
 def content_bucket_key(date: str, amount: float | int | Decimal | str) -> str:

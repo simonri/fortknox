@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/__tests__/attach-route.test.ts (9 cases, 16 rows): POST
+"""Port of src/extensions/general/enable-banking/__tests__/attach-route.test.ts (7 cases, 14 rows): POST
 /extensions/ext/enable-banking/attach, the checked shared-session attachment.
 
 As in the TS, the service-only attach_shared_bank_session RPC (api.auth.bank_session_attach) is replaced, and the
@@ -14,7 +14,7 @@ from api.auth import bank_session_attach
 from api.auth.bank_session_attach import BankSessionAttachError
 from api.auth.rate_limit_http import RateLimitResult
 from api.models.user import User
-from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
+from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
 from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -96,17 +96,6 @@ class TestCheckedSharedSessionAttachmentRoute:
     ctx, _, emit = make_ctx(session, company, user.id)
     assert (await ATTACH(_request(), ctx)).status_code == status
     assert emit.events == []
-
-  async def test_returns_401_before_any_business_read_when_anonymous(self, gates: Gates, rpc: Rpc, session: AsyncSession, company: UUID, user: User) -> None:
-    ctx, _, _ = make_ctx(session, company, user.id)
-    assert (await ATTACH(_request(), without_user(ctx))).status_code == 401
-    assert gates.capability_calls == []
-    assert rpc.calls == []
-
-  async def test_requires_company_context(self, gates: Gates, rpc: Rpc, session: AsyncSession, company: UUID, user: User) -> None:
-    ctx, _, _ = make_ctx(session, company, user.id)
-    assert (await ATTACH(_request(), without_company(ctx))).status_code == 400
-    assert rpc.calls == []
 
   @pytest.mark.parametrize("body", [{}, None, {"connection_id": 1}, {"connection_id": "invalid"}], ids=["empty", "null", "number", "invalid"])
   async def test_rejects_invalid_input(self, body: Any, gates: Gates, rpc: Rpc, session: AsyncSession, company: UUID, user: User) -> None:

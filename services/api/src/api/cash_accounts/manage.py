@@ -370,6 +370,38 @@ async def cash_account_retirement_dependencies(session: AsyncSession, company_id
   return list(row[0]) if row is not None and row[0] is not None else None
 
 
+async def cash_account_refusal_detail(
+  session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, ledger_account: str, dependencies: list[str] | None = None
+) -> str:
+  """The cash_account_refusal_detail(p_company_id, p_cash_account_id, p_ledger_account, p_dependencies) SQL helper: the
+  DETAIL of a selection refusal, naming the row it is about and that row's bank connection
+  (api.cash_accounts.selection_refusal reads it)."""
+  return (
+    await session.execute(
+      text(r"""
+        SELECT jsonb_strip_nulls(jsonb_build_object(
+          'ledger_account', CAST(:ledger AS text),
+          'dependencies', to_jsonb(CAST(:deps AS text[])),
+          'cash_account', (
+            SELECT jsonb_build_object(
+              'id', c.id,
+              'ledger_account', c.ledger_account,
+              'name', nullif(btrim(c.name), ''),
+              'iban_last4', right(nullif(upper(regexp_replace(c.iban, '\s', '', 'g')), ''), 4),
+              'currency', c.currency,
+              'enabled', c.enabled,
+              'bank_connection_id', c.bank_connection_id,
+              'bank_name', nullif(btrim(b.bank_name), ''),
+              'connection_status', b.status,
+              'connection_live', b.id IS NOT NULL AND b.status <> 'revoked' AND b.superseded_by IS NULL)
+            FROM public.cash_accounts c
+            LEFT JOIN public.bank_connections b ON b.company_id = c.company_id AND b.id = c.bank_connection_id
+            WHERE c.company_id = :c AND c.id = :id)))::text"""),
+      {"c": str(company_id), "id": str(cash_account_id), "ledger": ledger_account, "deps": dependencies},
+    )
+  ).scalar_one()
+
+
 async def remove_cash_account_rpc(
   session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, user_id: UUID | str | None, dry_run: bool
 ) -> dict[str, Any]:

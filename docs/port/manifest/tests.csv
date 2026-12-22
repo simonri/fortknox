@@ -1341,31 +1341,31 @@ src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,22,2
 src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,18,319,todo,
 src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,49,840,todo,
 src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,todo,
-src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,57,1994,delta,delta b0b481b9d..f55bc8614: +248/-143; cases 52/52 (test_enable_banking_accounts_route.py)
-src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,banking,6,166,todo,
-src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,7,71,delta,delta b0b481b9d..f55bc8614: +0/-8; cases 9/9 (test_enable_banking_attach_route.py)
+src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,57,1994,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py; cases 57/57 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,banking,6,166,done,services/api/src/api/tests/banking/test_enable_banking_aggregator_routing.py; cases 6/6 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,7,71,done,services/api/src/api/tests/banking/test_enable_banking_attach_route.py; cases 7/7 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/bank-match.test.ts,test,banking,7,58,done,cases 7/7 (vitest; bank-match.test.ts)
 src/extensions/general/enable-banking/__tests__/capability-gate.test.ts,test,banking,1,82,done,cases 1/1 (test_enable_banking_capability_gate.py)
-src/extensions/general/enable-banking/__tests__/closed-to-new.test.ts,test,banking,5,120,todo,
-src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,banking,19,821,delta,delta b0b481b9d..f55bc8614: +75/-5; cases 16/16 (test_enable_banking_connect_route.py)
-src/extensions/general/enable-banking/__tests__/connection-details-wiring.test.ts,test,banking,8,107,todo,
-src/extensions/general/enable-banking/__tests__/connection-row-renewal-closed.test.ts,test,banking,7,146,todo,
-src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,banking,11,154,delta,delta b0b481b9d..f55bc8614: +1/-13; cases 13/13 (test_enable_banking_disconnect_route.py)
-src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,banking,10,318,delta,delta b0b481b9d..f55bc8614: +29/-1; cases 9/9 (10 rows; test_enable_banking_error_status_retry.py)
-src/extensions/general/enable-banking/__tests__/open-payments-branch.test.ts,test,banking,5,101,todo,
-src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,banking,22,648,delta,delta b0b481b9d..f55bc8614: +12/-9; cases 22/22 (26 rows; the reconnect case's kept session_id is its own test; test_enable_banking_session_expired.py)
+src/extensions/general/enable-banking/__tests__/closed-to-new.test.ts,test,banking,5,120,done,services/api/src/api/tests/banking/test_enable_banking_closed_to_new.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,banking,19,821,done,services/api/src/api/tests/banking/test_enable_banking_connect_route.py; cases 19/19 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connection-details-wiring.test.ts,test,banking,8,107,done,apps/web/src/extensions/general/enable-banking/components/connection-details-wiring.test.ts; cases 8/8 (pins compared without formatter layout) (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connection-row-renewal-closed.test.ts,test,banking,7,146,done,apps/web/src/extensions/general/enable-banking/components/connection-row-renewal-closed.test.ts; cases 7/7 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,banking,11,154,done,services/api/src/api/tests/banking/test_enable_banking_disconnect_route.py; cases 11/11 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,banking,10,318,done,services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py; cases 10/10 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/open-payments-branch.test.ts,test,banking,5,101,done,services/api/src/api/tests/banking/test_enable_banking_open_payments_branch.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,banking,22,648,done,services/api/src/api/tests/banking/test_enable_banking_session_expired.py; cases 22/22 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,banking,6,58,done,cases 6/6 (9 rows; test_enable_banking_session_revocation.py)
-src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,banking,21,396,delta,delta b0b481b9d..f55bc8614: +75/-22; cases 19/19 (real rows; the 1000-row paging case reads in one statement; test_enable_banking_session_sharing.py)
-src/extensions/general/enable-banking/__tests__/sunset-refusal.test.ts,test,banking,3,121,todo,
-src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,5,68,delta,delta b0b481b9d..f55bc8614: +24/-48; cases 7/7 (9 rows; test_enable_banking_supersede.py)
-src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,10,259,delta,"delta b0b481b9d..f55bc8614: +81/-0; cases 8/8 (test_enable_banking_sync_connector_mode.py; fetch, bankConnectorMode and the route RPC replaced, the contract schemas faked with their zod behavior while mcp's stubs; the stalled-body case uses a 50 ms budget instead of fake timers)"
-src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,3,114,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 2/2 (test_enable_banking_sync_filter.py; real rows through the accounts-route Harness)
+src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,banking,21,396,done,services/api/src/api/tests/banking/test_enable_banking_session_sharing.py; cases 21/21 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sunset-refusal.test.ts,test,banking,3,121,done,services/api/src/api/tests/banking/test_enable_banking_sunset_refusal.py; cases 3/3 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,banking,5,68,done,services/api/src/api/tests/banking/test_enable_banking_supersede.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,banking,10,259,done,services/api/src/api/tests/banking/test_enable_banking_sync_connector_mode.py; cases 10/10 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,banking,3,114,done,services/api/src/api/tests/banking/test_enable_banking_sync_filter.py; cases 3/3 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,banking,13,330,delta,"delta b0b481b9d..f55bc8614: +69/-2; cases 9/9 (test_enable_banking_sync_rate_limited.py; the service-role cooldown hold is read off the rows, told from the ordinary 15-minute hold by rate_limit_hold_until)"
 src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,test,banking,4,32,done,cases 4/4 (test_enable_banking_account_currency.py)
 src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,banking,103,1646,delta,delta b0b481b9d..f55bc8614: +489/-81; cases 77/77 (the JWT-cache case pins that the client asks mcp's get_authorization_header per request; test_enable_banking_api_client.py)
 src/extensions/general/enable-banking/lib/__tests__/api-url-https.test.ts,test,banking,3,64,todo,
 src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,banking,25,222,delta,delta b0b481b9d..f55bc8614: +88/-1; cases 16/16 (test_enable_banking_claimed_accounts.py)
-src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,banking,40,400,delta,delta b0b481b9d..f55bc8614: +199/-0; cases 18/18 (vitest; connection-state.test.ts)
+src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,banking,40,400,done,ported early by banking.delta.07: apps/web/src/lib/banking/connection-state.test.ts; cases 40/40
 src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,test,banking,16,194,done,cases 16/16 (vitest; connection-warning.test.ts)
 src/extensions/general/enable-banking/lib/__tests__/consent-expiry-notification.test.ts,test,banking,3,37,todo,
 src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,banking,11,70,delta,delta b0b481b9d..f55bc8614: +34/-1; cases 6/6 (test_enable_banking_cron_lookback.py)

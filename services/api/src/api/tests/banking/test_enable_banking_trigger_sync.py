@@ -17,7 +17,7 @@ import pytest_asyncio
 from api.cash_accounts.manage import CashAccountRpcError
 from api.mcp import service as connect
 from api.models.user import User
-from api.open_banking import bank_sync, sync, trigger_sync
+from api.open_banking import bank_sync, run_connection_sync, sync, trigger_sync
 from api.open_banking.api_client import REAUTH_REQUIRED_MESSAGE, SYNC_FAILED_MESSAGE, AspspUnavailableError, ConnectorSyncError, SessionExpiredError
 from api.open_banking.bank_sync import BANK_ROUTE_NEEDS_CONFIGURATION_MESSAGE
 from api.open_banking.sync_lease import DAILY_QUOTA_COOLDOWN_MS, SYNC_COOLDOWN_MS, iso_ms
@@ -75,7 +75,8 @@ class Harness:
       if self.sync_error is not None:
         raise self.sync_error
       if self.sync_result["imported"] > 0:
-        await insert_transaction(session, UUID(company_id), UUID(user_id), bank_connection_id=UUID(connection_id))
+        inserted = await insert_transaction(session, UUID(company_id), UUID(user_id), bank_connection_id=UUID(connection_id))
+        return {**self.sync_result, "transactionIds": [str(inserted)]}
       return self.sync_result
 
     async def persist_rpc(
@@ -91,6 +92,7 @@ class Harness:
     monkeypatch.setattr(sync, "sync_account_transactions", sync_account_transactions)
     monkeypatch.setattr(bank_sync, "persist_bank_sync_result_rpc", persist_rpc)
     monkeypatch.setattr(trigger_sync, "event_bus", self.bus)
+    monkeypatch.setattr(run_connection_sync, "event_bus", self.bus)
     # The connector mode (api.mcp, not landed): the direct Enable Banking provider, as the TS's unset env.
     fake_if_stubbed(monkeypatch, connect, "bank_connector_mode", lambda company_id=None: None)
 

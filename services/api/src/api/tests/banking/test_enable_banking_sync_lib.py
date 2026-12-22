@@ -73,7 +73,7 @@ class Mocks:
     def convert_transaction(tx: Any, currency: str) -> Any:
       return self.convert_impl(tx, currency)
 
-    async def get_account_balance(uid: str) -> Any:
+    async def get_account_balance(uid: str, _psu: Any = None, _account_currency: str | None = None) -> Any:
       self.balance_calls.append(uid)
       return await self.balance_impl()
 
@@ -199,7 +199,7 @@ class TestSyncAccountTransactions:
     assert result["imported"] == 1
     assert result["errors"] == 0
     errors = [entry for entry in logs if entry["log_level"] == "error"]
-    assert any("Failed to archive raw response" in entry["event"] and isinstance(entry.get("error"), Exception) for entry in errors)
+    assert any(entry["event"] == "raw bank response page not archived" and isinstance(entry.get("error"), Exception) for entry in errors)
 
   async def test_forwards_strategy_from_sync_options(self, session: AsyncSession, m: Mocks) -> None:
     m.fetch_default = {"transactions": [], "rawPages": ["{}"]}
@@ -403,7 +403,7 @@ class TestSyncAccountTransactions:
     m.fetch_default = {"transactions": [], "rawPages": []}
 
     async def balance() -> Any:
-      return {"amount": 1234.56, "date": "2026-06-01", "available": 1100.5}
+      return {"amount": 1234.56, "referenceDate": "2026-06-01", "type": "CLBD", "available": 1100.5}
 
     m.balance_impl = balance
     stale_at = iso(-timedelta(hours=13))
@@ -433,7 +433,7 @@ class TestSyncAccountTransactions:
     m.fetch_default = {"transactions": [], "rawPages": []}
 
     async def booked_only() -> Any:
-      return {"amount": 1234.56, "date": "2026-06-01", "available": None}
+      return {"amount": 1234.56, "referenceDate": "2026-06-01", "type": "CLBD", "available": None}
 
     m.balance_impl = booked_only
     account = make_account(balance=500, available_balance=480, balance_updated_at=iso(-timedelta(hours=13)))
@@ -445,7 +445,7 @@ class TestSyncAccountTransactions:
     m.fetch_default = {"transactions": [], "rawPages": []}
 
     async def balance() -> Any:
-      return {"amount": 1234.56, "date": "2026-06-01"}
+      return {"amount": 1234.56, "referenceDate": "2026-06-01", "type": "CLBD"}
 
     m.balance_impl = balance
     future_at = iso(timedelta(hours=1))

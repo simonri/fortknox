@@ -261,7 +261,7 @@ describe("AccountPickerDialog", () => {
     ));
     // The mirror card account is a line, never a row.
     expect(
-      screen.getByText(/Kortkontot SVEA_MQ_Debit_B2B stängs av när du sparar/),
+      screen.getByText(/Kortkontot SVEA_MQ_Debit_B2B hämtas inte/),
     ).toBeTruthy();
     expect(screen.getByText("2 av 2 valda")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Spara val" }));

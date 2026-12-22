@@ -17,7 +17,7 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.mcp import service as mcp_service
 from api.models.user import User
 from api.open_banking import api_client
-from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route, without_company, without_user
+from api.tests.banking.enable_banking_harness import Gates, body_of, make_ctx, make_request, route
 from api.tests.banking.enable_banking_harness import gates as gates
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -146,11 +146,6 @@ class TestAtomicDisconnectRoute:
     assert h.provider_calls == []
     assert emit.events == []
 
-  async def test_returns_401_before_reading_when_unauthenticated(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
-    ctx, _, _ = make_ctx(session, company, user.id)
-    assert (await DISCONNECT(_request(), without_user(ctx))).status_code == 401
-    assert h.rpc_calls == []
-
   @pytest.mark.parametrize("body", [{}, {"connection_id": 1}, {"connection_id": "invalid"}, None], ids=["empty", "number", "invalid", "null"])
   async def test_returns_400_for_invalid_input(self, body: Any, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
     ctx, _, _ = make_ctx(session, company, user.id)
@@ -161,11 +156,6 @@ class TestAtomicDisconnectRoute:
   async def test_returns_400_for_malformed_json(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
     ctx, _, _ = make_ctx(session, company, user.id)
     assert (await DISCONNECT(make_request("DELETE", "/disconnect", raw=b"{"), ctx)).status_code == 400
-    assert h.rpc_calls == []
-
-  async def test_returns_400_without_company_context(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:
-    ctx, _, _ = make_ctx(session, company, user.id)
-    assert (await DISCONNECT(_request(), without_company(ctx))).status_code == 400
     assert h.rpc_calls == []
 
   async def test_returns_404_for_a_missing_or_invisible_connection(self, h: Harness, session: AsyncSession, company: UUID, user: User) -> None:

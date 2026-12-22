@@ -4195,28 +4195,28 @@ src/extensions/general/email/lib/resend-service.ts,extension,api,190,channels,ch
 src/extensions/general/email/lib/sending-domains.ts,extension,api,713,channels,channels.api.01,todo,
 src/extensions/general/email/lib/smtp-service.ts,extension,api,244,channels,channels.api.01,todo,
 src/extensions/general/email/manifest.json,extension,api,39,channels,channels.api.01,todo,
-src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,api,1994,banking,banking.api.03,delta,delta b0b481b9d..f55bc8614: +248/-143; services/api/src/api/tests/banking/test_enable_banking_accounts_route.py
-src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,api,166,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,api,71,banking,banking.api.03,delta,delta b0b481b9d..f55bc8614: +0/-8; services/api/src/api/tests/banking/test_enable_banking_attach_route.py
+src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,api,1994,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py; cases 57/57 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,api,166,banking,banking.delta.07,done,services/api/src/api/tests/banking/test_enable_banking_aggregator_routing.py; cases 6/6 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,api,71,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_attach_route.py; cases 7/7 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/bank-match.test.ts,test,api,58,banking,banking.api.04,done,apps/web/src/lib/banking/bank-match.test.ts
 src/extensions/general/enable-banking/__tests__/capability-gate.test.ts,test,api,82,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_capability_gate.py
-src/extensions/general/enable-banking/__tests__/closed-to-new.test.ts,test,api,120,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,api,821,banking,banking.api.03,delta,delta b0b481b9d..f55bc8614: +75/-5; services/api/src/api/tests/banking/test_enable_banking_connect_route.py
-src/extensions/general/enable-banking/__tests__/connection-details-wiring.test.ts,test,api,107,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/connection-row-renewal-closed.test.ts,test,api,146,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,api,154,banking,banking.api.03,delta,delta b0b481b9d..f55bc8614: +1/-13; services/api/src/api/tests/banking/test_enable_banking_disconnect_route.py
-src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,api,318,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +29/-1; services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py
-src/extensions/general/enable-banking/__tests__/open-payments-branch.test.ts,test,api,101,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,api,648,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +12/-9; services/api/src/api/tests/banking/test_enable_banking_session_expired.py
+src/extensions/general/enable-banking/__tests__/closed-to-new.test.ts,test,api,120,banking,banking.delta.07,done,services/api/src/api/tests/banking/test_enable_banking_closed_to_new.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connect-cleanup.test.ts,test,api,821,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_connect_route.py; cases 19/19 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connection-details-wiring.test.ts,test,api,107,banking,banking.delta.07,done,apps/web/src/extensions/general/enable-banking/components/connection-details-wiring.test.ts; cases 8/8 (pins compared without formatter layout) (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/connection-row-renewal-closed.test.ts,test,api,146,banking,banking.delta.07,done,apps/web/src/extensions/general/enable-banking/components/connection-row-renewal-closed.test.ts; cases 7/7 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/disconnect-route.test.ts,test,api,154,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_disconnect_route.py; cases 11/11 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/error-status-retry.test.ts,test,api,318,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_error_status_retry.py; cases 10/10 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/open-payments-branch.test.ts,test,api,101,banking,banking.delta.07,done,services/api/src/api/tests/banking/test_enable_banking_open_payments_branch.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/session-expired.test.ts,test,api,648,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_session_expired.py; cases 22/22 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/session-revocation.test.ts,test,api,58,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_session_revocation.py
-src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,api,396,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +75/-22; services/api/src/api/tests/banking/test_enable_banking_session_sharing.py
-src/extensions/general/enable-banking/__tests__/sunset-refusal.test.ts,test,api,121,banking,banking.delta.07,todo,
-src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,api,68,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +24/-48; services/api/src/api/tests/banking/test_enable_banking_supersede.py
-src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,api,259,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +81/-0; services/api/src/api/tests/banking/test_enable_banking_sync_connector_mode.py
-src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,api,114,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/banking/test_enable_banking_sync_filter.py
+src/extensions/general/enable-banking/__tests__/session-sharing.test.ts,test,api,396,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_session_sharing.py; cases 21/21 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sunset-refusal.test.ts,test,api,121,banking,banking.delta.07,done,services/api/src/api/tests/banking/test_enable_banking_sunset_refusal.py; cases 3/3 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/supersede.test.ts,test,api,68,banking,banking.api.04,done,services/api/src/api/tests/banking/test_enable_banking_supersede.py; cases 5/5 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sync-connector-mode.test.ts,test,api,259,banking,banking.api.05,done,services/api/src/api/tests/banking/test_enable_banking_sync_connector_mode.py; cases 10/10 (banking.delta.07)
+src/extensions/general/enable-banking/__tests__/sync-filter.test.ts,test,api,114,banking,banking.api.05,done,services/api/src/api/tests/banking/test_enable_banking_sync_filter.py; cases 3/3 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/sync-rate-limited.test.ts,test,api,330,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +69/-2; services/api/src/api/tests/banking/test_enable_banking_sync_rate_limited.py
 src/extensions/general/enable-banking/components/AccountPickerDialog.tsx,extension,web,1217,banking,banking.web.07,delta,"delta b0b481b9d..f55bc8614: +163/-44; apps/web/src/extensions/general/enable-banking/components/AccountPickerDialog.tsx; its supabase-js reads are GET /bank-connections/booked-coverage and /bank-connections/{id}/latest-import (api.open_banking.panel_reads, lib/banking/panel-reads.ts); the save is PATCH /extensions/ext/enable-banking/accounts via apiFetch; test apps/web/src/extensions/general/enable-banking/components/banking-web07.test.tsx"
-src/extensions/general/enable-banking/components/BankConnectionStatus.tsx,extension,web,559,banking,banking.web.07,delta,delta b0b481b9d..f55bc8614: +172/-52; apps/web/src/extensions/general/enable-banking/components/BankConnectionStatus.tsx (verbatim JSX); test apps/web/src/extensions/general/enable-banking/components/banking-web07.test.tsx
+src/extensions/general/enable-banking/components/BankConnectionStatus.tsx,extension,web,559,banking,banking.web.07,done,"banking.delta.07: apps/web/src/extensions/general/enable-banking/components/BankConnectionStatus.tsx at the delta pin; the panel (part 2) still has to pass sunset, paused and renewalClosed"
 src/extensions/general/enable-banking/components/BankSelector.tsx,extension,web,346,banking,banking.web.07,delta,"delta b0b481b9d..f55bc8614: +43/-19; apps/web/src/extensions/general/enable-banking/components/BankSelector.tsx; the bank list via apiFetch, the ?bank= deep link consumed with the app router's replace; test apps/web/src/extensions/general/enable-banking/components/banking-web07.test.tsx"
 src/extensions/general/enable-banking/components/BankSyncProgressDialog.tsx,extension,web,318,banking,banking.web.07,delta,"delta b0b481b9d..f55bc8614: +37/-9; apps/web/src/extensions/general/enable-banking/components/BankSyncProgressDialog.tsx; the work counts are GET /worklist/counts via apiFetch (agent.api.02's route, best-effort until it lands, RULINGS 14); test apps/web/src/extensions/general/enable-banking/components/banking-web07.test.tsx"
 src/extensions/general/enable-banking/components/BankingSettingsPanel.tsx,extension,web,1126,banking,banking.web.07,delta,"delta b0b481b9d..f55bc8614: +147/-62; apps/web/src/extensions/general/enable-banking/components/BankingSettingsPanel.tsx (replaces the stub the settings-panel registry lazy-imports); its supabase-js reads are GET /bank-connections, /bank-connections/user-companies and /bank-connections/{id}/company (api.open_banking.panel_reads, bank_connections_select's user_company_ids scope, tests services/api/src/api/tests/banking/test_open_banking_panel_reads.py); the integration routes via apiFetch; UpgradeNote is billing's stub (RULINGS 14); test apps/web/src/extensions/general/enable-banking/components/banking-web07.test.tsx"
@@ -4225,7 +4225,7 @@ src/extensions/general/enable-banking/lib/__tests__/account-currency.test.ts,tes
 src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,test,api,1646,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +489/-81; services/api/src/api/tests/banking/test_enable_banking_api_client.py
 src/extensions/general/enable-banking/lib/__tests__/api-url-https.test.ts,test,api,64,banking,banking.delta.08,todo,
 src/extensions/general/enable-banking/lib/__tests__/claimed-accounts.test.ts,test,api,222,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +88/-1; services/api/src/api/tests/banking/test_enable_banking_claimed_accounts.py
-src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,api,400,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +199/-0; apps/web/src/lib/banking/connection-state.test.ts
+src/extensions/general/enable-banking/lib/__tests__/connection-state.test.ts,test,api,400,banking,banking.api.04,done,ported early by banking.delta.07: apps/web/src/lib/banking/connection-state.test.ts; cases 40/40
 src/extensions/general/enable-banking/lib/__tests__/connection-warning.test.ts,test,api,194,banking,banking.api.04,done,apps/web/src/lib/banking/connection-warning.test.ts
 src/extensions/general/enable-banking/lib/__tests__/consent-expiry-notification.test.ts,test,api,37,banking,banking.delta.08,todo,
 src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts,test,api,70,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +34/-1; services/api/src/api/tests/banking/test_enable_banking_cron_lookback.py
@@ -4246,33 +4246,33 @@ src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,api,1340,b
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,api,60,banking,banking.api.05,done,ported early by banking.api.04: services/api/src/api/tests/banking/test_enable_banking_transaction_label.py
 src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,api,557,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +85/-4; ported early by banking.api.03: services/api/src/api/tests/banking/test_enable_banking_trigger_sync.py
 src/extensions/general/enable-banking/lib/account-currency.ts,extension,api,41,banking,banking.api.03,delta,delta b0b481b9d..f55bc8614: +6/-2; ported early by banking.api.01: services/api/src/api/open_banking/account_currency.py
-src/extensions/general/enable-banking/lib/api-client.ts,extension,api,1596,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: +221/-189; services/api/src/api/open_banking/api_client.py (whole file: the session calls ported early by banking.api.01, ASPSPs and authorization by banking.api.03; balances, transactions, pickAccountIdentifier and convertTransaction with banking.api.04; parity: tests/parity/banking/test_parity_api04.py, record_banking_api04.py)"
+src/extensions/general/enable-banking/lib/api-client.ts,extension,api,1596,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: PSU headers, incomplete pages and credential errors ported by banking.delta.07 into services/api/src/api/open_banking/api_client.py; still open: the BANK_NOT_CONFIGURED signing check, requireHttps and the contract version header"
 src/extensions/general/enable-banking/lib/bank-match.ts,extension,api,40,banking,banking.api.04,done,apps/web/src/lib/banking/bank-match.ts (verbatim; browser-only: BankSelector.tsx is its one importer)
-src/extensions/general/enable-banking/lib/claimed-accounts.ts,extension,api,127,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: +45/-1; ported early by banking.api.03: services/api/src/api/open_banking/claimed_accounts.py; also web: apps/web/src/lib/banking/claimed-accounts.ts (verbatim, banking.web.07)"
-src/extensions/general/enable-banking/lib/connection-state.ts,extension,api,324,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +139/-11; apps/web/src/lib/banking/connection-state.ts (verbatim; browser-only: BankConnectionStatus/BankingSettingsPanel)
+src/extensions/general/enable-banking/lib/claimed-accounts.ts,extension,api,127,banking,banking.api.04,done,ported early by banking.delta.07: services/api/src/api/open_banking/claimed_accounts.py and apps/web/src/lib/banking/claimed-accounts.ts at the delta pin
+src/extensions/general/enable-banking/lib/connection-state.ts,extension,api,324,banking,banking.api.04,done,ported early by banking.delta.07: apps/web/src/lib/banking/connection-state.ts at the delta pin (verbatim; browser-only)
 src/extensions/general/enable-banking/lib/connection-warning.ts,extension,api,141,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/lib/banking/connection-warning.ts (verbatim; browser-only: BankingSettingsPanel)
 src/extensions/general/enable-banking/lib/consent-expiry-notification.ts,extension,api,17,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +13/-75; ported early by banking.api.01: services/api/src/api/open_banking/consent_expiry_notification.py
-src/extensions/general/enable-banking/lib/cron-lookback.ts,extension,api,68,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +38/-0; ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py incremental_lookback_days
+src/extensions/general/enable-banking/lib/cron-lookback.ts,extension,api,68,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: apps/web/src/lib/banking/cron-lookback.ts is the browser copy at the delta pin (banking.delta.07); services/api/src/api/open_banking/cron_plan.py still needs cronLookbackDays
 src/extensions/general/enable-banking/lib/cron-plan.ts,extension,api,143,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +35/-2; ported early by banking.api.01: services/api/src/api/open_banking/cron_plan.py plan_bank_sync_run
 src/extensions/general/enable-banking/lib/date-suggestions.ts,extension,api,120,banking,banking.api.04,done,apps/web/src/lib/banking/date-suggestions.ts (verbatim; browser-only: AccountPickerDialog; getCurrentFiscalYearStart from the web copy apps/web/src/lib/company/fiscal-year.ts)
 src/extensions/general/enable-banking/lib/empty-sync-text.ts,extension,api,60,banking,banking.api.10,todo,
 src/extensions/general/enable-banking/lib/history-window.ts,extension,api,39,banking,banking.api.04,done,services/api/src/api/open_banking/history_window.py (V8's date parsing pinned by tests/parity/banking history_window_days / date_from_days_before)
 src/extensions/general/enable-banking/lib/jwt.ts,extension,api,9,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +4/-5; a re-export of src/lib/connect/upstreams/enable-banking-jwt.ts (mcp); api_client calls api.mcp.service.get_authorization_header directly (stub until mcp.api.06)
-src/extensions/general/enable-banking/lib/open-payments-sibling.ts,extension,api,44,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/open-payments-sibling.ts,extension,api,44,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/open_banking/open_payments_sibling.py
 src/extensions/general/enable-banking/lib/prefill-credentials.ts,extension,api,70,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +4/-7; ported early by banking.api.03: services/api/src/api/open_banking/prefill_credentials.py
 src/extensions/general/enable-banking/lib/provider-circuit.ts,extension,api,61,banking,banking.api.10,todo,
-src/extensions/general/enable-banking/lib/psu-headers.ts,extension,api,36,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/psu-headers.ts,extension,api,36,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/open_banking/psu_headers.py
 src/extensions/general/enable-banking/lib/rate-limit-message.ts,extension,api,7,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: +3/-25; ported early by banking.api.03: services/api/src/api/open_banking/rate_limit_message.py (parity: tests/parity/banking/test_parity_rate_limit_message.py, record_banking_rate_limit_message.py)"
-src/extensions/general/enable-banking/lib/retire-connection.ts,extension,api,77,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: +6/-0; ported early by banking.api.03: services/api/src/api/open_banking/retire_connection.py (the disconnect_bank_connection RPC behind the api.mcp.service stub, ruling 14)"
-src/extensions/general/enable-banking/lib/run-connection-sync.ts,extension,api,294,banking,banking.api.10,todo,
+src/extensions/general/enable-banking/lib/retire-connection.ts,extension,api,77,banking,banking.api.04,done,ported early by banking.delta.07: services/api/src/api/open_banking/retire_connection.py at the delta pin
+src/extensions/general/enable-banking/lib/run-connection-sync.ts,extension,api,294,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/open_banking/run_connection_sync.py
 src/extensions/general/enable-banking/lib/session-revocation.ts,extension,api,32,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
-src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,658,banking,banking.api.04,delta,"delta b0b481b9d..f55bc8614: +121/-69; services/api/src/api/open_banking/session_sharing.py (fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC ported early by banking.api.01, findReusableSessions and unclaimedAccountsFor by banking.api.03, countLiveSiblings by banking.api.04)"
-src/extensions/general/enable-banking/lib/supersede.ts,extension,api,42,banking,banking.api.04,delta,delta b0b481b9d..f55bc8614: +2/-36; services/api/src/api/open_banking/supersede.py (finishBankSupersession and the supersede_bank_connections RPC ported early by banking.api.01; supersedeSiblingConnections by banking.api.04)
+src/extensions/general/enable-banking/lib/session-sharing.ts,extension,api,658,banking,banking.api.04,done,ported early by banking.delta.07: services/api/src/api/open_banking/session_sharing.py at the delta pin
+src/extensions/general/enable-banking/lib/supersede.ts,extension,api,42,banking,banking.api.04,done,ported early by banking.delta.07: services/api/src/api/open_banking/supersede.py at the delta pin
 src/extensions/general/enable-banking/lib/sync-failure-event.ts,extension,api,200,banking,banking.api.04,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_failure_event.py
 src/extensions/general/enable-banking/lib/sync-lease.ts,extension,api,132,banking,banking.api.05,done,ported early by banking.api.01: services/api/src/api/open_banking/sync_lease.py
-src/extensions/general/enable-banking/lib/sync.ts,extension,api,827,banking,banking.api.05,delta,"delta b0b481b9d..f55bc8614: +379/-40; services/api/src/api/open_banking/sync.py (sync_account_transactions, fetch_booked_via_connector); connect-contract schemas are mcp stubs (safe_parse_bank_sync_response, safe_parse_connector_error); ingest defaults to api.transactions.service.ingest_transactions (banking.api.08's ingest.ts, a stub until then)"
+src/extensions/general/enable-banking/lib/sync.ts,extension,api,827,banking,banking.api.05,done,ported early by banking.delta.07: services/api/src/api/open_banking/sync.py at the delta pin
 src/extensions/general/enable-banking/lib/transaction-label.ts,extension,api,104,banking,banking.api.05,done,ported early by banking.api.04: services/api/src/api/open_banking/transaction_label.py (parity: tests/parity/banking derive_transaction_label)
-src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,378,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +52/-62; ported early by banking.api.03: services/api/src/api/open_banking/trigger_sync.py (registered as the extension's triggerConnectionSync service on api.open_banking.extension)
+src/extensions/general/enable-banking/lib/trigger-sync.ts,extension,api,378,banking,banking.api.05,done,ported early by banking.delta.07: services/api/src/api/open_banking/trigger_sync.py at the delta pin
 src/extensions/general/enable-banking/manifest.json,extension,api,20,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +1/-1; the catalog entry is api.integrations.catalog's enable-banking (integrations_core); the entry point is api.integrations.loader's enable-banking line (api.open_banking.extension:enable_banking_extension); the env vars are settings.py's ENABLE_BANKING_*
 src/extensions/general/enable-banking/types.ts,extension,api,66,banking,banking.api.05,delta,"delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/open_banking/types.py (StoredAccount TypedDict; TransactionsFetchStrategy re-exported from api_client); also web: apps/web/src/extensions/general/enable-banking/types.ts (StoredAccount verbatim, banking.web.07)"
 src/extensions/general/example-logger/index.ts,extension,api,35,integrations_core,integrations_core.api.01,done,delta b0b481b9d..f55bc8614: +2/-1 ported: services/api/src/api/integrations/example_logger.py names the voucher with api.bookkeeping.voucher_series_resolver.format_voucher (not wired into the loader; as in Accounted)
@@ -5605,8 +5605,8 @@ src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,api,512,banking,ba
 src/lib/bank-feed/__tests__/sync.test.ts,test,api,300,banking,banking.api.12,todo,
 src/lib/bank-feed/__tests__/unended-consents.test.ts,test,api,21,banking,banking.api.12,todo,
 src/lib/bank-feed/account-scope.ts,lib,api,13,banking,banking.api.10,todo,
-src/lib/bank-feed/bank-coverage.ts,lib,api,65,banking,banking.api.10,todo,
-src/lib/bank-feed/bank-match.ts,lib,api,30,banking,banking.api.10,todo,
+src/lib/bank-feed/bank-coverage.ts,lib,api,65,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_coverage.py; apps/web/src/lib/bank-feed/bank-coverage.ts
+src/lib/bank-feed/bank-match.ts,lib,api,30,banking,banking.api.10,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_match.py
 src/lib/bank-feed/connect.ts,lib,api,303,banking,banking.api.10,todo,
 src/lib/bank-feed/connection-links.ts,lib,api,33,banking,banking.api.10,done,ported early by banking.delta.03: apps/web/src/lib/bank-feed/connection-links.ts
 src/lib/bank-feed/cron.ts,lib,api,367,banking,banking.api.10,todo,
@@ -5618,14 +5618,14 @@ src/lib/bank-feed/ingest-feed.ts,lib,api,16,banking,banking.api.11,todo,
 src/lib/bank-feed/invite-route.ts,lib,api,110,banking,banking.api.11,todo,
 src/lib/bank-feed/invites.ts,lib,api,345,banking,banking.api.11,todo,
 src/lib/bank-feed/lease.ts,lib,api,140,banking,banking.api.11,todo,
-src/lib/bank-feed/page-arrival.ts,lib,api,58,banking,banking.api.11,todo,
+src/lib/bank-feed/page-arrival.ts,lib,api,58,banking,banking.api.11,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_page_arrival.py
 src/lib/bank-feed/party.ts,lib,api,155,banking,banking.api.11,todo,
 src/lib/bank-feed/psu-authoriser.ts,lib,api,56,banking,banking.api.11,todo,
 src/lib/bank-feed/request-return.ts,lib,api,14,banking,banking.api.11,todo,
 src/lib/bank-feed/return-url.ts,lib,api,53,banking,banking.api.11,todo,
 src/lib/bank-feed/service.ts,lib,api,1727,banking,banking.api.12,todo,
-src/lib/bank-feed/switch-campaign.ts,lib,api,366,banking,banking.api.12,todo,
-src/lib/bank-feed/switch-link.ts,lib,api,25,banking,banking.api.12,todo,
+src/lib/bank-feed/switch-campaign.ts,lib,api,366,banking,banking.api.12,todo,"banking.api.12: what the environment decides (switchCampaign, switchMailsEnabled, switchDaysLeft, closed to new, sunset) ported early by banking.delta.07 into services/api/src/api/transactions/bank_feed_switch_campaign.py; the switch states and the batch stay"
+src/lib/bank-feed/switch-link.ts,lib,api,25,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_feed_switch_link.py; apps/web/src/lib/bank-feed/switch-link.ts
 src/lib/bank-feed/switch-notifications.ts,lib,api,454,banking,banking.api.12,todo,
 src/lib/bank-feed/sync.ts,lib,api,355,banking,banking.api.12,todo,
 src/lib/bank-feed/unended-consents.ts,lib,api,119,banking,banking.api.12,todo,
@@ -5638,16 +5638,16 @@ src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,api,54,banking,bank
 src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,api,135,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +12/-0; services/api/src/api/tests/banking/test_bank_sync_persist_result.py
 src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,api,66,banking,banking.api.12,todo,
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,api,72,banking,banking.api.13,todo,
-src/lib/bank-sync/aggregator.ts,lib,api,41,banking,banking.api.12,todo,
+src/lib/bank-sync/aggregator.ts,lib,api,41,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_aggregator.py
 src/lib/bank-sync/bank-search.ts,lib,api,106,banking,banking.api.05,delta,"delta b0b481b9d..f55bc8614: +16/-0; ported early by banking.api.04: apps/web/src/lib/bank-sync/bank-search.ts (verbatim; browser-only: BankSelector, the onboarding BankStep and bank-match are its importers)"
 src/lib/bank-sync/books-start.ts,lib,api,130,banking,banking.api.12,todo,
-src/lib/bank-sync/card-hold.ts,lib,api,23,banking,banking.api.12,todo,
+src/lib/bank-sync/card-hold.ts,lib,api,23,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/bank_card_hold.py
 src/lib/bank-sync/consent-expiry-notification.ts,lib,api,81,banking,banking.api.12,todo,
 src/lib/bank-sync/ingest-route.ts,lib,api,49,banking,banking.api.05,done,"services/api/src/api/open_banking/ingest_route.py (resolve_bank_ingest_route + the resolve_bank_ingest_route RPC, banking.api.05); the routing-failure helpers are services/api/src/api/open_banking/bank_sync.py (banking.api.01), re-exported from ingest_route"
-src/lib/bank-sync/initial-sync-error.ts,lib,api,35,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +8/-1; ported early by banking.api.03: services/api/src/api/open_banking/initial_sync_error.py
-src/lib/bank-sync/mirror-card-account.ts,lib,api,65,banking,banking.api.05,delta,"delta b0b481b9d..f55bc8614: +17/-3; ported early by banking.api.01: services/api/src/api/open_banking/mirror_card_account.py; also web: apps/web/src/lib/bank-sync/mirror-card-account.ts (verbatim, banking.web.07)"
+src/lib/bank-sync/initial-sync-error.ts,lib,api,35,banking,banking.api.05,done,ported early by banking.delta.07: services/api/src/api/open_banking/initial_sync_error.py at the delta pin
+src/lib/bank-sync/mirror-card-account.ts,lib,api,65,banking,banking.api.05,done,ported early by banking.delta.07: services/api/src/api/open_banking/mirror_card_account.py and apps/web/src/lib/bank-sync/mirror-card-account.ts at the delta pin
 src/lib/bank-sync/persist-sync-result.ts,lib,api,137,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +13/-0; ported early by banking.api.01: services/api/src/api/open_banking/bank_sync.py (with the persist_bank_sync_result and persist_bank_sync_failure RPCs)
-src/lib/bank-sync/post-sync-sweep.ts,lib,api,88,banking,banking.api.12,todo,
+src/lib/bank-sync/post-sync-sweep.ts,lib,api,88,banking,banking.api.12,done,ported early by banking.delta.07: services/api/src/api/transactions/post_sync_sweep.py (over reconciliation.delta.05 unattended_sweep)
 src/lib/bank-sync/sync-hold-message.ts,lib,api,109,banking,banking.api.13,todo,
 src/lib/bank-sync/trigger-sync-contract.ts,lib,api,92,banking,banking.api.05,delta,"delta b0b481b9d..f55bc8614: +25/-2; ported early by banking.api.01: SYNC_COOLDOWN_MS in services/api/src/api/open_banking/sync_lease.py; the rest is TS types (the trigger-sync service interface), carried by the Python signatures"
 src/lib/bankgiro/__tests__/account-number.test.ts,test,api,241,purchasing,purchasing.api.03,delta,delta b0b481b9d..f55bc8614: +172/-5; services/api/src/api/tests/purchasing/test_bankgiro.py (cases 9/9)
@@ -6650,7 +6650,7 @@ src/lib/cash-accounts/manage.ts,lib,api,852,banking,banking.api.05,delta,delta b
 src/lib/cash-accounts/move-twins.ts,lib,api,37,banking,banking.api.13,todo,
 src/lib/cash-accounts/primary.ts,lib,api,106,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +20/-1; ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
 src/lib/cash-accounts/resolve-account.ts,lib,api,33,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +4/-2; ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
-src/lib/cash-accounts/selection-refusal.ts,lib,api,170,banking,banking.api.13,todo,
+src/lib/cash-accounts/selection-refusal.ts,lib,api,170,banking,banking.api.13,done,ported early by banking.delta.07: services/api/src/api/cash_accounts/selection_refusal.py
 src/lib/cash-accounts/service.ts,lib,api,1420,banking,banking.api.06,delta,"delta b0b481b9d..f55bc8614: +224/-251; services/api/src/api/cash_accounts/service.py (+ psd2.py); banking.api.06 adds upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary (the rest ported early by banking.api.01/.02)"
 src/lib/cash-accounts/twins.ts,lib,api,135,banking,banking.api.13,todo,
 src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,api,356,purchasing,purchasing.api.07,todo,
@@ -9142,7 +9142,7 @@ src/lib/payments/orders/prepare-skattekonto.ts,lib,api,455,banking,banking.api.1
 src/lib/payments/orders/prepare.ts,lib,api,370,banking,banking.api.15,todo,
 src/lib/payments/orders/readiness.ts,lib,api,113,banking,banking.api.15,todo,
 src/lib/payments/orders/release.ts,lib,api,365,banking,banking.api.15,todo,
-src/lib/payments/orders/request-signer.ts,lib,api,20,banking,banking.api.15,todo,
+src/lib/payments/orders/request-signer.ts,lib,api,20,banking,banking.api.15,done,ported early by banking.delta.07: services/api/src/api/transactions/payments/order_request_signer.py
 src/lib/payments/orders/return-url.ts,lib,api,68,banking,banking.api.15,todo,
 src/lib/payments/orders/second-signature.ts,lib,api,43,banking,banking.api.15,todo,
 src/lib/payments/orders/signed-payment.ts,lib,api,287,banking,banking.api.15,todo,

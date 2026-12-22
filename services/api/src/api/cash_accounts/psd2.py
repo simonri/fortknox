@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_reference import get_bas_reference
 from api.cash_accounts.ledger_slots import bank_ledger_name
-from api.cash_accounts.manage import CashAccountRpcError, cash_account_retirement_dependencies
+from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
 from api.sie import service as sie_service
 from api.transactions.bank_booking_state import lock_cash_account_booking_state
 
@@ -178,7 +178,7 @@ async def promote_psd2_cash_account(
   if holder is not None:
     row_iban = niban(holder["iban"])
     if holder["currency"] != currency or (row_iban is not None and row_iban != iban):
-      raise CashAccountRpcError("CASH_ACCOUNT_KEEPER_IDENTITY_CONFLICT", "23514")
+      raise CashAccountRpcError("CASH_ACCOUNT_KEEPER_IDENTITY_CONFLICT", "23514", await cash_account_refusal_detail(session, c, str(holder_id), ledger))
     if holder["bank_connection_id"] is not None and holder_id != own_id and holder_id != reuse:
       revoked = await _row(
         session,
@@ -186,7 +186,7 @@ async def promote_psd2_cash_account(
         {"c": c, "b": holder["bank_connection_id"]},
       )
       if revoked is None:
-        raise CashAccountRpcError("CASH_ACCOUNT_LEDGER_CLAIMED", "23505")
+        raise CashAccountRpcError("CASH_ACCOUNT_LEDGER_CLAIMED", "23505", await cash_account_refusal_detail(session, c, str(holder_id), ledger))
     target = holder_id
   elif own is not None:
     # Changing the BAS number on an existing row would change the meaning of its historical bindings.
@@ -234,10 +234,10 @@ async def promote_psd2_cash_account(
   for retired in retired_rows:
     rid = str(retired["id"])
     if iban is None or retired["currency"] != currency or niban(retired["iban"]) != iban:
-      raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_IDENTITY_CONFLICT", "23514")
+      raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_IDENTITY_CONFLICT", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger))
     deps = await cash_account_retirement_dependencies(session, c, rid)
     if deps:
-      raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514")
+      raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger, deps))
     if rid != own_id:
       live = await _row(
         session,
@@ -247,7 +247,7 @@ async def promote_psd2_cash_account(
         {"c": c, "b": retired["bank_connection_id"], "u": retired["external_uid"]},
       )
       if live is not None:
-        raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_STILL_LIVE", "23514")
+        raise CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_STILL_LIVE", "23514", await cash_account_refusal_detail(session, c, str(rid), ledger))
     primary = primary or bool(retired["is_primary"])
     count = (
       await session.execute(

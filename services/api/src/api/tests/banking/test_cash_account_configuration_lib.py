@@ -62,11 +62,12 @@ class TestCheckedBankConfigurationCalls:
     ]
     assert await save_bank_account_selection(session, "company", "user", "connection", "token", selections) == receipt
     assert len(rpc.calls) == 1
-    name, (company, user, connection, token, sent, chart) = rpc.calls[0]
+    name, (company, user, connection, token, sent, chart, initial_sync) = rpc.calls[0]
     assert (name, company, user, connection, token, sent) == ("save_bank_account_selection", "company", "user", "connection", "token", selections)
     assert [(c["account_number"], c["account_name"]) for c in chart] == [("1930", "Företagskonto"), ("1932", "Bankkonto EUR")]
     assert {k: chart[0][k] for k in ("company_id", "user_id", "account_type")} == {"company_id": "company", "user_id": "user", "account_type": "asset"}
     assert chart[1]["normal_balance"] == "debit"
+    assert initial_sync is None
 
   @pytest.mark.parametrize("code", ["P0002", "PT409", "42501"])
   async def test_preserves_database_error_code(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, code: str) -> None:

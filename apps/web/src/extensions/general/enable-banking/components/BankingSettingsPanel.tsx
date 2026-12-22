@@ -38,6 +38,7 @@ import { useCapability, useCompany } from "@/contexts/CompanyContext";
 import { hasSelectableAccounts } from "@/lib/banking/claimed-accounts";
 import {
   buildPageAttentionSentence,
+  nextScheduledSyncFrom,
   selectPageAttention,
   sortConnectionsByPrecedence,
 } from "@/lib/banking/connection-state";
@@ -916,6 +917,11 @@ export default function BankingSettingsPanel() {
           bankName={pickerConnection.bank_name}
           accounts={pickerAccounts}
           isInitialSelection={pickerConnection.status === "pending_selection"}
+          newAccountsSyncFrom={
+            hasBankSync
+              ? nextScheduledSyncFrom(pickerConnection, stateNow)
+              : null
+          }
           onReauthorize={() => {
             setPickerConnectionId(null);
             handleRetryConnect(pickerConnection);

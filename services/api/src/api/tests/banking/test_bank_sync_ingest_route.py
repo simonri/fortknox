@@ -141,6 +141,8 @@ class TestResolveBankIngestRouteRpc:
       "cashAccountId": str(cash_id),
       "ledgerAccount": "1930",
       "currency": "SEK",
+      "aggregator": "enable_banking",
+      "bic": None,
       "token": expected,
     }
     # The wrapper accepts it (lower-case currency in, upper-case route out) and the locked variant agrees.

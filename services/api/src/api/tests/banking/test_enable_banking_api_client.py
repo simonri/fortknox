@@ -169,7 +169,7 @@ class TestGetAccountBalance:
         ]
       )
     )
-    assert await get_account_balance("acc-1") == {"amount": 1000, "date": "2026-09-01", "available": 900.5}
+    assert await get_account_balance("acc-1") == {"amount": 1000, "referenceDate": "2026-09-01", "type": "closingBooked", "available": 900.5}
     assert len(t.calls) == 1
 
   async def test_accepts_iso_20022_codes_clbd_itav_case_insensitively(self, t: Transport) -> None:
@@ -190,14 +190,14 @@ class TestGetAccountBalance:
     t.queue.append(
       balances_response([{"balance_type": "closingBooked", "balance_amount": {"amount": "1000.00", "currency": "SEK"}, "reference_date": "2026-09-01"}])
     )
-    assert await get_account_balance("acc-1") == {"amount": 1000, "date": "2026-09-01", "available": None}
+    assert await get_account_balance("acc-1") == {"amount": 1000, "referenceDate": "2026-09-01", "type": "closingBooked", "available": None}
 
   async def test_falls_back_to_the_first_balance_for_booked_never_to_an_available_type_by_preference(self, t: Transport) -> None:
     # Only an unknown type: the pre-existing first-entry fallback applies.
     t.queue.append(
       balances_response([{"balance_type": "somethingElse", "balance_amount": {"amount": "42.00", "currency": "SEK"}, "reference_date": "2026-08-31"}])
     )
-    assert await get_account_balance("acc-1") == {"amount": 42, "date": "2026-08-31", "available": None}
+    assert await get_account_balance("acc-1") == {"amount": 42, "referenceDate": "2026-08-31", "type": "somethingElse", "available": None}
 
   async def test_prefers_interim_booked_itbd_over_the_generic_first_entry_fallback(self, t: Transport) -> None:
     t.queue.append(
