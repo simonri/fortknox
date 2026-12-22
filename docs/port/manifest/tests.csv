@@ -2910,7 +2910,7 @@ src/lib/customer-loss/__tests__/reversal.test.ts,test,invoicing,4,107,todo,
 src/lib/customer-loss/__tests__/services.test.ts,test,invoicing,42,847,todo,
 src/lib/customer-loss/__tests__/text-summary.test.ts,test,invoicing,7,69,todo,
 src/lib/customer-loss/__tests__/text.test.ts,test,invoicing,1,14,todo,
-src/lib/customers/__tests__/address-state.test.ts,test,parties,4,79,todo,
+src/lib/customers/__tests__/address-state.test.ts,test,parties,4,79,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
 src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,parties,6,111,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,7,56,done,delta b0b481b9d..f55bc8614: +14/-0; cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; at the pin (parties.delta.03 part 1)
 src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
@@ -4620,7 +4620,7 @@ src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,test,purchasing,8,1
 src/lib/supplier-invoices/__tests__/update-header.test.ts,test,purchasing,17,269,todo,
 src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,purchasing,7,101,todo,
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,purchasing,11,157,todo,
-src/lib/suppliers/__tests__/archive-supplier.test.ts,test,parties,7,90,todo,
+src/lib/suppliers/__tests__/archive-supplier.test.ts,test,parties,7,90,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py
 src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
@@ -4801,15 +4801,15 @@ src/lib/vat/__tests__/vies-client.test.ts,test,vat,34,268,todo,
 src/lib/vat/__tests__/voucher-filed-period-warning.test.ts,test,vat,16,301,todo,
 src/lib/vat/__tests__/voucher-rc-basis-twice-warning.test.ts,test,vat,6,106,todo,
 src/lib/vat/__tests__/voucher-vat-impact.test.ts,test,vat,25,387,todo,
-src/lib/vendor-logos/__tests__/collect.test.ts,test,parties,5,177,todo,
-src/lib/vendor-logos/__tests__/domain.test.ts,test,parties,8,71,todo,
-src/lib/vendor-logos/__tests__/excluded.test.ts,test,parties,3,75,todo,
-src/lib/vendor-logos/__tests__/fetch.test.ts,test,parties,16,223,todo,
-src/lib/vendor-logos/__tests__/html-robots.test.ts,test,parties,11,94,todo,
-src/lib/vendor-logos/__tests__/image.test.ts,test,parties,13,176,todo,
-src/lib/vendor-logos/__tests__/resolve.test.ts,test,parties,13,93,todo,
+src/lib/vendor-logos/__tests__/collect.test.ts,test,parties,5,177,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
+src/lib/vendor-logos/__tests__/domain.test.ts,test,parties,8,71,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/excluded.test.ts,test,parties,3,75,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/fetch.test.ts,test,parties,16,223,done,cases 16/16; services/api/src/api/tests/parties/test_vendor_logo_fetch.py
+src/lib/vendor-logos/__tests__/html-robots.test.ts,test,parties,11,94,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/image.test.ts,test,parties,13,176,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+src/lib/vendor-logos/__tests__/resolve.test.ts,test,parties,13,93,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
 src/lib/vendor-logos/__tests__/run.test.ts,test,parties,11,177,todo,
-src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
+src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
 src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,events,9,284,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
 src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,events,2,97,done,"services/api/src/api/tests/events/test_fan_out.py (TestDimensionValueWebhooks); cases 2/2 (the rename is emitted onto the bus as emitDimensionValueEvents emits it: the door, lib/dimensions/value-events.ts, is ledger.api.09's)"
 src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,events,7,126,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py; cases 7/7 (in-process path) plus the per-JobQueueManager coalescing

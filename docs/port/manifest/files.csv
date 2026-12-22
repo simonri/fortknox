@@ -7120,7 +7120,7 @@ src/lib/customer-loss/state.ts,lib,api,231,invoicing,invoicing.api.20,todo,
 src/lib/customer-loss/text.ts,lib,api,74,invoicing,invoicing.api.20,todo,
 src/lib/customer-loss/view.ts,lib,api,126,invoicing,invoicing.api.20,todo,
 src/lib/customer-loss/write-off-rpc.ts,lib,api,80,invoicing,invoicing.api.20,todo,
-src/lib/customers/__tests__/address-state.test.ts,test,api,79,parties,parties.api.04,todo,
+src/lib/customers/__tests__/address-state.test.ts,test,api,79,parties,parties.api.04,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
 src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,api,111,parties,parties.api.04,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,56,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/parties/test_customer_lib.py; at the pin (parties.delta.03 part 1)
 src/lib/customers/__tests__/delete-guard.test.ts,test,api,91,parties,parties.api.01,done,services/api/src/api/tests/parties/test_customer_lib.py
@@ -10630,16 +10630,16 @@ src/lib/supplier-invoices/supplier-invoice-list-sort.ts,lib,api,119,purchasing,p
 src/lib/supplier-invoices/to-pay.ts,lib,api,54,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/total-first.ts,lib,api,179,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/update-header.ts,lib,api,222,purchasing,purchasing.api.11,todo,
-src/lib/suppliers/__tests__/archive-supplier.test.ts,test,api,90,parties,parties.api.04,todo,
+src/lib/suppliers/__tests__/archive-supplier.test.ts,test,api,90,parties,parties.api.04,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py
 src/lib/suppliers/__tests__/create-supplier.test.ts,test,api,151,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/default-dimensions.test.ts,test,api,94,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
 src/lib/suppliers/__tests__/update-supplier.test.ts,test,api,259,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
-src/lib/suppliers/archive-supplier.ts,lib,api,89,parties,parties.api.04,todo,
+src/lib/suppliers/archive-supplier.ts,lib,api,89,parties,parties.api.04,done,services/api/src/api/suppliers/archive.py (archive_supplier)
 src/lib/suppliers/create-supplier.ts,lib,api,113,parties,parties.api.04,done,services/api/src/api/suppliers/commands.py (create_supplier); ported early by parties.delta.02
 src/lib/suppliers/default-dimensions.ts,lib,api,93,parties,parties.api.04,done,services/api/src/api/suppliers/default_dimensions.py; tolerateMissingDefaultDimensions dropped (migrations run before the API starts); ported early by parties.delta.02
 src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/suppliers/match.py; comment only; at the pin (parties.delta.03 part 2)
-src/lib/suppliers/supplier-record.ts,lib,api,81,parties,parties.api.04,todo,
+src/lib/suppliers/supplier-record.ts,lib,api,81,parties,parties.api.04,done,services/api/src/api/suppliers/record.py
 src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,done,"services/api/src/api/suppliers/commands.py (update_supplier, SUPPLIER_COLUMNS); its SupplierRecordSchema is supplier-record.ts's; ported early by parties.delta.02"
 src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,todo,
 src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
@@ -10977,32 +10977,32 @@ src/lib/vat/vies-client.ts,lib,api,194,vat,vat.api.01,todo,
 src/lib/vat/voucher-filed-period-warning.ts,lib,api,161,vat,vat.api.03,todo,
 src/lib/vat/voucher-rc-basis-twice-warning.ts,lib,api,69,vat,vat.api.03,todo,
 src/lib/vat/voucher-vat-impact.ts,lib,api,398,vat,vat.api.03,todo,
-src/lib/vendor-logos/__tests__/collect.test.ts,test,api,177,parties,parties.api.04,todo,
-src/lib/vendor-logos/__tests__/domain.test.ts,test,api,71,parties,parties.api.04,todo,
-src/lib/vendor-logos/__tests__/excluded.test.ts,test,api,75,parties,parties.api.04,todo,
-src/lib/vendor-logos/__tests__/fetch.test.ts,test,api,223,parties,parties.api.04,todo,
-src/lib/vendor-logos/__tests__/html-robots.test.ts,test,api,94,parties,parties.api.04,todo,
-src/lib/vendor-logos/__tests__/image.test.ts,test,api,176,parties,parties.api.05,todo,
-src/lib/vendor-logos/__tests__/resolve.test.ts,test,api,93,parties,parties.api.05,todo,
+src/lib/vendor-logos/__tests__/collect.test.ts,test,api,177,parties,parties.api.04,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
+src/lib/vendor-logos/__tests__/domain.test.ts,test,api,71,parties,parties.api.04,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/excluded.test.ts,test,api,75,parties,parties.api.04,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/fetch.test.ts,test,api,223,parties,parties.api.04,done,cases 16/16; services/api/src/api/tests/parties/test_vendor_logo_fetch.py
+src/lib/vendor-logos/__tests__/html-robots.test.ts,test,api,94,parties,parties.api.04,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
+src/lib/vendor-logos/__tests__/image.test.ts,test,api,176,parties,parties.api.05,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+src/lib/vendor-logos/__tests__/resolve.test.ts,test,api,93,parties,parties.api.05,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
 src/lib/vendor-logos/__tests__/run.test.ts,test,api,177,parties,parties.api.05,todo,
-src/lib/vendor-logos/aliases.ts,lib,api,210,parties,parties.api.04,todo,
-src/lib/vendor-logos/collect.ts,lib,api,145,parties,parties.api.04,todo,
-src/lib/vendor-logos/domain.ts,lib,api,101,parties,parties.api.04,todo,
-src/lib/vendor-logos/excluded.ts,lib,api,75,parties,parties.api.04,todo,
-src/lib/vendor-logos/fetch.ts,lib,api,350,parties,parties.api.04,todo,
+src/lib/vendor-logos/aliases.ts,lib,api,210,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/aliases.py
+src/lib/vendor-logos/collect.ts,lib,api,145,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/collect.py
+src/lib/vendor-logos/domain.ts,lib,api,101,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/domain.py
+src/lib/vendor-logos/excluded.ts,lib,api,75,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/excluded.py
+src/lib/vendor-logos/fetch.ts,lib,api,350,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/fetch.py (user agent FortknoxLogoFetcher/1.0)
 src/lib/vendor-logos/flag.ts,lib,api,10,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/flag.py; ported early by parties.api.04 part 1
-src/lib/vendor-logos/html.ts,lib,api,110,parties,parties.api.04,todo,
-src/lib/vendor-logos/image.ts,lib,api,200,parties,parties.api.05,todo,
+src/lib/vendor-logos/html.ts,lib,api,110,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/html.py
+src/lib/vendor-logos/image.ts,lib,api,200,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/image.py (Pillow and WeasyPrint for sharp and librsvg); ported early by parties.api.04 part 2
 src/lib/vendor-logos/read.ts,lib,api,71,parties,parties.api.05,todo,
-src/lib/vendor-logos/resolve.ts,lib,api,152,parties,parties.api.05,todo,
-src/lib/vendor-logos/robots.ts,lib,api,104,parties,parties.api.05,todo,
+src/lib/vendor-logos/resolve.ts,lib,api,152,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/resolve.py; ported early by parties.api.04 part 2
+src/lib/vendor-logos/robots.ts,lib,api,104,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/robots.py (product token fortknoxlogofetcher); ported early by parties.api.04 part 2
 src/lib/vendor-logos/run.ts,lib,api,141,parties,parties.api.05,todo,
 src/lib/vendor-logos/schedule.ts,lib,api,82,parties,parties.api.05,todo,
-src/lib/vendor-marks/__tests__/match.test.ts,test,api,216,parties,parties.api.05,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
-src/lib/vendor-marks/index.ts,lib,api,89,parties,parties.api.05,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/index.ts; the Python half (api.parties.vendor_marks) is still a stub
-src/lib/vendor-marks/marks.ts,lib,api,321,parties,parties.api.05,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/marks.ts; the Python half (api.parties.vendor_marks) is still a stub
-src/lib/vendor-marks/match.ts,lib,api,230,parties,parties.api.05,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.ts; the Python half (api.parties.vendor_marks) is still a stub
-src/lib/vendor-marks/monograms.ts,lib,api,67,parties,parties.api.05,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/monograms.ts; the Python half (api.parties.vendor_marks) is still a stub
+src/lib/vendor-marks/__tests__/match.test.ts,test,api,216,parties,parties.api.05,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
+src/lib/vendor-marks/index.ts,lib,api,89,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/index.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+src/lib/vendor-marks/marks.ts,lib,api,321,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/marks.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+src/lib/vendor-marks/match.ts,lib,api,230,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/match.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+src/lib/vendor-marks/monograms.ts,lib,api,67,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/monograms.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
 src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,api,284,events,events.api.01,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
 src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,api,97,events,events.delta.02,done,"services/api/src/api/tests/events/test_fan_out.py (TestDimensionValueWebhooks); cases 2/2 (the rename is emitted onto the bus as emitDimensionValueEvents emits it: the door, lib/dimensions/value-events.ts, is ledger.api.09's)"
 src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,api,126,events,events.api.01,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py; cases 7/7 (in-process path) plus the per-JobQueueManager coalescing

@@ -394,12 +394,12 @@ tests,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/s
 files,src/components/parties/CounterpartyOpenItems.tsx,done,apps/web/src/components/parties/CounterpartyOpenItems.tsx; ported early by parties.delta.02; renders nothing until GET /parties/{id}/open-items (parties.api.04)
 files,src/components/parties/SetoffDialog.tsx,done,"apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; its POST is the set-off route's, not ported yet"
 files,src/components/parties/region-name.ts,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02
-files,src/lib/vendor-marks/index.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/index.ts; the Python half (api.parties.vendor_marks) is still a stub
-files,src/lib/vendor-marks/marks.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/marks.ts; the Python half (api.parties.vendor_marks) is still a stub
-files,src/lib/vendor-marks/match.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.ts; the Python half (api.parties.vendor_marks) is still a stub
-files,src/lib/vendor-marks/monograms.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/monograms.ts; the Python half (api.parties.vendor_marks) is still a stub
-files,src/lib/vendor-marks/__tests__/match.test.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
-tests,src/lib/vendor-marks/__tests__/match.test.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
+files,src/lib/vendor-marks/index.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/index.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+files,src/lib/vendor-marks/marks.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/marks.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+files,src/lib/vendor-marks/match.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/match.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+files,src/lib/vendor-marks/monograms.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/monograms.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
+files,src/lib/vendor-marks/__tests__/match.test.ts,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
+tests,src/lib/vendor-marks/__tests__/match.test.ts,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
 stubs,web:apps/web/src/lib/vendor-marks/index.ts,done,ported by parties.delta.02
 stubs,web:apps/web/src/components/parties/BrandMark.tsx GlyphMark and mark props,done,ported by parties.delta.02
 chunks,parties.delta.02,done,"44 of 44 rows closed (3 parts: 24, 18, 2)"
@@ -465,3 +465,36 @@ db_objects,function:undo_customer_merge,done,services/api/src/api/customers/merg
 stubs,api.worker.cron_placeholders.parties_vendor_logos,done,closed by parties.api.04: actor parties.vendor_logos in services/api/src/api/parties/jobs.py; placeholder row deleted
 stubs,api.customers.merge.customer_merge_preview,done,closed by parties.api.04: services/api/src/api/customers/merge.py; test_pg_org_number_key.py runs its cases
 env,VENDOR_LOGOS_FETCH,done,"FORTKNOX_VENDOR_LOGOS_FETCH (settings.py, .env.example)"
+files,src/lib/suppliers/archive-supplier.ts,done,services/api/src/api/suppliers/archive.py (archive_supplier)
+files,src/lib/suppliers/supplier-record.ts,done,services/api/src/api/suppliers/record.py
+files,src/lib/vendor-logos/aliases.ts,done,services/api/src/api/parties/vendor_logos/aliases.py
+files,src/lib/vendor-logos/collect.ts,done,services/api/src/api/parties/vendor_logos/collect.py
+files,src/lib/vendor-logos/domain.ts,done,services/api/src/api/parties/vendor_logos/domain.py
+files,src/lib/vendor-logos/excluded.ts,done,services/api/src/api/parties/vendor_logos/excluded.py
+files,src/lib/vendor-logos/html.ts,done,services/api/src/api/parties/vendor_logos/html.py
+files,src/lib/vendor-logos/fetch.ts,done,services/api/src/api/parties/vendor_logos/fetch.py (user agent FortknoxLogoFetcher/1.0)
+files,src/lib/vendor-logos/robots.ts,done,services/api/src/api/parties/vendor_logos/robots.py (product token fortknoxlogofetcher); ported early by parties.api.04 part 2
+files,src/lib/vendor-logos/resolve.ts,done,services/api/src/api/parties/vendor_logos/resolve.py; ported early by parties.api.04 part 2
+files,src/lib/vendor-logos/image.ts,done,services/api/src/api/parties/vendor_logos/image.py (Pillow and WeasyPrint for sharp and librsvg); ported early by parties.api.04 part 2
+files,src/lib/suppliers/__tests__/archive-supplier.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py
+tests,src/lib/suppliers/__tests__/archive-supplier.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_supplier_commands.py
+files,src/lib/vendor-logos/__tests__/collect.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
+tests,src/lib/vendor-logos/__tests__/collect.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_vendor_logo_collect.py
+files,src/lib/vendor-logos/__tests__/fetch.test.ts,done,cases 16/16; services/api/src/api/tests/parties/test_vendor_logo_fetch.py
+tests,src/lib/vendor-logos/__tests__/fetch.test.ts,done,cases 16/16; services/api/src/api/tests/parties/test_vendor_logo_fetch.py
+files,src/lib/vendor-logos/__tests__/domain.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
+tests,src/lib/vendor-logos/__tests__/domain.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_vendor_logos.py
+files,src/lib/vendor-logos/__tests__/excluded.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
+tests,src/lib/vendor-logos/__tests__/excluded.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_vendor_logos.py
+files,src/lib/vendor-logos/__tests__/html-robots.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
+tests,src/lib/vendor-logos/__tests__/html-robots.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
+files,src/lib/vendor-logos/__tests__/image.test.ts,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+tests,src/lib/vendor-logos/__tests__/image.test.ts,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+files,src/lib/vendor-logos/__tests__/resolve.test.ts,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+tests,src/lib/vendor-logos/__tests__/resolve.test.ts,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
+stubs,api.parties.vendor_marks.vendor_key_for,done,closed by parties.api.04: services/api/src/api/parties/vendor_marks.py; test_inkorg_names.py runs its vendor case
+stubs,api.parties.vendor_marks.vendor_look,done,closed by parties.api.04: services/api/src/api/parties/vendor_marks.py; test_inkorg_names.py runs its vendor case
+stubs,api.parties.vendor_marks.VENDOR_KEYS,done,closed by parties.api.04: services/api/src/api/parties/vendor_marks.py; test_inkorg_names.py runs its vendor case
+chunks,parties.api.04,done,"both parts; parties.api.05 has image, resolve, robots and vendor-marks left out (ported early here): run, schedule and read remain"
+files,src/lib/customers/__tests__/address-state.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
+tests,src/lib/customers/__tests__/address-state.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py

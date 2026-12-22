@@ -3,6 +3,7 @@
 - src/lib/suppliers/__tests__/create-supplier.test.ts (13 of 14 cases)
 - src/lib/suppliers/__tests__/update-supplier.test.ts (16 of 19 cases)
 - src/lib/suppliers/__tests__/default-dimensions.test.ts (8 of 10 cases)
+- src/lib/suppliers/__tests__/archive-supplier.test.ts (7 of 7 cases)
 
 Dropped: the six cases of tolerateMissingDefaultDimensions, the retry for a database that does not have
 suppliers.default_dimensions yet. Migrations run before the API starts here, so the retry is not ported.
@@ -21,11 +22,14 @@ from api.common.api_schemas.parties import CreateSupplierSchema, UpdateSupplierS
 from api.common.zod import parse, safe_parse, zod_output
 from api.events.bus import event_bus
 from api.models.user import User
+from api.suppliers.archive import OPEN_SUPPLIER_INVOICE_STATUSES, archive_supplier
 from api.suppliers.commands import SUPPLIER_COLUMNS, create_supplier, update_supplier
 from api.suppliers.default_dimensions import invoice_default_dimensions, refuse_unknown_supplier_dimensions, supplier_default_dimensions
+from api.suppliers.record import SUPPLIER_RECORD_KEYS, SupplierRecordSchema, read_supplier_record
 from api.tests.ledger.conftest import insert_dimension, insert_dimension_value
 from api.tests.parties.conftest import insert_supplier, refuse, row
 from api.tests.parties.test_supplier_and_export_routes import supplier_invoice
+from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -330,3 +334,97 @@ class TestRefuseUnknownSupplierDimensions:
     assert (refused.ok, refused.code, refused.details["field"]) == (False, "DIMENSION_VALIDATION_FAILED", "default_dimensions")
     [issue] = refused.details["issues"]
     assert (issue["sie_dim_no"], issue["code"], issue["reason"]) == ("1", "FAST01", "archived_value")
+
+
+@pytest.mark.asyncio
+class TestArchiveSupplier:
+  """archive_supplier (crm#1796): a supplier with an open supplier invoice stays; otherwise archived_at is set and the row
+  is kept."""
+
+  async def stored(self, session: AsyncSession, supplier: UUID) -> dict[str, Any]:
+    stored = await row(session, "suppliers", supplier)
+    return {"archived_at": stored["archived_at"], "is_active": stored["is_active"]}
+
+  async def test_answers_not_found_for_an_id_that_is_no_uuid(self, ctx: OperationContext) -> None:
+    outcome = await archive_supplier(ctx, "not-a-uuid")
+    assert (outcome.ok, outcome.code) == (False, "SUPPLIER_NOT_FOUND")
+
+  @pytest.mark.parametrize("dry_run", [True, False])
+  async def test_refuses_while_an_open_supplier_invoice_names_the_supplier_on_the_dry_run_too(
+    self, session: AsyncSession, company: UUID, user: User, ctx: OperationContext, dry_run: bool
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id)
+    await supplier_invoice(session, company, user, supplier, 1, status="registered")
+    await supplier_invoice(session, company, user, supplier, 2, status="disputed")
+    outcome = await archive_supplier(ctx, str(supplier), dry_run=dry_run)
+    assert (outcome.ok, outcome.code, outcome.details) == (False, "SUPPLIER_HAS_INVOICES", {"open_invoice_count": 2})
+    assert await self.stored(session, supplier) == {"archived_at": None, "is_active": True}
+
+  async def test_counts_only_the_open_statuses_of_this_company_and_supplier(
+    self, session: AsyncSession, company: UUID, user: User, ctx: OperationContext
+  ) -> None:
+    supplier, other = await insert_supplier(session, company, user.id), await insert_supplier(session, company, user.id, name="Annan AB")
+    await supplier_invoice(session, company, user, supplier, 1, status="paid")
+    await supplier_invoice(session, company, user, supplier, 2, status="credited")
+    await supplier_invoice(session, company, user, other, 3, status="registered")
+    await supplier_invoice(session, await make_company(session, user), user, supplier, 4, status="registered")
+    assert (await archive_supplier(ctx, str(supplier), dry_run=True)).ok
+    for n, status in enumerate(OPEN_SUPPLIER_INVOICE_STATUSES, start=1):
+      await supplier_invoice(session, company, user, supplier, 10 + n, status=status)
+      assert (await archive_supplier(ctx, str(supplier), dry_run=True)).details == {"open_invoice_count": n}
+
+  async def test_previews_the_supplier_as_archived_and_writes_nothing_on_a_dry_run(
+    self, session: AsyncSession, company: UUID, user: User, ctx: OperationContext
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id, name="Elnät AB")
+    outcome = await archive_supplier(ctx, str(supplier), dry_run=True)
+    assert outcome.ok
+    assert outcome.dry_run
+    assert outcome.preview
+    assert {k: outcome.preview[k] for k in ("id", "supplier_id", "name")} == {"id": str(supplier), "supplier_id": str(supplier), "name": "Elnät AB"}
+    assert outcome.preview["archived_at"].endswith("Z")
+    assert await self.stored(session, supplier) == {"archived_at": None, "is_active": True}
+
+  @pytest.mark.parametrize("dry_run", [True, False])
+  async def test_answers_not_found_for_a_supplier_of_another_company(self, session: AsyncSession, user: User, ctx: OperationContext, dry_run: bool) -> None:
+    supplier = await insert_supplier(session, await make_company(session, user), user.id)
+    outcome = await archive_supplier(ctx, str(supplier), dry_run=dry_run)
+    assert (outcome.ok, outcome.code) == (False, "SUPPLIER_NOT_FOUND")
+    assert await self.stored(session, supplier) == {"archived_at": None, "is_active": True}
+
+  async def test_sets_archived_at_and_the_legacy_is_active_flag_and_deletes_nothing(
+    self, session: AsyncSession, company: UUID, user: User, ctx: OperationContext
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id, name="Elnät AB")
+    await supplier_invoice(session, company, user, supplier, 1, status="paid")
+    outcome = await archive_supplier(ctx, str(supplier))
+    assert outcome.ok
+    stored = await self.stored(session, supplier)
+    assert stored["archived_at"] is not None
+    assert stored["is_active"] is False
+    record, error = await read_supplier_record(session, company, supplier)
+    assert error is None
+    assert outcome.data == record
+    assert record is not None
+    assert record["archived_at"] is not None
+    # An archived supplier goes through again.
+    assert (await archive_supplier(ctx, str(supplier))).ok
+
+  async def test_hands_a_database_error_to_the_door(self, session: AsyncSession, company: UUID, user: User, ctx: OperationContext) -> None:
+    supplier = await insert_supplier(session, company, user.id)
+    await refuse(session, "suppliers", errcode="57014")
+    outcome = await archive_supplier(ctx, str(supplier))
+    assert (outcome.ok, outcome.code) == (False, "SUPPLIER_UPDATE_FAILED")
+    assert outcome.error is not None
+
+
+@pytest.mark.asyncio
+class TestSupplierRecord:
+  async def test_reads_one_supplier_of_the_company_without_its_scoping_columns(self, session: AsyncSession, company: UUID, user: User) -> None:
+    supplier = await insert_supplier(session, company, user.id)
+    record, _ = await read_supplier_record(session, company, supplier)
+    assert record is not None
+    assert tuple(record) == SUPPLIER_RECORD_KEYS
+    assert str(SupplierRecordSchema.model_validate(record).id) == str(supplier)
+    assert set(SUPPLIER_RECORD_KEYS) == set(SUPPLIER_COLUMNS)
+    assert await read_supplier_record(session, uuid4(), supplier) == (None, None)
