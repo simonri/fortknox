@@ -19,14 +19,14 @@ CRON_SECRET (PLAN 4.5). The listing failure, which the route answered 500 `{fail
 the worker record the failed run (the accrual cron's precedent).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 from api.models.user import User
-from api.parties import ai_name, jobs
+from api.parties import ai_name, jobs, register_endpoints
 from api.parties import list as list_module
 from api.parties import register as register_module
 from api.parties import suggest as suggest_module
@@ -408,6 +408,20 @@ async def facts(session: AsyncSession, party: UUID) -> list[dict[str, Any]]:
   return [dict(r) for r in rows.mappings()]
 
 
+def read_party_as(monkeypatch: pytest.MonkeyPatch, org_number: str) -> None:
+  """The route reads the party with this number. parties_org_number_check stores ten digits only, so a written form
+  that column refuses is put in the answer, as the TS suite does with its queued rows."""
+  real = register_endpoints.attempt
+
+  async def read(session: AsyncSession, sql: str, params: Any = None) -> Any:
+    answer = await real(session, sql, params)
+    if sql.startswith("SELECT id::text AS id, display_name, org_number"):
+      return replace(answer, rows=[{**dict(r), "org_number": org_number} for r in answer.rows])
+    return answer
+
+  monkeypatch.setattr(register_endpoints, "attempt", read)
+
+
 class TestEnrich:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, scb: Scb) -> None:
     assert (await anonymous(app, "POST", f"/parties/{PARTY}/enrich")).status_code == 401
@@ -426,6 +440,35 @@ class TestEnrich:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb
   ) -> None:
     party = await insert_party(session, company, user.id, org_number="8001011234")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "SCB_NOT_A_LEGAL_PERSON"
+    assert scb.lookups == []
+
+  async def test_looks_up_a_number_stored_in_its_twelve_digit_form(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    sent: list[Any] = []
+
+    async def json_(_config: Any, _method: str, _path: str, body: Any) -> Any:
+      sent.append(body)
+      return [{"OrgNr": "5560125790", "Företagsnamn": "AKTIEBOLAGET VOLVO"}]
+
+    real = scb_client.ScbClient(scb_config.ScbConfig("https://scb.test", b"x", "p", 1), json=json_)
+    monkeypatch.setattr(scb_client, "create_scb_client", lambda *_a, **_k: real)
+    party = await insert_party(session, company, user.id, org_number="5560125790")
+    read_party_as(monkeypatch, "165560125790")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 200
+    assert res.json()["data"]["found"] is True
+    assert sent == [scb_client.identity_lookup_body("5560125790")]
+    assert {f["reference"]["pe_org_nr"] for f in await facts(session, party)} == {"165560125790"}
+
+  async def test_refuses_a_foreign_number_whose_digits_read_as_a_swedish_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    party = await insert_party(session, company, user.id, org_number="5560125790")
+    read_party_as(monkeypatch, "BE5560125790")
     res = await client.post(f"/parties/{party}/enrich")
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "SCB_NOT_A_LEGAL_PERSON"

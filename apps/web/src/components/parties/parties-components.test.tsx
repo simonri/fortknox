@@ -84,7 +84,8 @@ const dossier = (orgNumber: string | null): Dossier => ({
     orgNumber,
     vatNumber: null,
     aliasKeys: [],
-    roles: [],
+    roles: { customerId: null, supplierId: "s1" },
+    defaultRoles: [],
     status: "confirmed",
   } as unknown as Dossier["party"],
   facts: [],
@@ -135,6 +136,16 @@ describe("PartyFactsSection with nothing from the register", () => {
     expect(apiFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("fetches by a number stored in its twelve-digit form", () => {
+    facts({ dossier: dossier("165560125790") });
+    screen.getByRole("button", { name: sv.parties.facts_empty_fetch });
+  });
+
+  it("offers no fetch by a foreign number with ten digits", () => {
+    const { container } = facts({ dossier: dossier("BE5560125790") });
+    expect(container.textContent).toBe("");
+  });
+
   it("is nothing at all when the action is not offered", () => {
     const { container } = facts({ canWrite: false });
     expect(container.textContent).toBe("");
@@ -142,7 +153,10 @@ describe("PartyFactsSection with nothing from the register", () => {
 });
 
 describe("PartyDossier", () => {
-  const drawer = (period: "12m" | "all") => (
+  const drawer = (
+    period: "12m" | "all",
+    props: Partial<ComponentProps<typeof PartyDossier>> = {},
+  ) => (
     <PartyDossier
       partyId="p1"
       period={period}
@@ -153,6 +167,7 @@ describe("PartyDossier", () => {
       onDismiss={vi.fn()}
       onMerge={vi.fn()}
       reloadKey={0}
+      {...props}
     />
   );
 
@@ -166,6 +181,30 @@ describe("PartyDossier", () => {
       ]),
     );
   });
+
+  it.each([
+    ["165560125790", true],
+    ["BE5560125790", false],
+  ])(
+    "fetching from the register for %s is offered: %s",
+    async (orgNumber, offered) => {
+      apiFetch.mockImplementation(async (path: string) =>
+        path === "/parties/p1?period=all"
+          ? Response.json({ data: dossier(orgNumber) })
+          : new Response("{}", { status: 404 }),
+      );
+      show(drawer("all", { onFetchRegistry: vi.fn() }));
+      fireEvent.keyDown(
+        await screen.findByRole("button", { name: sv.parties.more_actions }),
+        { key: "Enter" },
+      );
+      await screen.findByRole("menu");
+      expect(
+        screen.queryByRole("menuitem", { name: sv.parties.fetch_registry }) !==
+          null,
+      ).toBe(offered);
+    },
+  );
 
   it("reads again when the period changes", async () => {
     const view = show(drawer("12m"));

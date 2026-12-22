@@ -22,14 +22,16 @@ import { useLocale, useTranslations } from "use-intl";
 import { EllipsisHorizontalIcon } from "@/components/icons";
 import { LoadError } from "@/components/ui/empty-state";
 import { apiFetch } from "@/lib/extensions/api-fetch";
-import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
+import {
+  formatOrgNumberDisplay,
+  isLegalPersonOrgNumber,
+} from "@/lib/invariants/org-number";
 import { displayNameFromVoucherText } from "@/lib/parties/ledger-key";
 import type {
   Dossier,
   PartyRole,
   RegisterPeriod,
 } from "@/lib/parties/register";
-import { isLegalPersonOrgNumber } from "@/lib/parties/scb/org-number";
 import { formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 import { AccountNub } from "./AccountNub";
 import { CounterpartyOpenItems } from "./CounterpartyOpenItems";

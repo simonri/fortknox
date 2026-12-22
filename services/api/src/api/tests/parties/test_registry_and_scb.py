@@ -403,12 +403,13 @@ class TestCreateScbClient:
       "Kategorier": [],
     }
 
-  async def test_refuses_a_sole_trader_before_any_call_is_made(self) -> None:
+  @pytest.mark.parametrize("org_number", ["8001011234", "BE5560125790"])
+  async def test_refuses_a_sole_trader_or_a_foreign_number_before_any_call_is_made(self, org_number: str) -> None:
     async def json_(*_args: Any) -> Any:
       raise AssertionError("should not be called")
 
     with pytest.raises(ValueError, match="juridiska personer"):
-      await create_scb_client(CFG, json=json_).lookup_by_org_number("8001011234")
+      await create_scb_client(CFG, json=json_).lookup_by_org_number(org_number)
 
   async def test_posts_hamtaforetag_and_maps_the_returned_row(self) -> None:
     calls: list[tuple[str, str, Any]] = []

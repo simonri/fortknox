@@ -17,7 +17,7 @@ files,src/app/api/parties/promote/undo/route.ts,done,services/api/src/api/partie
 files,src/app/api/suppliers/[id]/route.ts,done,"delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id}); at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
 files,src/app/api/suppliers/route.ts,done,"delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers); at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 files,src/app/api/parties/[id]/enrich/candidates/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
-files,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich); at the pin: a refused rename leaves the supplier and customer names
+files,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich); at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up, foreign number refused), a refused rename leaves the supplier and customer names
 files,src/app/api/parties/[id]/route.ts,done,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}); at the pin: ?period=12m
 files,src/app/api/parties/list/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/list)
 files,src/app/api/parties/registry/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
@@ -143,7 +143,7 @@ routes,src/app/api/parties/list/route.ts,done,GET /parties/list
 routes,src/app/api/parties/suggest/route.ts,done,POST /parties/suggest
 routes,src/app/api/parties/resolver/run/route.ts,done,POST /parties/resolver/run
 routes,src/app/api/parties/registry/route.ts,done,GET /parties/registry
-routes,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: a refused rename leaves the supplier and customer names
+routes,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up, foreign number refused), a refused rename leaves the supplier and customer names
 routes,src/app/api/parties/[id]/enrich/candidates/route.ts,done,GET /parties/{party_id}/enrich/candidates
 routes,src/app/api/parties/resolver/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC; at the pin: every active company (no row cap), modelFailed summed (0 until resolver/run.ts is brought to the pin, parties.delta.03)"
 crons,/api/parties/resolver/cron,replaced,"actor parties.resolver, services/api/src/api/parties/jobs.py (45 5 * * * UTC)"
@@ -301,8 +301,8 @@ files,src/components/parties/AccountNub.tsx,done,delta b0b481b9d..f55bc8614: +1/
 files,src/components/parties/BrandMark.tsx,done,"delta b0b481b9d..f55bc8614: +124/-10; apps/web/src/components/parties/BrandMark.tsx; at the pin (vendor marks, stored icon, GlyphMark); tested in apps/web/src/components/parties/parties-components.test.tsx"
 files,src/components/parties/CounterpartList.tsx,done,delta b0b481b9d..f55bc8614: +46/-43; apps/web/src/components/parties/CounterpartList.tsx; at the pin (one-line rows)
 files,src/components/parties/MergeDialog.tsx,done,delta b0b481b9d..f55bc8614: +4/-4; apps/web/src/components/parties/MergeDialog.tsx; at the pin
-files,src/components/parties/PartyDossier.tsx,done,"delta b0b481b9d..f55bc8614: +57/-24; apps/web/src/components/parties/PartyDossier.tsx; at the pin (reads ?period=, retry, CounterpartyOpenItems); isLegalPersonOrgNumber stays on lib/parties/scb/org-number until that file is brought to the pin; tested in apps/web/src/components/parties/parties-components.test.tsx"
-files,src/components/parties/PartyFactsSection.tsx,done,delta b0b481b9d..f55bc8614: +80/-62; apps/web/src/components/parties/PartyFactsSection.tsx; at the pin (the quiet empty line); isLegalPersonOrgNumber as in PartyDossier; tested in apps/web/src/components/parties/parties-components.test.tsx
+files,src/components/parties/PartyDossier.tsx,done,"delta b0b481b9d..f55bc8614: +57/-24; apps/web/src/components/parties/PartyDossier.tsx; at the pin (reads ?period=, retry, CounterpartyOpenItems); isLegalPersonOrgNumber from lib/invariants/org-number; tested in apps/web/src/components/parties/parties-components.test.tsx"
+files,src/components/parties/PartyFactsSection.tsx,done,delta b0b481b9d..f55bc8614: +80/-62; apps/web/src/components/parties/PartyFactsSection.tsx; at the pin (the quiet empty line); isLegalPersonOrgNumber from lib/invariants/org-number; tested in apps/web/src/components/parties/parties-components.test.tsx
 files,src/components/parties/RegistryAutofillNote.tsx,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/parties/RegistryAutofillNote.tsx; at the pin
 files,src/components/parties/RegistryFacts.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
 files,src/components/parties/ScbPickerDialog.tsx,done,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/parties/ScbPickerDialog.tsx; at the pin

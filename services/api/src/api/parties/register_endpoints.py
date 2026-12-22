@@ -30,6 +30,7 @@ from api.common.api_schemas.tail import (
   PartySearchRegistryQuerySchema,
 )
 from api.common.errors import error_response_from_code
+from api.common.invariants import is_legal_person_org_number
 from api.common.js_json import json_parse
 from api.common.observability.redact import iso_string
 from api.common.route_context import RouteContext, with_route_context
@@ -50,7 +51,6 @@ from api.parties.router import router
 from api.parties.rows import attempt
 from api.parties.scb import client as scb_client
 from api.parties.scb import config as scb_config
-from api.parties.scb.org_number import is_legal_person_org_number
 from api.parties.scb.transport import ScbApiError
 
 _PARTY_ID = re.compile(r"[0-9a-fA-F-]{36}")

@@ -547,7 +547,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/onboarding/state,GET PATCH,src/app/api/onboarding/state/route.ts,onboarding,,route_context,,123,todo,
 /api/packages/[packageId],POST,src/app/api/packages/[packageId]/route.ts,tenancy,,route_context,,63,done,"services/api/src/api/companies/company_policy_endpoints.py (POST /packages/{package_id}); agent's packagesEnable/Disable, stageOperation and SWITCHABLE_PACKAGE_IDS are stubs (stubs/tenancy.csv)"
 /api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
-/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: a refused rename leaves the supplier and customer names
+/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up
 /api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,todo,
 /api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,22,done,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}; at the pin: ?period=12m
 /api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,todo,
