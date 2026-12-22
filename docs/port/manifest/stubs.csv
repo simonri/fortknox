@@ -1191,7 +1191,7 @@ api.bookkeeping.result_account_ranges.is_bas_interest_income_account,bookkeeping
 api.cash_accounts.card_ledger.CARD_LEDGER_PATTERN,banking,platform.delta.03,"src/lib/cash-accounts/card-ledger.ts:CARD_LEDGER_PATTERN, CASH_OR_CARD_LEDGER_PATTERN, CARD_LEDGER_RANGE_TEXT",todo,
 api.cash_accounts.swedbank.normalize_swedbank_id,banking,platform.delta.03,"src/lib/payments/swedbank.ts:normalizeSwedbankId with the SignerID, Corporate Pay and ISO 1.0 patterns",todo,
 api.cash_accounts.nordea.NORDEA_SIGNER_ID_PATTERN,banking,platform.delta.03,"src/lib/payments/nordea.ts:NORDEA_SIGNER_ID_PATTERN, NORDEA_AGREEMENT_ID_PATTERN",todo,
-api.reconciliation.limits.MAX_BANK_ROW_SPLIT,reconciliation,platform.delta.03,src/lib/reconciliation/limits.ts:MAX_BANK_ROW_SPLIT,todo,
+api.reconciliation.limits.MAX_BANK_ROW_SPLIT,reconciliation,platform.delta.03,src/lib/reconciliation/limits.ts:MAX_BANK_ROW_SPLIT,done,ported: services/api/src/api/reconciliation/limits.py
 api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,agent,platform.delta.03,"src/lib/pending-operations/rejection-categories.ts:PERSON_REJECTION_CATEGORIES; shared-acknowledgment.ts:BULK_IDS_MAX, SHARED_ACKNOWLEDGMENT_GROUPS",todo,
 api.documents.remove_items.MAX_INBOX_ITEMS_PER_REMOVAL,documents,platform.delta.03,src/lib/inkorg/remove-items.ts:MAX_INBOX_ITEMS_PER_REMOVAL,done,documents.api.07: remove-items.ts ported (the constant stays in api.documents.remove_items; the rest of the file is web only)
 api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,reports,platform.delta.03,src/lib/reports/vat-declaration-checks.ts:VAT_DECLARATION_CHECK_CODES,todo,

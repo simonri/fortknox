@@ -4115,7 +4115,7 @@ src/lib/receipt-hunt/__tests__/purchases-without-underlag-window.test.ts,test,pu
 src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasing,2,56,todo,
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
 src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,todo,
-src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,todo,
+src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,done,apps/web/src/lib/reconciliation/account-links.test.ts; cases 4/4
 src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,65,1616,done,"delta b0b481b9d..f55bc8614: +994/-36; cases 65/65 (services/api/src/api/tests/reconciliation/test_actions.py): 55 run whole at the pin since reconciliation.delta.04, 1 in part (who decided an ignore: behind_pin on ignore.ts, banking.delta.18), 9 needs_stub evaluate_skattekonto_link (skatteverket.api.06); plus 1 own case (a dry-run refusal keeps only the rows linked when it was checked)"
 src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,8,123,done,"delta b0b481b9d..f55bc8614: +12/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
 src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,10,212,done,"delta b0b481b9d..f55bc8614: +55/-1; cases 13/13 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a display-name case)"
@@ -4133,15 +4133,15 @@ src/lib/reconciliation/__tests__/ledger-settlement.test.ts,test,reconciliation,3
 src/lib/reconciliation/__tests__/link-limits.test.ts,test,reconciliation,8,74,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_link_limits.py)
 src/lib/reconciliation/__tests__/manual-reconciliation.test.ts,test,reconciliation,10,236,done,delta b0b481b9d..f55bc8614: +8/-8; cases 10/10 (services/api/src/api/tests/reconciliation/test_manual_reconciliation.py; real fiscal period and chart rows; reports' four readers replaced as the TS mocked them)
 src/lib/reconciliation/__tests__/overview-rows.test.ts,test,reconciliation,9,162,done,cases 9/9 (apps/web/src/lib/reconciliation/overview-rows.test.ts)
-src/lib/reconciliation/__tests__/pair-preview.test.ts,test,reconciliation,15,355,todo,
-src/lib/reconciliation/__tests__/proposal-pairs.test.ts,test,reconciliation,3,58,todo,
+src/lib/reconciliation/__tests__/pair-preview.test.ts,test,reconciliation,15,355,done,services/api/src/api/tests/reconciliation/test_pair_preview.py; cases 15/15
+src/lib/reconciliation/__tests__/proposal-pairs.test.ts,test,reconciliation,3,58,done,apps/web/src/lib/reconciliation/proposal-pairs.test.ts; cases 3/3
 src/lib/reconciliation/__tests__/residual.engine-input.test.ts,test,reconciliation,5,271,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_residual_engine_input.py; 4 needs_stub api.bookkeeping.posting_mode.posting_events_mode, bookkeeping.api.18)"
 src/lib/reconciliation/__tests__/residual.test.ts,test,reconciliation,8,229,done,delta b0b481b9d..f55bc8614: +32/-1; cases 8/8 (services/api/src/api/tests/reconciliation/test_residual.py; real matchPairs and engine)
 src/lib/reconciliation/__tests__/service.test.ts,test,reconciliation,27,687,done,delta b0b481b9d..f55bc8614: +216/-9; cases 27/27 (services/api/src/api/tests/reconciliation/test_service.py; real cash accounts / connections / sign-offs; the reconnect duplicate on 1932 per cash_accounts_company_id_ledger_account_key)
 src/lib/reconciliation/__tests__/signoff-store.test.ts,test,reconciliation,5,98,done,cases 5/5 (services/api/src/api/tests/reconciliation/test_signoff_store.py)
 src/lib/reconciliation/__tests__/signoff.test.ts,test,reconciliation,34,739,done,delta b0b481b9d..f55bc8614: +294/-0; cases 34/34 (services/api/src/api/tests/reconciliation/test_signoff.py; real sign-off store and races; 12 test functions behind_pin on signoff.ts (reconciliation.delta.05); the balanceCheckOn half of the two window cases is a case of its own)
 src/lib/reconciliation/__tests__/skattekonto-latest.test.ts,test,reconciliation,2,32,done,"cases 2/2 (services/api/src/api/tests/reconciliation/test_skattekonto_latest.py, plus the tolerance bound and non-finite tolerance cases)"
-src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,test,reconciliation,18,227,todo,
+src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,test,reconciliation,18,227,done,services/api/src/api/tests/reconciliation/test_skattekonto_ledger_plan.py; cases 18/18
 src/lib/reconciliation/__tests__/skattekonto-reconciliation.test.ts,test,reconciliation,65,1813,done,delta b0b481b9d..f55bc8614: +1005/-3; cases 66/66 (services/api/src/api/tests/reconciliation/test_skattekonto_reconciliation.py; the generated cases column reads 65 because the inventory counter misses an it.each whose table holds a call; plus a JS Number() snapshot-saldo case and the plan and open ledger kept beside the status)
 src/lib/reconciliation/__tests__/skattekonto-split.test.ts,test,reconciliation,14,269,done,services/api/src/api/tests/reconciliation/test_skattekonto_split.py; cases 14/14; ported early by reconciliation.delta.04
 src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,12,133,done,delta b0b481b9d..f55bc8614: +15/-0; cases 12/12 (apps/web/src/lib/reconciliation/split-selection.test.ts)

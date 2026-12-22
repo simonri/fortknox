@@ -219,3 +219,17 @@ db_objects,function:get_bank_reconciliation_items,done,disposition=python_servic
 db_objects,function:get_bank_balance_facts,done,disposition=python_service; ported early by reconciliation.delta.05: services/api/src/api/reconciliation/bank_balance_check.py get_bank_balance_facts; its pg suite is bookkeeping.tests.04
 chunks,reconciliation.delta.05,done,"19 of 19 rows closed (2 parts; voucher-candidate.ts dropped, gone upstream); bank-balance-check.ts, get_bank_balance_facts and get_bank_reconciliation_items ported early; match_batch_allocate's fee rows ported ahead of reconciliation.delta.06"
 chunks,reconciliation.delta.06,done,3 of 3 rows closed; match_batch_allocate at the pin; the pg suites of its new parameters are reconciliation.tests.02 and .03
+files,src/lib/reconciliation/account-links.ts,done,apps/web/src/lib/reconciliation/account-links.ts (web only: no server importer; ported ahead by ledger.delta.01)
+files,src/lib/reconciliation/limits.ts,done,services/api/src/api/reconciliation/limits.py (ID_READ_CHUNK re-exported from api.auth.read_in_slices)
+files,src/lib/reconciliation/proposal-pairs.ts,done,apps/web/src/lib/reconciliation/proposal-pairs.ts (web only: its one importer is SkattekontoLinkProposalsDialog)
+files,src/lib/reconciliation/second-leg.ts,done,services/api/src/api/reconciliation/second_leg.py; no test upstream: services/api/src/api/tests/reconciliation/test_second_leg.py
+files,src/lib/reconciliation/pair-preview.ts,done,services/api/src/api/reconciliation/pair_preview.py describe_match_pairs (fetchRowsLinkedToEntries is a skatteverket stub)
+files,src/lib/reconciliation/__tests__/account-links.test.ts,done,apps/web/src/lib/reconciliation/account-links.test.ts; cases 4/4
+tests,src/lib/reconciliation/__tests__/account-links.test.ts,done,apps/web/src/lib/reconciliation/account-links.test.ts; cases 4/4
+files,src/lib/reconciliation/__tests__/proposal-pairs.test.ts,done,apps/web/src/lib/reconciliation/proposal-pairs.test.ts; cases 3/3
+tests,src/lib/reconciliation/__tests__/proposal-pairs.test.ts,done,apps/web/src/lib/reconciliation/proposal-pairs.test.ts; cases 3/3
+files,src/lib/reconciliation/__tests__/pair-preview.test.ts,done,services/api/src/api/tests/reconciliation/test_pair_preview.py; cases 15/15
+tests,src/lib/reconciliation/__tests__/pair-preview.test.ts,done,services/api/src/api/tests/reconciliation/test_pair_preview.py; cases 15/15
+files,src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_ledger_plan.py; cases 18/18
+tests,src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_ledger_plan.py; cases 18/18
+stubs,api.reconciliation.limits.MAX_BANK_ROW_SPLIT,done,ported: services/api/src/api/reconciliation/limits.py

@@ -5,9 +5,6 @@ import type { ReconciliationAccount } from "./schemas";
  * accounts with an outside truth (product decision 2026-10-18: Översikt and
  * Avstämning merged); a row opens the account's reconciliation, and the bare
  * /reconciliation address redirects to the list (next.config.ts).
- *
- * Fortknox: the browser's copy of src/lib/reconciliation/account-links.ts
- * (reconciliation.api.05), first needed by ledger.delta.01's AccountsOverview.
  */
 
 type AccountRef = Pick<ReconciliationAccount, "account_key" | "kind">;
