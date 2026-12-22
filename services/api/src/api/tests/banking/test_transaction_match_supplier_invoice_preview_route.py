@@ -270,6 +270,38 @@ class TestThePreviewIsTheBooking:
       assert r["dimensions"] == BAG
     assert body["document_dimensions"] == BAG
 
+  @pytest.mark.parametrize(
+    ("momskod", "basis_pair"),
+    [
+      pytest.param(None, [["4535", 1000, 0], ["4598", 0, 1000]], id="6540 without a momskod"),
+      # The account reports its own ruta 21 basis, so no basis pair is booked beside it.
+      pytest.param("reverse_charge_eu_services", [], id="6540 with the company's momskod"),
+    ],
+  )
+  async def test_kontantmetod_a_reverse_charge_invoice_previews_with_the_companys_momskoder(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, momskod: str | None, basis_pair: list[list[Any]]
+  ) -> None:
+    async with replica(session):
+      await session.execute(
+        text("""
+          INSERT INTO chart_of_accounts (user_id, company_id, account_number, account_name, account_class, account_type, normal_balance, default_vat_treatment)
+          VALUES (:u, :c, '6540', 'IT-tjänster', 6, 'expense', 'debit', :m)
+          ON CONFLICT (company_id, account_number) DO UPDATE SET default_vat_treatment = EXCLUDED.default_vat_treatment
+        """),
+        {"u": user.id, "c": company, "m": momskod},
+      )
+    t = await tx(session, company, user, -1000, day=date(2026, 5, 12))
+    items = [{"description": "SaaS", "line_total": 1000, "vat_rate": 0, "vat_amount": 0, "account_number": "6540"}]
+    invoice = await si(
+      session, company, user, registered=False, supplier_type="eu_business", reverse_charge=True, subtotal=1000, vat_amount=0, total=1000, items=items
+    )
+    await set_settings(session, company, accounting_method="cash")
+    res = await preview(client, t, invoice)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["entry_type"] == "cash"
+    assert shape(body) == [["6540", 1000, 0], ["2645", 250, 0], ["2614", 0, 250], *basis_pair, ["1930", 0, 1000]]
+
   async def test_leaves_an_untagged_invoice_untagged_no_bag_on_the_lines_none_for_added_rows(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
