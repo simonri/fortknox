@@ -221,7 +221,7 @@ class TestInvoicePaymentJournalEntry:
   async def test_books_the_outstanding_amount_bank_against_receivable(self, session: AsyncSession) -> None:
     s = await seeded(session)
     invoice = await insert_invoice(session, s)
-    entry = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", None, "Kund AB")
+    entry = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", None, "Kund AB", None, "1930")
     assert entry is not None
     assert (entry["source_type"], entry["source_id"], entry["description"]) == (
       "invoice_paid",
@@ -236,29 +236,31 @@ class TestInvoicePaymentJournalEntry:
   async def test_a_partial_payment_books_the_amount_paid(self, session: AsyncSession) -> None:
     s = await seeded(session)
     invoice = await insert_invoice(session, s)
-    entry = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", None, None, Decimal("500"))
+    entry = await invoice_entries.create_invoice_payment_journal_entry(
+      session, s.company_id, s.user_id, invoice, "2026-03-20", None, None, Decimal("500"), "1930"
+    )
     assert entry["description"] == f"Delbetalning kundfaktura {invoice['invoice_number']}"
     assert [(a, d, c) for a, d, c, _ in await lines_of(session, entry)] == [("1930", 500, 0), ("1510", 0, 500)]
 
   async def test_an_unmaintained_zero_remaining_falls_back_to_total_less_paid(self, session: AsyncSession) -> None:
     s = await seeded(session)
     invoice = await insert_invoice(session, s, paid_amount=250, remaining_amount=0)
-    entry = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20")
+    entry = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", None, None, None, "1930")
     assert [(a, d, c) for a, d, c, _ in await lines_of(session, entry)] == [("1930", 1000, 0), ("1510", 0, 1000)]
 
   async def test_a_foreign_payment_books_the_rate_difference(self, session: AsyncSession) -> None:
     s = await seeded(session)
     invoice = await insert_invoice(session, s, total=100, remaining_amount=100, currency="EUR", exchange_rate=11.5, total_sek=1150)
-    gain = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", 20)
+    gain = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", 20, None, None, "1930")
     assert [(a, d, c) for a, d, c, _ in await lines_of(session, gain)] == [("1930", 1170, 0), ("1510", 0, 1150), ("3960", 0, 20)]
     assert gain["lines"][2]["line_description"] == "Valutakursvinst"
-    loss = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", -12.5)
+    loss = await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", -12.5, None, None, "1930")
     assert [(a, d, c) for a, d, c, _ in await lines_of(session, loss)] == [("1930", 1137.5, 0), ("1510", 0, 1150), ("7960", 12.5, 0)]
 
   async def test_refuses_a_foreign_invoice_without_a_rate_and_answers_none_without_a_period(self, session: AsyncSession) -> None:
     s = await seeded(session)
     invoice = await insert_invoice(session, s, total=100, remaining_amount=40, currency="EUR")
     with pytest.raises(invoice_entries.InvoiceFxRateMissingError) as raised:
-      await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20")
+      await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2026-03-20", None, None, None, "1930")
     assert str(raised.value) == "Invoice is in EUR but has no exchange rate on file; refusing to post it as if 1 EUR = 1 SEK."
-    assert await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2031-01-01") is None
+    assert await invoice_entries.create_invoice_payment_journal_entry(session, s.company_id, s.user_id, invoice, "2031-01-01", None, None, None, "1930") is None

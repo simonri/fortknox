@@ -97,5 +97,5 @@ async def test_a_cash_payment_matched_to_a_whole_krona_bank_row_books_the_ore_on
 async def test_no_open_period_answers_none(session: AsyncSession) -> None:
   s = await seeded(session)
   assert await invoice_entries.create_invoice_journal_entry(session, s.company_id, s.user_id, invoice(invoice_date="2031-01-01")) is None
-  assert await invoice_entries.create_invoice_cash_entry(session, s.company_id, s.user_id, invoice(), "2031-01-01") is None
+  assert await invoice_entries.create_invoice_cash_entry(session, s.company_id, s.user_id, invoice(), "2031-01-01", "enskild_firma", None, "1930") is None
   assert await invoice_entries.create_credit_note_journal_entry(session, s.company_id, s.user_id, invoice(invoice_date="2031-01-01")) is None

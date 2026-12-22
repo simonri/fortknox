@@ -64,8 +64,8 @@ def build_invoice_payment_clearing_lines(
   tx: Mapping[str, Any],
   invoice: Mapping[str, Any],
   description: str,
-  paid_in_invoice_currency: Any = None,
-  payment_account: str = "1930",
+  paid_in_invoice_currency: Any,
+  payment_account: str,
   overpayment_account: str | None = None,
   fee_account: str | None = None,
 ) -> dict[str, Any]:
