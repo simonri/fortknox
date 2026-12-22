@@ -9,7 +9,6 @@ from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, cr
 from api.money import to_double
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import Captured
-from api.tests.port_manifest import behind_pin
 
 
 def make_item(**overrides: Any) -> dict[str, Any]:
@@ -71,13 +70,11 @@ def line(input_: dict[str, Any], account: str) -> dict[str, Any]:
 
 
 # invoice-accounts.ts at f55bc8614 (bookkeeping.delta.20) takes `{ goods }` in place of the delivery country; the
-# options object is passed as the TS passes it, so `{"goods": False}` books the services account only from that chunk on.
-INVOICE_ACCOUNTS_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount takes { goods }")
+# options object is passed as the TS passes it.
 revenue_account = cast(Any, get_revenue_account)
 
 
 class TestGetRevenueAccountWithAGoodsDeliveryAbroad:
-  @INVOICE_ACCOUNTS_HEAD
   def test_books_goods_on_3105_3108_and_services_on_3305_3308(self) -> None:
     assert revenue_account("export", "aktiebolag", {"goods": True}) == "3105"
     assert revenue_account("reverse_charge", "aktiebolag", {"goods": True}) == "3108"

@@ -25,7 +25,6 @@ from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import Calls, entry, ledger, replace
 from api.tests.bookkeeping.test_journal_list_routes import COST, URL, body, ids
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -294,7 +293,6 @@ class TestReviewedVatSettlement:
 
 
 class TestCreateInALockedYear:
-  @behind_pin("files", "src/lib/bookkeeping/errors.ts", "the PERIOD_LOCKED answer to a P0001 lock refusal arrives with errors.ts (bookkeeping.delta.20)")
   async def test_answers_a_verifikat_dated_in_a_locked_year_as_400_period_locked_not_a_500_database_failure(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

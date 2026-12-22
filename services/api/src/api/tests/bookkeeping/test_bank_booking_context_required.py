@@ -9,8 +9,8 @@ with where to book the row, not as the generic database error.
 integration's own) still commits through the generic commit.
 
 Fortknox: the TS mocked the commit RPC; here the kept guard trigger refuses on real Postgres, on the bank world of
-tests/banking/test_pg_bank_booking_context.py. The named code (errors.ts BookkeepingDatabaseError) comes with
-bookkeeping.delta.20, which brings src/lib/bookkeeping/errors.ts to f55bc8614: those two cases wait on it.
+tests/banking/test_pg_bank_booking_context.py. The named code (errors.ts BookkeepingDatabaseError) came with
+bookkeeping.delta.20.
 """
 
 import json

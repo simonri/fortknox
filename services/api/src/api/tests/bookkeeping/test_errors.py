@@ -2,8 +2,7 @@
 isAccountsNotInChartError and the structured responses (api.bookkeeping.service).
 
 DimensionValidationError, MandatoryDimensionMissingError and formatDimensionValidationIssues are ledger's
-(api.dimensions.errors). TransactionMissingSekValueError is new at f55bc8614 (errors.ts, bookkeeping.delta.20), a
-PortStub class until then: its four cases are strict xfails behind that pin.
+(api.dimensions.errors). TransactionMissingSekValueError is new at f55bc8614 (errors.ts, bookkeeping.delta.20).
 """
 
 import json
@@ -31,9 +30,6 @@ from api.bookkeeping.service import (
 )
 from api.common.errors import error_response, get_structured_error
 from api.dimensions.service import DimensionValidationError, MandatoryDimensionMissingError, format_dimension_validation_issues
-from api.tests.port_manifest import behind_pin
-
-ERRORS_HEAD = behind_pin("files", "src/lib/bookkeeping/errors.ts", "TransactionMissingSekValueError (agent feedback seq 887729)")
 
 
 def body(response: Any) -> dict[str, Any]:
@@ -297,7 +293,6 @@ class TestBookkeepingErrorResponse:
 
 # Agent feedback seq 887729: booking a foreign row with no SEK value is refused with a registered code whose
 # remediation names the rate refresh.
-@ERRORS_HEAD
 class TestTransactionMissingSekValueError:
   @staticmethod
   def err() -> Any:

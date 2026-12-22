@@ -109,7 +109,7 @@ async def assert_posted(session: AsyncSession, emitted: Emitted, entry: dict[str
 REPLACEMENT_LINES = [("7832", 5000.0, 0.0), ("1219", 5000.0, 0.0), ("7970", 45000.0, 0.0), ("1219", 0.0, 5000.0), ("1210", 0.0, 50000.0)]
 
 
-def replacement(asset_id: str, component_id: str, **overrides: Any) -> dict[str, Any]:
+def replacement(asset_id: str, component_id: str) -> dict[str, Any]:
   return {
     "asset_id": asset_id,
     "component_id": component_id,
@@ -124,7 +124,6 @@ def replacement(asset_id: str, component_id: str, **overrides: Any) -> dict[str,
       "acquisition_date": None,
       "depreciation_start_date": None,
     },
-    **overrides,
   }
 
 
@@ -174,7 +173,7 @@ class TestCommitAssetComponentReplacement:
     component = await insert_component(session, s, asset_id)
     d = await draft(session, s, REPLACEMENT_LINES, date(2026, 6, 30))
     with pytest.raises(AssetComponentRefusedError) as raised:
-      await engine.commit_asset_component_replacement(session, s.company_id, s.user_id, d, replacement(asset_id, component, **overrides))
+      await engine.commit_asset_component_replacement(session, s.company_id, s.user_id, d, {**replacement(asset_id, component), **overrides})
     assert raised.value.code == code
     await assert_cancelled(session, emitted, d["id"])
 
@@ -484,7 +483,10 @@ class TestCommitAssetDisposal:
 class _UniqueViolation(Exception):
   sqlstate = "23505"
   message = 'duplicate key value violates unique constraint "journal_import_source_owned_idx"'
-  detail = "Key (company_id, fiscal_period_id, source_voucher_series, source_voucher_number)=(6b3f0c1e-0000-4000-8000-000000000001, 6b3f0c1e-0000-4000-8000-000000000002, A, 762) already exists."
+  detail = (
+    "Key (company_id, fiscal_period_id, source_voucher_series, source_voucher_number)"
+    + "=(6b3f0c1e-0000-4000-8000-000000000001, 6b3f0c1e-0000-4000-8000-000000000002, A, 762) already exists."
+  )
 
 
 @pytest.mark.parametrize("wrapped", [True, False])

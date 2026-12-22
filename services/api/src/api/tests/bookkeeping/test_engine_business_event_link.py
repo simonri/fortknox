@@ -12,8 +12,7 @@ statements the session executed, in order, with commit_journal_entry recorded as
 counted, as the RPC was one call). The link names a real business_events row. A refused link is a trigger refusing
 the insert (42501); the missing table is a 42P01 refusal (PostgREST's PGRST205 has no Postgres counterpart). The
 options are passed in the TS's positions. The link is engine.ts at f55bc8614 (bookkeeping.delta.20, with
-business-event-link.ts of bookkeeping.api.14), so the cases that pass an event are behind the pin until that chunk
-lands; the two that pass none hold at both pins.
+business-event-link.ts of bookkeeping.api.14).
 """
 
 import re

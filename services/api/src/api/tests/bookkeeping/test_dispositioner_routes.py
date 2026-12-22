@@ -574,8 +574,7 @@ class TestPost:
     assert (period_row["id"], period_row["period_end"]) == (str(period), "2025-12-31")
     assert options == {"closingDeficit": 100_000}
 
-  # The pin's BookkeepingDatabaseError reads a lock refusal in its cause as PERIOD_LOCKED (lib/bookkeeping/errors.ts,
-  # bookkeeping.delta.20); the Fortknox class still answers BOOKKEEPING_DATABASE_ERROR.
+  # BookkeepingDatabaseError reads a lock refusal in its message as PERIOD_LOCKED (errors.ts, bookkeeping.delta.20).
   async def test_answers_deferred_tax_that_commit_deferred_tax_refuses_behind_a_lock_as_400_period_locked_not_a_500(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, mocks: Mocks
   ) -> None:

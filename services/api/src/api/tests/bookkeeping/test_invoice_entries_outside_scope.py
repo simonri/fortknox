@@ -3,9 +3,9 @@ its dröjsmålsränta on the interest-income account 8313 with no output VAT, an
 Every booking path of a customer invoice (registration, credit note, kontantmetoden payment, header-only fallback) must
 agree.
 
-outside_scope arrives in invoice-accounts.ts (bookkeeping.delta.20) and invoice-lines.ts (bookkeeping.delta.21) at
-f55bc8614. The registration case (its 'Dröjsmålsränta' line text) and the header-only fallback (no line account to
-fall back from) are behind the pin until those close; the credit note and the cash entry already keep the line's 8313.
+outside_scope arrived in invoice-accounts.ts with bookkeeping.delta.20 and arrives in invoice-lines.ts with
+bookkeeping.delta.21. The registration case (its 'Dröjsmålsränta' line text) and the header-only fallback (no line account to
+fall back from) are behind the pin until that closes; the credit note and the cash entry already keep the line's 8313.
 """
 
 from typing import Any
@@ -17,9 +17,6 @@ from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.port_manifest import behind_pin
 
-INVOICE_ACCOUNTS_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/invoice-accounts.ts", "getRevenueAccount falls back to late_payment_interest_income (8313) under outside_scope"
-)
 INVOICE_LINES_HEAD = behind_pin(
   "files", "src/lib/bookkeeping/invoice-lines.ts", "outside_scope revenue lines read 'Dröjsmålsränta faktura <nr>' and keep their interest account"
 )
@@ -108,7 +105,6 @@ class TestTheVatDeclarationOfARantefaktura:
 
 @pytest.mark.asyncio
 class TestTheVerifikatOfARantefaktura:
-  @INVOICE_ACCOUNTS_HEAD
   @INVOICE_LINES_HEAD
   async def test_debit_1510_credit_8313_no_output_vat_described_as_drojsmalsranta(self, captured: Captured) -> None:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(), "aktiebolag")  # type: ignore[arg-type]

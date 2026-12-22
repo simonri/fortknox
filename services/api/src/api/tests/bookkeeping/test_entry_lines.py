@@ -5,8 +5,7 @@ The TS recorded the PostgREST chains a queued mock saw. Here entries and lines a
 asserted (chunk sizes, forced columns, the id order) is read off the SQL the helper sends, through a spy on the
 chunk reader and on the session. A query error is a real one (a filter on a column that does not exist).
 
-fetchEntriesWithAccountLines is new at f55bc8614 (entry-lines.ts, bookkeeping.delta.20): its cases read it off the
-module by name and are strict xfails behind that pin. It calls get_entries_with_account_lines, ported to Python
+fetchEntriesWithAccountLines is new at f55bc8614 (entry-lines.ts, bookkeeping.delta.20): it calls get_entries_with_account_lines, ported to Python
 (api.common.gl_lines): the function always exists, so the TS case that answers null for a database without it
 (PGRST202, 42883, 42501) has no counterpart.
 """
@@ -16,12 +15,11 @@ from typing import Any
 
 import pytest
 from api.bookkeeping import entry_lines
-from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines, fetch_lines_by_entry_ids
+from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entries_with_account_lines, fetch_entry_lines, fetch_lines_by_entry_ids
 from api.common import gl_lines
 from api.common.db_error import DatabaseError, db_error
 from api.tests.bookkeeping.engine_api05 import count_statements
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_lines, insert_posted_journal_entry, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -182,7 +180,6 @@ class TestFetchLinesByEntryIds:
       await fetch_lines_by_entry_ids(session, ["entry-1"], "id")
 
 
-ENTRY_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/entry-lines.ts", "fetchEntriesWithAccountLines")
 ACCOUNT_LINES_OPTIONS: dict[str, Any] = {
   "start": date(2026, 9, 1),
   "end": date(2026, 9, 30),
@@ -192,11 +189,6 @@ ACCOUNT_LINES_OPTIONS: dict[str, Any] = {
 }
 
 
-def fetch_entries_with_account_lines() -> Any:
-  return entry_lines.fetch_entries_with_account_lines  # type: ignore[attr-defined]
-
-
-@ENTRY_LINES_HEAD
 class TestFetchEntriesWithAccountLines:
   async def test_reads_the_verifikat_in_one_get_entries_with_account_lines_call(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
@@ -212,14 +204,14 @@ class TestFetchEntriesWithAccountLines:
 
     monkeypatch.setattr(gl_lines, "get_entries_with_account_lines", spy)
     monkeypatch.setattr(entry_lines, "get_entries_with_account_lines", spy, raising=False)
-    rows = await fetch_entries_with_account_lines()(session, s.company_id, **ACCOUNT_LINES_OPTIONS)
+    rows = await fetch_entries_with_account_lines(session, s.company_id, **ACCOUNT_LINES_OPTIONS)
     assert [row["id"] for row in rows] == [str(entry)]
     assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in rows[0]["lines"]] == [("3308", 0, 100)]
     assert calls == [(s.company_id, date(2026, 9, 1), date(2026, 9, 30), ["3308", "3108"], ["posted", "reversed"], False)]
 
   async def test_answers_an_empty_list_for_a_period_without_such_verifikat(self, session: AsyncSession) -> None:
     s = await seed_company(session)
-    assert await fetch_entries_with_account_lines()(session, s.company_id, **ACCOUNT_LINES_OPTIONS) == []
+    assert await fetch_entries_with_account_lines(session, s.company_id, **ACCOUNT_LINES_OPTIONS) == []
 
   async def test_throws_any_other_error(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
@@ -231,4 +223,4 @@ class TestFetchEntriesWithAccountLines:
     monkeypatch.setattr(gl_lines, "get_entries_with_account_lines", timeout)
     monkeypatch.setattr(entry_lines, "get_entries_with_account_lines", timeout, raising=False)
     with pytest.raises(DatabaseError, match="statement timeout"):
-      await fetch_entries_with_account_lines()(session, s.company_id, **ACCOUNT_LINES_OPTIONS)
+      await fetch_entries_with_account_lines(session, s.company_id, **ACCOUNT_LINES_OPTIONS)

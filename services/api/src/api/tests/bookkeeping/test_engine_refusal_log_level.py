@@ -4,7 +4,7 @@ A refusal the database raises on purpose (a PT409 conflict, a period lock, the b
 BANK_BOOKING_CONTEXT_REQUIRED) is an expected answer the doors turn into a 4xx, so the engine logs it at warning; any
 other failure stays an error. The draft is a real row and commit_journal_entry is replaced by one that raises the
 refusal, as the TS's mocked rpc answered it. The warning level is engine.ts at f55bc8614 (bookkeeping.delta.20); the
-bank-booking refusal's code is errors.ts's mapping, so that case stays behind its pin.
+bank-booking refusal's code is errors.ts's mapping.
 """
 
 from typing import Any
@@ -14,13 +14,11 @@ import structlog
 from api.bookkeeping import engine, journal_rpc
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.engine_api05 import seeded
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 COMMIT_FAILED = "commit_journal_entry RPC failed"
-BANK_BOOKING_CODE = behind_pin("files", "src/lib/bookkeeping/errors.ts", "BookkeepingDatabaseError answers BANK_BOOKING_CONTEXT_REQUIRED")
 
 
 async def failing_commit(
@@ -70,7 +68,6 @@ class TestTheLogLevelOfAFailedCommit:
     assert len(at(logs, "warning")) == 1
     assert at(logs, "error") == []
 
-  @BANK_BOOKING_CODE
   async def test_the_bank_booking_guards_refusal_of_a_draft_that_does_not_name_its_bank_row_is_a_warning(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
