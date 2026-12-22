@@ -288,8 +288,8 @@ class TestFailsClosed:
     err = res.json()["error"]
     assert err["code"] == "TX_CATEGORIZE_JOURNAL_ENTRY_FAILED"
     assert err["message"] == "Perioden är låst. Verifikationen kan inte skapas i en stängd eller låst period."
-    assert err["message_en"] == "Bookkeeping database operation failed."
-    assert err["details"]["cause"] == "BOOKKEEPING_DATABASE_ERROR"
+    assert err["message_en"] == "Period is locked or closed; entries cannot be added."
+    assert err["details"]["cause"] == "PERIOD_LOCKED"
     assert await tx_row(session, t) == before
     assert (fakes.saved_rules, fakes.reversed) == ([], [])
 

@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from api.assets import service as assets
 from api.bookkeeping import engine, journal_rpc
-from api.bookkeeping.service import AssetDepreciationRefusedError, AssetOpeningChangedError, BookkeepingDatabaseError
+from api.bookkeeping.service import AssetComponentsChangedError, AssetDepreciationRefusedError, AssetOpeningChangedError, BookkeepingDatabaseError
 from api.common.errors import error_response, get_structured_error
 from api.tests.bookkeeping.engine_api05 import Emitted, entry_row, record_events, seeded
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
@@ -121,6 +121,17 @@ async def test_requires_recalculation_after_an_opening_edit_and_cancels_the_unpo
   structured = get_structured_error(raised.value)
   assert (structured.code, structured.retryable) == ("ASSET_OPENING_CHANGED", False)
   assert error_response(raised.value).status_code == 409
+  assert (await entry_row(session, await draft_id(session, s)))["status"] == "cancelled"
+  assert emitted.of("journal_entry.committed") == []
+
+
+async def test_requires_recalculation_after_the_components_changed_and_cancels_the_unposted_draft(
+  session: AsyncSession, monkeypatch: pytest.MonkeyPatch, emitted: Emitted
+) -> None:
+  s = await seeded(session, "7832", "1229")
+  install(monkeypatch, Rpc(error=("PT409", "ASSET_COMPONENTS_CHANGED")))
+  with pytest.raises(AssetComponentsChangedError):
+    await engine.create_asset_depreciation_entry(session, s.company_id, s.user_id, entry_input(s), LINK)
   assert (await entry_row(session, await draft_id(session, s)))["status"] == "cancelled"
   assert emitted.of("journal_entry.committed") == []
 
