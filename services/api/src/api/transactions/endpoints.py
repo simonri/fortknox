@@ -470,7 +470,14 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
   else:
     try:
       mapping_result = build_mapping_result_from_category(
-        final_category, transaction, is_business, entity_type, body.get("vat_treatment"), vat_amount, vat_registered
+        final_category,
+        transaction,
+        is_business,
+        entity_type,
+        body.get("vat_treatment"),
+        vat_amount,
+        vat_registered,
+        body.get("reverse_charge_kind"),
       )
     except Exception as err:
       if vat_amount is None:

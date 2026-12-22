@@ -1206,13 +1206,13 @@ src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banki
 src/components/transactions/__tests__/invoice-match-dialog-overpayment.test.ts,test,banking,4,55,done,apps/web/src/components/transactions/invoice-match-dialog-overpayment.test.ts; cases 4/4; ported early by banking.delta.04
 src/components/transactions/__tests__/invoice-match-dialog-payment-fee.test.ts,test,banking,5,65,done,apps/web/src/components/transactions/invoice-match-dialog-payment-fee.test.ts; cases 5/5; ported early by banking.delta.04
 src/components/transactions/__tests__/match-allocation-paste.test.ts,test,banking,6,83,done,apps/web/src/components/transactions/match-allocation-paste.test.ts; cases 6/6 (the prefill case asserts one POST body instead of slices); ported early by banking.delta.05
-src/components/transactions/__tests__/proposal-why-vat-dispute.test.ts,test,banking,3,30,todo,
-src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,11,114,todo,
+src/components/transactions/__tests__/proposal-why-vat-dispute.test.ts,test,banking,3,30,done,apps/web/src/components/transactions/proposal-why-vat-dispute.test.ts; cases 3/3; ported early by banking.delta.05
+src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,11,114,done,apps/web/src/components/transactions/quick-review-choice.test.ts; cases 11/11 (the row and drawer case is it.fails until banking.delta.06 brings TransactionInboxCard to the pin); ported early by banking.delta.05
 src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
-src/components/transactions/__tests__/review-underlag.test.ts,test,banking,36,389,delta,"delta b0b481b9d..f55bc8614: +260/-4; cases 10/10 (apps/web/src/components/transactions/review-underlag.test.ts; the 3 wiring cases read QuickReviewDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
+src/components/transactions/__tests__/review-underlag.test.ts,test,banking,36,389,done,apps/web/src/components/transactions/review-underlag.test.ts; cases 36/36; ported early by banking.delta.05
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
 src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,todo,
-src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,todo,
+src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,done,apps/web/src/components/transactions/underlag-controller.test.ts; cases 15/15 blocks; ported early by banking.delta.05
 src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,done,"cases 11/11 (apps/web/src/components/transactions/view-mode-storage.test.ts, vitest)"
 src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
 src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"

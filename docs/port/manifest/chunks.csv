@@ -662,7 +662,7 @@ banking.delta.01,banking,delta,2,16,3175,scripts/heal-twin-cash-accounts.ts,src/
 banking.delta.02,banking,delta,2,11,3348,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done,11 of 11 file rows closed in three parts
 banking.delta.03,banking,delta,2,21,3083,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,src/components/transactions/BatchDuplicateDialog.tsx,done,21 of 21 file rows closed in three parts
 banking.delta.04,banking,delta,2,10,2924,src/components/transactions/BulkBookDialog.tsx,src/components/transactions/JournalEntryPreview.tsx,done,10 of 10 file rows closed in three parts
-banking.delta.05,banking,delta,2,7,3458,src/components/transactions/MatchAllocationDialog.tsx,src/components/transactions/SuggestionReviewList.tsx,todo,
+banking.delta.05,banking,delta,2,7,3458,src/components/transactions/MatchAllocationDialog.tsx,src/components/transactions/SuggestionReviewList.tsx,done,7 of 7 file rows closed in two parts
 banking.delta.06,banking,delta,2,29,3328,src/components/transactions/SupplierInvoicePicker.tsx,src/components/transactions/transaction-types.ts,todo,
 banking.delta.07,banking,delta,2,23,3131,src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,src/extensions/general/enable-banking/index.ts,todo,
 banking.delta.08,banking,delta,2,30,3488,src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,src/extensions/general/enable-banking/types.ts,todo,

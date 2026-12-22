@@ -722,6 +722,18 @@ class TestAccounts:
     assert mapping["debit_account"] == account
     assert [ln["account_number"] for ln in mapping["vat_lines"]] == expected
 
+  @pytest.mark.parametrize(("kind", "basis"), [(None, "4535"), ("eu_goods", "4515"), ("non_eu_services", "4531")])
+  async def test_books_the_reverse_charge_basis_in_the_box_the_review_names(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, fakes: Fakes, kind: str | None, basis: str
+  ) -> None:
+    fakes.real_mapping = True
+    t = await tx(session, company, user, amount=-1000)
+    await set_settings(session, company, entity_type="aktiebolag", fiscal_year_start_month=1)
+    body = {**EXPENSE, "vat_treatment": "reverse_charge", **({"reverse_charge_kind": kind} if kind else {})}
+    res = await categorize(client, t, body)
+    assert res.status_code == 200, res.text
+    assert [ln["account_number"] for ln in fakes.created[0]["mapping"]["vat_lines"]] == ["2645", "2614", basis, "4598"]
+
 
 class TestCounterpartyTemplates:
   async def test_returns_400_orphaned_counter_account_when_a_learned_template_credits_a_ledger_held_by_a_revoked_connection(
