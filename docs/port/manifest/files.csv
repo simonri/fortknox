@@ -9628,7 +9628,7 @@ src/lib/reconciliation/__tests__/skattekonto-split.test.ts,test,api,269,reconcil
 src/lib/reconciliation/__tests__/split-selection.test.ts,test,api,133,reconciliation,reconciliation.api.03,done,delta b0b481b9d..f55bc8614: +15/-0; apps/web/src/lib/reconciliation/split-selection.test.ts
 src/lib/reconciliation/__tests__/suggestions.test.ts,test,api,332,reconciliation,reconciliation.api.03,done,delta b0b481b9d..f55bc8614: +63/-11; services/api/src/api/tests/reconciliation/test_suggestions.py
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,api,299,reconciliation,reconciliation.api.04,done,delta b0b481b9d..f55bc8614: +50/-0; services/api/src/api/tests/reconciliation/test_unattended_sweep.py
-src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,api,572,reconciliation,reconciliation.api.05,todo,
+src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,api,572,reconciliation,reconciliation.api.05,done,services/api/src/api/tests/reconciliation/test_voucher_bank_link.py; cases 30/30 on real rows
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,api,47,reconciliation,reconciliation.api.04,done,apps/web/src/lib/reconciliation/voucher-search.test.ts
 src/lib/reconciliation/account-links.ts,lib,api,31,reconciliation,reconciliation.api.05,done,apps/web/src/lib/reconciliation/account-links.ts (web only: no server importer; ported ahead by ledger.delta.01)
 src/lib/reconciliation/actions.ts,lib,api,1133,reconciliation,reconciliation.api.01,done,delta b0b481b9d..f55bc8614: +627/-116; services/api/src/api/reconciliation/actions.py (the skattekonto-link calls are skatteverket's stubs; transactions.voucher_bank_leg and link_basis_for_reconciliation_method are ported ahead in their owners' packages)
@@ -9663,7 +9663,7 @@ src/lib/reconciliation/skattekonto-split.ts,lib,api,315,reconciliation,reconcili
 src/lib/reconciliation/split-selection.ts,lib,api,129,reconciliation,reconciliation.api.03,done,delta b0b481b9d..f55bc8614: +14/-1; apps/web/src/lib/reconciliation/split-selection.ts (web only: its one importer is MatchVoucherDialog; covering-set.ts copied beside it); at the pin since reconciliation.delta.03
 src/lib/reconciliation/suggestions.ts,lib,api,299,reconciliation,reconciliation.api.03,done,delta b0b481b9d..f55bc8614: +41/-12; services/api/src/api/reconciliation/suggestions.py; at the pin: the holder read (pointers and bank_line slices on the row's account and direction) and the matcher and score as link evidence; the confirm amount re-check compares doubles (reconciliation.api.03)
 src/lib/reconciliation/unattended-sweep.ts,lib,api,253,reconciliation,reconciliation.api.04,done,delta b0b481b9d..f55bc8614: +21/-3; services/api/src/api/reconciliation/unattended_sweep.py; ported early by reconciliation.api.01; at the pin since reconciliation.delta.03 (run_reconciliation takes only_journal_entry_ids with reconciliation.delta.04)
-src/lib/reconciliation/voucher-bank-link.ts,lib,api,280,reconciliation,reconciliation.api.05,todo,
+src/lib/reconciliation/voucher-bank-link.ts,lib,api,280,reconciliation,reconciliation.api.05,done,services/api/src/api/reconciliation/voucher_bank_link.py
 src/lib/reconciliation/voucher-search.ts,lib,api,42,reconciliation,reconciliation.api.04,done,delta b0b481b9d..f55bc8614: +1/-2; apps/web/src/lib/reconciliation/voucher-search.ts (web only: its one importer is MatchVerifikationPicker); parseAmountTerm from lib/money
 src/lib/reference-data/__tests__/fetchers.test.ts,test,api,179,ledger,ledger.api.08,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts
 src/lib/reference-data/__tests__/first-load.test.ts,test,api,22,ledger,ledger.api.09,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02
@@ -10870,17 +10870,17 @@ src/lib/ui-state/client.ts,lib,web,57,auth,auth.web.02,done,"delta b0b481b9d..f5
 src/lib/ui-state/fab-preference.ts,lib,web,39,auth,auth.web.03,done,apps/web/src/lib/ui-state/fab-preference.ts (apiFetch to /user/ui-state and /user/preferences)
 src/lib/ui-state/ordered-save.ts,lib,api,56,auth,auth.api.05,done,"apps/web/src/lib/ui-state/ordered-save.ts (for use-nav-favorites, reports.web.07, and JournalEntryList's sort keys, bookkeeping.web.06)"
 src/lib/unexplained/__tests__/checks.test.ts,test,api,497,reconciliation,reconciliation.api.06,todo,
-src/lib/unexplained/__tests__/fixtures.ts,test,api,271,reconciliation,reconciliation.api.05,todo,
+src/lib/unexplained/__tests__/fixtures.ts,test,api,271,reconciliation,reconciliation.api.05,done,services/api/src/api/tests/reconciliation/unexplained_world.py (rows and report answers recorded by docs/port/tools/parity/record_reconciliation_unexplained.py; run by test_db_parity_unexplained_checks.py)
 src/lib/unexplained/__tests__/refusals.test.ts,test,api,188,reconciliation,reconciliation.api.06,todo,
-src/lib/unexplained/checks/bank-balance.ts,lib,api,282,reconciliation,reconciliation.api.05,todo,
-src/lib/unexplained/checks/reskontra.ts,lib,api,584,reconciliation,reconciliation.api.05,todo,
-src/lib/unexplained/checks/skattekonto.ts,lib,api,236,reconciliation,reconciliation.api.05,todo,
+src/lib/unexplained/checks/bank-balance.ts,lib,api,282,reconciliation,reconciliation.api.05,done,services/api/src/api/reconciliation/unexplained/checks/bank_balance.py
+src/lib/unexplained/checks/reskontra.ts,lib,api,584,reconciliation,reconciliation.api.05,done,services/api/src/api/reconciliation/unexplained/checks/reskontra.py (the reports it reads are reports' stubs)
+src/lib/unexplained/checks/skattekonto.ts,lib,api,236,reconciliation,reconciliation.api.05,done,services/api/src/api/reconciliation/unexplained/checks/skattekonto.py
 src/lib/unexplained/checks/unbooked-bank.ts,lib,api,180,reconciliation,reconciliation.api.06,todo,
 src/lib/unexplained/checks/vat-settlement.ts,lib,api,374,reconciliation,reconciliation.api.06,todo,
 src/lib/unexplained/index.ts,lib,api,32,reconciliation,reconciliation.api.06,todo,
 src/lib/unexplained/registry.ts,lib,api,491,reconciliation,reconciliation.api.06,todo,
-src/lib/unexplained/shared.ts,lib,api,143,reconciliation,reconciliation.api.06,todo,
-src/lib/unexplained/types.ts,lib,api,257,reconciliation,reconciliation.api.06,todo,
+src/lib/unexplained/shared.ts,lib,api,143,reconciliation,reconciliation.api.06,done,services/api/src/api/reconciliation/unexplained/shared.py; ported early by reconciliation.api.05
+src/lib/unexplained/types.ts,lib,api,257,reconciliation,reconciliation.api.06,done,services/api/src/api/reconciliation/unexplained/types.py; ported early by reconciliation.api.05
 src/lib/usage/__tests__/bank-accounts.test.ts,test,api,43,billing,billing.api.02,todo,
 src/lib/usage/__tests__/byra-billing.test.ts,test,api,66,billing,billing.api.02,todo,
 src/lib/usage/__tests__/close-period.test.ts,test,api,405,billing,billing.api.02,todo,
@@ -11666,7 +11666,7 @@ tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,api,238,banking,banking.tests.
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py
 tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,api,113,closing,closing.tests.01,todo,
 tests/pg/bolaget-registers.pg.test.ts,pg_test,api,533,corporate,corporate.tests.01,todo,
-tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,api,170,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub: api.reconciliation.voucher_bank_link.link_other_account_rows (reconciliation.api.05) and api.transactions.categorize_core.categorize_transaction (banking.delta.17); the bulk-book case runs today's bulk_book_transactions to the missing link (checked); the TS's unsupported == [] checks have no counterpart (no PostgREST shim); insert_cash_account gained is_primary"
+tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,api,170,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub: api.transactions.categorize_core.categorize_transaction (banking.delta.17); the bulk-book case runs today's bulk_book_transactions to the missing link (checked); the TS's unsupported == [] checks have no counterpart (no PostgREST shim); insert_cash_account gained is_primary"
 tests/pg/booking-precedents.pg.test.ts,pg_test,api,409,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13: the index-definition case as written; 11 needs_stub (api.transactions.booking_precedent.booking_precedents, the python_service RPC, ported by banking.api.18 with booking-precedent.ts; the world fixture and expectations checked against a throwaway copy of the SQL function: 11/12 pass, the session case failing only for want of the company scope it asserts); the planner case reads the port's statements through auto_explain; RLS for a session is company_scope; dropped under PLAN 4.1 step 4: the EXECUTE grants case"
 tests/pg/booking-review-rules.pg.test.ts,pg_test,api,729,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_booking_review_rules.py; cases 22/22 (23 its; the manifest counts 22): 3 run today (booking_review_rules_immutable with its rows written directly where the TS saved/archived through the stubs; the members' read through company_scope; the commit of a company without rules); the rest needs_stub on api.bookkeeping.booking_review (save/archive_booking_review_rule, commit_reviewed_journal_entry, vat_classes_from_lines, grant_counterparty_key; bookkeeping.api.13, the commit gate bookkeeping.delta.29); section 2's SQL-vs-TS agreement holds the one Python helper to Accounted's answers (the TS's expected VAT classes; the keys Accounted's SQL grant_counterparty_key gives the samples); bank_draft's storno/import/manual drafts checked to commit; dropped under PLAN 4.1 step 4: the direct-write and grant halves of the members' read case"
 tests/pg/booking-review-supplier-invoices.pg.test.ts,pg_test,api,477,purchasing,purchasing.tests.03,todo,

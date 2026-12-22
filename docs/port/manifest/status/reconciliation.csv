@@ -233,3 +233,14 @@ tests,src/lib/reconciliation/__tests__/pair-preview.test.ts,done,services/api/sr
 files,src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_ledger_plan.py; cases 18/18
 tests,src/lib/reconciliation/__tests__/skattekonto-ledger-plan.test.ts,done,services/api/src/api/tests/reconciliation/test_skattekonto_ledger_plan.py; cases 18/18
 stubs,api.reconciliation.limits.MAX_BANK_ROW_SPLIT,done,ported: services/api/src/api/reconciliation/limits.py
+files,src/lib/reconciliation/voucher-bank-link.ts,done,services/api/src/api/reconciliation/voucher_bank_link.py
+files,src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,done,services/api/src/api/tests/reconciliation/test_voucher_bank_link.py; cases 30/30 on real rows
+tests,src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,done,services/api/src/api/tests/reconciliation/test_voucher_bank_link.py; cases 30/30 on real rows
+files,src/lib/unexplained/checks/bank-balance.ts,done,services/api/src/api/reconciliation/unexplained/checks/bank_balance.py
+files,src/lib/unexplained/checks/reskontra.ts,done,services/api/src/api/reconciliation/unexplained/checks/reskontra.py (the reports it reads are reports' stubs)
+files,src/lib/unexplained/checks/skattekonto.ts,done,services/api/src/api/reconciliation/unexplained/checks/skattekonto.py
+files,src/lib/unexplained/__tests__/fixtures.ts,done,services/api/src/api/tests/reconciliation/unexplained_world.py (rows and report answers recorded by docs/port/tools/parity/record_reconciliation_unexplained.py; run by test_db_parity_unexplained_checks.py)
+files,src/lib/unexplained/shared.ts,done,services/api/src/api/reconciliation/unexplained/shared.py; ported early by reconciliation.api.05
+files,src/lib/unexplained/types.ts,done,services/api/src/api/reconciliation/unexplained/types.py; ported early by reconciliation.api.05
+stubs,api.reconciliation.voucher_bank_link.link_other_account_rows,done,ported: services/api/src/api/reconciliation/voucher_bank_link.py
+chunks,reconciliation.api.05,done,"every file row closed (2 parts); parity fixtures tests/parity/reconciliation/unexplained_checks and unexplained_definitions; unexplained/shared.ts and types.ts (reconciliation.api.06) ported early"

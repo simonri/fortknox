@@ -4147,7 +4147,7 @@ src/lib/reconciliation/__tests__/skattekonto-split.test.ts,test,reconciliation,1
 src/lib/reconciliation/__tests__/split-selection.test.ts,test,reconciliation,12,133,done,delta b0b481b9d..f55bc8614: +15/-0; cases 12/12 (apps/web/src/lib/reconciliation/split-selection.test.ts)
 src/lib/reconciliation/__tests__/suggestions.test.ts,test,reconciliation,14,332,done,"delta b0b481b9d..f55bc8614: +63/-11; cases 14/14 (services/api/src/api/tests/reconciliation/test_suggestions.py, plus the doubles bound on the amount re-check; the bank_line slice, the other leg of a transfer and the evidence behind_pin on suggestions.ts)"
 src/lib/reconciliation/__tests__/unattended-sweep.test.ts,test,reconciliation,12,299,done,delta b0b481b9d..f55bc8614: +50/-0; cases 12/12 (services/api/src/api/tests/reconciliation/test_unattended_sweep.py)
-src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,reconciliation,25,572,todo,
+src/lib/reconciliation/__tests__/voucher-bank-link.test.ts,test,reconciliation,25,572,done,services/api/src/api/tests/reconciliation/test_voucher_bank_link.py; cases 30/30 on real rows
 src/lib/reconciliation/__tests__/voucher-search.test.ts,test,reconciliation,5,47,done,cases 5/5 (apps/web/src/lib/reconciliation/voucher-search.test.ts; parseAmountTerm's TS body stands in while invoicing's web stub throws)
 src/lib/reference-data/__tests__/fetchers.test.ts,test,ledger,13,179,done,delta b0b481b9d..f55bc8614: +38/-0; apps/web/src/lib/reference-data/fetchers.test.ts; cases 13/13
 src/lib/reference-data/__tests__/first-load.test.ts,test,ledger,4,22,done,apps/web/src/lib/reference-data/first-load.test.ts; ported early by ledger.delta.02; cases 4/4

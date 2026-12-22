@@ -52,3 +52,7 @@ api.bookkeeping.ledger_balance,bookkeeping,reconciliation.delta.04,"src/lib/book
 api.transactions.stale_bank_anchor,banking,reconciliation.delta.05,"src/lib/transactions/stale-bank-anchor.ts (banking.api.19; whole body ported ahead, with stale-bank-anchor.test.ts's cases in tests/banking/test_stale_bank_anchor.py; items.py)"
 api.cash_accounts.twins.superseded_twins,banking,reconciliation.delta.05,"src/lib/cash-accounts/twins.ts:supersededTwins (banking.api.13; whole body ported ahead; accounts.py)"
 api.bookkeeping.posting_port.mapping_version,bookkeeping,reconciliation.delta.05,"src/lib/posting/mapping-version.ts:mappingVersion (residual_business_event; built only while POSTING_EVENTS is on)"
+api.reports.general_ledger.generate_general_ledger,reports,reconciliation.api.05,src/lib/reports/general-ledger.ts:generateGeneralLedger (the unexplained reskontra checks' explanation)
+api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,reports,reconciliation.api.05,"src/lib/reports/invoice-register-coverage.ts:INVOICE_ENGINE_SOURCE_TYPES (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)"
+api.reports.measures.explain.ties_out,reports,reconciliation.api.05,"src/lib/measures/explain.ts:tiesOut (whole body ported ahead; the unexplained checks)"
+api.reports.measures.params.fiscal_period_containing,reports,reconciliation.api.05,"src/lib/measures/params.ts:fiscalPeriodContaining (whole body ported ahead; the unexplained checks)"
