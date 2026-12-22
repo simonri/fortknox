@@ -12,13 +12,14 @@ Fixtures, under services/api/src/api/tests/parity/reconciliation/:
   in doubles: 3-decimal movements and amounts (100.01 against 100.005, where the double gap is 0.00500000000000966),
   movements at the tolerance, both directions, foreign amount_in_currency legs, zero and wrong-side candidates, two
   candidates in the band, then seeded random pools around the bound.
-- reconciliation_status / link_split / gl_balance / opening_balance_floor.expected.json.gz:
-  reconciliation_oracle.ts#reconciliationStatus, #linkSplitDryRun, #glAccountBalance and #glOpeningBalanceFloor (the
-  real getReconciliationStatus over the facts bank_facts() answers from the case's rows, linkTransactionToVouchers with
-  dryRun, with and without rows holding the verifikat, sumAccountBalance and findOpeningBalanceFloor over in-memory
-  tables), against api.reconciliation.bank_reconciliation.get_reconciliation_status, resolve_voucher_allocations and api.reconciliation.gl_balance.net_debit_minus_credit /
-  opening_balance_floor_of. Grid and 3-decimal amounts summed over several rows and lines, so the doubles' sums and
-  roundings are what is compared; a separate seed, so the two fixtures above re-record byte for byte.
+- reconciliation_status / link_split / gl_balance.expected.json.gz:
+  reconciliation_oracle.ts#reconciliationStatus, #linkSplitDryRun and #glAccountBalance (the real
+  getReconciliationStatus over the facts bank_facts() answers from the case's rows, linkTransactionToVouchers with
+  dryRun, with and without rows holding the verifikat, and sumAccountBalance over in-memory tables), against
+  api.reconciliation.bank_reconciliation.get_reconciliation_status, resolve_voucher_allocations and
+  api.bookkeeping.ledger_balance.net_debit_minus_credit. Grid and 3-decimal amounts summed over several rows and
+  lines, so the doubles' sums and roundings are what is compared; a separate seed, so the two fixtures above re-record
+  byte for byte. findOpeningBalanceFloor has none: its rule is SQL (tests/integrity/test_pg_account_ib_floor.py).
 
 Hand-built cases around every rule (the öre conversion of doubles such as 400.01, 999.99, 0.1 + 0.2 and half-öre
 amounts, non-positive targets and candidates, candidates above the target, the size cap and the pool cap, the
@@ -675,11 +676,10 @@ def split_held_cases(cases: list[list[Any]], rng: random.Random) -> list[list[ob
   return out
 
 
-def gl_tables(entries: list[dict[str, Any]], lines: list[dict[str, Any]], period_starts: list[str] | None = None) -> dict[str, Any]:
+def gl_tables(entries: list[dict[str, Any]], lines: list[dict[str, Any]]) -> dict[str, Any]:
   return {
     "journal_entries": entries,
     "journal_entry_lines": sorted(lines, key=lambda ln: ln["id"]),
-    "fiscal_periods": [{"company_id": COMPANY, "period_start": d} for d in (period_starts or [])],
   }
 
 
@@ -712,36 +712,6 @@ def gl_balance_cases(rng: random.Random) -> list[list[object]]:
   return cases
 
 
-def opening_floor_cases(rng: random.Random) -> list[list[object]]:
-  ib = [entry("ib1", "2026-01-01", source_type="opening_balance"), entry("ib2", "2026-01-01", source_type="opening_balance", number=2)]
-  cases: list[list[object]] = [
-    [gl_tables(ib, [line("l1", "ib1", 637.88), line("l2", "ib1", -612.845)], ["2026-01-01"]), "1930", "2026-12-31"],
-    [
-      gl_tables(ib, [line("l1", "ib1", -34.049), line("l2", "ib2", 58.844), line("l3", "ib1", -44.369), line("l4", "ib2", 59.069)], ["2026-01-01"]),
-      "1930",
-      "2026-12-31",
-    ],
-    [gl_tables(ib, [line("l1", "ib1", 100)], []), "1930", "2026-12-31"],
-    [gl_tables(ib, [line("l1", "ib1", 100)], ["2026-01-01"]), "1930", "2025-12-31"],
-    [gl_tables([], [], ["2026-01-01"]), "1930", "2026-12-31"],
-    [gl_tables([entry("mid", "2026-06-01", source_type="opening_balance")], [line("l1", "mid", 5)], ["2026-01-01"]), "1930", "2026-12-31"],
-  ]
-  for i in range(250):
-    entries = []
-    lines = []
-    starts = ["2025-01-01", "2026-01-01"] if rng.random() < 0.8 else ["2026-01-01"]
-    for k in range(rng.randint(1, 5)):
-      eid = f"ib{k}"
-      d = rng.choice(("2025-01-01", "2026-01-01", "2026-01-01", "2026-05-01"))
-      entries.append(
-        entry(eid, d, status=rng.choices(("posted", "reversed"), (9, 1))[0], source_type=rng.choices(("opening_balance", "manual"), (5, 1))[0], number=k + 1)
-      )
-      for j in range(rng.randint(1, 4)):
-        lines.append(line(f"l{k}{j}", eid, amt(rng, 50000) * rng.choice((1, -1)), account=rng.choice(("1930", "1930", "2081"))))
-    cases.append([gl_tables(entries, lines, starts), "1930", rng.choice(("2026-12-31", "2026-03-31", "2025-06-30"))])
-  return cases
-
-
 def record(tmp: str, name: str, export: str, cases: list[list[object]]) -> None:
   inputs = Path(tmp) / f"{name}.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
@@ -761,7 +731,6 @@ def record_figures(tmp: str) -> None:
   splits = split_hand_cases() + split_random_cases(rng)
   record(tmp, "link_split", "linkSplitDryRun", splits + split_held_cases(splits[:20] + splits[-250:], added))
   record(tmp, "gl_balance", "glAccountBalance", gl_balance_cases(rng))
-  record(tmp, "opening_balance_floor", "glOpeningBalanceFloor", opening_floor_cases(rng))
 
 
 def main() -> None:

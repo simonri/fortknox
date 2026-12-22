@@ -12,9 +12,9 @@
  * asks for (its `.single()` read, which then answers "not found" so nothing is written): {picked: id}, or
  * {picked: null} when the function returned before manualLink (movement within the tolerance, no single candidate).
  *
- * reconciliationStatus, linkSplitDryRun, glAccountBalance and glOpeningBalanceFloor (reconciliation.api.02):
- * getReconciliationStatus' figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts'
- * sumAccountBalance / findOpeningBalanceFloor, each over in-memory tables served by memSupabase.
+ * reconciliationStatus, linkSplitDryRun and glAccountBalance (reconciliation.api.02): getReconciliationStatus'
+ * figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts' sumAccountBalance, each over
+ * in-memory tables served by memSupabase.
  *
  * skattekontoLedger (reconciliation.api.03): getSkattekontoReconciliationStatus
  * (src/lib/reconciliation/skattekonto-reconciliation.ts) over in-memory tables, recording the per-entry 1630 nets it
@@ -26,10 +26,7 @@ import {
   getReconciliationStatus,
   linkTransactionToVouchers,
 } from "@/lib/reconciliation/bank-reconciliation";
-import {
-  findOpeningBalanceFloor,
-  sumAccountBalance,
-} from "@/lib/reconciliation/gl-balance";
+import { sumAccountBalance } from "@/lib/reconciliation/gl-balance";
 import { bookResidualAndLink } from "@/lib/reconciliation/residual";
 import { getSkattekontoReconciliationStatus } from "@/lib/reconciliation/skattekonto-reconciliation";
 
@@ -319,20 +316,6 @@ export async function glAccountBalance(
     "company-1",
     accountNumber,
     options,
-  );
-}
-
-/** gl-balance.ts' findOpeningBalanceFloor over in-memory journal_entries, journal_entry_lines and fiscal_periods. */
-export async function glOpeningBalanceFloor(
-  tables: Record<string, Row[]>,
-  accountNumber: string,
-  cutoffDate: string,
-): Promise<unknown> {
-  return findOpeningBalanceFloor(
-    memSupabase(tables) as never,
-    "company-1",
-    accountNumber,
-    cutoffDate,
   );
 }
 

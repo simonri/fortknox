@@ -34,6 +34,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from api.bookkeeping.ledger_balance import net_debit_minus_credit
 from api.money import from_double, round_ore
 from api.reconciliation import bank_facts, bank_reconciliation, ledger_settlement_store
 from api.reconciliation.bank_reconciliation import (
@@ -45,7 +46,6 @@ from api.reconciliation.bank_reconciliation import (
   try_reconcile_transaction,
 )
 from api.reconciliation.covering_set import find_exact_covering_set
-from api.reconciliation.gl_balance import net_debit_minus_credit, opening_balance_floor_of
 from api.reconciliation.residual import ReconciliationResidualError, residual_preview
 from api.reconciliation.skattekonto_reconciliation import net_ledger_lines
 from api.transactions.voucher_bank_leg import BankLegHolder
@@ -199,28 +199,6 @@ def _gl_account_balance(tables: dict[str, list[dict[str, Any]]], account: str, o
 
 def test_gl_account_balance_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(_gl_account_balance, parity_fixture("reconciliation/gl_balance.expected.json.gz"))
-
-
-def _opening_balance_floor(tables: dict[str, list[dict[str, Any]]], account: str, cutoff: str) -> dict[str, Any] | None:
-  entries = {
-    e["id"]: e
-    for e in tables["journal_entries"]
-    if e["company_id"] == _COMPANY and e["status"] == "posted" and e["source_type"] == "opening_balance" and e["entry_date"] <= cutoff
-  }
-  lines = [
-    {**ln, "entry_id": ln["journal_entry_id"], "entry_date": entries[ln["journal_entry_id"]]["entry_date"]}
-    for ln in sorted(tables["journal_entry_lines"], key=lambda ln: ln["id"])
-    if ln["journal_entry_id"] in entries and ln["account_number"] == account
-  ]
-  if not lines:
-    return None
-  starts = {p["period_start"] for p in tables["fiscal_periods"] if p["company_id"] == _COMPANY}
-  found = opening_balance_floor_of(lines, starts)
-  return None if found is None else {"date": found.date, "amount": found.amount, "entryIds": found.entry_ids}
-
-
-def test_opening_balance_floor_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(_opening_balance_floor, parity_fixture("reconciliation/opening_balance_floor.expected.json.gz"))
 
 
 def _skattekonto_ledger(tables: dict[str, list[dict[str, Any]]], today: str) -> dict[str, Any]:

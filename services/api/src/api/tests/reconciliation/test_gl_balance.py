@@ -10,7 +10,6 @@ from decimal import Decimal
 import pytest
 from api.reconciliation.gl_balance import LEDGER_BALANCE_STATUSES, OpeningBalanceFloor, find_opening_balance_floor, sum_account_balance
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.rows import L, entry, failing_statements, fiscal_year, reverse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,7 +72,6 @@ class TestFindOpeningBalanceFloor:
 
     assert floor == OpeningBalanceFloor(date="2026-01-01", amount=Decimal(-2768), entry_ids=[str(ib_2026)])
 
-  @behind_pin("files", "src/lib/reconciliation/gl-balance.ts", "find_opening_balance_floor reads the lines itself, not account_ib_floor")
   async def test_answers_what_account_ib_floor_answers_when_a_dates_ibs_cancel(self, session: AsyncSession, tenant: Seeded) -> None:
     # Only the head read does this: it is what tells the RPC (asserted by name in the TS) from the old line read.
     fp_2025 = await fiscal_year(session, tenant, 2025)
@@ -92,6 +90,6 @@ class TestFindOpeningBalanceFloor:
 
   async def test_raises_on_a_read_failure_instead_of_guessing_the_floor(self, session: AsyncSession, tenant: Seeded) -> None:
     await entry(session, tenant, 1, on_1630(100), on=date(2026, 1, 1), source_type="opening_balance")
-    with pytest.raises(Exception, match="statement timeout"):
+    with pytest.raises(Exception, match="Kunde inte läsa ingående balans: statement timeout"):
       async with failing_statements(session, "fiscal_periods", "statement timeout", "57014"):
         await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27")

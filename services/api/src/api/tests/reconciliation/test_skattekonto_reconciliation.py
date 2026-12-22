@@ -19,7 +19,6 @@ from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.skattekonto_reconciliation import DatedAmount, LedgerCoverPoint, find_ledger_cover_point, get_skattekonto_reconciliation_status
 from api.skatteverket import service as skatteverket
 from api.tests.fixtures.pg import Seeded, post
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation import fakes
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import L, entry, fiscal_year
@@ -633,7 +632,6 @@ class TestFlooredAtTheIngaendeBalansOn1630:
     assert s["counts"]["matched"] == 1
     assert (s["skattekonto"]["ledger_balance_before_start"], s["skattekonto"]["opening_difference"], s["unexplained_difference"]) == (0, 0, 0)
 
-  @behind_pin("files", "src/lib/reconciliation/gl-balance.ts", "the floor skips a cancelling IB pair (account_ib_floor)")
   async def test_a_cancelling_ib_pair_is_no_floor_the_ledger_balance_is_the_full_history_huvudbok_sum(self, scene: Scene) -> None:
     """Agent feedback seq 897389: a duplicated SIE IB and the entry undoing it, both opening_balance on one fiscal-year
     start, net to 0 on 1630. The floor stopped at them and dropped every earlier year."""
