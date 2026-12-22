@@ -122,6 +122,11 @@ class TestCreateArticle:
     assert (stored["name"], stored["name_en"], stored["notes"]) == ("EU-konsulting", None, None)
     assert (stored["user_id"], stored["company_id"]) == (ctx.user_id, ctx.company_id)
 
+  async def test_trims_optional_texts_as_js_does(self, ctx: OperationContext) -> None:
+    # String.trim() drops U+FEFF and keeps U+0085; str.strip() does the opposite.
+    outcome = await create_article(ctx, create_input(name_en="\ufeff", notes="\ufeff ", ean="\x85"), dry_run=True)
+    assert (outcome.preview["name_en"], outcome.preview["notes"], outcome.preview["ean"]) == (None, None, "\x85")
+
 
 @pytest.mark.asyncio
 class TestUpdateArticle:

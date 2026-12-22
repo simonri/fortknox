@@ -832,7 +832,7 @@ src/app/api/customers/__tests__/viewer.test.ts,test,api,91,parties,parties.api.0
 src/app/api/customers/merge/__tests__/route.test.ts,test,api,159,parties,parties.api.04,done,services/api/src/api/tests/parties/test_customer_merge.py
 src/app/api/customers/merge/route.ts,route,api,30,parties,parties.api.04,done,services/api/src/api/customers/card_action_endpoints.py (POST /customers/merge)
 src/app/api/customers/merge/undo/route.ts,route,api,23,parties,parties.api.04,done,services/api/src/api/customers/card_action_endpoints.py (POST /customers/merge/undo)
-src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,api,97,parties,parties.api.04,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,api,97,parties,parties.api.04,done,cases 5/6; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/customers/personal-number-repair/cron/route.ts,route,api,59,parties,parties.api.04,done,"services/api/src/api/customers/jobs.py (actor customers.personal_number_repair, no schedule: every Fortknox database has customers_individual_no_org_number validated)"
 src/app/api/customers/route.ts,route,api,69,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +10/-89; services/api/src/api/customers/endpoints.py (GET/POST /customers); at the pin: POST on api.customers.commands.create_customer
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,api,168,tax,tax.api.01,todo,
@@ -2507,7 +2507,7 @@ src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,api,55
 src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,294,events,events.api.01,done,"POST /v1/webhook-deliveries/{id}/retry and /api/v1 alias (services/api/src/api/webhooks/endpoints.py retry_delivery, behind the public_v1.run_v1 stub; claim_v1_idempotency_key and v1_request_hash stubs); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,todo,
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,todo,
-src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos; the run is a stub until parties.api.05)
 src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
 src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,todo,

@@ -21,13 +21,11 @@ from api.common.api_schemas._shared import Uuid
 from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import OMIT, ZBool, ZodModel, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, safe_parse, zod_output
 from api.customers.merge import MergeCustomersSchema, merge_customer_cards, undo_customer_card_merge
 from api.customers.router import router
 from api.invoices import collections
 from api.parties.rows import update_returning
-
-CUSTOMER_ID_PARAMS = {"customer_id": "VALIDATION_ERROR"}
 
 
 class MergeCustomersBodySchema(MergeCustomersSchema):
@@ -87,11 +85,13 @@ async def _mark(ctx: RouteContext, customer_id: str, column: str, excluded: bool
 
 
 @router.patch("/customers/{customer_id}/collections-exclusion", summary="Keep a customer out of collections", response_model=None)
-@with_route_context("customer.collections_exclusion", require_write=True, uuid_params=CUSTOMER_ID_PARAMS)
+@with_route_context("customer.collections_exclusion", require_write=True)
 async def set_collections_exclusion(request: Request, ctx: RouteContext, customer_id: str) -> Response:
   """The daily collections batch never proposes a marked customer's invoices, and a handover or a start from the invoice
   is refused (eligibility block debtor_excluded); cases already open carry on. Answers only while collections is
   offered to the company (the customer_exclusion start path), before activation too."""
+  if not safe_parse(Uuid, customer_id).success:
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id)
   try:
     body = zod_output(await validate_body(request, ExclusionBodySchema, log=ctx.log, operation="customer.collections_exclusion"))
   except ValidationFailed as failed:
@@ -103,9 +103,11 @@ async def set_collections_exclusion(request: Request, ctx: RouteContext, custome
 
 
 @router.patch("/customers/{customer_id}/reminders-exclusion", summary="Keep a customer out of payment reminders", response_model=None)
-@with_route_context("customer.reminders_exclusion", require_write=True, uuid_params=CUSTOMER_ID_PARAMS)
+@with_route_context("customer.reminders_exclusion", require_write=True)
 async def set_reminders_exclusion(request: Request, ctx: RouteContext, customer_id: str) -> Response:
   """The reminder policy then skips every invoice of the customer, in the daily batch and when a person picks one."""
+  if not safe_parse(Uuid, customer_id).success:
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id)
   try:
     body = zod_output(await validate_body(request, ExclusionBodySchema, log=ctx.log, operation="customer.reminders_exclusion"))
   except ValidationFailed as failed:

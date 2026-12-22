@@ -17,7 +17,15 @@ import pytest
 import structlog
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.customers import merge as merge_module
-from api.customers.merge import merge_customer_cards, merge_customers, undo_customer_card_merge, undo_customer_merge
+from api.customers.merge import (
+  CustomerMergeResultSchema,
+  CustomerMergeUndoResultSchema,
+  MergeCustomersSchema,
+  merge_customer_cards,
+  merge_customers,
+  undo_customer_card_merge,
+  undo_customer_merge,
+)
 from api.customers.protect_personal_number import encrypt_customer_personal_number
 from api.models.user import User
 from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_row, refuse, row
@@ -214,6 +222,25 @@ class TestMergeCustomerCards:
       await merge_customer_cards(ctx, body(survivor, duplicate), dry_run=False)
     # Whole or not at all.
     assert (await row(session, "invoices", invoice))["customer_id"] == duplicate
+
+
+class TestAnswerSchemas:
+  """The declared outputs of the customers.merge and customers.merge.undo operations."""
+
+  async def test_the_preview_merge_and_undo_answers_are_exactly_the_declared_ones(
+    self, ctx: OperationContext, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    survivor, duplicate = [await insert_customer(session, company, user.id) for _ in range(2)]
+    preview = (await merge_customer_cards(ctx, body(survivor, duplicate), dry_run=True)).preview
+    merged = (await merge_customer_cards(ctx, body(survivor, duplicate), dry_run=False)).data
+    undone = (await undo_customer_card_merge(ctx, merged["merged"][0]["merge_id"])).data
+    for schema, answer in ((CustomerMergeResultSchema, preview), (CustomerMergeResultSchema, merged), (CustomerMergeUndoResultSchema, undone)):
+      assert schema.model_validate(answer, strict=True).model_dump() == answer
+
+  async def test_the_input_fields_keep_their_descriptions(self) -> None:
+    fields = MergeCustomersSchema.model_fields
+    assert fields["survivor_customer_id"].description == "The customer card that stays (gnubok_list_customers). Nothing on it changes."
+    assert (fields["merged_customer_ids"].description or "").startswith("The duplicate cards. Their invoices, orders,")
 
 
 class TestUndo:

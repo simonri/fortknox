@@ -16,12 +16,11 @@ from api.agent import service as operations
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.api_schemas._shared import Uuid
 from api.common.errors import error_response_from_code
-from api.common.invariants.uuid import is_uuid
 from api.common.invariants.zod import IsoDateSchema
 from api.common.route_context import RouteContext, with_route_context
 from api.common.switches.counterparty_setoff_switch import counterparty_setoff_enabled
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import OMIT, ZBool, ZMoney, ZodModel, ZString, gt, lte, max_len, trim, zod_output
+from api.common.zod import OMIT, ZBool, ZMoney, ZodModel, ZString, gt, lte, max_len, safe_parse, trim, zod_output
 from api.invoices import counterparty_setoff
 from api.parties.router import router
 
@@ -36,11 +35,13 @@ class BookSetoffBodySchema(ZodModel):
 
 
 @router.get("/parties/{party_id}/open-items", summary="A counterparty's open invoices and net balance", response_model=None)
-@with_route_context("parties.open-items.get", uuid_params={"party_id": "NOT_FOUND"})
+@with_route_context("parties.open-items.get")
 async def get_open_items(ctx: RouteContext, party_id: str) -> Response:
   """Its open customer invoices, open supplier invoices, the net per currency and its set-offs, with setoff_enabled
   telling the dossier whether to offer Kvitta. A read of the invoices as they stand, served whatever
   COUNTERPARTY_SETOFF_ENABLED says."""
+  if not safe_parse(Uuid, party_id).success:
+    return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id)
   balance = await counterparty_setoff.load_counterparty_balance(ctx.session, ctx.company_id, party_id=party_id)
   if balance is None:
     return error_response_from_code("SETOFF_PARTY_NOT_FOUND", ctx.log, request_id=ctx.request_id)
@@ -54,7 +55,7 @@ async def book_setoff(request: Request, ctx: RouteContext, party_id: str) -> Res
   COUNTERPARTY_SETOFF_ENABLED."""
   if not counterparty_setoff_enabled():
     return error_response_from_code("SETOFF_DISABLED", ctx.log, request_id=ctx.request_id)
-  if not is_uuid(party_id):
+  if not safe_parse(Uuid, party_id).success:
     return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id)
   try:
     body = zod_output(await validate_body(request, BookSetoffBodySchema, log=ctx.log, operation="parties.setoffs.book"))

@@ -445,14 +445,14 @@ files,src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,don
 tests,src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_exclusions.py
 files,src/app/api/customers/merge/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_customer_merge.py
 tests,src/app/api/customers/merge/__tests__/route.test.ts,done,cases 10/10; services/api/src/api/tests/parties/test_customer_merge.py
-files,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
-tests,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"cases 6/6; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+files,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"cases 5/6; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py"
+tests,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"cases 5/6; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py"
 files,src/app/api/parties/[id]/open-items/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
 tests,src/app/api/parties/[id]/open-items/__tests__/route.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_party_setoff_routes.py
 files,src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
 tests,src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_party_setoff_routes.py
-files,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
-tests,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"cases 5/5; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+files,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py"
+tests,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py"
 files,src/lib/articles/__tests__/line-name.test.ts,done,services/api/src/api/tests/parties/test_card_values.py
 tests,src/lib/articles/__tests__/line-name.test.ts,done,cases 10/10; services/api/src/api/tests/parties/test_card_values.py
 files,src/lib/customers/__tests__/invoice-marking.test.ts,done,services/api/src/api/tests/parties/test_card_values.py

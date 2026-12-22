@@ -21,6 +21,9 @@ from api.tests.parties.conftest import anonymous, as_viewer
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# The shape of a uuid, but version 9: z.uuid() refuses it.
+NOT_RFC_UUID = "11111111-1111-9111-8111-111111111111"
+
 pytestmark = pytest.mark.asyncio
 
 PARTY = str(uuid4())
@@ -56,7 +59,9 @@ class TestOpenItems:
   async def test_answers_404_for_an_id_it_cannot_parse_or_a_party_without_a_balance(
     self, client: httpx.AsyncClient, company: UUID, lib: dict[str, Any]
   ) -> None:
-    assert (await client.get("/parties/nope/open-items")).status_code == 404
+    for bad in ("nope", NOT_RFC_UUID):
+      res = await client.get(f"/parties/{bad}/open-items")
+      assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")
     assert lib["loaded"] == []
     res = await client.get(f"/parties/{PARTY}/open-items")
     assert (res.status_code, res.json()["error"]["code"]) == (404, "SETOFF_PARTY_NOT_FOUND")
@@ -103,7 +108,9 @@ class TestSetoffs:
     assert lib["booked"] == []
 
   async def test_answers_404_for_a_party_id_it_cannot_parse_or_find(self, client: httpx.AsyncClient, company: UUID, lib: dict[str, Any]) -> None:
-    assert (await client.post("/parties/not-a-uuid/setoffs", json=BODY)).status_code == 404
+    for bad in ("not-a-uuid", NOT_RFC_UUID):
+      res = await client.post(f"/parties/{bad}/setoffs", json=BODY)
+      assert (res.status_code, res.json()["error"]["code"]) == (404, "NOT_FOUND")
     lib["canonical"] = {}
     res = await client.post(f"/parties/{PARTY}/setoffs", json=BODY)
     assert (res.status_code, res.json()["error"]["code"]) == (404, "SETOFF_PARTY_NOT_FOUND")

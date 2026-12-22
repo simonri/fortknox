@@ -282,7 +282,7 @@ src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,17
 src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,154,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 5/5
 src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
 src/app/api/customers/merge/__tests__/route.test.ts,test,parties,10,159,done,cases 10/10; services/api/src/api/tests/parties/test_customer_merge.py
-src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,done,"cases 6/6; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,done,cases 5/6; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,todo,
 src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,todo,
@@ -966,7 +966,7 @@ src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
-src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,"cases 5/5; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"

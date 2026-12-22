@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID
 
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,8 +37,54 @@ type Answer = dict[str, Any]
 
 
 class MergeCustomersSchema(ZodModel):
-  survivor_customer_id: Uuid
-  merged_customer_ids: Annotated[list[Uuid], min_len(1), max_len(50)]
+  survivor_customer_id: Annotated[Uuid, Field(description="The customer card that stays (gnubok_list_customers). Nothing on it changes.")]
+  merged_customer_ids: Annotated[
+    list[Uuid],
+    min_len(1),
+    max_len(50),
+    Field(description="The duplicate cards. Their invoices, orders, recurring invoices and deadlines move to the survivor, then they are archived."),
+  ]
+
+
+class MergeSurvivor(BaseModel):
+  customer_id: str
+  name: str
+  customer_number: str | None
+
+
+class MergeTotals(BaseModel):
+  invoices: int
+  sales_orders: int
+  recurring_invoice_schedules: int
+  deadlines: int
+
+
+class MergeCounts(MergeTotals):
+  source_records: int
+
+
+class MergedCustomer(MergeSurvivor):
+  merge_id: str | None
+  """The customer_merges row; null on a dry run."""
+  was_archived: bool
+  invoices: int
+  sales_orders: int
+  recurring_invoice_schedules: int
+  deadlines: int
+  source_records: int
+
+
+class CustomerMergeResultSchema(BaseModel):
+  survivor: MergeSurvivor
+  merged: list[MergedCustomer]
+  totals: MergeTotals
+
+
+class CustomerMergeUndoResultSchema(BaseModel):
+  merge_id: str
+  survivor_customer_id: str
+  restored_customer_id: str
+  restored: MergeCounts
 
 
 UNDO_WINDOW = timedelta(days=30)
@@ -360,7 +407,7 @@ async def merge_customer_cards(ctx: OperationContext, body: dict[str, Any], *, d
   if not answer["ok"]:
     return _refusal(answer)
 
-  result = {key: answer[key] for key in ("survivor", "merged", "totals")}
+  result = CustomerMergeResultSchema.model_validate(answer).model_dump()
   if dry_run:
     return OperationOutcome(ok=True, dry_run=True, preview=result)
   # The duplicates' open drafts now belong to the survivor, whose type, country or VAT status may differ: their VAT
@@ -403,7 +450,7 @@ async def undo_customer_card_merge(ctx: OperationContext, merge_id: str, *, dry_
     raise RuntimeError(f"undo_customer_merge failed: {e.message}") from e
   if not answer["ok"]:
     return _refusal(answer)
-  result = {key: value for key, value in answer.items() if key != "ok"}
+  result = CustomerMergeUndoResultSchema.model_validate(answer).model_dump()
   # The drafts moved back to the restored card follow its VAT status again.
   if result["restored"]["invoices"] > 0:
     await invoices.sync_draft_vat_headers_for_customer(ctx.session, ctx.company_id, result["restored_customer_id"])

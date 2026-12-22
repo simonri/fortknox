@@ -22,6 +22,9 @@ from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# The shape of a uuid, but version 9: z.uuid() refuses it.
+NOT_RFC_UUID = "11111111-1111-9111-8111-111111111111"
+
 pytestmark = pytest.mark.asyncio
 
 
@@ -71,7 +74,9 @@ class TestCollectionsExclusion:
   async def test_answers_400_for_a_bad_id_or_body(
     self, client: httpx.AsyncClient, session: AsyncSession, customer: UUID, gate: dict[str, Any], url: Callable[[Any], str]
   ) -> None:
-    assert (await client.patch(url("not-a-uuid"), json={"excluded": True})).status_code == 400
+    for bad in ("not-a-uuid", NOT_RFC_UUID):
+      res = await client.patch(url(bad), json={"excluded": True})
+      assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
     assert (await client.patch(url(customer), json={"excluded": "yes"})).status_code == 400
     assert (await client.patch(url(customer), json={})).status_code == 400
     assert (await row(session, "customers", customer))["collections_excluded"] is False
@@ -109,7 +114,9 @@ class TestRemindersExclusion:
     assert (await anonymous(app, "PATCH", url(customer), json={"excluded": True})).status_code == 401
 
   async def test_returns_400_for_a_bad_id_or_body(self, client: httpx.AsyncClient, customer: UUID, url: Callable[[Any], str]) -> None:
-    assert (await client.patch(url("nope"), json={"excluded": True})).status_code == 400
+    for bad in ("nope", NOT_RFC_UUID):
+      res = await client.patch(url(bad), json={"excluded": True})
+      assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
     assert (await client.patch(url(customer), json={"excluded": "yes"})).status_code == 400
 
   async def test_returns_404_for_another_companys_customer(

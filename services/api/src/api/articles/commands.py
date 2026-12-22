@@ -14,6 +14,7 @@ from api.agent import service as operations
 from api.articles.service import check_revenue_account, ensure_article_number
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response
+from api.common.zod import js_trim
 from api.events.bus import event_bus
 from api.events.types import ArticleCreated, ArticleUpdated, event
 from api.parties.rows import insert_returning, json_rows, select_rows, sqlstate, update_returning
@@ -43,7 +44,7 @@ ARTICLE_WRITE_FAILURES = ("ARTICLE_CREATE_FAILED", "ARTICLE_UPDATE_FAILED")
 
 def _set_or_null(value: str | None) -> str | None:
   """An empty optional text field means "not set": stored as null, never as ''."""
-  return (value.strip() or None) if isinstance(value, str) else None
+  return (js_trim(value) or None) if isinstance(value, str) else None
 
 
 async def _revenue_account_refusal(ctx: OperationContext, account: str | None) -> OperationOutcome | None:
