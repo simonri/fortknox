@@ -84,7 +84,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/billing/usage/cron", "0 6 1 * *", "billing", "billing.usage"),
-  _route("/api/bookkeeping/auto-lock/cron", "40 1 * * *", "bookkeeping", "bookkeeping.auto_lock"),
   _route("/api/collections/ladder/cron", "15 6 * * *", "invoicing", "invoices.collections_ladder"),
   _route("/api/collections/sync/cron", "*/10 * * * *", "invoicing", "invoices.collections_sync"),
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),

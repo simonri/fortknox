@@ -1,5 +1,6 @@
-"""The accrual-schedule routes (ports of src/app/api/bookkeeping/accruals/**/route.ts, bookkeeping.api.01): the
-periodiseringar list, "Ny periodisering", "Bokför förfallna" and "Lös upp nu". The daily post-due cron is the bookkeeping.accruals_post_due
+"""The accrual-schedule routes (ports of src/app/api/bookkeeping/accruals/**/route.ts, bookkeeping.api.01 and
+bookkeeping.api.13): the periodiseringar list, "Ny periodisering" and what it may spread, "Ändra periodisering", "Ångra
+periodisering", "Bokför förfallna" and "Lös upp nu". The daily post-due cron is the bookkeeping.accruals_post_due
 actor (api.bookkeeping.jobs)."""
 
 from typing import Annotated, Any, Literal
@@ -11,7 +12,8 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import accruals_service
+from api.bookkeeping import accruals_manual, accruals_service
+from api.bookkeeping.accruals_accounts import is_interim_balance_account
 from api.bookkeeping.accruals_errors import (
   ACCRUAL_NOTHING_TO_DISSOLVE,
   ACCRUAL_SCHEDULE_NOT_ACTIVE,
@@ -21,13 +23,14 @@ from api.bookkeeping.accruals_errors import (
 )
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.router import router
-from api.bookkeeping.rows import pg_row
+from api.bookkeeping.rows import pg_row, pg_value
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.invariants.zod import AccountNumberSchema, SaneIsoDateSchema
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, RefineCtx, ZBool, ZodModel, ZString, uuid, zod_output, zod_refine
+from api.common.zod import OMIT, RefineCtx, ZBool, ZodModel, ZString, refine, safe_parse, uuid, zod_output, zod_refine
 
 
 class ListQuerySchema(ZodModel):
@@ -107,6 +110,29 @@ async def list_accruals(request: Request, ctx: RouteContext) -> Response:
   return JSONResponse({"data": data, "due_count": due_count})
 
 
+class RoomQuerySchema(ZodModel):
+  direction: Literal["expense", "revenue"]
+  balance_account: Annotated[AccountNumberSchema, refine(is_interim_balance_account, "Balanskontot måste vara ett 17xx- eller 29xx-konto.")]
+  origin_journal_entry_id: Annotated[ZString, uuid()] = OMIT
+  period_start: SaneIsoDateSchema = OMIT
+
+
+@router.get("/bookkeeping/accruals/available", summary="What a new periodisering on an interim account may still spread", response_model=None)
+@with_route_context("accruals.available")
+async def available(request: Request, ctx: RouteContext) -> Response:
+  """GET ?direction=&balance_account=[&origin_journal_entry_id=...][&period_start=...]: the account's balance less the
+  months not yet posted of its other active plans, never more than the origin verifikat or the ingående balans put there
+  (read_accrual_room). "Ny periodisering" prefills its amount from it and shows it."""
+  try:
+    query = validate_query(request.query_params, RoomQuerySchema, log=ctx.log, operation="accruals.available")
+  except ValidationFailed as e:
+    return e.response
+  outcome = await accruals_manual.read_accrual_room(ctx.session, ctx.company_id, zod_output(query))
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  return JSONResponse({"data": pg_value(outcome.data)})
+
+
 @router.post("/bookkeeping/accruals/post-due", summary="Post the due accrual installments now", response_model=None)
 @with_route_context("accruals.post_due", require_write=True)
 async def post_due(ctx: RouteContext) -> Response:
@@ -184,6 +210,76 @@ async def create_accrual(request: Request, ctx: RouteContext) -> Response:
   data = _field(outcome, "data")
   ctx.log.info("manual accrual schedule created", userId=str(ctx.user.id), companyId=str(ctx.company_id), scheduleId=data.get("accrual_schedule_id"))
   return JSONResponse({"data": data}, status_code=201)
+
+
+class ReplanBodySchema(operations.ReplanAccrualFields):
+  dry_run: ZBool = OMIT
+
+  @zod_refine
+  def _changes_something(self) -> "ReplanBodySchema":
+    ctx = RefineCtx()
+    if not operations.replan_changes_something(self):
+      ctx.add(operations.REPLAN_NEEDS_A_CHANGE["message"], operations.REPLAN_NEEDS_A_CHANGE["path"])
+    ctx.done()
+    return self
+
+
+@router.patch("/bookkeeping/accruals/{schedule_id}", summary="Re-plan a schedule's months not yet posted (Ändra periodisering)", response_model=None)
+@with_route_context("accruals.replan", require_write=True)
+async def replan(request: Request, ctx: RouteContext, schedule_id: str) -> Response:
+  """ "Ändra periodisering": re-plan the months not yet posted with a new period end and/or the day each month books on.
+  { dry_run: true } answers the months before and after and writes nothing; the dialog shows it before the user confirms.
+  The rules live in replan_remaining_installments, the same service the v1 endpoint and gnubok_replan_accrual_schedule
+  run (operation accrual-schedules.replan)."""
+  try:
+    body = await validate_body(request, ReplanBodySchema)
+  except ValidationFailed as e:
+    return e.response
+  change = zod_output(body)
+  dry_run = change.pop("dry_run", None) is True
+  outcome = await accruals_service.replan_remaining_installments(
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log), schedule_id, change, dry_run=dry_run
+  )
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if outcome.dry_run:
+    return JSONResponse({"data": pg_value(outcome.preview)})
+  # Manual change to future postings: log the acting user for auditability.
+  ctx.log.info("accrual schedule re-planned", userId=str(ctx.user.id), companyId=str(ctx.company_id), scheduleId=schedule_id)
+  return JSONResponse({"data": pg_value(outcome.data)})
+
+
+class CancelBodySchema(ZodModel):
+  dry_run: ZBool = OMIT
+
+
+@router.post("/bookkeeping/accruals/{schedule_id}/cancel", summary="Undo a periodisering set up by hand (Ångra periodisering)", response_model=None)
+@with_route_context("accruals.cancel", require_write=True)
+async def cancel(request: Request, ctx: RouteContext, schedule_id: str) -> Response:
+  """ "Ångra periodisering" on a periodisering set up by hand: its months not yet posted are cancelled and the months it
+  posted stornoed, so the amount is back on the balance account. { dry_run: true } lists the months and writes nothing. An
+  invoice's plan is refused (credit the invoice). The rules live in cancelManualSchedule, the same service the v1
+  endpoint and gnubok_cancel_accrual_schedule run (operation accrual-schedules.cancel)."""
+  try:
+    body = await validate_body(request, CancelBodySchema)
+  except ValidationFailed as e:
+    return e.response
+  # A malformed id names no schedule.
+  if not safe_parse(Annotated[ZString, uuid()], schedule_id).success:
+    return error_response_from_code("ACCRUAL_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  outcome = await operations.ACCRUAL_SCHEDULES_CANCEL.run(
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log),
+    {"accrual_schedule_id": schedule_id},
+    dry_run=body.dry_run is True,
+  )
+  if not _field(outcome, "ok"):
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if _field(outcome, "dryRun", "dry_run"):
+    return JSONResponse({"data": pg_value(_field(outcome, "preview"))})
+  # Manual financial write: log the acting user for auditability.
+  ctx.log.info("manual accrual schedule cancelled", userId=str(ctx.user.id), companyId=str(ctx.company_id), scheduleId=schedule_id)
+  warnings = _field(outcome, "warnings")
+  return JSONResponse({"data": pg_value(_field(outcome, "data")), **({"warnings": warnings} if warnings else {})})
 
 
 def _field(outcome: Any, *names: str) -> Any:

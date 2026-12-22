@@ -703,3 +703,11 @@ async def propose_loss_carryforward(ctx: Any, fiscal_period_id: str) -> Any:
   ending the day before, api.bookkeeping.period_service.resolve_previous_fiscal_period, or None), existing, candidates
   and result_before_deficit. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
   raise PortStub("src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward")
+
+
+async def request_arsredovisning_signatures(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> Any:
+  """src/lib/bokslut/arsredovisning/bankid-signing.ts requestArsredovisningSignatures (ctx = OperationContext): send a
+  locked version to the board for BankID signing. `input_` is {fiscal_period_id, version_id, signers: [{signature_id,
+  email, user_id, personal_number}], message, expires_in_days, send_email, created_via}. Stub (PLAN 4.10), needed by
+  bookkeeping.api.13."""
+  raise PortStub("src/lib/bokslut/arsredovisning/bankid-signing.ts:requestArsredovisningSignatures")

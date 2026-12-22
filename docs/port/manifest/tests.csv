@@ -136,15 +136,15 @@ src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,ledger,5,9
 src/app/api/bookkeeping/accounts/__tests__/prune.test.ts,test,ledger,11,313,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 11/11
 src/app/api/bookkeeping/accounts/__tests__/reference.test.ts,test,ledger,7,201,done,"services/api/src/api/tests/ledger/test_account_read_routes.py; cases 7/7; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/bas-catalog/__tests__/route.test.ts,test,ledger,3,63,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 3/3
-src/app/api/bookkeeping/accruals/[id]/__tests__/cancel-route.test.ts,test,bookkeeping,6,85,todo,
-src/app/api/bookkeeping/accruals/[id]/__tests__/route.test.ts,test,bookkeeping,6,140,todo,
+src/app/api/bookkeeping/accruals/[id]/__tests__/cancel-route.test.ts,test,bookkeeping,6,85,done,"services/api/src/api/tests/bookkeeping/test_accrual_plan_routes.py TestCancelRoute; cases 6/6; the operation's run replaced (agent stub), the nearest boundary to the TS mock"
+src/app/api/bookkeeping/accruals/[id]/__tests__/route.test.ts,test,bookkeeping,6,140,done,services/api/src/api/tests/bookkeeping/test_accrual_plan_routes.py TestReplanRoute; cases 6/6
 src/app/api/bookkeeping/accruals/[id]/dissolve/__tests__/route.test.ts,test,bookkeeping,6,125,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 6/6; bookkeeping.delta.02: the fallback reason already reads the head message (platform error_messages)
-src/app/api/bookkeeping/accruals/__tests__/available-route.test.ts,test,bookkeeping,4,71,todo,
+src/app/api/bookkeeping/accruals/__tests__/available-route.test.ts,test,bookkeeping,4,71,done,services/api/src/api/tests/bookkeeping/test_accrual_plan_routes.py TestAvailableRoute; cases 4/4
 src/app/api/bookkeeping/accruals/__tests__/create-route.test.ts,test,bookkeeping,6,109,done,"services/api/src/api/tests/bookkeeping/test_accrual_create_route.py; cases 6/6 (the TS mocked createManualAccrualSchedule under the real operation; the operation is an agent stub, so its run is replaced and answers manualResult-shaped data)"
 src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/bookkeeping/test_accrual_routes.py; cases 2/2; bookkeeping.delta.02: a comment dash only
 src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts,test,bookkeeping,2,64,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py TestPostDue; cases 2/2
 src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,9,224,done,"delta b0b481b9d..f55bc8614: +78/-9; services/api/src/api/tests/bookkeeping/test_accrual_routes.py TestAccrualPostingCron; cases 9/9, against the bookkeeping.accruals_post_due actor (the CRON_SECRET case is the schedule pin: no HTTP door, PLAN 4.5)"
-src/app/api/bookkeeping/auto-lock/cron/__tests__/route.test.ts,test,bookkeeping,10,239,todo,
+src/app/api/bookkeeping/auto-lock/cron/__tests__/route.test.ts,test,bookkeeping,10,239,done,"services/api/src/api/tests/bookkeeping/test_auto_lock_cron.py; cases 10/10; the CRON_SECRET case is the actor's declaration (no HTTP door, PLAN 4.5)"
 src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,bookkeeping,14,160,todo,
 src/app/api/bookkeeping/contract-revenue/contracts/__tests__/route.test.ts,test,bookkeeping,7,113,todo,
 src/app/api/bookkeeping/contract-revenue/year/__tests__/route.test.ts,test,bookkeeping,10,126,todo,

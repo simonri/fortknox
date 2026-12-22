@@ -305,3 +305,10 @@ async def ensure_sie_fiscal_period(session: AsyncSession, company_id: UUID | str
   """src/lib/import/sie-import.ts ensureFiscalPeriod: the id of the räkenskapsår an SIE file's dates name, created and
   linked to the year ending the day before when none exists. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
   raise PortStub("src/lib/import/sie-import.ts:ensureFiscalPeriod")
+
+
+async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any] | None:
+  """src/lib/import/opening-balance/sie-file.ts readSIEFileOpeningBalance: the ingående balanser the year's own SIE file
+  stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
+  Stub (PLAN 4.10), needed by bookkeeping.api.13."""
+  raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")

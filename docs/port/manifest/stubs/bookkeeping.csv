@@ -311,3 +311,19 @@ api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/l
 api.reports.service.generate_kassaflodesanalys_with_statement,reports,bookkeeping.delta.24,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement (test_previous_year_doors.py)
 api.sie.opening_balance_existing.find_existing_opening_balance,import_export,bookkeeping.delta.28,"src/lib/import/opening-balance/existing.ts (whole file, ported ahead; import_export.api.19 closes the file)"
 api.invoices.voucher_matching.link_invoice_to_voucher_rpc at f55bc8614 (invoicing.delta.18),invoicing,bookkeeping.delta.29,function:link_invoice_to_voucher at the pin: invoice_settlement_side() reads a booked kontantmetod invoice on its 1510 credit and books the FX residual; lift the needs_stub marker of tests/bookkeeping/test_pg_link_voucher_fx_residual.py with the delta
+api.agent.service.ACCRUAL_SCHEDULES_CANCEL,agent,bookkeeping.api.13,"src/lib/operations/accrual-schedules.ts:accrualSchedulesCancel (agent.api.17), with the value stubs ReplanAccrualFields, replan_changes_something and REPLAN_NEEDS_A_CHANGE (RULINGS 1, pinned by tests/bookkeeping/test_accrual_plan_routes.py)"
+api.agent.service.OperationError,agent,bookkeeping.api.13,"src/lib/operations/errors.ts OperationError and throwOutcomeFailure, ported ahead whole for the automatic lock"
+api.agent.service.get_booking_why_data,agent,bookkeeping.api.13,src/lib/suggestion-log/receipt-display-data.ts:getBookingWhyData
+api.closing.contract_revenue,closing,bookkeeping.api.13,"src/lib/bokslut/pagaende-arbeten/register.ts (get/save/delete settings, list/create/update/delete contract, preview/book year) with the value stubs of schemas.ts and ContractRevenueError"
+api.closing.finance_lease,closing,bookkeeping.api.13,"src/lib/bokslut/leasing/register.ts (list/get/create, capitalisation chosen, book year, leaseFromRow) and finance-lease.ts:leaseSchedule with the value stubs of schemas.ts and FinanceLeaseError"
+api.closing.stock_count,closing,bookkeeping.api.13,"src/lib/bokslut/stock-count/{register,signing,booking}.ts with the value stubs of schemas.ts, errors.ts, route-errors.ts and pdf.tsx:stockCountPdfFilename"
+api.closing.k3_transition,closing,bookkeeping.api.13,"src/lib/bokslut/k3-transition/transition-service.ts (get, year, start, update, delete, preview, commit) with the value stubs of its schemas and K3_RELIEF_RULE_CODES"
+api.closing.deferred_tax,closing,bookkeeping.api.13,"src/lib/bokslut/tax-provision/deferred-tax-service.ts (load, save, movements) with the value stubs of its schemas and DeferredTaxNotApplicableError"
+api.closing.forenklat_arsbokslut,closing,bookkeeping.api.13,"src/lib/bokslut/forenklat-arsbokslut/service.ts (get, update inputs, PDF file) with the value stub ForenklatArsbokslutInputsUpdateSchema"
+api.closing.ne_declaration_inputs.load_ne_declaration_inputs,closing,bookkeeping.api.13,"src/lib/bokslut/enskild-firma/declaration-inputs.ts:loadNeDeclarationInputs with the value stub NeDeclarationInputsSchema"
+api.closing.ne_declaration_inputs.compute_ef_declaration_preview,closing,bookkeeping.api.13,"src/lib/bokslut/enskild-firma/ef-declaration-preview.ts:computeEfDeclarationPreview with the value stub EfDeclarationNotApplicableError"
+api.closing.service.request_arsredovisning_signatures,closing,bookkeeping.api.13,src/lib/bokslut/arsredovisning/bankid-signing.ts:requestArsredovisningSignatures
+api.corporate.service.load_roles,corporate,bookkeeping.api.13,src/lib/bolaget/roles.ts:loadRoles
+api.corporate.gate.bolaget_gate,corporate,bookkeeping.api.13,"src/lib/bolaget/gate.ts:bolagetGate, ported ahead (bolagetHubAccess and the file are corporate's)"
+api.corporate.roster.roster_from_roles,corporate,bookkeeping.api.13,"src/lib/bolaget/roster.ts, ported ahead whole (corporate closes the file)"
+api.sie.service.read_sie_file_opening_balance,import_export,bookkeeping.api.13,src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance
