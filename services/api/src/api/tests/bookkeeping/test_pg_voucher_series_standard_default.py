@@ -1,6 +1,6 @@
 """Port of tests/pg/voucher-series-standard-default.pg.test.ts (3 cases): the
 `company_settings.default_voucher_series_per_source_type` column default (migration 20260906210500, issue #2184,
-re-stated by 20260907160200 for rot_rut_reclaim; in Fortknox it is the column definition in the baseline).
+re-stated by every migration that adds a source type, latest 20261109170210 for tax_account).
 
 Three invariants, all against the real column:
   1. a fresh row gets the standard set, equal to STANDARD_VOUCHER_SERIES_MAP, the constant the settings action writes,
@@ -10,7 +10,7 @@ Three invariants, all against the real column:
   3. re-applying the default-setting DDL leaves an existing all-A row alone: the standard set reaches an existing
      company only when it asks for it.
 
-Accounted re-ran its latest default-setting migration file. Fortknox's migrations are squashed into the baseline, so
+Accounted re-ran its latest default-setting migration file. Fortknox's are in the baseline and its later revisions, so
 case 3 re-runs the same statement that migration was (`ALTER COLUMN ... SET DEFAULT <map>`) with the column's current
 default, which is what the latest migration set. The test session rolls back, so the re-applied default never leaks.
 """

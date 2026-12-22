@@ -7,14 +7,16 @@ api.bookkeeping.trial_balance_aggregates.
 - 'exclude-final' drops only the result transfers into equity (closing's result_closing_entry_ids) and fails closed on
   a closed period without the link unless closed_externally.
 - 'exclude-all-year-end' drops every year_end entry plus stornos and corrections of REVERSED year-end entries,
-  company-wide.
+  company-wide, and a resultatavslut booked outside the year-end run that zeroes the result accounts it books (closing's
+  year_end_chain_entry_ids, 20261024140100), on both the summary and the line-level path.
 - A from/to range buckets [period_start, from) as 'rollforward' and [from, to] as 'period'.
 - `dimensions` is jsonb containment on the line.
 - SECURITY INVOKER: a non-member gets nothing.
 
 result_closing_entry_ids is closing's (a PortStub until closing lands). Every case that reads 'exclude-final' past the
 fail-closed check, or calls result_closing_entry_ids, is needs_stub with its full scenario; where such a case also
-asserts an 'include' read, that half runs now as a twin.
+asserts an 'include' read, that half runs now as a twin. year_end_chain_entry_ids is closing's too: the cases about its
+resultatavslut part are needs_stub, the others run on a stand-in for its year-end chain (owner_fakes).
 """
 
 import json
@@ -28,7 +30,7 @@ from api.bookkeeping import trial_balance_aggregates
 from api.bookkeeping.journal_rpc import RpcError
 from api.bookkeeping.trial_balance_aggregates import TrialBalanceAggregate, get_trial_balance_aggregates
 from api.closing import service as closing_service
-from api.closing.service import result_closing_entry_ids
+from api.closing.service import result_closing_entry_ids, year_end_chain_entry_ids
 from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_fiscal_period, insert_user, scalar, seed_company
 from api.tests.ledger import owner_fakes
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -46,6 +48,7 @@ def year_end_chain(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 needs_result_closing = pytest.mark.needs_stub("api.closing.service.result_closing_entry_ids")
+needs_year_end_chain = pytest.mark.needs_stub("api.closing.service.year_end_chain_entry_ids")
 
 type TL = tuple[str, int | float | str, int | float | str] | tuple[str, int | float | str, int | float | str, dict[str, str]]
 
@@ -451,6 +454,10 @@ async def closing_ids(session: AsyncSession, s: Seeded) -> list[str]:
   return [str(i) for i in await result_closing_entry_ids(session, s.company_id, s.fiscal_period_id)]
 
 
+async def year_end_ids(session: AsyncSession, s: Seeded) -> list[str]:
+  return [str(i) for i in await year_end_chain_entry_ids(session, s.company_id, s.fiscal_period_id)]
+
+
 async def seed_migrated_year(session: AsyncSession) -> tuple[Seeded, UUID]:
   """A migrated year: activity, then the previous system's resultatavslut."""
   s = await seed_company(session)
@@ -575,11 +582,17 @@ class TestResultClosingEntryIdsOnAMigratedYear:
     f = await seed_full_scenario(session)
     assert await closing_ids(session, f.s) == [str(f.closing_entry_id)]
 
-  async def test_leaves_include_and_exclude_all_year_end_unchanged_on_a_migrated_year(self, session: AsyncSession) -> None:
-    s, _ = await seed_migrated_year(session)
+  @needs_year_end_chain
+  async def test_exclude_all_year_end_leaves_the_imported_resultatavslut_out_too_include_keeps_it(self, session: AsyncSession) -> None:
+    s, imported_closing = await seed_migrated_year(session)
     operational = bucket(await call(session, s, "exclude-all-year-end"), "period")
-    # The operational convention filters by source_type only (DECISIONS 2026-09-09): the imported omföring stays there.
-    assert operational["3001"] == dc(10000, 10000)
+    # The year before its resultatavslut (20261024140100), as for our own.
+    assert operational["3001"] == dc(0, 10000)
+    assert operational["5010"] == dc(4000, 0)
+    assert "2099" not in operational
+    full = bucket(await call(session, s, "include"), "period")
+    assert full["3001"] == dc(10000, 10000)
+    assert await year_end_ids(session, s) == [str(imported_closing)]
 
   @needs_result_closing
   async def test_a_members_own_last_day_voucher_against_2099_cannot_hide_a_cost(self, session: AsyncSession) -> None:
@@ -612,3 +625,99 @@ class TestResultClosingEntryIdsOnAMigratedYear:
       assert await closing_ids(session, s) == []
     async with as_user(session, s.user_id):
       assert await closing_ids(session, s) == [str(imported_closing)]
+
+
+# ── 'exclude-all-year-end' and a resultatavslut booked outside the run ────────────────────────────────────────────
+# year_end_chain_entry_ids (20261024140100): besides the year_end chain, an entry of result_closing_entry_ids that books
+# a result account outside 8990-8999 and leaves every such account it books at zero for the year.
+
+
+async def seed_activity(session: AsyncSession) -> Seeded:
+  """Revenue 1 000 and a cost of 200 during the year."""
+  s = await seed_company(session)
+  await insert_journal_entry(session, s, voucher_number=1, entry_date=date(2026, 3, 1), lines=[("1930", 800, 0), ("3001", 0, 1000), ("6212", 200, 0)])
+  return s
+
+
+@needs_year_end_chain
+class TestYearEndChainEntryIdsAResultatavslutBookedOutsideTheYearEndRun:
+  async def test_drops_a_resultatavslut_split_over_two_vouchers(self, session: AsyncSession) -> None:
+    s = await seed_activity(session)
+    revenue = await insert_journal_entry(
+      session, s, voucher_number=2, source_type="import", entry_date=date(2026, 12, 31), lines=[("3001", 1000, 0), ("2099", 0, 1000)]
+    )
+    expense = await insert_journal_entry(session, s, voucher_number=3, entry_date=date(2026, 12, 31), lines=[("6212", 0, 200), ("2099", 200, 0)])
+    assert sorted(await year_end_ids(session, s)) == sorted([str(revenue), str(expense)])
+    tb = bucket(await call(session, s, "exclude-all-year-end"), "period")
+    assert tb["3001"] == dc(0, 1000)
+    assert tb["6212"] == dc(200, 0)
+    assert "2099" not in tb
+
+  async def test_keeps_an_ore_rounding_against_2099_and_a_pure_8999_omforing(self, session: AsyncSession) -> None:
+    """The Resultatrapport lists 8999."""
+    s = await seed_activity(session)
+    await insert_journal_entry(
+      session, s, voucher_number=2, source_type="import", entry_date=date(2026, 12, 31), lines=[("3740", 0, "0.37"), ("2099", "0.37", 0)]
+    )
+    await insert_journal_entry(
+      session, s, voucher_number=3, source_type="import", entry_date=date(2026, 12, 31), lines=[("8999", "800.37", 0), ("2099", 0, "800.37")]
+    )
+    assert await year_end_ids(session, s) == []
+    tb = bucket(await call(session, s, "exclude-all-year-end"), "period")
+    assert tb["3740"] == dc(0, "0.37")
+    assert tb["8999"] == dc("800.37", 0)
+    assert tb["2099"] == dc("0.37", "800.37")
+
+  async def test_keeps_a_voucher_that_books_the_result_a_second_time_and_one_that_moves_part_of_an_account(self, session: AsyncSession) -> None:
+    s = await seed_activity(session)
+    # Same sign as the year's revenue: 3001 ends at 2 000, not 0.
+    await insert_journal_entry(session, s, voucher_number=2, source_type="import", entry_date=date(2026, 12, 31), lines=[("3001", 0, 1000), ("2099", 1000, 0)])
+    # Moves 50 of the 200 cost into equity: 6212 ends at 150.
+    await insert_journal_entry(session, s, voucher_number=3, entry_date=date(2026, 12, 31), lines=[("6212", 0, 50), ("2099", 50, 0)])
+    assert await year_end_ids(session, s) == []
+    tb = bucket(await call(session, s, "exclude-all-year-end"), "period")
+    assert tb["3001"] == dc(0, 2000)
+    assert tb["6212"] == dc(200, 50)
+
+  async def test_keeps_a_resultatavslut_that_is_reversed_together_with_its_storno(self, session: AsyncSession) -> None:
+    s, imported_closing = await seed_migrated_year(session)
+    await set_status(session, imported_closing, "reversed")
+    await insert_journal_entry(
+      session,
+      s,
+      voucher_number=4,
+      source_type="storno",
+      entry_date=date(2026, 12, 31),
+      reverses_id=imported_closing,
+      lines=[("3001", 0, 10000), ("5010", 4000, 0), ("2099", 6000, 0)],
+    )
+    assert await year_end_ids(session, s) == []
+    tb = bucket(await call(session, s, "exclude-all-year-end"), "period")
+    assert tb["3001"] == dc(10000, 20000)
+
+  async def test_returns_exactly_the_year_end_chain_for_our_own_year_end_run(self, session: AsyncSession) -> None:
+    f = await seed_full_scenario(session)
+    chain = (
+      await session.execute(
+        text("""
+          SELECT e.id FROM journal_entries e
+          WHERE e.fiscal_period_id = :fp
+            AND (e.source_type = 'year_end'
+                 OR e.reverses_id IN (SELECT id FROM journal_entries WHERE source_type = 'year_end' AND status = 'reversed')
+                 OR e.correction_of_id IN (SELECT id FROM journal_entries WHERE source_type = 'year_end' AND status = 'reversed'))
+          ORDER BY e.id
+        """),
+        {"fp": f.s.fiscal_period_id},
+      )
+    ).scalars()
+    expected = [str(i) for i in chain]
+    assert len(expected) == 5
+    assert await year_end_ids(session, f.s) == expected
+
+  async def test_is_security_invoker_a_non_member_gets_an_empty_set_a_member_the_resultatavslut(self, session: AsyncSession) -> None:
+    s, imported_closing = await seed_migrated_year(session)
+    stranger = await insert_user(session)
+    async with as_user(session, stranger):
+      assert await year_end_ids(session, s) == []
+    async with as_user(session, s.user_id):
+      assert await year_end_ids(session, s) == [str(imported_closing)]

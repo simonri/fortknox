@@ -11,10 +11,9 @@ settings route supplier_invoice_paid to E and for a batch that settled ONE invoi
 - the staged preview (build_batch_allocation_preview) states the same wording, without the invoice number and
   counterparty (GDPR Art. 25).
 
-match_batch_allocate is reconciliation's and build_batch_allocation_preview invoicing's (PortStubs until those land),
-so those cases are needs_stub with their full scenario. resolve_default_series_for_source is bookkeeping's and ported:
-its halves of the series cases run now as twins. Accounted rolled each RPC call back (withUserContext), so one seeded
-transaction could be booked again under other settings; here each call runs in a savepoint that is rolled back.
+match_batch_allocate is reconciliation's and build_batch_allocation_preview invoicing's (its transaction currency, which
+f55bc8614 no longer takes, leaves with invoicing.delta.13). Accounted rolled each RPC call back (withUserContext), so one
+seeded transaction could be booked again under other settings; here each call runs in a savepoint that is rolled back.
 """
 
 import json
@@ -31,8 +30,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-needs_match_batch = pytest.mark.needs_stub("api.reconciliation.service.match_batch_allocate")
 
 _UNSET: Any = object()
 
@@ -160,7 +157,6 @@ SETTINGS_SHAPES: list[tuple[Any, str]] = [
 
 
 class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
-  @needs_match_batch
   async def test_books_a_one_invoice_supplier_batch_in_the_series_the_settings_map_supplier_invoice_paid_to(self, session: AsyncSession) -> None:
     # Feedback 708521's shape: the standard set routes supplier payments to E.
     s = await seed_company(session)
@@ -174,13 +170,6 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
     # The engine's rule on the same settings row gives the same letter.
     assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "E"
 
-  async def test_the_engine_rule_routes_supplier_invoice_paid_to_e_on_the_standard_settings_row(self, session: AsyncSession) -> None:
-    """The resolve_default_series_for_source half of the case above."""
-    s = await seed_company(session)
-    await insert_settings(session, s)
-    assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "E"
-
-  @needs_match_batch
   async def test_books_a_one_invoice_customer_batch_in_the_invoice_paid_series(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)
@@ -191,7 +180,6 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
     assert result["voucher_series"] == "C"
     assert (entry["voucher_series"], entry["voucher_number"], entry["source_type"]) == ("C", 1, "invoice_paid")
 
-  @needs_match_batch
   async def test_falls_back_to_a_when_the_company_has_no_settings_row(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     supplier_id = await insert_supplier(session, s, "Leverantör AB")
@@ -203,13 +191,6 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
     assert entry["voucher_series"] == "A"
     assert resolve_default_series_for_source(None, "supplier_invoice_paid") == "A"
 
-  async def test_the_engine_rule_falls_back_to_a_without_a_settings_row(self, session: AsyncSession) -> None:
-    """The resolve_default_series_for_source half of the case above."""
-    s = await seed_company(session)
-    assert await read_settings_row(session, s) is None
-    assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "A"
-
-  @needs_match_batch
   async def test_answers_exactly_what_resolve_default_series_for_source_answers_for_every_settings_shape(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     supplier_id = await insert_supplier(session, s, "Leverantör AB")
@@ -226,17 +207,8 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
         "engine": expected,
       }
 
-  async def test_the_engine_rule_for_every_settings_shape(self, session: AsyncSession) -> None:
-    """The resolve_default_series_for_source half of the case above, each shape stored and read back too."""
-    s = await seed_company(session)
-    for map_, expected in SETTINGS_SHAPES:
-      await insert_settings(session, s, map_)
-      assert (map_, resolve_default_series_for_source({"default_voucher_series_per_source_type": map_}, "supplier_invoice_paid")) == (map_, expected)
-      assert (map_, resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid")) == (map_, expected)
-
 
 class TestMatchBatchAllocateVerifikatDescription:
-  @needs_match_batch
   async def test_names_the_one_supplier_invoice_like_the_single_invoice_route_and_the_preview_states_the_same_wording(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)
@@ -258,7 +230,6 @@ class TestMatchBatchAllocateVerifikatDescription:
     assert preview["description"] == "Utbetalning leverantörsfaktura"
     assert entry["description"] == f"{preview['description']} 5571, Bryggleverantören AB"
 
-  @needs_match_batch
   async def test_names_the_one_customer_invoice_like_the_single_invoice_route(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     customer_id = await insert_customer(session, s, "Kund AB")
@@ -268,7 +239,6 @@ class TestMatchBatchAllocateVerifikatDescription:
     # match-invoice: `Inbetalning kundfaktura ${invoice_number}, ${customer.name}`
     assert entry["description"] == "Inbetalning kundfaktura 1001, Kund AB"
 
-  @needs_match_batch
   async def test_uses_the_displayed_number_of_a_self_billed_invoice_and_leaves_the_name_off_without_a_customer(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     customer_id = await insert_customer(session, s, "Kund AB")
@@ -281,7 +251,6 @@ class TestMatchBatchAllocateVerifikatDescription:
     assert self_billed_entry["description"] == "Inbetalning kundfaktura SJF-77, Kund AB"
     assert no_customer_entry["description"] == "Inbetalning kundfaktura F-9"
 
-  @needs_match_batch
   async def test_keeps_samlingsbetalning_date_for_two_supplier_invoices_booked_in_the_configured_series(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)
@@ -309,7 +278,6 @@ class TestMatchBatchAllocateVerifikatDescription:
     )
     assert preview["description"] == entry["description"]
 
-  @needs_match_batch
   async def test_keeps_samlingsinbetalning_date_for_two_customer_invoices(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     customer_id = await insert_customer(session, s, "Kund AB")
