@@ -252,7 +252,13 @@ async def book_residual_and_link(
 
   # Link first (reversible), then book. A refused booking undoes the links.
   link_result = await actions.match_pairs(
-    session, company_id, user_id, account_key, {"pairs": [{"external_ids": ids, "journal_entry_ids": [entry["id"]]}]}, dry_run=False
+    session,
+    company_id,
+    user_id,
+    account_key,
+    {"pairs": [{"external_ids": ids, "journal_entry_ids": [entry["id"]]}]},
+    dry_run=False,
+    bank_leg_overrun=residual,
   )
   if not link_result or len(link_result.applied) != len(ids):
     for a in link_result.applied if link_result else []:

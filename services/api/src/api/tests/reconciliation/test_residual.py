@@ -13,7 +13,6 @@ from api.reconciliation import actions
 from api.reconciliation.actions import MatchPairsResult
 from api.reconciliation.residual import ReconciliationResidualError, book_residual_and_link
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
 from api.tests.reconciliation.rows import L, cash_account, entry, transaction, tx_row
@@ -152,7 +151,6 @@ class TestBookResidualAndLink:
     ).one()
     assert (anchor[0], anchor[1], anchor[2]) == (Decimal(-10), "other", "user_created")
 
-  @behind_pin("files", "src/lib/reconciliation/residual.ts", "matchPairs' bankLegOverrun (its actions.ts half is reconciliation.delta.04's)")
   async def test_hands_the_link_the_residual_as_the_overrun_of_the_verifikats_bank_leg(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
   ) -> None:

@@ -4,7 +4,7 @@ day the bank side covers leave the comparison, which starts there.
 The TS answered get_bank_reconciliation_facts with a canned object; here the shape is rows: an imported year on 1930 (IB
 10 000 on 2026-01-01, then +5 000 on 03-10 and -2 000 on 05-20 from before the bank connection), then the bank feed from
 2026-07-20 with every row linked to its verifikat (+1 000 on 07-20, -300 on 08-05). The bank last reported 13 700 on
-2026-10-15. The status cases are behind_pin until reconciliation.delta.04 brings getReconciliationStatus to the pin."""
+2026-10-15."""
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -15,12 +15,9 @@ import pytest
 import pytest_asyncio
 from api.reconciliation.bank_reconciliation import BankHistorySplit, get_reconciliation_status, split_before_bank_history
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.rows import bank_lines, cash_account, entry, transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-AT_PIN = behind_pin("files", "src/lib/reconciliation/bank-reconciliation.ts", "getReconciliationStatus' bank history split")
 
 
 class Books:
@@ -61,7 +58,6 @@ async def books(session: AsyncSession, tenant: Seeded) -> Books:
   return b
 
 
-@AT_PIN
 @pytest.mark.asyncio
 class TestGetReconciliationStatusTheBankHistory:
   async def test_moves_the_verifikat_before_the_first_bank_row_out_of_the_comparison(self, books: Books) -> None:

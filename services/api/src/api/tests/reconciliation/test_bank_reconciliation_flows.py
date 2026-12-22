@@ -11,11 +11,8 @@ state the call produced. The other modules' stubbed helpers run their TS bodies 
 sibling scans answer the {own, siblings} describeCashAccountSiblings computes from the TS fixture's rows and
 connection statuses.
 
-The suite is at f55bc8614. bank-reconciliation.ts itself is reconciliation.delta.04's, so the cases that need it at the
-pin are behind_pin (strict: they turn required when it closes). They name what that port will have: run_reconciliation's
-only_journal_entry_ids, manual_link's bank_leg_overrun, and link learning's learn_from_bank_link /
-learn_from_bank_links(session, company_id, link or links, evidence) called through api.transactions.link_learning
-(banking.api.19).
+The suite is at f55bc8614. Link learning is banking.api.19's (api.transactions.link_learning, a behaving stub until
+then): the cases here spy on what each door hands it.
 
 The status cases marked MOVED UPSTREAM left the TS suite at the pin for tests/pg/bank-reconciliation-facts.pg.test.ts;
 they stay here until that suite is ported. fetchJunctionLinkMap is gone at the pin; its tests go with the function.
@@ -24,14 +21,12 @@ Three kinds of TS fixture the database cannot hold are produced at the read inst
 - a concurrent writer between the read and the optimistic-lock write (`ConcurrentWriter`: a real UPDATE that links
   the row just before the guarded statement runs);
 - a failing statement (`failing_statements`, `failing_writes`: a real database error);
-- an ignored row that still carries a journal_entry_id, and duplicate junction rows (`patch_rows`: the read's answer),
-  which transactions_is_ignored_no_journal_entry and transaction_voucher_links_tx_je_unique forbid.
+- duplicate junction rows (`patch_rows`: the read's answer), which transaction_voucher_links_tx_je_unique forbids.
 """
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from importlib import import_module
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -42,7 +37,6 @@ from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import candidates, db
 from api.reconciliation.limits import MAX_BANK_ROW_SPLIT
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
 from api.tests.reconciliation.rows import (
@@ -59,15 +53,13 @@ from api.tests.reconciliation.rows import (
   transaction,
   tx_row,
 )
-from api.transactions import inbox_underlag
+from api.transactions import inbox_underlag, link_learning
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 D = date(2026, 6, 15)
-
-AT_PIN = behind_pin("files", "src/lib/reconciliation/bank-reconciliation.ts", "the bank engine at the pin")
 
 TIMEOUT = "canceling statement due to statement timeout"
 
@@ -89,12 +81,8 @@ class Learner:
 @pytest.fixture(autouse=True)
 def learner(monkeypatch: pytest.MonkeyPatch) -> Learner:
   spy = Learner()
-  try:
-    module = import_module("api.transactions.link_learning")
-  except ModuleNotFoundError:
-    return spy  # behind the pin: the cases that expect a call are AT_PIN
-  monkeypatch.setattr(module, "learn_from_bank_link", spy.one, raising=False)
-  monkeypatch.setattr(module, "learn_from_bank_links", spy.many, raising=False)
+  monkeypatch.setattr(link_learning, "learn_from_bank_link", spy.one)
+  monkeypatch.setattr(link_learning, "learn_from_bank_links", spy.many)
   return spy
 
 
@@ -216,7 +204,6 @@ class TestRunReconciliation:
     result = await bank.run_reconciliation(session, tenant.company_id, tenant.user_id)
     assert (result.matches, result.applied) == ([], 0)
 
-  @AT_PIN
   async def test_rejects_when_the_gl_lines_read_fails_so_a_sweep_counts_an_error(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # accounted#115: never a clean run. One unmatched row that would otherwise read as "nothing to match".
     await transaction(session, tenant, 100, D)
@@ -235,7 +222,6 @@ class TestRunReconciliation:
     assert result.applied == 0
     assert (await tx_row(session, tx))["journal_entry_id"] is None
 
-  @AT_PIN
   async def test_matches_what_open_bank_rows_answers_free_of_a_pointer(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # A pointer written on a row booked through a link would anchor it to a second verifikat.
     await voucher(session, tenant, 1, 700)
@@ -249,7 +235,6 @@ class TestRunReconciliation:
     assert result.candidates == 1
     assert [m.transaction["id"] for m in result.matches] == [str(free)]
 
-  @AT_PIN
   async def test_never_auto_links_a_partially_allocated_verifikat_even_on_its_full_line_amount(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -334,7 +319,6 @@ class TestRunReconciliation:
     assert (result.applied, result.errors) == (1, 0)
     assert (await tx_row(session, tx1))["journal_entry_id"] is None
 
-  @AT_PIN
   async def test_keeps_only_the_named_verifikats_matches_when_only_journal_entry_ids_is_set(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -350,7 +334,6 @@ class TestRunReconciliation:
     assert (result.applied, result.errors) == (1, 0)
     assert (await tx_row(session, tx1))["journal_entry_id"] is None
 
-  @AT_PIN
   @pytest.mark.parametrize("named", [1, 0], ids=["the other verifikat comes first in the ledger order", "the named verifikat comes first in the ledger order"])
   async def test_gives_a_named_verifikat_no_row_another_unlinked_verifikat_fits_as_well(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, named: int
@@ -364,7 +347,6 @@ class TestRunReconciliation:
 
     assert (result.matches, result.applied, result.errors) == ([], 0, 0)
 
-  @AT_PIN
   async def test_gives_a_named_verifikat_no_row_when_two_open_rows_fit_its_line_equally(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -376,7 +358,6 @@ class TestRunReconciliation:
 
     assert (result.matches, result.applied) == ([], 0)
 
-  @AT_PIN
   async def test_a_weaker_rival_does_not_hold_a_named_verifikat_back(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # The row and the named verifikat share the date (0.95). Another row and another verifikat sit a day off (0.85
     # against either): no rival.
@@ -414,7 +395,6 @@ class TestRunReconciliation:
     assert result.applied == 1
     assert (await tx_row(session, row))["journal_entry_id"] == str(t.entry_id)
 
-  @AT_PIN
   async def test_leaves_a_second_leg_unlinked_when_two_open_rows_of_its_amount_sit_on_its_day(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -427,7 +407,7 @@ class TestRunReconciliation:
 
     assert (result.candidates, result.matches, result.applied) == (2, [], 0)
 
-  @pytest.mark.parametrize("other_number", [1, pytest.param(3, marks=AT_PIN)], ids=["before it in the ledger order", "after it in the ledger order"])
+  @pytest.mark.parametrize("other_number", [1, pytest.param(3)], ids=["before it in the ledger order", "after it in the ledger order"])
   async def test_a_second_leg_never_takes_a_row_another_verifikat_books_as_well(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, other_number: int
   ) -> None:
@@ -504,7 +484,6 @@ class TestRunReconciliation:
 
     assert (len(result.matches), result.applied) == (1, 0)
 
-  @AT_PIN
   async def test_hands_the_applied_links_to_the_learner_as_automatic_in_one_batch(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, learner: Learner
   ) -> None:
@@ -602,7 +581,6 @@ class CandidateDb:
 
 
 class TestTheCandidateLists:
-  @AT_PIN
   async def test_reads_the_narrowing_once_and_hands_each_verifikat_to_the_predicate_once_in_slices_of_at_most_500(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -619,7 +597,6 @@ class TestTheCandidateLists:
     assert set(handed) == {line["journal_entry_id"] for line in lines}
     assert len(read) == 1201
 
-  @AT_PIN
   async def test_answers_every_line_in_the_rpcs_order_entry_date_voucher_number_then_line_id(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -633,7 +610,6 @@ class TestTheCandidateLists:
 
     assert ids_of(read) == ids_of(rpc_order(lines))
 
-  @AT_PIN
   async def test_reads_every_line_when_one_slice_holds_a_verifikat_with_more_lines_than_a_page(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -647,7 +623,6 @@ class TestTheCandidateLists:
     assert ids_of(read) == ids_of(rpc_order(lines))
     assert len(fake.slices()) == 1
 
-  @AT_PIN
   async def test_asks_nothing_more_when_the_window_has_no_verifikat_on_the_account(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -656,7 +631,6 @@ class TestTheCandidateLists:
     assert await bank.fetch_unlinked_gl_lines(session, tenant.company_id) == []
     assert [name for name, _, _ in fake.calls] == ["bank_account_unlinked_entries"]
 
-  @AT_PIN
   @pytest.mark.parametrize("read", [NARROWING, "hits AS MATERIALIZED"], ids=["the narrowing", "a slice"])
   async def test_throws_a_failed_read_with_its_sqlstate_so_a_run_counts_an_error(self, session: AsyncSession, tenant: Seeded, read: str) -> None:
     # accounted#115: never "nothing to match".
@@ -668,7 +642,6 @@ class TestTheCandidateLists:
 
     assert error_cause_tag(failed.value) == "57014"
 
-  @AT_PIN
   async def test_asks_for_no_further_slice_once_one_has_failed(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = CandidateDb(monkeypatch, one_line_each(3001), fail_slices=True)
 
@@ -679,7 +652,6 @@ class TestTheCandidateLists:
     # Seven slices of 500. The TS had three in flight when the first failed; one session runs them one at a time.
     assert len(fake.slices()) == 1
 
-  @AT_PIN
   async def test_reads_the_matching_candidates_through_their_own_halves_include_matched_on_both_the_count_a_number(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -874,7 +846,6 @@ class TestManualLink:
     assert (result["success"], result["error"], result["code"]) == (False, "Transaktionen är redan kopplad till en verifikation.", "LINK_RACE")
     assert (await tx_row(session, tx))["journal_entry_id"] == str(winner)
 
-  @AT_PIN
   async def test_names_a_link_the_bank_anchor_guard_refused_at_the_write_instead_of_try_again(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1072,7 +1043,6 @@ class TestManualLink:
     assert (await link(session, tenant, tx2, je))["success"] is True
 
   # crm#1746: a link teaches its bank text.
-  @AT_PIN
   async def test_teaches_the_bank_text_at_once_from_a_pair_the_caller_chose(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, underlag: Recorder, learner: Learner
   ) -> None:
@@ -1082,7 +1052,6 @@ class TestManualLink:
     assert (await link(session, tenant, tx, je, anchor_underlag=True))["success"] is True
     assert learner.one.calls == [((session, tenant.company_id, {"transactionId": str(tx), "journalEntryId": str(je)}, "explicit"), {})]
 
-  @AT_PIN
   async def test_waits_for_a_repetition_on_a_pair_the_system_guessed(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, learner: Learner
   ) -> None:
@@ -1093,7 +1062,6 @@ class TestManualLink:
     assert (await link(session, tenant, tx, je, link_basis="rule_amount_date"))["success"] is True
     assert learner.one.calls == [((session, tenant.company_id, {"transactionId": str(tx), "journalEntryId": str(je)}, "automatic"), {})]
 
-  @AT_PIN
   async def test_leaves_the_link_standing_when_learning_fails(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, underlag: Recorder, learner: Learner
   ) -> None:
@@ -1154,7 +1122,6 @@ def both_ways(money_in: int, money_out: int) -> tuple[L, ...]:
 
 
 class TestManualLinkBankLegRoom:
-  @AT_PIN
   async def test_refuses_a_second_payment_of_the_same_amount_on_a_verifikat_a_first_one_already_settles_in_full(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1167,7 +1134,6 @@ class TestManualLinkBankLegRoom:
     assert "Verifikat A17 bokför 2800 på 1930" in error
     assert "bokför den som ett eget verifikat" in error
 
-  @AT_PIN
   async def test_refuses_a_payout_on_a_verifikat_that_books_nothing_in_kredit_on_the_account_naming_the_way_through(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1179,7 +1145,6 @@ class TestManualLinkBankLegRoom:
     assert (result["success"], result["code"], pointer) == (False, "BANK_ANCHOR_REFUSED", None)
     assert "Verifikat A17 bokför inget uttag (kredit) på 1930" in result["error"]
 
-  @AT_PIN
   async def test_counts_a_bank_line_slice_like_a_pointer(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # A bulk-booked samlingsverifikat.
     a17 = await leg(session, tenant, *SALE)
@@ -1190,7 +1155,7 @@ class TestManualLinkBankLegRoom:
 
   @pytest.mark.parametrize(
     ("holding", "links"),
-    [(0, True), (1, True), pytest.param(2, False, marks=AT_PIN)],
+    [(0, True), (1, True), pytest.param(2, False)],
     ids=["the first instalment", "the second instalment", "a third instalment the verifikat no longer has room for"],
   )
   async def test_instalments_of_1_400_against_one_2_800_payout(
@@ -1202,7 +1167,6 @@ class TestManualLinkBankLegRoom:
 
     await (a17.takes(-1400) if links else a17.refuses(-1400))
 
-  @AT_PIN
   async def test_is_sign_aware_a_deposit_never_takes_the_room_a_payout_leaves_nor_the_other_way_round(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1229,7 +1193,6 @@ class TestManualLinkBankLegRoom:
 
     await a17.takes(2800)
 
-  @AT_PIN
   async def test_measures_a_foreign_account_in_its_own_currency_never_the_sek_figure(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # 1 000 EUR booked at 11.50: the SEK column says 11 500.
     a17 = await leg(session, tenant, *bank_lines(11500, "1932", currency="EUR", amount_in_currency=1000), account="1932", currency="EUR")
@@ -1238,7 +1201,6 @@ class TestManualLinkBankLegRoom:
     await a17.takes(500)  # half of it held: the other 500 EUR still fits
     await a17.refuses(1000)
 
-  @AT_PIN
   async def test_takes_the_first_row_of_a_verifikat_it_cannot_measure_in_the_row_currency_and_refuses_a_second_one(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1248,7 +1210,6 @@ class TestManualLinkBankLegRoom:
     await a17.takes(1000)
     await a17.refuses(1000)
 
-  @AT_PIN
   async def test_lets_a_residual_booked_in_the_same_act_take_the_rows_past_the_verifikat(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1265,7 +1226,6 @@ class TestManualLinkBankLegRoom:
 
     await a17.takes("2800.01")
 
-  @AT_PIN
   async def test_does_not_link_when_the_holders_cannot_be_read(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     a17 = await leg(session, tenant, *SALE)
 
@@ -1331,7 +1291,6 @@ async def refused_split(session: AsyncSession, s: Seeded, sp: Split) -> dict[str
 
 
 class TestLinkTransactionToVouchers:
-  @AT_PIN
   @pytest.mark.parametrize("source_type", ["opening_balance", "storno"])
   async def test_refuses_an_opening_balance_or_a_storno_as_a_slice_it_is_no_bank_movement(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, source_type: str
@@ -1370,7 +1329,6 @@ class TestLinkTransactionToVouchers:
     assert opts["newState"]["journal_entry_ids"] == [str(sp.e1), str(sp.e2)]
     assert reconciled == [str(sp.e1), str(sp.e2)]
 
-  @AT_PIN
   async def test_names_every_slice_user_confirmed(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # The link_basis half of the case above: a split is named slice by slice.
     sp = await split_setup(session, tenant)
@@ -1410,7 +1368,6 @@ class TestLinkTransactionToVouchers:
     assert (await tx_row(session, sp.tx))["reconciliation_method"] is None
     assert await links_of(session, sp.tx) == []
 
-  @AT_PIN
   async def test_refuses_a_slice_with_the_wrong_sign_for_the_verifikats_bank_line(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     sp = await split_setup(session, tenant)
 
@@ -1418,7 +1375,6 @@ class TestLinkTransactionToVouchers:
 
     assert (result["success"], result["error"]) == (False, "Beloppet för verifikat A11 har fel riktning: verifikatet bokför -500 på 1930.")
 
-  @AT_PIN
   async def test_refuses_a_slice_larger_than_the_verifikats_bank_line(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     sp = await split_setup(session, tenant, amount=-1000)
 
@@ -1426,7 +1382,6 @@ class TestLinkTransactionToVouchers:
 
     assert (result["success"], result["error"]) == (False, "Beloppet för verifikat A11 (-700) är större än verifikatets rad på 1930 (-500).")
 
-  @AT_PIN
   async def test_refuses_a_zero_slice(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     sp = await split_setup(session, tenant)
 
@@ -1446,7 +1401,6 @@ class TestLinkTransactionToVouchers:
     assert dup == {"success": False, "error": "Samma verifikat förekommer flera gånger i fördelningen.", "code": "INVALID_SPLIT"}
     assert statements.sql == []
 
-  @AT_PIN
   async def test_refuses_a_split_over_more_than_max_bank_row_split_verifikat_before_reading_anything(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -1458,7 +1412,6 @@ class TestLinkTransactionToVouchers:
     assert result == {"success": False, "error": f"En delning kan omfatta högst {MAX_BANK_ROW_SPLIT} verifikat.", "code": "INVALID_SPLIT"}
     assert statements.sql == []
 
-  @AT_PIN
   async def test_links_a_rot_rut_payout_of_138_verifikat(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # crm#1144: one Skatteverket payout row, one payment verifikat per invoice, 138 x 500 kr. The TS also read them in
     # slices that kept each PostgREST URL short; an id array has no such limit.
@@ -1493,7 +1446,6 @@ class TestLinkTransactionToVouchers:
     r = await bank.link_transaction_to_vouchers(session, tenant.company_id, str(ignored_tx), both(sp), tenant.user_id)
     assert (r["error"], r["code"]) == ("Transaktionen är ignorerad. Återställ den innan du kopplar.", "TRANSACTION_IGNORED")
 
-  @AT_PIN
   async def test_refuses_a_transaction_a_payment_on_a_live_verifikat_books(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # The payment-row half of the case above (match-invoice / match-batch): the anchor is bank_row_anchors' "payment".
     sp = await split_setup(session, tenant)
@@ -1505,7 +1457,6 @@ class TestLinkTransactionToVouchers:
     assert "fakturabetalning på verifikat A7" in result["error"]
     assert "makulera det verifikatet först" in result["error"]
 
-  @AT_PIN
   async def test_refuses_when_the_payment_anchors_cannot_be_read(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # The unreadable half of the case above: never taken for a free row.
     sp = await split_setup(session, tenant)
@@ -1515,7 +1466,6 @@ class TestLinkTransactionToVouchers:
 
     assert result["code"] == "WRITE_FAILED"
 
-  @AT_PIN
   async def test_links_a_row_whose_only_payment_rows_carry_no_live_verifikat_and_leaves_those_payment_rows_alone(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1548,7 +1498,6 @@ class TestLinkTransactionToVouchers:
     assert (await tx_row(session, sp.tx))["journal_entry_id"] is None
     assert len(await links_of(session, sp.tx)) == 2
 
-  @AT_PIN
   async def test_refuses_a_verifikat_that_is_not_posted_reversed_outside_the_company_or_without_a_line_on_the_account(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1556,7 +1505,6 @@ class TestLinkTransactionToVouchers:
     r = await split(session, tenant, sp, both(sp))
     assert (r["error"], r["code"]) == ("Verifikat A12 är inte bokförd ännu.", "ENTRY_NOT_POSTED")
 
-  @AT_PIN
   async def test_refuses_a_reversed_verifikat_by_its_code(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     sp = await split_setup(session, tenant, e2_status="reversed")
     r = await split(session, tenant, sp, both(sp))
@@ -1573,7 +1521,6 @@ class TestLinkTransactionToVouchers:
     )
     assert (r["error"], r["code"]) == (f"Verifikationen {e2} kunde inte hittas.", "ENTRY_NOT_FOUND")
 
-  @AT_PIN
   async def test_refuses_a_verifikat_without_a_line_on_the_account(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # E2 books nothing on 1930 (its bank line is on 1940).
     sp = await split_setup(session, tenant, e2_account="1940")
@@ -1630,7 +1577,6 @@ class TestLinkTransactionToVouchers:
     assert await links_of(session, sp.tx) == [(str(e1), Decimal(-120), "bank_line"), (str(e2), Decimal(20), "bank_line")]
 
   # Agent feedback seq 877706: a bank-anchor refusal is no retryable write failure, and each has its own reason.
-  @AT_PIN
   @pytest.mark.parametrize(
     ("name", "reason"),
     [
@@ -1655,7 +1601,6 @@ class TestLinkTransactionToVouchers:
     assert "försök igen" not in result["error"].lower()
     assert await links_of(session, sp.tx) == []
 
-  @AT_PIN
   async def test_caps_a_slice_at_what_other_rows_leave_of_the_verifikat_and_defaults_an_omitted_slice_to_that_remainder(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:
@@ -1683,7 +1628,6 @@ class TestLinkTransactionToVouchers:
       "code": "OVER_ALLOCATED",
     }
 
-  @AT_PIN
   @pytest.mark.parametrize("held_by", ["slice", "pointer"])
   async def test_refuses_a_verifikat_other_rows_already_settle_in_full(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, held_by: str) -> None:
     # Two TS cases: a bank_line slice, and a row linked 1:1 by its pointer (GitHub #3507).
@@ -1699,7 +1643,6 @@ class TestLinkTransactionToVouchers:
       "code": "OVER_ALLOCATED",
     }
 
-  @AT_PIN
   async def test_does_not_link_when_the_held_slices_cannot_be_read(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     sp = await split_setup(session, tenant)
 
@@ -1729,7 +1672,6 @@ class TestUnlinkReconciliation:
     assert result["success"] is False
     assert "Cannot unlink" in result["error"]
 
-  @AT_PIN
   async def test_codes_every_refusal_so_the_doors_answer_them_typed(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # PH 194. LINK_IS_BOOKING and NOT_LINKED are the codes the TS asserts in the two cases beside this one.
     je = await voucher(session, tenant, 1, 1000)
@@ -1942,27 +1884,6 @@ class TestGetReconciliationStatus:
     assert (st["bank_transaction_total"], st["ignored_transaction_total"], st["difference"], st["unmatched_transaction_count"]) == (1000, 1000, 0, 0)
     assert st["is_reconciled"] is True
 
-  # MOVED UPSTREAM
-  async def test_does_not_count_an_ignored_row_that_somehow_retains_a_journal_entry_id_as_matched(
-    self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    tx = await transaction(session, tenant, 700, date(2026, 3, 1), is_ignored=True)
-    stray = str(uuid4())
-
-    def retain_pointer(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-      for row in rows:
-        if row["id"] == str(tx):
-          row.update(journal_entry_id=stray, reconciliation_method="manual")
-      return rows
-
-    # transactions_is_ignored_no_journal_entry forbids the state; the read answers it.
-    patch_rows(monkeypatch, f"SELECT {bank._STATUS_COLUMNS} FROM transactions", retain_pointer)
-
-    st = await status(session, tenant)
-
-    # matched + unmatched partition the reconcilable (non-ignored) set.
-    assert (st["matched_count"], st["unmatched_transaction_count"], st["ignored_transaction_count"], st["bank_transaction_total"]) == (0, 0, 1, 0)
-
   async def test_decomposes_the_difference_into_the_two_work_lists(self, session: AsyncSession, tenant: Seeded) -> None:
     # Unexplained residual 0: a matched 1000 deposit, an unbooked 500 deposit, and a 300 credit voucher with no bank row.
     matched = await voucher(session, tenant, 1, 1000, on=date(2026, 3, 1))
@@ -1985,7 +1906,6 @@ class TestGetReconciliationStatus:
 
     assert (st["difference"], st["unmatched_transaction_total"], st["unmatched_gl_line_total"], st["unexplained_difference"]) == (100, 0, 0, 100)
 
-  @AT_PIN
   async def test_counts_only_the_remainder_of_a_partially_allocated_verifikat_so_a_netted_credit_note_explains_it(
     self, session: AsyncSession, tenant: Seeded
   ) -> None:
@@ -2171,7 +2091,6 @@ class TestGetReconciliationStatus:
 
     assert (st["unconvertible_gl_line_count"], st["not_reconcilable_reason"], st["is_reconciled"]) == (1, "gl_lines_missing_currency_amount", False)
 
-  @AT_PIN
   async def test_reconciles_a_foreign_account_on_its_movement_when_its_opening_balance_is_not_known_in_the_currency(
     self, session: AsyncSession, tenant: Seeded
   ) -> None:
@@ -2184,7 +2103,6 @@ class TestGetReconciliationStatus:
     # The movement is known. The balance and the IB are not, and are not stated.
     assert (st["gl_1930_balance"], st["gl_1930_opening_balance"]) == (None, None)
 
-  @AT_PIN
   async def test_states_no_ledger_balance_at_the_bank_history_start_when_the_opening_balance_is_not_known(self, session: AsyncSession, tenant: Seeded) -> None:
     # The bank's history starts with the 100 EUR row; it last reported 400.
     eur = await eur_account_with_a_sek_ib(session, tenant)
@@ -2278,15 +2196,6 @@ async def two_accounts(session: AsyncSession, s: Seeded) -> tuple[UUID, UUID]:
 
 class TestUnscopedCashAccountDiagnostic:
   # MOVED UPSTREAM
-  async def test_selects_cash_account_id_on_the_transactions_read(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Drop cash_account_id from the select and the warning below can never fire again.
-    statements = Statements(monkeypatch)
-
-    await status(session, tenant)
-
-    first = next(s for s in statements.sql if "FROM transactions" in s)
-    assert first.startswith("SELECT id, date, amount, journal_entry_id, reconciliation_method, is_ignored, cash_account_id FROM transactions")
-
   async def test_warns_when_get_reconciliation_status_runs_unscoped_over_more_than_one_cash_account(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

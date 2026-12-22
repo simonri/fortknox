@@ -7,7 +7,7 @@ account's own cash_accounts row: a non-primary account's read is scoped strictly
 cash_account_id would never reach it. The other modules' stubs run their TS bodies (fakes.install_fakes).
 
 At f55bc8614 a row holding the voucher through a bank_line slice counts as its holder, and the one row that already
-holds it gets the invoice tag. reconciliation.delta.04 brings that code: the cases that need it are behind_pin."""
+holds it gets the invoice tag."""
 
 from datetime import date
 from typing import Any
@@ -17,7 +17,6 @@ import pytest
 from api.reconciliation import db
 from api.reconciliation.bank_reconciliation import auto_reconcile_transaction_for_linked_voucher
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
 from api.tests.reconciliation.rows import L, cash_account, entry, invoice, junction, supplier_invoice, transaction, tx_row
@@ -28,8 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 ON = date(2026, 5, 10)
-
-AT_PIN = behind_pin("files", "src/lib/reconciliation/bank-reconciliation.ts", "the voucher's holders and tagHeldBankRow at the pin")
 
 INCOME = (L("1930", debit_amount=1000), L("1510", credit_amount=1000))
 EXPENSE = (L("2440", debit_amount=1000), L("1930", credit_amount=1000))
@@ -181,7 +178,6 @@ class TestAutoReconcileTransactionForLinkedVoucher:
   # A row already holds the voucher (a sweep, a typed verifikat linked at posting): never a second link, but the holder
   # gets the invoice tag the link writes, when that is unambiguous (#204).
 
-  @AT_PIN
   @pytest.mark.parametrize("kind", ["customer", "supplier"])
   async def test_tags_the_untagged_row_that_already_holds_the_voucher_without_linking_anything(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, kind: str
@@ -259,7 +255,6 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     assert (await tags(session, free))["journal_entry_id"] is None
     assert match_log.calls == []
 
-  @AT_PIN
   async def test_does_not_link_a_second_row_when_a_bulk_booked_row_holds_the_voucher_through_a_slice(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
   ) -> None:

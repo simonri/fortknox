@@ -125,7 +125,6 @@ async def _read_bank_rows(
     to=window_to or None,
     read_from=window_from or None,
     read_to=window_to or None,
-    columns="items",
     cash_account_id=account["id"],
     currency=currency,
     include_unassigned=bool(account.get("is_primary")),
