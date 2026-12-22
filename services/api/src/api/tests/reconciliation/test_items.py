@@ -552,8 +552,11 @@ class TestListAccountItems:
     e_sale = await entry(session, tenant, 1, (L("1580", debit_amount="3797.5"), L("3001", credit_amount="3797.5")), on=date(2026, 8, 12))
     e_rent = await entry(session, tenant, 2, bank_lines(-8000), on=date(2026, 8, 10))
     e_1 = await entry(session, tenant, 3, bank_lines(-31200, other="7010"), on=date(2026, 8, 5))
-    # A sale typed in as a transaction, booked on the clearing account (1580).
+    # A sale typed in as a transaction, booked on the clearing account (1580) before assert_bank_anchor_journal refused
+    # a booking without a line on the bank account.
+    await session.execute(text("SET LOCAL session_replication_role = replica"))
     t_sale = await transaction(session, tenant, "3797.5", date(2026, 8, 12), description="Försäljning", journal_entry_id=e_sale, reconciliation_method=None)
+    await session.execute(text("SET LOCAL session_replication_role = origin"))
     # A normal booking from the row: credit 1930.
     t_rent = await transaction(
       session, tenant, -8000, date(2026, 8, 10), description="Hyra", journal_entry_id=e_rent, cash_account_id=cash, reconciliation_method=None
@@ -597,10 +600,12 @@ class TestListAccountItems:
     # A rättelse dated mid-year: a movement, never an IB.
     e_rattelse = await entry(session, tenant, 17, lines, on=date(2026, 9, 21))
     # Year start, but booked by a flow mark_entry_as_opening_balance refuses to re-tag.
-    e_bank = await entry(session, tenant, 2, lines, on=date(2026, 1, 1), source_type="bank_transaction")
+    e_bank = await entry(session, tenant, 2, lines, on=date(2026, 1, 1), source_type="supplier_invoice_paid")
     # Year start, but 1:N slices already settle part of it.
     e_part = await entry(session, tenant, 3, lines, on=date(2026, 1, 1))
     await part_settled(session, tenant, cash, e_part, 4000)
+    # The bank's history covers both years, so no verifikat is dated before it.
+    await transaction(session, tenant, 1, date(2025, 1, 1), is_ignored=True, cash_account_id=cash)
 
     items = by_id(await list_account_items(session, tenant.company_id, f"bank:{cash}", bucket="unmatched_ledger"))
 
@@ -644,9 +649,14 @@ class TestListAccountItems:
       "voucher_series": "A",
       "entry_description": "Delbetalning",
       "source_type": "manual",
+      "remaining_amount": None,
+      "linked_elsewhere": False,
     }
     second = {**line, "line_id": "l2", "debit_amount": Decimal("0.004"), "credit_amount": 0}
-    monkeypatch.setattr(bank, "fetch_unlinked_gl_lines", Recorder([line, second]))
+    # The read is fetch_unlinked_gl_lines today and the candidate lines at the pin (reconciliation.delta.05).
+    read = Recorder([line, second])
+    monkeypatch.setattr(bank, "fetch_unlinked_gl_lines", read)
+    monkeypatch.setattr(candidates, "bank_account_unlinked_lines", read)
 
     result = await list_account_items(session, tenant.company_id, f"bank:{cash}", bucket="unmatched_ledger")
 
