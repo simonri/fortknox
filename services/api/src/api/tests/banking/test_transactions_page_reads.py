@@ -3,7 +3,7 @@ BankSyncStatusChip (banking.web.02) and BankTransactionPicker (banking.web.03). 
 routes with no Accounted test: these cases pin the PostgREST filters the components sent, against real rows, and the
 company scope RLS gave them."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from unittest.mock import ANY
