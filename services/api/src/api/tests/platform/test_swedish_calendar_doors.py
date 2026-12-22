@@ -169,6 +169,7 @@ class TestThisYear:
 
     assert required_years(PAYROLL_RATES_DUE, NEW_YEAR_NIGHT)[0] == 2027
 
+  @pytest.mark.asyncio
   async def test_the_rule_matches_of_this_year(self) -> None:
     from api.bookkeeping.rules_service import list_rule_matches
 

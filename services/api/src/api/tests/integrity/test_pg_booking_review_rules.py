@@ -13,12 +13,12 @@
   4. Storno and import drafts are never matched, whatever their lines.
   5. With any booking_review limit in company_attest_limits, the reviewer needs one that covers the bank amount.
 
-The three RPCs and the two matching helpers are python_service; their ports are stubs in api.bookkeeping.booking_review
-until bookkeeping.api.13 ports src/lib/booking-review, and the gate in commit_journal_entry is bookkeeping.delta.29's,
-so every case that saves a rule or reads the matching is needs_stub. Three cases run today: the immutability trigger
-(booking_review_rules_immutable, kept SQL), with its rows written directly where the TS saved and archived them through
-the stubs; the members' read, through the CompanyScoped hook (company_scope, PLAN 4.2); and the commit of a company
-without rules. In section 2 both sides are one Python function, so each helper is held to the values Accounted's SQL
+The three RPCs and the two matching helpers are python_service; the RPCs are stubs in api.bookkeeping.booking_review
+until bookkeeping.api.13 ports src/lib/booking-review, so every case that saves a rule is needs_stub. The others run
+today: the immutability trigger (booking_review_rules_immutable, kept SQL), with its rows written directly where the TS
+saved and archived them through the stubs; the members' read, through the CompanyScoped hook (company_scope, PLAN 4.2);
+the matching helpers; the commit gate with a rule and a stamp written directly; and the commit of a company without
+rules. In section 2 both sides are one Python function, so each helper is held to the values Accounted's SQL
 answers (the TS's expected classes; for grant_counterparty_key, the keys Accounted's SQL function gives the samples).
 
 A step "as" a person is `as_user` (their signed-in session); the connection's own role and the service role are both
@@ -55,7 +55,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 NEEDS_RULES = pytest.mark.needs_stub("api.bookkeeping.booking_review (save/archive_booking_review_rule, commit_reviewed_journal_entry)")
-NEEDS_MATCH = pytest.mark.needs_stub("api.bookkeeping.booking_review (vat_classes_from_lines, grant_counterparty_key)")
 
 DATE = date(2026, 6, 1)
 SERVICE = "service"
@@ -481,7 +480,6 @@ COUNTERPARTY_SAMPLES: list[tuple[str | None, str | None, str | None, str]] = [
 ]
 
 
-@NEEDS_MATCH
 class TestTheMatchingAgreesWithMatchTs:
   @pytest.mark.parametrize(("lines", "expected"), [pytest.param(lines, expected, id=case) for case, lines, expected in VAT_CASES])
   def test_booking_review_vat_classes(self, lines: list[Line], expected: list[str]) -> None:
@@ -496,6 +494,32 @@ class TestTheMatchingAgreesWithMatchTs:
 
 
 class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
+  async def test_the_gate_with_a_rule_and_a_stamp_written_directly(self, session: AsyncSession, w: World) -> None:
+    """No TS case: the gate itself, while save_booking_review_rule and commit_reviewed_journal_entry are stubs."""
+    await insert_rule(session, w, ["6540"])
+    entry_id = await bank_draft(session, w)
+
+    async def refuses(actor_type: str | None, method: str) -> None:
+      refused = await commit_as(session, w, entry_id, actor_type, method, w.owner_id)
+      expect_refused(refused, "BOOKING_REVIEW_REQUIRED")
+      assert getattr(refused.error, "hint", None) == "booking_review_required"
+      assert (await entry_state(session, entry_id))["status"] == "draft"
+      assert await sequences(session, w) == 0
+
+    await refuses("user", "user_accept")
+    await session.execute(
+      text("INSERT INTO booking_review_stamps (journal_entry_id, company_id, reviewed_by, amount_sek, rules) VALUES (:e, :c, :u, 1250, '[]')"),
+      {"e": entry_id, "c": w.company_id, "u": w.owner_id},
+    )
+    await refuses("api_key", "api_key")
+    await refuses("user", "bulk_accept")
+    assert posted_number(await commit_as(session, w, entry_id, "user", "user_accept", w.owner_id)) == 1
+
+  async def test_a_draft_no_rule_matches_and_a_revoked_rule_are_not_gated(self, session: AsyncSession, w: World) -> None:
+    await insert_rule(session, w, ["5010"])
+    await insert_rule(session, w, ["6540"], revoked=True)
+    assert posted_number(await commit_as(session, w, await bank_draft(session, w), "api_key", "api_key")) == 1
+
   @NEEDS_RULES
   async def test_refuses_an_api_key_a_bulk_accept_and_a_plain_commit_by_the_person_before_a_number_is_drawn(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, counterparty="Spotify AB")

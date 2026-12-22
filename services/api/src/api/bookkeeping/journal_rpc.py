@@ -1479,8 +1479,8 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
   """`commit_asset_disposal(p_company_id, p_asset_id, p_entry_id, p_fiscal_period_id, p_disposal_type, p_disposed_at,
   p_disposed_proceeds, p_proceeds_vat, p_vat_treatment, p_current_depreciation, p_jamkning_*, p_actor_type,
   p_actor_label, p_components)`: atomically post a fixed-asset disposal voucher (through commit_journal_entry,
-  'user_accept'), the disposal-date depreciation schedule split over the active components, and the immutable asset-register state. `input_` is CommitAssetDisposalInput.
-  Returns {voucher_number} (None without a draft).
+  'user_accept'), the disposal-date depreciation schedule split over the active components, and the immutable
+  asset-register state. `input_` is CommitAssetDisposalInput. Returns {voucher_number} (None without a draft).
 
   The SQL's JWT guard (an end user must be a member who may write) is the session's acting user here: with a user in
   the DB context the company must be one they may write to; a backend session without one is trusted."""

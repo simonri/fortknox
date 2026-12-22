@@ -36,7 +36,7 @@ async def test_raises_the_timeout_for_the_long_sie_rpcs_in_the_current_transacti
     assert await _timeout(session) == expected
 
 
-@pytest.mark.parametrize("rpc", ["commit_journal_entry", "import_sie_journal_entries", "replace_sie_import", "undo_sie_import"])
+@pytest.mark.parametrize("rpc", ["commit_journal_entry", "replace_sie_import", "undo_sie_import"])
 async def test_leaves_the_timeout_alone_for_any_other_rpc(session: AsyncSession, rpc: str) -> None:
   before = await _timeout(session)
   await apply_rpc_statement_timeout(session, rpc)

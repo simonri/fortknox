@@ -419,7 +419,6 @@ class TestCorrectMetadata:
     assert res.status_code == 409
     assert "låst" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("correct_entry_metadata's booked salary run branch (migration 20261128170000, bookkeeping.delta.29)")
   async def test_answers_a_date_change_of_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
@@ -433,6 +432,7 @@ class TestCorrectMetadata:
       {"id": run_id, "c": s.company_id, "u": s.user_id},
     )
     entry_id = await entry(session, s, number=1, source_type="salary_payment", source_id=run_id)
+    await session.execute(text("UPDATE salary_runs SET salary_entry_id = :e WHERE id = :id"), {"e": entry_id, "id": run_id})
     res = await client.post(f"{URL}/{entry_id}/correct-metadata", json={"entry_date": "2026-06-24"})
     assert res.status_code == 409
     error = res.json()["error"]
@@ -519,7 +519,6 @@ class TestStrikeLines:
     # A refused rättelse changed nothing: no bank row is met.
     assert meet_bank_rows.args == []
 
-  @pytest.mark.needs_stub("correct_entry_lines_inline's booked salary run branch (migration 20261128150000, bookkeeping.delta.29)")
   async def test_answers_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, meet_bank_rows: Any
   ) -> None:
@@ -533,6 +532,7 @@ class TestStrikeLines:
       {"id": run_id, "c": s.company_id, "u": s.user_id},
     )
     entry_id = await entry(session, s, number=1, source_type="salary_payment", source_id=run_id)
+    await session.execute(text("UPDATE salary_runs SET salary_entry_id = :e WHERE id = :id"), {"e": entry_id, "id": run_id})
     res = await client.post(f"{URL}/{entry_id}/strike-lines", json={"strike_line_ids": [(await line_ids(session, entry_id))["3001"]]})
     assert res.status_code == 409
     error = res.json()["error"]
@@ -606,14 +606,13 @@ class TestStrikeLines:
     log = (
       await session.execute(
         text(
-          "SELECT id::text, rattelse_type, actor, jsonb_array_length(struck_lines), added_lines -> 0 ->> 'account_number'"
+          "SELECT id::text, rattelse_type, actor, jsonb_array_length(struck_lines), added_lines -> 0 ->> 'account_number', actor_type, actor_label"
           + " FROM journal_entry_rattelse_log WHERE journal_entry_id = :e"
         ),
         {"e": entry_id},
       )
     ).one()
-    assert tuple(log) == (data["log_id"], "lines", s.user_id, 1, "5420")
-    # The TS case also pins p_actor_type 'user' / p_actor_label null: that RPC signature is bookkeeping.delta.29's.
+    assert tuple(log) == (data["log_id"], "lines", s.user_id, 1, "5420", "user", None)
     # The verifikat as the rättelse left it meets the open bank row it books.
     assert [a[1:4] for a in meet_bank_rows.args] == [(s.company_id, s.user_id, str(entry_id))]
 
@@ -864,6 +863,7 @@ class TestReferences:
       {"id": run_id, "c": s.company_id, "u": s.user_id},
     )
     entry_id = await entry(session, s, number=1, source_type="salary_payment", source_id=run_id)
+    await session.execute(text("UPDATE salary_runs SET salary_entry_id = :e WHERE id = :id"), {"e": entry_id, "id": run_id})
     res = await client.get(f"{URL}/{entry_id}/references")
     assert res.status_code == 200
     assert res.json()["data"]["references"] == [{"type": "salary_run", "id": str(run_id), "number": "2026-05"}]

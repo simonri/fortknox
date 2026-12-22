@@ -24,14 +24,26 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping import trial_balance_aggregates
 from api.bookkeeping.journal_rpc import RpcError
 from api.bookkeeping.trial_balance_aggregates import TrialBalanceAggregate, get_trial_balance_aggregates
+from api.closing import service as closing_service
 from api.closing.service import result_closing_entry_ids
 from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_fiscal_period, insert_user, scalar, seed_company
+from api.tests.ledger import owner_fakes
+from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+
+@pytest.fixture(autouse=True)
+def year_end_chain(monkeypatch: pytest.MonkeyPatch) -> None:
+  """closing's year_end_chain_entry_ids while it is a PortStub: its year-end chain without the resultatavslut part."""
+  fake_if_stubbed(monkeypatch, closing_service, "year_end_chain_entry_ids", owner_fakes.year_end_chain_entry_ids)
+  monkeypatch.setattr(trial_balance_aggregates, "year_end_chain_entry_ids", closing_service.year_end_chain_entry_ids)
+
 
 needs_result_closing = pytest.mark.needs_stub("api.closing.service.result_closing_entry_ids")
 
@@ -48,7 +60,17 @@ async def call(
   exclude_entry_id: UUID | None = None,
   dimensions: dict[str, str] | None = None,
 ) -> list[TrialBalanceAggregate]:
-  return await get_trial_balance_aggregates(session, s.company_id, s.fiscal_period_id, mode, from_date, to_date, exclude_entry_id, dimensions)
+  """The RPC on the summary path (a company starts built), held to the line-level path: the built marker is removed inside
+  a rolled-back savepoint (the TS's callRpcOnPath)."""
+  args = (session, s.company_id, s.fiscal_period_id, mode, from_date, to_date, exclude_entry_id, dimensions)
+  rows = await get_trial_balance_aggregates(*args)
+  built = "SELECT EXISTS (SELECT 1 FROM ledger_account_days_companies WHERE company_id = :c)"
+  assert await scalar(session, built, c=s.company_id) is True
+  savepoint = await session.begin_nested()
+  await session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": s.company_id})
+  assert await get_trial_balance_aggregates(*args) == rows
+  await savepoint.rollback()
+  return rows
 
 
 def bucket(rows: list[TrialBalanceAggregate], name: str) -> dict[str, dict[str, Decimal]]:

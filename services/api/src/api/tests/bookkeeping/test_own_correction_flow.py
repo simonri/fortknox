@@ -3,7 +3,7 @@ register names goes through the register's own flow while that flow can act; mov
 state the flow itself refuses, the generic rättelse stays allowed.
 
 The registers are real rows (the ids the TS wrote by hand are the rows' own); a failed read is the session refusing the
-statement. The two cases that read the RPCs' SQL ask the ported functions instead, and wait for bookkeeping.delta.29.
+statement. The two cases that read the RPCs' SQL ask the ported functions instead.
 """
 
 from collections.abc import Iterator
@@ -247,7 +247,6 @@ class TestTheInlineRattelseRefusal:
     assert salary_run_own_flow_refusal(hint, details) is None
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("correct_entry_lines_inline's booked salary run branch (migration 20261128150000, bookkeeping.delta.29)")
   async def test_is_raised_by_correct_entry_lines_inline_with_this_hint_and_the_registrys_swedish_sentence(self, session: AsyncSession) -> None:
     run = await salary_run(session)
     line = (await session.execute(text("SELECT id::text FROM journal_entry_lines WHERE journal_entry_id = :e LIMIT 1"), {"e": UUID(run.salary)})).scalar_one()
@@ -256,7 +255,6 @@ class TestTheInlineRattelseRefusal:
     self._is_the_refusal(refused.value, run)
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("correct_entry_metadata's booked salary run branch (migration 20261128170000, bookkeeping.delta.29)")
   async def test_is_raised_by_correct_entry_metadata_for_a_date_change_only_with_this_hint_and_the_same_sentence(self, session: AsyncSession) -> None:
     run = await salary_run(session)
     args = (session, run.seeded.company_id, run.salary)

@@ -257,3 +257,42 @@ async def test_a_failed_reload_after_the_commit_is_reported_never_undone(session
   assert str(raised.value).endswith("disposal voucher is committed but could not be reloaded: timeout")
   assert (await state(session, asset_id, draft))["entry"]["status"] == "posted"
   assert emitted.events == []
+
+
+async def component(session: AsyncSession, s: Seeded, asset_id: str, name: str, cost: int) -> str:
+  row = await session.execute(
+    text("""
+      INSERT INTO asset_components (user_id, company_id, asset_id, name, cost, useful_life_months, acquisition_date)
+      VALUES (:u, :c, CAST(:a AS uuid), :n, :cost, 60, '2025-01-01') RETURNING id::text
+    """),
+    {"u": s.user_id, "c": s.company_id, "a": asset_id, "n": name, "cost": cost},
+  )
+  return row.scalar_one()
+
+
+async def test_splits_the_disposal_date_depreciation_over_the_active_components(session: AsyncSession, emitted: Emitted) -> None:
+  s = await seeded(session, "7832", "1229", "1930", "1220", "3973")
+  asset_id = await asset(session, s)
+  frame, motor = await component(session, s, asset_id, "Stomme", 60000), await component(session, s, asset_id, "Motor", 40000)
+  draft = await disposal_draft(session, s)
+
+  def split(**amounts: int) -> list[dict[str, Any]]:
+    ids = {"frame": frame, "motor": motor}
+    return [{"component_id": ids[k], "amount": v, "expected_opening_amount": 0, "expected_opening_date": None} for k, v in amounts.items()]
+
+  for components, message in (
+    (None, "ASSET_COMPONENTS_CHANGED"),
+    (split(frame=10000), "ASSET_COMPONENTS_CHANGED"),
+    (split(frame=6000, motor=3000), "does not match the depreciation total"),
+    ([{**row, "expected_opening_amount": 5} for row in split(frame=6000, motor=4000)], "ASSET_OPENING_CHANGED"),
+  ):
+    with pytest.raises(journal_rpc.RpcError, match=message):
+      async with session.begin_nested():
+        await journal_rpc.commit_asset_disposal(session, s.company_id, draft, disposal(s, asset_id, components=components))
+  assert (await state(session, asset_id, draft))["entry"] == {"status": "draft", "voucher_number": 0}
+
+  await engine.commit_asset_disposal(session, s.company_id, s.user_id, draft, disposal(s, asset_id, components=split(frame=6000, motor=4000)))
+  rows = await session.execute(
+    text("SELECT component_id::text, amount::int FROM depreciation_schedule_components WHERE company_id = :c ORDER BY amount DESC"), {"c": s.company_id}
+  )
+  assert [tuple(r) for r in rows] == [(frame, 6000), (motor, 4000)]

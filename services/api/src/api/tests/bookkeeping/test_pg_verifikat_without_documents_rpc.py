@@ -174,3 +174,22 @@ async def test_allows_an_authenticated_member_of_the_company(session: AsyncSessi
     res = await call(session, world.s.company_id)
   assert res["ok"] is True
   assert res["total_count"] == 6
+
+
+async def test_until_ends_the_range(session: AsyncSession, world: World) -> None:
+  res = await verifikat_without_documents(session, world.s.company_id, date(2026, 6, 2), 0, 20, 0, date(2026, 6, 4))
+  assert res["total_count"] == 3
+  assert [r["voucher_number"] for r in res.get("verifikat", [])] == [4, 3, 2]
+
+
+async def test_the_gross_amount_leaves_self_assessed_output_vat_out(session: AsyncSession) -> None:
+  s = await seed_company(session)
+  # A reverse-charge purchase of 1 000 with 250 of self-assessed moms, and the moms alone.
+  moms = [Line("2645", debit_amount=250), Line("2614", credit_amount=250)]
+  await insert_posted_journal_entry(session, s, voucher_number=1, lines=[Line("4535", debit_amount=1000), Line("1930", credit_amount=1000), *moms])
+  await insert_posted_journal_entry(session, s, voucher_number=2, lines=moms)
+  res = await call(session, s.company_id)
+  assert {r["voucher_number"]: r["gross_amount"] for r in res.get("verifikat", [])} == {1: Decimal(1000), 2: Decimal(0)}
+  # The filter reads the same amount.
+  assert (await call(session, s.company_id, min_amount=1000))["total_count"] == 1
+  assert (await call(session, s.company_id, min_amount=1001))["total_count"] == 0
