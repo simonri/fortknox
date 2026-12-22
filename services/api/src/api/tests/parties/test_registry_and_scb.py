@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from api.common.invariants import is_legal_person_org_number
 from api.parties.registry_form_fill import describe_filled_fields, registry_form_fill, registry_lookup_key
 from api.parties.registry_name import display_name_from_registry, same_name
 from api.parties.registry_search import plan_registry_queries
@@ -23,7 +24,7 @@ from api.parties.registry_summary import address_rows_from_registry, contact_fil
 from api.parties.scb.client import SCB_SEARCH_CAP, create_scb_client, identity_lookup_body, name_query, name_search_body
 from api.parties.scb.config import ScbConfig, is_scb_configured, scb_config_from_env
 from api.parties.scb.map import BOLAGSVERKET_WARNING_CODES, facts_from_scb_company
-from api.parties.scb.org_number import is_legal_person_org_number, to_pe_org_nr
+from api.parties.scb.org_number import to_pe_org_nr
 from api.parties.scb.transport import ScbApiError, ScbHttpResponse, scb_json
 from sqlalchemy.ext.asyncio import AsyncSession
 

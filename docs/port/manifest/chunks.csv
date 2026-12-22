@@ -680,7 +680,7 @@ banking.delta.19,banking,delta,2,30,3483,src/lib/transactions/is-booked.ts,funct
 banking.delta.20,banking,delta,2,7,155,function:promote_psd2_cash_account,function:supersede_bank_connections,todo,
 parties.delta.01,parties,delta,2,19,3420,scripts/parties/README.md,src/app/api/articles/__tests__/id.test.ts,done,"19 of 19 rows closed (3 parts: 9, 8, 2); the doors parity test waits on agent for its approval half"
 parties.delta.02,parties,delta,2,44,3350,src/app/api/articles/route.ts,src/components/parties/format.ts,done,"44 of 44 rows closed (3 parts: 24, 18, 2)"
-parties.delta.03,parties,delta,2,52,2620,src/components/suppliers/SupplierForm.tsx,function:promote_parties,todo,
+parties.delta.03,parties,delta,2,52,2620,src/components/suppliers/SupplierForm.tsx,function:promote_parties,done,52 of 52 rows closed (2 parts); one case waits on bookkeeping for list_verifikat_missing_underlag
 reconciliation.delta.01,reconciliation,delta,2,38,3405,src/app/(dashboard)/reconciliation/page.tsx,src/lib/reconciliation/__tests__/attachments.test.ts,todo,
 reconciliation.delta.02,reconciliation,delta,2,5,3418,src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,src/lib/reconciliation/__tests__/gl-balance.test.ts,todo,
 reconciliation.delta.03,reconciliation,delta,2,13,3010,src/lib/reconciliation/__tests__/items.test.ts,src/lib/reconciliation/__tests__/voucher-candidate.test.ts,todo,

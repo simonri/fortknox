@@ -1,4 +1,4 @@
-"""Port of tests/pg/underlag-customer-invoice-reference.pg.test.ts (8 cases): customer-invoice hänvisning in the
+"""Port of tests/pg/underlag-customer-invoice-reference.pg.test.ts (9 cases): customer-invoice hänvisning in the
 missing-underlag predicate (#2298, migration 20260906135702).
 
 BFL 5 kap 7 §: a verifikation may satisfy the underlag requirement by hänvisning till underlag. An entry that a
@@ -9,8 +9,8 @@ was matched to afterwards keeps its own source_type and must be resolved from th
 entry.
 
 The surfaces are api.bookkeeping.verifikat_without_documents (ported early by bookkeeping.tests.03) and
-api.transactions.service.transactions_without_documents (banking's PortStub): the bank-driven case reads both, so it
-is needs_stub until banking lands. Accounted built the scenario once in beforeAll; here each test builds it in its
+api.transactions.service.transactions_without_documents; the list filter case needs bookkeeping's
+list_verifikat_missing_underlag. Accounted built the scenario once in beforeAll; here each test builds it in its
 own transaction (`world`), with the same entries and links.
 """
 
@@ -20,21 +20,14 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping import service as bookkeeping_service
 from api.bookkeeping.verifikat_without_documents import verifikat_without_documents
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_bank_journal_entry, insert_posted_journal_entry, insert_transaction, seed_company
-from api.tests.port_manifest import behind_pin
 from api.transactions import service as transactions_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin(
-    "files",
-    "tests/pg/underlag-customer-invoice-reference.pg.test.ts",
-    "invoices_draft_has_no_verifikat refuses a draft with a verifikat: the world seeds one",
-  ),
-]
+pytestmark = pytest.mark.asyncio
 
 LINES = (Line("1930", debit_amount=10000), Line("3308", credit_amount=10000))
 
@@ -92,7 +85,7 @@ class World:
   je_manual_registered: str  # manual booking the invoice register links directly -> covered
   je_bank_linked: str  # bank-driven entry, invoice matched to it -> covered on BOTH surfaces
   je_import_foreign_link: str  # linked only from ANOTHER company's invoice -> still missing
-  je_manual_draft_link: str  # a DRAFT invoice points at it: no document yet -> still missing
+  je_manual_cancelled_link: str  # a CANCELLED invoice points at it: no document -> still missing
   je_import_cancelled_payment: str  # payment row of a CANCELLED invoice -> still missing
 
 
@@ -121,7 +114,7 @@ async def world(session: AsyncSession) -> World:
   je_manual_registered = await mk_je(3, "manual")
   je_bank_linked = await mk_je(4, "bank_transaction")
   je_import_foreign_link = await mk_je(5, "import")
-  je_manual_draft_link = await mk_je(6, "manual")
+  je_manual_cancelled_link = await mk_je(6, "manual")
   je_import_cancelled_payment = await mk_je(7, "import")
 
   linked_invoice = await insert_customer_invoice(session, s.user_id, s.company_id)
@@ -130,7 +123,8 @@ async def world(session: AsyncSession) -> World:
   await insert_customer_invoice(session, s.user_id, s.company_id, je_manual_registered)
 
   # Non-issued invoices: the link row exists but no document does, the counterpart of an unanchored supplier document.
-  await insert_customer_invoice(session, s.user_id, s.company_id, je_manual_draft_link, status="draft")
+  # A draft never holds a verifikat (invoices_draft_has_no_verifikat), so the direct link is a cancelled invoice's.
+  await insert_customer_invoice(session, s.user_id, s.company_id, je_manual_cancelled_link, status="cancelled")
   cancelled_invoice = await insert_customer_invoice(session, s.user_id, s.company_id, status="cancelled")
   await link_as_payment(session, s.user_id, s.company_id, cancelled_invoice, je_import_cancelled_payment)
 
@@ -149,7 +143,7 @@ async def world(session: AsyncSession) -> World:
     str(je_manual_registered),
     str(je_bank_linked),
     str(je_import_foreign_link),
-    str(je_manual_draft_link),
+    str(je_manual_cancelled_link),
     str(je_import_cancelled_payment),
   )
 
@@ -182,12 +176,21 @@ class TestCustomerInvoiceHanvisning:
     for entry_id in tx:
       assert entry_id in ver
 
-  async def test_a_draft_invoice_pointing_at_the_entry_is_no_underlag_still_missing(self, session: AsyncSession, world: World) -> None:
-    assert world.je_manual_draft_link in await verifikat_surface(session, world.company_id)
+  async def test_a_cancelled_invoice_pointing_at_the_entry_is_no_underlag_still_missing(self, session: AsyncSession, world: World) -> None:
+    assert world.je_manual_cancelled_link in await verifikat_surface(session, world.company_id)
 
   async def test_a_payment_row_of_a_cancelled_invoice_is_no_underlag_still_missing(self, session: AsyncSession, world: World) -> None:
     assert world.je_import_cancelled_payment in await verifikat_surface(session, world.company_id)
 
   async def test_the_full_verdict_exactly_the_unlinked_foreign_linked_and_non_issued_linked_entries_remain(self, session: AsyncSession, world: World) -> None:
     ids = await verifikat_surface(session, world.company_id)
-    assert sorted(ids) == sorted([world.je_import_loose, world.je_import_foreign_link, world.je_manual_draft_link, world.je_import_cancelled_payment])
+    assert sorted(ids) == sorted([world.je_import_loose, world.je_import_foreign_link, world.je_manual_cancelled_link, world.je_import_cancelled_payment])
+
+  @pytest.mark.needs_stub("api.bookkeeping.service.list_verifikat_missing_underlag")
+  async def test_the_verifikat_list_filter_reaches_the_same_verdict(self, session: AsyncSession, world: World) -> None:
+    """list_verifikat_missing_underlag (crm#1390)."""
+    r = await bookkeeping_service.list_verifikat_missing_underlag(session, world.company_id, limit=1000)
+    assert r["ok"] is True
+    badge = await verifikat_surface(session, world.company_id)
+    assert sorted(str(i) for i in r["ids"]) == sorted(badge)
+    assert r["total_count"] == len(badge)

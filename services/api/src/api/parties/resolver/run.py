@@ -40,6 +40,7 @@ from api.parties.resolver.model_reading import ModelReading, ReaderCandidate, Re
 from api.parties.resolver.plan import AliasDecision, DirectoryHit, DocumentHit, IdentityHit, LedgerHit, PlanInput, RegisterMatch, plan_alias
 from api.parties.resolver.preclean import Precleaned, preclean
 from api.settings import settings
+from api.workspace import service as workspace_service
 
 _log = create_logger("parties.resolver")
 
@@ -196,7 +197,7 @@ async def _load_parties(session: AsyncSession, company_id: str) -> list[dict[str
     async with session.begin_nested():
       rows = await session.execute(
         text(
-          "SELECT id::text AS id, display_name, alias_keys, status FROM parties WHERE company_id = CAST(:c AS uuid) AND archived_at IS NULL AND merged_into IS NULL LIMIT 5000"
+          "SELECT id::text AS id, display_name, alias_keys, status FROM parties WHERE company_id = CAST(:c AS uuid) AND archived_at IS NULL AND merged_into IS NULL ORDER BY id"
         ),
         {"c": company_id},
       )
@@ -251,7 +252,7 @@ async def _load_party_giros(session: AsyncSession, company_id: str) -> dict[str,
     async with session.begin_nested():
       rows = await session.execute(
         text(
-          "SELECT party_id::text AS party_id, scheme, value FROM party_identities WHERE company_id = CAST(:c AS uuid) AND scheme IN ('bankgiro', 'plusgiro') LIMIT 5000"
+          "SELECT party_id::text AS party_id, scheme, value FROM party_identities WHERE company_id = CAST(:c AS uuid) AND scheme IN ('bankgiro', 'plusgiro') ORDER BY id"
         ),
         {"c": company_id},
       )
@@ -298,6 +299,8 @@ async def resolve_company_counterparts(
   session: AsyncSession, company_id: UUID | str, *, since_days: int = 400, max_model_lines: int = 400, use_model: bool = True, dry_run: bool = False
 ) -> RunSummary:
   c = str(company_id)
+  # A company that switched AI off gets every rung but the model.
+  use_model = use_model and not await workspace_service.is_ai_switched_off(session, c)
   summary = RunSummary(company_id=c)
 
   rows = await _load_transactions(session, c, since_days)
@@ -379,9 +382,18 @@ async def resolve_company_counterparts(
   # Rung five and six: the model, then the verify pass on the medium band.
   readings: dict[int, ModelReading] = {}
   verdicts: dict[int, Literal["yes", "no", "unsure"]] = {}
+  # Lines whose model batch failed. Planned without a reading they would be stored as a live nil alias, and a string with
+  # a live alias is never read again: one outage would leave nobody named behind them for good.
+  unread: set[int] = set()
   if for_model and model_reading.reader_available():
     summary.model_lines = len(for_model)
-    readings.update(await model_reading.read_counterparts([f.line for f in for_model]))
+    readings.update(await model_reading.read_counterparts([f.line for f in for_model], failed=unread))
+    summary.model_failed = len(unread)
+    if unread:
+      _log.error(
+        "counterpart model reading failed; the strings stay unresolved for the next run",
+        {"companyId": c, "modelFailed": len(unread), "modelLines": len(for_model)},
+      )
     to_verify: list[VerifyLine] = []
     for f in for_model:
       r = readings.get(f.line.i)
@@ -398,6 +410,8 @@ async def resolve_company_counterparts(
     m = next((f for f in for_model if f.group is group), None)
     if m is None:
       decisions.append(decision)
+      continue
+    if m.line.i in unread:
       continue
     final = plan_alias(PlanInput(pre=group.pre, model=readings.get(m.line.i), candidates_by_id=m.candidates_by_id, verify=verdicts.get(m.line.i)))
     if final.party_id is None and final.display_name:
@@ -448,13 +462,17 @@ async def resolve_company_counterparts(
       continue
     summary.written += len(chunk)
 
-  for d in decisions:
-    if d.source != "model" or d.band != "link" or not d.display_name:
-      continue
-    if await promote_if_shared(
-      session, PromotionCandidate(alias_key=d.alias_key, display_name=d.display_name, kind=d.kind, rail=d.rail, country=d.country, what=d.what)
-    ):
-      summary.promoted += 1
+  # A company that opted out of pooling offers nothing to the shared directory; promote_if_shared also leaves it out of
+  # every count.
+  offers = [
+    PromotionCandidate(alias_key=d.alias_key, display_name=d.display_name, kind=d.kind, rail=d.rail, country=d.country, what=d.what)
+    for d in decisions
+    if d.source == "model" and d.band == "link" and d.display_name
+  ]
+  if offers and await workspace_service.is_pooling_on(session, c):
+    for offer in offers:
+      if await promote_if_shared(session, offer):
+        summary.promoted += 1
 
   _log.info("counterparts resolved", {**summary.to_dict(), "bySource": json.dumps(summary.by_source, ensure_ascii=False, separators=(",", ":"))})
   return summary

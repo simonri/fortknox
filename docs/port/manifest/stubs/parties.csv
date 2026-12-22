@@ -69,3 +69,5 @@ web:apps/web/src/lib/errors/refusal.ts,platform,parties.delta.03,"src/lib/errors
 web:apps/web/src/lib/bookkeeping/dimension-resolver.ts,ledger,parties.delta.03,"src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions,mergeDimensionBags (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text) with coerceDimensionsBag,dimensionsBagKey (verbatim)"
 web:apps/web/src/components/payments/payments-client.ts lookupCreditorName,banking,parties.delta.03,"src/components/payments/payments-client.ts:CreditorLookupResult,probeCreditorLookup,lookupCreditorName (verbatim)"
 web:apps/web/src/components/rules/BookingBlockNotice.tsx,bookkeeping,parties.delta.03,"src/components/rules/BookingBlockNotice.tsx:BookingBlockNotice (bookkeeping.web.11; renders nothing, markPortStub: the supplier-invoice review renders it over every registration preview)"
+api.workspace.service.companies_with_pooling_off,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:companiesWithPoolingOff
+api.workspace.service.is_pooling_on,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:isPoolingOn
