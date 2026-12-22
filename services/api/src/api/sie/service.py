@@ -125,13 +125,19 @@ async def commit_opening_balance_replacement(
   description: str,
   voucher_series: str,
   lines: list[dict[str, Any]],
+  *,
+  event_ids: list[str | None] | None = None,
+  event_mode: str | None = None,
 ) -> list[dict[str, Any]]:
   """The `commit_opening_balance_replacement(p_company_id, p_period_id, p_expected_old_entry_id, p_user_id,
-  p_entry_date, p_description, p_voucher_series, p_lines, p_actor_type, p_actor_label)` RPC (db_objects: import_export,
+  p_entry_date, p_description, p_voucher_series, p_lines, p_actor_type, p_actor_label, p_event_ids,
+  p_event_mode)` RPC (db_objects: import_export,
   python_service): under the period row lock, compare-and-swap on the period's IB pointer, post the new IB voucher and a
   storno of the old one, mark the old one reversed and move the pointer, in one transaction. `lines` are the engine's
   journal_entry_lines values (buildLineValues: account_number, account_id, debit_amount, credit_amount, currency,
   amount_in_currency, exchange_rate, line_description, tax_code, dimensions). The actor is the run_with_actor() scope.
+  `event_ids` (by position: the new IB, the storno) and `event_mode` are linked to the two drafts through
+  api.common.business_event_links before a number is drawn.
   Returns [{new_entry_id, storno_entry_id, new_voucher_number, storno_voucher_number}]. Only
   api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""

@@ -6,10 +6,9 @@ naming the fixed ruta map's and the ruta 05 exclusions' class 3 accounts, enforc
 keep_contract_revenue_account_outside_vat), an account with posted lines outside the register's verifikat is refused
 (contract_revenue_account_in_use), and the writer-role trigger on the settings and the uppdrag.
 
-commit_contract_revenue and contract_revenue_register_balances are python_service RPCs not ported yet, so every case
-that books through them is needs_stub on api.bookkeeping.contract_revenue (bookkeeping, engine.ts
-commitContractRevenue). A case that books only at its end is split: the half before the booking runs now, the booking
-half is a needs_stub test of its own.
+commit_contract_revenue and contract_revenue_register_balances are python_service RPCs, ported in
+api.bookkeeping.contract_revenue. A case that books only at its end is split: the half before the booking, and the
+booking half as a test of its own.
 
 RLS for a session (withUserContext) is the CompanyScoped hook, company_scope (PLAN 4.2): reads as ORM selects in the
 scope, writes as raw SQL under it. Where Accounted's policies filtered a viewer's UPDATE or DELETE to nothing (rowCount
@@ -53,8 +52,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-COMMIT = "api.bookkeeping.contract_revenue.commit_contract_revenue"
-BALANCES = "api.bookkeeping.contract_revenue.contract_revenue_register_balances"
 
 # The class 3 accounts (3000-3799) src/lib/vat/moms-box-mapping.ts VAT_ACCOUNT_TABLE and
 # src/lib/reports/vat-revenue-accounts.ts RUTA_05_EXCLUDED_ACCOUNTS name at the pin; neither table is ported yet.
@@ -339,7 +336,6 @@ class TestTheAdjustmentAccountStaysOutsideTheMomsdeklaration:
     assert code == "PT409"
     assert "CONTRACT_REVENUE_ACCOUNT_IN_USE" in message
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_moves_the_settings_freely_an_account_the_register_booked_on_stays_pinned_one_it_never_touched_is_released(self, session: AsyncSession) -> None:
     company = await configured_company(session)
     await insert_account(session, company, "3096", 0)
@@ -355,7 +351,6 @@ class TestTheAdjustmentAccountStaysOutsideTheMomsdeklaration:
     # The register's own lines are no other use: 3095 can be chosen again.
     await save_settings(session, company, "3095")
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_leaves_the_position_and_cost_accounts_free_to_edit_after_a_booking(self, session: AsyncSession) -> None:
     company = await configured_company(session)
     await run(
@@ -401,9 +396,7 @@ class TestTheAdjustmentAccountStaysOutsideTheMomsdeklaration:
     assert "CONTRACT_REVENUE_ACCOUNT_IN_USE" in message
 
 
-@pytest.mark.needs_stub(COMMIT)
 class TestCommitContractRevenue:
-  @pytest.mark.needs_stub(BALANCES)
   async def test_posts_the_adjustment_on_balansdagen_and_records_what_it_was_computed_from(self, session: AsyncSession) -> None:
     company = await configured_company(session)
     entry_id = await insert_draft(session, company, [("1620", 200_000, 0), ("3095", 0, 200_000)])
@@ -442,7 +435,6 @@ class TestCommitContractRevenue:
     held_before = await scalar(session, "SELECT held_before FROM contract_revenue_bookings WHERE journal_entry_id = :id", id=change)
     assert Decimal(str(held_before["1620"])) == 200_000
 
-  @pytest.mark.needs_stub(BALANCES)
   async def test_counts_only_the_registers_own_verifikat_and_their_stornos_never_a_manual_posting_on_the_account(self, session: AsyncSession) -> None:
     company = await configured_company(session)
     first = await book_adjustment(session, company, 200_000, 200_000)
@@ -530,7 +522,6 @@ class TestRls:
     async with company_scope(session, a.user_id, a.company_id):
       assert (await seen_contracts(session, contract_id), await seen_settings(session, a.company_id)) == (1, 1)
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_shows_a_company_only_its_own_bookings(self, session: AsyncSession) -> None:
     b = await seed_company(session)
     booked = await configured_company(session)
@@ -567,7 +558,6 @@ class TestRls:
     assert await scalar(session, "SELECT contract_value FROM contract_revenue_contracts WHERE id = :id", id=contract_id) == 500_000
     assert await scalar(session, "SELECT method FROM contract_revenue_settings WHERE company_id = :c", c=a.company_id) == "successiv"
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_never_books_for_a_viewer(self, session: AsyncSession) -> None:
     # A booking is written only by commit_contract_revenue, and never for a viewer.
     booked = await configured_company(session)
@@ -598,7 +588,6 @@ class TestRls:
     assert await scalar(session, "SELECT count(*) FROM contract_revenue_contracts WHERE company_id = :c", c=company.company_id) == 1
     assert contract_id
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_never_books_for_an_invoicer(self, session: AsyncSession) -> None:
     company = await configured_company(session)
     invoicer = await member(session, company, "invoicer")
@@ -615,7 +604,6 @@ class TestRls:
     async with company_scope(session, writer, company.company_id):
       await self._member_writes(session, company, writer, book=False)
 
-  @pytest.mark.needs_stub(COMMIT)
   async def test_lets_a_writing_member_book_the_year(self, session: AsyncSession) -> None:
     company = await k3_company(session)
     await insert_account(session, company, "3095", 0)

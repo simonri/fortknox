@@ -1732,23 +1732,6 @@ async def list_verifikat_missing_underlag(
   raise PortStub("function:list_verifikat_missing_underlag")
 
 
-async def commit_k3_transition(
-  session: AsyncSession,
-  company_id: UUID | str,
-  entry_id: UUID | str | None,
-  equity_account: str,
-  opening_deferred_tax: Decimal | int,
-  deferred_tax_change: Decimal | int,
-  deferred_tax_items: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-  """The `commit_k3_transition(p_company_id, p_entry_id, p_equity_account, p_opening_deferred_tax,
-  p_deferred_tax_change, p_deferred_tax_items)` RPC (20261031201101_k3_transition): commit the transition voucher
-  (BFNAR 2012:1 kap. 35) through commit_journal_entry and mark the transition committed; returns its rows
-  [{voucher_number}]. Refusals as RpcError with the SQL's SQLSTATE (23514, 22023, PT409 K3_TRANSITION_COMMITTED /
-  K3_TRANSITION_NOT_K3). Stub (PLAN 4.10), needed by platform.tests.08 (tests/pg/k3-transition)."""
-  raise PortStub("function:commit_k3_transition")
-
-
 # What documents.delta.01's routes call of src/lib/core/documents/storage-key.ts and staged-upload.ts (bookkeeping.api.17,
 # not ported yet): stubs that already behave as the TS does, built on the document service above, so the routes keep
 # working until the owner replaces them with its port (stubs/documents.csv).

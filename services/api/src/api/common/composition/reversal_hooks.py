@@ -2,8 +2,7 @@
 src/lib/composition/reversal-hooks.ts; contract api.bookkeeping.reversal_hooks). Each hook calls its owner block's
 function unchanged; the before phase refuses before a voucher number is spent.
 
-Not wired into api.bookkeeping.engine yet: reverseEntry's use of the list is bookkeeping's (bookkeeping.api.15), and the
-engine still calls the rot-rut reclaim sync inline (FOLLOWUPS).
+api.bookkeeping.engine.reverse_entry reads REVERSAL_HOOKS off this module at call time.
 """
 
 from api.bookkeeping import payment_sync

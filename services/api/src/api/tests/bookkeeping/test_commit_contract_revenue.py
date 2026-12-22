@@ -5,10 +5,7 @@ was computed, a later year's booking standing) leaves the draft cancelled and po
 announced with journal_entry.committed like every other.
 
 The TS asserted the RPC payload and the cancel update on a mocked client; here the cases run on real Postgres with the
-scenarios of tests/integrity/test_pg_contract_revenue.py and read the draft's status and the events. The door,
-ContractRevenueRefusedError and the function itself (api.bookkeeping.contract_revenue, a bookkeeping PortStub) come
-with engine.ts and errors.ts at f55bc8614 (bookkeeping.delta.20), so every case is needs_stub on that stub, as the
-integrity file's booking cases are.
+scenarios of tests/integrity/test_pg_contract_revenue.py and read the draft's status and the events.
 """
 
 from datetime import date
@@ -17,20 +14,20 @@ from uuid import UUID
 
 import pytest
 from api.bookkeeping import engine
-from api.bookkeeping.service import BookkeepingDatabaseError
+from api.bookkeeping.service import BookkeepingDatabaseError, ContractRevenueRefusedError
 from api.tests.bookkeeping.engine_api05 import record_events
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, scalar
-from api.tests.integrity.test_pg_contract_revenue import COMMIT, booking, configured_company, insert_draft, run
+from api.tests.integrity.test_pg_contract_revenue import booking, configured_company, insert_draft, run
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub(COMMIT)]
+pytestmark = pytest.mark.asyncio
 
 ADJUSTMENT = [("1620", 200_000, 0), ("3095", 0, 200_000)]
 
 
 async def door(session: AsyncSession, company: Seeded, entry_id: UUID, payload: dict[str, Any]) -> dict[str, Any]:
   draft = {"id": str(entry_id), "fiscal_period_id": str(company.fiscal_period_id)}
-  return await engine.commit_contract_revenue(session, company.company_id, company.user_id, draft, payload)  # type: ignore[attr-defined]
+  return await engine.commit_contract_revenue(session, company.company_id, company.user_id, draft, payload)
 
 
 async def status_of(session: AsyncSession, entry_id: UUID) -> str:
@@ -86,8 +83,6 @@ class TestCommitContractRevenue:
   async def test_answers_a_refusal_cancels_the_draft_and_announces_nothing(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, prepare: Any, reason: str
   ) -> None:
-    from api.bookkeeping.service import ContractRevenueRefusedError  # type: ignore[attr-defined]
-
     company, entry_id = await prepare(session)
     emitted = record_events(monkeypatch)
 

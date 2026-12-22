@@ -42,7 +42,7 @@ class RpcError(Exception):
     self.sqlstate = code
 
 
-def _as_rpc_error[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+def as_rpc_error[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
   """The function runs atomically in a savepoint, as the RPC ran as one statement; a statement the database refused
   surfaces as the function's own error (message and SQLSTATE), as PostgREST answered a RAISE inside the RPC. An
   RpcError raised by the body rolls the savepoint back too."""
@@ -61,13 +61,13 @@ def _as_rpc_error[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitabl
   return wrapper
 
 
-async def _context_user(session: AsyncSession) -> UUID | None:
+async def context_user(session: AsyncSession) -> UUID | None:
   ctx = current_db_context(session)
   return ctx.user_id if ctx is not None else None
 
 
 async def _guard_member(session: AsyncSession, company_id: UUID | str) -> None:
-  user_id = await _context_user(session)
+  user_id = await context_user(session)
   if user_id is None:
     return
   member = (
@@ -77,7 +77,7 @@ async def _guard_member(session: AsyncSession, company_id: UUID | str) -> None:
     raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
 
 
-@_as_rpc_error
+@as_rpc_error
 async def commit_journal_entry(
   session: AsyncSession,
   company_id: UUID | str,
@@ -109,7 +109,7 @@ async def commit_journal_entry(
   if draft is None:
     raise RpcError(f"Draft journal entry not found: {entry_id}")
 
-  user_id = await _context_user(session) or draft["user_id"]
+  user_id = await context_user(session) or draft["user_id"]
   next_number = (
     await session.execute(
       text("""
@@ -182,7 +182,7 @@ async def _lock_accrual_draft(session: AsyncSession, company_id: UUID | str, ent
   ).scalar_one()
 
 
-@_as_rpc_error
+@as_rpc_error
 async def commit_accrual_installment(
   session: AsyncSession, company_id: UUID | str, installment_id: str, entry_id: str, commit_method: str | None = None
 ) -> dict[str, Any]:
@@ -230,7 +230,7 @@ async def commit_accrual_installment(
   return {"outcome": "posted", **committed}
 
 
-@_as_rpc_error
+@as_rpc_error
 async def commit_accrual_dissolution(
   session: AsyncSession, company_id: UUID | str, schedule_id: str, entry_id: str, installment_ids: list[str], commit_method: str | None = None
 ) -> dict[str, Any]:
@@ -296,12 +296,12 @@ async def commit_accrual_dissolution(
   return {"outcome": "posted", **committed}
 
 
-@_as_rpc_error
+@as_rpc_error
 async def next_voucher_number(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> int:
   """`next_voucher_number(p_company_id, p_fiscal_period_id, p_series)`: issue the series' next number. Without a user
   in the session the sequence row is attributed to the company's creator, as the service-role path did."""
   await _guard_member(session, company_id)
-  user_id = await _context_user(session)
+  user_id = await context_user(session)
   if user_id is None:
     user_id = (await session.execute(text("SELECT created_by FROM companies WHERE id = :c"), {"c": str(company_id)})).scalar_one_or_none()
   if user_id is None:
@@ -320,7 +320,7 @@ async def next_voucher_number(session: AsyncSession, company_id: UUID | str, fis
   ).scalar_one()
 
 
-@_as_rpc_error
+@as_rpc_error
 async def detect_voucher_gaps(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, series: str = "A") -> list[dict[str, int]]:
   """`detect_voucher_gaps(p_company_id, p_fiscal_period_id, p_series)` (migration 20260927195505, ported early by
   bookkeeping.api.01 for the year-end readiness check): the holes in the series' used numbers, seeded with 0 so the
@@ -351,7 +351,7 @@ async def detect_voucher_gaps(session: AsyncSession, company_id: UUID | str, fis
   return [{"gap_start": row[0], "gap_end": row[1]} for row in rows]
 
 
-@_as_rpc_error
+@as_rpc_error
 async def cancel_orphaned_entry(
   session: AsyncSession, company_id: UUID | str, entry_id: UUID | str, user_id: UUID | str | None = None, gap_explanation: str | None = None
 ) -> dict[str, Any]:
@@ -359,7 +359,7 @@ async def cancel_orphaned_entry(
   cancelled, for a verifikat a failed workflow created moments ago. A draft is cancelled as it is; a posted entry only
   when the acting user created and posted it within the last 15 minutes, no live verifikat references it, and its
   period is open and not behind the lock date. The gap explanation is written when the caller may author one."""
-  session_user = await _context_user(session)
+  session_user = await context_user(session)
   actor = str(session_user) if session_user is not None else (str(user_id) if user_id is not None else None)
   if session_user is not None:
     writer = (
@@ -477,7 +477,7 @@ async def cancel_orphaned_entry(
 # ── delete_last_voucher (migration 20260920190000, its latest body; ported by bookkeeping.api.02) ─────────────
 
 
-@_as_rpc_error
+@as_rpc_error
 async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> dict[str, Any]:
   """`delete_last_voucher(p_company_id, p_entry_id)`: delete a draft, or the LAST posted verifikat of its series in an
   open period, for an owner/admin. A posted delete first reverts the registers that hang on the verifikat in the same
@@ -486,7 +486,7 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   a correction's bank anchors back to the corrected original (#2364), clears an opening-balance pointer, unlinks the
   documents, deletes the entry, steps the voucher sequence back and writes the audit row."""
   c = str(company_id)
-  caller = await _context_user(session)
+  caller = await context_user(session)
   role = (
     (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": caller})).scalar_one_or_none()
     if caller is not None
@@ -713,7 +713,7 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
 # ── correct_entry_metadata (migration 20260723210000; ported by bookkeeping.api.02) ──────────────────────────
 
 
-@_as_rpc_error
+@as_rpc_error
 async def correct_entry_metadata(
   session: AsyncSession,
   company_id: UUID | str,
@@ -728,7 +728,7 @@ async def correct_entry_metadata(
   carve-out UPDATE. A signed-in caller must be a member and is the actor; p_user_id names the actor for a backend
   caller. Nothing changed answers {changed: false, log_id: null}."""
   c = str(company_id)
-  session_user = await _context_user(session)
+  session_user = await context_user(session)
   actor = str(user_id) if user_id is not None else (str(session_user) if session_user is not None else None)
   if session_user is not None:
     member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
@@ -834,7 +834,7 @@ def _numeric_text(value: Any) -> str:
   return str(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
-@_as_rpc_error
+@as_rpc_error
 async def correct_entry_lines_inline(
   session: AsyncSession,
   company_id: UUID | str,
@@ -853,7 +853,7 @@ async def correct_entry_lines_inline(
 
   The SQL's casts, the jsonb keys of the no-change check and the reconciliation sums run as SQL, as the function did."""
   c = str(company_id)
-  session_user = await _context_user(session)
+  session_user = await context_user(session)
   actor = str(user_id) if user_id is not None else (str(session_user) if session_user is not None else None)
   if session_user is not None:
     member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
@@ -1202,14 +1202,14 @@ async def correct_entry_lines_inline(
 # ── commit_asset_disposal (bookkeeping.api.05; its latest body, migration 20260923142743) ─────────────────────────────
 
 
-def _numeric(value: Any) -> Decimal | None:
+def numeric(value: Any) -> Decimal | None:
   """A numeric parameter as Postgres read the JSON number (None stays NULL)."""
   if value is None:
     return None
   return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
-@_as_rpc_error
+@as_rpc_error
 async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str | None, input_: dict[str, Any]) -> dict[str, Any]:
   """`commit_asset_disposal(p_company_id, p_asset_id, p_entry_id, p_fiscal_period_id, p_disposal_type, p_disposed_at,
   p_disposed_proceeds, p_proceeds_vat, p_vat_treatment, p_current_depreciation, p_jamkning_*, p_actor_type,
@@ -1222,17 +1222,17 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
   from api.companies.permissions import caller_can_write_company
 
   c = str(company_id)
-  if await _context_user(session) is not None and not await caller_can_write_company(session, UUID(c)):
+  if await context_user(session) is not None and not await caller_can_write_company(session, UUID(c)):
     raise RpcError(f"unauthorized asset disposal for company {c}", "42501")
 
   asset_id = str(input_["asset_id"])
   fiscal_period_id = str(input_["fiscal_period_id"])
   disposal_type = input_["disposal_type"]
   disposed_at = date.fromisoformat(str(input_["disposed_at"]))
-  proceeds = _numeric(input_.get("disposed_proceeds"))
-  proceeds_vat = _numeric(input_.get("proceeds_vat"))
+  proceeds = numeric(input_.get("disposed_proceeds"))
+  proceeds_vat = numeric(input_.get("proceeds_vat"))
   vat_treatment = input_.get("vat_treatment")
-  current_depreciation = _numeric(input_.get("current_depreciation"))
+  current_depreciation = numeric(input_.get("current_depreciation"))
 
   # Disposal metadata invariants: the RPC is independently callable, so inconsistent register metadata is refused.
   if (proceeds or 0) < 0 or (proceeds_vat or 0) < 0:
@@ -1370,13 +1370,13 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
         "treatment": vat_treatment,
         "type": disposal_type,
         "e": str(entry_id) if entry_id is not None else None,
-        "j_amount": _numeric(input_.get("jamkning_amount")),
+        "j_amount": numeric(input_.get("jamkning_amount")),
         "j_direction": input_.get("jamkning_direction"),
         "j_remaining": input_.get("jamkning_remaining_years"),
         "j_total": input_.get("jamkning_total_years"),
-        "j_input_vat": _numeric(input_.get("jamkning_original_input_vat")),
-        "j_original_pct": _numeric(input_.get("jamkning_original_deduction_percent")),
-        "j_new_pct": _numeric(input_.get("jamkning_new_deduction_percent")),
+        "j_input_vat": numeric(input_.get("jamkning_original_input_vat")),
+        "j_original_pct": numeric(input_.get("jamkning_original_deduction_percent")),
+        "j_new_pct": numeric(input_.get("jamkning_new_deduction_percent")),
         "a": asset_id,
         "c": c,
       },
@@ -1537,7 +1537,7 @@ def _numeric_text_of(value: Any) -> str:
   return format(Decimal(value), "f") if value is not None else ""
 
 
-@_as_rpc_error
+@as_rpc_error
 async def import_sie_journal_entries(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: UUID | str, entries: Any
 ) -> dict[str, Any]:
@@ -1555,7 +1555,7 @@ async def import_sie_journal_entries(
   await apply_rpc_statement_timeout(session, "import_sie_journal_entries")
   c, u, fp = str(company_id), str(user_id), str(fiscal_period_id)
 
-  session_user = await _context_user(session)
+  session_user = await context_user(session)
   if session_user is not None:
     member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
     if not member:
