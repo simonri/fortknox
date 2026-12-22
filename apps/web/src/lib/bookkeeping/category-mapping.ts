@@ -137,6 +137,20 @@ function getIncomeAccount(
 }
 
 /**
+ * Whether a reverse-charge treatment on this row books the buyer's
+ * self-assessment (fiktiv moms and the basis pair): only a purchase, money
+ * out on an expense category. A sale under reverse charge carries no Swedish
+ * moms in either direction (the buyer accounts for it), and a refund from a
+ * supplier books no set here.
+ */
+export function booksReverseChargePurchase(
+  category: TransactionCategory,
+  amount: number,
+): boolean {
+  return category.startsWith("expense_") && amount < 0;
+}
+
+/**
  * Get account mapping for a transaction category
  *
  * For expenses: Debit expense account, Credit bank (or private for non-business)
