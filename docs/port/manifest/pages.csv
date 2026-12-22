@@ -16,8 +16,8 @@ url,file,module,lines,status,notes
 /arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,todo,
 /arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,todo,
 /arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,todo,
-/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,delta,delta b0b481b9d..f55bc8614: +72/-62; apps/web/src/routes/_app/articles/$id.tsx
-/articles,src/app/(dashboard)/articles/page.tsx,parties,421,delta,delta b0b481b9d..f55bc8614: +144/-220; apps/web/src/routes/_app/articles/index.tsx
+/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,done,apps/web/src/routes/_app/articles/$id.tsx
+/articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,delta,delta b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx
 /assets,src/app/(dashboard)/assets/page.tsx,assets,296,delta,delta b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
 /att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,todo,

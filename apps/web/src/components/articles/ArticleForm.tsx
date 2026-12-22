@@ -4,13 +4,13 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, Lock } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 import AccountCombobox from "@/components/bookkeeping/AccountCombobox";
 import { AddAccountDialog } from "@/components/bookkeeping/AddAccountDialog";
+import { ChevronDownIcon, LockClosedIcon } from "@/components/icons";
 import UnitPicker from "@/components/invoices/UnitPicker";
 import {
   SettingsGroup,
@@ -65,6 +65,8 @@ interface ArticleFormProps {
   initialData?: Partial<CreateArticleInput>;
   /** Closes the host dialog. When omitted the cancel button is not rendered. */
   onCancel?: () => void;
+  /** Set by a host that owns the primary (a drawer's fixed footer): the form takes this id and renders no submit row of its own; the host's button submits it through the `form` attribute. */
+  formId?: string;
 }
 
 export default function ArticleForm({
@@ -72,6 +74,7 @@ export default function ArticleForm({
   isLoading,
   initialData,
   onCancel,
+  formId,
 }: ArticleFormProps) {
   const { canWrite } = useCanWrite();
   const t = useTranslations("form_article");
@@ -281,7 +284,7 @@ export default function ArticleForm({
     ) : null;
 
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)}>
+    <form id={formId} onSubmit={handleSubmit(onFormSubmit)}>
       <SettingsGroup label={t("group_article")}>
         <SettingsRow label={t("type_label")}>
           <Controller
@@ -583,10 +586,10 @@ export default function ArticleForm({
         <button
           type="button"
           onClick={() => setMoreOpen((open) => !open)}
-          className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
           aria-expanded={moreOpen}
         >
-          <ChevronDown
+          <ChevronDownIcon
             className={cn(
               "h-3.5 w-3.5 transition-transform duration-150",
               moreOpen && "rotate-180",
@@ -598,8 +601,8 @@ export default function ArticleForm({
       </div>
 
       {/* The line this article becomes. Full-bleed against the dialog's p-6. */}
-      <div className="-mx-6 mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border bg-muted/60 px-6 py-3 text-xs text-muted-foreground">
-        <span className="max-w-[46%] break-words font-display text-[15px] leading-snug text-foreground">
+      <div className="-mx-6 mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t-hairline bg-muted/60 px-6 py-3 text-xs text-muted-foreground">
+        <span className="max-w-[46%] break-words text-[15px] font-medium leading-snug text-strong">
           {watchedName || t("summary_unnamed")}
         </span>
         <span aria-hidden="true" className="opacity-50">
@@ -641,30 +644,33 @@ export default function ArticleForm({
             {t("number_hint")}
           </p>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          {onCancel && (
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              {tCommon("cancel")}
-            </Button>
-          )}
-          <Button
-            type="submit"
-            disabled={!canWrite}
-            loading={isLoading}
-            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-          >
-            {isLoading ? (
-              t("submit_saving")
-            ) : !canWrite ? (
-              <>
-                <Lock className="mr-2 h-4 w-4" />
-                {t("submit_save")}
-              </>
-            ) : (
-              t("submit_save")
+        {/* The host's footer carries Avbryt and the primary when the form has an id. */}
+        {!formId && (
+          <div className="ml-auto flex items-center gap-2">
+            {onCancel && (
+              <Button type="button" variant="ghost" onClick={onCancel}>
+                {tCommon("cancel")}
+              </Button>
             )}
-          </Button>
-        </div>
+            <Button
+              type="submit"
+              disabled={!canWrite}
+              loading={isLoading}
+              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+            >
+              {isLoading ? (
+                t("submit_saving")
+              ) : !canWrite ? (
+                <>
+                  <LockClosedIcon className="h-4 w-4" />
+                  {t("submit_save")}
+                </>
+              ) : (
+                t("submit_save")
+              )}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Inline custom-account creation (renders in a portal, outside the form).
