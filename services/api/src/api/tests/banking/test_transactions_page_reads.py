@@ -380,24 +380,14 @@ class TestPickers:
     assert [r["id"] for r in allocation] == [str(registered), str(approved)]
     assert paid == {"data": []}
 
-  async def test_sync_list_and_bulk_book_templates(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_sync_list(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     active = await insert_bank_connection(session, company, user.id, status="active")
     await insert_bank_connection(session, company, user.id, status="revoked")
-    template = uuid4()
-    await session.execute(
-      text("""INSERT INTO booking_template_library (id, company_id, created_by, name, lines, is_system, is_active)
-              VALUES (:id, :c, :u, 'Hyra', '[]'::jsonb, false, true)"""),
-      {"id": template, "c": company, "u": user.id},
-    )
-    await session.execute(text("INSERT INTO booking_template_hidden (company_id, template_id) VALUES (:c, :t)"), {"c": company, "t": template})
 
     conns = (await client.get("/bank-connections/sync-list")).json()["data"]
-    bulk = (await client.get("/transactions/bulk-book-templates")).json()
 
     assert [c["id"] for c in conns] == [str(active)]
     assert set(conns[0]) == {"id", "bank_name", "status", "provider", "last_synced_at", "aggregator"}
-    assert str(template) in [t["id"] for t in bulk["templates"]["data"]]
-    assert bulk["hidden"] == {"data": [{"template_id": str(template)}], "error": None}
 
 
 class TestUnmatchedOutgoing:

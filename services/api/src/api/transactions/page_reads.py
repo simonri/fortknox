@@ -410,26 +410,6 @@ async def bank_connection_sync_list(ctx: RouteContext) -> Response:
   return _json({"data": data})
 
 
-@router.get("/transactions/bulk-book-templates", summary="The library templates the bulk booking dialog offers", response_model=None)
-@with_route_context("transaction.bulk_book_templates")
-async def bulk_book_templates(ctx: RouteContext) -> Response:
-  """BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
-  team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids."""
-  team_id = (await ctx.session.execute(text("SELECT team_id FROM companies WHERE id = :c"), {"c": ctx.company_id})).scalar_one_or_none()
-  scope = ["is_system = true", "company_id = :c"]
-  if team_id is not None:
-    scope.append(
-      "(team_id = :t AND team_id IN (SELECT t.id FROM teams t WHERE t.created_by = :u UNION SELECT tm.team_id FROM team_members tm WHERE tm.user_id = :u))"
-    )
-  templates = await _soft(
-    ctx,
-    f"SELECT * FROM booking_template_library WHERE is_active = true AND ({' OR '.join(scope)}) ORDER BY is_system DESC, name ASC",
-    {"c": ctx.company_id, "t": team_id, "u": ctx.user.id},
-  )
-  hidden = await _soft(ctx, "SELECT template_id FROM booking_template_hidden WHERE company_id = :c", {"c": ctx.company_id})
-  return _json({"templates": templates, "hidden": hidden})
-
-
 @router.get("/transactions/open-invoices", summary="Open customer invoices a payment can be matched to", response_model=None)
 @with_route_context("transaction.open_invoices")
 async def open_invoices(request: Request, ctx: RouteContext) -> Response:

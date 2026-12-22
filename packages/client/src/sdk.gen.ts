@@ -167,8 +167,6 @@ import type {
   BulkBookInvoicesRouteData,
   BulkBookInvoicesRouteResponses,
   BulkBookResponses,
-  BulkBookTemplatesData,
-  BulkBookTemplatesResponses,
   BulkMissingNoDocumentRequiredData,
   BulkMissingNoDocumentRequiredResponses,
   ByraKpiData,
@@ -7199,25 +7197,6 @@ export const bankConnectionSyncList = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/bank-connections/sync-list",
-    ...options,
-  });
-
-/**
- * The library templates the bulk booking dialog offers
- *
- * BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
- * team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.
- */
-export const bulkBookTemplates = <ThrowOnError extends boolean = false>(
-  options?: Options<BulkBookTemplatesData, ThrowOnError>,
-): RequestResult<BulkBookTemplatesResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    BulkBookTemplatesResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/bulk-book-templates",
     ...options,
   });
 

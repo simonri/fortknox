@@ -6250,9 +6250,7 @@
   },
   "tx_inbox_zero": {
     "done_title": "Alla transaktioner bokförda!",
-    "done_description": "Bra jobbat! Alla dina transaktioner är bokförda. Importera fler eller växla till historik.",
-    "import_more_btn": "Importera fler",
-    "new_btn": "Ny transaktion"
+    "done_description": "Bra jobbat! Alla dina transaktioner är bokförda. Importera fler eller växla till historik."
   },
   "tx_template_picker": {
     "group_goods": "Varor & material",
@@ -6517,10 +6515,7 @@
     "mixed_currency_blocked": "En samlingsverifikation måste redovisas i en och samma valuta (BFL 4 kap 6 §). Beloppen går inte att summera ihop, så markeringen kan inte bokföras. Välj transaktioner i en valuta i taget.",
     "close": "Stäng",
     "cancel": "Avbryt",
-    "confirm": "Bekräfta bokföring",
-    "summary_count": "{count, plural, one {# transaktion} other {# transaktioner}}",
-    "preview_truncated": "+ {remaining} fler rader visas vid bokföring",
-    "total_label": "Totalt"
+    "confirm": "Bekräfta bokföring"
   },
   "settings_whatsapp": {
     "group_label": "WhatsApp-dokument",

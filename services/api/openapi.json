@@ -10313,31 +10313,6 @@
         ]
       }
     },
-    "/transactions/bulk-book-templates": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "The library templates the bulk booking dialog offers",
-        "description": "BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its\nteam's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.",
-        "operationId": "bulk_book_templates",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/transactions/open-invoices": {
       "get": {
         "tags": [

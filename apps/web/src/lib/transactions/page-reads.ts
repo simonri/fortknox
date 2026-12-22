@@ -269,23 +269,6 @@ export function fetchBankSyncConnections(): Promise<
   return dataRead<BankSyncConnectionRow[]>("/bank-connections/sync-list");
 }
 
-/** BulkBookDialog's two reads: the library templates and the company's hidden ids, each judged alone. */
-export async function fetchBulkBookTemplates<T>(): Promise<{
-  templates: PageRead<T[]>;
-  hidden: PageRead<{ template_id: string }[]>;
-}> {
-  const { body, error } = await send<{
-    templates: PageRead<T[]>;
-    hidden: PageRead<{ template_id: string }[]>;
-  }>("/transactions/bulk-book-templates");
-  return (
-    body ?? {
-      templates: { data: null, error },
-      hidden: { data: null, error },
-    }
-  );
-}
-
 /** The open customer invoices (InvoicePicker: `invoice_date` desc, 200; MatchAllocationDialog: `due_date` asc). */
 export function fetchOpenInvoices<T>(opts: {
   order: "invoice_date" | "due_date";

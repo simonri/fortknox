@@ -6602,20 +6602,6 @@ export type BankConnectionSyncListResponses = {
   200: unknown;
 };
 
-export type BulkBookTemplatesData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/transactions/bulk-book-templates";
-};
-
-export type BulkBookTemplatesResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type OpenInvoicesData = {
   body?: never;
   path?: never;

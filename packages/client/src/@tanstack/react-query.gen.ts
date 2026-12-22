@@ -68,7 +68,6 @@ import {
   bookTransaction,
   bulkBook,
   bulkBookInvoicesRoute,
-  bulkBookTemplates,
   bulkMissingNoDocumentRequired,
   byraKpi,
   byraOverview,
@@ -675,7 +674,6 @@ import type {
   BookTransactionError,
   BulkBookData,
   BulkBookInvoicesRouteData,
-  BulkBookTemplatesData,
   BulkMissingNoDocumentRequiredData,
   ByraKpiData,
   ByraOverviewData,
@@ -10297,37 +10295,6 @@ export const bankConnectionSyncListOptions = (
       return data;
     },
     queryKey: bankConnectionSyncListQueryKey(options),
-  });
-
-export const bulkBookTemplatesQueryKey = (
-  options?: Options<BulkBookTemplatesData>,
-) => createQueryKey("bulkBookTemplates", options);
-
-/**
- * The library templates the bulk booking dialog offers
- *
- * BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its
- * team's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.
- */
-export const bulkBookTemplatesOptions = (
-  options?: Options<BulkBookTemplatesData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof bulkBookTemplatesQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await bulkBookTemplates({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: bulkBookTemplatesQueryKey(options),
   });
 
 export const openInvoicesQueryKey = (options?: Options<OpenInvoicesData>) =>

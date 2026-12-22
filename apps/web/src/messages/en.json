@@ -6250,9 +6250,7 @@
   },
   "tx_inbox_zero": {
     "done_title": "All transactions posted!",
-    "done_description": "Nice work! All your transactions are posted. Import more or switch to history.",
-    "import_more_btn": "Import more",
-    "new_btn": "New transaction"
+    "done_description": "Nice work! All your transactions are posted. Import more or switch to history."
   },
   "tx_template_picker": {
     "group_goods": "Goods & Materials",
@@ -6517,10 +6515,7 @@
     "mixed_currency_blocked": "A combined verifikat must be reported in a single currency (BFL 4 kap 6 §). The amounts cannot be summed together, so this selection cannot be booked. Select transactions one currency at a time.",
     "close": "Close",
     "cancel": "Cancel",
-    "confirm": "Confirm booking",
-    "summary_count": "{count, plural, one {# transaction} other {# transactions}}",
-    "preview_truncated": "+ {remaining} more lines on booking",
-    "total_label": "Total"
+    "confirm": "Confirm booking"
   },
   "settings_whatsapp": {
     "group_label": "WhatsApp documents",
