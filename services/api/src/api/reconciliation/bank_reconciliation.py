@@ -13,7 +13,7 @@ dicts shaped like PostgREST's JSON (ids and dates as text).
 import json
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -868,6 +868,56 @@ def reconciliation_status_figures(
     "unconvertible_gl_line_count": len(unconvertible),
     "not_reconcilable_reason": not_reconcilable_reason,
   }
+
+
+# ── The bank's history (crm#1221) ───────────────────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class BankHistorySplit:
+  """BankHistorySplit. `split_at`: history_start when it lies inside the window, None otherwise. `entry_ids`: the
+  verifikat dated before it that no bank row is linked to and no settlement explains. `total`: their open amounts on
+  the account, signed like a bank movement."""
+
+  split_at: str | None = None
+  entry_ids: frozenset[str] = frozenset()
+  total: Decimal = Decimal(0)
+
+
+def split_before_bank_history(
+  *,
+  history_start: str | None,
+  window_from: str | None,
+  window_to: str | None,
+  lines: Sequence[Mapping[str, Any]],
+  open_by_entry: Mapping[str, Decimal | None],
+  settled_entry_ids: Collection[str],
+  entry_amount: Callable[[str], Decimal | None],
+) -> BankHistorySplit:
+  """splitBeforeBankHistory: which ledger-only verifikat (`lines`: journal_entry_id, entry_date) lie before the bank's
+  history. Only when history_start falls inside the window, after its lower bound and on or before its end: a window
+  that ends before the history has no bank side, so its verifikat stay listed as missing on the bank. `entry_amount`
+  answers a verifikat whose open amount is None; an amount the account's currency cannot express leaves the whole
+  window in the comparison."""
+  none = BankHistorySplit()
+  if not history_start:
+    return none
+  if window_from and history_start <= window_from:
+    return none
+  if window_to and history_start > window_to:
+    return none
+  entry_ids = dict.fromkeys(
+    line["journal_entry_id"] for line in lines if line["entry_date"] < history_start and line["journal_entry_id"] not in settled_entry_ids
+  )
+  total = 0.0
+  for entry_id in entry_ids:
+    amount = open_by_entry.get(entry_id)
+    if amount is None:
+      amount = entry_amount(entry_id)
+    if amount is None:
+      return none
+    total += to_double(amount)
+  return BankHistorySplit(history_start, frozenset(entry_ids), round_ore(total))
 
 
 # ── Manual link / unlink ────────────────────────────────────────────────────────────────────────────────────────────
