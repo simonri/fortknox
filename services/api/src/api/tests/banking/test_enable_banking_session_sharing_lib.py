@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts (8 cases):
+"""Port of src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts (11 cases):
 fetchCrossCompanyAccountContext and unclaimedAccountsFor (api.open_banking.session_sharing, ported early by
 banking.api.01/.03).
 
@@ -15,6 +15,7 @@ import pytest_asyncio
 from api.models.user import User
 from api.open_banking.session_sharing import ForeignIbanClaim, fetch_cross_company_account_context, unclaimed_accounts_for
 from api.tests.banking.session_sharing_world import World, failing_reads
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -52,6 +53,26 @@ class TestFetchCrossCompanyAccountContext:
     assert ctx.active_company_ibans == {"SE33"}
     assert ctx.deselected_ibans == {"SE22", "SE44"}
 
+  async def test_releases_the_accounts_of_an_archived_company_they_are_no_claim(self, w: World, session: AsyncSession) -> None:
+    # So a company made anew can take them.
+    await w.company("company-archived", "Gamla AB")
+    await w.cash("company-archived", "SE55")
+    await w.cash("company-2", "SE66")
+    await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :c"), {"c": w.ids["company-archived"]})
+    ctx = await context(w)
+    assert ctx is not None
+    assert "SE55" not in ctx.claims
+    assert ctx.claims["SE66"] == ForeignIbanClaim(w.ids["company-2"], "Sibling AB")
+
+  async def test_keeps_the_claim_when_the_claimant_lookup_fails(self, w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Fails closed: the claim stands without a name.
+    await w.cash("company-2", "SE55")
+    with failing_reads(w.session, monkeypatch, "companies") as refused:
+      ctx = await context(w)
+    assert len(refused) == 1
+    assert ctx is not None
+    assert ctx.claims["SE55"] == ForeignIbanClaim(w.ids["company-2"], None)
+
   async def test_lets_the_active_companys_own_standing_state_outrank_a_sibling_claim(self, w: World) -> None:
     # The bank-list renewal case: the active company's cash_accounts row still books the IBAN.
     await w.connection("conn-sibling", "company-2", accounts=[{"uid": "a1", "iban": "SE11", "currency": "SEK", "enabled": True}])
@@ -63,8 +84,6 @@ class TestFetchCrossCompanyAccountContext:
     assert "SE11" not in ctx.deselected_ibans
 
   async def test_claims_ibans_held_by_sibling_companies_via_cash_accounts_too(self, w: World, session: AsyncSession) -> None:
-    from sqlalchemy import text
-
     # The TS's companies lookup answered no row: a company without a name.
     await session.execute(text("UPDATE companies SET name = '' WHERE id = :c"), {"c": w.ids["company-2"]})
     await w.cash("company-2", "SE55")
@@ -112,6 +131,22 @@ class TestFetchCrossCompanyAccountContext:
     assert ctx is not None
     assert ctx.active_company_ibans == {"SE11"}
     assert set(ctx.claims) == {"SE22"}
+
+  async def test_ignores_archived_companies_like_user_company_ids_does(self, w: World, session: AsyncSession) -> None:
+    # A migration restart archives the old company and opens a new one for the same org number. The old company's bank
+    # rows must neither claim nor deselect, else the new company's picker offers nothing (crm#1241).
+    await w.company("company-archived", "Gamla AB")
+    await w.connection(
+      "conn-archived",
+      "company-archived",
+      status="expired",
+      accounts=[{"uid": "a1", "iban": "SE11", "currency": "SEK", "enabled": True}, {"uid": "a2", "iban": "SE22", "currency": "SEK", "enabled": False}],
+    )
+    await session.execute(text("UPDATE companies SET archived_at = now() WHERE id = :c"), {"c": w.ids["company-archived"]})
+    ctx = await context(w)
+    assert ctx is not None
+    assert ctx.claims == {}
+    assert ctx.deselected_ibans == set()
 
   async def test_returns_null_when_a_lookup_fails_so_the_caller_can_fail_closed(self, w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     with failing_reads(w.session, monkeypatch, "bank_connections"):

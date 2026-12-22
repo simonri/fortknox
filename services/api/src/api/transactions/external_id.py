@@ -121,8 +121,10 @@ def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored:
   already has stored rows, incoming rows pair with stored rows by the same id with a bridging description, then any
   bridging description (longest stored description first), then the same id alone. Paired rows take the stored row's
   id; the rest keep their id, or take the lowest index no stored or paired row holds. Ids outside the stable format,
-  and families with no stored rows, pass through unchanged."""
+  and families with no stored rows, pass through unchanged. A stored row marked `notBooked` (IngestOptions.isNotBooked: a
+  card hold stored before the feed left holds out, crm#2076) pairs with no incoming row but still holds its index."""
   ids = [tx["external_id"] for tx in incoming]
+  not_booked_stored = {row["externalId"] for row in stored if row.get("notBooked") and row.get("externalId")}
   # family -> {stored id: desc}, in insertion order (a JS Map; the tie-break below depends on it).
   stored_by_family: dict[str, dict[str, str]] = {}
   for row in stored:
@@ -142,7 +144,7 @@ def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored:
   for family, members in incoming_by_family.items():
     stored_desc = stored_by_family[family]
     # A JS Set over the stored ids: insertion-ordered, deletions keep the order of the rest.
-    unpaired: dict[str, None] = dict.fromkeys(stored_desc)
+    unpaired: dict[str, None] = dict.fromkeys(stored_id for stored_id in stored_desc if stored_id not in not_booked_stored)
 
     def try_pair(i: int, stored_id: str | None, unpaired: dict[str, None] = unpaired) -> bool:
       if stored_id is None or stored_id not in unpaired:

@@ -135,7 +135,7 @@ class TestHealthProbeCommitsPerGroup:
   async def test_a_failed_notification_read_does_not_undo_later_groups_expiries(
     self, session: AsyncSession, company: UUID, user: User, probes: list[Any], monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    from api.open_banking import consent_expiry_notification as notification
+    from api.transactions import bank_consent_expiry_notification as notification
 
     class _Mail:
       def is_configured(self) -> bool:

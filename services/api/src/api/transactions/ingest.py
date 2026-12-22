@@ -18,11 +18,11 @@ Collaborators are called through their modules (invoices_service.get_best_invoic
 
 import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 from uuid import UUID
 
 import structlog
@@ -61,6 +61,9 @@ class BucketEntry(TypedDict):
   isImportFeed: bool
   currency: str | None
   externalId: str | None
+  # The batch's feed reads the stored row as not booked (IngestOptions.isNotBooked): id re-keying never gives it an incoming
+  # row, and it is no cross-channel mirror twin. Absent for every other row.
+  notBooked: NotRequired[bool]
 
 
 type DescBucket = dict[str, list[BucketEntry]]
@@ -99,6 +102,7 @@ def _add_to_bucket(
   is_import_feed: bool,
   currency: str | None,
   external_id: str | None,
+  not_booked: bool,
 ) -> str:
   """addToBucket: push a row into its (date, öre) bucket; the description is lowercased and trimmed."""
   key = content_bucket_key(tx_date, amount)
@@ -111,6 +115,8 @@ def _add_to_bucket(
     "currency": currency,
     "externalId": external_id,
   }
+  if not_booked:
+    entry["notBooked"] = True
   bucket.setdefault(key, []).append(entry)
   return key
 
@@ -154,34 +160,40 @@ async def _stored_rows(session: AsyncSession, where: str, params: dict[str, Any]
     return None
 
 
-def _fill(bucket: DescBucket, by_external_id: dict[str, str], rows: list[dict[str, Any]]) -> None:
+def _fill(bucket: DescBucket, by_external_id: dict[str, str], rows: list[dict[str, Any]], is_not_booked: Callable[[str], bool] | None) -> None:
   for tx in rows:
     # Key off the immutable bank original, not the user-editable description: a title edit must never make the dedup
     # bridge miss a genuine re-import.
     original = tx["original_description"] if tx["original_description"] is not None else tx["description"]
+    original_text = normalize_imported_description(original)
     tx_date = tx["date"].isoformat() if isinstance(tx["date"], date) else tx["date"]
     key = _add_to_bucket(
       bucket,
       _text(tx["id"]),
       tx_date,
       tx["amount"],
-      normalize_imported_description(original),
+      original_text,
       _text(tx["cash_account_id"]),
       tx["import_source"],
       is_imported_transaction({"import_source": tx["import_source"], "bank_connection_id": tx["bank_connection_id"]}),
       tx["currency"],
       tx["external_id"],
+      is_not_booked is not None and is_not_booked(original_text) is True,
     )
     if tx["external_id"]:
       by_external_id[tx["external_id"]] = key
 
 
 async def build_existing_transaction_maps(
-  session: AsyncSession, company_id: UUID | str, raw_transactions: Sequence[Mapping[str, Any]]
+  session: AsyncSession,
+  company_id: UUID | str,
+  raw_transactions: Sequence[Mapping[str, Any]],
+  is_not_booked: Callable[[str], bool] | None = None,
 ) -> ExistingTransactionMaps:
   """buildExistingTransactionMaps: the (date, öre)-bucketed maps of the company's already-stored transactions in the
   batch's date range, the stored-row universe every content-dedup layer works against. A refused map query leaves
-  that map empty (non-critical: that dedup layer is skipped)."""
+  that map empty (non-critical: that dedup layer is skipped). `is_not_booked` (IngestOptions.isNotBooked) marks the stored
+  rows the batch's feed reads as not booked, by their bank text."""
   maps = ExistingTransactionMaps()
   if not raw_transactions:
     return maps
@@ -190,7 +202,7 @@ async def build_existing_transaction_maps(
 
   booked = await _stored_rows(session, "journal_entry_id IS NOT NULL", params)
   if booked is not None:
-    _fill(maps.booked, maps.bucket_key_by_external_id, booked)
+    _fill(maps.booked, maps.bucket_key_by_external_id, booked, is_not_booked)
 
   # ALL unbooked import-feed rows, not just enable_banking: feeds always set a non-null import_source outside the
   # user-created allowlist (manual/mcp); null / manual / mcp are hand-entered and intentionally excluded.
@@ -198,7 +210,7 @@ async def build_existing_transaction_maps(
     session, "journal_entry_id IS NULL AND import_source IS NOT NULL AND import_source <> 'manual' AND import_source <> 'mcp'", params
   )
   if unbooked is not None:
-    _fill(maps.unbooked_imported, maps.bucket_key_by_external_id, unbooked)
+    _fill(maps.unbooked_imported, maps.bucket_key_by_external_id, unbooked, is_not_booked)
   return maps
 
 
@@ -438,7 +450,7 @@ async def ingest_transactions(
   scope_drift_shadow = _shadow_enabled("DEDUP_SCOPE_DRIFT_MODE")
   date_drift_shadow = _shadow_enabled("DEDUP_DATE_DRIFT_MODE")
 
-  existing_maps = await build_existing_transaction_maps(session, company_id, raws)
+  existing_maps = await build_existing_transaction_maps(session, company_id, raws, opts.get("isNotBooked"))
 
   # Stable (date, öre, index) ids name a transaction only while its bucket's set of rows never changes: re-key them
   # against the stored rows before any dedup layer runs.
@@ -468,7 +480,8 @@ async def ingest_transactions(
     for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
       for k, entries in bucket.items():
         for entry in entries:
-          if entry["isImportFeed"] and entry["source"] != batch_source:
+          # A row the feed reads as not booked is no mirror twin.
+          if entry["isImportFeed"] and entry["source"] != batch_source and not entry.get("notBooked"):
             _bucket_count(cross_source_stored_by_bucket, k)
 
   # rawInsertOnly (viewer imports) skips the supplier-invoice and ROT/RUT pools and the exchange rates.
@@ -633,7 +646,7 @@ async def ingest_transactions(
         if descriptions_bridge(description, entry["desc"]) and _js_len(entry["desc"]) > best_len:  # noqa: B023
           best_idx = i
           best_len = _js_len(entry["desc"])
-        if cross_idx == -1 and cross_source_mirror and entry["isImportFeed"] and entry["source"] != batch_source:  # noqa: B023
+        if cross_idx == -1 and cross_source_mirror and entry["isImportFeed"] and entry["source"] != batch_source and not entry.get("notBooked"):  # noqa: B023
           cross_idx = i
         if hand_idx == -1 and hand_entered_mirror and not entry["isImportFeed"]:  # noqa: B023
           hand_idx = i
@@ -821,6 +834,10 @@ async def ingest_transactions(
       "bank_file_import_id": opts.get("bankFileImportId"),
       "counterparty_iban": _or_null(raw.get("counterparty_iban")),
       "counterparty_account": _or_null(raw.get("counterparty_account")),
+      "value_date": _or_null(raw.get("value_date")),
+      "end_to_end_id": _or_null(raw.get("end_to_end_id")),
+      "provider_transaction_id": _or_null(raw.get("provider_transaction_id")),
+      "raw_document_id": _or_null(raw.get("raw_document_id")),
     }
     # supabase-js drops undefined keys, so PostgREST left those columns to their defaults (currency 'SEK').
     for key in ("external_id", "currency"):

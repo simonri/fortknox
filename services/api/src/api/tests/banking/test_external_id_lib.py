@@ -133,6 +133,11 @@ class TestReconcileStableExternalIds:
     )
     assert ids == [_id(0), _id(1)]
 
+  def test_never_pairs_a_stored_row_the_feed_reads_as_not_booked_which_still_holds_its_index(self) -> None:
+    # banking.delta.08 (crm#2076): even a bridging description on the same id takes a fresh index.
+    stored = [{"externalId": _id(0), "desc": "reservation kortköp", "notBooked": True}]
+    assert reconcile_stable_external_ids([{"external_id": _id(0), "description": "Reservation Kortköp"}], stored) == [_id(1)]
+
   def test_leaves_non_stable_ids_and_families_without_stored_rows_untouched(self) -> None:
     ids = reconcile_stable_external_ids(
       [

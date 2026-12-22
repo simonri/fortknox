@@ -188,14 +188,16 @@ INSERT INTO public.transactions(
   description, original_description, transaction_method, bank_transaction_code,
   proprietary_bank_transaction_code, amount, currency, amount_sek, exchange_rate,
   exchange_rate_date, category, is_business, mcc_code, merchant_name, reference,
-  import_source, counterparty_iban, counterparty_account)
+  import_source, counterparty_iban, counterparty_account, value_date,
+  end_to_end_id, provider_transaction_id, raw_document_id)
 SELECT CAST(:c AS uuid), CAST(:u AS uuid), CAST(:conn AS uuid), CAST(:cash AS uuid),
   v.external_id, v.date, v.description, v.original_description,
   v.transaction_method, v.bank_transaction_code, v.proprietary_bank_transaction_code,
   v.amount, upper(CAST(:cur AS text)), v.amount_sek, v.exchange_rate,
   v.exchange_rate_date, 'uncategorized', NULL, v.mcc_code,
   v.merchant_name, v.reference, 'enable_banking',
-  v.counterparty_iban, v.counterparty_account
+  v.counterparty_iban, v.counterparty_account, v.value_date,
+  v.end_to_end_id, v.provider_transaction_id, v.raw_document_id
   FROM jsonb_populate_record(NULL::public.transactions, CAST(:p AS jsonb)) v
 RETURNING *
 """

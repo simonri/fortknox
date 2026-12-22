@@ -24,6 +24,7 @@ from api.common import fetch as fetch_module
 from api.common.dates import bank_booking_day, today_iso_stockholm
 from api.common.js_json import js_number
 from api.common.js_number import js_parse_float
+from api.common.require_https import require_https_url
 from api.common.zod import js_trim
 from api.mcp import service as connect
 from api.open_banking.account_currency import usable_currency
@@ -47,6 +48,10 @@ SYNC_FAILED_MESSAGE = "Banksynkningen misslyckades. Försök igen, eller förnya
 BANK_UNAVAILABLE_MESSAGE = "Banken svarade inte just nu (tillfälligt fel hos banken). Försök igen om en stund. Anslutningen behöver inte förnyas."
 PROVIDER_CREDENTIALS_REFUSED_MESSAGE = "Bankleverantören släppte inte in oss just nu. Försök igen om en stund. Anslutningen behöver inte förnyas."
 CONNECTOR_UNAVAILABLE_MESSAGE = "Synkningen via Accounted Connect misslyckades tillfälligt. Försök igen om en stund. Anslutningen behöver inte förnyas."
+
+# Raised when the instance has no route to Enable Banking: no connector key and no complete own signing credentials. Written
+# for the user: the routes forward a raised message to the client as `error`.
+BANK_NOT_CONFIGURED_MESSAGE = "Bankkoppling är inte konfigurerad i den här miljön. Importera kontoutdraget som fil så länge."
 
 # A 401/403 body naming one of these (case and punctuation folded) means the session is gone for good.
 _SESSION_DEAD_NEEDLES = (
@@ -206,10 +211,26 @@ def is_quota_limit(body: str) -> bool:
 
 async def authenticated_fetch(endpoint: str, init: fetch_module.FetchInit | None = None) -> httpx.Response:
   connector = connect.bank_connector_mode()
-  url = f"{connector['baseUrl']}{endpoint}" if connector else f"{api_base_url()}{endpoint}"
+  # No connector and no complete own client: refuse at the one door every bank call goes through, with a message a user can
+  # read. The signer's error names the missing setting; the names go to the log instead.
+  if not connector and not connect.has_signing_credentials():
+    log.error(
+      "[enable-banking] Bank upstream not configured",
+      endpoint=endpoint,
+      hint="set ENABLE_BANKING_APP_ID and ENABLE_BANKING_PRIVATE_KEY (or their _PRODUCTION variants), or GNUBOK_CONNECTOR_KEY",
+    )
+    raise RuntimeError(BANK_NOT_CONFIGURED_MESSAGE)
+  # The direct path sends the signed Enable Banking JWT: refuse a plaintext base URL.
+  url = f"{connector['baseUrl']}{endpoint}" if connector else f"{require_https_url(api_base_url(), 'ENABLE_BANKING_API_URL')}{endpoint}"
   authorization = f"Bearer {connector['key']}" if connector else connect.get_authorization_header()
   init = dict(init or {})
-  headers = {"Authorization": authorization, "Content-Type": "application/json", **dict(init.get("headers") or {})}
+  headers = {
+    "Authorization": authorization,
+    "Content-Type": "application/json",
+    # Connect reads the caller's contract version on every family.
+    **({connect.CONTRACT_VERSION_HEADER: connect.CONTRACT_VERSION} if connector else {}),
+    **dict(init.get("headers") or {}),
+  }
   async with asyncio.timeout(FETCH_TIMEOUT_S):
     response = await fetch_module.fetch(url, {**init, "headers": headers})  # type: ignore[typeddict-item]
     await response.aread()
@@ -514,16 +535,6 @@ DEFAULT_PAGE_SIZE = 500
 type TransactionsFetchStrategy = Literal["default", "longest"]
 
 
-class TransactionsFetchError(Exception):
-  """getAccountTransactions' non-OK response, with the status and raw body so the pagination caller can run the
-  same first-page strategy/window fallbacks as get_all_transactions_with_raw."""
-
-  def __init__(self, status: int, body: str) -> None:
-    super().__init__(f"Failed to get transactions ({status}): {body}")
-    self.status = status
-    self.body = body
-
-
 def _form_value(value: str) -> str:
   """One URLSearchParams value: every byte but ASCII alphanumerics and `*-._` percent-encoded, a space as `+`."""
   return quote_plus(value, safe="*").replace("~", "%7E")
@@ -613,37 +624,6 @@ async def get_account_balance(account_uid: str, psu: dict[str, str] | None = Non
   }
 
 
-async def get_account_transactions(
-  account_uid: str,
-  date_from: str | None = None,
-  date_to: str | None = None,
-  continuation_key: str | None = None,
-  strategy: TransactionsFetchStrategy | None = None,
-) -> dict[str, Any]:
-  """One page of GET /accounts/{uid}/transactions. A dead session raises SessionExpiredError, a 429 the rate-limited
-  AspspUnavailableError, any other refusal TransactionsFetchError."""
-  response = await authenticated_fetch_with_retry(_transactions_endpoint(account_uid, date_from, date_to, continuation_key, strategy))
-  if not _ok(response):
-    body = response.text
-    log.error(
-      "[enable-banking] getAccountTransactions failed",
-      status=response.status_code,
-      statusText=response.reason_phrase,
-      body=body,
-      accountUid=account_uid,
-      dateFrom=date_from,
-      dateTo=date_to,
-      strategy=strategy,
-      hasContinuationKey=bool(continuation_key),
-    )
-    if is_session_expired_response(response.status_code, body):
-      raise SessionExpiredError(response.status_code, body)
-    if response.status_code == 429:
-      raise bank_rate_limited(response.status_code, response.headers.get("retry-after"), body, date_from)
-    raise TransactionsFetchError(response.status_code, body)
-  return response.json()
-
-
 # Lookback windows (days before date_to) stepped through when an ASPSP rejects the requested history: descending, so
 # each fallback is strictly narrower. PSD2 obliges ~90 days without fresh SCA; the smaller rungs cover banks below it.
 ASPSP_HISTORY_FALLBACK_DAYS = (90, 60, 30)
@@ -686,7 +666,7 @@ def plan_first_page_recovery(
   date_to: str | None,
   accepted_history_days: int | None,
 ) -> dict[str, Any]:
-  """planFirstPageRecovery, shared by both pagination loops (only page 0 without a continuation_key: a key is scoped
+  """planFirstPageRecovery, for get_all_transactions_with_raw (only page 0 without a continuation_key: a key is scoped
   to the window/strategy that produced it): {'type': 'drop-strategy'} | {'type': 'narrow', 'dateFrom'} |
   {'type': 'aspsp-unavailable', 'reason'} | {'type': 'give-up'}."""
   if page != 0 or has_continuation_key:
@@ -740,55 +720,6 @@ def _log_recovery(recovery: dict[str, Any], account_uid: str, strategy: str | No
       dateTo=date_to,
       body=body,
     )
-
-
-async def get_all_transactions(
-  account_uid: str,
-  date_from: str | None = None,
-  date_to: str | None = None,
-  strategy: TransactionsFetchStrategy | None = None,
-  options: Mapping[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-  """Every page of the account's transactions (at most MAX_PAGINATION_PAGES), with the same first-page fallbacks as
-  get_all_transactions_with_raw. `options`: {acceptedHistoryDays} (HistoryWindowOptions)."""
-  all_transactions: list[dict[str, Any]] = []
-  continuation_key: str | None = None
-  page = 0
-  active_strategy: str | None = strategy
-  active_date_from = date_from  # narrowed in place when the ASPSP rejects the window
-  while True:
-    try:
-      response = await get_account_transactions(account_uid, active_date_from, date_to, continuation_key, active_strategy)  # type: ignore[arg-type]
-    except TransactionsFetchError as error:
-      recovery = plan_first_page_recovery(
-        status=error.status,
-        body=error.body,
-        page=page,
-        has_continuation_key=bool(continuation_key),
-        active_strategy=active_strategy,
-        active_date_from=active_date_from,
-        date_to=date_to,
-        accepted_history_days=(options or {}).get("acceptedHistoryDays"),
-      )
-      _log_recovery(recovery, account_uid, active_strategy, active_date_from, date_to, error.body)
-      if recovery["type"] == "drop-strategy":
-        active_strategy = None
-        continue
-      if recovery["type"] == "narrow":
-        active_date_from = recovery["dateFrom"]
-        continue
-      if recovery["type"] == "aspsp-unavailable":
-        raise _bank_unavailable(account_uid, error.status, error.body, recovery["reason"], active_date_from, date_to) from error
-      raise
-    all_transactions.extend(response["transactions"])
-    continuation_key = response.get("continuation_key")
-    page += 1
-    if page >= MAX_PAGINATION_PAGES:
-      log.warning(f"[enable-banking] Pagination cap reached ({MAX_PAGINATION_PAGES} pages) for account {account_uid}")
-      break
-    if not continuation_key:
-      break
-  return all_transactions
 
 
 async def get_all_transactions_with_raw(

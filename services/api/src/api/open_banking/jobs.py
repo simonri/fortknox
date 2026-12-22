@@ -43,8 +43,10 @@ from api.integrations.context_factory import ExtensionServices
 from api.integrations.registry import extension_registry
 from api.open_banking import api_client, bank_sync, cron_plan, sync, sync_all, sync_failure_event, sync_lease
 from api.open_banking.consent_expiry_notification import send_consent_expiry_notification
+from api.open_banking.mirror_card_account import is_synced_account
 from api.reconciliation import service as reconciliation
 from api.settings import settings
+from api.transactions.bank_feed_switch_campaign import enable_banking_sunset
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
 
@@ -279,7 +281,8 @@ async def run_bank_sync(
       await session.commit()
 
   # The batch limit applies only after entitlement filtering (inside the plan).
-  plan = cron_plan.plan_bank_sync_run(candidates, entitled, start, cfg.max_connections)
+  # Once the switch campaign's deadline has passed the feed is over: the plan sets every connection aside.
+  plan = cron_plan.plan_bank_sync_run(candidates, entitled, start, cfg.max_connections, sunset=enable_banking_sunset())
   connections: list[dict[str, Any]] = plan["selected"]
   ctx.log.info("bank sync work list built", **plan["stats"])
   base_url = settings.FRONTEND_BASE_URL or "http://localhost:3000"
@@ -344,21 +347,21 @@ async def run_bank_sync(
           await session.commit()
 
       to_date = _iso_date(cfg.now_ms())
-      # First sync: the 90-day PSD2 maximum. Later: the 7-day window, widened over any gap since the last sync. Gate
-      # on initial_sync_completed_at, not last_synced_at (a manual "Sync now" does not backfill).
+      # First sync: the date saved with the account selection, else the 90-day PSD2 maximum. Later: the 7-day window, widened
+      # over any gap since the last sync.
       is_first_sync = not connection.get("initial_sync_completed_at")
-      lookback_days = cron_plan.MAX_LOOKBACK_DAYS if is_first_sync else cron_plan.incremental_lookback_days(connection.get("last_synced_at"), cfg.now_ms())
+      lookback_days = cron_plan.cron_lookback_days(connection, cfg.now_ms())
       if is_first_sync:
-        ctx.log.info("first sync for connection: using 90-day lookback", connectionId=connection["id"], lookbackDays=lookback_days)
+        ctx.log.info("first sync for connection", connectionId=connection["id"], lookbackDays=lookback_days)
       elif lookback_days > cron_plan.INCREMENTAL_LOOKBACK_DAYS:
         ctx.log.info(
           "gap since last sync: widening lookback", connectionId=connection["id"], lastSyncedAt=connection.get("last_synced_at"), lookbackDays=lookback_days
         )
       from_date = _iso_date(cfg.now_ms() - lookback_days * _DAY_MS)
 
-      # Keep the full list for the write-back; sync only the enabled subset (undefined counts as enabled).
+      # Keep the full list for the write-back; sync only the synced subset (switched on, never a mirror card account).
       all_accounts = [dict(a) for a in (connection.get("accounts_data") or [])]
-      accounts = [a for a in all_accounts if a.get("enabled") is not False]
+      accounts = [a for a in all_accounts if is_synced_account(a)]
 
       # SIE overlap: skip auto-categorization when the range overlaps a completed SIE import (double-booking).
       async with db_step():

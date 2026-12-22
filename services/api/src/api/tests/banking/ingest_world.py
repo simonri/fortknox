@@ -107,8 +107,8 @@ class IngestWorld:
 
     real = ingest.build_existing_transaction_maps
 
-    async def widened(session: AsyncSession, company_id: Any, raw_transactions: Any) -> Any:
-      return await real(session, company_id, [*raw_transactions, *({"date": d} for d in dates)])
+    async def widened(session: AsyncSession, company_id: Any, raw_transactions: Any, *rest: Any) -> Any:
+      return await real(session, company_id, [*raw_transactions, *({"date": d} for d in dates)], *rest)
 
     monkeypatch.setattr(ingest, "build_existing_transaction_maps", widened)
 

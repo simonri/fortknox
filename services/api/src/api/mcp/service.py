@@ -11,6 +11,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from api.common.port_stub import PortStub
+from api.settings import settings
 
 
 def bank_connector_mode(company_id: str | None = None) -> dict[str, str] | None:
@@ -117,6 +118,14 @@ def safe_parse_peppol_operation_response(operation: PeppolOperation, value: Any)
   True, "data": ...}` with the parsed (unknown keys stripped) camelCase JSON, or `{"success": False, "issues": [{"path":
   [...], "message": str}]}`. Stub for invoicing.api.13's connector transport."""
   raise PortStub("packages/connect-contract/src/index.ts:PEPPOL_OPERATIONS")
+
+
+def has_signing_credentials() -> bool:
+  """src/lib/connect/upstreams/enable-banking-jwt.ts hasSigningCredentials: both halves of an own Enable Banking client are
+  set, the app id and the signing key. Ported ahead for banking.delta.08's authenticatedFetch."""
+  app_id = settings.ENABLE_BANKING_APP_ID_PRODUCTION or settings.ENABLE_BANKING_APP_ID
+  private_key = settings.ENABLE_BANKING_PRIVATE_KEY_PRODUCTION or settings.ENABLE_BANKING_PRIVATE_KEY
+  return bool(app_id and private_key)
 
 
 def get_authorization_header() -> str:
