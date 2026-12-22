@@ -916,7 +916,7 @@ async def link_invoice_to_voucher(
       },
     )
 
-  await anchor_customer_invoice_document(session, company_id, invoice_id)
+  await anchor_customer_invoice_document(session, company_id, invoice_id, str(user_id))
 
   reconciled_transaction_id: str | None = None
   try:

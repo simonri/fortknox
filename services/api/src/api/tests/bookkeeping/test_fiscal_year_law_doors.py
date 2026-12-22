@@ -30,13 +30,11 @@ from api.teams.kpi import FiscalPeriodLite, pick_current_period
 from api.tests.bookkeeping.test_year_end_service import insert_year
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-YEAR_END_HEAD = behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "the year-end law doors (calendar year, overlap, Swedish day)")
 
 PREFLIGHT = "api.closing.service.run_preflight_checks"
 VAT_FILING = "api.vat.filing_record.vat_filing_date_problem"
@@ -115,7 +113,7 @@ def fy2026() -> tuple[str, str, str]:
 
 
 class TestAYearHasEndedOnlyWhenItsLastDayHasPassedInSweden:
-  @pytest.mark.parametrize(("day", "refused"), [pytest.param(LAST_DAY, True, marks=YEAR_END_HEAD), (DAY_AFTER, False)])
+  @pytest.mark.parametrize(("day", "refused"), [(LAST_DAY, True), (DAY_AFTER, False)])
   async def test_year_end_readiness_on(self, session: AsyncSession, on_day: Any, day: str, refused: bool) -> None:
     on_day(day)
     result = await readiness(await company(session, "aktiebolag", [fy2026()]), "fy2026")
@@ -268,7 +266,6 @@ class TestAnEnskildFirmaKeepsTheCalendarYearOnEveryDoor:
     verdict = await sie_precheck(await company(session, "aktiebolag", []), "2021-09-01", "2022-08-31")
     assert verdict["verdict"] == "create"
 
-  @YEAR_END_HEAD
   async def test_stops_a_year_end_before_the_closing_entry_when_the_next_year_would_be_refused(self, session: AsyncSession, on_day: Any) -> None:
     on_day("2027-10-01")
     result = await readiness(await company(session, "enskild_firma", [("fy", "2026-09-01", "2027-08-31")]), "fy")
@@ -281,13 +278,11 @@ class TestAnEnskildFirmaKeepsTheCalendarYearOnEveryDoor:
     aktiebolag = await readiness(await company(session, "aktiebolag", [("fy", "2026-09-01", "2027-08-31")]), "fy")
     assert "NEXT_PERIOD_NOT_CALENDAR_YEAR" not in blocker_codes(aktiebolag)
 
-  @YEAR_END_HEAD
   async def test_reads_the_form_off_the_company_when_the_settings_row_has_none(self, session: AsyncSession, on_day: Any) -> None:
     on_day("2027-10-01")
     books = await company(session, "enskild_firma", [("fy", "2026-09-01", "2027-08-31")], settings_entity_type=None)
     assert "NEXT_PERIOD_NOT_CALENDAR_YEAR" in blocker_codes(await readiness(books, "fy"))
 
-  @YEAR_END_HEAD
   async def test_stops_a_year_end_before_the_closing_entry_when_a_later_year_sits_inside_the_next_twelve_months(
     self, session: AsyncSession, on_day: Any
   ) -> None:

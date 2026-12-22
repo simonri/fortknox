@@ -312,6 +312,11 @@ class TestGenerateOpeningBalances:
     s = await seed_company(session)
     self.next_id = str(s.fiscal_period_id)
     await insert_posted_journal_entry(session, s, voucher_number=1, source_type="opening_balance")
+
+    async def none_before(*_: Any) -> None:
+      """The one-IB-per-year read before the post found none, as the TS mocks it: this one was posted meanwhile."""
+
+    monkeypatch.setattr(year_end_service, "assert_no_opening_balance", none_before)
     posts = self.posts(monkeypatch, BookkeepingDatabaseError("commit_entry", "trigger refused the line", "P0001"))
     with pytest.raises(BookkeepingDatabaseError, match="trigger refused"):
       await year_end_service.generate_opening_balances(session, s.company_id, s.user_id, str(uuid4()), self.next_id)

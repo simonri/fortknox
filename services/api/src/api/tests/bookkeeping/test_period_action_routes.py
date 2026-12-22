@@ -784,7 +784,9 @@ class TestYearEnd:
     res = await client.post(f"{URL}/{PERIOD_1}/year-end")
     assert res.status_code == 200
     assert res.json()["data"]["closingEntry"]["id"] == "closing-1"
-    assert _executed.args[0][1:] == (company, user.id, PERIOD_1)
+    *args, posting = _executed.args[0][1:]
+    assert args == [company, user.id, PERIOD_1]
+    assert posting()["linkBasis"] == {"link_basis": "user_created", "link_evidence": None}
 
 
 # ── The ported period service behind the routes, against the database (no TS counterpart in this chunk) ────

@@ -18,6 +18,7 @@ from starlette.responses import Response
 
 from api.agent import service as operations
 from api.bookkeeping import fiscal_year_reset, fiscal_year_service, period_service, year_end_service
+from api.bookkeeping import service as bookkeeping_service
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
@@ -383,10 +384,10 @@ async def year_end_preview(ctx: RouteContext, period_id: str) -> Response:
 async def year_end_execute(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
-    # The TS passes the posting port's events context here (`() => ({linkBasis: linkBasisColumns('user_created')})`),
-    # read only while POSTING_EVENTS is on. The port and link_basis_columns are bookkeeping.api.18 and the parameter
-    # is year-end-service's (bookkeeping.delta.26), so this is the port's `off` path, the TS default.
-    result = await year_end_service.execute_year_end_closing(ctx.session, ctx.company_id, ctx.user.id, period_id)
+    # The posting port's events, while POSTING_EVENTS is on: the person closed the year.
+    result = await year_end_service.execute_year_end_closing(
+      ctx.session, ctx.company_id, ctx.user.id, period_id, lambda: {"linkBasis": bookkeeping_service.link_basis_columns("user_created")}
+    )
     return JSONResponse({"data": result})
   except Exception as err:
     message = str(err)

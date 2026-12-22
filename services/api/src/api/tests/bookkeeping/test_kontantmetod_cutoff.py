@@ -30,7 +30,6 @@ from api.bookkeeping.supplier_invoice_registration_lines import supplier_invoice
 from api.money import round_ore_double
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_invoice, make_supplier_invoice
-from api.tests.port_manifest import behind_pin
 
 # Untyped: the cases build its documents as plain dicts.
 cutoff: Any = kontantmetod_cutoff
@@ -41,7 +40,6 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_supplier_owner_stubs(monkeypatch)
 
 
-@behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "the readiness check still reads the suspension switch")
 def test_the_interim_suspension_is_gone() -> None:
   """kontantmetod-cutoff-suspension.ts is deleted upstream with the per-invoice carry (#3440): the switch goes with its
   last reader, the year-end readiness check."""

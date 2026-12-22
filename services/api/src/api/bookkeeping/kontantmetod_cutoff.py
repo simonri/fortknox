@@ -72,7 +72,6 @@ from api.common.dates import add_days_iso
 from api.common.invariants.account_number import is_account_number
 from api.common.js_json import js_number, js_stringify, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
-from api.common.structured_errors import get_error_entry
 from api.common.zod import js_trim
 from api.currency.currency_utils import is_ledger_currency, sek_of_foreign
 from api.invoices import service as invoicing
@@ -83,22 +82,6 @@ from api.reports import service as reports
 log = structlog.get_logger("kontantmetod-cutoff")
 
 ORE_TOLERANCE = 0.005
-
-# ── kontantmetod-cutoff-suspension.ts (deleted upstream; the switch goes with bookkeeping.delta.28) ─────────
-
-KONTANTMETOD_CUTOFF_SUSPENDED_CODE = "KONTANTMETOD_CUTOFF_SUSPENDED"
-
-
-def is_kontantmetod_cutoff_suspended() -> bool:
-  """True while posting a kontantmetoden cut-off is refused (#3440)."""
-  return True
-
-
-def kontantmetod_cutoff_suspended_message_sv() -> str:
-  """The registry's message_sv for KONTANTMETOD_CUTOFF_SUSPENDED: every surface says the same sentence."""
-  entry = get_error_entry(KONTANTMETOD_CUTOFF_SUSPENDED_CODE)
-  return entry.message_sv if entry is not None else KONTANTMETOD_CUTOFF_SUSPENDED_CODE
-
 
 # ── kontantmetod-cutoff.ts ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -2672,7 +2655,7 @@ async def post_kontantmetod_cutoff(
     result.posted.append(PostedCarry(side=plan.side, invoice_id=plan.invoice_id, reference=plan.reference, entry_id=entry["id"]))
     # The invoice's archived document is the carry's underlag. Never raises.
     if plan.side == "customer":
-      await customer_invoice_underlag.anchor_customer_invoice_document(session, company_id, plan.invoice_id)
+      await customer_invoice_underlag.anchor_customer_invoice_document(session, company_id, plan.invoice_id, str(user_id))
     else:
       await supplier_invoice_underlag.anchor_supplier_invoice_document(session, company_id, plan.invoice_id)
 

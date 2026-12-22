@@ -6,9 +6,7 @@ explanations, invoices, payments, cut-off markers) and the readiness check reads
 modules or modules beside the service (the trial balance, priorResultCarry, countUnbookedInPeriod, findNextPeriod,
 the currency revaluation preview) is replaced the same way with monkeypatch; the rest runs for real.
 
-At the f55bc8614 pin (bookkeeping.delta.26): the cases that need year-end-service.ts there (the import hold, the checks
-that fail closed, the pointer-less IB, the company lock date, the year before and the per-invoice cut-off's texts) are
-behind_pin until bookkeeping.delta.28 ports it. A failed read is the session refusing the statement.
+A failed read is the session refusing the statement.
 """
 
 import re
@@ -38,7 +36,6 @@ from api.tests.fixtures.pg import (
   insert_user,
   scalar,
 )
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,8 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 # The head module, untyped: the port at the previous pin has no kontantmetod_cutoff_blockers.
-year_end: Any = year_end_service
-HEAD = behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "readiness and the close at the pin (bookkeeping.delta.28)")
+
 
 PERIOD_END = "2024-12-31"
 
@@ -275,7 +271,6 @@ class TestValidateYearEndReadiness:
     assert "låser den sedan självt" in locked["message"]
     assert locked["message"] in result["errors"]
 
-  @HEAD
   async def test_blocks_a_year_an_sie_import_still_holds_with_sie_import_unfinished(self, session: AsyncSession) -> None:
     # crm#1029: the closing entry and the lock are refused while an SIE import holds the year, but only after the
     # currency revaluation has posted.
@@ -489,7 +484,6 @@ class TestValidateYearEndReadiness:
     assert result["unexplainedGaps"] == [{"gap_start": 5, "gap_end": 7, "series": "A"}]
 
   # BFNAR 2013:2: the gate must not pass on a series it could not check.
-  @HEAD
   async def test_blocks_with_voucher_gap_check_failed_when_gap_detection_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await books(session)
     await posted(session, s, 1)
@@ -503,7 +497,6 @@ class TestValidateYearEndReadiness:
     assert result["ready"] is False
     assert "VOUCHER_GAP_CHECK_FAILED" in codes(result)
 
-  @HEAD
   async def test_blocks_with_voucher_gap_check_failed_when_the_explanations_cannot_be_read(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -529,7 +522,6 @@ class TestValidateYearEndReadiness:
     assert result["blockers"] == []
     assert result["ready"] is True
 
-  @HEAD
   async def test_blocks_with_draft_check_failed_when_the_draft_count_fails(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await self._numbered(session)
     refuse_read(monkeypatch, session, "status = 'draft'", "statement timeout")
@@ -538,7 +530,6 @@ class TestValidateYearEndReadiness:
     assert result["blockers"] == [{"code": "DRAFT_CHECK_FAILED", "message": "Kontrollen av utkast i perioden kunde inte genomföras: försök igen"}]
     assert result["errors"] == [b["message"] for b in result["blockers"]]
 
-  @HEAD
   async def test_blocks_with_voucher_gap_check_failed_when_the_sequence_counter_read_fails(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -549,7 +540,6 @@ class TestValidateYearEndReadiness:
     assert result["blockers"] == [{"code": "VOUCHER_GAP_CHECK_FAILED", "message": "Kontrollen av nummerräknaren i serie A kunde inte genomföras: försök igen"}]
     assert result["sequenceMismatches"] == []
 
-  @HEAD
   async def test_blocks_with_voucher_gap_check_failed_when_the_highest_voucher_number_read_fails(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -608,7 +598,6 @@ class TestValidateYearEndReadiness:
     assert "Nästa räkenskapsperiod har redan ingående balanser bokförda" in result["errors"]
     assert "NEXT_PERIOD_HAS_IB" in codes(result)
 
-  @HEAD
   async def test_blocks_on_a_posted_ib_the_next_period_has_no_pointer_to(self, session: AsyncSession) -> None:
     # An IB booked as a voucher (gnubok_create_voucher with is_opening_balance) carries no pointer. Reading the pointer
     # alone let the close run and post a second IB on top (ÅRL 2:4: one IB = UB).
@@ -617,7 +606,6 @@ class TestValidateYearEndReadiness:
     assert result["ready"] is False
     assert "NEXT_PERIOD_HAS_IB" in codes(result)
 
-  @HEAD
   async def test_execute_year_end_closing_posts_nothing_when_the_next_period_has_a_pointerless_ib(self, session: AsyncSession) -> None:
     s, _ = await self._pointerless_ib(session)
     before = await entry_count(session, s)
@@ -625,7 +613,6 @@ class TestValidateYearEndReadiness:
       await year_end_service.execute_year_end_closing(session, s.company_id, s.user_id, str(s.fiscal_period_id))
     assert await entry_count(session, s) == before
 
-  @HEAD
   async def test_generate_opening_balances_refuses_before_reading_or_posting_anything_when_the_next_year_has_an_ib(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -664,7 +651,6 @@ class TestTheCompanyLockDateOverTheYearsLastDay:
     await settings(session, s, locked_through=locked_through, auto_lock_days=auto_lock_days)
     return await validate(session, s)
 
-  @HEAD
   async def test_blocks_when_the_lock_date_is_the_years_last_day_naming_the_date_and_the_way_out(self, session: AsyncSession) -> None:
     result = await self.readiness(session, PERIOD_END, 30)
     assert result["ready"] is False
@@ -674,13 +660,11 @@ class TestTheCompanyLockDateOverTheYearsLastDay:
     assert "Flytta först tillbaka låsdatumet under Inställningar \u2192 Bokföring" in message
     assert "automatisk låsning är på: stäng av den medan bokslutet görs, annars kan datumet låsas igen nästa natt" in message
 
-  @HEAD
   async def test_blocks_a_later_lock_date_too_and_names_that_date(self, session: AsyncSession) -> None:
     found = blocker(await self.readiness(session, "2025-03-31", 90), "COMPANY_LOCK_DATE")
     assert found is not None
     assert "låst till och med 2025-03-31" in found["message"]
 
-  @HEAD
   async def test_is_the_same_block_with_automatic_locking_off(self, session: AsyncSession) -> None:
     off = await self.readiness(session, PERIOD_END, None)
     on = await self.readiness(session, PERIOD_END, 30)
@@ -702,7 +686,6 @@ class TestTheCompanyLockDateOverTheYearsLastDay:
     assert "PERIOD_ALREADY_CLOSED" in found
     assert "COMPANY_LOCK_DATE" not in found
 
-  @HEAD
   async def test_fails_closed_when_the_lock_cannot_be_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     unreadable_lock(monkeypatch, PERIOD_END)
     result = await self.readiness(session, None, None)
@@ -749,7 +732,6 @@ class TestTheYearBeforeStillTakesVerifikat:
   def check_failed(result: dict[str, Any]) -> str | None:
     return next((w for w in result["warnings"] if "föregående räkenskapsår" in w and "kunde inte genomföras" in w), None)
 
-  @HEAD
   async def test_warns_without_blocking_when_the_year_before_is_open(self, session: AsyncSession) -> None:
     result = await self.readiness(session, {})
     warning = self.open_year(result)
@@ -777,7 +759,6 @@ class TestTheYearBeforeStillTakesVerifikat:
   async def test_does_not_warn_when_the_company_lock_date_covers_the_last_day_of_the_year_before(self, session: AsyncSession) -> None:
     await self._says_nothing(await self.readiness(session, {}, "2023-12-31"))
 
-  @HEAD
   async def test_still_warns_when_the_company_lock_date_stops_the_day_before_that_last_day(self, session: AsyncSession) -> None:
     assert self.open_year(await self.readiness(session, {}, "2023-12-30")) is not None
 
@@ -787,7 +768,6 @@ class TestTheYearBeforeStillTakesVerifikat:
   async def test_does_not_warn_about_an_open_earlier_year_across_a_gap(self, session: AsyncSession) -> None:
     await self._says_nothing(await self.readiness(session, {}, years=("2022-01-01", "2022-12-31")))
 
-  @HEAD
   async def test_says_the_check_could_not_be_made_without_blocking_when_the_year_before_cannot_be_read(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -799,7 +779,6 @@ class TestTheYearBeforeStillTakesVerifikat:
     assert result["blockers"] == []
     assert result["ready"] is True
 
-  @HEAD
   async def test_says_the_same_when_the_verdict_for_its_last_day_cannot_be_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     # The verdict fails closed (reported as locked): that must not read as "the year before is locked".
     result = await self.readiness(session, {}, broken=lambda: unreadable_lock(monkeypatch, "2023-12-31"))
@@ -875,7 +854,6 @@ class TestKontantmetodCutoffGate:
     assert not {"KONTANTMETOD_CUTOFF_REQUIRED", "KONTANTMETOD_CUTOFF_CHECK_FAILED"} & set(codes(result))
     assert result["ready"] is True
 
-  @HEAD
   async def test_warns_never_to_storno_the_vandningar_of_a_legacy_cut_off(self, session: AsyncSession) -> None:
     """The assertion the pin added to the case above: LEGACY_KONTANTMETOD_VANDNING."""
     result = await self._legacy_cutoff_posted(session)
@@ -919,7 +897,6 @@ class TestKontantmetodCutoffGate:
     return await validate(session, s)
 
   # #3440: the interim block is lifted, so the blocker sends the user to preview and post the per-invoice cut-off.
-  @HEAD
   async def test_blocks_and_sends_the_user_to_preview_and_post_the_cut_off(self, session: AsyncSession) -> None:
     s, _ = await cash_books(session)
     await customer_invoice(session, s)
@@ -932,7 +909,6 @@ class TestKontantmetodCutoffGate:
     assert not re.search("tillfälligt|vändning", found["message"])
 
   # Per invoice (#3440) there is no vändning, so the cut-off no longer waits for the next fiscal year.
-  @HEAD
   async def test_needs_no_next_fiscal_year_the_blocker_names_the_invoices_to_carry(self, session: AsyncSession) -> None:
     s, _ = await cash_books(session, next_year=False)
     await customer_invoice(session, s)
@@ -1349,15 +1325,14 @@ def registry_sv(code: str) -> str:
   return entry.message_sv
 
 
-@HEAD
 class TestKontantmetodCutoffBlockers:
   """The year-end readiness texts of the cut-off (#3440)."""
 
   async def test_has_nothing_to_say_about_a_complete_cut_off(self) -> None:
-    assert year_end.kontantmetod_cutoff_blockers(assessment(complete=True), has_next_period=False) == []
+    assert year_end_service.kontantmetod_cutoff_blockers(assessment(complete=True), has_next_period=False) == []
 
   async def test_asks_to_post_the_carries_with_no_vandning_and_no_next_period_requirement(self) -> None:
-    [message] = messages(year_end.kontantmetod_cutoff_blockers(assessment(plans=2), has_next_period=False))
+    [message] = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(plans=2), has_next_period=False))
     assert re.search(
       r"^2 fakturor var obetalda vid periodens slut och ska årsomföras: .*BFL 5 kap 2 §.*Förhandsgranska och bokför avgränsningen innan bokslut\.$", message
     )
@@ -1379,7 +1354,7 @@ class TestKontantmetodCutoffBlockers:
     )
     legacy = SimpleNamespace(side="customer", invoice_id="inv-old", reference="F-OLD", legacy_period_end="2025-12-31")
     found = messages(
-      year_end.kontantmetod_cutoff_blockers(
+      year_end_service.kontantmetod_cutoff_blockers(
         assessment(paid_before_posting=[paid], paid_before_posting_manual=[manual], rot_partial_manual=["F-ROT"], legacy_covered=[legacy]),
         has_next_period=False,
       )
@@ -1393,27 +1368,27 @@ class TestKontantmetodCutoffBlockers:
 
   # crm#1712: a header-only supplier invoice (a provider migration's) is named with what clears it.
   async def test_names_a_supplier_invoice_with_no_rows_and_what_clears_it(self) -> None:
-    found = messages(year_end.kontantmetod_cutoff_blockers(assessment(plans=1, rowless_supplier_invoices=["ankomstnr 12"]), has_next_period=False))
+    found = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(plans=1, rowless_supplier_invoices=["ankomstnr 12"]), has_next_period=False))
     assert len(found) == 2
     assert re.search(
       r"^1 leverantörsfaktura som var obetald vid periodens slut saknar fakturarader.*ankomstnr 12\. Lägg till raderna.*befintliga verifikation", found[1]
     )
     rowless = [f"ankomstnr {i + 1}" for i in range(12)]
-    [many] = messages(year_end.kontantmetod_cutoff_blockers(assessment(rowless_supplier_invoices=rowless), has_next_period=False))
+    [many] = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(rowless_supplier_invoices=rowless), has_next_period=False))
     assert re.search(r"^12 leverantörsfakturor .*ankomstnr 10 och 2 till\.", many)
 
   async def test_names_at_most_ten_invoices(self) -> None:
     refs = [f"F-{i + 1}" for i in range(12)]
-    found = messages(year_end.kontantmetod_cutoff_blockers(assessment(rot_partial_manual=refs), has_next_period=False))
+    found = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(rot_partial_manual=refs), has_next_period=False))
     assert found[0].endswith("F-10 och 2 till.")
 
   async def test_says_only_what_to_fix_when_an_invoice_has_an_unusable_moms_setting(self) -> None:
     unusable = assessment(plans=1, unknown_vat_treatment=["F-9"], rot_partial_manual=["F-ROT"])
-    [message] = messages(year_end.kontantmetod_cutoff_blockers(unusable, has_next_period=False))
+    [message] = messages(year_end_service.kontantmetod_cutoff_blockers(unusable, has_next_period=False))
     assert re.search("^1 fakturor kan inte tas med .*momsinställning", message)
 
   async def test_keeps_the_legacy_messages_for_a_legacy_period(self) -> None:
-    [no_next, *_] = messages(year_end.kontantmetod_cutoff_blockers(assessment(mode="legacy"), has_next_period=False))
+    [no_next, *_] = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(mode="legacy"), has_next_period=False))
     assert re.search("äldre kontantmetodavgränsning med vändning.*nästa räkenskapsår", no_next)
-    [stale, *_] = messages(year_end.kontantmetod_cutoff_blockers(assessment(mode="legacy"), has_next_period=True))
+    [stale, *_] = messages(year_end_service.kontantmetod_cutoff_blockers(assessment(mode="legacy"), has_next_period=True))
     assert stale.startswith("En tidigare kontantmetodavgränsning stämmer inte längre med reskontran")

@@ -311,7 +311,7 @@ class TestLinkInvoiceToVoucher:
     inv, entry = await self.linkable(session, company, user, 1000)
     outcome = await self.link(session, company, user, inv["id"], entry)
     assert outcome.ok
-    assert tail.anchored == [(company, str(inv["id"]))]
+    assert tail.anchored == [(company, str(inv["id"]), str(user.id))]
 
   async def test_does_not_touch_the_invoice_pdf_when_the_rpc_rejects_the_link(self, session: AsyncSession, company: UUID, user: User, tail: Tail) -> None:
     inv = await invoice(session, company, user, status="paid", paid_amount=1000, remaining_amount=0)

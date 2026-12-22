@@ -19,9 +19,7 @@ as in the TS, and the omföring and the object balances are replaced as the TS d
 fixture's. The real trial balance is sorted by account number where the TS's mock listed the closing account last, so
 the fixture's ingående balans lines are compared in that order.
 
-All six wait for year-end-service.ts at the pin (bookkeeping.delta.28): the port at the previous pin takes no `posting`,
-names voucher series A itself and does not turn the revaluation back. The three that run with POSTING_EVENTS shadow
-wait for the posting port too (bookkeeping.api.18).
+The three that run with POSTING_EVENTS shadow wait for the posting port (bookkeeping.api.18).
 """
 
 import inspect
@@ -45,17 +43,10 @@ from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_r
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call, without_event_links
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "the posting context, the series map and the återföring of the revaluation"),
-]
-
-# The head module, untyped: the port at the previous pin takes no `posting`.
-year_end: Any = year_end_service
+pytestmark = pytest.mark.asyncio
 
 FIXTURE = Path(__file__).parent / "fixtures" / "year_end_service.engine-input.json"
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
@@ -243,12 +234,12 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) 
       patch.setattr(reports, "validate_balance_continuity", broken_continuity if scenario.get("continuity_fails") else continuity)
       args = (session, s.company_id, s.user_id, str(s.fiscal_period_id))
       if alone:
-        await year_end.generate_opening_balances(*args, next_id, posting)
+        await year_end_service.generate_opening_balances(*args, next_id, posting)
       elif scenario.get("fails"):
         with pytest.raises(year_end_service.YearEndError, match=scenario["fails"]):
-          await year_end.execute_year_end_closing(*args, posting)
+          await year_end_service.execute_year_end_closing(*args, posting)
       else:
-        await year_end.execute_year_end_closing(*args, posting)
+        await year_end_service.execute_year_end_closing(*args, posting)
     ids = {str(s.company_id): COMPANY, str(s.user_id): USER, str(s.fiscal_period_id): CLOSING, next_id: NEXT}
     ids |= {entry_id: f"je-{n}" for n, entry_id in enumerate(recorder.entry_ids, start=1)}
     recorded = mapped(recorder.calls, ids)
@@ -344,7 +335,7 @@ class TestYearEndCloseEngineInput:
     matches(
       closing,
       {
-        "kind": "year_end.closing",
+        "kind": "year_end_service.closing",
         "category": None,
         "occurred_on": "2025-12-31",
         "subject_type": "fiscal_period",
@@ -382,7 +373,7 @@ class TestYearEndCloseEngineInput:
     # The stornos of a failed close: system_derived, still naming the approval, dated the day.
     events = await terms(session, named(runs, CONTINUITY_FAILS))
     assert [(e["kind"], e["subject_id"]) for e in events] == [
-      ("year_end.closing", CLOSING),
+      ("year_end_service.closing", CLOSING),
       ("ledger.opening_balance", NEXT),
       ("ledger.storno", NEXT),
       ("ledger.storno", CLOSING),
@@ -414,7 +405,7 @@ class RevaluationClose:
   calls: list[tuple[str, str]]
 
   async def run(self) -> None:
-    await year_end.execute_year_end_closing(self.session, self.company_id, self.user_id, self.period_id, lambda: {"linkBasis": USER_CREATED})
+    await year_end_service.execute_year_end_closing(self.session, self.company_id, self.user_id, self.period_id, lambda: {"linkBasis": USER_CREATED})
 
 
 async def close_with_revaluation(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) -> RevaluationClose:

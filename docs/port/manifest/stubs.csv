@@ -481,6 +481,7 @@ api.sie.service.previous_year_has_bookkeeping,import_export,bookkeeping.delta.24
 api.sie.service.ensure_sie_fiscal_period,import_export,bookkeeping.delta.24,src/lib/import/sie-import.ts:ensureFiscalPeriod (test_previous_year_doors.py),todo,
 api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration (test_previous_year_doors.py replaces it),todo,
 api.reports.service.generate_kassaflodesanalys_with_statement,reports,bookkeeping.delta.24,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement (test_previous_year_doors.py),todo,
+api.sie.opening_balance_existing.find_existing_opening_balance,import_export,bookkeeping.delta.28,"src/lib/import/opening-balance/existing.ts (whole file, ported ahead; import_export.api.19 closes the file)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

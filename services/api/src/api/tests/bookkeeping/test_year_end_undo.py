@@ -132,7 +132,7 @@ class TestUndoYearEndClosing:
     assert dict(await period(session, s.fiscal_period_id)) == before
     assert await statuses(session, company) == {"year_end": "posted", "opening_balance": "posted", "result_appropriation": "posted"}
     assert out.logs[0] == "Period: FY 2024 (2024-01-01 - 2024-12-31)"
-    assert out.logs[1] == 'Closing entry: A3 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]'
+    assert out.logs[1] == 'Closing entry: I1 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]'
     assert out.logs[2] == "Next period: Räkenskapsår 2025 (2025-01-01 - 2025-12-31)"
     assert out.logs[-8:] == [
       "\nDry run only. Planned actions:",
@@ -142,7 +142,7 @@ class TestUndoYearEndClosing:
       + '"Ingående balans Räkenskapsår 2025" [opening_balance/posted] (clears IB link + flag on next period)',
       "  3. Reset next period continuity_verified to NULL",
       "  4. Reopen FY 2024: is_closed=false, closed_at=null, locked_at=null",
-      '  5. Storno A3 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]',
+      '  5. Storno I1 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]',
       "  6. Clear closing_entry_id on the reopened period (+ audit_log)",
       "Re-run with --commit to apply.",
     ]
@@ -183,7 +183,7 @@ class TestUndoYearEndClosing:
     assert (audit["user_id"], audit["action"], audit["table_name"], audit["record_id"]) == (user.id, "UPDATE", "fiscal_periods", s.fiscal_period_id)
     assert audit["description"] == (
       "Administrative year-end undo: period reopened (FY 2024, 2024-01-01 to 2024-12-31); "
-      + f"closing entry A3 reversed by storno {out.logs[out.logs.index('Reversing closing entry…') + 1].removeprefix('  posted storno ')} "
+      + f"closing entry I1 reversed by storno {out.logs[out.logs.index('Reversing closing entry…') + 1].removeprefix('  posted storno ')} "
       + "and detached; auto-generated new-year entries reversed on user request."
     )
     assert audit["old_state"]["is_closed"] is True

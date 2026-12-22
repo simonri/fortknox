@@ -143,7 +143,9 @@ class TestYearEndCloseRoute:
     data = res.json()["data"]
 
     closing = data["closingEntry"]
-    assert (closing["source_type"], closing["status"], closing["voucher_number"], closing["entry_date"]) == ("year_end", "posted", 3, "2024-12-31")
+    assert (closing["source_type"], closing["status"], closing["entry_date"]) == ("year_end", "posted", "2024-12-31")
+    # The company's series for year_end, not a hardcoded A.
+    assert (closing["voucher_series"], closing["voucher_number"]) == ("I", 1)
     assert closing["description"] == "Årsbokslut FY 2024"
     next_period = data["nextPeriod"]
     assert (next_period["name"], next_period["period_start"], next_period["period_end"]) == ("Räkenskapsår 2025", "2025-01-01", "2025-12-31")
