@@ -474,7 +474,7 @@ class TestFeeRowsRpcAndStagedPreviewAgree:
 
     async def test_invoices_less_fees_short_of_the_row_names_the_fees(self, fees: FeeWorld) -> None:
       result = await self.refused(fees, await fees.row(990), [await fees.customer_invoice(1000)], [{"account": "6570", "amount": 30}])
-      assert (result["code"], result["details"]) == ("BATCH_AMOUNT_BELOW_TX", {"allocated": 1000, "fees": 30, "tx_amount_abs": 990})
+      assert (result["code"], result["details"]) == ("BATCH_AMOUNT_BELOW_TX", {"allocated": 1000, "fees": 30, "debts": 0, "tx_amount_abs": 990})
 
     async def test_six_rows_a_fraction_of_an_ore_a_zero_and_a_text_amount(self, fees: FeeWorld) -> None:
       allocations = [await fees.customer_invoice(1000)]

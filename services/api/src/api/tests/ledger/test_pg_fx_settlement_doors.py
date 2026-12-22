@@ -10,9 +10,8 @@ remainder times the rate: 176.70 EUR at 11.123 is 1965.43, and a registration of
 öre that was stranded on the ledger lands on 3960/7960 instead.
 
 The doors are the Python ports of the RPCs (api.reconciliation.service.match_batch_allocate,
-api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher). Their
-head bodies (the foreign-row refusal, the carried-SEK clearing, the fx_deviation_too_large limit) are their owners'
-delta chunks: the cases that need them are xfail until those land (FOLLOWUPS). fxDeviationTooLarge,
+api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher). The
+preview's head body is invoicing's delta chunk: the cases that need it are xfail until it lands (FOLLOWUPS). fxDeviationTooLarge,
 sekBookedSettlement and document_carried_sek are PortStubs of bookkeeping, invoicing and documents (needs_stub).
 match_batch_allocate resolved its actor from auth.uid(), so it runs under `as_user`.
 """
@@ -42,9 +41,6 @@ D = Decimal
 
 _arrival = count(700_001)
 
-AWAITS_RECONCILIATION_DELTA = pytest.mark.xfail(
-  strict=False, reason="match_batch_allocate's head body (foreign row refused, carried SEK cleared) is reconciliation's delta row; wave 7 makes it strict"
-)
 AWAITS_PREVIEW_DELTA = pytest.mark.xfail(
   strict=False, reason="buildBatchAllocationPreview at head (no transaction currency) is invoicing's delta row; wave 7 makes it strict"
 )
@@ -224,7 +220,6 @@ def preview_lines(preview: Mapping[str, Any]) -> list[str]:
 
 
 class TestAForeignBankRow:
-  @AWAITS_RECONCILIATION_DELTA
   async def test_is_refused_its_figure_never_lands_in_the_kronor_columns(self, session: AsyncSession) -> None:
     company = await seed_company(session)
     cash_account_id = await insert_cash_account(session, company.company_id, "1932", currency="EUR")
@@ -237,7 +232,6 @@ class TestAForeignBankRow:
     status = (await session.execute(text("SELECT status FROM invoices WHERE id = :id"), {"id": invoice_id})).scalar_one()
     assert status == "sent"
 
-  @AWAITS_RECONCILIATION_DELTA
   async def test_is_refused_on_a_supplier_invoice_too_in_a_third_currency_as_well(self, session: AsyncSession) -> None:
     company = await seed_company(session)
     cash_account_id = await insert_cash_account(session, company.company_id, "1932", currency="EUR")
@@ -248,7 +242,6 @@ class TestAForeignBankRow:
 
     assert matches(result, {"ok": False, "code": "BATCH_FOREIGN_CURRENCY", "details": {"currency": "EUR"}}), result
 
-  @AWAITS_RECONCILIATION_DELTA
   async def test_takes_no_oresavrundning_99_50_eur_on_a_100_eur_invoice_books_no_3740(self, session: AsyncSession) -> None:
     company = await seed_company(session)
     cash_account_id = await insert_cash_account(session, company.company_id, "1932", currency="EUR")
@@ -267,7 +260,6 @@ class TestAFullSettlementClearsWhatTheRegistrationLeft:
   rate = D("11.123")
   registered = D("1965.44")
 
-  @AWAITS_RECONCILIATION_DELTA
   async def test_on_1510_nothing_stays_on_the_ledger_of_a_paid_invoice(self, session: AsyncSession) -> None:
     company = await seed_company(session)
     registration = await registration_on(session, company, "1510", self.registered)
@@ -280,7 +272,6 @@ class TestAFullSettlementClearsWhatTheRegistrationLeft:
     assert await account_balance(session, [registration, result["journal_entry_id"]], "1510") == 0
     assert await lines_of(session, result["journal_entry_id"]) == ["1510 D0 K1965.44", "3960 D0 K4.56", "1930 D1970 K0"]
 
-  @AWAITS_RECONCILIATION_DELTA
   async def test_on_2440_nothing_stays_on_the_ledger_of_a_paid_invoice(self, session: AsyncSession) -> None:
     company = await seed_company(session)
     registration = await registration_on(session, company, "2440", self.registered)
