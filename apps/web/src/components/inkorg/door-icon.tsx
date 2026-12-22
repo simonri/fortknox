@@ -1,8 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/door-icon.tsx (documents.web.02), ported early by documents.web.01.
-// Fortknox: next-intl is use-intl. BrandMark's `variant`/`vendor`/`logoUrl` and GlyphMark are parties.delta.02's
-// stubs until it lands (stubs/documents.csv).
+// Fortknox: next-intl is use-intl.
 
 import { useTranslations } from "use-intl";
 import {

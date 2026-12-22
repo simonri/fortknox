@@ -1,10 +1,10 @@
 # ruff: noqa: E501 (the rule regexes are kept whole, as in the TS)
 """Pre-classifier for counterparty keys: routes a key before entity resolution (port of src/lib/parties/classify.ts).
 
-Deterministic rules only; scored against the founder-labelled golden set on 2026-09-02 at 0.965 agreement (party
-recall 0.99, non-party recall 0.93) on 180 held-out keys, see scripts/parties/README.md.
+Deterministic rules only; scored against a hand-labelled golden set on 2026-09-02 at 0.965 agreement (party
+recall 0.99, non-party recall 0.93) on 180 held-out keys.
 
-Label vocabulary (settled with the founder 2026-09-02):
+Label vocabulary:
 - party: a real counterpart. AP prefixes always mean party. A marketplace or processor the company actually pays is a
   party; a card-platform line with an employee's name is a party; insurance premiums are parties.
 - category: an expense description with no counterpart in it.
@@ -68,7 +68,7 @@ _STOP = frozenset(
 )
 
 # Generic words voucher text uses for a category without a counterpart. Geographic tokens are deliberately absent:
-# "taxi stockholm" reads as a party to the founder, "taxiresor och parkering" does not.
+# "taxi stockholm" reads as a party to the operator, "taxiresor och parkering" does not.
 # fmt: off
 GENERIC_WORDS: tuple[str, ...] = (
   "inköp", "inkp", "kvitto", "kvitton", "fika", "diesel", "bensin", "bränsle", "försäkring", "telefon", "mobil", "hyra",

@@ -6,6 +6,7 @@ A module with jobs adds `from api.<module> import jobs as _<module>_jobs  # noqa
 from api.bookkeeping import jobs as _bookkeeping_jobs  # noqa: F401
 from api.common import jobs as _common_jobs  # noqa: F401
 from api.companies import jobs as _companies_jobs  # noqa: F401
+from api.customers import jobs as _customers_jobs  # noqa: F401
 from api.documents import jobs as _documents_jobs  # noqa: F401
 from api.events import jobs as _events_jobs  # noqa: F401
 from api.expenses import jobs as _expenses_jobs  # noqa: F401

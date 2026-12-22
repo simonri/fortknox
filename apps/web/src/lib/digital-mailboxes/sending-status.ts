@@ -26,3 +26,10 @@ export function sendingStateOf(
   if (connection?.send_state === "active") return "active";
   return connection?.send_request ?? "off";
 }
+
+/** The providers' own names: brand names, the same in every locale. Copied early by parties.delta.01. */
+export const DIGITAL_MAILBOX_PROVIDER_NAMES: Record<"kivra" | "billo", string> =
+  {
+    kivra: "Kivra",
+    billo: "Billo",
+  };

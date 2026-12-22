@@ -19,7 +19,7 @@ LEDGER_KEY_CASES: list[tuple[str, str]] = [
   ("Levfakt BEIJER BYGGMATERIAL AB (2089)", "beijer byggmaterial"),
   ("Levfakt Beijer Byggmaterial AB, 097 (1001)", "beijer byggmaterial"),
   ("Leverantörsfaktura från 18 Loopia, 1009146000", "loopia"),
-  ("Levfakt Varsego Sverige AB (178)", "varsego sverige"),
+  ("Levfakt Exempelgross Sverige AB (178)", "exempelgross sverige"),
   ("Levfkt 1555 Telge Energi", "telge energi"),
   ("Levbet. MiSUMi (2189107)", "misumi"),
   ("Kvitto OpenAI", "openai"),
@@ -114,8 +114,8 @@ class TestExtractNameCandidates:
     assert matches(extract_name_candidates("Delbetalning till 2 Fortnox Aktiebolag, faktura 4711")[0], {"name": "Fortnox AB", "foreign": False})
     assert matches(extract_name_candidates("Kundbet Acme Konsult AB")[0], {"name": "Acme Konsult AB", "foreign": False})
     assert matches(
-      extract_name_candidates("Rättelse: Leverantörsfaktura 18299, RosholmDell Advokatbyrå AB (ankomst 2)")[0],
-      {"name": "RosholmDell Advokatbyrå AB", "foreign": False},
+      extract_name_candidates("Rättelse: Leverantörsfaktura 18299, Nordljus Advokatbyrå AB (ankomst 2)")[0],
+      {"name": "Nordljus Advokatbyrå AB", "foreign": False},
     )
     assert matches(
       extract_name_candidates("Rättelse: Google oktober · Google Cloud EMEA Limited (Irland, EU). Faktura 2025-09-30")[0],

@@ -1,7 +1,8 @@
 """Ports of the party decision and alias route tests:
 
-- src/app/api/parties/__tests__/route.test.ts, the decide/merge/promote cases (12 of 20; the register, dossier and
+- src/app/api/parties/__tests__/route.test.ts, the decide/merge/promote cases (12 of 21; the register, dossier and
   suggest cases come with their routes in parties.api.02/.03)
+- src/app/api/parties/aliases/__tests__/route.test.ts (5: who may correct an alias, and the rename)
 - src/app/api/parties/__tests__/counterparts.test.ts, the aliases cases (4 of 10; the list and resolver run cases
   come with their routes)
 
@@ -16,7 +17,8 @@ import httpx
 import pytest
 from api.models.user import User
 from api.tests.fixtures.pg import insert_company
-from api.tests.parties.conftest import insert_party, insert_row, row
+from api.tests.parties.conftest import anonymous, as_viewer, insert_party, insert_row, row
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -259,3 +261,65 @@ class TestCrossTenant:
     assert (stored["superseded_at"], stored["display_name"]) == (None, "Hansson")
     listed = (await client.get("/parties/list?period=all")).json()["data"]
     assert listed["rows"] == [] and listed["counts"]["total"] == 0
+
+
+class TestAliasWriteGate:
+  """The write policies on counterparty_aliases checked membership only, so the route's require_write is what keeps a
+  viewer out."""
+
+  NOT_SAME: dict[str, Any] = {"aliasKeys": ["kortkop webhallen"], "action": "not_same"}
+
+  async def live(self, session: AsyncSession, company: UUID) -> UUID:
+    return await insert_row(
+      session,
+      "counterparty_aliases",
+      {
+        "company_id": company,
+        "alias_key": "kortkop webhallen",
+        "sample_text": "KORTKOP WEBHALLEN",
+        "display_name": "Webhalen",
+        "kind": "merchant",
+        "country": "SE",
+        "what": "elektronik",
+        "source": "model",
+        "confidence": 0.9,
+        "band": "link",
+      },
+    )
+
+  async def aliases(self, session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
+    rows = await session.execute(text("SELECT * FROM counterparty_aliases WHERE company_id = :c ORDER BY superseded_at NULLS LAST"), {"c": company})
+    return [dict(r) for r in rows.mappings()]
+
+  async def test_answers_401_without_a_session(self, app: FastAPI, session: AsyncSession, company: UUID) -> None:
+    await self.live(session, company)
+    assert (await anonymous(app, "POST", "/parties/aliases", json=self.NOT_SAME)).status_code == 401
+    assert len(await self.aliases(session, company)) == 1
+
+  async def test_answers_403_to_a_viewer_and_writes_nothing(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.live(session, company)
+    await as_viewer(session, company, user)
+    assert (await client.post("/parties/aliases", json=self.NOT_SAME)).status_code == 403
+    [only] = await self.aliases(session, company)
+    assert only["superseded_at"] is None
+
+  async def test_answers_400_to_a_rename_without_a_name(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.post("/parties/aliases", json={"aliasKeys": ["kortkop webhallen"], "action": "rename"})).status_code == 400
+
+  async def test_answers_404_when_no_live_alias_carries_the_keys(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    assert (await client.post("/parties/aliases", json={"aliasKeys": ["okand"], "action": "not_same"})).status_code == 404
+    assert await self.aliases(session, company) == []
+
+  async def test_lets_a_member_rename_supersedes_the_live_row_and_records_the_answer(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await session.execute(text("UPDATE company_members SET role = 'member' WHERE company_id = :c AND user_id = :u"), {"c": company, "u": user.id})
+    old = await self.live(session, company)
+    party = await insert_party(session, company, user.id, display_name="Webhallen")
+    res = await client.post("/parties/aliases", json={"aliasKeys": ["kortkop webhallen"], "action": "rename", "name": "Webhallen"})
+    assert res.status_code == 200
+    assert res.json()["data"] == {"updated": 1, "partyId": str(party)}
+    superseded, answer = await self.aliases(session, company)
+    assert (superseded["id"], superseded["human_outcome"]) == (old, "disagree")
+    assert (answer["user_id"], answer["alias_key"], answer["party_id"], answer["display_name"]) == (user.id, "kortkop webhallen", party, "Webhallen")
+    assert (answer["source"], float(answer["confidence"]), answer["band"], answer["verified"]) == ("person", 1.0, "link", True)

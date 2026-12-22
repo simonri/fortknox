@@ -1,5 +1,6 @@
 """Workspace services. Stubs for the parts other modules need before workspace is ported (PLAN 4.10)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -48,3 +49,14 @@ async def set_company_data_choice(
 async def is_ai_switched_off(session: AsyncSession, company_id: str, now: float | None = None) -> bool:
   """Whether the company switched AI off (company_capability_config, the data-choices AI key), cached per company."""
   raise PortStub("src/lib/legal/data-choices-store.ts:isAiSwitchedOff")
+
+
+async def companies_with_pooling_off(session: AsyncSession, company_ids: Sequence[str]) -> set[str]:
+  """Of `company_ids`, the ones whose data must not join what is shared across companies: the ones that opted out of
+  pooling and every sandbox company. Raises on a failed read, so a caller that shares can refuse to."""
+  raise PortStub("src/lib/legal/data-choices-store.ts:companiesWithPoolingOff")
+
+
+async def is_pooling_on(session: AsyncSession, company_id: str) -> bool:
+  """Whether one company's patterns may join the shared ones. False on a failed read."""
+  raise PortStub("src/lib/legal/data-choices-store.ts:isPoolingOn")

@@ -558,7 +558,7 @@ class TestRestore:
 # portal_service writes through purchasing's URL rule and key fold (receipt-hunt/company-portals.ts) and names a
 # supplier by parties' vendor marks: the writes wait on those owners.
 NORMALIZE_PORTAL_URL = "api.expenses.receipt_hunt.company_portals.normalize_portal_url"
-PORTAL_NAMING = f"{NORMALIZE_PORTAL_URL}, api.expenses.receipt_hunt.company_portals.portal_key_for, api.parties.vendor_marks.vendor_key_for"
+PORTAL_NAMING = f"{NORMALIZE_PORTAL_URL}, api.expenses.receipt_hunt.company_portals.portal_key_for"
 
 
 async def insert_portal(

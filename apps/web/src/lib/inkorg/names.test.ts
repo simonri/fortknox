@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/inkorg/__tests__/names.test.ts (documents.api.07). The known-vendor case is it.fails (needs_stub parties.api.05) until parties ports lib/vendor-marks.
+// Port of Accounted's src/lib/inkorg/__tests__/names.test.ts (documents.api.07).
 import { describe, expect, it } from "vitest";
 import { readableName } from "./names";
 
@@ -19,7 +19,7 @@ describe("readableName", () => {
     expect(readableName("KJELL & CO 1043")).toBe("Kjell & Co 1043");
   });
 
-  it.fails("keeps a known vendor's own spelling (needs_stub parties.api.05)", () => {
+  it("keeps a known vendor's own spelling", () => {
     expect(readableName("IKEA KUNGENS KURVA")).toBe("IKEA Kungens Kurva");
     expect(readableName("PAYPAL *SPOTIFY")).toBe("PayPal *Spotify");
     expect(readableName("OPENAI *CHATGPT SUBSCR")).toBe(

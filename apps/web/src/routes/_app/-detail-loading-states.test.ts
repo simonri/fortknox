@@ -112,6 +112,7 @@ describe("detail pages do not gate on the bare centred spinner", () => {
 //
 // Fortknox: each list's loading.tsx was ported at the previous pin; the owner's delta chunk named here brings it to
 // the f55bc8614 pin (ListPageSkeleton), and the case runs once that chunk closes (./-source-pins.ts ownerAtPin).
+// A route may name the component itself as its pendingComponent instead of rendering it in JSX.
 const LIST_LOADING_AT_PREVIOUS_PIN: Record<string, string> = {
   customers: "parties.delta.01",
   suppliers: "parties.delta.01",
@@ -142,7 +143,11 @@ describe("register lists share the list silhouette", () => {
       `${segment} route's pendingComponent (loading.tsx) renders ListPageSkeleton`,
       () => {
         expect(
-          sources.some((source) => source.includes("<ListPageSkeleton")),
+          sources.some((source) =>
+            /<ListPageSkeleton|\bpendingComponent\s*:\s*ListPageSkeleton\b/.test(
+              source,
+            ),
+          ),
         ).toBe(true);
       },
     );

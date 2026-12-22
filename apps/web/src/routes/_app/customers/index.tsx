@@ -1,41 +1,34 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/customers/page.tsx; its loading.tsx is the route's pendingComponent (CustomersLoading below). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation is useAppRouter and the router-state useSearchParams/usePathname, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next/link is the router's Link, next-intl is use-intl. The export menu and the import button are reports' and import_export's stubs (render nothing).
+// Port of Accounted's src/app/(dashboard)/customers/page.tsx; its loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router is useAppRouter, next/link is the router's Link, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next-intl is use-intl. The import/export menu is import_export's stub (renders nothing).
 
 import { Button } from "@fortknox/ui/components/button";
+import { CreateDrawer } from "@fortknox/ui/components/create-drawer";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@fortknox/ui/components/dialog";
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
+  SHOW_MORE_STEP,
+  ShowMoreFooter,
+  SortableTh,
+  TD_CLASS,
+} from "@fortknox/ui/components/dry-table";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronUp,
-  Lock,
-  Plus,
-  Users,
-} from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { RegisterImportButton } from "@/components/import/RegisterImportButton";
-import { ReportExportMenu } from "@/components/reports/ReportExportMenu";
-import { EmptyCustomers, EmptyState } from "@/components/ui/empty-state";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import { LockClosedIcon, PlusIcon, UsersIcon } from "@/components/icons";
+import { RegisterActionsMenu } from "@/components/import/RegisterActionsMenu";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  EmptyCustomers,
+  EmptyState,
+  LoadError,
+} from "@/components/ui/empty-state";
 import { customerListIdentifier } from "@/lib/customers/mask-personal-number";
 import { compareCustomerNumbers } from "@/lib/customers/sort";
 import {
@@ -44,20 +37,17 @@ import {
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { useUrlSort } from "@/lib/hooks/use-url-sort";
+import { invoiceTermsFor } from "@/lib/invoices/due-date";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import {
-  usePathname,
-  useSearchParams,
-} from "@/lib/navigation/use-search-params";
+  dominantPartyType,
+  partyTypeSuffix,
+} from "@/lib/parties/list-type-suffix";
 import { useCompanySettings, useCustomers } from "@/lib/reference-data/hooks";
 import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
 import { cn } from "@/lib/utils";
 import type { CreateCustomerInput, Customer, CustomerType } from "@/types";
-
-export const Route = createFileRoute("/_app/customers/")({
-  component: CustomersPage,
-  pendingComponent: CustomersLoading,
-});
 
 const CustomerForm = lazy(() => import("@/components/customers/CustomerForm"));
 
@@ -72,6 +62,11 @@ function CustomerFormLoading() {
   );
 }
 
+export const Route = createFileRoute("/_app/customers/")({
+  component: CustomersPage,
+  pendingComponent: ListPageSkeleton,
+});
+
 const CUSTOMER_TYPE_LABEL_KEYS: Record<CustomerType, string> = {
   individual: "type_individual",
   swedish_business: "type_swedish_business",
@@ -79,26 +74,30 @@ const CUSTOMER_TYPE_LABEL_KEYS: Record<CustomerType, string> = {
   non_eu_business: "type_non_eu_business",
 };
 
+/** Tie order for the list's normal type: business first. */
+const CUSTOMER_TYPE_ORDER: readonly CustomerType[] = [
+  "swedish_business",
+  "individual",
+  "eu_business",
+  "non_eu_business",
+];
+
 type SortColumn =
   | "customer_number"
   | "name"
-  | "customer_type"
   | "identifier"
   | "email"
   | "city"
   | "created_at";
-type SortDir = "asc" | "desc";
 
 const SORTABLE_COLUMNS: ReadonlyArray<SortColumn> = [
   "customer_number",
   "name",
-  "customer_type",
   "identifier",
   "email",
   "city",
   "created_at",
 ];
-const INITIAL_VISIBLE_ROWS = 100;
 
 // Business rows show org_number; individual rows show the masked
 // personnummer the API returns, and a legacy individual row that still
@@ -121,86 +120,67 @@ function CustomersPageInner() {
     customers,
     isLoading: customersLoading,
     error: customersError,
+    refresh: refreshCustomers,
   } = useCustomers();
   const isLoading = customersLoading && customers.length === 0;
+  // A failed first load says so in place of the rows; a failed refresh keeps
+  // the rows on screen and says so in one line above them.
+  const loadFailed = Boolean(customersError) && customers.length === 0;
+  const refreshFailed = Boolean(customersError) && customers.length > 0;
   const [searchTerm, setSearchTerm] = useState("");
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
+  const [visibleCount, setVisibleCount] = useState(SHOW_MORE_STEP);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   // Company default payment terms (Inställningar → Fakturering). Prefilled
   // into the new-customer form so it opens on the company's own default
   // instead of a hardcoded 30.
   // Default payment terms from the session-cached settings row; the dialog
   // falls back to 30 until (or unless) the company set one.
   const { settings: companySettings } = useCompanySettings();
-  const companyDefaultTerms =
-    typeof companySettings?.invoice_default_days === "number" &&
-    companySettings.invoice_default_days > 0
-      ? companySettings.invoice_default_days
-      : null;
+  const companyDefaultTerms = companySettings
+    ? invoiceTermsFor(undefined, companySettings.invoice_default_days)
+    : null;
   const { toast } = useToast();
   const t = useTranslations("customers");
   const tCommon = useTranslations("common");
+  const tEmpty = useTranslations("empty");
   const errorLocale = useLocale() as ErrorLocale;
 
   const router = useAppRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
-  const sortParam = searchParams.get("sort");
-  const dirParam = searchParams.get("dir");
-  const sortColumn: SortColumn = (
-    SORTABLE_COLUMNS as ReadonlyArray<string>
-  ).includes(sortParam ?? "")
-    ? (sortParam as SortColumn)
-    : "name";
-  const sortDir: SortDir = dirParam === "desc" ? "desc" : "asc";
+  const resetVisible = useCallback(() => setVisibleCount(SHOW_MORE_STEP), []);
+  const {
+    column: sortColumn,
+    direction: sortDir,
+    toggle: updateSort,
+  } = useUrlSort(SORTABLE_COLUMNS, "name", resetVisible);
 
-  const updateSort = useCallback(
-    (column: SortColumn) => {
-      setVisibleCount(INITIAL_VISIBLE_ROWS);
-      const params = new URLSearchParams(searchParams.toString());
-      let nextDir: SortDir = "asc";
-      if (column === sortColumn) {
-        nextDir = sortDir === "asc" ? "desc" : "asc";
-      }
-      params.set("sort", column);
-      params.set("dir", nextDir);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [searchParams, sortColumn, sortDir, router, pathname],
-  );
-
-  useEffect(() => {
-    if (!customersError) return;
-    toast({
-      title: t("load_failed_title"),
-      description: t("load_failed_description"),
-      variant: "destructive",
-    });
-  }, [customersError, toast, t]);
-
+  // A network error or a non-JSON 502 used to throw out of the handler and
+  // leave the drawer spinning: every failure now ends in a sentence in the
+  // drawer's footer, and the spinner always stops.
   async function handleCreateCustomer(data: CreateCustomerInput) {
     setIsCreating(true);
-
-    const response = await apiFetch("/customers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      toast({
-        title: t("create_failed_title"),
-        description: getErrorMessage(result, {
-          context: "customer",
-          locale: errorLocale,
-        }),
-        variant: "destructive",
+    setCreateError(null);
+    try {
+      const response = await apiFetch("/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-    } else {
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setCreateError(
+          getErrorMessage(result, {
+            context: "customer",
+            statusCode: response.status,
+            locale: errorLocale,
+          }),
+        );
+        return;
+      }
       toast({
         title: t("created_title"),
         description: t("created_description", { name: data.name }),
@@ -209,9 +189,13 @@ function CustomersPageInner() {
       // this page's copy.
       await invalidateReferenceData("ref:customers");
       setIsDialogOpen(false);
+    } catch (err) {
+      setCreateError(
+        getErrorMessage(err, { context: "customer", locale: errorLocale }),
+      );
+    } finally {
+      setIsCreating(false);
     }
-
-    setIsCreating(false);
   }
 
   const filteredCustomers = useMemo(() => {
@@ -263,10 +247,6 @@ function CustomersPageInner() {
           av = a.name || "";
           bv = b.name || "";
           break;
-        case "customer_type":
-          av = a.customer_type || "";
-          bv = b.customer_type || "";
-          break;
         case "identifier":
           av = getIdentifier(a);
           bv = getIdentifier(b);
@@ -290,156 +270,168 @@ function CustomersPageInner() {
     return arr;
   }, [filteredCustomers, sortColumn, sortDir]);
   const visibleCustomers = sortedCustomers.slice(0, visibleCount);
-
-  // Sortable dry-table head: the button inherits the uppercase hairline
-  // styling from TH_CLASS on the th.
-  // biome-ignore lint/correctness/noComponentHookFactories: Accounted declares the header inside the register, where it reads the sort state; kept as ported (PLAN 1).
-  function SortableHeader({
-    column,
-    label,
-    className,
-  }: {
-    column: SortColumn;
-    label: string;
-    className?: string;
-  }) {
-    const isActive = sortColumn === column;
-    const Icon = isActive
-      ? sortDir === "asc"
-        ? ChevronUp
-        : ChevronDown
-      : ChevronsUpDown;
-    return (
-      <th className={cn(TH_CLASS, className)}>
-        <button
-          type="button"
-          onClick={() => updateSort(column)}
-          className="inline-flex items-center gap-1 uppercase transition-colors duration-150 hover:text-foreground"
-        >
-          {label}
-          <Icon className="h-3 w-3 opacity-70" aria-hidden="true" />
-        </button>
-      </th>
-    );
-  }
+  // The Typ column said "Svenskt företag eller organisation" on nearly every
+  // row: the whole register's most common type goes unsaid, and a row of
+  // another type carries it after the name.
+  const dominantType = useMemo(
+    () =>
+      dominantPartyType(
+        customers.map((c) => c.customer_type),
+        CUSTOMER_TYPE_ORDER,
+      ),
+    [customers],
+  );
 
   return (
     <div className="space-y-8">
-      {/* Page header (concept scene 25): title + import + export + Ny kund */}
+      {/* Page header (concept scene 25): title + import/export menu + Ny kund */}
       <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-          {t("title")}
-        </h1>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <RegisterImportButton entity="customers" />
-          <ReportExportMenu
-            size="sm"
-            items={[
-              { format: "xlsx", href: "/api/export/customers" },
-              { format: "csv", href: "/api/export/customers?format=csv" },
-            ]}
-          />
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button
-                size="sm"
-                disabled={!canWrite}
-                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-              >
-                {canWrite ? (
-                  <Plus className="mr-2 h-4 w-4" />
-                ) : (
-                  <Lock className="mr-2 h-4 w-4" />
-                )}
-                {t("new_customer")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{t("add_customer")}</DialogTitle>
-              </DialogHeader>
-              <Suspense fallback={<CustomerFormLoading />}>
-                <CustomerForm
-                  onSubmit={handleCreateCustomer}
-                  isLoading={isCreating}
-                  initialData={
-                    companyDefaultTerms !== null
-                      ? { default_payment_terms: companyDefaultTerms }
-                      : undefined
-                  }
-                />
-              </Suspense>
-            </DialogContent>
-          </Dialog>
-        </div>
+        <h1 className="page-header-title">{t("title")}</h1>
+        <PageHeaderActions className="flex flex-wrap items-center justify-end gap-2">
+          <RegisterActionsMenu entity="customers" />
+          <Button
+            size="toolbar"
+            disabled={!canWrite}
+            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+            onClick={() => setIsDialogOpen(true)}
+          >
+            {canWrite ? (
+              <PlusIcon className="h-4 w-4" />
+            ) : (
+              <LockClosedIcon className="h-4 w-4" />
+            )}
+            {t("new_customer")}
+          </Button>
+          {/* A small record is created in a drawer over its list (V7 creation
+              forms): the list stays in place behind it. */}
+          <CreateDrawer
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) setCreateError(null);
+            }}
+            title={t("new_customer")}
+            formId="create-customer-form"
+            submitLabel={t("create_submit")}
+            submitting={isCreating}
+            error={createError}
+          >
+            <Suspense fallback={<CustomerFormLoading />}>
+              <CustomerForm
+                onSubmit={handleCreateCustomer}
+                isLoading={isCreating}
+                initialData={
+                  companyDefaultTerms !== null
+                    ? { default_payment_terms: companyDefaultTerms }
+                    : undefined
+                }
+                formId="create-customer-form"
+              />
+            </Suspense>
+          </CreateDrawer>
+        </PageHeaderActions>
       </div>
 
-      {/* Toolbar: search (concept) */}
+      {/* Toolbar: search at the right end (V7 list toolbars) */}
       <div className="flex flex-wrap items-center gap-2">
         <ToolbarSearch
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
           placeholder={t("search_placeholder")}
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
-            setVisibleCount(INITIAL_VISIBLE_ROWS);
+            setVisibleCount(SHOW_MORE_STEP);
           }}
         />
       </div>
 
+      {refreshFailed && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void refreshCustomers(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="ml-auto hidden h-3.5 w-28 lg:block" />
+              <Skeleton className="hidden h-3.5 w-40 md:block" />
+              <Skeleton className="hidden h-3.5 w-20 sm:block" />
+            </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void refreshCustomers()}
+        />
       ) : sortedCustomers.length === 0 ? (
         searchTerm ? (
-          <EmptyState
-            icon={Users}
-            title={t("no_search_results_title")}
-            description={
-              <span data-ph-mask="">
-                {t("no_search_results_description", { term: searchTerm })}
-              </span>
-            }
-          />
-        ) : (
+          <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+            <span data-ph-mask="">
+              {t("no_search_results_description", { term: searchTerm })}
+            </span>
+            <Button variant="link" onClick={() => setSearchTerm("")}>
+              {tCommon("clear_search")}
+            </Button>
+          </div>
+        ) : canWrite ? (
           <EmptyCustomers onAction={() => setIsDialogOpen(true)} />
+        ) : (
+          // A read-only member gets the same empty state without the create action.
+          <EmptyState
+            icon={UsersIcon}
+            title={tEmpty("preset_customers_title")}
+            description={tEmpty("preset_customers_description")}
+          />
         )
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="-mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   {hasCustomerNumbers && (
-                    <SortableHeader
-                      column="customer_number"
+                    <SortableTh
+                      direction={
+                        sortColumn === "customer_number" ? sortDir : null
+                      }
+                      onSort={() => updateSort("customer_number")}
                       label={t("col_customer_number")}
                       className="hidden sm:table-cell"
                     />
                   )}
-                  <SortableHeader
-                    column="name"
+                  <SortableTh
+                    direction={sortColumn === "name" ? sortDir : null}
+                    onSort={() => updateSort("name")}
                     label={t("col_name")}
                     className="w-full"
                   />
-                  <SortableHeader
-                    column="customer_type"
-                    label={t("col_type")}
-                  />
-                  <SortableHeader
-                    column="identifier"
+                  <SortableTh
+                    direction={sortColumn === "identifier" ? sortDir : null}
+                    onSort={() => updateSort("identifier")}
                     label={t("col_identifier")}
                     className="hidden lg:table-cell"
                   />
-                  <SortableHeader
-                    column="email"
+                  <SortableTh
+                    direction={sortColumn === "email" ? sortDir : null}
+                    onSort={() => updateSort("email")}
                     label={t("col_email")}
                     className="hidden md:table-cell"
                   />
-                  <SortableHeader
-                    column="city"
+                  <SortableTh
+                    direction={sortColumn === "city" ? sortDir : null}
+                    onSort={() => updateSort("city")}
                     label={t("col_city")}
                     className="hidden sm:table-cell"
                   />
@@ -448,6 +440,10 @@ function CustomersPageInner() {
               <tbody className="stagger-enter">
                 {visibleCustomers.map((customer) => {
                   const identifier = getIdentifier(customer);
+                  const typeSuffix = partyTypeSuffix(
+                    customer.customer_type,
+                    dominantType,
+                  );
                   return (
                     <tr
                       key={customer.id}
@@ -468,21 +464,22 @@ function CustomersPageInner() {
                           page: a success chip on most rows marks the normal
                           state, not an exception (convention 5). */}
                       <td className={cn(TD_CLASS, "max-w-0 w-full")}>
-                        <Link
-                          to={`/customers/${customer.id}` as string}
-                          className="block truncate hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {customer.name}
-                        </Link>
-                      </td>
-                      <td
-                        className={cn(
-                          TD_CLASS,
-                          "whitespace-nowrap text-muted-foreground",
-                        )}
-                      >
-                        {t(CUSTOMER_TYPE_LABEL_KEYS[customer.customer_type])}
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          <Link
+                            to={`/customers/${customer.id}` as string}
+                            className="min-w-0 truncate hover:underline"
+                            title={customer.name}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {customer.name}
+                          </Link>
+                          {typeSuffix &&
+                            CUSTOMER_TYPE_LABEL_KEYS[typeSuffix] && (
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                {t(CUSTOMER_TYPE_LABEL_KEYS[typeSuffix])}
+                              </span>
+                            )}
+                        </span>
                       </td>
                       <td
                         className={cn(
@@ -497,6 +494,7 @@ function CustomersPageInner() {
                           TD_CLASS,
                           "hidden max-w-[220px] truncate text-muted-foreground md:table-cell",
                         )}
+                        title={customer.email || undefined}
                       >
                         {customer.email || ""}
                       </td>
@@ -520,19 +518,11 @@ function CustomersPageInner() {
             {t("count_summary", { count: customers.length })}
           </p>
 
-          {visibleCount < sortedCustomers.length && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setVisibleCount((count) => count + INITIAL_VISIBLE_ROWS)
-                }
-              >
-                {tCommon("load_more")}
-              </Button>
-            </div>
-          )}
+          <ShowMoreFooter
+            shown={visibleCount}
+            total={sortedCustomers.length}
+            onMore={() => setVisibleCount((count) => count + SHOW_MORE_STEP)}
+          />
         </>
       )}
     </div>
@@ -541,61 +531,8 @@ function CustomersPageInner() {
 
 function CustomersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Skeleton className="h-9 w-40" />
-            <Skeleton className="h-10 w-32" />
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton />}>
       <CustomersPageInner />
     </Suspense>
-  );
-}
-
-/** src/app/(dashboard)/customers/loading.tsx: the route's pendingComponent. */
-function CustomersLoading() {
-  return (
-    <div className="space-y-8">
-      {/* Title (24px) + export menu + "Ny kund" action (pills) */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader title={<Skeleton className="h-4 w-32" />} />
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
-        </div>
-      </div>
-
-      {/* Search toolbar */}
-      <Skeleton className="h-9 w-full" />
-
-      {/* Borderless table: header row + single-line rows */}
-      <div>
-        <div className="flex h-10 items-center gap-4 border-b border-border px-4">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="ml-auto h-3 w-14" />
-        </div>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-40" />
-            <div className="flex items-center gap-6">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -1,14 +1,11 @@
 """Supplier register routes (ports of src/app/api/suppliers/** and src/app/api/export/suppliers, parties.api.01):
 
-  GET    /suppliers              the roster: the company's suppliers that are not archived, by name
-  POST   /suppliers              create a supplier
-  GET    /suppliers/{id}         one supplier with its invoice stats per currency
-  PUT    /suppliers/{id}         update (the fields the body carries)
-  DELETE /suppliers/{id}         delete a supplier without supplier invoices
-  GET    /export/suppliers       the register as xlsx (default) or csv (?format=csv)
-
-supabase-js leaves undefined keys out of the JSON body, so an insert or update writes only the fields the request
-carried; the ports do the same.
+GET    /suppliers              the roster: the company's suppliers that are not archived, by name
+POST   /suppliers              create a supplier (api.suppliers.commands)
+GET    /suppliers/{id}         one supplier with its invoice stats per currency
+PUT    /suppliers/{id}         update the fields the body carries (api.suppliers.commands)
+DELETE /suppliers/{id}         delete a supplier without supplier invoices
+GET    /export/suppliers       the register as xlsx (default) or csv (?format=csv)
 """
 
 from decimal import Decimal
@@ -18,51 +15,30 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.agent import service as operations
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.api_schemas.parties import CreateSupplierSchema, UpdateSupplierSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
-from api.events.bus import event_bus
-from api.events.types import SupplierCreated, event
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.money import round_ore
 from api.parties.exports import export_response, register_export
-from api.parties.rows import attempt, insert_returning, json_rows, select_rows, sqlstate, update_returning
+from api.parties.rows import attempt, json_rows, select_rows
 from api.reports import service as xlsx
 from api.sie import service as register
+from api.suppliers import commands
 
 router = APIRouter(tags=["suppliers"])
 
-# The body fields the create and update write, in the TS's insert order.
-_FIELDS = (
-  "name",
-  "supplier_type",
-  "email",
-  "phone",
-  "address_line1",
-  "address_line2",
-  "postal_code",
-  "city",
-  "country",
-  "org_number",
-  "vat_number",
-  "bankgiro",
-  "plusgiro",
-  "bank_account",
-  "iban",
-  "bic",
-  "clearing_number",
-  "account_number",
-  "default_expense_account",
-  "default_payment_terms",
-  "default_currency",
-  "notes",
-)
+# A non-uuid id (the browser on /suppliers/new) can never match a row: 404 before any query.
+SUPPLIER_ID_PARAMS = {"supplier_id": "SUPPLIER_NOT_FOUND"}
 
 
-def _org_details(body: dict[str, Any]) -> dict[str, Any]:
-  return {"orgNumber": body["org_number"]} if "org_number" in body else {}
+def _operation(ctx: RouteContext, log: Any) -> OperationContext:
+  return OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=log)
 
 
 @router.get("/suppliers", summary="List the supplier roster", response_model=None)
@@ -70,7 +46,7 @@ def _org_details(body: dict[str, Any]) -> dict[str, Any]:
 async def list_suppliers(ctx: RouteContext) -> Response:
   """Archived rows (soft-deleted via the v1 API: archived_at + is_active=false) stay in the table for BFL retention but
   are not part of the roster; the same canonical filter as the v1 list route."""
-  result = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id, "archived_at": None}, order="name ASC")
+  result = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id, "archived_at": None}, order="name ASC, id ASC")
   if result.error is not None:
     ctx.log.error("supplier list failed", error=str(result.error))
     return error_response(result.error, ctx.log, request_id=ctx.request_id)
@@ -80,28 +56,17 @@ async def list_suppliers(ctx: RouteContext) -> Response:
 @router.post("/suppliers", summary="Create a supplier", response_model=None)
 @with_route_context("supplier.create", require_write=True)
 async def create_supplier(request: Request, ctx: RouteContext) -> Response:
-  log = ctx.log
   try:
-    body = zod_output(await validate_body(request, CreateSupplierSchema, log=log, operation="supplier.create"))
+    body = zod_output(await validate_body(request, CreateSupplierSchema, log=ctx.log, operation="supplier.create"))
   except ValidationFailed as failed:
     return failed.response
 
-  values: dict[str, Any] = {"user_id": ctx.user.id, "company_id": ctx.company_id, **{key: body[key] for key in _FIELDS if key in body}}
-  values["country"] = body["country"] if body.get("country") is not None else "SE"
-  # ?? not ||: 0 days (betalning direkt) is a value, not a missing one (#2070).
-  values["default_payment_terms"] = body["default_payment_terms"] if body.get("default_payment_terms") is not None else 30
-  values["default_currency"] = body.get("default_currency") or "SEK"
-
-  inserted = await insert_returning(ctx.session, "suppliers", values)
-  if inserted.error is not None:
-    if sqlstate(inserted.error) == "23505":
-      return error_response_from_code("SUPPLIER_DUPLICATE_ORG_NUMBER", log, request_id=ctx.request_id, details=_org_details(body))
-    log.error("supplier insert failed", error=str(inserted.error))
-    return error_response_from_code("SUPPLIER_CREATE_FAILED", log, request_id=ctx.request_id, details={"reason": get_error_message(inserted.error)})
-  data = json_rows(inserted)[0]
-
-  await event_bus.emit(event(SupplierCreated(supplier=data, company_id=str(ctx.company_id), user_id=str(ctx.user.id))), session=ctx.session)
-  return JSONResponse({"data": data})
+  outcome = await commands.create_supplier(_operation(ctx, ctx.log), body)
+  if not outcome.ok:
+    # This door has always answered the registry message, not the command's message_sv.
+    details = {"reason": get_error_message(outcome.error)} if outcome.code == "SUPPLIER_CREATE_FAILED" else outcome.details
+    return error_response_from_code(str(outcome.code), ctx.log, request_id=ctx.request_id, details=details)
+  return JSONResponse({"data": outcome.data})
 
 
 def _amount(value: Any) -> Decimal:
@@ -120,7 +85,8 @@ def supplier_stats(invoices: list[dict[str, Any]]) -> dict[str, Any]:
   for inv in invoices:
     currency = inv.get("currency") or "SEK"
     row = per_currency.setdefault(currency, {"total_outstanding": Decimal(0), "total_paid": Decimal(0)})
-    if inv.get("status") not in ("paid", "credited"):
+    # What the supplier ledger reads as open: a reversed or disputed invoice has a remainder nobody is asked to pay.
+    if inv.get("status") in MATCHABLE_SUPPLIER_INVOICE_STATUSES:
       row["total_outstanding"] += _amount(inv.get("remaining_amount"))
     row["total_paid"] += _amount(inv.get("paid_amount"))
   by_currency = [
@@ -132,7 +98,7 @@ def supplier_stats(invoices: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 @router.get("/suppliers/{supplier_id}", summary="Get one supplier with invoice stats", response_model=None)
-@with_route_context("supplier.get")
+@with_route_context("supplier.get", uuid_params=SUPPLIER_ID_PARAMS)
 async def get_supplier(ctx: RouteContext, supplier_id: str) -> Response:
   op_log = ctx.log.bind(supplierId=supplier_id)
   found = await select_rows(ctx.session, "suppliers", {"id": supplier_id, "company_id": ctx.company_id})
@@ -146,13 +112,13 @@ async def get_supplier(ctx: RouteContext, supplier_id: str) -> Response:
     {"supplier_id": supplier_id, "company_id": ctx.company_id},
     columns="status, total, remaining_amount, paid_amount, currency",
   )
-  # The error was not read: no rows count as none.
-  stats = supplier_stats([dict(r) for r in invoices.rows] if invoices.error is None else [])
-  return JSONResponse({"data": {**supplier, "stats": stats}})
+  if invoices.error is not None:
+    raise invoices.error
+  return JSONResponse({"data": {**supplier, "stats": supplier_stats([dict(r) for r in invoices.rows])}})
 
 
 @router.put("/suppliers/{supplier_id}", summary="Update a supplier", response_model=None)
-@with_route_context("supplier.update", require_write=True)
+@with_route_context("supplier.update", require_write=True, uuid_params=SUPPLIER_ID_PARAMS)
 async def update_supplier(request: Request, ctx: RouteContext, supplier_id: str) -> Response:
   op_log = ctx.log.bind(supplierId=supplier_id)
   try:
@@ -160,23 +126,14 @@ async def update_supplier(request: Request, ctx: RouteContext, supplier_id: str)
   except ValidationFailed as failed:
     return failed.response
 
-  update_data = {key: body[key] for key in _FIELDS if key in body}
-  updated = await update_returning(ctx.session, "suppliers", update_data, {"id": supplier_id, "company_id": ctx.company_id})
-  if updated.error is not None:
-    if sqlstate(updated.error) == "23505":
-      return error_response_from_code("SUPPLIER_DUPLICATE_ORG_NUMBER", op_log, request_id=ctx.request_id, details=_org_details(body))
-    op_log.error("supplier update failed", error=str(updated.error))
-    return error_response_from_code("SUPPLIER_UPDATE_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(updated.error)})
-  if len(updated.rows) != 1:
-    # .single() on zero rows is PostgREST's PGRST116, which this route did not tell apart from a failed update.
-    error = {"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}
-    op_log.error("supplier update failed", error=error["message"])
-    return error_response_from_code("SUPPLIER_UPDATE_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(error)})
-  return JSONResponse({"data": json_rows(updated)[0]})
+  outcome = await commands.update_supplier(_operation(ctx, op_log), supplier_id, body)
+  if not outcome.ok:
+    return operations.session_failure_response(outcome, op_log, ctx.request_id)
+  return JSONResponse({"data": outcome.data})
 
 
 @router.delete("/suppliers/{supplier_id}", summary="Delete a supplier without invoices", response_model=None)
-@with_route_context("supplier.delete", require_write=True)
+@with_route_context("supplier.delete", require_write=True, uuid_params=SUPPLIER_ID_PARAMS)
 async def delete_supplier(ctx: RouteContext, supplier_id: str) -> Response:
   op_log = ctx.log.bind(supplierId=supplier_id)
 
@@ -247,7 +204,7 @@ async def export_suppliers(request: Request, ctx: RouteContext) -> Response:
   log = ctx.log
   fmt = register.parse_export_format(request.query_params.get("format"))
   try:
-    suppliers = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id}, order="name ASC")
+    suppliers = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id}, order="name ASC, id ASC")
     if suppliers.error is not None:
       raise suppliers.error
     rows = json_rows(suppliers)

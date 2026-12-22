@@ -22,7 +22,7 @@ from api.money import round_ore
 from api.parties import rpc
 from api.parties.ledger_key import core_key, display_name_from_voucher_text, legacy_ledger_key
 from api.parties.name_extract import extract_name_candidates, extract_vat_numbers
-from api.parties.observed import ObservedParty, get_observed_parties
+from api.parties.observed import OBSERVED_PARTIES_MAX, ObservedParty, get_observed_parties
 from api.parties.register import _num, json_number
 from api.reports import service as reports
 
@@ -84,9 +84,19 @@ def _identities_from(evidence: Mapping[str, Any] | None) -> list[dict[str, Any]]
   return out
 
 
-def build_suggestions(*, observed: Sequence[ObservedParty], evidence: Sequence[Mapping[str, Any]], existing: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def build_suggestions(
+  *,
+  observed: Sequence[ObservedParty],
+  evidence: Sequence[Mapping[str, Any]],
+  existing: Sequence[Mapping[str, Any]],
+  archived_org_holders: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
   """Pure: decide what each observed party key becomes. Only keys the pre-classifier calls 'party' continue; the rest
-  are returned as skipped so callers can show why "Inköp av varor" is not a supplier."""
+  are returned as skipped so callers can show why "Inköp av varor" is not a supplier.
+
+  `archived_org_holders` are the archived parties that still hold an org number. They are out of every name and alias
+  lookup, but the unique index on (company, org number) counts them until they are merged away, so the hard key is
+  still theirs."""
   evidence_by_key = {e["key"]: e for e in evidence}
   by_org: dict[str, Mapping[str, Any]] = {}
   by_alias: dict[str, Mapping[str, Any]] = {}
@@ -110,6 +120,14 @@ def build_suggestions(*, observed: Sequence[ObservedParty], evidence: Sequence[M
       ac = core_key(a)
       if ac and ac != c:
         by_core.setdefault(ac, []).append(p)
+
+  # Who holds each org number, archived holders included, and which party an id is: _settle_org_numbers needs both to
+  # keep one org number on one party.
+  org_holder = {o: str(p["id"]) for o, p in by_org.items()}
+  for p in archived_org_holders:
+    if p.get("org_number"):
+      org_holder.setdefault(p["org_number"], str(p["id"]))
+  existing_by_id = {str(p["id"]): p for p in existing}
 
   items: list[dict[str, Any]] = []
   skipped: list[dict[str, Any]] = []
@@ -210,7 +228,38 @@ def build_suggestions(*, observed: Sequence[ObservedParty], evidence: Sequence[M
       item["party_id"] = str(existing_party["id"])
     item.update({"alias_keys": [o["key"]], "reason": reason, "facts": facts, "identities": identities})
     items.append(item)
-  return {"items": _group_by_legal_name(items), "skipped": skipped}
+  return {"items": _group_by_legal_name(_settle_org_numbers(items, org_holder, existing_by_id)), "skipped": skipped}
+
+
+def _settle_org_numbers(items: list[dict[str, Any]], org_holder: Mapping[str, str], existing_by_id: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """One org number, one party, settled before anything is written. An item reaches a party through an alias key or an
+  exact legal name and brings an org number that party lacks; apply_party_suggestions then writes the number onto it,
+  and the unique index refuses when another party of the company holds the number already (an archived one, or one this
+  same run creates from another key). The org number is the harder key, so:
+
+  - a number somebody holds sends the item to its holder;
+  - a number nobody holds goes to the first existing party an item brings it to, and every other item with that number
+    follows it there;
+  - an existing party that already has a different number keeps it (the RPC never overwrites one), and claims nothing."""
+  holder = dict(org_holder)
+  for item in items:
+    org, party_id = item.get("org_number"), item.get("party_id")
+    if not org or not party_id or org in holder:
+      continue
+    party = existing_by_id.get(party_id)
+    if party is not None and not party.get("org_number"):
+      holder[org] = party_id
+  for item in items:
+    org, party_id = item.get("org_number"), item.get("party_id")
+    holder_id = holder.get(org) if org else None
+    if not holder_id or holder_id == party_id:
+      continue
+    if party_id and existing_by_id.get(party_id, {}).get("org_number"):
+      continue
+    item["party_id"] = holder_id
+    item["reason"]["attach"] = "org_number"
+    item["reason"].pop("similar_to", None)
+  return items
 
 
 def _group_by_legal_name(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -265,12 +314,22 @@ def _letters_and_numbers(s: str) -> str:
   return "".join(out)
 
 
+# merge_parties raises this when no id but the survivor's is left to merge.
+_NOTHING_TO_MERGE = "nothing to merge"
+
+
 def plan_duplicate_merges(parties: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
   """Live parties that are the same counterpart written the same way, and which of them survives. Exact name only,
   after case, whitespace and punctuation. The survivor is the one with an org number, then a confirmed one, then the
   oldest, so nothing a person recorded is lost."""
   groups: dict[str, list[Mapping[str, Any]]] = {}
+  # One row per party: the same party listed twice is not its own namesake, and a plan to merge a party into itself is
+  # what merge_parties refuses with "nothing to merge".
+  seen: set[str] = set()
   for p in parties:
+    if str(p["id"]) in seen:
+      continue
+    seen.add(str(p["id"]))
     k = js_trim(_letters_and_numbers(p["display_name"].lower()))
     if _utf16_len(k) < 2:
       continue
@@ -291,9 +350,10 @@ def plan_duplicate_merges(parties: Sequence[Mapping[str, Any]]) -> list[dict[str
   return plans
 
 
-async def _live_parties(session: AsyncSession, company_id: UUID | str, columns: str) -> list[dict[str, Any]]:
+async def _unmerged_parties(session: AsyncSession, company_id: UUID | str, columns: str) -> list[dict[str, Any]]:
+  # created_at alone is not a total order: every party one run creates shares a timestamp. The id settles it.
   rows = await session.execute(
-    text(f"SELECT {columns} FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL AND archived_at IS NULL ORDER BY created_at ASC"),
+    text(f"SELECT {columns} FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL ORDER BY created_at ASC, id ASC"),
     {"c": str(company_id)},
   )
   return [dict(r) for r in rows.mappings()]
@@ -304,13 +364,15 @@ async def suggest_parties_for_company(
 ) -> dict[str, int]:
   """Run the pipeline for one company and persist the result. Safe to re-run: apply_party_suggestions is
   idempotent."""
-  observed = await get_observed_parties(session, company_id, from_date=from_date, limit=limit if limit is not None else 5000)
+  observed = await get_observed_parties(session, company_id, from_date=from_date, limit=limit if limit is not None else OBSERVED_PARTIES_MAX)
   evidence_data = await reports.get_ledger_key_evidence(session, company_id)
   evidence = evidence_data if isinstance(evidence_data, list) else []
 
-  existing = await _live_parties(session, company_id, "id, display_name, legal_name, org_number, alias_keys, status")
+  unmerged = await _unmerged_parties(session, company_id, "id, display_name, legal_name, org_number, alias_keys, status, archived_at")
+  existing = [p for p in unmerged if not p["archived_at"]]
+  archived_org_holders = [p for p in unmerged if p["archived_at"] and p["org_number"]]
 
-  built = build_suggestions(observed=observed, evidence=evidence, existing=existing)
+  built = build_suggestions(observed=observed, evidence=evidence, existing=existing, archived_org_holders=archived_org_holders)
   items, skipped = built["items"], built["skipped"]
   summary = {"observed": len(observed), "suggested": len(items), "skipped": len(skipped), "created": 0, "attached": 0, "identities": 0, "facts": 0, "merged": 0}
   chunk = max(1, chunk_size if chunk_size is not None else 200)
@@ -323,11 +385,14 @@ async def suggest_parties_for_company(
       summary[k] += (r or {}).get(k) or 0
   # The same name written the same way is one counterpart: fold the copies into the survivor the way a person would
   # with Slå ihop, undoable in the same way (merge_parties records a decision).
-  live = await _live_parties(session, company_id, "id, display_name, org_number, status, created_at")
+  live = [p for p in await _unmerged_parties(session, company_id, "id, display_name, org_number, status, created_at, archived_at") if not p["archived_at"]]
   for plan in plan_duplicate_merges(live):
     try:
       await rpc.merge_parties(session, company_id, user_id, plan["survivorId"], plan["mergedIds"], "Samma namn")
     except rpc.RpcError as e:
+      # Nothing left to fold in (another run got there first) is the state this loop is after, not a failure.
+      if _NOTHING_TO_MERGE in e.message.lower():
+        continue
       raise RuntimeError(f"merge_parties failed: {e.message}") from e
     summary["merged"] += len(plan["mergedIds"])
   return summary

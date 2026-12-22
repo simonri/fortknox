@@ -5,6 +5,7 @@
  * the Python port is api.suppliers.endpoints.supplier_stats (Decimal sums, roundOre).
  */
 
+import { isMatchableSupplierInvoiceStatus } from "@/lib/bookkeeping/matchable-statuses";
 import { roundOre } from "@/lib/money";
 
 interface Invoice {
@@ -15,7 +16,7 @@ interface Invoice {
   currency: string | null;
 }
 
-export function supplierStats(invoices: Invoice[] | null) {
+export function supplierStats(invoices: Invoice[]) {
   // Amounts are in each invoice's own currency, so a single sum across a
   // mixed-currency supplier would be meaningless: group per currency instead
   // (nearly every supplier has exactly one).
@@ -23,23 +24,23 @@ export function supplierStats(invoices: Invoice[] | null) {
     string,
     { total_outstanding: number; total_paid: number }
   >();
-  if (invoices) {
-    for (const inv of invoices) {
-      const currency = inv.currency || "SEK";
-      const row = perCurrency.get(currency) ?? {
-        total_outstanding: 0,
-        total_paid: 0,
-      };
-      if (inv.status !== "paid" && inv.status !== "credited") {
-        row.total_outstanding += inv.remaining_amount || 0;
-      }
-      row.total_paid += inv.paid_amount || 0;
-      perCurrency.set(currency, row);
+  for (const inv of invoices) {
+    const currency = inv.currency || "SEK";
+    const row = perCurrency.get(currency) ?? {
+      total_outstanding: 0,
+      total_paid: 0,
+    };
+    // What the supplier ledger reads as open: a reversed or disputed
+    // invoice has a remainder nobody is asked to pay.
+    if (isMatchableSupplierInvoiceStatus(inv.status)) {
+      row.total_outstanding += inv.remaining_amount || 0;
     }
+    row.total_paid += inv.paid_amount || 0;
+    perCurrency.set(currency, row);
   }
 
   return {
-    invoice_count: invoices?.length ?? 0,
+    invoice_count: invoices.length,
     by_currency: [...perCurrency.entries()]
       .map(([currency, row]) => ({
         currency,

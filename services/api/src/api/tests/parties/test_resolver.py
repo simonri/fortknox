@@ -1,10 +1,11 @@
 """Ports of the counterpart resolver lib tests, ported early by parties.api.01:
 
-- src/lib/parties/resolver/__tests__/preclean.test.ts (17 cases)
+- src/lib/parties/resolver/__tests__/preclean.test.ts (19 cases)
 - src/lib/parties/resolver/__tests__/plan.test.ts (13 cases)
 - src/lib/parties/resolver/__tests__/model-reading.test.ts (9 cases)
-- src/lib/parties/resolver/__tests__/directory.test.ts (8 cases)
+- src/lib/parties/resolver/__tests__/directory.test.ts (12 cases)
 - src/lib/parties/resolver/__tests__/run.test.ts (7 cases)
+- src/lib/parties/resolver/__tests__/run-model-failure.test.ts (1 case)
 
 The directory and run cases queued Supabase answers; here the rows are real: the promoted directory rows, the
 company's transactions, aliases and parties are inserted and the ported reads run against them.
@@ -17,6 +18,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+import pytest_asyncio
 from api.ai.types import AiUsage
 from api.models.user import User
 from api.parties.directory import PromotionCandidate, directory_keys_for, lookup_directory, match_seed, match_seed_text, promote_if_shared
@@ -38,6 +40,7 @@ from api.parties.resolver.run import candidates_for, group_strings, resolve_comp
 from api.settings import settings
 from api.tests.fixtures.pg import insert_company, insert_transaction, insert_user
 from api.tests.parties.conftest import insert_party
+from api.workspace import service as workspace_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,14 +61,14 @@ class TestRepairCharset:
 
 class TestParseLbLine:
   async def test_reads_the_payee_not_the_payer_block_out_of_a_bankgiro_payment_file_line(self) -> None:
-    assert parse_lb_line("2617264 DBT.VIEWLEDGER AB 144 240 2617264 350 Brorsan Brorsan AB c/o Johan Crona") == ("VIEWLEDGER AB", None)
+    assert parse_lb_line("2617264 DBT.LEVERANTOREN AB 144 240 2617264 350 Exempel Exempel AB c/o Kim Exempel") == ("LEVERANTOREN AB", None)
 
   async def test_keeps_the_giro_number_when_the_payee_is_written_with_one(self) -> None:
-    assert parse_lb_line("1655958320228 DBT.5050-1055 SKATTEVERK 144 240 1655958320228 350 Polytop AB") == ("SKATTEVERK", Giro("bg", "5050-1055"))
+    assert parse_lb_line("1655882244684 DBT.5050-1055 SKATTEVERK 144 240 1655882244684 350 Exempelbolaget AB") == ("SKATTEVERK", Giro("bg", "5050-1055"))
 
   async def test_stops_at_the_fnr_field(self) -> None:
-    lb = parse_lb_line("240 DBT.126-5974 LINDA WALLI Fnr 1180 144 Fnr 1180 350 Polytop AB")
-    assert lb is not None and lb[0] == "LINDA WALLI"
+    lb = parse_lb_line("240 DBT.126-5974 ANNA EXEMPEL Fnr 1180 144 Fnr 1180 350 Exempelbolaget AB")
+    assert lb is not None and lb[0] == "ANNA EXEMPEL"
 
   async def test_is_null_for_ordinary_memos(self) -> None:
     assert parse_lb_line("Kortköp 260828 KRONANS APOTEK AB") is None
@@ -83,8 +86,8 @@ class TestSplitRail:
     assert split_rail("ZETTLE_*12345")[:2] == ("Zettle", None)
 
   async def test_reads_the_payer_out_of_a_stripe_payment_and_keeps_the_fee_on_stripe(self) -> None:
-    assert split_rail("Stripe-betalning Erik Hellqvist")[:2] == ("Stripe", "Erik Hellqvist")
-    assert split_rail("Stripe-avgift (Stripe-betalning Erik Hellqvist)")[2] == "Stripe"
+    assert split_rail("Stripe-betalning Erik Exempel")[:2] == ("Stripe", "Erik Exempel")
+    assert split_rail("Stripe-avgift (Stripe-betalning Erik Exempel)")[2] == "Stripe"
     assert split_rail("Stripe: Automatic Taxes (2026-08-20): Automatic tax")[2] == "Stripe"
 
   async def test_names_the_facilitator_itself_when_the_star_part_is_a_reference(self) -> None:
@@ -117,7 +120,7 @@ class TestExtractDomain:
 
 class TestPreclean:
   async def test_produces_the_template_key_as_alias_key_and_the_classifier_label(self) -> None:
-    p = preclean("Lön Jakob Juni Överföring via internet")
+    p = preclean("Lön Anna Juni Överföring via internet")
     assert p.label == "payroll"
     assert len(p.alias_key) > 0
 
@@ -127,7 +130,7 @@ class TestPreclean:
     assert p.text == "KRONANS APOTEK AB"
 
   async def test_uses_the_payment_file_payee_as_the_text_and_keeps_the_giro(self) -> None:
-    p = preclean("1655958320228 DBT.5050-1055 SKATTEVERK 144 240 1655958320228 350 Polytop AB Lucas Wickström")
+    p = preclean("1655882244684 DBT.5050-1055 SKATTEVERK 144 240 1655882244684 350 Exempelbolaget AB Kim Exempel")
     assert (p.lb_payee, p.text, p.giro, p.legal_name) == ("SKATTEVERK", "SKATTEVERK", Giro("bg", "5050-1055"), None)
 
   async def test_splits_the_rail_off_and_keeps_the_sub_merchant_as_the_text(self) -> None:
@@ -170,7 +173,7 @@ class TestBandFor:
 
 class TestPlanAlias:
   async def test_names_nothing_for_salary_and_category_text_whatever_the_model_says(self) -> None:
-    d = plan_alias(PlanInput(pre=preclean("Lön Jakob Juni Överföring via internet"), model=reading(counterpart="Jakob", kind="person")))
+    d = plan_alias(PlanInput(pre=preclean("Lön Anna Juni Överföring via internet"), model=reading(counterpart="Jakob", kind="person")))
     assert (d.band, d.kind, d.display_name) == ("nil", "payroll", None)
 
   async def test_links_a_text_the_company_booked_before_to_its_own_party_after_a_document_and_before_the_directory(self) -> None:
@@ -184,20 +187,20 @@ class TestPlanAlias:
     assert has(suggested, partyId="p-web", source="ledger", confidence=0.9, band="link")
 
   async def test_keeps_a_salary_line_off_a_suggested_party_but_not_off_a_confirmed_one(self) -> None:
-    pre = preclean("Lön Jakob Juni Överföring via internet")
+    pre = preclean("Lön Anna Juni Överföring via internet")
     assert has(plan_alias(PlanInput(pre=pre, ledger=LedgerHit("p-j", "Lön Jakob", False))), band="nil", partyId=None)
-    assert has(plan_alias(PlanInput(pre=pre, ledger=LedgerHit("p-j", "Jakob Wennberg", True))), partyId="p-j", source="ledger")
+    assert has(plan_alias(PlanInput(pre=pre, ledger=LedgerHit("p-j", "Anna Exempel", True))), partyId="p-j", source="ledger")
 
   async def test_lets_a_document_outrank_the_directory_and_the_model(self) -> None:
     d = plan_alias(
       PlanInput(
         pre=preclean("Hotel at Booking.com K3667 Kortköp/uttag"),
-        document=DocumentHit(supplier_name="Hotel Skeppsholmen AB", party_id="p-1"),
+        document=DocumentHit(supplier_name="Strandhotellet AB", party_id="p-1"),
         directory=DirectoryHit(name="Booking.com", kind="merchant", confidence=0.95),
         model=reading(counterpart="Booking.com"),
       )
     )
-    assert has(d, source="document", displayName="Hotel Skeppsholmen AB", partyId="p-1", band="link", kind="invoice_supplier")
+    assert has(d, source="document", displayName="Strandhotellet AB", partyId="p-1", band="link", kind="invoice_supplier")
 
   async def test_takes_the_directory_before_the_model_and_marks_a_giro_hit_as_an_anchor(self) -> None:
     via_directory = plan_alias(
@@ -210,7 +213,7 @@ class TestPlanAlias:
     assert has(via_directory, source="directory", displayName="Squarespace", band="link", what="Webbplatsbyggare, SaaS")
     via_giro = plan_alias(
       PlanInput(
-        pre=preclean("1655958320228 DBT.5050-1055 SKATTEVERK 144 240 1655958320228 350 Polytop AB"),
+        pre=preclean("1655882244684 DBT.5050-1055 SKATTEVERK 144 240 1655882244684 350 Exempelbolaget AB"),
         directory=DirectoryHit(name="Skatteverket", kind="authority", confidence=0.98, via_giro=True),
       )
     )
@@ -226,7 +229,7 @@ class TestPlanAlias:
       )
     )
     assert has(skatt, displayName="Skatteverket", source="anchor", band="link")
-    assert has(plan_alias(PlanInput(pre=preclean("Lön Jakob Juni Överföring via internet"))), kind="payroll", band="nil")
+    assert has(plan_alias(PlanInput(pre=preclean("Lön Anna Juni Överföring via internet"))), kind="payroll", band="nil")
 
   async def test_takes_a_giro_number_the_register_already_knows_before_anything_else(self) -> None:
     d = plan_alias(
@@ -307,13 +310,13 @@ class TestIsGrounded:
     assert is_grounded("Klarna", "xyz", [], "Klarna") is True
 
   async def test_rejects_a_name_borrowed_from_elsewhere(self) -> None:
-    assert is_grounded("Sofia Carter", "+46730731501") is False
+    assert is_grounded("Anna Exempel", "+46701740605") is False
 
 
 class TestParseReading:
   async def test_drops_an_ungrounded_name_and_lowers_the_confidence(self) -> None:
-    item = {"i": 1, "pick": None, "counterpart": "Sofia Carter", "kind": "person", "rail": None, "country": None, "what": None, "confidence": "medium"}
-    r = parse_reading(item, line(text="+46730731501"), "m")
+    item = {"i": 1, "pick": None, "counterpart": "Anna Exempel", "kind": "person", "rail": None, "country": None, "what": None, "confidence": "medium"}
+    r = parse_reading(item, line(text="+46701740605"), "m")
     assert r is not None and (r.counterpart, r.grounded, r.confidence, r.kind) == (None, False, "low", "unsure")
 
   async def test_keeps_a_pick_only_when_it_is_one_of_the_offered_candidates(self) -> None:
@@ -350,6 +353,18 @@ class TestReadCounterparts:
     assert (out[1].counterpart, out[1].confidence, out[1].model) == ("Fittja Matmarknad", "medium", "haiku-test")
     assert len(await read_counterparts([line()], _FakeAi(error=RuntimeError("boom")))) == 0  # type: ignore[arg-type]
 
+  async def test_names_the_lines_of_a_failed_batch_and_only_those_so_the_caller_can_leave_them_unread(self) -> None:
+    class FirstBatchFails(_FakeAi):
+      async def generate_structured(self, request: Any) -> Any:
+        self.error = RuntimeError("Bedrock 503") if self.calls == 0 else None
+        return await super().generate_structured(request)
+
+    item = {"i": 21, "pick": None, "counterpart": "Fittja Matmarknad", "kind": "merchant", "rail": None, "country": None, "what": None, "confidence": "high"}
+    failed: set[int] = set()
+    out = await read_counterparts([line(i=k + 1) for k in range(25)], FirstBatchFails({"items": [item]}), failed)  # type: ignore[arg-type]
+    assert sorted(failed) == list(range(1, 21))
+    assert list(out) == [21]
+
 
 class TestVerifyCounterparts:
   async def test_returns_a_verdict_per_line_and_unsure_for_anything_else(self) -> None:
@@ -376,7 +391,7 @@ class TestMatchSeedText:
 
 class TestMatchSeed:
   async def test_settles_a_giro_number_outright(self) -> None:
-    hit = match_seed(preclean("1655958320228 DBT.5050-1055 SKATTEVERK 144 240 1655958320228 350 Polytop AB"))
+    hit = match_seed(preclean("1655882244684 DBT.5050-1055 SKATTEVERK 144 240 1655882244684 350 Exempelbolaget AB"))
     assert hit is not None and (hit.name, hit.kind, hit.confidence, hit.key) == ("Skatteverket", "authority", 0.98, "bg:5050-1055")
 
   async def test_tries_the_sub_merchant_of_a_facilitator_string_first(self) -> None:
@@ -431,6 +446,12 @@ async def live_alias(session: AsyncSession, company_id: UUID, key: str, name: st
   )
 
 
+async def data_choice(session: AsyncSession, company_id: UUID, key: str, enabled: bool) -> None:
+  await session.execute(
+    text("INSERT INTO company_capability_config (company_id, capability_key, enabled) VALUES (:c, :k, :e)"), {"c": company_id, "k": key, "e": enabled}
+  )
+
+
 class TestPromoteIfShared:
   async def test_promotes_only_when_two_companies_produced_the_same_reading_never_a_person(self, session: AsyncSession) -> None:
     owner = await insert_user(session)
@@ -443,6 +464,55 @@ class TestPromoteIfShared:
     assert await promote_if_shared(session, PromotionCandidate("anna", "Anna", "person", None, None, None)) is False
     await live_alias(session, a, "x", "X")
     assert await promote_if_shared(session, PromotionCandidate("x", "X", "merchant", None, None, None)) is False
+
+
+class TestPromoteIfSharedCountsOnlyCompaniesThatPool:
+  """Inställningar, Datadelning och AI."""
+
+  CANDIDATE = PromotionCandidate("railway", "Railway", "merchant", None, "US", None)
+
+  @pytest_asyncio.fixture
+  async def pair(self, session: AsyncSession) -> tuple[UUID, UUID]:
+    owner = await insert_user(session)
+    a, b = await insert_company(session, owner), await insert_company(session, owner)
+    for company_id in (a, b):
+      await live_alias(session, company_id, "railway", "Railway")
+    return a, b
+
+  async def promoted_count(self, session: AsyncSession) -> int | None:
+    return (await session.execute(text("SELECT company_count FROM counterparty_directory WHERE directory_key = 'railway'"))).scalar_one_or_none()
+
+  async def test_does_not_promote_when_one_of_the_two_companies_opted_out(self, session: AsyncSession, pair: tuple[UUID, UUID]) -> None:
+    await data_choice(session, pair[1], "data:pooling", False)
+    assert await promote_if_shared(session, self.CANDIDATE) is False
+    assert await self.promoted_count(session) is None
+
+  async def test_promotes_nothing_when_the_opt_outs_cannot_be_read(
+    self, session: AsyncSession, pair: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def down(session: AsyncSession, _company_ids: Any) -> set[str]:
+      await session.execute(text("SELECT no_such_column FROM company_capability_config"))
+      return set()
+
+    monkeypatch.setattr(workspace_service, "companies_with_pooling_off", down)
+    assert await promote_if_shared(session, self.CANDIDATE) is False
+    assert await self.promoted_count(session) is None
+
+  async def test_does_not_count_a_sandbox_company(self, session: AsyncSession, pair: tuple[UUID, UUID]) -> None:
+    """Its seeded demo texts must not make a reading shared."""
+    await session.execute(
+      text("""
+        INSERT INTO company_settings (user_id, company_id, is_sandbox) SELECT created_by, id, true FROM companies WHERE id = :c
+        ON CONFLICT (company_id) DO UPDATE SET is_sandbox = true
+      """),
+      {"c": pair[1]},
+    )
+    assert await promote_if_shared(session, self.CANDIDATE) is False
+    assert await self.promoted_count(session) is None
+
+  async def test_promotes_when_both_pool(self, session: AsyncSession, pair: tuple[UUID, UUID]) -> None:
+    assert await promote_if_shared(session, self.CANDIDATE) is True
+    assert await self.promoted_count(session) == 2
 
 
 # ── run ─────────────────────────────────────────────────────────────────
@@ -469,7 +539,7 @@ class TestGroupStrings:
           "currency": "SEK",
           "merchant_name": None,
         },
-        {"id": "t3", "original_description": None, "description": "Lön Jakob Juni", "amount": -20000, "currency": "SEK", "merchant_name": None},
+        {"id": "t3", "original_description": None, "description": "Lön Anna Juni", "amount": -20000, "currency": "SEK", "merchant_name": None},
         {"id": "t4", "original_description": None, "description": "", "amount": -1, "currency": "SEK", "merchant_name": None},
       ]
     )
@@ -520,7 +590,7 @@ class TestResolveCompanyCounterparts:
     for original, amount in (
       ("Kortköp 260828 KRONANS APOTEK AB", -475),
       ("SQSP  WORKSP", -92),
-      ("Lön Jakob Juni Överföring via internet", -20654),
+      ("Lön Anna Juni Överföring via internet", -20654),
       ("ALREADY DONE AB", -10),
     ):
       await bank_tx(session, company, user.id, original, amount)
@@ -540,7 +610,7 @@ class TestResolveCompanyCounterparts:
     assert (kronans["source"], kronans["display_name"], kronans["band"], kronans["company_id"]) == ("directory", "Kronans Apotek", "link", company)
     sq = by_text["SQSP  WORKSP"]
     assert (sq["source"], sq["display_name"], sq["party_id"], sq["band"]) == ("directory", "Squarespace", squarespace, "link")
-    lon = by_text["Lön Jakob Juni Överföring via internet"]
+    lon = by_text["Lön Anna Juni Överföring via internet"]
     assert (lon["kind"], lon["band"], lon["display_name"]) == ("payroll", "nil", None)
 
   async def test_links_a_text_the_company_booked_before_to_its_own_party_without_the_model(self, session: AsyncSession, company: UUID, user: User) -> None:
@@ -554,9 +624,91 @@ class TestResolveCompanyCounterparts:
     [row] = (await inserted_aliases(session, company)).values()
     assert (row["party_id"], row["display_name"], row["source"], row["band"]) == (party, "Kontorsplatser i Stockholm AB", "ledger", "link")
 
+  async def test_reads_the_whole_register_past_the_old_row_cap_so_the_last_party_still_links(self, session: AsyncSession, company: UUID, user: User) -> None:
+    """The TS case pages past PostgREST's 1000 rows; the read here is one statement, whose old cap was 5000."""
+    await bank_tx(session, company, user.id, "Kontorsplatser Oktober", -12000, description="Kontorsplatser Oktober")
+    await session.execute(
+      text("""
+        INSERT INTO parties (id, company_id, user_id, display_name, status)
+        SELECT CAST(lpad(to_hex(n), 32, '0') AS uuid), :c, :u, 'Bolag ' || n, 'confirmed' FROM generate_series(1, 5000) n
+      """),
+      {"c": company, "u": user.id},
+    )
+    party = await insert_party(
+      session, company, user.id, display_name="Kontorsplatser i Stockholm AB", alias_keys=[ledger_key("Kontorsplatser Oktober")], status="confirmed"
+    )
+    await resolve_company_counterparts(session, company, use_model=False)
+    [row] = (await inserted_aliases(session, company)).values()
+    assert (row["party_id"], row["source"], row["band"]) == (party, "ledger", "link")
+
   async def test_returns_early_when_every_string_already_has_a_live_alias(self, session: AsyncSession, company: UUID, user: User) -> None:
     await bank_tx(session, company, user.id, "SQSP  WORKSP", -92)
     await live_alias(session, company, "sqsp worksp", "Squarespace")
     summary = await resolve_company_counterparts(session, company, use_model=False)
     assert (summary.strings, summary.already_resolved, summary.planned, summary.written) == (1, 1, 0, 0)
     assert list(await inserted_aliases(session, company)) == ["sqsp worksp"]
+
+
+class TestResolveCompanyCounterpartsWithTheModel:
+  """The model rung: run-model-failure.test.ts (accounted#115), and the company's own data choices at the pin."""
+
+  SALARY = "Lön Anna Juni Överföring via internet"
+
+  @pytest.fixture
+  def ai(self, monkeypatch: pytest.MonkeyPatch) -> _FakeAi:
+    fake = _FakeAi(
+      {
+        "items": [
+          {"i": 1, "pick": None, "counterpart": "Fittja Matmarknad", "kind": "merchant", "rail": None, "country": None, "what": None, "confidence": "high"}
+        ]
+      }
+    )
+    monkeypatch.setattr(run_module.model_reading, "reader_available", lambda: True)
+    monkeypatch.setattr(run_module.model_reading, "get_ai_service", lambda: fake)
+    return fake
+
+  async def test_stores_no_alias_for_the_strings_it_could_not_read_counts_them_and_reports_the_company(
+    self, session: AsyncSession, company: UUID, user: User, ai: _FakeAi, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    ai.error = RuntimeError("Bedrock 503")
+    errors: list[tuple[Any, ...]] = []
+    monkeypatch.setattr(run_module._log, "error", lambda *args: errors.append(args))
+    await bank_tx(session, company, user.id, "FITTJA MATMA", -476)
+    await bank_tx(session, company, user.id, self.SALARY, -20654)
+
+    summary = await resolve_company_counterparts(session, company)
+
+    assert ai.calls == 1
+    assert (summary.strings, summary.model_lines, summary.model_failed, summary.planned, summary.written) == (2, 1, 1, 1, 1)
+    # Only the salary line, which needed no model, gets its (nil) alias. The card memo has none, so the next run reads
+    # it again.
+    assert list(await inserted_aliases(session, company)) == [self.SALARY]
+    assert errors == [
+      (
+        "counterpart model reading failed; the strings stay unresolved for the next run",
+        {"companyId": str(company), "modelFailed": 1, "modelLines": 1},
+      )
+    ]
+
+  async def test_a_company_that_switched_ai_off_gets_every_rung_but_the_model(self, session: AsyncSession, company: UUID, user: User, ai: _FakeAi) -> None:
+    await data_choice(session, company, "ai", False)
+    await bank_tx(session, company, user.id, "FITTJA MATMA", -476)
+    summary = await resolve_company_counterparts(session, company)
+    assert (ai.calls, summary.model_lines, summary.written) == (0, 0, 1)
+
+  @pytest.mark.parametrize(("pools", "promoted"), [(True, 1), (False, 0)])
+  async def test_offers_a_reading_to_the_shared_directory_only_when_the_company_pools(
+    self, session: AsyncSession, company: UUID, user: User, ai: _FakeAi, monkeypatch: pytest.MonkeyPatch, pools: bool, promoted: int
+  ) -> None:
+    offered: list[str] = []
+
+    async def promote(_session: AsyncSession, c: PromotionCandidate) -> bool:
+      offered.append(c.display_name)
+      return True
+
+    monkeypatch.setattr(run_module, "promote_if_shared", promote)
+    if not pools:
+      await data_choice(session, company, "data:pooling", False)
+    await bank_tx(session, company, user.id, "FITTJA MATMA", -476)
+    summary = await resolve_company_counterparts(session, company)
+    assert (summary.promoted, offered) == (promoted, ["Fittja Matmarknad"] * promoted)

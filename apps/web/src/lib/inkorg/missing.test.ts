@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/inkorg/__tests__/missing.test.ts (documents.api.07). The two purchaseDisplay cases that read a known vendor are it.fails (needs_stub parties.api.05: lib/vendor-marks is a non-throwing stub) and must pass, with the mark removed, once parties ports the marks.
+// Port of Accounted's src/lib/inkorg/__tests__/missing.test.ts (documents.api.07).
 import { describe, expect, it } from "vitest";
 import { focusAfterChange } from "./focus";
 import {
@@ -394,7 +394,7 @@ describe("files", () => {
 });
 
 describe("purchaseDisplay", () => {
-  it.fails("names a purchase by the bank merchant name, with the bank text under it (needs_stub parties.api.05)", () => {
+  it("names a purchase by the bank merchant name, with the bank text under it", () => {
     expect(
       purchaseDisplay({
         merchant_name: "Telia",
@@ -403,7 +403,7 @@ describe("purchaseDisplay", () => {
     ).toEqual({ name: "Telia", vendor: "telia", bankText: "TELIA SVERIGE AB" });
   });
 
-  it.fails("names it by the vendor its text names when the bank gives no merchant name (needs_stub parties.api.05)", () => {
+  it("names it by the vendor its text names when the bank gives no merchant name", () => {
     expect(
       purchaseDisplay({
         merchant_name: null,

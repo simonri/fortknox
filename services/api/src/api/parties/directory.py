@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 from api.common.js_regex import js_re
 from api.parties.directory_seed import DIRECTORY_SEED, DirectoryEntry
+from api.workspace import service as workspace_service
 
 SEED_CONFIDENCE = 0.95
 PROMOTED_CONFIDENCE = 0.9
@@ -201,7 +202,10 @@ _UPSERT = """
 async def promote_if_shared(session: AsyncSession, c: PromotionCandidate) -> bool:
   """Promote a model reading to the shared directory once the same name came out of the same key in enough
   companies. Counts live alias rows across the fleet, so a reading stays private to one company until another company
-  independently produced it."""
+  independently produced it.
+
+  Only companies that pool count (Inställningar, Datadelning och AI, on by default): a company that opted out never
+  makes a reading shared. When the opt-outs cannot be read, nothing is promoted."""
   if c.kind not in PROMOTABLE_KINDS:
     return False
   try:
@@ -209,7 +213,12 @@ async def promote_if_shared(session: AsyncSession, c: PromotionCandidate) -> boo
       company_ids = (await session.execute(text(_SHARED), {"k": c.alias_key, "n": c.display_name})).scalars().all()
   except DBAPIError:
     return False
-  companies = set(company_ids)
+  companies = {str(i) for i in company_ids}
+  try:
+    async with session.begin_nested():
+      companies -= await workspace_service.companies_with_pooling_off(session, sorted(companies))
+  except Exception:
+    return False
   if len(companies) < PROMOTION_MIN_COMPANIES:
     return False
   values = {"k": c.alias_key, "n": c.display_name, "kind": c.kind, "rail": c.rail, "country": c.country, "what": c.what, "count": len(companies)}

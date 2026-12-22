@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from api.common.invariants import is_legal_person_org_number
 from api.parties.registry_form_fill import describe_filled_fields, registry_form_fill, registry_lookup_key
 from api.parties.registry_name import display_name_from_registry, same_name
 from api.parties.registry_search import plan_registry_queries
@@ -23,7 +24,7 @@ from api.parties.registry_summary import address_rows_from_registry, contact_fil
 from api.parties.scb.client import SCB_SEARCH_CAP, create_scb_client, identity_lookup_body, name_query, name_search_body
 from api.parties.scb.config import ScbConfig, is_scb_configured, scb_config_from_env
 from api.parties.scb.map import BOLAGSVERKET_WARNING_CODES, facts_from_scb_company
-from api.parties.scb.org_number import is_legal_person_org_number, to_pe_org_nr
+from api.parties.scb.org_number import to_pe_org_nr
 from api.parties.scb.transport import ScbApiError, ScbHttpResponse, scb_json
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -403,12 +404,13 @@ class TestCreateScbClient:
       "Kategorier": [],
     }
 
-  async def test_refuses_a_sole_trader_before_any_call_is_made(self) -> None:
+  @pytest.mark.parametrize("org_number", ["8001011234", "BE5560125790"])
+  async def test_refuses_a_sole_trader_or_a_foreign_number_before_any_call_is_made(self, org_number: str) -> None:
     async def json_(*_args: Any) -> Any:
       raise AssertionError("should not be called")
 
     with pytest.raises(ValueError, match="juridiska personer"):
-      await create_scb_client(CFG, json=json_).lookup_by_org_number("8001011234")
+      await create_scb_client(CFG, json=json_).lookup_by_org_number(org_number)
 
   async def test_posts_hamtaforetag_and_maps_the_returned_row(self) -> None:
     calls: list[tuple[str, str, Any]] = []

@@ -1,21 +1,24 @@
-"""Port of src/lib/parties/__tests__/suggest.test.ts (17 cases), the lib test of suggest.ts, ported early by
+"""Port of src/lib/parties/__tests__/suggest.test.ts (24 cases), the lib test of suggest.ts, ported early by
 parties.api.01.
 
 suggestPartiesForCompany's cases stubbed supabase.rpc; here the observed RPC, reports' get_ledger_key_evidence stub
-and apply_party_suggestions are replaced the same way, and the existing-party reads run on an empty company.
+and apply_party_suggestions are replaced the same way, and the existing-party reads run on the company's real rows.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
+from api.models.user import User
 from api.parties import observed as observed_module
 from api.parties import rpc
+from api.parties import suggest as suggest_module
 from api.parties.ledger_key import core_key, display_name_from_voucher_text
 from api.parties.register import similar_among
 from api.parties.rpc import RpcError
 from api.parties.suggest import build_suggestions, plan_duplicate_merges, suggest_parties_for_company
 from api.reports import service as reports_service
+from api.tests.parties.conftest import insert_party
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -197,6 +200,54 @@ class TestBuildSuggestions:
     assert fortnox["reason"]["attach"] == "new"
     assert "similar_to" not in fortnox["reason"]
 
+  async def test_sends_a_key_to_the_archived_party_that_still_holds_its_org_number_not_to_the_alias_party_that_lacks_it(self) -> None:
+    # The unique index counts an archived party until it is merged away: writing its org number onto the alias party is
+    # a duplicate key.
+    [item] = build_suggestions(
+      observed=[observed(key="beijer byggmaterial")],
+      evidence=[evidence(key="beijer byggmaterial", docs=1, orgs=[{"org": ORG, "n": 1}])],
+      existing=[existing("p-alias", "Beijer", alias_keys=["beijer byggmaterial"], status="suggested")],
+      archived_org_holders=[{"id": "p-archived", "org_number": ORG}],
+    )["items"]
+    assert item["party_id"] == "p-archived"
+    assert item["reason"]["attach"] == "org_number"
+
+  @staticmethod
+  def two_keys_one_org() -> list[dict[str, Any]]:
+    return [evidence(key=k, docs=1, orgs=[{"org": ORG, "n": 1}]) for k in ("beijer byggmaterial", "bb bygg")]
+
+  async def test_keeps_one_org_number_on_one_party_when_two_keys_of_the_same_run_bring_it_whichever_comes_first(self) -> None:
+    for keys in (["bb bygg", "beijer byggmaterial"], ["beijer byggmaterial", "bb bygg"]):
+      items = build_suggestions(
+        observed=[observed(key=k) for k in keys],
+        evidence=self.two_keys_one_org(),
+        existing=[existing("p-alias", "Beijer", alias_keys=["beijer byggmaterial"], status="suggested")],
+      )["items"]
+      # The new key would otherwise create a party with the number, and the alias party could then never take it.
+      assert [i.get("party_id") for i in items] == ["p-alias", "p-alias"]
+      assert next(i for i in items if i["key"] == "bb bygg")["reason"]["attach"] == "org_number"
+      assert next(i for i in items if i["key"] == "beijer byggmaterial")["reason"]["attach"] == "alias_key"
+
+  async def test_gives_an_org_number_two_alias_parties_both_lack_to_the_first_and_sends_the_second_key_there(self) -> None:
+    items = build_suggestions(
+      observed=[observed(key="beijer byggmaterial"), observed(key="bb bygg")],
+      evidence=self.two_keys_one_org(),
+      existing=[
+        existing("p-1", "Beijer", alias_keys=["beijer byggmaterial"]),
+        existing("p-2", "BB Bygg", alias_keys=["bb bygg"], status="suggested"),
+      ],
+    )["items"]
+    assert [i.get("party_id") for i in items] == ["p-1", "p-1"]
+
+  async def test_leaves_a_key_on_its_alias_party_when_that_party_has_another_org_number_of_its_own(self) -> None:
+    items = build_suggestions(
+      observed=[observed(key="beijer byggmaterial"), observed(key="bb bygg")],
+      evidence=self.two_keys_one_org(),
+      existing=[existing("p-other", "Beijer", "5566661012", ["beijer byggmaterial"])],
+    )["items"]
+    # The RPC never overwrites an org number, so nothing collides here.
+    assert [i.get("party_id") for i in items] == ["p-other", None]
+
   async def test_reports_same_core_live_parties_as_similar_to_on_new_suggestions(self) -> None:
     [item] = build_suggestions(
       observed=[observed(key="beijer byggmaterial")], evidence=[], existing=[existing("p1", "Levfakt Beijer Byggmaterial AB 2089", status="suggested")]
@@ -269,6 +320,53 @@ class TestSuggestPartiesForCompany:
 
     monkeypatch.setattr(observed_module, "get_observed_parties_rpc", failing)
     with pytest.raises(RuntimeError, match="get_observed_parties failed: boom"):
+      await suggest_parties_for_company(session, company, "user")
+
+  async def test_reads_the_parties_in_a_total_order_created_at_then_id(
+    self, session: AsyncSession, company: Any, user: User, stub: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Every party one run creates shares a created_at.
+    ids = [str(await insert_party(session, company, user.id, display_name=f"Part {i} AB")) for i in range(8)]
+    seen: list[list[str]] = []
+    monkeypatch.setattr(suggest_module, "plan_duplicate_merges", lambda parties: seen.append([str(p["id"]) for p in parties]) or [])
+    await suggest_parties_for_company(session, company, "user")
+    assert seen == [sorted(ids)]
+
+  async def test_hands_the_archived_holders_of_an_org_number_to_the_builder(
+    self, session: AsyncSession, company: Any, user: User, stub: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Fortknox: the oracle covers the archived holder in build_suggestions only; this holds the read that feeds it.
+    archived = await insert_party(session, company, user.id, display_name="Beijer AB", org_number=ORG, archived_at=datetime(2026, 1, 1, tzinfo=UTC))
+    stub["observed"] = [raw_observed("beijer byggmaterial", "BEIJER", 3, 3000, "2026-01-10", "2026-03-10", 30, "4000", 0.6, 2, 3)]
+    stub["evidence"] = [evidence(key="beijer byggmaterial", docs=1, orgs=[{"org": ORG, "n": 1}])]
+    sent: list[dict[str, Any]] = []
+
+    async def apply(_s: Any, _company_id: Any, _user_id: Any, items: Any) -> Any:
+      sent.extend(items)
+      return {}
+
+    monkeypatch.setattr(rpc, "apply_party_suggestions", apply)
+    await suggest_parties_for_company(session, company, "user")
+    assert [str(i["party_id"]) for i in sent] == [str(archived)]
+
+  async def test_does_not_ask_to_merge_a_party_into_itself_when_a_read_lists_it_twice(self) -> None:
+    twice = [dup("p-1", "Kontoret AB", None, "suggested", date(2026, 10, 1))] * 2
+    assert plan_duplicate_merges(twice) == []
+
+  async def test_treats_nothing_to_merge_as_done_and_still_fails_on_any_other_merge_error(
+    self, session: AsyncSession, company: Any, user: User, stub: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    for _ in range(2):
+      await insert_party(session, company, user.id, display_name="Kontoret AB", status="suggested")
+    message = "merge_parties: nothing to merge"
+
+    async def merge(*_args: Any) -> Any:
+      raise RpcError(message)
+
+    monkeypatch.setattr(rpc, "merge_parties", merge)
+    assert (await suggest_parties_for_company(session, company, "user"))["merged"] == 0
+    message = "merge_parties: survivor is not a live party of this company"
+    with pytest.raises(RuntimeError, match="merge_parties failed"):
       await suggest_parties_for_company(session, company, "user")
 
 
