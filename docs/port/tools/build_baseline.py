@@ -206,6 +206,12 @@ def fn_name(block: dict) -> str:
   return block["name"].split("(")[0]
 
 
+def read_schema_sql() -> str:
+  """The dump as written: a carriage return inside a literal must not become a line feed."""
+  with SCHEMA_SQL.open(newline="") as f:
+    return f.read()
+
+
 def rewrite(sql: str, name: str) -> str:
   for old, new in PATCHES.get(name, []):
     if sql.count(old) != 1:
@@ -290,7 +296,7 @@ def decisions(status: list[dict]) -> dict[str, str]:
 
 def analyse() -> Analysis:
   """Which functions and triggers the baseline keeps, and why each function beyond the kept dispositions is in."""
-  blocks = parse_dump(SCHEMA_SQL.read_text())
+  blocks = parse_dump(read_schema_sql())
   rows = list(csv.DictReader(DB_OBJECTS.open()))
   decided = decisions(read_status())
   listed = {r["name"]: r["disposition"] for r in rows if r["type"] == "function"}

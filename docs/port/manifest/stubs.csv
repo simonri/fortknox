@@ -977,6 +977,15 @@ api.parties.vendor_logos.run.run_vendor_logos,parties,parties.api.04,src/lib/ven
 api.invoices.counterparty_setoff.load_counterparty_balance,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/open-items.ts:loadCounterpartyBalance (GET /parties/{id}/open-items),todo,
 api.invoices.counterparty_setoff.resolve_canonical_parties,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/state.ts:resolveCanonicalParties (POST /parties/{id}/setoffs),todo,
 api.invoices.counterparty_setoff.book_counterparty_setoff,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/book.ts:bookCounterpartySetoff with BookSetoffInput (POST /parties/{id}/setoffs),todo,
+api.invoices.customer_loss.load_customer_loss_state,invoicing,parties.tests.02,src/lib/customer-loss/state.ts:loadCustomerLossState with CustomerLossState,todo,
+api.invoices.customer_loss.open_claim_refusal,invoicing,parties.tests.02,src/lib/customer-loss/eligibility.ts:openClaimRefusal,todo,
+api.invoices.customer_loss.plan_confirmed,invoicing,parties.tests.02,src/lib/customer-loss/confirmed.ts:planConfirmed with ConfirmedPlan,todo,
+api.invoices.customer_loss.plan_recovery,invoicing,parties.tests.02,src/lib/customer-loss/recovered.ts:planRecovery with RecoveryPlan,todo,
+api.invoices.customer_loss.recovery_lines,invoicing,parties.tests.02,src/lib/customer-loss/amounts.ts:recoveryLines,todo,
+api.invoices.customer_loss.record_invoice_write_off,invoicing,parties.tests.02,function:record_invoice_write_off (RPC; tests/pg/customer-loss-booked-ore and customer-loss-recovery-ore),todo,
+api.reports.service.customer_loss_vat_adjustment,reports,parties.tests.02,src/lib/reports/vat-declaration.ts:customerLossVatAdjustment (tests/pg/customer-loss-recovery-ore),todo,
+api.supplier_invoices.service.repair_fortnox_supplier_invoice_numbers,purchasing,parties.tests.02,function:repair_fortnox_supplier_invoice_numbers (RPC; tests/pg/fortnox-supplier-number-repair),todo,
+api.supplier_invoices.service.revert_fortnox_supplier_invoice_numbers,purchasing,parties.tests.02,function:revert_fortnox_supplier_invoice_numbers (RPC; tests/pg/fortnox-supplier-number-repair),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,done,ported: services/api/src/api/bookkeeping/audit_service.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)

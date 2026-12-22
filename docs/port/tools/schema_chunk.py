@@ -69,7 +69,7 @@ def owner(kind: str, sql: str) -> str | None:
 def head_blocks() -> dict[str, list[dict]]:
   by_table: dict[str, list[dict]] = defaultdict(list)
   seq_owner: dict[str, str] = {}
-  blocks = parse_dump(build_baseline.SCHEMA_SQL.read_text())
+  blocks = parse_dump(build_baseline.read_schema_sql())
   for b in blocks:
     if b["type"] == "SEQUENCE OWNED BY":
       m = re.search(r"ALTER SEQUENCE public\.(\w+) OWNED BY public\.(\w+)\.", b["sql"])
@@ -452,7 +452,7 @@ def main() -> None:
     "-- docs/port/tools/schema_chunk.py. Each statement follows a '-- fortknox: <kind> <name>' line.",
     "",
   ]
-  dump = parse_dump(build_baseline.SCHEMA_SQL.read_text())
+  dump = parse_dump(build_baseline.read_schema_sql())
   lines += drop_statements([t for t in args.drop_triggers.split(",") if t], [f for f in args.drop_functions.split(",") if f])
   lines += type_statements(dump, [t for t in args.types.split(",") if t])
   early = [f for f in args.functions.split(",") if f]

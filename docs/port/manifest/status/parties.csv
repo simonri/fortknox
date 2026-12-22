@@ -519,3 +519,22 @@ tests,tests/pg/customer-invoice-reference.pg.test.ts,done,cases 3/3; services/ap
 files,tests/pg/customer-invoice-send-way.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 tests,tests/pg/customer-invoice-send-way.pg.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 db_objects,function:reverse_counterparty_setoff,done,disposition=python_service services/api/src/api/parties/setoff_rpc.py reverse_counterparty_setoff (invoicing.api.22's reversal.ts port calls it); tests: services/api/src/api/tests/parties/test_counterparty_setoff_pg.py
+files,tests/pg/customer-loss-booked-ore.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_loss_ore_pg.py
+tests,tests/pg/customer-loss-booked-ore.pg.test.ts,done,cases 1/1; services/api/src/api/tests/parties/test_customer_loss_ore_pg.py TestConfirmedLossWhenTheIssueVerifikatBookedTheOre (needs_stub: invoicing's customer_loss)
+files,tests/pg/customer-loss-recovery-ore.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_loss_ore_pg.py
+tests,tests/pg/customer-loss-recovery-ore.pg.test.ts,done,"cases 1/1; services/api/src/api/tests/parties/test_customer_loss_ore_pg.py TestRecoveredLossOfAnOreRoundedInvoice, 2 params (needs_stub: invoicing's customer_loss and reports' customer_loss_vat_adjustment)"
+files,tests/pg/customer-merge.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_merge_pg.py
+tests,tests/pg/customer-merge.pg.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_merge_pg.py
+files,tests/pg/customer-supplier-country-iso.pg.test.ts,done,services/api/src/api/tests/parties/test_card_rules_pg.py
+tests,tests/pg/customer-supplier-country-iso.pg.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_card_rules_pg.py TestCountryColumns
+files,tests/pg/customers-individual-no-org-number.pg.test.ts,done,services/api/src/api/tests/parties/test_card_rules_pg.py
+tests,tests/pg/customers-individual-no-org-number.pg.test.ts,done,"cases 8/8; services/api/src/api/tests/parties/test_card_rules_pg.py TestCustomersIndividualNoOrgNumber (VALIDATE CONSTRAINT in place of Accounted's validating migration, which has no counterpart); the constraint's lost carriage return restored in 0016_customers_org_check_cr"
+files,tests/pg/fortnox-reused-supplier-number.pg.test.ts,done,services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py
+tests,tests/pg/fortnox-reused-supplier-number.pg.test.ts,done,cases 1/1; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestReusedSupplierNumber (needs_stub: import_export's provider migration RPCs)
+files,tests/pg/fortnox-supplier-number-repair.pg.test.ts,done,services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py
+tests,tests/pg/fortnox-supplier-number-repair.pg.test.ts,done,"cases 6/7; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestRepairFortnoxSupplierInvoiceNumbers (needs_stub: purchasing's repair and revert RPCs; 1 dropped: the service_role EXECUTE grants, PLAN 4.1 step 4)"
+files,tests/pg/person-party-org-number.pg.test.ts,done,services/api/src/api/tests/parties/test_card_rules_pg.py
+tests,tests/pg/person-party-org-number.pg.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_card_rules_pg.py TestPersonPartyOrgNumber
+files,tests/pg/supplier-auto-debit.pg.test.ts,done,services/api/src/api/tests/parties/test_card_rules_pg.py
+tests,tests/pg/supplier-auto-debit.pg.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_card_rules_pg.py TestSupplierAutoDebit
+chunks,parties.tests.02,done,"14 of 14 file rows closed; cases 80/82 (2 dropped: EXECUTE grants); 9 new stubs in part 2 (6 invoicing customer_loss, 1 reports, 2 purchasing repair and revert)"

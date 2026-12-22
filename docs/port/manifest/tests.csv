@@ -5174,11 +5174,11 @@ tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,parties,15,642,done,"cases
 tests/pg/customer-invoice-marking.pg.test.ts,pg_test,parties,3,76,done,cases 3/3; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 tests/pg/customer-invoice-reference.pg.test.ts,pg_test,parties,3,76,done,cases 3/3; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 tests/pg/customer-invoice-send-way.pg.test.ts,pg_test,parties,5,105,done,cases 5/5; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
-tests/pg/customer-loss-booked-ore.pg.test.ts,pg_test,parties,1,149,todo,
-tests/pg/customer-loss-recovery-ore.pg.test.ts,pg_test,parties,1,267,todo,
-tests/pg/customer-merge.pg.test.ts,pg_test,parties,7,221,todo,
-tests/pg/customer-supplier-country-iso.pg.test.ts,pg_test,parties,2,40,todo,
-tests/pg/customers-individual-no-org-number.pg.test.ts,pg_test,parties,8,185,todo,
+tests/pg/customer-loss-booked-ore.pg.test.ts,pg_test,parties,1,149,done,cases 1/1; services/api/src/api/tests/parties/test_customer_loss_ore_pg.py TestConfirmedLossWhenTheIssueVerifikatBookedTheOre (needs_stub: invoicing's customer_loss)
+tests/pg/customer-loss-recovery-ore.pg.test.ts,pg_test,parties,1,267,done,"cases 1/1; services/api/src/api/tests/parties/test_customer_loss_ore_pg.py TestRecoveredLossOfAnOreRoundedInvoice, 2 params (needs_stub: invoicing's customer_loss and reports' customer_loss_vat_adjustment)"
+tests/pg/customer-merge.pg.test.ts,pg_test,parties,7,221,done,cases 7/7; services/api/src/api/tests/parties/test_customer_merge_pg.py
+tests/pg/customer-supplier-country-iso.pg.test.ts,pg_test,parties,2,40,done,cases 2/2; services/api/src/api/tests/parties/test_card_rules_pg.py TestCountryColumns
+tests/pg/customers-individual-no-org-number.pg.test.ts,pg_test,parties,8,185,done,"cases 8/8; services/api/src/api/tests/parties/test_card_rules_pg.py TestCustomersIndividualNoOrgNumber (VALIDATE CONSTRAINT in place of Accounted's validating migration, which has no counterpart); the constraint's lost carriage return restored in 0016_customers_org_check_cr"
 tests/pg/customers-personal-number-ciphertext.pg.test.ts,pg_test,parties,9,153,done,cases 9/9; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestCustomersPersonalNumberCiphertext
 tests/pg/dashboard-nav-flags-rpc.pg.test.ts,pg_test,platform,7,111,done,services/api/src/api/tests/integrity/test_pg_dashboard_nav_flags_rpc.py; cases 6/7 (6 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/api/src/api/tests/integrity/test_pg_db_advisor_lockdowns.py; cases 2/6 (2 run; 4 RLS/grant/storage cases dropped under PLAN 4.1 step 4)
@@ -5250,8 +5250,8 @@ tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,done,services/api
 tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,reconciliation,1,145,todo,
 tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,todo,
 tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,invoicing,1,26,todo,
-tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,todo,
-tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,todo,
+tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,done,cases 1/1; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestReusedSupplierNumber (needs_stub: import_export's provider migration RPCs)
+tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,done,"cases 6/7; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestRepairFortnoxSupplierInvoiceNumbers (needs_stub: purchasing's repair and revert RPCs; 1 dropped: the service_role EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/fortnox-terms-backfill-progress.pg.test.ts,pg_test,platform,3,68,done,"services/api/src/api/tests/integrity/test_pg_fortnox_terms_backfill_progress.py; cases 2/3, 1 dropped (RLS/grants, PLAN 4.1 step 4)"
 tests/pg/full-archive-coverage.pg.test.ts,pg_test,platform,11,203,done,"services/api/src/api/tests/integrity/test_pg_full_archive_coverage.py; cases 11/11, all run against the typed value stub api.reports.full_archive_export (MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES, ARCHIVE_EXCLUDED_TABLES), pinned to the TS by tests/parity/platform/test_parity_full_archive.py"
 tests/pg/fx-revaluation-monthly-setting.pg.test.ts,pg_test,ledger,1,15,done,services/api/src/api/tests/ledger/test_pg_fx_revaluation_monthly_setting.py; cases 1/1
@@ -5424,7 +5424,7 @@ tests/pg/peppol-receiving.pg.test.ts,pg_test,peppol,6,166,todo,
 tests/pg/peppol-resend-after-failure.pg.test.ts,pg_test,peppol,5,187,todo,
 tests/pg/peppol-stage-as-actor.pg.test.ts,pg_test,peppol,4,117,todo,
 tests/pg/permission-shadow-log.pg.test.ts,pg_test,platform,6,163,done,"services/api/src/api/tests/integrity/test_pg_permission_shadow_log.py; cases 4/6 run (server write/read/sweep, the today_outcome and expected_reason CHECKs, no FK so erasure and teardown pass, the created_at index); 2 dropped under PLAN 4.1 step 4: RLS/policies/grants and a member refused reading and writing (no client database roles; PermissionShadowLog is CompanyScoped, so a scoped member read would pin the opposite)"
-tests/pg/person-party-org-number.pg.test.ts,pg_test,parties,4,96,todo,
+tests/pg/person-party-org-number.pg.test.ts,pg_test,parties,4,96,done,cases 4/4; services/api/src/api/tests/parties/test_card_rules_pg.py TestPersonPartyOrgNumber
 tests/pg/phase1-exit-check.pg.test.ts,pg_test,platform,8,644,done,"services/api/src/api/tests/integrity/test_pg_phase1_exit_check.py; cases 7/8 ported, 0 run yet: 1-2, 3, 4-5, receipt and suspended-key walk the v1 routes on the client fixture (needs_stub on the public_api route rows, agent commit_pending_operation and the suggestion-log receipt/input-hash stubs); the two crash cases run on a scratch database, harness seeded through api.api_keys.service_accounts, and wait for bookkeeping.delta.29 (commit_journal_entry writes the journal_entry.committed event in its transaction, Accounted 20261016001100; checked green with that row simulated); dropped: the transport-seam case (PostgREST shim)"
 tests/pg/pos-sales.pg.test.ts,pg_test,platform,11,291,done,"services/api/src/api/tests/integrity/test_pg_pos_sales.py; cases 10/11 run (1 split): members read their own company through the CompanyScoped hook, the server reads the handle, one live connection per venue, the status/handle/route CHECKs, one row per day, booked needs booked_at, the freeze trigger, the voucher link, the claim release, the one-live-voucher index; dropped under PLAN 4.1 step 4: the column-grant half of the handle case and all of writes nothing as a member (grants only; FOLLOWUPS)"
 tests/pg/posting-parity-accruals.pg.test.ts,pg_test,bookkeeping,5,869,todo,
@@ -5575,7 +5575,7 @@ tests/pg/suggestion-log-removed-item.pg.test.ts,pg_test,platform,9,303,done,"ser
 tests/pg/suggestion-log.pg.test.ts,pg_test,platform,10,243,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log.py; cases 10/10 (1 split: the resolved_by = auth.uid() third dropped, PLAN 4.1 step 4)"
 tests/pg/suggestions-exit-check.pg.test.ts,pg_test,platform,2,228,done,"services/api/src/api/tests/integrity/test_pg_suggestions_exit_check.py; cases 2/2, both needs_stub (agent, reports)"
 tests/pg/supplier-arrival-number.pg.test.ts,pg_test,purchasing,9,146,done,services/api/src/api/tests/purchasing/test_pg_supplier_arrival_number.py; cases 9/9 (against api.supplier_invoices.service.get_next_arrival_number)
-tests/pg/supplier-auto-debit.pg.test.ts,pg_test,parties,5,108,todo,
+tests/pg/supplier-auto-debit.pg.test.ts,pg_test,parties,5,108,done,cases 5/5; services/api/src/api/tests/parties/test_card_rules_pg.py TestSupplierAutoDebit
 tests/pg/supplier-credit-note-not-payable.pg.test.ts,pg_test,invoicing,4,99,done,cases 4/4 (services/api/src/api/tests/invoicing/test_pg_supplier_credit_note_not_payable.py)
 tests/pg/supplier-default-dimensions.pg.test.ts,pg_test,ledger,2,78,done,services/api/src/api/tests/ledger/test_pg_supplier_default_dimensions.py; cases 3/3
 tests/pg/supplier-invoice-attest-batched-mail.pg.test.ts,pg_test,purchasing,2,142,todo,
