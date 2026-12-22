@@ -97,7 +97,7 @@ class TestMatchBatchAllocateServiceActor:
   async def test_keeps_one_door_and_drops_the_3_arg_overload(self, session: AsyncSession) -> None:
     # One signature: user_id optional, so the doors' (tx, allocations, company) calls resolve.
     params = inspect.signature(service.match_batch_allocate).parameters
-    assert list(params) == ["session", "transaction_id", "allocations", "company_id", "user_id"]
+    assert list(params) == ["session", "transaction_id", "allocations", "company_id", "user_id", "fee_lines"]
     assert params["user_id"].default is None
     # The SQL function is gone (python_service, PLAN 4.1 step 5): no second door around the actor rule.
     overloads = (

@@ -100,7 +100,10 @@ class TestSignoff:
     key = f"bank:{cash}"
     with pytest.raises(ReconciliationSignoffError) as refused:
       await signoff.sign_off_account(session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30"}, today=TODAY)
-    assert (refused.value.code, refused.value.details) == ("NOT_RECONCILED", {"unexplained_difference": Decimal(-10)})
+    details = refused.value.details or {}
+    assert (refused.value.code, details["unexplained_difference"]) == ("NOT_RECONCILED", Decimal(-10))
+    # The bank reported no balance, so the comparison beside the refusal warns of that.
+    assert (details["bank_balance"]["bank_balance"], details["warning"]["code"]) == (None, "NO_BANK_BALANCE")
     forced = await signoff.sign_off_account(
       session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30", "force": True, "note": "Avgift"}, today=TODAY
     )

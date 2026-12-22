@@ -15,6 +15,7 @@ from api.money import to_double
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db
 from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
+from api.transactions.voucher_bank_leg import holders_on_account, read_bank_leg_holders
 
 type SuggestionSkipReason = Literal["not_found", "no_suggestion", "already_linked", "voucher_consumed", "amount_mismatch", "link_failed"]
 
@@ -118,12 +119,18 @@ async def confirm_journal_entry_suggestions(session: AsyncSession, company_id: A
     if not tx.get("potential_journal_entry_id"):
       result.skipped.append(SuggestionSkip(transaction_id, "no_suggestion"))
       continue
-    consumer = await db.one(
-      session,
-      "SELECT id FROM transactions WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = CAST(:je AS uuid) LIMIT 1",
-      {"c": str(company_id), "je": tx["potential_journal_entry_id"]},
-    )
-    if consumer:
+    # A verifikat another transaction already settles is not offered twice. A suggestion is one row for the voucher's whole
+    # bank movement, so any other row holding it on this account in this direction, by its pointer or by a bank_line slice
+    # (a bulk-booked samlingsverifikat, a 1:N split), leaves no room for it (GitHub #3507).
+    voucher_id = str(tx["potential_journal_entry_id"])
+    held = await read_bank_leg_holders(session, company_id, [voucher_id], [transaction_id])
+    if held is None:
+      result.skipped.append(SuggestionSkip(transaction_id, "link_failed", "Kunde inte läsa verifikationens befintliga kopplingar. Försök igen."))
+      continue
+    # Number(tx.amount): a NULL amount is 0.
+    tx_sign = _js_sign(0.0 if tx.get("amount") is None else to_double(tx["amount"]))
+    on_account = holders_on_account(held.get(voucher_id, []), cash_account_id=tx.get("cash_account_id"), currency=tx.get("currency") or "SEK")
+    if any(_js_sign(to_double(holder.amount)) == tx_sign for holder in on_account):
       result.skipped.append(SuggestionSkip(transaction_id, "voucher_consumed"))
       continue
     account_number = await _resolve_settlement_account(session, company_id, tx.get("cash_account_id"))
@@ -131,21 +138,34 @@ async def confirm_journal_entry_suggestions(session: AsyncSession, company_id: A
     if problem:
       result.skipped.append(SuggestionSkip(transaction_id, "amount_mismatch", problem))
       continue
-    link = await bank.manual_link(session, company_id, transaction_id, tx["potential_journal_entry_id"], user_id, account_number, link_basis="user_confirmed")
+    method, confidence = tx.get("potential_match_method"), tx.get("potential_match_confidence")
+    link = await bank.manual_link(
+      session,
+      company_id,
+      transaction_id,
+      tx["potential_journal_entry_id"],
+      user_id,
+      account_number,
+      # A person confirmed the matcher's suggestion: the matcher and its score are the evidence, the confirmation is the
+      # basis.
+      link_basis={
+        "basis": "user_confirmed",
+        "evidence": {**({"rule_id": method} if method else {}), **({"score": float(confidence)} if confidence is not None else {})},
+      },
+    )
     if not link["success"]:
       # Another row took the bank leg between the check above and the link.
       reason: SuggestionSkipReason = "voucher_consumed" if link.get("code") == "VOUCHER_BANK_LEG_CONSUMED" else "link_failed"
       result.skipped.append(SuggestionSkip(transaction_id, reason, link.get("error")))
       continue
     result.confirmed.append(transaction_id)
-    confidence = tx.get("potential_match_confidence")
     await invoicing.log_match_event(
       session,
       user_id,
       transaction_id,
       "linked_to_existing_voucher",
       {
-        "matchMethod": tx.get("potential_match_method"),
+        "matchMethod": method,
         "matchConfidence": float(confidence) if confidence is not None else None,
         "newState": {"journal_entry_id": tx["potential_journal_entry_id"], "reconciliation_method": "manual", "confirmed_suggestion": True},
       },

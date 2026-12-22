@@ -74,11 +74,18 @@ async def reference(session: AsyncSession, w: World, kind: Kind, key: str | None
       {"id": row_id, "c": w.owner.company_id, "key": key, "u": w.owner.user_id},
     )
   else:
+    # The file where attach_underlag puts it: a member's row names no other key.
     await session.execute(
       text("""INSERT INTO account_reconciliation_attachments (id, company_id, account_key, through_date, uploaded_by, file_name, mime_type,
                 size_bytes, storage_bucket, storage_path, sha256)
-              VALUES (:id, :c, :key, '2026-06-01', :u, 'synthetic.txt', 'text/plain', 0, 'pg-reference-fixture', :path, repeat('a', 64))"""),
-      {"id": row_id, "c": w.owner.company_id, "key": key, "u": w.owner.user_id, "path": str(row_id)},
+              VALUES (:id, :c, :key, '2026-06-01', :u, 'synthetic.txt', 'text/plain', 0, 'documents', :path, repeat('a', 64))"""),
+      {
+        "id": row_id,
+        "c": w.owner.company_id,
+        "key": key,
+        "u": w.owner.user_id,
+        "path": f"documents/{w.owner.company_id}/reconciliation/{row_id}_synthetic.txt",
+      },
     )
   return row_id
 

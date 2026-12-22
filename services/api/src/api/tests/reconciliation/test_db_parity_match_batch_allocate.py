@@ -30,7 +30,6 @@ import pytest
 from api.common.db.context import DBContext, set_session_context
 from api.reconciliation.match_batch_allocate import match_batch_allocate
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_user
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from api.tests.reconciliation.match_batch_rows import seed_tenant
 from sqlalchemy import text
@@ -237,7 +236,8 @@ async def seed(session: AsyncSession, case: Case) -> tuple[Seeded, UUID, list[UU
           "c": company,
           "p": party,
           "arrival": i + 1,
-          "num": (doc.number + (str(i) if i else "")) if doc.number is not None else f"LF-{case.index}-{i}",
+          # supplier_invoices_number_not_blank: a blank number is NULL.
+          "num": (doc.number + (str(i) if i else "")) or None if doc.number is not None else f"LF-{case.index}-{i}",
           "status": status,
           "cur": doc.currency,
           "rate": doc.rate,
@@ -298,8 +298,13 @@ def normalize(value: Any) -> Any:
 
 
 def scrub(result: Any) -> Any:
+  """Ids aside, and without the fee totals: the port has the fee rows of 20261028231700, the SQL here is the body before
+  them (both always 0: no case passes fees). reconciliation.delta.06 regenerates the SQL at the pin and drops this."""
   if isinstance(result, dict):
-    return {k: ("<id>" if k in ("journal_entry_id", "payment_id") and v is not None else scrub(v)) for k, v in result.items()}
+    assert all(result.get(k, 0) == 0 for k in ("fees", "total_fees"))
+    return {
+      k: ("<id>" if k in ("journal_entry_id", "payment_id") and v is not None else scrub(v)) for k, v in result.items() if k not in ("fees", "total_fees")
+    }
   if isinstance(result, list):
     return [scrub(v) for v in result]
   return result
@@ -393,7 +398,6 @@ async def run_sql(session: AsyncSession, tx_id: UUID, allocations: list[dict[str
   ).scalar_one()
 
 
-@behind_pin("files", "tests/pg/match-batch-allocate.pg.test.ts", "supplier_invoices_number_not_blank refuses the seed's blank invoice number at the pin")
 async def test_match_batch_allocate_matches_accounted_sql_on_seeded_cases(session: AsyncSession) -> None:
   for statement in SQL.split("-- @@statement"):
     await (await session.connection()).exec_driver_sql(statement)

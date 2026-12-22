@@ -2,9 +2,7 @@
 cash accounts are in the database, and manualLink runs for real (wrapped to record its arguments) except where the TS
 case has it refuse. The contract under test: every pair is revalidated at confirm time (row state, voucher consumption,
 and the voucher's bank-leg amount and direction), stale pairs are skipped (never failing the batch), and a verifikat
-cannot be consumed twice within one bulk confirm. The cases that need the bank leg's holders
-(lib/transactions/voucher-bank-leg.ts, banking.api.19) or manualLink's evidence (reconciliation.delta.04) are
-behind_pin on suggestions.ts."""
+cannot be consumed twice within one bulk confirm."""
 
 from datetime import date
 from decimal import Decimal
@@ -16,7 +14,6 @@ from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import suggestions
 from api.reconciliation.suggestions import SuggestionSkip, confirm_journal_entry_suggestions, reject_journal_entry_suggestions
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
 from api.tests.reconciliation.rows import L, cash_account, entry, junction, transaction, tx_row
@@ -24,10 +21,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-
-def at_pin(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/reconciliation/suggestions.ts", reason)
 
 
 @pytest.fixture
@@ -96,7 +89,6 @@ class TestConfirmJournalEntrySuggestions:
     """The TS asserts CONFIRMED as manualLink's last argument in three cases; here it is read off the linked row."""
     assert (await self.stored_basis(session, tenant))[0] == "user_confirmed"
 
-  @at_pin("manual_link stores the matcher and its score as the evidence")
   async def test_the_link_keeps_the_matchers_suggestion_as_its_evidence(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
   ) -> None:
@@ -122,7 +114,6 @@ class TestConfirmJournalEntrySuggestions:
     assert result.skipped == [SuggestionSkip(tx, "voucher_consumed")]
     assert manual_link.calls == []
 
-  @at_pin("holders are read by pointer and by bank_line slice")
   async def test_skips_a_verifikat_a_bulk_booked_row_holds_through_a_bank_line_slice(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
   ) -> None:
@@ -138,7 +129,6 @@ class TestConfirmJournalEntrySuggestions:
     assert result.skipped == [SuggestionSkip(tx, "voucher_consumed")]
     assert manual_link.calls == []
 
-  @at_pin("only holders on the row's own account count")
   async def test_does_not_count_the_other_leg_of_a_transfer_a_row_on_another_cash_account(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
   ) -> None:

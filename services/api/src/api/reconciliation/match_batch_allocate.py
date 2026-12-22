@@ -1,11 +1,13 @@
 """Port of the `match_batch_allocate(p_tx_id, p_allocations, p_company_id, p_user_id)` RPC (db_objects: reconciliation,
 python_service; SECURITY DEFINER), from its latest body (20260929015251_match_batch_allocate_series_from_settings over
 20260928201100's document dimensions, 20260921180432's settlement account, 20260824120000's öre settlement and
-20260817150000's service actor).
+20260817150000's service actor), with the fee rows of 20261028231700 ported ahead of reconciliation.delta.06, which owns
+the rest of the body at the f55bc8614 pin.
 
 One bank transaction is booked against N customer invoices OR N supplier invoices as one verifikat: per allocation a
 1510 credit / 2440 debit (a cross-currency invoice at its booked SEK with the FX difference on 3960/7960; a sub-krona
-difference in the same currency settles the invoice in full with the residual on 3740, #1717), then one bank leg on
+difference in the same currency settles the invoice in full with the residual on 3740, #1717), then a payment service's
+fee rows (issue #131: the invoices less the fees equal a payout, plus the fees a payment), then one bank leg on
 capture_bank_booking_context's settlement account. Each invoice advances (paid_amount, remaining_amount, status,
 paid_at at UTC noon of the bank date) and gets its payment row; the transaction points at the verifikat.
 
@@ -27,6 +29,7 @@ Numeric math is Postgres numeric: ROUND(x * 100) / 100 rounds half away from zer
 """
 
 import json
+import re
 from datetime import UTC, date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -52,6 +55,9 @@ _FX_RATE_CEILING = Decimal(100000)
 _CUSTOMER_OPEN = ("sent", "overdue", "partially_paid")
 _SUPPLIER_OPEN = ("registered", "approved", "overdue", "partially_paid")
 _BACKEND_ACTORS = ("system", "cron")
+
+_MAX_FEE_ROWS = 5
+_FEE_ACCOUNT = re.compile(r"6[0-9]{3}")
 
 
 def _round2(value: Decimal) -> Decimal:
@@ -159,22 +165,60 @@ def _fx_refusal(
   return None
 
 
+async def _fee_rows(session: AsyncSession, company: str, fee_lines: Any) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+  """The fee rows (20261028231700): at most five, each a debit on an active class 6 cost account of the company's chart in
+  whole öre. An exempt payment service (ML 10 kap. 33 §): no VAT line, and no momsdeklaration ruta reads class 6."""
+  if fee_lines is None:
+    return [], None
+  if not isinstance(fee_lines, list | tuple) or len(fee_lines) > _MAX_FEE_ROWS:
+    return [], _refused("BATCH_FEE_INVALID", {"reason": "at_most_five_rows"})
+  fees: list[dict[str, Any]] = []
+  for index, fee in enumerate(fee_lines):
+    raw = fee.get("amount") if isinstance(fee, dict) else None
+    if isinstance(raw, bool) or not isinstance(raw, int | float | Decimal):
+      return [], _refused("BATCH_FEE_INVALID", {"index": index})
+    amount = Decimal(str(raw))
+    if not amount.is_finite():
+      return [], _refused("BATCH_FEE_INVALID", {"index": index})
+    if amount <= 0 or amount != _round2(amount):
+      return [], _refused("BATCH_FEE_INVALID", {"index": index, "amount": amount})
+    account = _str(fee.get("account"))
+    active = (
+      await _one(
+        session,
+        "SELECT 1 AS one FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid) AND account_number = :a AND is_active",
+        {"c": company, "a": account},
+      )
+      if account is not None and _FEE_ACCOUNT.fullmatch(account)
+      else None
+    )
+    if active is None:
+      return [], _refused("BATCH_FEE_ACCOUNT_INVALID", {"index": index, "account": account})
+    fees.append({"account": account, "amount": amount, "description": ((_str(fee.get("description")) or "").strip(" ") or "Avgift betaltjänst")[:100]})
+  return fees, None
+
+
 async def match_batch_allocate(
   session: AsyncSession,
   transaction_id: UUID | str,
   allocations: Any,
   company_id: UUID | str,
   user_id: UUID | str | None = None,
+  *,
+  fee_lines: Any = None,
 ) -> dict[str, Any]:
   """The RPC. `allocations` items are {kind: 'customer_invoice', invoice_id, amount} or {kind: 'supplier_invoice',
   supplier_invoice_id, amount}. Returns {ok: True, journal_entry_id, voucher_series, voucher_number, tx_id,
   allocations: [{kind, invoice_id | supplier_invoice_id, payment_id, status, paid_amount, remaining_amount, amount,
-  cross_currency}], total_allocated, leftover: 0} or {ok: False, code, details?}."""
+  cross_currency}], total_allocated, total_fees, leftover: 0} or {ok: False, code, details?}. `fee_lines` (p_fee_lines):
+  [{account, amount, description?}] as payoutFeeLines builds them, None for no fees."""
   async with session.begin_nested():
-    return await _match_batch_allocate(session, str(transaction_id), allocations, str(company_id), user_id)
+    return await _match_batch_allocate(session, str(transaction_id), allocations, str(company_id), user_id, fee_lines)
 
 
-async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: Any, company: str, user_id: UUID | str | None) -> dict[str, Any]:
+async def _match_batch_allocate(
+  session: AsyncSession, tx_id: str, allocations: Any, company: str, user_id: UUID | str | None, fee_lines: Any
+) -> dict[str, Any]:
   caller = await _caller(session, user_id)
   if caller is None:
     return _refused("BATCH_UNAUTHORIZED")
@@ -282,10 +326,20 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
   if has_customer and has_supplier:
     return _refused("BATCH_MIXED_KINDS_UNSUPPORTED")
 
-  if total_allocated > tx_abs + _HALF_ORE:
-    return _refused("BATCH_AMOUNT_EXCEEDS_TX", {"allocated": total_allocated, "tx_amount_abs": tx_abs})
-  if total_allocated < tx_abs - _HALF_ORE:
-    return _refused("BATCH_AMOUNT_BELOW_TX", {"allocated": total_allocated, "tx_amount_abs": tx_abs})
+  fees, refusal = await _fee_rows(session, company, fee_lines)
+  if refusal is not None:
+    return refusal
+  total_fees = sum((fee["amount"] for fee in fees), _ZERO)
+  if fees and total_fees >= total_allocated:
+    return _refused("BATCH_FEE_TOO_LARGE", {"fees": total_fees, "allocated": total_allocated})
+  # A payout is the invoices less the fees the provider withheld; a payment is the invoices plus the fees the bank charged
+  # on top.
+  net_settled = total_allocated - total_fees if has_customer else total_allocated + total_fees
+
+  if net_settled > tx_abs + _HALF_ORE:
+    return _refused("BATCH_AMOUNT_EXCEEDS_TX", {"allocated": total_allocated, "fees": total_fees, "tx_amount_abs": tx_abs})
+  if net_settled < tx_abs - _HALF_ORE:
+    return _refused("BATCH_AMOUNT_BELOW_TX", {"allocated": total_allocated, "fees": total_fees, "tx_amount_abs": tx_abs})
 
   if has_customer and tx_amount <= 0:
     return _refused("BATCH_DIRECTION_MISMATCH", {"expected": "income", "tx_amount": tx_amount})
@@ -456,6 +510,11 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
     elif bank_dims != doc_dims:
       bank_dims = {}
 
+  # A debit on both sides (withheld from a payout, or added to a payment). A fee belongs to the row as a whole, so it
+  # carries the bank leg's bag.
+  for fee in fees:
+    line(fee["account"], fee["amount"], _ZERO, fee["description"], bank_dims)
+
   if has_customer:
     line(bank_account, tx_abs, _ZERO, f"Inbetalning {tx_date_short}", bank_dims)
   else:
@@ -605,7 +664,7 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
       )
 
   # The transaction names its invoice only for a single allocation that covers it in full.
-  single_full = len(ordered) == 1 and abs(total_allocated - tx_abs) < _HALF_ORE
+  single_full = len(ordered) == 1 and abs(net_settled - tx_abs) < _HALF_ORE
   await session.execute(
     text("""
       UPDATE transactions SET journal_entry_id = CAST(:je AS uuid), is_business = TRUE,
@@ -630,5 +689,6 @@ async def _match_batch_allocate(session: AsyncSession, tx_id: str, allocations: 
     "tx_id": tx_id,
     "allocations": results,
     "total_allocated": total_allocated,
+    "total_fees": total_fees,
     "leftover": 0,
   }

@@ -1,13 +1,11 @@
 """src/lib/reconciliation/__tests__/signoff.test.ts. The account status (service.ts getAccountStatus) is replaced with the
 status each TS case queued, as the TS did; the sign-off store runs on real account_reconciliations rows (the TS mocked
 it), so "insertSignoff was called with" becomes the row the sign-off left, a queued latest sign-off is a real earlier
-one, and the races are real: a unique-index collision on insert, an already-stamped row on reopen. The cases that need
-signoff.ts's bank balance comparison are behind_pin on it (reconciliation.delta.05); they fake the booked balance as
-api.reconciliation.bank_balance_check.booked_balance_on_day (reconciliation.api.05), called through its module."""
+one, and the races are real: a unique-index collision on insert, an already-stamped row on reopen. The bank
+balance comparison's cases fake the booked balance as api.reconciliation.bank_balance_check.booked_balance_on_day, called
+through its module."""
 
 import copy
-import importlib
-import importlib.util
 import re
 from datetime import date
 from decimal import Decimal
@@ -16,10 +14,9 @@ from uuid import UUID
 
 import pytest
 from api.events.bus import event_bus
-from api.reconciliation import accounts, signoff_store
+from api.reconciliation import accounts, bank_balance_check, signoff_store
 from api.reconciliation.signoff import ReconciliationSignoffError, reopen_signoff, sign_off_account
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import cash_account
 from sqlalchemy import text
@@ -30,11 +27,6 @@ pytestmark = pytest.mark.asyncio
 TODAY = "2026-08-23"
 CASH = "11111111-1111-4111-8111-111111111111"
 BANK = f"bank:{CASH}"
-BALANCE_CHECK = "api.reconciliation.bank_balance_check"
-
-
-def at_pin(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/reconciliation/signoff.ts", reason)
 
 
 def status(**overrides: Any) -> dict[str, Any]:
@@ -107,8 +99,7 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
   m = Mocks()
   monkeypatch.setattr(accounts, "get_account_status", m.status)
   monkeypatch.setattr(event_bus, "emit", m.emit)
-  if importlib.util.find_spec(BALANCE_CHECK) is not None:
-    monkeypatch.setattr(importlib.import_module(BALANCE_CHECK), "booked_balance_on_day", m.booked_on_day)
+  monkeypatch.setattr(bank_balance_check, "booked_balance_on_day", m.booked_on_day)
   return m
 
 
@@ -140,7 +131,7 @@ async def earlier_signoff(session: AsyncSession, s: Seeded, through_date: str, a
 
 
 def window(c: str = "2026-07-31", **extra: Any) -> dict[str, Any]:
-  return {"today": TODAY, "window_to": c, "window_from": None, **extra}
+  return {"today": TODAY, "window_to": c, "window_from": None, "balance_check_on": None, **extra}
 
 
 class TestSignOffAccount:
@@ -413,7 +404,6 @@ class TestTheBankBalanceOnTheThroughDate:
     assert result is not None and result["dry_run"] is dry_run
     return result
 
-  @at_pin("the status is read with the balance check on the date")
   async def test_asks_for_the_balance_check_on_the_date_for_a_bank_account_only(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """The balanceCheckOn half of the two window cases above."""
     await cash_account(session, tenant.company_id, "1930", account_id=UUID(CASH))
@@ -424,7 +414,6 @@ class TestTheBankBalanceOnTheThroughDate:
     await sign_off_account(session, tenant.company_id, tenant.user_id, "skattekonto", {"through_date": "2026-07-31"}, today=TODAY)
     assert mocks.last_status_call()[1].get("balance_check_on") is None
 
-  @at_pin("the bank balance comparison")
   async def test_shows_the_balances_side_by_side_and_warns_about_nothing_when_they_match(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     mocks.status.result = self.bank_status(self.check(12345, 12345))
     would = (await self.sign(session, tenant, dry_run=True))["would_sign"]
@@ -433,7 +422,6 @@ class TestTheBankBalanceOnTheThroughDate:
     assert would["warning"] is None
     assert mocks.booked_on_day.calls == []
 
-  @at_pin("the bank balance comparison")
   async def test_warns_in_plain_swedish_when_they_differ_and_still_records_the_sign_off_with_nothing_else_changed(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -458,7 +446,6 @@ class TestTheBankBalanceOnTheThroughDate:
     assert (row["through_date"], row["external_balance"], row["ledger_balance"], row["unexplained_difference"]) == (self.THROUGH, None, 4200, 0)
     assert result["signoff"]["through_date"] == self.THROUGH
 
-  @at_pin("the booked balance for a day the bank has none for")
   async def test_warns_that_the_bank_has_no_balance_for_the_date_gives_the_booked_one_and_still_signs(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -482,7 +469,6 @@ class TestTheBankBalanceOnTheThroughDate:
     )
     assert len(await stored(session, tenant)) == 1
 
-  @at_pin("the parts of the difference")
   async def test_names_the_parts_of_the_difference_rows_without_a_verifikat_and_what_lies_before_the_banks_first_row(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -497,7 +483,6 @@ class TestTheBankBalanceOnTheThroughDate:
     before_bank = r" Av skillnaden ligger 50\s000\skr före bankens första transaktion 2026-10-13, oftast ett ingående saldo som aldrig bokfördes\."
     assert re.search(unbooked + before_bank + " Signeringen stoppas inte av det", message)
 
-  @at_pin("no claim for a currency the books do not hold")
   async def test_claims_nothing_for_an_account_in_another_currency_than_the_books_and_warns_when_the_check_failed(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -510,7 +495,6 @@ class TestTheBankBalanceOnTheThroughDate:
     assert failed["warning"]["code"] == "NO_BANK_BALANCE"
     assert mocks.booked_on_day.calls == []
 
-  @at_pin("the comparison on a refusal")
   async def test_puts_the_comparison_on_a_not_reconciled_refusal_too_so_the_dialog_shows_it_before_a_forced_sign_off(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -536,7 +520,6 @@ class TestTheBankBalanceOnTheThroughDate:
     async def sign(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
       return await TestTheBankBalanceOnTheThroughDate().sign(*args, **kwargs)
 
-    @at_pin("a stated balance on an unconnected bank account")
     async def test_signs_against_the_booked_balance_at_the_end_of_the_date_as_a_manual_account_does_and_records_both(
       self, session: AsyncSession, tenant: Seeded, mocks: Mocks
     ) -> None:
@@ -551,7 +534,6 @@ class TestTheBankBalanceOnTheThroughDate:
       # The statement's balance answers the bank having none.
       assert result["warning"] is None
 
-    @at_pin("a stated balance on an unconnected bank account")
     async def test_refuses_a_stated_balance_that_differs_from_the_books_unless_forced_and_then_records_the_difference(
       self, session: AsyncSession, tenant: Seeded, mocks: Mocks
     ) -> None:
@@ -586,7 +568,6 @@ class TestTheBankBalanceOnTheThroughDate:
       assert refused.value.code == "EXTERNAL_BALANCE_NOT_ALLOWED"
       assert await stored(session, tenant) == []
 
-    @at_pin("the refusal names the currency")
     async def test_refuses_it_on_an_account_kept_in_another_currency_than_the_books(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
       await cash_account(session, tenant.company_id, "1932", currency="EUR", account_id=UUID(CASH))
       self.account(mocks, refusal="FOREIGN_CURRENCY_ACCOUNT", account_number="1932", currency="EUR")
@@ -596,7 +577,6 @@ class TestTheBankBalanceOnTheThroughDate:
       assert "annan valuta än bokföringen" in refused.value.message
       assert await stored(session, tenant) == []
 
-    @at_pin("the bank balance comparison")
     async def test_without_a_stated_balance_judges_the_bridge_as_before(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
       # The TS also asserts that no cash account is read: here there is none, which a read would take as connected.
       self.account(mocks, unexplained_difference=0, is_reconciled=True)
@@ -604,7 +584,6 @@ class TestTheBankBalanceOnTheThroughDate:
       would = (await self.sign(session, tenant, dry_run=True))["would_sign"]
       assert (would["external_balance"], would["unexplained_difference"], would["warning"]["code"]) == (None, 0, "NO_BANK_BALANCE")
 
-  @at_pin("the preview's bank_balance and warning")
   async def test_carries_no_bank_comparison_for_the_skattekonto_or_a_manual_account(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     for key, result in (("skattekonto", status()), ("manual:2350", manual_status(external_balance=-250000, unexplained_difference=0))):
       mocks.status.result = result
