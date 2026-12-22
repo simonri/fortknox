@@ -165,7 +165,7 @@ export async function applyLedgerSuggestion(
   } catch {
     return { status: "refused", reason: null };
   }
-  if (!current || !current.one_click || !current.selection) {
+  if (!current?.one_click || !current.selection) {
     forgetLedgerSuggestions();
     return { status: "gone" };
   }

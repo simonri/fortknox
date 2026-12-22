@@ -15,8 +15,8 @@ BankingSettingsPanel (its two lists are Enable Banking's; an Open Payments conne
 
 AccountPickerDialog:
 - GET /bank-connections/booked-coverage: the newest posted journal_entries.entry_date and the earliest
-  fiscal_year_start of an SIE import that is in place (whereSieImportInPlace); each read failing alone answers null for it, as the dialog read `data` and ignored
-  `error`.
+  fiscal_year_start of an SIE import that is in place (whereSieImportInPlace); each read
+  failing alone answers null for it, as the dialog read `data` and ignored `error`.
 - GET /bank-connections/{id}/latest-import: the newest transaction date of the connection and of the rows it
   superseded. A failed superseded lookup falls back to the connection alone; a failed transaction read answers 500,
   because the dialog must not take an unknown state for a first connect.
