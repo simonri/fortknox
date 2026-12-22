@@ -75,7 +75,7 @@ class TestBookResidualAndLink:
       await book_residual_and_link(session, tenant.company_id, tenant.user_id, f"bank:{cash}", body(str(uuid4()), str(uuid4()), "rounding"), dry_run=True)
     assert refused.value.code == "RESIDUAL_FOREIGN_CURRENCY"
     assert refused.value.message == (
-      "Restbelopp bokförs bara på bankkonton i kronor. Kontot är i EUR: bokför avgiften eller räntan som ett eget verifikat med "
+      "Restbelopp bokförs bara på bankkonton i kronor. Kontot är i EUR: bokför avgiften eller räntan som ett eget verifikat med "  # noqa: ISC002
       "beloppet i kronor och koppla transaktionerna till verifikaten."
     )
     assert (match.calls, create.calls) == ([], [])

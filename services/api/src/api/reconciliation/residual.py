@@ -185,7 +185,8 @@ async def book_residual_and_link(
   # line. Refused before anything is read or booked (accounted#58).
   if not is_kronor_currency(currency):
     raise ReconciliationResidualError(
-      f"Restbelopp bokförs bara på bankkonton i kronor. Kontot är i {currency}: bokför avgiften eller räntan som ett eget verifikat med beloppet i kronor och koppla transaktionerna till verifikaten.",
+      f"Restbelopp bokförs bara på bankkonton i kronor. Kontot är i {currency}: "  # noqa: ISC002
+      "bokför avgiften eller räntan som ett eget verifikat med beloppet i kronor och koppla transaktionerna till verifikaten.",
       "RESIDUAL_FOREIGN_CURRENCY",
     )
 
@@ -292,7 +293,15 @@ async def book_residual_and_link(
       INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount, role, link_basis, link_evidence)
       VALUES (CAST(:u AS uuid), CAST(:c AS uuid), CAST(:t AS uuid), CAST(:je AS uuid), :a, 'other', :basis, CAST(:evidence AS jsonb))
       """,
-      {"u": str(user_id), "c": str(company_id), "t": ids[0], "je": residual_entry_id, "a": residual, "basis": basis["link_basis"], "evidence": None if basis["link_evidence"] is None else json.dumps(basis["link_evidence"])},
+      {
+        "u": str(user_id),
+        "c": str(company_id),
+        "t": ids[0],
+        "je": residual_entry_id,
+        "a": residual,
+        "basis": basis["link_basis"],
+        "evidence": None if basis["link_evidence"] is None else json.dumps(basis["link_evidence"]),
+      },
     ),
   )
   if link_error is not None:
