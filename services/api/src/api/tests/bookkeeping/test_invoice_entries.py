@@ -68,7 +68,7 @@ async def cash(invoice: dict[str, Any], date: str = "2024-07-01", entity_type: s
 async def pay(invoice: dict[str, Any], date: str = "2024-07-01", *args: Any, **kw: Any) -> Any:
   """createInvoicePaymentJournalEntry; at f55bc8614 the settlement account is required, and the cases name 1930."""
   if len(args) < 4:
-    kw.setdefault("settlement_account_number", "1930")
+    args = (*args, *(None,) * (3 - len(args)), "1930")
   return await create_invoice_payment_journal_entry(None, "company-1", "user-1", invoice, date, *args, **kw)  # type: ignore[arg-type]
 
 

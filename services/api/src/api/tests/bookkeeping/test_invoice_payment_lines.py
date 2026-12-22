@@ -5,11 +5,14 @@ Every call names the settlement account, as the f55bc8614 tests do. The overpaym
 `overpayment_account` / `fee_account`, the TS sixth and seventh arguments.
 """
 
+import inspect
+from collections.abc import Callable
 from decimal import Decimal
 from decimal import Decimal as D
 from typing import Any, ClassVar
 
 import pytest
+from api.bookkeeping.invoice_entries import create_invoice_cash_entry, create_invoice_payment_journal_entry
 from api.bookkeeping.invoice_payment_lines import MATCH_INVOICE_BOOKING_RATE_MISSING, InvoiceBookingRateMissingError, build_invoice_payment_clearing_lines
 from api.common.error_messages import get_error_message
 from api.money import js_round2, to_double
@@ -433,3 +436,17 @@ class TestForeignFiguresOnThe1510Leg:
     ]
     from_eur = build_invoice_payment_clearing_lines(tx(100, 1150, "EUR", 11.5), inv("SEK", None, 1150, 1150), "x", None, "1940")
     assert "currency" not in from_eur["lines"][1]
+
+
+@pytest.mark.parametrize(
+  ("builder", "account"),
+  [
+    (build_invoice_payment_clearing_lines, "payment_account"),
+    (create_invoice_payment_journal_entry, "settlement_account_number"),
+    (create_invoice_cash_entry, "settlement_account_number"),
+  ],
+)
+def test_a_line_builder_is_told_its_account(builder: Callable[..., Any], account: str) -> None:
+  """Accounted's scripts/checks/one-definition/payment-without-bank-row-account.mjs: a default would book on 1930 even
+  when the company settles on another account."""
+  assert inspect.signature(builder).parameters[account].default is inspect.Parameter.empty
