@@ -201,6 +201,10 @@ class ReconciliationAccount(TypedDict):
   superseded_by: str | None
   # through_date of the latest active sign-off, None when the account was never signed off.
   signed_off_through: NotRequired[str | None]
+  # The outside balance: the bank-reported one of a cash account, Skatteverket's saldo on the skattekonto.
+  balance: NotRequired[Decimal | None]
+  # ISO timestamp of that balance; None when unknown.
+  balance_at: NotRequired[str | None]
 
 
 class BridgeLine(TypedDict):

@@ -281,6 +281,8 @@ async def list_reconciliation_accounts(
         "status": _state_of(status),
         "superseded_by": superseded_by.get(a["id"]),
         "signed_off_through": (signoffs.get(key) or {}).get("through_date"),
+        "balance": None if a.get("balance") is None else db.num(a["balance"]),
+        "balance_at": a.get("balance_updated_at"),
       }
     )
 
@@ -298,11 +300,15 @@ async def list_reconciliation_accounts(
         "account_number": s["account_number"],
         "name": "Skattekonto",
         "currency": "SEK",
-        "logo_url": "/logos/skatteverket_color.svg",
+        # Skatteverket's API terms forbid its logo: the row shows a monogram.
+        "logo_url": None,
         "source": {"type": "skatteverket_api", "synced_at": fetched_at, "stale": s["stale"]},
         "status": state if fetched_at else {**(state or {}), "state": "not_configured"},
         "superseded_by": None,
         "signed_off_through": (signoffs.get(SKATTEKONTO_ACCOUNT_KEY) or {}).get("through_date"),
+        # Skatteverket's saldo: the skattekonto has no cash account to read it from.
+        "balance": s.get("external_balance"),
+        "balance_at": fetched_at,
       }
   except Exception as err:
     log.warn("skattekonto status failed", {"companyId": str(company_id), "error": str(err)})
@@ -310,12 +316,13 @@ async def list_reconciliation_accounts(
   manual_accounts: list[dict[str, Any]] = []
   try:
     exclude = {a["ledger_account"] for a in cash_accounts}
-    if skattekonto_account:
-      exclude.add(skattekonto_account["account_number"])
     async with session.begin_nested():
       manual_accounts = await manual_reconciliation.list_manual_accounts(
         session, company_id, as_of=window["to"], exclude=exclude, signoffs=dict(signoffs), with_status=with_status
       )
+    # The skattekonto row owns its own account.
+    if skattekonto_account:
+      manual_accounts = [a for a in manual_accounts if a["account_number"] != skattekonto_account["account_number"]]
   except Exception as err:
     log.warn("manual accounts failed", {"companyId": str(company_id), "error": str(err)})
 

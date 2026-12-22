@@ -2,9 +2,17 @@
 cash accounts, bank connections, transactions and sign-offs the TS queued are real rows; the three engines the TS
 mocked (the skattekonto status, the bank getReconciliationStatus, the manual adapter) are replaced with the results the
 TS queued. cash_accounts.source has no 'file' value in the schema (cash_accounts_source_check), so the file-imported
-case gets it on the account read's answer, as the TS fixture had it."""
+case gets it on the account read's answer, as the TS fixture had it.
 
+The cases on what reconciliation.delta.05 brings (service.ts: the balance check, no_bank_rows, the keeper of a
+reconnect duplicate) are behind_pin on it. They fake the balance check as
+api.reconciliation.bank_balance_check.check_bank_balance (reconciliation.api.05), called through its module."""
+
+import importlib
+import importlib.util
+import json
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +23,9 @@ from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.accounts import get_account_status, list_reconciliation_accounts
 from api.reconciliation.schemas import ParsedAccountKey, bank_account_key, parse_account_key
 from api.tests.fixtures.pg import Seeded, seed_company
+from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
+from api.tests.reconciliation.rows import bank_lines, entry, failing_statements
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +35,12 @@ ID_A = "11111111-1111-4111-8111-111111111111"
 ID_B = "22222222-2222-4222-8222-222222222222"
 ID_C = "33333333-3333-4333-8333-333333333333"
 CONN = "c0000000-0000-4000-8000-000000000001"
+
+BALANCE_CHECK = "api.reconciliation.bank_balance_check"
+
+
+def at_pin(reason: str) -> pytest.MarkDecorator:
+  return behind_pin("files", "src/lib/reconciliation/service.ts", reason)
 
 
 def bank_status(**overrides: Any) -> dict[str, Any]:
@@ -83,6 +99,7 @@ class Mocks:
     self.bank = Recorder(bank_status())
     self.list_manual = Recorder([])
     self.manual_status = Recorder(None)
+    self.balance_check = Recorder({"check": None, "refusal": "NO_BANK_BALANCE"})
 
   def skv(self, status: dict[str, Any] | None) -> None:
     self.skattekonto.result = SkvResult(status) if status is not None else None
@@ -95,6 +112,8 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
   monkeypatch.setattr(bank, "get_reconciliation_status", m.bank)
   monkeypatch.setattr(manual_reconciliation, "list_manual_accounts", m.list_manual)
   monkeypatch.setattr(manual_reconciliation, "get_manual_reconciliation_status", m.manual_status)
+  if importlib.util.find_spec(BALANCE_CHECK) is not None:
+    monkeypatch.setattr(importlib.import_module(BALANCE_CHECK), "check_bank_balance", m.balance_check)
   return m
 
 
@@ -118,18 +137,19 @@ async def cash(
   iban: str | None = None,
   currency: str = "SEK",
   connected: bool = True,
-  updated_at: str = "2026-08-01T00:00:00Z",
-  balance: float | None = None,
+  created_at: str = "2026-08-01T00:00:00Z",
+  balance: Decimal | float | None = None,
   available_balance: float | None = None,
   balance_updated_at: str | None = None,
+  balance_reference: dict[str, Any] | None = None,
 ) -> None:
   """cashAccount(id, overrides): a PSD2 account on connection conn-1 unless `connected` is False."""
   await session.execute(
     text("""
       INSERT INTO cash_accounts (id, company_id, name, ledger_account, currency, iban, enabled, is_primary, source, bank_connection_id,
-                                 updated_at, balance, available_balance, balance_updated_at)
-      VALUES (:id, :c, :name, :ledger, :cur, :iban, true, :primary, :source, :conn, CAST(CAST(:updated AS text) AS timestamptz), :bal, :avail,
-              CAST(CAST(:bal_at AS text) AS timestamptz))
+                                 created_at, balance, available_balance, balance_updated_at, balance_reference)
+      VALUES (:id, :c, :name, :ledger, :cur, :iban, true, :primary, :source, :conn, CAST(CAST(:created AS text) AS timestamptz), :bal, :avail,
+              CAST(CAST(:bal_at AS text) AS timestamptz), CAST(:reference AS jsonb))
     """),
     {
       "id": UUID(account_id),
@@ -141,10 +161,11 @@ async def cash(
       "primary": is_primary,
       "source": "enable_banking" if connected else "manual",
       "conn": UUID(CONN) if connected else None,
-      "updated": updated_at,
+      "created": created_at,
       "bal": balance,
       "avail": available_balance,
       "bal_at": balance_updated_at,
+      "reference": None if balance_reference is None else json.dumps(balance_reference),
     },
   )
 
@@ -206,6 +227,8 @@ class TestListReconciliationAccounts:
     mocks.skv(skv_status())
     mocks.list_manual.result = [
       {"account_key": "manual:1510", "kind": "manual", "account_number": "1510", "name": "Kundfordringar"},
+      # The skattekonto's own account: the skattekonto row owns it.
+      {"account_key": "manual:1630", "kind": "manual", "account_number": "1630", "name": "Skattekonto"},
       {"account_key": "manual:2440", "kind": "manual", "account_number": "2440", "name": "Leverantörsskulder"},
     ]
 
@@ -216,7 +239,7 @@ class TestListReconciliationAccounts:
     assert [a["account_key"] for a in listed] == [bank_account_key(ID_A), bank_account_key(ID_C), "skattekonto", "manual:1510", "manual:2440"]
     _, opts = mocks.list_manual.calls[0]
     assert opts["as_of"] == "2026-07-31"
-    assert sorted(opts["exclude"]) == ["1630", "1930", "1931"]
+    assert sorted(opts["exclude"]) == ["1930", "1931"]
     assert opts["with_status"] is False
     assert "manual:2440" in opts["signoffs"]
 
@@ -231,10 +254,10 @@ class TestListReconciliationAccounts:
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
     await connection(session, tenant, "Swedbank")
-    await cash(session, tenant, ID_A, is_primary=True, iban="SE1", updated_at="2026-08-10T00:00:00Z")
+    await cash(session, tenant, ID_A, is_primary=True, iban="SE1", created_at="2026-06-01T00:00:00Z")
     # cash_accounts_company_id_ledger_account_key allows one account per ledger account, so the reconnect duplicate
     # sits on 1932 (the TS fixture had it on 1930 as well) and the third account on 1933, keeping the TS's order.
-    await cash(session, tenant, ID_B, ledger_account="1932", iban="SE1", updated_at="2026-06-01T00:00:00Z")
+    await cash(session, tenant, ID_B, ledger_account="1932", iban="SE1", created_at="2026-08-10T00:00:00Z")
     await cash(session, tenant, ID_C, ledger_account="1933", iban="SE2")
     # latestBankSyncAt per account (with_status=False skips the bank status).
     await newest_transaction(session, tenant, ID_A, "2026-08-19T06:00:00Z")
@@ -246,7 +269,7 @@ class TestListReconciliationAccounts:
 
     assert [a["account_key"] for a in listed] == [bank_account_key(ID_A), bank_account_key(ID_B), bank_account_key(ID_C), "skattekonto"]
     by_key = {a["account_key"]: a for a in listed}
-    # The older duplicate is marked, never dropped.
+    # The duplicate the account does not stand on is marked, never dropped.
     assert by_key[bank_account_key(ID_B)]["superseded_by"] == bank_account_key(ID_A)
     assert by_key[bank_account_key(ID_A)]["superseded_by"] is None
     assert by_key[bank_account_key(ID_C)]["superseded_by"] is None
@@ -257,15 +280,67 @@ class TestListReconciliationAccounts:
     assert by_key[bank_account_key(ID_B)]["source"]["stale"] is True
     subset(by_key[bank_account_key(ID_C)]["source"], {"synced_at": None, "stale": True})
     assert by_key[bank_account_key(ID_A)]["status"] is None
-    # Skattekonto row carries the logo and the open counts.
+    # Skattekonto row carries no logo (Skatteverket's API terms) and the open counts.
     subset(
       by_key["skattekonto"],
       {
-        "logo_url": "/logos/skatteverket_color.svg",
+        "logo_url": None,
         "source": {"type": "skatteverket_api", "stale": False},
         "status": {"state": "open", "open_counts": {"proposed": 2, "unmatched_external": 3, "unmatched_ledger": 1}},
       },
     )
+
+  @pytest.mark.parametrize(
+    ("ledgers", "expected"),
+    [
+      # The row whose ledger carries posted lines, over the primary.
+      pytest.param(("1931",), [bank_account_key(ID_B), None], id="keeps the row whose ledger carries posted lines", marks=at_pin("supersededTwins")),
+      pytest.param(("1930", "1931"), [None, None], id="folds nothing for an account split over two ledgers", marks=at_pin("supersededTwins")),
+    ],
+  )
+  async def test_a_reconnect_duplicate_pick_keeper(
+    self, session: AsyncSession, tenant: Seeded, mocks: Mocks, ledgers: tuple[str, ...], expected: list[str | None]
+  ) -> None:
+    await self.twins(session, tenant)
+    for number, ledger in enumerate(ledgers, 1):
+      await entry(session, tenant, number, bank_lines(100, ledger))
+    assert await self.superseded_by(session, tenant) == expected
+
+  @at_pin("supersededTwins")
+  async def test_a_reconnect_duplicate_folds_nothing_when_the_ledger_read_fails(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await self.twins(session, tenant)
+    async with failing_statements(session, "journal_entry_lines", "timeout", "57014"):
+      assert await self.superseded_by(session, tenant) == [None, None]
+
+  async def twins(self, session: AsyncSession, s: Seeded) -> None:
+    await connection(session, s, "Okänd bank")
+    await cash(session, s, ID_A, is_primary=True, iban="SE1")
+    await cash(session, s, ID_B, ledger_account="1931", iban="SE1")
+
+  async def superseded_by(self, session: AsyncSession, s: Seeded) -> list[str | None]:
+    listed = await list_reconciliation_accounts(session, s.company_id, today="2026-08-20", with_status=False)
+    assert [a["account_key"] for a in listed] == [bank_account_key(ID_A), bank_account_key(ID_B)]
+    return [a["superseded_by"] for a in listed]
+
+  async def test_carries_each_account_outside_balance_the_bank_reported_balance_and_the_skatteverket_saldo(
+    self, session: AsyncSession, tenant: Seeded, mocks: Mocks
+  ) -> None:
+    await connection(session, tenant, "Okänd bank")
+    await cash(session, tenant, ID_A, is_primary=True, balance=Decimal("36053.97"), balance_updated_at="2026-10-04T06:00:00Z")
+    await cash(session, tenant, ID_C, ledger_account="1931")
+    mocks.skv(
+      skv_status(
+        as_of="2026-10-04T18:20:00.000Z",
+        external_balance=265,
+        skattekonto={"saldo_skatteverket": 265, "fetched_at": "2026-10-04T18:20:00.000Z"},
+      )
+    )
+    listed = await list_reconciliation_accounts(session, tenant.company_id, today="2026-10-04", with_status=False)
+    by_key = {a["account_key"]: a for a in listed}
+    # The skattekonto has no cash account; its balance is Skatteverket's saldo.
+    subset(by_key["skattekonto"], {"balance": 265, "balance_at": "2026-10-04T18:20:00.000Z"})
+    subset(by_key[bank_account_key(ID_A)], {"balance": Decimal("36053.97"), "balance_at": "2026-10-04T06:00:00+00:00"})
+    subset(by_key[bank_account_key(ID_C)], {"balance": None, "balance_at": None})
 
   async def test_omits_the_skattekonto_when_the_company_has_neither_snapshot_nor_rows(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
@@ -418,6 +493,101 @@ class TestGetAccountStatus:
       s["bank"],
       {"bank_reported_balance": 125430.5, "bank_reported_available_balance": 123930.5, "bank_balance_updated_at": "2026-08-20T05:12:00+00:00"},
     )
+
+  @at_pin("bank.balance_check")
+  async def test_adds_the_balance_check_for_the_account_beside_the_movement_bridge(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await connection(session, tenant, "Okänd bank")
+    reference = {"date": "2026-08-19", "type": "closingBooked", "fetched_at": "2026-08-20T05:12:00+00:00"}
+    await cash(session, tenant, ID_A, is_primary=True, balance=1000, balance_updated_at="2026-08-20T05:12:00Z", balance_reference=reference)
+    await newest_transaction(session, tenant, ID_A, "2026-08-20T06:00:00Z")
+    check = {
+      "as_of": "2026-08-19",
+      "fetched_at": "2026-08-20T05:12:00Z",
+      "balance_type": "closingBooked",
+      "bank_balance": 1000,
+      "booked_balance": 700,
+      "difference": 300,
+      "unbooked": {"count": 2, "total": 150},
+      "before_history": {"history_start": "2026-06-01", "bank_balance": 400, "booked_balance": 300, "difference": 100},
+      "ignored": {"count": 0, "total": 0},
+      "rest": 50,
+    }
+    mocks.balance_check.result = {"check": check, "refusal": None}
+
+    s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-08-20")
+    assert s is not None
+    [(args, kwargs)] = mocks.balance_check.calls
+    assert (args[1], kwargs) == (tenant.company_id, {})
+    subset(args[2], {"id": ID_A, "ledger_account": "1930", "balance_reference": reference})
+    subset(s["bank"], {"balance_check": check, "balance_check_refusal": None})
+    # The movement verdict and everything sign-off reads stay as they were.
+    assert (s["is_reconciled"], s["difference"], s["external_balance"]) == (True, 0, None)
+
+  @at_pin("balanceCheckOn")
+  async def test_reads_the_balance_check_on_the_day_a_sign_off_asks_for(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await connection(session, tenant, "Okänd bank")
+    await cash(session, tenant, ID_A, balance=1000, balance_updated_at="2026-08-20T05:12:00Z")
+    await newest_transaction(session, tenant, ID_A, "2026-08-20T06:00:00Z")
+    options: dict[str, Any] = {"today": "2026-08-20", "window_to": "2026-07-31", "balance_check_on": "2026-07-31"}
+    await get_account_status(session, tenant.company_id, bank_account_key(ID_A), **options)
+    [(args, kwargs)] = mocks.balance_check.calls
+    assert (args[1], args[2]["id"], kwargs) == (tenant.company_id, ID_A, {"on": "2026-07-31"})
+
+  @at_pin("bank.balance_check_refusal")
+  async def test_says_why_there_is_no_balance_check(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await connection(session, tenant, "Okänd bank")
+    await cash(session, tenant, ID_A, currency="EUR")
+    await newest_transaction(session, tenant, ID_A, "2026-08-20T06:00:00Z")
+    mocks.bank.result = bank_status(currency="EUR")
+    mocks.balance_check.result = {"check": None, "refusal": "FOREIGN_CURRENCY_ACCOUNT"}
+    s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-08-20")
+    assert s is not None
+    subset(s["bank"], {"balance_check": None, "balance_check_refusal": "FOREIGN_CURRENCY_ACCOUNT"})
+
+  @at_pin("bank.balance_check")
+  async def test_a_failed_balance_check_costs_only_that_block(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await connection(session, tenant, "Okänd bank")
+    await cash(session, tenant, ID_A, balance=1000, balance_updated_at="2026-08-20T05:12:00Z")
+    await newest_transaction(session, tenant, ID_A, "2026-08-20T06:00:00Z")
+    mocks.bank.result = bank_status(difference=-46)
+    mocks.balance_check.result = RuntimeError("Kunde inte läsa räkenskapsår: timeout")
+    s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-08-20")
+    assert s is not None
+    assert s["difference"] == -46
+    subset(s["bank"], {"balance_check": None, "balance_check_refusal": None, "bank_reported_balance": 1000})
+
+  @at_pin("bank.no_bank_rows")
+  async def test_never_calls_a_bank_account_without_a_single_bank_row_avstamd(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    # PH 195: a connected account the bank had delivered nothing for compared an empty bank side with an empty ledger
+    # and read "Banken och bokföringen stämmer". Two zeros are no agreement.
+    await connection(session, tenant, "Okänd bank", "2026-10-20T08:28:05Z")
+    await cash(session, tenant, ID_A, balance=40.53, balance_updated_at="2026-10-20T07:48:46Z")
+    mocks.bank.result = bank_status(
+      bank_transaction_total=0,
+      bank_transaction_count=0,
+      gl_1930_balance=0,
+      gl_1930_period_movement=0,
+      matched_count=0,
+      history_start=None,
+      is_reconciled=True,
+    )
+    s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-10-20")
+    assert s is not None
+    assert (s["difference"], s["is_reconciled"]) == (0, False)
+    assert s["bank"]["no_bank_rows"] is True
+
+  @at_pin("bank.no_bank_rows")
+  async def test_keeps_a_quiet_window_on_an_account_with_bank_history_avstamd(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
+    await connection(session, tenant, "Okänd bank")
+    await cash(session, tenant, ID_A)
+    await newest_transaction(session, tenant, ID_A, "2026-10-01T06:00:00Z")
+    mocks.bank.result = bank_status(
+      bank_transaction_total=0, bank_transaction_count=0, gl_1930_period_movement=0, history_start="2025-01-20", is_reconciled=True
+    )
+    s = await get_account_status(session, tenant.company_id, bank_account_key(ID_A), today="2026-10-20")
+    assert s is not None
+    assert s["is_reconciled"] is True
+    assert s["bank"]["no_bank_rows"] is False
 
   async def test_leaves_external_balance_none_on_the_bank_kind_when_no_balance_was_ever_synced(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
