@@ -6246,8 +6246,7 @@
     "reverse_charge_box_placeholder": "Choose box",
     "reverse_charge_box_hint": "The box applies to every selected expense. Select only purchases from sellers in the same area: don't mix EU and non-EU sellers, or goods and services. Swedish sellers and goods from outside the EU are booked one at a time.",
     "expenses_label": "Expenses",
-    "income_label": "Income",
-    "underlag_reminder": "Receipts need to be attached separately for each transaction after posting."
+    "income_label": "Income"
   },
   "tx_inbox_zero": {
     "done_title": "All transactions posted!",

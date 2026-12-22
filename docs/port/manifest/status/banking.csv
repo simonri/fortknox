@@ -495,10 +495,10 @@ files,src/components/transactions/BankSyncSinceLastVisit.tsx,dropped,"deleted up
 files,src/components/transactions/BankSyncStatusChip.tsx,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/BankSyncStatusChip.tsx (the bank_connections select is GET /bank-connections/status); test bank-sync-delta03.test.tsx
 files,src/components/transactions/CategoryPopover.tsx,delta,delta b0b481b9d..f55bc8614: +22/-3; apps/web/src/components/transactions/CategoryPopover.tsx (replaces bookkeeping.web.07's stub); ported early by banking.web.02
 files,src/components/transactions/EditTransactionTitleDialog.tsx,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/components/transactions/EditTransactionTitleDialog.tsx; ported early by banking.web.02
-files,src/components/transactions/BatchDuplicateDialog.tsx,delta,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/transactions/BatchDuplicateDialog.tsx; ported early by banking.web.02
+files,src/components/transactions/BatchDuplicateDialog.tsx,done,apps/web/src/components/transactions/BatchDuplicateDialog.tsx; at the new pin (banking.delta.03)
 stubs,web:apps/web/src/components/transactions/CategoryPopover.tsx,done,owner banking ported it (banking.web.02 early port of banking.web.03)
 files,src/components/transactions/BankSyncNowButton.tsx,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/BankSyncNowButton.tsx (useBankSync only, the button is gone upstream; the bank_connections select is GET /bank-connections/sync-list); test bank-sync-delta03.test.tsx"
-files,src/components/transactions/BatchCategorySelector.tsx,delta,delta b0b481b9d..f55bc8614: +133/-59; apps/web/src/components/transactions/BatchCategorySelector.tsx; ported early by banking.web.02
+files,src/components/transactions/BatchCategorySelector.tsx,done,apps/web/src/components/transactions/BatchCategorySelector.tsx; at the new pin (banking.delta.03)
 files,src/components/transactions/BulkBookDialog.tsx,delta,"delta b0b481b9d..f55bc8614: +383/-388; apps/web/src/components/transactions/BulkBookDialog.tsx (the booking_template_library and booking_template_hidden selects are GET /transactions/bulk-book-templates, scoped to the selected company as GET /settings/booking-templates is (DECISIONS)); ported early by banking.web.02"
 files,src/components/transactions/DuplicateBookingDialog.tsx,delta,delta b0b481b9d..f55bc8614: +64/-13; apps/web/src/components/transactions/DuplicateBookingDialog.tsx (replaces bookkeeping.web.05's stub); ported early by banking.web.02
 files,src/components/transactions/ExpenseClaimPickerDialog.tsx,delta,delta b0b481b9d..f55bc8614: +31/-11; apps/web/src/components/transactions/ExpenseClaimPickerDialog.tsx; ported early by banking.web.02
@@ -751,3 +751,4 @@ tests,src/components/bank-feed/__tests__/closed-renewal.test.ts,done,ported earl
 files,src/components/bank-feed/open-payments-client.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.ts
 files,src/components/bank-feed/__tests__/open-payments-client.test.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.test.ts (vitest)
 tests,src/components/bank-feed/__tests__/open-payments-client.test.ts,done,ported early by banking.delta.03: cases 11/11 (vitest: apps/web/src/components/bank-feed/open-payments-client.test.ts)
+chunks,banking.delta.03,done,21 of 21 file rows closed in three parts

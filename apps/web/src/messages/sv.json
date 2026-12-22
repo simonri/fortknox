@@ -6246,8 +6246,7 @@
     "reverse_charge_box_placeholder": "Välj ruta",
     "reverse_charge_box_hint": "Rutan gäller alla valda kostnader. Markera bara köp från säljare i samma område: blanda inte EU och länder utanför EU, eller varor och tjänster. Svenska säljare och varor från länder utanför EU bokförs ett och ett.",
     "expenses_label": "Kostnader",
-    "income_label": "Intäkter",
-    "underlag_reminder": "Underlag behöver bifogas separat för varje transaktion efter bokföring."
+    "income_label": "Intäkter"
   },
   "tx_inbox_zero": {
     "done_title": "Alla transaktioner bokförda!",
