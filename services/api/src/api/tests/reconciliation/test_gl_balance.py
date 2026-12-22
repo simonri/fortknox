@@ -6,14 +6,12 @@ entry on the exclusive bound, an IB past the cutoff. The read failures are real 
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
 
 import pytest
-from api.reconciliation import db
-from api.reconciliation import gl_balance as gl_module
 from api.reconciliation.gl_balance import LEDGER_BALANCE_STATUSES, OpeningBalanceFloor, find_opening_balance_floor, sum_account_balance
 from api.tests.fixtures.pg import Seeded
-from api.tests.reconciliation.rows import L, entry, fiscal_year, raise_db_error, reverse
+from api.tests.port_manifest import behind_pin
+from api.tests.reconciliation.rows import L, entry, failing_statements, fiscal_year, reverse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -24,22 +22,6 @@ def on_1630(amount: Decimal | int | str) -> tuple[L, L]:
   if value >= 0:
     return (L("1630", debit_amount=value), L("2710", credit_amount=value))
   return (L("1630", credit_amount=-value), L("2710", debit_amount=-value))
-
-
-class Reads:
-  """A spy on db.rows recording each statement; a statement containing `fail_when` raises a real database error."""
-
-  def __init__(self, monkeypatch: pytest.MonkeyPatch, fail_when: str | None = None, message: str = "statement timeout") -> None:
-    self.statements: list[str] = []
-    real = db.rows
-
-    async def rows(session: AsyncSession, sql: str, params: Any = None) -> list[dict[str, Any]]:
-      self.statements.append(sql)
-      if fail_when is not None and fail_when in sql:
-        await raise_db_error(session, message)
-      return await real(session, sql, params)
-
-    monkeypatch.setattr(gl_module.db, "rows", rows)
 
 
 class TestSumAccountBalance:
@@ -70,43 +52,46 @@ class TestSumAccountBalance:
   async def test_returns_0_when_nothing_is_booked_on_the_account(self, session: AsyncSession, tenant: Seeded) -> None:
     assert await sum_account_balance(session, tenant.company_id, "1630") == 0
 
-  async def test_returns_none_never_0_when_the_read_fails(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    Reads(monkeypatch, fail_when="journal_entry_lines")
-    assert await sum_account_balance(session, tenant.company_id, "1630") is None
+  async def test_returns_none_never_0_when_the_read_fails(self, session: AsyncSession, tenant: Seeded) -> None:
+    async with failing_statements(session, "journal_entry_lines", "statement timeout", "57014"):
+      assert await sum_account_balance(session, tenant.company_id, "1630") is None
 
 
 class TestFindOpeningBalanceFloor:
-  async def test_floors_at_the_latest_posted_ib_dated_on_the_first_day_of_a_fiscal_year(self, session: AsyncSession, tenant: Seeded) -> None:
+  """The rule itself (a posted IB on a fiscal year's first day, a date whose IB entries cancel is none) is
+  account_ib_floor, proved in tests/integrity/test_pg_account_ib_floor.py."""
+
+  async def test_maps_the_row_the_database_answers(self, session: AsyncSession, tenant: Seeded) -> None:
     fp_2025 = await fiscal_year(session, tenant, 2025)
     fp_2027 = await fiscal_year(session, tenant, 2027)
     await entry(session, tenant, 1, on_1630(722), on=date(2025, 1, 1), source_type="opening_balance", fiscal_period_id=fp_2025)
     ib_2026 = await entry(session, tenant, 2, on_1630(-2768), on=date(2026, 1, 1), source_type="opening_balance")
-    # The mid-year entry is an ordinary payment an import labelled opening_balance.
-    await entry(session, tenant, 3, on_1630(3026), on=date(2026, 5, 12), source_type="opening_balance")
-    # Past the cutoff, and a draft IB: neither is the floor.
-    await entry(session, tenant, 4, on_1630(5), on=date(2027, 1, 1), source_type="opening_balance", fiscal_period_id=fp_2027)
-    await entry(session, tenant, 0, on_1630(6), on=date(2026, 1, 1), source_type="opening_balance", status="draft")
+    # Past the date asked for: p_through reaches the read.
+    await entry(session, tenant, 3, on_1630(5), on=date(2027, 1, 1), source_type="opening_balance", fiscal_period_id=fp_2027)
 
     floor = await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27")
 
     assert floor == OpeningBalanceFloor(date="2026-01-01", amount=Decimal(-2768), entry_ids=[str(ib_2026)])
 
-  async def test_returns_none_when_no_ib_touches_the_account_without_reading_the_fiscal_years(
-    self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    await entry(session, tenant, 1, (L("1930", debit_amount=100), L("2099", credit_amount=100)), on=date(2026, 1, 1), source_type="opening_balance")
-    reads = Reads(monkeypatch)
+  @behind_pin("files", "src/lib/reconciliation/gl-balance.ts", "find_opening_balance_floor reads the lines itself, not account_ib_floor")
+  async def test_answers_what_account_ib_floor_answers_when_a_dates_ibs_cancel(self, session: AsyncSession, tenant: Seeded) -> None:
+    # Only the head read does this: it is what tells the RPC (asserted by name in the TS) from the old line read.
+    fp_2025 = await fiscal_year(session, tenant, 2025)
+    ib_2025 = await entry(session, tenant, 1, on_1630(722), on=date(2025, 1, 1), source_type="opening_balance", fiscal_period_id=fp_2025)
+    await entry(session, tenant, 2, on_1630(400), on=date(2026, 1, 1), source_type="opening_balance")
+    await entry(session, tenant, 3, on_1630(-400), on=date(2026, 1, 1), source_type="opening_balance")
 
-    assert await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27") is None
-    assert not any("fiscal_periods" in sql for sql in reads.statements)
+    floor = await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27")
 
-  async def test_returns_none_when_no_opening_balance_entry_is_dated_on_a_fiscal_year_start(self, session: AsyncSession, tenant: Seeded) -> None:
+    assert floor == OpeningBalanceFloor(date="2025-01-01", amount=Decimal(722), entry_ids=[str(ib_2025)])
+
+  async def test_returns_none_when_the_database_answers_no_floor(self, session: AsyncSession, tenant: Seeded) -> None:
+    # An ordinary payment an import labelled opening_balance.
     await entry(session, tenant, 1, on_1630(3026), on=date(2026, 5, 12), source_type="opening_balance")
     assert await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27") is None
 
-  async def test_raises_on_a_read_failure_instead_of_guessing_the_floor(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_raises_on_a_read_failure_instead_of_guessing_the_floor(self, session: AsyncSession, tenant: Seeded) -> None:
     await entry(session, tenant, 1, on_1630(100), on=date(2026, 1, 1), source_type="opening_balance")
-    Reads(monkeypatch, fail_when="fiscal_periods")
-
     with pytest.raises(Exception, match="statement timeout"):
-      await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27")
+      async with failing_statements(session, "fiscal_periods", "statement timeout", "57014"):
+        await find_opening_balance_floor(session, tenant.company_id, "1630", "2026-09-27")

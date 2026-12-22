@@ -9605,8 +9605,8 @@ src/lib/reconciliation/__tests__/bank-history.test.ts,test,api,294,reconciliatio
 src/lib/reconciliation/__tests__/bank-reconciliation.test.ts,test,api,3925,reconciliation,reconciliation.api.02,done,delta b0b481b9d..f55bc8614: +1730/-1061; services/api/src/api/tests/reconciliation/test_bank_reconciliation.py + services/api/src/api/tests/reconciliation/test_bank_reconciliation_flows.py
 src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,api,236,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_cash_account_scope.py
 src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_covering_set_candidate.py
-src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/reconciliation/test_covering_set.py
-src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,99,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +13/-33; services/api/src/api/tests/reconciliation/test_gl_balance.py
+src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/reconciliation/test_covering_set.py
+src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,99,reconciliation,reconciliation.api.02,done,delta b0b481b9d..f55bc8614: +13/-33; services/api/src/api/tests/reconciliation/test_gl_balance.py
 src/lib/reconciliation/__tests__/item-sort.test.ts,test,api,140,reconciliation,reconciliation.api.05,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.test.ts; cases 10/10
 src/lib/reconciliation/__tests__/items.test.ts,test,api,766,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +576/-95; services/api/src/api/tests/reconciliation/test_items.py
 src/lib/reconciliation/__tests__/ledger-settlement.test.ts,test,api,904,reconciliation,reconciliation.api.05,todo,
