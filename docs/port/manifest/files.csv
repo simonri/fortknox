@@ -3908,7 +3908,7 @@ src/components/transactions/potential-matches.ts,component,web,236,banking,banki
 src/components/transactions/proposal-why.ts,component,web,27,banking,banking.web.06,done,apps/web/src/components/transactions/proposal-why.ts at the f55bc8614 pin (banking.delta.05)
 src/components/transactions/review-underlag.ts,component,web,267,banking,banking.web.06,done,apps/web/src/components/transactions/review-underlag.ts at the f55bc8614 pin (banking.delta.05)
 src/components/transactions/source-filter-storage.ts,component,web,58,banking,banking.web.06,done,apps/web/src/components/transactions/source-filter-storage.ts (verbatim); ported early by banking.web.02
-src/components/transactions/transaction-types.ts,component,web,125,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +37/-36; apps/web/src/components/transactions/transaction-types.ts (verbatim); ported early by banking.web.02
+src/components/transactions/transaction-types.ts,component,web,125,banking,banking.web.06,done,apps/web/src/components/transactions/transaction-types.ts at the f55bc8614 pin (banking.delta.06; option arrays compared equal to the source; labels only through tx_categories keys)
 src/components/transactions/underlag-controller.ts,component,web,206,banking,banking.web.11,done,apps/web/src/components/transactions/underlag-controller.ts; ported early by banking.delta.05
 src/components/transactions/use-giro-text.ts,component,web,22,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/use-giro-text.ts
 src/components/transactions/use-held-underlag.ts,component,web,145,banking,banking.web.11,done,apps/web/src/components/transactions/use-held-underlag.ts; ported early by banking.delta.06

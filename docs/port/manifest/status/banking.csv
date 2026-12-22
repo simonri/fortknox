@@ -479,7 +479,7 @@ files,src/app/(dashboard)/settings/banking/page.tsx,done,apps/web/src/routes/_ap
 files,src/app/(dashboard)/transactions/loading.tsx,done,apps/web/src/routes/_app/transactions.tsx pendingComponent (components/common/ListPageSkeleton; PLAN 4.7); tests apps/web/src/routes/_app/-transactions-route.test.tsx and -detail-loading-states.test.ts (transactions case runs once banking.delta.01 closes)
 pages,src/app/(dashboard)/settings/banking/page.tsx,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is ported (banking.web.07)
 chunks,banking.web.01,done,all 2 file rows closed
-files,src/components/transactions/transaction-types.ts,delta,delta b0b481b9d..f55bc8614: +37/-36; apps/web/src/components/transactions/transaction-types.ts (verbatim); ported early by banking.web.02
+files,src/components/transactions/transaction-types.ts,done,"apps/web/src/components/transactions/transaction-types.ts at the f55bc8614 pin (banking.delta.06; option arrays compared equal to the source; labels only through tx_categories keys)"
 files,src/components/transactions/source-filter-storage.ts,done,apps/web/src/components/transactions/source-filter-storage.ts (verbatim); ported early by banking.web.02
 files,src/components/transactions/review-underlag.ts,done,apps/web/src/components/transactions/review-underlag.ts at the f55bc8614 pin (banking.delta.05)
 files,src/components/transactions/detach-underlag.ts,done,apps/web/src/components/transactions/detach-underlag.ts (verbatim); ported early by banking.web.02
@@ -795,3 +795,4 @@ files,src/components/transactions/__tests__/transactions-layout.test.ts,done,app
 tests,src/components/transactions/__tests__/transactions-layout.test.ts,done,apps/web/src/components/transactions/transactions-layout.test.ts; cases 8/8 (banking.delta.06)
 files,src/components/transactions/__tests__/booking-dialog-underlag.test.ts,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
 tests,src/components/transactions/__tests__/booking-dialog-underlag.test.ts,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
+chunks,banking.delta.06,done,29 of 29 file rows closed in three parts
