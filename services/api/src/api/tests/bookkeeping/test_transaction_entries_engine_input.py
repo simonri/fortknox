@@ -7,9 +7,7 @@ adapter always passes createJournalEntry's commitMethod and rubricVersion positi
 earliest period and the cash account are read from real rows, recorded under the fixture's ids.
 
 The scenarios run with the business event context the doors pass, as the options createTransactionJournalEntry takes
-after the notes at f55bc8614 (a dict with the TS's keys, passed positionally). That argument is bookkeeping.delta.22's
-transaction-entries.ts, so the first case is behind the pin until it lands; without it every scenario but the rubric
-version's already matches the fixture. The other two run POSTING_EVENTS shadow; the posting port and its mode are
+after the notes (a dict with the TS's keys, passed positionally). The last two cases run POSTING_EVENTS shadow; the posting port and its mode are
 bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """
 
@@ -24,9 +22,8 @@ from api.bookkeeping import engine, transaction_entries
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.tests.fixtures.engine_input import event_inserts, event_links_of, record_engine_call
+from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call
 from api.tests.fixtures.pg import Seeded, insert_cash_account, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,7 +32,6 @@ pytestmark = pytest.mark.asyncio
 FIXTURE = Path(__file__).parent / "fixtures" / "transaction_entries.engine-input.json"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/transaction-entries.ts", "the rubric version and the business event context as options")
 
 
 def mapping(**overrides: Any) -> dict[str, Any]:
@@ -157,7 +153,8 @@ async def run_scenarios(
       return None if _no_period else "period-1"
 
     async def create_journal_entry(*args: Any, _calls: list[list[Any]] = calls, _index: int = index, **kwargs: Any) -> dict[str, Any]:
-      _calls.append([*args, *([kwargs] if kwargs else [])])
+      # The engine's None defaults (commit method, rubric version) are the TS's undefined.
+      _calls.append([*(UNDEFINED if a is None and i > 3 else a for i, a in enumerate(args)), *([kwargs] if kwargs else [])])
       return {"id": f"je-{_index}", **args[3]}
 
     monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
@@ -196,7 +193,6 @@ async def run_scenarios(
 
 
 class TestCreateTransactionJournalEntryEngineInput:
-  @ENTRIES_HEAD
   async def test_hands_the_engine_exactly_what_main_handed_it(
     self, session: AsyncSession, seeded: Seeded, cash_account: str, monkeypatch: pytest.MonkeyPatch
   ) -> None:

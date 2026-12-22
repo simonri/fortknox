@@ -2,7 +2,7 @@
  * Oracle for bookkeeping.api.08: the supplier-invoice registration and credit-note verifikat
  * (lib/bookkeeping/supplier-invoice-entries.ts buildSupplierInvoiceRegistrationEntryInput, createSupplierCreditNoteEntry)
  * and the pure builders beside them (buildSupplierInvoicePrivatelyPaidLines, largestExpenseAccount), the pure helpers
- * of transaction-entries.ts (buildDomesticExpenseLines), supplier-payment-amounts.ts (resolveSupplierPaymentSek,
+ * of transaction-entries.ts (buildTransactionEntryLines, transactionBusinessEvent), supplier-payment-amounts.ts (resolveSupplierPaymentSek,
  * supplierPaymentSekInputIssue), vat-amount-override.ts (applyVatAmountOverride), template-library.ts (applyTemplate,
  * deriveTemplateLinesFromBooking, convertLibraryToBookingTemplate, getTemplateScope), template-groups.ts
  * (groupForAccount, libraryTemplateGroup, deriveLibraryCategory) and template-source-type.ts.
@@ -168,20 +168,27 @@ export async function largestExpense(items: never): Promise<unknown> {
   return m.largestExpenseAccount(items);
 }
 
-export async function domesticExpense(
-  amount: number,
-  expenseAccount: string,
-  description: string,
-  vatRate: number | null,
-  bankAccount: string | null,
+export async function transactionLines(
+  transaction: never,
+  mapping: never,
 ): Promise<unknown> {
-  const m = await transactionEntries();
-  return m.buildDomesticExpenseLines(
-    amount,
-    expenseAccount,
-    description,
-    vatRate ?? undefined,
-    bankAccount ?? undefined,
+  return (await transactionEntries()).buildTransactionEntryLines(
+    transaction,
+    mapping,
+  );
+}
+
+export async function transactionEvent(
+  transaction: never,
+  mapping: never,
+  context: never,
+  rubricVersion: string,
+): Promise<unknown> {
+  return (await transactionEntries()).transactionBusinessEvent(
+    transaction,
+    mapping,
+    context,
+    rubricVersion,
   );
 }
 

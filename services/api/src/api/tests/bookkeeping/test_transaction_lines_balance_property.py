@@ -7,10 +7,6 @@ floor; this is what keeps a request from reaching it with lines it must refuse.
 The grid covers every builder a door uses (category, catalog template, learned single pair, learned line pattern) over
 amounts in both directions, VAT treatments, the underlag's moms, foreign rows with a stored SEK value or a rate, and
 VAT registration.
-
-The refusals (TX_LINES_NOT_BALANCED, TX_MISSING_SEK_VALUE) are transaction-entries.ts at f55bc8614
-(bookkeeping.delta.22) raising classes of errors.ts (bookkeeping.delta.20); a pattern with lines on both sides scales by
-its net side with counterparty-templates.ts (bookkeeping.delta.19): strict xfails until those chunks land.
 """
 
 from collections.abc import Sequence
@@ -28,16 +24,6 @@ from api.bookkeeping.vat_amount_override import apply_vat_amount_override
 from api.money import js_math_round
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_transaction
-from api.tests.port_manifest import behind_pin, pending_repin
-
-TRANSACTION_ENTRIES = "src/lib/bookkeeping/transaction-entries.ts"
-ERRORS = "src/lib/bookkeeping/errors.ts"
-TEMPLATES_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "a two-sided pattern scales by its net side (bookkeeping.delta.19)")
-REFUSAL_HEAD = pytest.mark.xfail(
-  condition=bool({TRANSACTION_ENTRIES, ERRORS} & pending_repin("files")),
-  reason=f"behind the pin until {TRANSACTION_ENTRIES} and {ERRORS} close: lines that do not balance are refused",
-  strict=True,
-)
 
 type Verdict = Literal["balanced", "unbalanced_refused", "other_refusal"]
 type Pattern = list[dict[str, Any]]
@@ -227,14 +213,13 @@ PAYOUT: Pattern = [business("3001", "credit", 0.86), business("6570", "debit", 0
 class TestLearnedLinePatternsBalancedLinesOrARefusal:
   @pytest.mark.parametrize(
     "name",
-    [pytest.param(name, marks=TEMPLATES_HEAD) if name == "a cost with a reverse-charge basis pair" else name for name in LEARNED_PATTERNS],
+    list(LEARNED_PATTERNS),
   )
   def test_books_balanced_in_both_directions_on_every_row(self, name: str) -> None:
     for row in ROWS:
       for registered in REGISTRATIONS:
         assert pattern_verdict(LEARNED_PATTERNS[name], row, registered) != "unbalanced_refused"
 
-  @REFUSAL_HEAD
   def test_a_two_sided_pattern_books_balanced_on_every_row_of_the_sign_it_was_learned_on(self) -> None:
     # Tjänstepension with its särskild löneskatt against 2514 (crm#1746): the lines net on debit, so the pattern books
     # money out.
@@ -245,33 +230,28 @@ class TestLearnedLinePatternsBalancedLinesOrARefusal:
     # Money in has no direction to mirror by: refused, never unbalanced lines.
     assert pattern_verdict(pension, sek(5000)) == "unbalanced_refused"
 
-  @REFUSAL_HEAD
   def test_refuses_a_two_sided_pattern_on_a_row_that_runs_against_the_side_its_lines_net_on(self) -> None:
     # The business lines sit on both sides, so the pattern has no direction to mirror by, and on money out its lines net
     # on the bank's own side.
     assert pattern_verdict(PAYOUT, sek(1000)) == "balanced"
     assert pattern_verdict(PAYOUT, sek(-1000)) == "unbalanced_refused"
 
-  @REFUSAL_HEAD
   def test_refuses_a_pattern_whose_moms_line_sits_opposite_its_cost_lines(self) -> None:
     pattern = [business("5010", "debit", 1), vat("2611", "credit", 0.25)]
     assert pattern_verdict(pattern, sek(-1000)) == "unbalanced_refused"
     # The same pattern for a company with no moms lines has nothing opposite.
     assert pattern_verdict(pattern, sek(-1000), False) == "balanced"
 
-  @REFUSAL_HEAD
   def test_refuses_a_pattern_whose_tax_line_outweighs_the_cost_lines_its_direction_is_read_from(self) -> None:
     pattern = [business("6991", "debit", 0.3), business("2420", "credit", 0.7, "tax")]
     assert pattern_verdict(pattern, sek(-1000)) == "unbalanced_refused"
 
-  @REFUSAL_HEAD
   def test_refuses_a_pattern_of_tax_lines_alone_when_its_ratios_leave_a_remainder(self) -> None:
     # No business line says which side the remainder belongs on, so the "rounding" line lands opposite the lines it
     # should fill up.
     assert pattern_verdict([business("2420", "debit", 0.8367, "tax")], sek(-1000)) == "unbalanced_refused"
     assert pattern_verdict([business("2420", "debit", 1, "tax")], sek(-1000)) == "balanced"
 
-  @REFUSAL_HEAD
   def test_names_both_totals_and_that_the_lines_came_from_a_line_pattern(self) -> None:
     row = sek(-720)
     mapping = build_mapping_result_from_counterparty_template(pattern_match(PAYOUT), row, "aktiebolag", True)
@@ -284,7 +264,6 @@ class TestLearnedLinePatternsBalancedLinesOrARefusal:
     # The lines net 720 on the credit side, beside a bank credit of 720.
     assert Decimal(str(err.totalCredit)) - Decimal(str(err.totalDebit)) == 1440
 
-  @REFUSAL_HEAD
   def test_any_pattern_at_all_on_any_row_balanced_lines_or_a_refusal_never_unbalanced_lines(self) -> None:
     # A small deterministic generator (no dependency): the same patterns on every run, wide enough to reach every side,
     # type and rate combination.

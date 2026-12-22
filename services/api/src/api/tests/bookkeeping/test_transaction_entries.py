@@ -1,14 +1,9 @@
 """lib/bookkeeping/__tests__/transaction-entries.test.ts: createTransactionJournalEntry (with the pre-FY clamp and the
-cash account's verifikationsserie), buildTransactionEntryLines and buildDomesticExpenseLines.
+cash account's verifikationsserie) and buildTransactionEntryLines.
 
 Accounted mocked the engine's findFiscalPeriod and createJournalEntry (`captured` here) and answered the
 earliest-fiscal-period and cash-account reads from a queued Supabase mock; here those reads run against real Postgres
 rows. Ledger's currency helpers are faked with their TS bodies while they are PortStubs.
-
-The moms taken back on a refund (crm#1136) and the refusal of a foreign row without a SEK value are
-transaction-entries.ts at f55bc8614 (bookkeeping.delta.22), the latter raising an error class errors.ts adds
-(bookkeeping.delta.20): strict xfails until those chunks land. buildDomesticExpenseLines is gone there; its cases stay
-until the function goes.
 """
 
 from typing import Any
@@ -16,25 +11,16 @@ from uuid import UUID
 
 import pytest
 from api.bookkeeping.service import InvalidMappingResultError, TransactionMissingSekValueError
-from api.bookkeeping.transaction_entries import build_domestic_expense_lines, build_transaction_entry_lines, create_transaction_journal_entry
+from api.bookkeeping.transaction_entries import build_transaction_entry_lines, create_transaction_journal_entry
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.conftest import insert_period
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.fixtures.pg import insert_cash_account
-from api.tests.port_manifest import pending_repin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-TRANSACTION_ENTRIES = "src/lib/bookkeeping/transaction-entries.ts"
-ERRORS = "src/lib/bookkeeping/errors.ts"
-MISSING_SEK_HEAD = pytest.mark.xfail(
-  condition=bool({TRANSACTION_ENTRIES, ERRORS} & pending_repin("files")),
-  reason=f"behind the pin until {TRANSACTION_ENTRIES} and {ERRORS} close: a foreign row without a SEK value is refused",
-  strict=True,
-)
 
 
 @pytest.fixture(autouse=True)
@@ -437,7 +423,6 @@ def rateless_cad() -> dict[str, Any]:
 PRIVATE = {"debit_account": "2013", "credit_account": "1930", "default_private": True}
 
 
-@MISSING_SEK_HEAD
 async def test_refuses_the_preview_lines_with_tx_missing_sek_value() -> None:
   with pytest.raises(TransactionMissingSekValueError) as raised:
     build_transaction_entry_lines(rateless_cad(), make_mapping_result(**PRIVATE))
@@ -445,7 +430,6 @@ async def test_refuses_the_preview_lines_with_tx_missing_sek_value() -> None:
   assert (error.code, error.transactionId, error.currency, error.date) == ("TX_MISSING_SEK_VALUE", "tx-cad", "CAD", "2026-09-30")
 
 
-@MISSING_SEK_HEAD
 async def test_refuses_the_commit_before_any_journal_entry_is_created(captured: Captured) -> None:
   with pytest.raises(TransactionMissingSekValueError):
     await book(rateless_cad(), make_mapping_result(**PRIVATE))
@@ -453,7 +437,6 @@ async def test_refuses_the_commit_before_any_journal_entry_is_created(captured: 
   assert captured.period_lookups == []
 
 
-@MISSING_SEK_HEAD
 async def test_refuses_every_branch_not_only_the_private_one() -> None:
   # income without VAT
   tx = make_transaction(amount=200, currency="CAD", amount_sek=None, exchange_rate=None)
@@ -476,46 +459,6 @@ async def test_leaves_a_sek_row_and_a_legacy_null_currency_row_untouched() -> No
   for currency in ("SEK", None):
     lines = build_transaction_entry_lines(make_transaction(amount=-200, currency=currency), make_mapping_result(debit_account="6991", credit_account="1930"))
     assert amt(lines, "1930", "credit_amount") == 200
-
-
-# buildDomesticExpenseLines
-
-
-async def test_domestic_25_percent_vat_gives_3_lines() -> None:
-  lines = build_domestic_expense_lines(1250, "5410", "Office supplies", 0.25)
-  assert len(lines) == 3
-  assert amt(lines, "5410", "debit_amount") == 1000
-  assert amt(lines, "2641", "debit_amount") == 250
-  assert amt(lines, "1930", "credit_amount") == 1250
-  assert_balanced(lines)
-
-
-async def test_domestic_12_percent_vat_gives_correct_amounts() -> None:
-  lines = build_domestic_expense_lines(1120, "5400", "Food supplies", 0.12)
-  assert len(lines) == 3
-  assert amt(lines, "5400", "debit_amount") == 1000
-  assert amt(lines, "2641", "debit_amount") == 120
-  assert amt(lines, "1930", "credit_amount") == 1120
-  assert_balanced(lines)
-
-
-async def test_domestic_vat_rate_0_gives_2_lines_and_no_2641() -> None:
-  lines = build_domestic_expense_lines(500, "5410", "No VAT expense", 0)
-  assert len(lines) == 2
-  assert amt(lines, "5410", "debit_amount") == 500
-  assert amt(lines, "1930", "credit_amount") == 500
-  assert maybe_line(lines, "2641") is None
-  assert sum(row["debit_amount"] for row in lines) == sum(row["credit_amount"] for row in lines)
-
-
-async def test_domestic_negative_amount_uses_abs() -> None:
-  lines = build_domestic_expense_lines(-750, "5410", "Negative test", 0)
-  assert len(lines) == 2
-  assert amt(lines, "5410", "debit_amount") == 750
-  assert amt(lines, "1930", "credit_amount") == 750
-  for row in lines:
-    assert row["debit_amount"] >= 0
-    assert row["credit_amount"] >= 0
 
 
 # createTransactionJournalEntry: dimensions propagation (PR7)

@@ -7,7 +7,8 @@ Covers, through bookkeeping_api08_oracle.ts: the supplier-invoice registration v
 (buildSupplierInvoiceRegistrationEntryInput) and the supplier credit note (createSupplierCreditNoteEntry) over seeded
 invoices of every supplier type, currency (with and without a rate), VAT treatment, reverse charge, SLP, accrual,
 dimension bag, momskod in the kontoplan and no open period, the credit note with and without the original's payable;
-buildSupplierInvoicePrivatelyPaidLines and largestExpenseAccount; buildDomesticExpenseLines; resolveSupplierPaymentSek (the
+buildSupplierInvoicePrivatelyPaidLines and largestExpenseAccount; buildTransactionEntryLines (every branch,
+a refusal recorded as the throw) and transactionBusinessEvent; resolveSupplierPaymentSek (the
 ledger's answer in the case) and supplierPaymentSekInputIssue; applyVatAmountOverride (a
 refusal recorded as the throw); applyTemplate, deriveTemplateLinesFromBooking, convertLibraryToBookingTemplate and
 getTemplateScope; groupForAccount, libraryTemplateGroup, deriveLibraryCategory; sourceTypeForTemplateCategory. The
@@ -151,6 +152,54 @@ def _override_case(rng: random.Random) -> list[object]:
   return [_vat_result(rng, float(tx["amount"]) < 0), tx, treatment, vat]  # type: ignore[arg-type]
 
 
+def _lines_case(rng: random.Random) -> list[object]:
+  """A bank row and a mapping: single pair, private or line pattern, some with lines that do not balance."""
+  tx = _tx(rng)
+  expense = float(tx["amount"]) < 0  # type: ignore[arg-type]
+  result = _vat_result(rng, expense)
+  if not expense:
+    result.update(debit_account="1930", credit_account=rng.choice(("3001", "6540")))
+  shape = rng.random()
+  if shape < 0.15:
+    result["default_private"] = True
+  elif shape < 0.45:
+    rate = float(tx["exchange_rate"] or 0) if tx["amount_sek"] is None else 1
+    gross = abs(float(tx["amount_sek"] or tx["amount"])) * (rate if tx["currency"] != "SEK" else 1)  # type: ignore[arg-type]
+    vat = round(gross * 0.2, 2)
+    net = round(gross - vat, 2) + rng.choice((0, 0, 0, 1))
+    result["all_lines_complete"] = True
+    result["vat_lines"] = [
+      {"account_number": account, "debit_amount": x if expense else 0, "credit_amount": 0 if expense else x, "description": rng.choice(("Rad", "")), **extra}
+      for account, x, extra in (("5410", net, {"business_line": True, "dimensions": rng.choice((None, {"1": "KS1"}))}), ("2641", vat, {}))
+    ]
+  if rng.random() < 0.3:
+    result["dimensions"] = {"6": "P001"}
+  return [tx, result]
+
+
+def _event_case(rng: random.Random) -> list[object]:
+  tx, result = _lines_case(rng)
+  assert isinstance(tx, dict) and isinstance(result, dict)
+  tx["document_id"] = rng.choice((None, "doc-1"))
+  result["rule"] = rng.choice((None, None, {"id": "rule-1"}))
+  if rng.random() < 0.3:
+    result["template_id"] = "it_software"
+  context: dict[str, object] = {}
+  for key, values in {
+    "category": ("expense_software", "income_services", "private", "uncategorized", None),
+    "source": ("category", "counterpartyTemplate"),
+    "vatTreatment": ("standard_25", None),
+    "linkBasis": (None, {"link_basis": "user_created", "link_evidence": None}, {"link_basis": "agent", "link_evidence": {"pending_operation_id": "op-1"}}),
+    "inboxItemId": ("inbox-1", None),
+    "proposalId": ("prop-1",),
+    "templateId": ("tmpl-1", None),
+    "counterpartyTemplateId": ("cp-1",),
+  }.items():
+    if rng.random() < 0.6:
+      context[key] = rng.choice(values)
+  return [tx, result, context, "rules.1+abc"]
+
+
 def _template_line(rng: random.Random) -> dict[str, object]:
   kind = rng.choice(("business", "settlement", "vat"))
   line: dict[str, object] = {"account": rng.choice(TEMPLATE_ACCOUNTS), "label": rng.choice(("Kostnad", "Bank", "Moms")), "side": rng.choice(("debit", "credit")), "type": kind}
@@ -217,13 +266,10 @@ def main() -> None:
   record("privatelyPaid", private_cases, "api08_privately_paid_lines.expected.json.gz", ORACLE)
   rng = _rng("largestExpense")
   record("largestExpense", [[_supplier(rng)["items"]] for _ in range(150)] + [[[]]], "api08_largest_expense_account.expected.json.gz", ORACLE)
-  rng = _rng("domesticExpense")
-  record(
-    "domesticExpense",
-    [[rng.choice((1, -1)) * _money(rng), rng.choice(("5410", "5400")), "Inköp", rng.choice((None, 0.25, 0.12, 0.06, 0)), rng.choice((None, "1930", "1940"))] for _ in range(300)],
-    "api08_domestic_expense_lines.expected.json.gz",
-    ORACLE,
-  )
+  rng = _rng("transactionLines")
+  record("transactionLines", [_lines_case(rng) for _ in range(600)], "api08_transaction_entry_lines.expected.json.gz", ORACLE)
+  rng = _rng("transactionEvent")
+  record("transactionEvent", [_event_case(rng) for _ in range(400)], "api08_transaction_business_event.expected.json.gz", ORACLE)
   rng = _rng("paymentSek")
   record("paymentSek", [_payment_sek_case(rng) for _ in range(500)], "api08_supplier_payment_sek.expected.json.gz", ORACLE)
   record(

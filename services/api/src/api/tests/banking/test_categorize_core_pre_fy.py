@@ -84,7 +84,7 @@ async def test_books_via_the_clamp_journal_entry_id_set_entry_on_the_first_day_o
   async def find_fiscal_period(*_args: Any) -> None:
     return None
 
-  async def create_journal_entry(_session: Any, _company: Any, _user: Any, input_: dict[str, Any]) -> dict[str, Any]:
+  async def create_journal_entry(_session: Any, _company: Any, _user: Any, input_: dict[str, Any], *_rest: Any) -> dict[str, Any]:
     inputs.append(input_)
     lines = [(ln["account_number"], ln["debit_amount"], ln["credit_amount"]) for ln in input_["lines"]]
     return {**input_, "id": str(await posted_entry(world.session, world.company, world.user, lines))}

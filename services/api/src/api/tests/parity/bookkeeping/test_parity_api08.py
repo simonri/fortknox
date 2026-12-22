@@ -5,7 +5,8 @@
   fetch_chart_vat_treatments answers the case's chart, find_fiscal_period answers the
   case's period id and records the date asked for, create_journal_entry returns its input), and the pure
   build_supplier_invoice_privately_paid_lines and largest_expense_account;
-- api.bookkeeping.transaction_entries.build_domestic_expense_lines;
+- api.bookkeeping.transaction_entries.build_transaction_entry_lines (a refusal compared by its message) and
+  transaction_business_event;
 - api.bookkeeping.supplier_payment_amounts: resolve_supplier_payment_sek (document_carried_sek answers the case's
   figure), supplier_payment_sek_input_issue;
 - api.bookkeeping.vat_amount_override.apply_vat_amount_override (a refusal compared by its message);
@@ -21,7 +22,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from api.bookkeeping import chart_vat_treatments, engine
+from api.bookkeeping import chart_vat_treatments, engine, posting_port
 from api.bookkeeping.supplier_invoice_entries import (
   build_supplier_invoice_privately_paid_lines,
   build_supplier_invoice_registration_entry_input,
@@ -32,12 +33,11 @@ from api.bookkeeping.supplier_payment_amounts import resolve_supplier_payment_se
 from api.bookkeeping.template_groups import derive_library_category, group_for_account, library_template_group
 from api.bookkeeping.template_library import apply_template, convert_library_to_booking_template, derive_template_lines_from_booking, get_template_scope
 from api.bookkeeping.template_source_type import source_type_for_template_category
-from api.bookkeeping.transaction_entries import build_domestic_expense_lines
+from api.bookkeeping.transaction_entries import build_transaction_entry_lines, transaction_business_event
 from api.bookkeeping.vat_amount_override import apply_vat_amount_override
 from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.documents import carried_sek
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
-from api.tests.port_manifest import behind_pin
 
 
 @pytest.fixture(autouse=True)
@@ -135,17 +135,23 @@ def test_largest_expense_account_matches_ts(parity_fixture, assert_parity) -> No
   assert_parity(largest_expense_account, parity_fixture("bookkeeping/api08_largest_expense_account.expected.json.gz"))
 
 
-@behind_pin("files", "src/lib/bookkeeping/transaction-entries.ts", "buildDomesticExpenseLines splits the gross with gross-split.ts")
-def test_domestic_expense_lines_match_ts(parity_fixture, assert_parity) -> None:
-  def domestic(amount: Any, expense_account: str, description: str, vat_rate: Any, bank_account: str | None) -> Any:
-    kwargs: dict[str, Any] = {}
-    if vat_rate is not None:
-      kwargs["vat_rate"] = float(vat_rate)
-    if bank_account is not None:
-      kwargs["bank_account"] = bank_account
-    return build_domestic_expense_lines(amount, expense_account, description, **kwargs)
+def test_transaction_entry_lines_match_ts(parity_fixture, assert_parity) -> None:
+  fixture = parity_fixture("bookkeeping/api08_transaction_entry_lines.expected.json.gz")
+  assert_parity(build_transaction_entry_lines, fixture)
+  _assert_messages(build_transaction_entry_lines, fixture)
 
-  assert_parity(domestic, parity_fixture("bookkeeping/api08_domestic_expense_lines.expected.json.gz"))
+
+def test_transaction_business_event_matches_ts(monkeypatch: pytest.MonkeyPatch, parity_fixture, assert_parity) -> None:
+  sources = {
+    "category": "se.category-mapping",
+    "bookingTemplate": "se.booking-template",
+    "counterpartyTemplate": "counterparty-template",
+    "mappingRule": "mapping-rule",
+    "mappingEngine": "se.mapping-engine",
+  }
+  # mapping-version.ts is bookkeeping.api.18's.
+  monkeypatch.setattr(posting_port, "mapping_version", lambda source, rubric_version=None: f"{sources[source]}@{rubric_version}")
+  assert_parity(transaction_business_event, parity_fixture("bookkeeping/api08_transaction_business_event.expected.json.gz"))
 
 
 def test_supplier_payment_sek_matches_ts(monkeypatch: pytest.MonkeyPatch, parity_fixture, assert_parity) -> None:
@@ -172,7 +178,6 @@ def test_supplier_payment_sek_input_issue_matches_ts(parity_fixture, assert_pari
   assert_parity(issue, parity_fixture("bookkeeping/api08_supplier_payment_sek_input_issue.expected.json.gz"))
 
 
-@behind_pin("files", "src/lib/bookkeeping/vat-amount-override.ts", "the ceiling is gross-split.ts maxVatInGross")
 def test_vat_amount_override_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("bookkeeping/api08_vat_amount_override.expected.json.gz")
   assert_parity(apply_vat_amount_override, fixture)
