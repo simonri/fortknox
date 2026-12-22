@@ -53,6 +53,10 @@ const config = defineConfig({
   },
   test: {
     setupFiles: ["./src/test-setup.ts"],
+    // One worker per CPU, several port agents at once, ran a 32 GB machine out of memory (services/api/conftest.py).
+    maxWorkers: process.env.CI ? undefined : 3,
+    // The page mount tests pass the default 5 s when other test runs load the machine.
+    testTimeout: process.env.CI ? undefined : 20_000,
   },
   // PostHog's same-origin path (posthog api_host '/rl', lib/analytics/instrumentation-client.ts), Accounted's
   // next.config rewrites: assets first, then everything else. Production serves the same three from the edge
