@@ -26,6 +26,7 @@
   sumLedgerAmountForEntries over the verifikat a row links from before it), on sub-öre multi-line verifikat.
 """
 
+from decimal import Decimal
 from typing import Any
 
 from api.money import from_double, round_ore
@@ -41,7 +42,7 @@ from api.reconciliation.bank_reconciliation import (
 from api.reconciliation.covering_set import find_exact_covering_set
 from api.reconciliation.gl_balance import net_debit_minus_credit, opening_balance_floor_of
 from api.reconciliation.residual import ReconciliationResidualError, residual_preview
-from api.reconciliation.skattekonto_reconciliation import add_entry_lines, net_ledger_lines
+from api.reconciliation.skattekonto_reconciliation import net_ledger_lines
 
 
 def _match(*args: Any) -> dict[str, Any] | None:
@@ -217,10 +218,9 @@ def _skattekonto_ledger(tables: dict[str, list[dict[str, Any]]], today: str) -> 
   nets = net_ledger_lines(in_history)
   before_by_date = net_debit_minus_credit([ln for ln in lines if entries[ln["journal_entry_id"]]["entry_date"] < start])
   pre = entries.get(row["journal_entry_id"])
-  pre_lines = (
-    [ln for ln in lines if ln["journal_entry_id"] == row["journal_entry_id"]] if pre and pre["status"] == "posted" and pre["entry_date"] < start else []
-  )
-  pre_total = from_double(add_entry_lines(0.0, pre_lines)) + 0
+  # The linked row's own amount leaves the balance before the start, when its verifikat has a 1630 line at all.
+  counted = pre and pre["status"] == "posted" and pre["entry_date"] < start and any(ln["journal_entry_id"] == pre["id"] for ln in lines)
+  pre_total = Decimal(str(row["belopp_skatteverket"])) if counted else Decimal(0)
   return {
     "history_start": start,
     "ledger_balance_before_start": round_ore(before_by_date - pre_total),

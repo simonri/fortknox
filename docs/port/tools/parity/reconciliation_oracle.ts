@@ -19,7 +19,7 @@
  * skattekontoLedger (reconciliation.api.03): getSkattekontoReconciliationStatus
  * (src/lib/reconciliation/skattekonto-reconciliation.ts) over in-memory tables, recording the per-entry 1630 nets it
  * lists as unmatched_ledger (sorted by id), the history start and ledger_balance_before_start (the balance before the
- * start minus the 1630 lines of the verifikat a row links from before it).
+ * start minus the rows linked to verifikat with a 1630 line dated before it).
  */
 import {
   autoReconcileTransactionForLinkedVoucher,

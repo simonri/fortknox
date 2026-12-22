@@ -1,5 +1,6 @@
 """Skatteverket services. Stubs for the parts other modules need before skatteverket is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from api.common.port_stub import PortStub
@@ -133,11 +134,34 @@ async def set_skattekonto_row_ignored(session: Any, company_id: Any, transaction
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:setSkattekontoRowIgnored")
 
 
-async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str) -> list[tuple[str, str]]:
+async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str, account: str) -> list[tuple[str, str]]:
   """src/lib/skatteverket/skattekonto-cancelled-entries.ts loadImportedStornoPairs: the imported annulment pairs
-  (entry id pairs) among entries touching 1630 in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
+  (entry id pairs) among entries touching the skattekonto `account` in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
   reconciliation.api.01's skattekonto reconciliation."""
   raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
+
+
+type SkatteverketConnectionState = Literal["connected", "not_connected", "unknown"]
+
+
+async def read_skatteverket_connection(session: Any, company_id: Any) -> SkatteverketConnectionState:
+  """src/lib/skatteverket/connection-state.ts readSkatteverketConnection: whether the company has a Skatteverket
+  connection (a token row of any member, or the verified ombud grant); 'unknown' when the token read fails. Stub
+  (PLAN 4.10) for the skattekonto reconciliation, which reads a failure as 'unknown' and keeps the stored saldo."""
+  raise PortStub("src/lib/skatteverket/connection-state.ts:readSkatteverketConnection")
+
+
+def is_skattekonto_row_before_history(row: Mapping[str, Any], opening_date: str | None) -> bool:
+  """src/lib/skatteverket/skattekonto-open-rows.ts isSkattekontoRowBeforeHistory: a row that would be open work (booked,
+  not linked, not ignored) but for being dated before the ingående balans, which carries it. Ported ahead by
+  reconciliation.delta.03."""
+  return (
+    row["status"] == "booked"
+    and not row.get("journal_entry_id")
+    and not row.get("is_ignored")
+    and opening_date is not None
+    and row["transaktionsdatum"] < opening_date
+  )
 
 
 def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:

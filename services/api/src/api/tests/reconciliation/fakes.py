@@ -134,19 +134,20 @@ def find_imported_storno_pairs(entries: list[dict[str, Any]]) -> list[tuple[str,
   return pairs
 
 
-async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str) -> list[tuple[str, str]]:
-  """loadImportedStornoPairs: the pairs among the entries touching 1630 in [from_ - 31 days, to + 31 days], each read
+async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str, account: str = "1630") -> list[tuple[str, str]]:
+  """loadImportedStornoPairs: the pairs among the entries touching `account` in [from_ - 31 days, to + 31 days], each read
   with all its lines."""
   heads = await db.rows(
     session,
     """
     SELECT DISTINCT je.id, je.entry_date, je.status, je.voucher_series, je.voucher_number, je.description, je.reverses_id, je.reversed_by_id
       FROM journal_entries je JOIN journal_entry_lines l ON l.journal_entry_id = je.id
-     WHERE je.company_id = CAST(:c AS uuid) AND l.account_number = '1630'
+     WHERE je.company_id = CAST(:c AS uuid) AND l.account_number = :acct
        AND je.entry_date >= :f AND je.entry_date <= :t
     """,
     {
       "c": str(company_id),
+      "acct": account,
       "f": date.fromisoformat(from_) - timedelta(days=CANCELLATION_LOOKAROUND_DAYS),
       "t": date.fromisoformat(to) + timedelta(days=CANCELLATION_LOOKAROUND_DAYS),
     },

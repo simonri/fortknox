@@ -6,9 +6,8 @@
 Fixture, under services/api/src/api/tests/parity/reconciliation/:
 - skattekonto_ledger.expected.json.gz: reconciliation_oracle.ts#skattekontoLedger (the real
   getSkattekontoReconciliationStatus over in-memory tables), against api.reconciliation.skattekonto_reconciliation's
-  net_ledger_lines (the per-entry 1630 nets listed as unmatched_ledger) and add_entry_lines (the 1630 lines of the
-  verifikat a Skatteverket row links from before the history start, taken off ledger_balance_before_start), with
-  gl_balance.net_debit_minus_credit for the balance before the start. Each case is one Skatteverket row linking a
+  net_ledger_lines (the per-entry 1630 nets listed as unmatched_ledger), with
+  gl_balance.net_debit_minus_credit for the balance before the start, less the linked row's own amount. Each case is one Skatteverket row linking a
   verifikat dated before it, and up to eight other verifikat (posted or reversed, before and after the row, some
   dated after the cut-off or drafts) with one to four grid or 3-decimal lines on 1630 and lines on other accounts, so
   the nets are double sums of sub-öre amounts (637.88 and -612.845 net 25.03 in Node; the exact 25.035 gives 25.04).
@@ -130,6 +129,9 @@ def main() -> None:
         str(inputs),
         "--out",
         str(OUT / "skattekonto_ledger.expected.json.gz"),
+        # The connection state's ombud read reaches a server-only module.
+        "--conditions",
+        "react-server",
       ],
       check=True,
       env=dict(os.environ),
