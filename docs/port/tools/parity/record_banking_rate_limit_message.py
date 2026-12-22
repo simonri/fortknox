@@ -4,7 +4,8 @@
   python3 docs/port/tools/parity/record_banking_rate_limit_message.py     # writes rate_limit_messages / retry_after_seconds
 
 Covers src/extensions/general/enable-banking/lib/rate-limit-message.ts (since f55bc8614 a re-export of
-src/lib/bank-sync/sync-hold-message.ts), ported to api/transactions/sync_hold_message.py: rateLimitMessages(until, now), the Swedish and English 429 BANK_RATE_LIMITED
+src/lib/bank-sync/sync-hold-message.ts), ported to api/transactions/sync_hold_message.py:
+rateLimitMessages(until, now), the Swedish and English 429 BANK_RATE_LIMITED
 text whose time Node's ICU formats in Europe/Stockholm ('13:00' the same Stockholm day, '21 sep. 08:00' / '21 Sept
 08:00' otherwise), over every month in sv-SE and en-GB (so 'maj', 'juni', 'mars', 'Sept' and the dotted
 abbreviations), same-day and other-day cooldowns, both DST switches, the minutes either side of Stockholm midnight,

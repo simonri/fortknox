@@ -1382,9 +1382,9 @@ src/extensions/general/enable-banking/lib/__tests__/session-sharing.test.ts,test
 src/extensions/general/enable-banking/lib/__tests__/sync-failure-event.test.ts,test,banking,7,165,done,cases 7/7 (test_enable_banking_sync_failure_event.py)
 src/extensions/general/enable-banking/lib/__tests__/sync-lease.test.ts,test,banking,14,148,done,cases 14/14 (test_enable_banking_sync_lease.py; the recorded PostgREST chains become the rows each helper moves)
 src/extensions/general/enable-banking/lib/__tests__/sync-stored-card-hold.test.ts,test,banking,2,136,done,services/api/src/api/tests/banking/test_enable_banking_sync_stored_card_hold.py; cases 3/3 (banking.delta.08)
-src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,53,1340,delta,"delta b0b481b9d..f55bc8614: +495/-16; cases 30/30 (test_enable_banking_sync_lib.py; api-client, uploadDocument and the route resolver replaced on their modules, ingest a recorder)"
+src/extensions/general/enable-banking/lib/__tests__/sync.test.ts,test,banking,53,1340,done,services/api/src/api/tests/banking/test_enable_banking_sync_lib.py; cases 53/53 (banking.delta.08)
 src/extensions/general/enable-banking/lib/__tests__/transaction-label.test.ts,test,banking,7,60,done,cases 7/7 (test_enable_banking_transaction_label.py; ported early by banking.api.04)
-src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,34,557,delta,delta b0b481b9d..f55bc8614: +85/-4; cases 26/26 (27 rows; test_enable_banking_trigger_sync.py; ported early by banking.api.03)
+src/extensions/general/enable-banking/lib/__tests__/trigger-sync.test.ts,test,banking,34,557,done,services/api/src/api/tests/banking/test_enable_banking_trigger_sync.py; cases 34/34 (35 rows; banking.delta.08)
 src/extensions/general/invoice-inbox/__tests__/book-direct-route.test.ts,test,purchasing,42,1303,delta,delta b0b481b9d..f55bc8614: +778/-27; cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
 src/extensions/general/invoice-inbox/__tests__/book-direct.engine-input.test.ts,test,purchasing,5,334,todo,
 src/extensions/general/invoice-inbox/__tests__/bulk-book-route.test.ts,test,purchasing,4,115,todo,

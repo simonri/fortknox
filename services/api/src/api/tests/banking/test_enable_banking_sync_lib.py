@@ -343,9 +343,7 @@ class TestSyncAccountTransactions:
   async def test_imports_entries_marked_book_without_a_booking_date_dated_by_value_date_else_transaction_date(self, session: AsyncSession, m: Mocks) -> None:
     # PayPal sends every settled entry as status BOOK with only a transaction_date (crm#1767). 2099-01-01 is
     # convertTransaction's own fallback, never the ledger date.
-    m.convert_impl = lambda tx, _c: converted(
-      date="2099-01-01", booking_date="2099-01-01", amount=-float(tx["transaction_amount"]["amount"]), description="T"
-    )
+    m.convert_impl = lambda tx, _c: converted(date="2099-01-01", booking_date="2099-01-01", amount=-float(tx["transaction_amount"]["amount"]), description="T")
     m.fetch_default = {
       "transactions": [
         page(amount="10", status="BOOK", transaction_date="2026-11-02"),
@@ -700,7 +698,9 @@ class TestABankEntryTheResponseServesMoreThanOnce:
   async def test_mints_the_same_ids_as_a_response_without_the_repeat_so_a_re_sync_dedupes(self, session: AsyncSession, m: Mocks) -> None:
     clean = await self._sync(session, m, [[swish("E3", "Swish ref-3"), swish("E2", "Swish ref-2"), swish("E1", "Swish ref-1")]])
     repeated = await self._sync(
-      session, m, [[swish("E3", "Swish ref-3"), swish("E2", "Swish ref-2")], [swish("E2", "Swish ref-2"), swish("E3", "Swish ref-3"), swish("E1", "Swish ref-1")]]
+      session,
+      m,
+      [[swish("E3", "Swish ref-3"), swish("E2", "Swish ref-2")], [swish("E2", "Swish ref-2"), swish("E3", "Swish ref-3"), swish("E1", "Swish ref-1")]],
     )
     assert [r["external_id"] for r in repeated] == [r["external_id"] for r in clean]
 
