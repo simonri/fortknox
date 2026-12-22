@@ -23,6 +23,7 @@ from api.migration_providers import amounts, fortnox_mapper
 from api.money import js_math_round
 from api.supplier_invoices import total_first
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
+from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.platform.api_schemas_helpers import ok
 from api.tests.port_manifest import behind_pin
 
@@ -79,7 +80,8 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
       assert amounts.line_vat_from_percent(net, rate) == vat
       assert amounts.line_vat_from_percent(net, rate * 100) == vat
 
-  def test_a_supplier_invoice_row_with_no_stored_vat(self) -> None:
+  def test_a_supplier_invoice_row_with_no_stored_vat(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_supplier_owner_stubs(monkeypatch)
     for net, rate, vat in HALF_ORE:
       rows = [{"line_total": net, "vat_rate": rate, "vat_amount": 0}]
       assert supplier_invoice_registration_lines.group_vat_by_rate(rows, lambda amount: amount, "standard_25")[rate] == vat

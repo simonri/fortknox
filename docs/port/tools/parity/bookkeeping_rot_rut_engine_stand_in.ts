@@ -34,9 +34,7 @@ export async function createJournalEntry(
   return input;
 }
 
-export async function fetchChartVatTreatments(): Promise<
-  Map<string, unknown>
-> {
+export async function fetchChartVatTreatments(): Promise<Map<string, unknown>> {
   return state().momskoder ?? new Map();
 }
 

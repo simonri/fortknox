@@ -21,7 +21,9 @@ export interface DimensionAliasInput {
  * fill keys the bag does not set. Empty/blank values and non-numeric keys are
  * dropped so the stored map never carries junk entries.
  */
-export function normalizeLineDimensions(line: DimensionAliasInput): LineDimensions {
+export function normalizeLineDimensions(
+  line: DimensionAliasInput,
+): LineDimensions {
   const out: LineDimensions = {};
 
   const costCenter = line.cost_center?.trim();

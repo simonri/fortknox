@@ -36,8 +36,8 @@ import {
   getTemplateScope,
 } from "@/lib/bookkeeping/template-library";
 import { sourceTypeForTemplateCategory } from "@/lib/bookkeeping/template-source-type";
-import type { ChartVatCode } from "@/lib/bookkeeping/vat-entries";
 import { applyVatAmountOverride } from "@/lib/bookkeeping/vat-amount-override";
+import type { ChartVatCode } from "@/lib/bookkeeping/vat-entries";
 
 type Momskoder = Record<string, ChartVatCode>;
 type Capture = {

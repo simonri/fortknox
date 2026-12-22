@@ -1,7 +1,10 @@
 // Accounted's src/lib/bookkeeping/__tests__/template-library.test.ts (bookkeeping.api.08), run against the web copy.
 // The skattekonto and line-schema cases are server-side only (services/api/src/api/tests/bookkeeping/test_template_library.py).
 import { describe, expect, it } from "vitest";
-import type { BookingTemplateLibrary, BookingTemplateLibraryLine } from "@/types";
+import type {
+  BookingTemplateLibrary,
+  BookingTemplateLibraryLine,
+} from "@/types";
 import {
   applyTemplate,
   convertLibraryToBookingTemplate,
@@ -149,7 +152,9 @@ describe("applyTemplate", () => {
       },
     ];
     const result = applyTemplate(lines, 807.99);
-    const byAccount = Object.fromEntries(result.map((l) => [l.account_number, l]));
+    const byAccount = Object.fromEntries(
+      result.map((l) => [l.account_number, l]),
+    );
     expect(byAccount["6540"].debit_amount).toBe("807.99");
     expect(byAccount["2614"].credit_amount).toBe("202.00");
     expect(byAccount["2645"].debit_amount).toBe("202.00");
@@ -214,7 +219,9 @@ describe("applyTemplate", () => {
     const derived = deriveTemplateLinesFromBooking(source);
     expect(derived.find((l) => l.account === "2614")!.vat_rate).toBe(0.25);
     const applied = applyTemplate(derived, 807.99);
-    const byAccount = Object.fromEntries(applied.map((l) => [l.account_number, l]));
+    const byAccount = Object.fromEntries(
+      applied.map((l) => [l.account_number, l]),
+    );
     expect(byAccount["2614"].credit_amount).toBe("202.00");
     expect(byAccount["2645"].debit_amount).toBe("202.00");
     expect(byAccount["6540"].debit_amount).toBe("807.99");
@@ -344,8 +351,13 @@ describe("deriveTemplateLinesFromBooking", () => {
       { account_number: "2641", debit_amount: "96.40", credit_amount: "" },
       { account_number: "2893", debit_amount: "", credit_amount: "481.80" },
     ];
-    const applied = applyTemplate(deriveTemplateLinesFromBooking(source), 481.8);
-    const byAccount = Object.fromEntries(applied.map((l) => [l.account_number, l]));
+    const applied = applyTemplate(
+      deriveTemplateLinesFromBooking(source),
+      481.8,
+    );
+    const byAccount = Object.fromEntries(
+      applied.map((l) => [l.account_number, l]),
+    );
     expect(Number(byAccount["5420"].debit_amount)).toBeCloseTo(385.4, 1);
     expect(Number(byAccount["2641"].debit_amount)).toBeCloseTo(96.36, 1);
     expect(Number(byAccount["2893"].credit_amount)).toBeCloseTo(481.8, 2);
@@ -396,7 +408,9 @@ describe("deriveTemplateLinesFromBooking", () => {
 
 describe("getTemplateScope", () => {
   it("identifies system templates", () => {
-    expect(getTemplateScope({ is_system: true, team_id: null, company_id: null })).toBe("system");
+    expect(
+      getTemplateScope({ is_system: true, team_id: null, company_id: null }),
+    ).toBe("system");
   });
 
   it("identifies team templates", () => {
@@ -779,7 +793,9 @@ describe("library mall books its literal accounts (regression)", () => {
         ratio: 1,
       },
     ];
-    expect(applyTemplate(swappedTags, AMOUNT)).toEqual(applyTemplate(customerPaymentLines, AMOUNT));
+    expect(applyTemplate(swappedTags, AMOUNT)).toEqual(
+      applyTemplate(customerPaymentLines, AMOUNT),
+    );
   });
 
   it("stays balanced (sum debit === sum credit)", () => {
@@ -848,8 +864,12 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       "1": "KS01",
       "6": "P001",
     });
-    expect(lines.find((l) => l.account === "2641")).not.toHaveProperty("dimensions");
-    expect(lines.find((l) => l.account === "2893")).not.toHaveProperty("dimensions");
+    expect(lines.find((l) => l.account === "2641")).not.toHaveProperty(
+      "dimensions",
+    );
+    expect(lines.find((l) => l.account === "2893")).not.toHaveProperty(
+      "dimensions",
+    );
   });
 
   it("a derived template gives the booking its tags back when applied", () => {
@@ -863,8 +883,12 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       { account_number: "1930", debit_amount: "", credit_amount: "400.00" },
     ]);
     const applied = applyTemplate(derived, 250);
-    expect(applied.find((l) => l.account_number === "5420")!.dimensions).toEqual({ "6": "P001" });
-    expect(applied.find((l) => l.account_number === "1930")).not.toHaveProperty("dimensions");
+    expect(
+      applied.find((l) => l.account_number === "5420")!.dimensions,
+    ).toEqual({ "6": "P001" });
+    expect(applied.find((l) => l.account_number === "1930")).not.toHaveProperty(
+      "dimensions",
+    );
   });
 
   it("adds no dimensions key to a line without a bag, or with an empty one", () => {
@@ -885,7 +909,8 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
         ratio: 1,
       },
     ];
-    for (const line of applyTemplate(lines, 1000)) expect(line).not.toHaveProperty("dimensions");
+    for (const line of applyTemplate(lines, 1000))
+      expect(line).not.toHaveProperty("dimensions");
   });
 
   it("applies a four-decimal share to öre and still balances (särskild löneskatt, crm#1657)", () => {
@@ -920,7 +945,9 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       },
     ];
     const result = applyTemplate(lines, 12345.67);
-    const byAccount = Object.fromEntries(result.map((l) => [l.account_number, l]));
+    const byAccount = Object.fromEntries(
+      result.map((l) => [l.account_number, l]),
+    );
     // 12 345.67 * 0.2426 = 2 995.0595... rounded to öre
     expect(byAccount["7533"].debit_amount).toBe("2995.06");
     expect(byAccount["2514"].credit_amount).toBe("2995.06");
@@ -932,7 +959,9 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       (s, l) => s + (Number.parseFloat(l.credit_amount || "0") || 0),
       0,
     );
-    expect(Math.round(sumDebit * 100) / 100).toBe(Math.round(sumCredit * 100) / 100);
+    expect(Math.round(sumDebit * 100) / 100).toBe(
+      Math.round(sumCredit * 100) / 100,
+    );
   });
 
   it("save-as-mall then apply round-trips a reverse-charge booking with its basis pair (crm#1096)", () => {
@@ -952,7 +981,9 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
     expect(derived.find((l) => l.account === "2614")!.vat_rate).toBe(0.25);
 
     const applied = applyTemplate(derived, 1000);
-    expect(applied.map((l) => [l.account_number, l.debit_amount, l.credit_amount])).toEqual([
+    expect(
+      applied.map((l) => [l.account_number, l.debit_amount, l.credit_amount]),
+    ).toEqual([
       ["6540", "1000.00", ""],
       ["2645", "250.00", ""],
       ["2614", "", "250.00"],
@@ -1025,10 +1056,18 @@ describe("deriveTemplateLinesFromBooking: the bank line (f55bc8614)", () => {
     const lines = deriveTemplateLinesFromBooking(source);
     expect(lines.find((l) => l.account === "5410")!.type).toBe("settlement");
     const applied = applyTemplate(lines, 1000);
-    const debit = applied.reduce((s, l) => s + (Number.parseFloat(l.debit_amount) || 0), 0);
-    const credit = applied.reduce((s, l) => s + (Number.parseFloat(l.credit_amount) || 0), 0);
+    const debit = applied.reduce(
+      (s, l) => s + (Number.parseFloat(l.debit_amount) || 0),
+      0,
+    );
+    const credit = applied.reduce(
+      (s, l) => s + (Number.parseFloat(l.credit_amount) || 0),
+      0,
+    );
     expect(debit).toBeCloseTo(credit, 2);
-    expect(applied.find((l) => l.account_number === "1930")!.credit_amount).toBe("600.00");
+    expect(
+      applied.find((l) => l.account_number === "1930")!.credit_amount,
+    ).toBe("600.00");
   });
 
   it("keeps the amount rule when no bank line is booked (owner paid)", () => {
@@ -1093,7 +1132,9 @@ describe("templateShareLines", () => {
       { account_number: "4598", debit_amount: "", credit_amount: "1000" },
       { account_number: "1930", debit_amount: "", credit_amount: "1000" },
     ]);
-    expect(templateShareLines(derived).map((l) => [l.account, l.ratio])).toEqual([["6540", 1]]);
+    expect(
+      templateShareLines(derived).map((l) => [l.account, l.ratio]),
+    ).toEqual([["6540", 1]]);
   });
 
   it("keeps every cost line of a split mall beside the basis pair", () => {
@@ -1114,7 +1155,11 @@ describe("templateShareLines", () => {
       ["6550", 0.4],
     ]);
     expect(shares.reduce((sum, l) => sum + (l.ratio ?? 1), 0)).toBe(1);
-    expect(derived.filter((l) => l.type === "vat").map((l) => [l.account, l.vat_rate])).toEqual([
+    expect(
+      derived
+        .filter((l) => l.type === "vat")
+        .map((l) => [l.account, l.vat_rate]),
+    ).toEqual([
       ["2645", 0.25],
       ["2614", 0.25],
     ]);
@@ -1129,7 +1174,11 @@ describe("templateShareLines", () => {
       { account_number: "6550", debit_amount: "400", credit_amount: "" },
       { account_number: "1930", debit_amount: "", credit_amount: "1000" },
     ]);
-    expect(derived.filter((l) => l.type === "vat").map((l) => [l.account, l.vat_rate])).toEqual([
+    expect(
+      derived
+        .filter((l) => l.type === "vat")
+        .map((l) => [l.account, l.vat_rate]),
+    ).toEqual([
       ["2645", 0.25],
       ["2614", 0.25],
     ]);

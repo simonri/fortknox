@@ -1,13 +1,17 @@
 import type { FormLine } from "@/components/bookkeeping/JournalEntryForm";
+import { isCashLedger } from "@/lib/bookkeeping/bank-leg";
+import { mergeDimensionBags } from "@/lib/bookkeeping/dimension-resolver";
+import {
+  grossVat,
+  netVat,
+  treatmentForRate,
+} from "@/lib/bookkeeping/gross-split";
 import type { TemplateGroup } from "@/lib/bookkeeping/template-groups";
 import {
   isReverseChargeBasisLeg,
   isReverseChargeVatAccount,
   RC_BASIS_OFFSET_ACCOUNT,
 } from "@/lib/bookkeeping/vat-entries";
-import { isCashLedger } from "@/lib/bookkeeping/bank-leg";
-import { grossVat, netVat, treatmentForRate } from "@/lib/bookkeeping/gross-split";
-import { mergeDimensionBags } from "@/lib/bookkeeping/dimension-resolver";
 import { formatAmountInput, roundOre } from "@/lib/money";
 import { rcBasisAccountRate } from "@/lib/reports/vat-filing-gate";
 import type {
@@ -55,7 +59,10 @@ export interface BookingTemplate {
   description_sv: string;
   common: boolean;
   requires_vat_registration_data?: boolean;
-  reverse_charge_supplier_type?: "eu_business" | "non_eu_business" | "swedish_business";
+  reverse_charge_supplier_type?:
+    | "eu_business"
+    | "non_eu_business"
+    | "swedish_business";
 }
 
 /**
@@ -113,11 +120,14 @@ export function applyTemplate(
     const formLine: FormLine = {
       account_number: line.account,
       debit_amount: line.side === "debit" ? formatAmountInput(amount, ".") : "",
-      credit_amount: line.side === "credit" ? formatAmountInput(amount, ".") : "",
+      credit_amount:
+        line.side === "credit" ? formatAmountInput(amount, ".") : "",
       line_description: line.label,
     };
     const dimensions =
-      line.type === "business" ? mergeDimensionBags(null, line.dimensions) : undefined;
+      line.type === "business"
+        ? mergeDimensionBags(null, line.dimensions)
+        : undefined;
     result.push(dimensions ? { ...formLine, dimensions } : formLine);
   }
 
@@ -175,15 +185,18 @@ export function convertLibraryToBookingTemplate(
   if (business[0].side === settlement[0].side) return null;
 
   const debitLine = business[0].side === "debit" ? business[0] : settlement[0];
-  const creditLine = business[0].side === "credit" ? business[0] : settlement[0];
+  const creditLine =
+    business[0].side === "credit" ? business[0] : settlement[0];
 
-  const direction: "expense" | "income" = business[0].side === "debit" ? "expense" : "income";
+  const direction: "expense" | "income" =
+    business[0].side === "debit" ? "expense" : "income";
 
   let vatTreatment: VatTreatment | null = null;
   let vatRate = 0;
   if (vat.length > 0) {
     const inputVat =
-      vat.find((v) => v.side === "debit" && v.vat_rate) ?? vat.find((v) => v.vat_rate);
+      vat.find((v) => v.side === "debit" && v.vat_rate) ??
+      vat.find((v) => v.vat_rate);
     if (inputVat?.vat_rate) {
       const treatment = treatmentForRate(inputVat.vat_rate);
       if (treatment) {
@@ -192,7 +205,12 @@ export function convertLibraryToBookingTemplate(
       }
     }
     // Reverse-charge is recognised by the presence of 2614/2624/2634 (fictitious output VAT)
-    if (vat.some((v) => v.account === "2614" || v.account === "2624" || v.account === "2634")) {
+    if (
+      vat.some(
+        (v) =>
+          v.account === "2614" || v.account === "2624" || v.account === "2634",
+      )
+    ) {
       vatTreatment = "reverse_charge";
     }
   }
@@ -217,7 +235,8 @@ export function convertLibraryToBookingTemplate(
     impact_score: 0,
     auto_match_confidence: 0,
     default_private: false,
-    fallback_category: direction === "expense" ? "expense_other" : "income_services",
+    fallback_category:
+      direction === "expense" ? "expense_other" : "income_services",
     description_sv: lib.description || "",
     common: false,
   };
@@ -260,8 +279,12 @@ export function reverseChargeBasisPairLegs(
 export function templateShareLines(
   lines: BookingTemplateLibraryLine[],
 ): BookingTemplateLibraryLine[] {
-  const isBasisPairLeg = reverseChargeBasisPairLegs(lines.map((l) => l.account));
-  return lines.filter((l) => l.type === "business" && !isBasisPairLeg(l.account));
+  const isBasisPairLeg = reverseChargeBasisPairLegs(
+    lines.map((l) => l.account),
+  );
+  return lines.filter(
+    (l) => l.type === "business" && !isBasisPairLeg(l.account),
+  );
 }
 
 /** Standard Swedish VAT rates a template line can carry (matches the rate
@@ -275,11 +298,16 @@ const STANDARD_VAT_RATES = [0.25, 0.12, 0.06, 0] as const;
  * For a fiktiv-moms line (reverse charge/import) the total IS the base, so the
  * implied rate is vatAmount / total (applyTemplate inverts: vat = total × rate).
  */
-function snapVatRate(vatAmount: number, total: number, isReverseCharge: boolean): number {
+function snapVatRate(
+  vatAmount: number,
+  total: number,
+  isReverseCharge: boolean,
+): number {
   const base = isReverseCharge ? total : total - vatAmount;
   const implied = base > 0 ? vatAmount / base : 0;
   return STANDARD_VAT_RATES.reduce<number>(
-    (best, rate) => (Math.abs(rate - implied) < Math.abs(best - implied) ? rate : best),
+    (best, rate) =>
+      Math.abs(rate - implied) < Math.abs(best - implied) ? rate : best,
     0.25,
   );
 }
@@ -301,7 +329,10 @@ function fiktivRateFromBasis(
     const rate = rcBasisAccountRate(row.account);
     if (
       rate !== null &&
-      Math.abs(Math.round(netVat(row.amount, rate) * 100) - Math.round(vatAmount * 100)) <= 1
+      Math.abs(
+        Math.round(netVat(row.amount, rate) * 100) -
+          Math.round(vatAmount * 100),
+      ) <= 1
     ) {
       return rate;
     }
@@ -364,8 +395,8 @@ export function deriveTemplateLinesFromBooking(
   const parsed = rows
     .map((row) => {
       const account = row.account_number.trim();
-      const debit = Math.abs(parseFloat(row.debit_amount) || 0);
-      const credit = Math.abs(parseFloat(row.credit_amount) || 0);
+      const debit = Math.abs(Number.parseFloat(row.debit_amount) || 0);
+      const credit = Math.abs(Number.parseFloat(row.credit_amount) || 0);
       const side: "debit" | "credit" = debit >= credit ? "debit" : "credit";
       return {
         account,
@@ -380,7 +411,9 @@ export function deriveTemplateLinesFromBooking(
 
   // A basis pair nets to zero as well: counted, it doubled the total and
   // halved every ratio (crm#1096).
-  const isBasisPairLeg = reverseChargeBasisPairLegs(parsed.map((r) => r.account));
+  const isBasisPairLeg = reverseChargeBasisPairLegs(
+    parsed.map((r) => r.account),
+  );
   const countsTowardTotal = (r: { account: string }) =>
     !isReverseChargeVatAccount(r.account) && !isBasisPairLeg(r.account);
   const sumDebit = parsed.reduce(
@@ -402,7 +435,7 @@ export function deriveTemplateLinesFromBooking(
   // later row. Without the bank preference 1930 D / 1580 K at one amount
   // tagged the receivable "Betalning" (crm#1321).
   let settlementIndex = -1;
-  let bestDistance = Infinity;
+  let bestDistance = Number.POSITIVE_INFINITY;
   let bestIsCredit = false;
   let bestIsCash = false;
   parsed.forEach((row, index) => {
@@ -412,7 +445,8 @@ export function deriveTemplateLinesFromBooking(
     const isCredit = row.side === "credit";
     const closer = distance < bestDistance - 0.005;
     const tie = Math.abs(distance - bestDistance) <= 0.005;
-    const tieWins = tie && (isCash !== bestIsCash ? isCash : isCredit || !bestIsCredit);
+    const tieWins =
+      tie && (isCash !== bestIsCash ? isCash : isCredit || !bestIsCredit);
     if (settlementIndex === -1 || closer || tieWins) {
       settlementIndex = index;
       bestDistance = distance;
