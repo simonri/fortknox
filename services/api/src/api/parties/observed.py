@@ -11,6 +11,7 @@ An observed party is the RPC's JSON object (snake_case keys) plus `label` and `r
 """
 
 import json
+from collections.abc import Sequence
 from typing import Any, Literal
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from api.parties.rpc import RpcError, as_rpc
 type Rhythm = Literal["weekly", "monthly", "quarterly", "yearly", "irregular"] | None
 type ObservedParty = dict[str, Any]
 
+# {named} narrows the vouchers to the named keys' descriptions when the call ranks nothing (p_limit <= 0).
 _ENTRIES_AND_MONEY = """
   entries AS MATERIALIZED (
     SELECT je.id, je.entry_date, je.description
@@ -35,25 +37,41 @@ _ENTRIES_AND_MONEY = """
       AND (CAST(CAST(:from_date AS text) AS date) IS NULL OR je.entry_date >= CAST(CAST(:from_date AS text) AS date))
       AND je.description IS NOT NULL
       AND btrim(je.description) <> ''
+      {named}
       AND NOT EXISTS (
         SELECT 1 FROM transactions t
         WHERE t.journal_entry_id = je.id
           AND t.merchant_name IS NOT NULL
           AND btrim(t.merchant_name) <> ''
+        -- OFFSET 0 keeps this a probe of idx_transactions_journal_entry_id per voucher. As an anti join it was planned
+        -- as a merge over every tenant's transactions, however few vouchers were asked about.
+        OFFSET 0
       )
   ),
+  -- One aggregate per voucher in a LATERAL subquery: Postgres cannot flatten it into a join, so the plan always probes
+  -- idx_journal_entry_lines_entry_account once per voucher of THIS company, never a scan of every tenant's lines.
   money AS MATERIALIZED (
-    SELECT e.id, e.entry_date, e.description,
-           array_agg(l.account_number) FILTER (WHERE l.account_number ~ '^[3-8][0-9]{3}$') AS result_accounts,
-           coalesce(sum(l.debit_amount) FILTER (WHERE l.account_number ~ '^[4-7][0-9]{3}$'), 0) AS expense_sek,
-           coalesce(sum(l.credit_amount) FILTER (WHERE l.account_number ~ '^3[0-9]{3}$'), 0) AS revenue_sek
+    SELECT e.id, e.entry_date, e.description, x.result_accounts, x.expense_sek, x.revenue_sek
     FROM entries e
-    JOIN journal_entry_lines l ON l.journal_entry_id = e.id
-    WHERE l.account_number >= '3000' AND l.account_number < '9000'
-    GROUP BY e.id, e.entry_date, e.description
-    HAVING coalesce(sum(l.debit_amount) FILTER (WHERE l.account_number ~ '^[4-7][0-9]{3}$'), 0) > 0
-        OR coalesce(sum(l.credit_amount) FILTER (WHERE l.account_number ~ '^3[0-9]{3}$'), 0) > 0
+    CROSS JOIN LATERAL (
+      SELECT array_agg(l.account_number) FILTER (WHERE l.account_number ~ '^[3-8][0-9]{3}$') AS result_accounts,
+             coalesce(sum(l.debit_amount) FILTER (WHERE l.account_number ~ '^[4-7][0-9]{3}$'), 0) AS expense_sek,
+             coalesce(sum(l.credit_amount) FILTER (WHERE l.account_number ~ '^3[0-9]{3}$'), 0) AS revenue_sek
+      FROM journal_entry_lines l
+      WHERE l.journal_entry_id = e.id
+        AND l.account_number >= '3000' AND l.account_number < '9000'
+    ) x
+    WHERE x.expense_sek > 0 OR x.revenue_sek > 0
   )
+"""
+
+# Every distinct description of the window, for the named keys to be found among before any voucher is read.
+_WINDOW_DESCRIPTIONS = """
+  SELECT DISTINCT je.description
+  FROM journal_entries je
+  WHERE je.company_id = CAST(:c AS uuid)
+    AND je.description IS NOT NULL
+    AND (CAST(CAST(:from_date AS text) AS date) IS NULL OR je.entry_date >= CAST(CAST(:from_date AS text) AS date))
 """
 
 _DESCRIPTIONS = f"WITH {_ENTRIES_AND_MONEY} SELECT DISTINCT description FROM money"
@@ -79,9 +97,15 @@ _OBSERVED = f"""
     FROM keyed
     GROUP BY k
   ),
+  -- Ranking uses the complete history. Only the returned keys are enriched below: the top ones by money (at most 1000;
+  -- none at 0 or below), plus every named key whatever its rank.
+  ranked AS MATERIALIZED (
+    SELECT k FROM agg ORDER BY (expense_sek + revenue_sek) DESC, occurrences DESC, display_name
+    LIMIT greatest(0, least(coalesce(CAST(:lim AS integer), 200), 1000))
+  ),
   selected AS MATERIALIZED (
-    SELECT * FROM agg ORDER BY (expense_sek + revenue_sek) DESC, occurrences DESC, display_name
-    LIMIT greatest(1, least(coalesce(CAST(:lim AS integer), 200), 1000))
+    SELECT a.* FROM agg a
+    WHERE a.k IN (SELECT r.k FROM ranked r UNION SELECT unnest(CAST(:wanted AS text[])))
   ),
   selected_entries AS MATERIALIZED (
     SELECT k.* FROM keyed k JOIN selected s ON s.k = k.k
@@ -136,12 +160,18 @@ _OBSERVED = f"""
 """
 
 
+async def _set_planner(session: AsyncSession, nestloop: str, jit: str) -> None:
+  await session.execute(text("SELECT set_config('enable_nestloop', :n, true), set_config('jit', :j, true)"), {"n": nestloop, "j": jit})
+
+
 @as_rpc
 async def get_observed_parties_rpc(
-  session: AsyncSession, company_id: UUID | str, from_date: str | None = None, limit: int | None = 200
+  session: AsyncSession, company_id: UUID | str, from_date: str | None = None, limit: int | None = 200, keys: Sequence[str] | None = None
 ) -> list[dict[str, Any]]:
   """The get_observed_parties RPC: observed parties from posted vouchers keyed on ledger_key(description), the
-  description-keyed twin of get_ledger_deep_context for companies without bank feeds. The JSON array it returned."""
+  description-keyed twin of get_ledger_deep_context for companies without bank feeds. The JSON array it returned: the
+  top `limit` keys by money, plus every key in `keys` whatever its rank. A limit of 0 or below ranks nothing, and then
+  only the named keys' vouchers are read."""
   # The RPC ran as the caller under RLS: a signed-in non-member saw no vouchers, so no rows.
   ctx = current_db_context(session)
   if ctx is not None and ctx.user_id is not None:
@@ -150,10 +180,31 @@ async def get_observed_parties_rpc(
     )
     if member.first() is None:
       return []
-  params = {"c": str(company_id), "from_date": from_date}
-  descriptions = [r[0] for r in (await session.execute(text(_DESCRIPTIONS), params)).all()]
-  keys = [ledger_key(d) for d in descriptions]
-  raw = (await session.execute(text(_OBSERVED), {**params, "descs": descriptions, "keys": keys, "lim": limit})).scalar_one()
+  wanted = list(keys or [])
+  params: dict[str, Any] = {"c": str(company_id), "from_date": from_date}
+  named = ""
+  if limit is not None and limit <= 0:
+    if not wanted:
+      return []
+    window = (await session.execute(text(_WINDOW_DESCRIPTIONS), params)).scalars()
+    wanted_keys = set(wanted)
+    params["named"] = [d for d in window if ledger_key(d) in wanted_keys]
+    named = "AND je.description = ANY(CAST(:named AS text[]))"
+
+  # The RPC planned with nested loops off (SET enable_nestloop, 20261126011500): below money every CTE is estimated at
+  # one row, and the planner otherwise joins CTE to CTE by nested loop, reading one again for each row of the other.
+  # The planner prices a switched-off join astronomically, which would make every call pay for JIT compilation: JIT is off
+  # with it.
+  planner = (await session.execute(text("SELECT current_setting('enable_nestloop'), current_setting('jit')"))).one()
+  await _set_planner(session, "off", "off")
+  descriptions = list((await session.execute(text(_DESCRIPTIONS.replace("{named}", named)), params)).scalars())
+  raw = (
+    await session.execute(
+      text(_OBSERVED.replace("{named}", named)),
+      {**params, "descs": descriptions, "keys": [ledger_key(d) for d in descriptions], "lim": limit, "wanted": wanted},
+    )
+  ).scalar_one()
+  await _set_planner(session, *planner)
   return json.loads(raw)
 
 
@@ -171,13 +222,27 @@ def rhythm_from_cadence(cadence_days: int | float | None) -> Rhythm:
   return "irregular"
 
 
+# The most keys the RPC ranks, the bound that keeps the full-history aggregate inside the statement timeout: a larger
+# ask comes back as 1000 without a word. A caller that needs stats for particular keys names them in `keys` instead of
+# widening the ranking (accounted#16).
+OBSERVED_PARTIES_MAX = 1000
+
+
 async def get_observed_parties(
-  session: AsyncSession, company_id: UUID | str, *, from_date: str | None = None, limit: int | None = None, labels: list[PartyLabel] | None = None
+  session: AsyncSession,
+  company_id: UUID | str,
+  *,
+  from_date: str | None = None,
+  limit: int | None = None,
+  labels: list[PartyLabel] | None = None,
+  keys: Sequence[str] | None = None,
 ) -> list[ObservedParty]:
-  """The RPC's rows, each classified and given its rhythm. A failed read raises `get_observed_parties failed: …` as the
-  TS threw."""
+  """The top `limit` observed keys by money (at most OBSERVED_PARTIES_MAX), plus every key named in `keys` whatever its
+  rank, each classified and given its rhythm. `limit=0` ranks nothing: only the named keys come back, and the RPC reads
+  only their vouchers. A failed read raises `get_observed_parties failed: …` as the TS threw."""
+  named = list(dict.fromkeys(keys or []))
   try:
-    data = await get_observed_parties_rpc(session, company_id, from_date, limit if limit is not None else 200)
+    data = await get_observed_parties_rpc(session, company_id, from_date, min(limit if limit is not None else 200, OBSERVED_PARTIES_MAX), named or None)
   except RpcError as e:
     raise RuntimeError(f"get_observed_parties failed: {e.message}") from e
   rows = data if isinstance(data, list) else []

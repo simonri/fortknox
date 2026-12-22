@@ -11940,15 +11940,7 @@
     "col_price": "Pris exkl. moms",
     "col_vat": "Moms",
     "activate_and_save": "Aktivera och spara",
-    "count_footer": "{count, plural, one {1 artikel} other {# artiklar}}",
-    "add_article": "Lägg till artikel",
-    "load_failed_description": "Kontrollera din anslutning och försök igen.",
-    "no_search_results_title": "Inga träffar",
-    "empty_action": "Lägg till artikel",
-    "status_active": "Aktiv",
-    "per_unit": "per {unit}",
-    "vat_label_value": "{rate} % moms",
-    "col_status": "Status"
+    "count_footer": "{count, plural, one {1 artikel} other {# artiklar}}"
   },
   "article_detail": {
     "edit": "Redigera",
@@ -11990,10 +11982,7 @@
     "deleted_title": "Artikel borttagen",
     "delete_failed_title": "Kunde inte ta bort artikel",
     "activate_and_save": "Aktivera och spara",
-    "not_found": "Artikeln hittades inte",
-    "status_active": "Aktiv",
-    "no_details": "Inga ytterligare detaljer",
-    "load_failed_description": "Artikeln hittades inte."
+    "not_found": "Artikeln hittades inte"
   },
   "form_article": {
     "type_label": "Typ",

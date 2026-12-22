@@ -197,8 +197,9 @@ def parse_reading(item: dict[str, Any], line: ReaderLine, model: str) -> ModelRe
   )
 
 
-async def read_counterparts(lines: list[ReaderLine], ai: AiService | None = None) -> dict[int, ModelReading]:
-  """Reads every line, batched; a failed batch yields no readings for its lines."""
+async def read_counterparts(lines: list[ReaderLine], ai: AiService | None = None, failed: set[int] | None = None) -> dict[int, ModelReading]:
+  """Reads every line, batched. A failed batch yields no readings for its lines and adds their numbers to `failed`: no
+  reading is not "nobody", so the caller must not store those lines as resolved (accounted#115)."""
   service = ai or get_ai_service()
   out: dict[int, ModelReading] = {}
   for b in range(0, len(lines), READ_BATCH_SIZE):
@@ -227,6 +228,9 @@ async def read_counterparts(lines: list[ReaderLine], ai: AiService | None = None
         if reading is not None:
           out[line.i] = reading
     except Exception as err:
+      if failed is not None:
+        failed.update(ln.i for ln in batch)
+      # The detail; the run reports the failure once per company (run.py).
       _log.warn("counterpart reading batch failed", {"message": str(err), "lines": len(batch)})
   return out
 

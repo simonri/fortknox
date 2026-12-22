@@ -16,8 +16,8 @@ import { Input } from "@fortknox/ui/components/input";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import type { Register, RegisterRow } from "@/lib/parties/register";
-import { formatOrgNumber } from "@/lib/utils";
 
 export interface MergeCandidate {
   id: string;
@@ -115,13 +115,13 @@ export function MergeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{t("merge_dialog_title")}</DialogTitle>
           <DialogDescription>{t("merge_body")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="divide-y divide-border">
             {[subject, ...candidates].map((c) => {
               const isSubject = c.id === subject.id;
               const included = isSubject || picked.has(c.id);
@@ -139,7 +139,7 @@ export function MergeDialog({
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{c.displayName}</div>
                     <div className="text-xs text-muted-foreground tabular-nums">
-                      {c.orgNumber ? formatOrgNumber(c.orgNumber) : ""}
+                      {c.orgNumber ? formatOrgNumberDisplay(c.orgNumber) : ""}
                       {c.status === "suggested"
                         ? (c.orgNumber ? " · " : "") + t("view_suggested")
                         : ""}

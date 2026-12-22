@@ -3,7 +3,6 @@
 // Port of Accounted's src/app/(dashboard)/articles/[id]/page.tsx; its loading.tsx is the route's pendingComponent (DetailPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router is useAppRouter, next-intl is use-intl, and the page is keyed by the id from the URL.
 
 import { Badge } from "@fortknox/ui/components/badge";
-import { Button } from "@fortknox/ui/components/button";
 import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
@@ -16,14 +15,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
+import {
+  PageHeader,
+  PageHeaderBelow,
+  PageHeaderParent,
+} from "@fortknox/ui/components/page-header";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import ArticleForm from "@/components/articles/ArticleForm";
 import { ActivateAccountsDialog } from "@/components/bookkeeping/ActivateAccountsDialog";
 import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
+import { TrashIcon } from "@/components/icons";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
+import { RecordAction } from "@/components/ui/record-header";
 import {
   type ErrorLocale,
   getErrorMessage,
@@ -40,6 +48,7 @@ import {
   workTypeLabel,
 } from "@/lib/invoices/rot-rut-rules";
 import { useAppRouter } from "@/lib/navigation/app-router";
+import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
 import { formatCurrency } from "@/lib/utils";
 import type { Article, ArticleType, CreateArticleInput } from "@/types";
 
@@ -63,10 +72,17 @@ function ArticleDetailPage({ id }: { id: string }) {
   const { toast } = useToast();
   const { canWrite } = useCanWrite();
   const t = useTranslations("article_detail");
+  const tArticles = useTranslations("articles");
+  const tCommon = useTranslations("common");
   const tInvoices = useTranslations("invoices");
   const errorLocale = useLocale() as ErrorLocale;
   const [article, setArticle] = useState<Article | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed. With no article on screen the page says so in
+  // place of it; an article already on screen stays, with one line above.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // An article that does not exist (404) is not a failure to retry.
+  const [notFound, setNotFound] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isTogglingActive, setIsTogglingActive] = useState(false);
@@ -82,18 +98,18 @@ function ArticleDetailPage({ id }: { id: string }) {
     setIsLoading(true);
     try {
       const response = await apiFetch(`/articles/${id}`);
+      if (response.status === 404) {
+        setNotFound(true);
+        return;
+      }
       if (!response.ok) {
-        throw new Error("Not found");
+        throw new Error("Load failed");
       }
       const { data } = await response.json();
       setArticle(data);
+      setLoadFailed(false);
     } catch {
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
-      router.push("/articles");
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -128,6 +144,8 @@ function ArticleDetailPage({ id }: { id: string }) {
         description: data.name,
       });
       setIsEditOpen(false);
+      // Every article picker reads the cached register: refresh it now.
+      void invalidateReferenceData("ref:articles");
       fetchArticle();
     } catch (err) {
       // The user closing the activation dialog is not an error worth toasting.
@@ -178,6 +196,7 @@ function ArticleDetailPage({ id }: { id: string }) {
       };
 
       setArticle(data);
+      void invalidateReferenceData("ref:articles");
       toast({
         title: nextActive ? t("activated_title") : t("deactivated_title"),
         description: article.name,
@@ -221,6 +240,7 @@ function ArticleDetailPage({ id }: { id: string }) {
         title: t("deleted_title"),
         description: article.name,
       });
+      void invalidateReferenceData("ref:articles");
       router.push("/articles");
     } catch (err) {
       const body = (err as { body?: unknown }).body;
@@ -241,7 +261,26 @@ function ArticleDetailPage({ id }: { id: string }) {
     return <DetailPageSkeleton />;
   }
 
-  if (!article) return null;
+  if (!article) {
+    if (!loadFailed && !notFound) return null;
+    return (
+      <div className="space-y-8">
+        <PageHeader title={tArticles("title")} />
+        {notFound ? (
+          <NotFoundState
+            title={t("not_found")}
+            backHref="/articles"
+            backLabel={tCommon("back_to_list")}
+          />
+        ) : (
+          <LoadError
+            title={t("load_failed_title")}
+            onRetry={() => void fetchArticle()}
+          />
+        )}
+      </div>
+    );
+  }
 
   // "RUT · Städning" for a work-type code, "RUT" for a legacy kind-only row,
   // "Grön teknik · Installation av solceller" for an installation type,
@@ -256,71 +295,79 @@ function ArticleDetailPage({ id }: { id: string }) {
     return label ? `${kind} · ${label}` : kind;
   })();
 
+  const articleFacts = (
+    <>
+      <span className="tabular-nums">
+        {t(ARTICLE_TYPE_KEY[article.type])}
+        {article.article_number ? ` · #${article.article_number}` : ""}
+      </span>
+      {!article.active && (
+        <Badge variant="outline" className="font-normal">
+          {t("status_inactive")}
+        </Badge>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-8 stagger-enter">
       {/* Header: the page-header hooks make it the panel's top bar
           (convention 2), like the customer and supplier detail pages: name,
           a quiet type/status kicker, quiet actions right. The sidebar says
           where we are, so there is no back link. */}
-      <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="page-header page-header-wrap flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="page-header-lead min-w-0">
-          <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-            {article.name}
-          </h1>
-          <p className="page-header-meta mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span className="tabular-nums">
-              {t(ARTICLE_TYPE_KEY[article.type])}
-              {article.article_number ? ` · #${article.article_number}` : ""}
-              {article.active ? ` · ${t("status_active")}` : ""}
-            </span>
-            {!article.active && (
-              <Badge variant="outline" className="font-normal">
-                {t("status_inactive")}
-              </Badge>
-            )}
+          <PageHeaderParent label={tArticles("title")} href="/articles" />
+          <h1 className="page-header-title">{article.name}</h1>
+          {/* On a phone the bar has no room for this: it is the first line under the bar (PageHeaderBelow). */}
+          <p
+            data-below=""
+            className="page-header-meta mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+          >
+            {articleFacts}
           </p>
         </div>
 
-        <div className="page-header-action flex shrink-0 flex-wrap items-center justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
+        <PageHeaderActions className="page-header-action flex shrink-0 flex-wrap items-center justify-end gap-1">
+          <RecordAction
+            canWrite={canWrite}
+            lockedTitle={t("viewer_disabled_tooltip")}
             onClick={() => setIsEditOpen(true)}
-            className="text-muted-foreground hover:text-foreground"
-            disabled={!canWrite}
-            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
           >
-            {!canWrite && <Lock className="h-4 w-4 mr-1" />}
             {t("edit")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+          </RecordAction>
+          <RecordAction
+            canWrite={canWrite}
+            lockedTitle={t("viewer_disabled_tooltip")}
             onClick={handleToggleActive}
-            className="text-muted-foreground hover:text-foreground"
-            disabled={!canWrite}
             loading={isTogglingActive}
-            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
           >
-            {!isTogglingActive && !canWrite && (
-              <Lock className="h-4 w-4 mr-1" />
-            )}
             {article.active ? t("deactivate") : t("activate")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+          </RecordAction>
+          <RecordAction
+            canWrite={canWrite}
+            lockedTitle={t("viewer_disabled_tooltip")}
             onClick={handleDelete}
-            className="text-muted-foreground hover:text-destructive"
-            disabled={!canWrite}
+            destructive
             loading={isDeleting}
-            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+            icon={<TrashIcon className="h-4 w-4" />}
           >
-            {!isDeleting && !canWrite && <Lock className="h-4 w-4 mr-1" />}
             {t("delete")}
-          </Button>
-        </div>
+          </RecordAction>
+        </PageHeaderActions>
       </div>
+      <PageHeaderBelow>{articleFacts}</PageHeaderBelow>
+
+      {loadFailed && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchArticle(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
 
       <DetailColumns>
         <DetailSection kicker={t("section_pricing")}>
@@ -394,7 +441,7 @@ function ArticleDetailPage({ id }: { id: string }) {
 
       {/* Edit dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
+        <DialogContent size="wide">
           <DialogHeader>
             <DialogTitle>{t("edit_dialog_title")}</DialogTitle>
           </DialogHeader>

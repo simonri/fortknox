@@ -2,6 +2,7 @@
 
 // Port of Accounted's src/components/parties/CounterpartList.tsx (parties.web.02), ported early by parties.web.01. Fortknox: next-intl is use-intl, fetch('/api/...') goes through apiFetch (the API path minus /api).
 
+import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
 import {
   DropdownMenu,
@@ -15,19 +16,19 @@ import {
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
-import { MoreHorizontal } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
+import { EllipsisHorizontalIcon } from "@/components/icons";
 import type { CounterpartRow } from "@/lib/parties/list";
 import type { PartyRole } from "@/lib/parties/register";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { AccountChip } from "./AccountChip";
 import { BrandMark } from "./BrandMark";
 import { reasonText } from "./format";
-import { regionName } from "./SuggestionQueue";
+import { regionName } from "./region-name";
 
-// What named a reading, in the row's own words. A model reading says
-// nothing here: its chip ("läst ur texten") already does.
+// What named a reading, in the row's own words. A model reading has no key
+// here: it says "läst ur texten" in the same muted place.
 const WHY_KEY = {
   document: "cp_why_document",
   directory: "cp_why_directory",
@@ -41,9 +42,10 @@ function money(n: number): string {
 /**
  * Motparter as one list. Every row is a counterpart, whoever named it: a
  * confirmed party, a suggestion not yet acted on ("ny"), or a name the
- * resolver read out of the bank text. The state sits in a quiet chip, the
- * actions in the row menu, and nothing asks to be confirmed before it can
- * be used.
+ * resolver read out of the bank text. Each row is one line: the name, a
+ * chip only for an uncertain reading (convention 5), and what is known about
+ * it as a muted suffix; the actions sit in the row menu, and nothing asks to
+ * be confirmed before it can be used.
  *
  * The register comes first and the newly recognised follow, under headings
  * that appear only when both are on screen: a company whose counterparts are
@@ -76,11 +78,11 @@ export function CounterpartList({
   const mixed = confirmedCount > 0 && confirmedCount < rows.length;
 
   return (
-    <div className="overflow-x-auto">
+    <div className="-mx-2 overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr>
-            <th className={TH_CLASS}>{t("cp_th_name")}</th>
+            <th className={`${TH_CLASS} w-full`}>{t("cp_th_name")}</th>
             <th className={TH_CLASS}>{t("cp_th_account")}</th>
             <th className={`${TH_CLASS} text-right`}>{t("cp_th_count")}</th>
             <th className={`${TH_CLASS} text-right`}>{t("cp_th_in")}</th>
@@ -108,7 +110,9 @@ export function CounterpartList({
                 ? reasonText(t, row.reason, row.rhythm, row.orgNumber)
                 : whyKey
                   ? t(whyKey)
-                  : null;
+                  : row.status === "read"
+                    ? t("cp_status_read")
+                    : null;
             // A reading with no party has no dossier to open, so its why stays on the line.
             const detail = [
               row.what,
@@ -120,29 +124,19 @@ export function CounterpartList({
             ]
               .filter(Boolean)
               .join(" · ");
-            const chip =
-              row.status === "read"
-                ? t("cp_status_read")
-                : row.status === "tentative"
-                  ? t("cp_status_tentative")
-                  : null;
             return (
               <Fragment key={row.id}>
                 {startsNewGroup ? (
                   <tr>
+                    {/* What to do with them is in the page's "?" (cp_help). */}
                     <th
                       colSpan={7}
                       scope="colgroup"
-                      className="px-4 pb-2 pt-9 text-left font-normal"
+                      className="px-2 pb-2 pt-8 text-left text-[15px] font-medium leading-[22px] text-strong"
                     >
-                      <p className="text-[13px] font-semibold text-foreground">
-                        {t("cp_group_new", {
-                          count: rows.length - confirmedCount,
-                        })}
-                      </p>
-                      <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-                        {t("cp_group_new_desc")}
-                      </p>
+                      {t("cp_group_new", {
+                        count: rows.length - confirmedCount,
+                      })}
                     </th>
                   </tr>
                 ) : null}
@@ -162,43 +156,38 @@ export function CounterpartList({
                     onOpen(row);
                   }}
                 >
-                  <td className={`${TD_CLASS} min-w-[260px]`}>
-                    <div className="flex items-start gap-2.5">
-                      <BrandMark name={row.name} className="mt-0.5" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          {row.partyId ? (
-                            <button
-                              type="button"
-                              className="truncate text-left text-foreground hover:underline underline-offset-4"
-                              onClick={() => onOpen(row)}
-                            >
-                              {row.name}
-                            </button>
-                          ) : (
-                            <span className="truncate text-foreground">
-                              {row.name}
-                            </span>
-                          )}
-                          {chip ? (
-                            <span
-                              className={cn(
-                                "rounded-full border border-border px-2 py-0.5 text-[11px] leading-none whitespace-nowrap",
-                                row.status === "tentative"
-                                  ? "text-warning"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {chip}
-                            </span>
-                          ) : null}
-                        </div>
-                        {detail ? (
-                          <div className="truncate text-[12.5px] text-muted-foreground">
-                            {detail}
-                          </div>
-                        ) : null}
-                      </div>
+                  {/* One line (convention 4): the name keeps its width and the
+                    muted detail takes what is left, so neither wraps nor
+                    widens the table (the w-full max-w-0 column trick). */}
+                  <td className={`${TD_CLASS} w-full max-w-0 min-w-[260px]`}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <BrandMark name={row.name} className="shrink-0" />
+                      {row.partyId ? (
+                        <button
+                          type="button"
+                          className="min-w-0 truncate text-left text-foreground hover:underline underline-offset-4"
+                          onClick={() => onOpen(row)}
+                        >
+                          {row.name}
+                        </button>
+                      ) : (
+                        <span className="min-w-0 truncate text-foreground">
+                          {row.name}
+                        </span>
+                      )}
+                      {row.status === "tentative" ? (
+                        <Badge
+                          variant="warning"
+                          className="shrink-0 font-normal"
+                        >
+                          {t("cp_status_tentative")}
+                        </Badge>
+                      ) : null}
+                      {detail ? (
+                        <span className="min-w-0 flex-1 basis-0 truncate text-xs text-muted-foreground">
+                          {detail}
+                        </span>
+                      ) : null}
                     </div>
                   </td>
                   <td className={TD_CLASS}>
@@ -221,24 +210,25 @@ export function CounterpartList({
                     {money(row.outSek)}
                   </td>
                   <td
-                    className={`${TD_CLASS} whitespace-nowrap text-muted-foreground`}
+                    className={`${TD_CLASS} date-figures whitespace-nowrap text-muted-foreground`}
                   >
                     {row.lastSeen ? formatDate(row.lastSeen) : ""}
                   </td>
-                  <td className={`${TD_CLASS} text-right`}>
+                  {/* py-2: the 28px menu button sits centred in the 44px row. */}
+                  <td className={`${TD_CLASS} py-2 text-right`}>
                     {canWrite ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             className={cn(
                               HOVER_REVEAL_CLASS,
                               "data-[state=open]:opacity-100",
                             )}
                             aria-label={row.name}
                           >
-                            <MoreHorizontal className="h-4 w-4" />
+                            <EllipsisHorizontalIcon className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">

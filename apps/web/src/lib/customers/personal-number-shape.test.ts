@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isOrgNumberRefusedOnIndividual,
   isPersonalNumberOrgNumberDisallowed,
   looksLikeSwedishPersonalNumber,
   normalizeReroutedPersonalNumber,
@@ -100,37 +101,52 @@ describe("isPersonalNumberOrgNumberDisallowed", () => {
 });
 
 describe("orgNumberIsPersonalIdentifier", () => {
-  it("is true for an enskild firma stored as a Swedish business", () => {
-    expect(
-      orgNumberIsPersonalIdentifier("swedish_business", "19900101-1234"),
-    ).toBe(true);
-    expect(
-      orgNumberIsPersonalIdentifier("swedish_business", "9001011234"),
-    ).toBe(true);
+  it("is true for an enskild firma org number, in every written form", () => {
+    expect(orgNumberIsPersonalIdentifier("19900101-1234")).toBe(true);
+    expect(orgNumberIsPersonalIdentifier("9001011234")).toBe(true);
+    expect(orgNumberIsPersonalIdentifier("900101-1234")).toBe(true);
+    // '+' marks someone over a hundred.
+    expect(orgNumberIsPersonalIdentifier("900101+1234")).toBe(true);
+    // Samordningsnummer: the day is offset by 60.
+    expect(orgNumberIsPersonalIdentifier("19900161-1234")).toBe(true);
   });
 
-  it("is true for a legacy individual row carrying its personnummer in org_number", () => {
-    expect(orgNumberIsPersonalIdentifier("individual", "19900101-1234")).toBe(
-      true,
-    );
+  it("is true without a valid check digit: a mistyped personnummer is still a person", () => {
+    // The Luhn check digit for 900101-123x is 9; a typo there must not unmask it.
+    expect(orgNumberIsPersonalIdentifier("900101-1239")).toBe(true);
+    expect(orgNumberIsPersonalIdentifier("900101-1235")).toBe(true);
   });
 
-  it("is false for a legal-entity org number and for empty values", () => {
-    expect(
-      orgNumberIsPersonalIdentifier("swedish_business", "556677-8899"),
-    ).toBe(false);
-    expect(orgNumberIsPersonalIdentifier("swedish_business", "")).toBe(false);
-    expect(orgNumberIsPersonalIdentifier("swedish_business", null)).toBe(false);
-    expect(orgNumberIsPersonalIdentifier("individual", undefined)).toBe(false);
+  it("is true whatever row type holds it, legacy foreign-business rows included (#95)", () => {
+    // The function no longer asks the customer type: a personnummer filed
+    // as eu_business / non_eu_business before the write paths refused it
+    // is the same person's number.
+    expect(orgNumberIsPersonalIdentifier("199001011234")).toBe(true);
   });
 
-  it("is false for foreign business types, which cannot hold one anyway", () => {
-    expect(orgNumberIsPersonalIdentifier("eu_business", "19900101-1234")).toBe(
-      false,
-    );
-    expect(
-      orgNumberIsPersonalIdentifier("non_eu_business", "19900101-1234"),
-    ).toBe(false);
+  it("is false for a legal person: the month position is 20 or more", () => {
+    expect(orgNumberIsPersonalIdentifier("556677-8899")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("5566778899")).toBe(false);
+    // Ideell förening, handelsbolag, and the 16-prefixed 12-digit form.
+    expect(orgNumberIsPersonalIdentifier("802233-4455")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("969712-3456")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("165566778899")).toBe(false);
+  });
+
+  it("is false for a date that cannot be a birth date and for foreign numbers", () => {
+    expect(orgNumberIsPersonalIdentifier("901301-1234")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("900100-1234")).toBe(false);
+    // Norway (9 digits), Denmark (8), a Swiss UID.
+    expect(orgNumberIsPersonalIdentifier("923609016")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("12345678")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("CHE-123.456.789")).toBe(false);
+  });
+
+  it("is false for empty values", () => {
+    expect(orgNumberIsPersonalIdentifier("")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier("  ")).toBe(false);
+    expect(orgNumberIsPersonalIdentifier(null)).toBe(false);
+    expect(orgNumberIsPersonalIdentifier(undefined)).toBe(false);
   });
 });
 
@@ -159,6 +175,33 @@ describe("orgNumberHoldsPersonalNumber", () => {
     expect(orgNumberHoldsPersonalNumber("individual", null)).toBe(false);
     expect(orgNumberHoldsPersonalNumber("individual", undefined)).toBe(false);
     expect(orgNumberHoldsPersonalNumber(undefined, "19900101-1234")).toBe(
+      false,
+    );
+  });
+});
+
+describe("isOrgNumberRefusedOnIndividual", () => {
+  it("refuses a legal-entity or unrecognised org number on an individual", () => {
+    expect(isOrgNumberRefusedOnIndividual("individual", "556677-8899")).toBe(
+      true,
+    );
+    expect(isOrgNumberRefusedOnIndividual("individual", "HRB 12345")).toBe(
+      true,
+    );
+  });
+
+  it("passes a personnummer (rerouted elsewhere), an empty value and every business type", () => {
+    expect(isOrgNumberRefusedOnIndividual("individual", "19900101-1234")).toBe(
+      false,
+    );
+    expect(isOrgNumberRefusedOnIndividual("individual", "")).toBe(false);
+    expect(isOrgNumberRefusedOnIndividual("individual", "   ")).toBe(false);
+    expect(isOrgNumberRefusedOnIndividual("individual", null)).toBe(false);
+    expect(isOrgNumberRefusedOnIndividual("individual", undefined)).toBe(false);
+    expect(
+      isOrgNumberRefusedOnIndividual("swedish_business", "556677-8899"),
+    ).toBe(false);
+    expect(isOrgNumberRefusedOnIndividual(undefined, "556677-8899")).toBe(
       false,
     );
   });

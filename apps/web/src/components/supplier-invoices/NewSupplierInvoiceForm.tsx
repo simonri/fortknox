@@ -87,6 +87,7 @@ import { suggestBalanceAccount } from "@/lib/bookkeeping/accruals/account-sugges
 import { formatCounterpartyName } from "@/lib/bookkeeping/counterparty-templates";
 import { isSlpPensionAccount, SLP_RATE } from "@/lib/bookkeeping/slp-lines";
 import { useBasReference } from "@/lib/bookkeeping/use-bas-reference";
+import { chartVatTreatmentsOf } from "@/lib/bookkeeping/vat-entries";
 import { uploadViaSignedUrl } from "@/lib/documents/direct-upload";
 import { exceedsHostedUploadLimit } from "@/lib/documents/upload-size";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
@@ -3000,6 +3001,8 @@ export default function NewSupplierInvoiceForm({
                 items={pendingData.items}
                 oreRounding={oreRounding}
                 bookingMoment={bookingMoment}
+                chartVatTreatments={chartVatTreatmentsOf(accounts)}
+                defaultDimensions={defaultDims}
               />
             </ConfirmationDialog>
           );

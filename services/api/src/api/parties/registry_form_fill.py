@@ -8,11 +8,9 @@ lookup result is the TS object: {found: True, orgNumber, name, registry} or {fou
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-from api.common.invariants.org_number import normalize_org_number
+from api.common.invariants import is_legal_person_org_number, normalize_org_number
 from api.common.zod import js_trim
-from api.customers.personal_number_shape import looks_like_swedish_personal_number
 from api.parties.registry_summary import contact_fill, from_registry
-from api.parties.scb.org_number import is_legal_person_org_number
 
 type RegistryFormField = Literal["name", "email", "phone", "address_line1", "address_line2", "postal_code", "city", "vat_number"]
 
@@ -25,7 +23,7 @@ def registry_lookup_key(org_number: str | None) -> str | None:
   canonical = normalize_org_number(org_number)
   if not canonical:
     return None
-  if not is_legal_person_org_number(canonical) or looks_like_swedish_personal_number(canonical):
+  if not is_legal_person_org_number(canonical):
     return None
   return canonical
 

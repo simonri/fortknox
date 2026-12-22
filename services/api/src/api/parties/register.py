@@ -15,7 +15,7 @@ at a time; all of them only read).
 
 import json
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -26,13 +26,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_reference import get_bas_reference
 from api.bookkeeping.rows import pg_error_message, pg_value
+from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.common.dates import add_months_iso, today_iso_stockholm
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.money import round_ore
 from api.parties import rpc
 from api.parties.collation import sv_key
 from api.parties.ledger_key import core_key
-from api.parties.observed import ObservedParty, get_observed_parties
+from api.parties.observed import OBSERVED_PARTIES_MAX, ObservedParty, get_observed_parties
 from api.parties.scb.config import is_scb_configured
 
 type RegisterView = Literal["suggested", "observed", "all"]
@@ -167,20 +169,11 @@ def default_roles(stats: Mapping[str, Any] | None) -> list[PartyRole]:
   return roles
 
 
-def _is_leap(y: int) -> bool:
-  return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
-
-
 def period_start(period: RegisterPeriod, now: datetime | None = None) -> str | None:
-  """A year back in UTC (setUTCFullYear(y - 1)): 29 February rolls to 1 March in a common year, as Date does."""
+  """First day of a register period: twelve months before the Swedish calendar day, or None for all time."""
   if period == "all":
     return None
-  d = now or datetime.now(UTC)
-  d = d.astimezone(UTC) if d.tzinfo else d
-  y, m, day = d.year - 1, d.month, d.day
-  if m == 2 and day == 29 and not _is_leap(y):
-    m, day = 3, 1
-  return f"{y:04d}-{m:02d}-{day:02d}"
+  return add_months_iso(today_iso_stockholm(now), -12)
 
 
 def _normalize_query(q: str | None) -> str:
@@ -232,17 +225,24 @@ async def get_register(
   # resurface as observed. PostgREST ordered display_name by the database's collation, as this does.
   parties = await _rows(
     session,
-    "SELECT id, display_name, org_number, kind, status, alias_keys, suggested_reason, created_at, archived_at FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL ORDER BY display_name ASC",
+    "SELECT id, display_name, org_number, kind, status, alias_keys, suggested_reason, created_at, archived_at, origin FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL ORDER BY display_name ASC, id ASC",
     c,
   )
-  customers = await _rows(session, "SELECT id, party_id FROM customers WHERE company_id = CAST(:c AS uuid) AND party_id IS NOT NULL", c)
-  suppliers = await _rows(session, "SELECT id, party_id FROM suppliers WHERE company_id = CAST(:c AS uuid) AND party_id IS NOT NULL", c)
-  observed = await get_observed_parties(session, company_id, from_date=period_start(period_), limit=5000)
-  customer_counts = await _rows(session, "SELECT customer_id FROM invoices WHERE company_id = CAST(:c AS uuid) AND customer_id IS NOT NULL", c)
-  supplier_counts = await _rows(session, "SELECT supplier_id FROM supplier_invoices WHERE company_id = CAST(:c AS uuid) AND supplier_id IS NOT NULL", c)
+  customers = await _rows(session, "SELECT id, party_id FROM customers WHERE company_id = CAST(:c AS uuid) AND party_id IS NOT NULL ORDER BY id", c)
+  suppliers = await _rows(session, "SELECT id, party_id FROM suppliers WHERE company_id = CAST(:c AS uuid) AND party_id IS NOT NULL ORDER BY id", c)
+  # The ranked list feeds the observed queue and stops at OBSERVED_PARTIES_MAX keys. Every live party's stats come from
+  # the same call by its alias keys, so those keys are named: a party ranked below the cut would otherwise get no stats,
+  # sort last and default to the supplier role whatever side of the ledger it sits on (accounted#16).
+  observed = await get_observed_parties(
+    session,
+    company_id,
+    from_date=period_start(period_),
+    limit=OBSERVED_PARTIES_MAX,
+    keys=[k for p in parties if not p["archived_at"] for k in p["alias_keys"] or []],
+  )
   country_facts = await _rows(
     session,
-    "SELECT party_id, value, recorded_at FROM party_facts WHERE company_id = CAST(:c AS uuid) AND field = 'country' AND superseded_at IS NULL ORDER BY recorded_at DESC",
+    "SELECT party_id, value, recorded_at FROM party_facts WHERE company_id = CAST(:c AS uuid) AND field = 'country' AND superseded_at IS NULL ORDER BY recorded_at DESC, id ASC",
     c,
   )
 
@@ -259,12 +259,6 @@ async def get_register(
   supplier_by_party: dict[str, str] = {}
   for r in suppliers:
     supplier_by_party.setdefault(str(r["party_id"]), str(r["id"]))
-  invoices_by_customer: dict[str, int] = {}
-  for r in customer_counts:
-    invoices_by_customer[str(r["customer_id"])] = invoices_by_customer.get(str(r["customer_id"]), 0) + 1
-  invoices_by_supplier: dict[str, int] = {}
-  for r in supplier_counts:
-    invoices_by_supplier[str(r["supplier_id"])] = invoices_by_supplier.get(str(r["supplier_id"]), 0) + 1
 
   observed_by_key = {o["key"]: o for o in observed}
   claimed: set[str] = set()
@@ -282,6 +276,10 @@ async def get_register(
     pid = str(p["id"])
     customer_id = customer_by_party.get(pid)
     supplier_id = supplier_by_party.get(pid)
+    # A board member or shareholder from the Bolaget registers is no counterparty: Motparter shows them only once they
+    # are a customer or a supplier too, or the books name them.
+    if p["origin"] == "bolaget" and not customer_id and not supplier_id and not parts:
+      continue
     stats = merge_stats(parts)
     rows.append(
       {
@@ -292,7 +290,6 @@ async def get_register(
         "status": p["status"],
         "roles": {"customerId": customer_id, "supplierId": supplier_id},
         "stats": stats,
-        "invoiceCount": (invoices_by_customer.get(customer_id, 0) if customer_id else 0) + (invoices_by_supplier.get(supplier_id, 0) if supplier_id else 0),
         "reason": p["suggested_reason"] if p["status"] == "suggested" else None,
         "similar": similar_by_id.get(pid, []),
         "defaultRoles": ["customer"] if p["kind"] == "person" else default_roles(stats),
@@ -343,9 +340,12 @@ async def get_register(
 _RESULT_ACCOUNT = js_re(r"^[3-8][0-9]{3}$")
 
 
-async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: str, hops: int = 0) -> dict[str, Any] | None:
+async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: str, hops: int = 0, *, period: RegisterPeriod = "all") -> dict[str, Any] | None:
   """The dossier for one party. A dismissed (archived) party is hidden here as it is in the register; a merged party
-  resolves to its survivor, so a stale link lands on the right dossier instead of a dead one."""
+  resolves to its survivor, so a stale link lands on the right dossier instead of a dead one.
+
+  `period` is the window of the ledger stats, the one the register list is looking at: Parter opens a party from its
+  12-month view and labels the money "senaste 12 mån". 'all' is the whole history."""
   c = str(company_id)
   found = await _rows(
     session,
@@ -364,7 +364,7 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
       raise RuntimeError(f"canonical_party_id failed: {e.message}") from e
     if not survivor or survivor == str(p["id"]):
       return None
-    return await get_dossier(session, company_id, survivor, hops + 1)
+    return await get_dossier(session, company_id, survivor, hops + 1, period=period)
   if p["archived_at"]:
     return None
 
@@ -391,9 +391,9 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
   # `.limit(1).maybeSingle()`, whose error the TS did not read.
   customer = await _rows(session, "SELECT id FROM customers WHERE company_id = CAST(:c AS uuid) AND party_id = CAST(:p AS uuid) LIMIT 1", params)
   supplier = await _rows(session, "SELECT id FROM suppliers WHERE company_id = CAST(:c AS uuid) AND party_id = CAST(:p AS uuid) LIMIT 1", params)
-  observed = await get_observed_parties(session, company_id, limit=5000)
-
+  # This party's keys by name, whatever their rank, and no ranked key: the RPC then reads only these keys' vouchers.
   alias_keys = list(p["alias_keys"] or [])
+  observed = await get_observed_parties(session, company_id, from_date=period_start(period), limit=0, keys=alias_keys)
   stats = merge_stats([o for o in observed if o["key"] in alias_keys])
 
   # Recent vouchers: the observed variants are the raw descriptions.
@@ -420,7 +420,7 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
           "id": str(e["id"]),
           "entryDate": pg_value(e["entry_date"]),
           "description": e["description"],
-          "voucher": f"{e['voucher_series']}-{e['voucher_number']}" if e["voucher_series"] and e["voucher_number"] is not None else "",
+          "voucher": format_voucher(e) if e["voucher_series"] and e["voucher_number"] is not None else "",
           "amount": json_number(round_ore(total)),
         }
       )
@@ -428,7 +428,7 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
   reason = p["suggested_reason"] if p["status"] == "suggested" else None
   live = await _rows(
     session,
-    "SELECT id, display_name, org_number, status, alias_keys FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL AND archived_at IS NULL",
+    "SELECT id, display_name, org_number, status, alias_keys FROM parties WHERE company_id = CAST(:c AS uuid) AND merged_into IS NULL AND archived_at IS NULL ORDER BY id ASC",
     {"c": c},
   )
   live_by_id = {str(row["id"]): row for row in live}
@@ -456,7 +456,6 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
       "aliasKeys": alias_keys,
       "roles": {"customerId": str(customer[0]["id"]) if customer else None, "supplierId": str(supplier[0]["id"]) if supplier else None},
       "stats": stats,
-      "invoiceCount": 0,
       "reason": reason,
       "similar": [{"id": s["id"], "displayName": s["displayName"]} for s in similar],
       "defaultRoles": ["customer"] if p["kind"] == "person" else default_roles(stats),
@@ -505,4 +504,4 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
   }
 
 
-__all__ = ["default_roles", "get_dossier", "get_register", "json_number", "merge_stats", "similar_among", "stats_from"]
+__all__ = ["default_roles", "get_dossier", "get_register", "json_number", "merge_stats", "period_start", "similar_among", "stats_from"]

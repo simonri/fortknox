@@ -272,7 +272,7 @@ async def get_counterpart_list(session: AsyncSession, company_id: UUID | str, *,
         for r in (
           await session.execute(
             text(
-              "SELECT alias_key, party_id::text AS party_id, display_name, kind, rail, country, what, band, source FROM counterparty_aliases WHERE company_id = CAST(:c AS uuid) AND superseded_at IS NULL"
+              "SELECT alias_key, party_id::text AS party_id, display_name, kind, rail, country, what, band, source FROM counterparty_aliases WHERE company_id = CAST(:c AS uuid) AND superseded_at IS NULL ORDER BY alias_key ASC"
             ),
             {"c": str(company_id)},
           )
@@ -285,7 +285,7 @@ async def get_counterpart_list(session: AsyncSession, company_id: UUID | str, *,
     for r in (
       await session.execute(
         text(
-          "SELECT amount, amount_sek, date, original_description, description, merchant_name FROM transactions WHERE company_id = CAST(:c AS uuid) AND is_ignored = false AND (CAST(:since AS text) IS NULL OR date >= CAST(CAST(:since AS text) AS date)) ORDER BY date DESC"
+          "SELECT amount, amount_sek, date, original_description, description, merchant_name FROM transactions WHERE company_id = CAST(:c AS uuid) AND is_ignored = false AND (CAST(:since AS text) IS NULL OR date >= CAST(CAST(:since AS text) AS date)) ORDER BY date ASC, id ASC"
         ),
         {"c": str(company_id), "since": since},
       )

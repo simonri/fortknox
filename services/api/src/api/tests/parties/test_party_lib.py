@@ -32,7 +32,7 @@ class TestClassifyKey:
       ("telefon", "6210", "category"),
     ],
   )
-  def test_founder_labelled_examples_one_per_rule(self, key: str, acct: str, expected: str) -> None:
+  def test_hand_labelled_examples_one_per_rule(self, key: str, acct: str, expected: str) -> None:
     assert classify_key(key, acct) == expected
 
   def test_treats_a_card_platform_line_with_a_person_suffix_as_a_party(self) -> None:

@@ -1,29 +1,29 @@
-"""parties' scripts (parties.script.01): scripts/parties/* and scripts/repair-customer-personal-number-in-org-number.ts.
+"""parties' scripts: scripts/repair-customer-personal-number-in-org-number.ts. (Accounted deleted scripts/parties/*, the
+resolver's shadow evaluations and their draws, at f55bc8614.)
 
-  uv run python -m api.cli parties draw-golden-set [--out dev_docs/parties/golden/golden-<date>.jsonl]
-  uv run python -m api.cli parties draw-selection-gold [--out dev_docs/parties/golden/selection-<date>.jsonl]
-  uv run python -m api.cli parties eval-preclassifier --golden <labelled.jsonl> [--out <report.json>] [--no-llm] [--batch 25]
-  uv run python -m api.cli parties eval-selection --gold <selection.jsonl> [--out <report.json>] [--llm] [--limit 300]
-  uv run python -m api.cli parties repair-customer-personal-number-in-org-number [--confirm] [--company <uuid>]
+  uv run python -m api.cli parties repair-customer-personal-number-in-org-number [--apply] [--company <uuid>]
 
-The draws read the database the API's settings point at (FORTKNOX_POSTGRES_*), in a transaction that is rolled back.
-The evaluations read the AI configuration from the same settings (Accounted's --env file flag is not carried: set the
-FORTKNOX_AI_* variables for the run instead). The logic lives in api.parties.golden_draws, eval_preclassifier,
-eval_selection and api.customers.personal_number_repair; these commands parse the flags, print and pick the exit code
-as the TS scripts did.
+The commands work on the database the API's settings point at (FORTKNOX_POSTGRES_*); Accounted's --env file flag is not
+carried, so set the FORTKNOX_* variables for the run instead. The logic lives in api.customers.org_number_repair.
 """
 
 import asyncio
-import sys
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
+from uuid import UUID
 
 import typer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-app = typer.Typer(no_args_is_help=True, help="Parties tools (resolver shadow evaluations and their draws, the customer personnummer repair).")
+if TYPE_CHECKING:
+  from api.customers.org_number_repair import OrgNumberRepairRun
+
+ACTOR_LABEL = "script repair-customer-personal-number-in-org-number"
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
+app = typer.Typer(no_args_is_help=True, help="Parties tools (the customer personnummer repair).")
 
 
 def _err(message: str) -> None:
@@ -55,114 +55,79 @@ async def _session(application: str) -> AsyncIterator[AsyncSession]:
     await engine.dispose()
 
 
-def _write_jsonl(out: Path | None, rows: list[dict]) -> None:  # type: ignore[type-arg]
-  from api.common.js_json import js_stringify
-
-  body = "".join(js_stringify(row) + "\n" for row in rows)
-  if out is None:
-    sys.stdout.write(body)
-    return
-  out.parent.mkdir(parents=True, exist_ok=True)
-  out.write_text(body, encoding="utf-8")
-  _err(f"wrote {len(rows)} rows to {out}")
-
-
-async def _draw(kind: str, out: Path | None) -> None:
-  from api.common.js_json import js_stringify
-  from api.parties.golden_draws import draw_golden_set, draw_selection_gold
-
-  async with _session("parties-draw") as session:
-    try:
-      if kind == "golden":
-        keys, base_rate = await draw_golden_set(session)
-        _write_jsonl(out, keys)
-        _err(f"bankgiro base rate: {js_stringify(base_rate)}")
-      else:
-        _write_jsonl(out, await draw_selection_gold(session))
-    finally:
-      await session.rollback()
-
-
-@app.command("draw-golden-set")
-def draw_golden_set_command(
-  out: Annotated[Path | None, typer.Option("--out", help="JSONL to write the keys to (default: stdout). Keep it under dev_docs/.")] = None,
-) -> None:
-  """Read-only: the stratified draw of counterparty keys for labelling, and the payee bankgiro-change base rate."""
-  asyncio.run(_draw("golden", out))
-
-
-@app.command("draw-selection-gold")
-def draw_selection_gold_command(
-  out: Annotated[Path | None, typer.Option("--out", help="JSONL to write the anchors to (default: stdout). Keep it under dev_docs/.")] = None,
-) -> None:
-  """Read-only: the document-anchored ground truth for the selection step (keys sharing an OCR-read org number)."""
-  asyncio.run(_draw("selection", out))
-
-
-@app.command("eval-preclassifier")
-def eval_preclassifier_command(
-  golden: Annotated[str | None, typer.Option("--golden", help="The labelled golden JSONL.")] = None,
-  out: Annotated[str | None, typer.Option("--out", help="Report path (default: next to the input, .eval.json).")] = None,
-  no_llm: Annotated[bool, typer.Option("--no-llm", help="Score the rules only; no AI call.")] = False,
-  batch: Annotated[int, typer.Option("--batch", help="Keys per model call.")] = 25,
-) -> None:
-  """Shadow evaluation of the key pre-classifier (rules, and the model zero-shot and few-shot) against the golden set."""
-  from api.parties.eval_preclassifier import run
-
-  try:
-    asyncio.run(run(golden=golden, out=out, batch_size=batch, run_llm=not no_llm, log=typer.echo))
-  except Exception as e:
-    _err(repr(e))
-    raise typer.Exit(1) from e
-
-
-@app.command("eval-selection")
-def eval_selection_command(
-  gold: Annotated[str | None, typer.Option("--gold", help="The selection gold JSONL.")] = None,
-  out: Annotated[str | None, typer.Option("--out", help="Report path (default: next to the input, .eval.json).")] = None,
-  llm: Annotated[bool, typer.Option("--llm", help="Also score the model selector (sends voucher text to the AI provider).")] = False,
-  limit: Annotated[int, typer.Option("--limit", help="Anchors to score.")] = 300,
-) -> None:
-  """Shadow evaluation of the selection step (rules, and with --llm the model) against document-anchored truth."""
-  from api.parties.eval_selection import run
-
-  try:
-    asyncio.run(run(gold=gold, out=out, limit=limit, run_llm=llm, log=typer.echo))
-  except Exception as e:
-    _err(repr(e))
-    raise typer.Exit(1) from e
+# Click runs a callback-less group with one command as that command; the callback keeps `parties <command>`.
+@app.callback()
+def _parties() -> None:
+  pass
 
 
 @app.command("repair-customer-personal-number-in-org-number")
 def repair_customer_personal_number_command(
-  confirm: Annotated[bool, typer.Option("--confirm", help="Perform the writes. Without it the run is read-only.")] = False,
-  company: Annotated[str | None, typer.Option("--company", help="Limit either mode to one company.")] = None,
+  apply: Annotated[bool, typer.Option("--apply", help="Perform the writes. Without it the run is read-only.")] = False,
+  company: Annotated[str | None, typer.Option("--company", help="Limit either mode to one company (uuid).")] = None,
 ) -> None:
-  """One-off repair: move an individual customer's personnummer out of org_number into the encrypted personal_number.
-  Dry run unless --confirm. Never prints a personnummer."""
-  from api.customers.personal_number_repair import MISSING_KEY_MESSAGE, encryption_key_configured
+  """One-off repair: move an individual customer's personnummer out of org_number into the encrypted personal_number,
+  and clear org_number on the individuals that already have one stored. Dry run unless --apply.
 
-  # Refuse to WRITE without the real key: encrypting with the dev fallback key would make the values unreadable in
-  # production. The dry run encrypts nothing, so it runs without it.
-  if confirm and not encryption_key_configured():
-    _err(MISSING_KEY_MESSAGE)
+  Prints counts only: no personnummer, ciphertext, customer id or company id. The per-row trace goes to audit_log. An
+  operator decides when it runs; it is safe to re-run."""
+  company_id: UUID | None = None
+  if company is not None:
+    if not _UUID.fullmatch(company):
+      _err("--company must be a uuid")
+      raise typer.Exit(1)
+    company_id = UUID(company)
+  # Needed in both modes: without the real key the dry run would call every stored value undecryptable, and the apply
+  # would encrypt with a key production cannot read.
+  if not encryption_key_configured():
+    _err("Missing PERSONNUMMER_ENCRYPTION_KEY: set it in the deployment environment, or for this run.")
     raise typer.Exit(1)
   try:
-    asyncio.run(_repair(confirm=confirm, company=company))
+    code = asyncio.run(_repair(apply=apply, company_id=company_id))
   except Exception as e:
     _err(str(e))
     raise typer.Exit(1) from e
+  if code:
+    raise typer.Exit(code)
 
 
-async def _repair(*, confirm: bool, company: str | None) -> None:
+def encryption_key_configured() -> bool:
+  from api.salary.personnummer import _env_key
+
+  return _env_key() != ""
+
+
+async def _repair(*, apply: bool, company_id: UUID | None) -> int:
   from api.common.db import DBContext, db_context
-  from api.customers.personal_number_repair import ACTOR_LABEL, repair_customer_personal_numbers
+  from api.customers.org_number_repair import repair_individual_org_numbers
 
+  typer.echo(
+    f"Target: {_target()}   mode: {'APPLY' if apply else 'DRY RUN (read-only)'}" + ("   scope: one company" if company_id else "   scope: all companies")
+  )
   with db_context(DBContext(actor_type="system", actor_label=ACTOR_LABEL)):
     async with _session("repair-customer-personal-number") as session:
       try:
-        await repair_customer_personal_numbers(
-          session, confirm=confirm, only_company=company, target=_target(), log=typer.echo, warn=_err, checkpoint=session.commit
-        )
+        run = await repair_individual_org_numbers(session, apply=apply, company_id=company_id, actor_label=ACTOR_LABEL, checkpoint=session.commit)
       finally:
         await session.rollback()
+  return report_repair(run, apply=apply)
+
+
+def report_repair(run: "OrgNumberRepairRun", *, apply: bool) -> int:
+  """Prints the run's counts; the exit code."""
+  typer.echo(f"Individuals with a non-blank org_number: {run.individuals}, in {run.companies} companies.")
+  for action, count in run.counts.items():
+    typer.echo(f"  {action:<26} {count}")
+  if not apply:
+    typer.echo("Dry run: nothing written. Re-run with --apply to write.")
+    return 0
+  if run.stopped == "audit_failed":
+    _err(
+      f"Stopped: the audit_log row for the last repaired customer failed ({run.audit_error}). "
+      + f"written so far: {run.written}; that last one has no audit row. Nothing further was written."
+    )
+    return 1
+  typer.echo(f"Done. written: {run.written}, changed underneath (skipped): {run.changed_underneath}, failed: {sum(run.failed.values())}")
+  for code, count in run.failed.items():
+    typer.echo(f"  failed with {code}: {count}")
+  return 0

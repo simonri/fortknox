@@ -1,6 +1,6 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -307,6 +307,13 @@ def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accou
   box and natural side (the dynamic ruta 05 accounts of a company with its own, when given). Stub (PLAN 4.10) for
   platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
   raise PortStub("src/lib/reports/vat-declaration.ts:rutorFromTotals")
+
+
+def customer_loss_vat_adjustment(rows: Sequence[Mapping[str, Any]]) -> dict[str, Decimal]:
+  """src/lib/reports/vat-declaration.ts customerLossVatAdjustment: what the period's kundförlust decisions move ruta 05
+  to 08 by ({ruta05 .. ruta08, base25, base12, base6, recovered_net}). Stub (PLAN 4.10) for parties.tests.02
+  (tests/pg/customer-loss-recovery-ore)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:customerLossVatAdjustment")
 
 
 def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:

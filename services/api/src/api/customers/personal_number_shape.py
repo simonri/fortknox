@@ -1,5 +1,5 @@
 """Shape detection for Swedish personal identity numbers submitted where an organisationsnummer belongs (port of
-src/lib/customers/personal-number-shape.ts).
+src/lib/invariants/personal-number-shape.ts).
 
 A legal-entity organisationsnummer always carries 20 or higher in its "month" position (SFS 1974:174 2 §), while a
 personnummer has a real calendar month 01-12 (samordningsnummer offsets the day by 60 instead). That makes the two
@@ -13,13 +13,16 @@ masked on read (GDPR art. 5.1 c data minimisation). Crypto-free, like mask_perso
 from datetime import datetime
 from typing import Any
 
+from api.common.dates import today_iso_stockholm
 from api.common.js_regex import js_re
-from api.common.port_stub import PortStub
+from api.common.zod import js_trim
 
 _SEPARATORS = js_re(r"[\s+-]")
 _TEN_OR_TWELVE = js_re(r"^(\d{10}|\d{12})$")
 _WHITESPACE = js_re(r"\s+")
 _NON_DIGIT = js_re(r"\D")
+_VAT_SEPARATORS = js_re(r"[\s-]")
+_SWEDISH_VAT = js_re(r"^SE(\d{10})01$")
 
 
 def looks_like_swedish_personal_number(value: str) -> bool:
@@ -69,12 +72,20 @@ def is_personal_number_org_number_disallowed(customer_type: str | None, org_numb
   )
 
 
-def org_number_is_personal_identifier(customer_type: str | None, org_number: str | None) -> bool:
+def org_number_is_personal_identifier(org_number: str | None) -> bool:
   """True when a row's org_number identifies a natural person and a LIST surface must therefore mask it (GDPR art.
-  5.1 c): an enskild firma stored as swedish_business, or a legacy individual row with its personnummer there."""
-  return (
-    customer_type in ("individual", "swedish_business") and _non_blank(org_number) and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
-  )
+  5.1 c), whatever the customer type: an enskild firma stored as swedish_business, a legacy individual row, or a legacy
+  foreign-business row written before that was refused. No checksum: a mistyped personnummer is still a person's
+  number, and a legal person's org number can never match (its month position is 20 or more)."""
+  return _non_blank(org_number) and looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
+
+
+def vat_number_holds_personal_number(vat_number: str | None) -> bool:
+  """True when a Swedish VAT number is built on a personnummer: SE, the ten digits of the org number, 01. An enskild
+  firma's VAT number therefore carries the owner's whole personnummer, and a surface that masks the org number has to
+  mask this too."""
+  match = _SWEDISH_VAT.search(_VAT_SEPARATORS.sub("", vat_number or "").upper())
+  return match is not None and looks_like_swedish_personal_number(match.group(1))
 
 
 def org_number_holds_personal_number(customer_type: str | None, org_number: str | None) -> bool:
@@ -84,8 +95,9 @@ def org_number_holds_personal_number(customer_type: str | None, org_number: str 
 
 
 def is_org_number_refused_on_individual(customer_type: str | None, org_number: str | None) -> bool:
-  """An individual (privatperson) has no org number: anything there that is not its personnummer is refused. The
-  f55bc8614 pin's rule, ported early by platform.delta.03 for lib/api/schemas.ts (stubs/platform.csv)."""
+  """True when an org_number must be refused because the row is an individual and the value is not a personnummer. A
+  privatperson has no organisationsnummer: a personnummer-shaped value is moved into personal_number, and anything
+  else is a business filed under the wrong type or a typo. An empty value is no org number at all and passes."""
   return customer_type == "individual" and _non_blank(org_number) and not looks_like_swedish_personal_number(org_number)  # type: ignore[arg-type]
 
 
@@ -101,8 +113,41 @@ def personal_number_digits(value: str) -> str:
 
 
 def expand_personnummer_to_12(value: str, now: datetime | None = None) -> str | None:
-  """A personnummer (10 or 12 digits, optional -/+ separator) as 12 digits, the century of a 10-digit value inferred
-  the Skatteverket way: the most recent birth date not after today in Stockholm, a further hundred years back for
-  '+'. None when the input has neither shape. Owned by parties (src/lib/invariants/personal-number-shape.ts at
-  f55bc8614); a stub for platform.delta.07's to_redovisare12 until parties brings this module to the pin."""
-  raise PortStub("src/lib/invariants/personal-number-shape.ts:expandPersonnummerTo12")
+  """A personnummer (10 or 12 digits, optional -/+ separator) as 12 digits (YYYYMMDDNNNN). A 10-digit value gets its
+  century inferred the Skatteverket way: the most recent birth date not after today in Stockholm, a further hundred
+  years back for '+' (the over-100 marker). A samordningsnummer's day offset (+60) is stripped for the comparison only.
+  None when the input has neither shape. No checksum: callers that need it validate the result."""
+  trimmed = js_trim(value)
+  digits = _NON_DIGIT.sub("", trimmed)
+  if len(digits) == 12:
+    return digits
+  if len(digits) != 10:
+    return None
+
+  yy, month, day = int(digits[0:2]), int(digits[2:4]), int(digits[4:6])
+  birth_day = day - 60 if day > 60 else day
+
+  # Dates compare as yyyymmdd integers, so a month or day not yet validated never rolls over.
+  today = int(today_iso_stockholm(now).replace("-", ""))
+  year = today // 1_000_000 * 100 + yy
+  if year * 10000 + month * 100 + birth_day > today:
+    year -= 100
+  if "+" in trimmed:
+    year -= 100
+  return f"{year}{digits[2:]}"
+
+
+# What a value that is not a 10- or 12-digit number masks to: nothing shown.
+REDACTED_PERSONNUMMER = "XXXXXXXX-XXXX"
+
+
+def mask_personnummer(personnummer: str | None) -> str:
+  """The one display form of a natural person's personnummer on every read surface: the birth date visible, the last
+  four digits hidden (YYYYMMDD-XXXX, or YYMMDD-XXXX for the 10-digit form). Anything else is redacted whole: slicing an
+  unexpected length would show digits of the serial number."""
+  digits = _NON_DIGIT.sub("", personnummer or "")
+  if len(digits) == 12:
+    return f"{digits[:8]}-XXXX"
+  if len(digits) == 10:
+    return f"{digits[:6]}-XXXX"
+  return REDACTED_PERSONNUMMER

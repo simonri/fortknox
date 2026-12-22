@@ -1,7 +1,6 @@
 """The server half of src/lib/inkorg/__tests__/names.test.ts (documents.api.07): readable_name, which portal_service
 names a portal by. The test file also runs verbatim against the web copy (apps/web/src/lib/inkorg/names.test.ts)."""
 
-import pytest
 from api.documents.inkorg_names import readable_name
 
 
@@ -20,7 +19,6 @@ class TestReadableName:
     assert readable_name("SJ AB") == "SJ AB"
     assert readable_name("KJELL & CO 1043") == "Kjell & Co 1043"
 
-  @pytest.mark.needs_stub("api.parties.vendor_marks.vendor_look")
   def test_keeps_a_known_vendors_own_spelling(self) -> None:
     assert readable_name("IKEA KUNGENS KURVA") == "IKEA Kungens Kurva"
     assert readable_name("PAYPAL *SPOTIFY") == "PayPal *Spotify"

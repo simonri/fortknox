@@ -4,10 +4,10 @@ The SCB seams were stubs until parties.api.01 ported src/lib/parties/scb/*; they
 (api.parties.scb). The names and signatures stay what the callers were written against.
 """
 
+from api.common.invariants import is_legal_person_org_number
 from api.parties.scb.client import ScbCandidate, ScbLookupResult, ScbSearchResult, create_scb_client
 from api.parties.scb.config import is_scb_configured, scb_config_from_env
 from api.parties.scb.map import ScbFact
-from api.parties.scb.org_number import is_legal_person_org_number
 from api.parties.scb.transport import ScbApiError
 
 __all__ = [

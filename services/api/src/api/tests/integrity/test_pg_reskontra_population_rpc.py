@@ -11,7 +11,7 @@ so the cases keep every expectation stated as a value and drop the comparisons w
 - dropped: 'builds the same ledger live and as of every date that moves a row' (it only compared the two
   implementations' reports; FOLLOWUPS asks reports for a recorded fixture of those ledgers), the port halves of the
   drill-down, supplier-ledger, coverage, paid-days and KPI cases.
-- needs_stub: every case, on the reads' owners (invoicing, parties, purchasing through reports' kpi.ts) and the report
+- needs_stub: every case but the supplier ledger's, on the reads' owners (invoicing, purchasing through reports' kpi.ts) and the report
   ports (reports.api.02, .06, .07, .13).
 - 'answers nothing for another company under RLS' asks the read as a signed-in non-member (as_user), the guard the
   Python port keeps in place of RLS.
@@ -41,7 +41,6 @@ pytestmark = pytest.mark.asyncio
 
 AR_READS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices,api.reports.ledgers.generate_ar_ledger")
 AR_ROWS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices")
-SUPPLIER_ROWS = pytest.mark.needs_stub("api.parties.reskontra_reads.get_supplier_ledger_invoices")
 COVERAGE = pytest.mark.needs_stub(
   "api.reports.invoice_register_coverage.fetch_invoice_register_coverage,api.reports.invoice_register_coverage.has_pre_register_ar_in_period"
 )
@@ -384,7 +383,6 @@ async def insert_supplier(session: AsyncSession, b: Books) -> str:
 
 
 class TestSupplierLedgerInvoices:
-  @SUPPLIER_ROWS
   async def test_leaves_out_the_invoices_settled_by_the_date(self, session: AsyncSession) -> None:
     b = Books(await seed_company(session))
     id_ = id_factory()
