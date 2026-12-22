@@ -825,6 +825,7 @@ export default function TransactionInboxCard({
               accountLabel={accountLabel}
               categoryLabel={categoryLabel ?? proposal?.label ?? null}
               proposalWhy={!categoryLabel && proposal ? proposal.why : null}
+              proposalOwn={!categoryLabel && !!proposal?.own}
               accountLogo={accountLogo}
               primaryLabel={primaryLabel}
               onPrimary={(anchor) => runPrimary(anchor)}
@@ -840,7 +841,13 @@ export default function TransactionInboxCard({
               originalName={originalName ?? null}
               skvCounterpartDate={skvCounterpartDate}
               isPreMigration={isPreMigration}
+              giroCounterparty={giroCounterparty}
               attachedDocumentId={attachedDocumentId}
+              onMatchParts={
+                showSplitItem && canWrite
+                  ? (prefill) => onOpenSplitMatch!(transaction, prefill)
+                  : undefined
+              }
               extra={
                 HAS_AI_EXTRACTION &&
                 (extraction.status === "running" ||

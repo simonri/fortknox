@@ -4,20 +4,26 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
-import { ChevronDown, X } from "lucide-react";
+import { AGENT_FAB_CLEARANCE_CLASS } from "@fortknox/ui/lib/fab-clearance";
 import { type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import DocumentViewerPane from "@/components/bookkeeping/DocumentViewerPane";
-import type { Icon } from "@/components/icons";
+import { ChevronDownIcon, type Icon, XMarkIcon } from "@/components/icons";
+import { TransactionPartsSection } from "@/components/transactions/TransactionPartsSection";
 import type { TransactionWithInvoice } from "@/components/transactions/transaction-types";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
+import type { GiroCounterparty } from "@/lib/transactions/giro-counterparty";
 import {
   embeddedVoucherLabel,
   getLinkedJournalEntryIds,
 } from "@/lib/transactions/is-booked";
+import type { BatchAllocationPrefill } from "@/lib/transactions/parts-read";
+import { bankRowTitle } from "@/lib/transactions/row-title";
 import { useTransactionUnderlag } from "@/lib/transactions/underlag-query";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useGiroText } from "./use-giro-text";
 
 // Fortknox: the SWR read is useTransactionUnderlag (lib/transactions/underlag-query.ts), keyed by the same path.
 
@@ -43,6 +49,8 @@ interface TransactionDrawerProps {
   categoryLabel: string | null;
   /** Why the category chip says what it says, when it is a recommendation. */
   proposalWhy?: string | null;
+  /** The chip is the booking the person set in the review: its why stands alone, it is no recommendation. */
+  proposalOwn?: boolean;
   primaryLabel: string;
   onPrimary: (anchor: HTMLElement) => void;
   onOpenCategory: (anchor: HTMLElement) => void;
@@ -51,10 +59,14 @@ interface TransactionDrawerProps {
   originalName: string | null;
   skvCounterpartDate?: string;
   isPreMigration: boolean;
+  /** Whose giro number a row that names nobody shows (lib/transactions/giro-counterparty, crm#1204). */
+  giroCounterparty?: GiroCounterparty | null;
   /** Kept for callers; the drawer reads the underlag route, which covers both doors. */
   attachedDocumentId?: string | null;
   /** Anything the foldout showed that has no slot here (extraction status). */
   extra?: ReactNode;
+  /** Open the batch allocation prefilled from the row's Bankgirot split; absent when the row cannot be split-matched. */
+  onMatchParts?: (allocations: BatchAllocationPrefill[]) => void;
   processing: boolean;
   onClose: () => void;
 }
@@ -65,6 +77,7 @@ export function TransactionDrawer({
   accountLogo = null,
   categoryLabel,
   proposalWhy,
+  proposalOwn = false,
   primaryLabel,
   onPrimary,
   onOpenCategory,
@@ -73,11 +86,15 @@ export function TransactionDrawer({
   originalName,
   skvCounterpartDate,
   isPreMigration,
+  giroCounterparty = null,
   extra,
+  onMatchParts,
   processing,
   onClose,
 }: TransactionDrawerProps) {
   const t = useTranslations("tx_inbox_card");
+  const locale = useLocale();
+  const giroText = useGiroText();
   const isIncome = transaction.amount > 0;
   // Pointer plus junction anchors: a row split over several verifikat has
   // journal_entry_id NULL but is booked (crm#48).
@@ -109,6 +126,66 @@ export function TransactionDrawer({
 
   if (typeof document === "undefined") return null;
 
+  // The bank's text, with the name it sent put first when the text is only digits (crm#1399).
+  const title = bankRowTitle(transaction);
+
+  // What the bank's enrichment added (Open Payments): the counterparty's
+  // organisationsnummer, the amount a foreign purchase was made in with the
+  // rate (the bank's own on a SEK account, else the amounts' ratio: there
+  // exchange_rate is the Riksbanken SEK rate), and the balance after.
+  const orgNumber = transaction.counterparty_org_number
+    ? formatOrgNumberDisplay(transaction.counterparty_org_number)
+    : null;
+  // A Stripe sale's two countries, by billing address and by card, each on
+  // its own line: they can differ, and the moms needs to see when they do.
+  const country = (code: string | null | undefined): string | null => {
+    if (!code) return null;
+    try {
+      return `${new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code} (${code})`;
+    } catch {
+      // A code the runtime cannot name still shows, as the code itself.
+      return code;
+    }
+  };
+  const billingCountry = country(transaction.billing_country);
+  const cardCountry = country(transaction.card_country);
+  const instructed =
+    transaction.instructed_amount != null &&
+    transaction.instructed_currency &&
+    transaction.instructed_currency !== transaction.currency
+      ? {
+          amount: transaction.instructed_amount,
+          currency: transaction.instructed_currency,
+        }
+      : null;
+  const instructedRate = instructed
+    ? transaction.currency === "SEK" &&
+      transaction.exchange_rate != null &&
+      transaction.exchange_rate > 0
+      ? transaction.exchange_rate
+      : instructed.amount !== 0
+        ? Math.abs(transaction.amount / instructed.amount)
+        : null
+    : null;
+  const rateText =
+    instructedRate != null
+      ? new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 4 }).format(
+          instructedRate,
+        )
+      : null;
+  const balanceAfter =
+    transaction.balance_after != null
+      ? formatCurrency(transaction.balance_after, transaction.currency)
+      : null;
+  // The counterparty's IBAN, as the bank sent it: often the only thing a
+  // foreign payment names its payee by (PH 196). Groups of four, as printed.
+  const counterpartyIban = transaction.counterparty_iban
+    ? transaction.counterparty_iban
+        .replace(/\s+/g, "")
+        .replace(/(.{4})/g, "$1 ")
+        .trim()
+    : null;
+
   const fact = (label: string, value: ReactNode) =>
     value == null || value === "" ? null : (
       <div className="contents">
@@ -122,17 +199,17 @@ export function TransactionDrawer({
   return createPortal(
     <aside
       role="dialog"
-      aria-label={transaction.description}
-      className="fixed bottom-[calc(var(--bottom-nav-h)+0.625rem)] right-2.5 top-2.5 z-40 flex w-[min(400px,calc(100vw-20px))] flex-col overflow-hidden rounded-lg border border-border bg-background shadow-[var(--shadow-lg)] animate-fade-in"
+      aria-label={title}
+      className="fixed bottom-[calc(var(--bottom-nav-h)+0.625rem)] right-2.5 top-2.5 z-40 flex w-[min(400px,calc(100vw-20px))] flex-col overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-drawer animate-fade-in"
     >
-      <div className="flex items-start gap-3 border-b border-border px-5 pb-3 pt-4">
+      <div className="flex items-start gap-3 border-b-hairline px-5 pb-3 pt-4">
         <div className="min-w-0 flex-1">
           <p
             className="truncate text-[13px] font-medium"
             data-ph-mask
-            title={transaction.description}
+            title={title}
           >
-            {transaction.description}
+            {title}
           </p>
           <p
             className={cn(
@@ -144,7 +221,7 @@ export function TransactionDrawer({
             {isIncome ? "+" : ""}
             {formatCurrency(transaction.amount, transaction.currency)}
           </p>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             <span className="tabular-nums">{formatDate(transaction.date)}</span>
             {accountLabel ? <span data-ph-mask> · {accountLabel}</span> : null}
             {" · "}
@@ -153,25 +230,32 @@ export function TransactionDrawer({
         </div>
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           className="-mr-2 -mt-1 shrink-0 text-muted-foreground"
           onClick={onClose}
           aria-label={t("drawer_close")}
         >
-          <X className="h-4 w-4" />
+          <XMarkIcon className="h-4 w-4" />
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* The panel reaches the corner the assistant button floats in, so its
+          scroll body clears the button the same way the page does. */}
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto",
+          AGENT_FAB_CLEARANCE_CLASS,
+        )}
+      >
         {!booked && (
-          <div className="border-b border-border px-5 py-3">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          <div className="border-b-hairline px-5 py-3">
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
               {t("drawer_category")}
             </p>
             <button
               type="button"
               className={cn(
-                "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[13px] transition-colors duration-150 hover:bg-secondary/60",
+                "field-surface inline-flex max-w-full items-center gap-1.5 rounded-md px-3 py-1 text-[13px] transition-shadow duration-150",
                 !categoryLabel && "text-muted-foreground",
               )}
               onClick={(e) => onOpenCategory(e.currentTarget)}
@@ -180,23 +264,24 @@ export function TransactionDrawer({
               <span className="truncate">
                 {categoryLabel ?? t("category_pick")}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
+              <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 opacity-60" />
             </button>
             {categoryLabel && proposalWhy && (
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
-                {t("drawer_rec", { why: proposalWhy })}
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {proposalOwn
+                  ? proposalWhy
+                  : t("drawer_rec", { why: proposalWhy })}
               </p>
             )}
           </div>
         )}
 
-        <div className="border-b border-border px-5 py-3">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        <div className="border-b-hairline px-5 py-3">
+          <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
             {t("drawer_actions")}
           </p>
           <div className="flex flex-col items-start gap-1.5">
             <Button
-              size="sm"
               onClick={(e) => onPrimary(e.currentTarget)}
               disabled={processing}
             >
@@ -223,8 +308,8 @@ export function TransactionDrawer({
           </div>
         </div>
 
-        <div className="border-b border-border px-5 py-3">
-          <p className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        <div className="border-b-hairline px-5 py-3">
+          <p className="mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>{t("underlag_heading")}</span>
             {underlag?.source && (
               <span className="font-normal normal-case tracking-normal">
@@ -238,10 +323,10 @@ export function TransactionDrawer({
                 documentId={underlag.document.id}
                 mime={underlag.document.mime_type}
                 fileName={underlag.document.file_name}
-                className="h-56 overflow-hidden rounded-sm border border-border"
+                className="h-56 overflow-hidden rounded-md bg-control shadow-raised"
               />
               {facts && (
-                <dl className="mt-2 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+                <dl className="mt-2 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-xs">
                   {facts.supplier && (
                     <>
                       <dt className="text-muted-foreground">
@@ -293,7 +378,7 @@ export function TransactionDrawer({
               )}
             </>
           ) : (
-            <div className="text-[12.5px]">
+            <div className="text-xs">
               <p
                 className={underlag ? "text-warning" : "text-muted-foreground"}
               >
@@ -313,23 +398,45 @@ export function TransactionDrawer({
           )}
         </div>
 
+        {/* The Bankgirot split, whichever door brought it: Open Payments'
+            enrichment or a BG Max deposit file on a row from any feed
+            (crm#1170). Shown when the list counted parts on the row, and
+            fetched when the row came without the count; the section renders
+            nothing for a row without parts. */}
+        {(transaction.parts_count == null ||
+          (transaction.parts_count[0]?.count ?? 0) > 0) && (
+          <TransactionPartsSection
+            transactionId={transaction.id}
+            onMatch={!booked ? onMatchParts : undefined}
+            processing={processing}
+          />
+        )}
+
         {/* Only when there is a fact to show: a heading over nothing reads as
             something missing. */}
         {(accountLabel ||
           originalName ||
           transaction.original_description ||
+          giroCounterparty ||
+          counterpartyIban ||
           methodLabel ||
           booked ||
           skvCounterpartDate ||
           isPreMigration ||
           extra ||
+          orgNumber ||
+          billingCountry ||
+          cardCountry ||
+          transaction.stripe_managed_payments ||
+          instructed ||
+          balanceAfter ||
           (transaction.currency !== "SEK" &&
             transaction.amount_sek != null)) && (
           <div className="px-5 py-3">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
               {t("drawer_details")}
             </p>
-            <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
+            <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5 text-xs">
               {fact(
                 t("drawer_account"),
                 accountLabel ? (
@@ -350,6 +457,16 @@ export function TransactionDrawer({
                 t("drawer_bank_text"),
                 originalName ?? transaction.original_description ?? null,
               )}
+              {fact(
+                t("drawer_counterparty"),
+                giroCounterparty ? giroText.sentence(giroCounterparty) : null,
+              )}
+              {fact(
+                t("drawer_counterparty_iban"),
+                counterpartyIban ? (
+                  <span className="tabular-nums">{counterpartyIban}</span>
+                ) : null,
+              )}
               {fact(t("drawer_method"), methodLabel)}
               {transaction.currency !== "SEK" && transaction.amount_sek != null
                 ? fact(
@@ -359,6 +476,32 @@ export function TransactionDrawer({
                     </span>,
                   )
                 : null}
+              {fact(t("drawer_org_number"), orgNumber)}
+              {fact(t("drawer_billing_country"), billingCountry)}
+              {fact(t("drawer_card_country"), cardCountry)}
+              {fact(
+                t("drawer_sold_through"),
+                transaction.stripe_managed_payments
+                  ? t("drawer_sold_through_managed_payments")
+                  : null,
+              )}
+              {instructed
+                ? fact(
+                    t("drawer_instructed_amount"),
+                    <span className="tabular-nums">
+                      {formatCurrency(instructed.amount, instructed.currency)}
+                      {rateText
+                        ? ` · ${t("drawer_instructed_rate", { rate: rateText })}`
+                        : ""}
+                    </span>,
+                  )
+                : null}
+              {fact(
+                t("drawer_balance_after"),
+                balanceAfter ? (
+                  <span className="tabular-nums">{balanceAfter}</span>
+                ) : null,
+              )}
               {booked
                 ? fact(
                     t("drawer_voucher"),
@@ -391,7 +534,7 @@ export function TransactionDrawer({
                 : null}
             </dl>
             {isPreMigration && (
-              <p className="mt-3 text-[12.5px] text-muted-foreground">
+              <p className="mt-3 text-xs text-muted-foreground">
                 {t("pre_migration_foldout")}
               </p>
             )}
