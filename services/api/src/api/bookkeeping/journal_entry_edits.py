@@ -152,7 +152,7 @@ async def _preview_draft_update(ctx: OperationContext, entry_id: str, input_: di
 # The header v1 GET /journal-entries/{id} answers, without the lines.
 CANCEL_DRAFT_HEADER_COLUMNS = (
   "id, fiscal_period_id, voucher_series, voucher_number, entry_date, description, status, source_type, source_id, notes,"
-  " reverses_id, reversed_by_id, correction_of_id, created_at, updated_at"
+  + " reverses_id, reversed_by_id, correction_of_id, created_at, updated_at"
 )
 
 _CANCEL_DRAFT_HEADER = f"SELECT {CANCEL_DRAFT_HEADER_COLUMNS} FROM journal_entries WHERE company_id = :c AND id = CAST(CAST(:id AS text) AS uuid)"
@@ -169,7 +169,7 @@ def _draft_has_documents(entry_id: str, count: int, documents: list[dict[str, An
     code="DRAFT_HAS_DOCUMENTS",
     message_sv=(
       f"Utkastet har {count} {held} om utkastet makuleras. Radera utkastet i Fortknox i stället (Bokföring › verifikationen ›"
-      f" Fler alternativ › Radera utkast): {kept} och kan kopplas till en annan verifikation. Eller bokför utkastet."
+      + f" Fler alternativ › Radera utkast): {kept} och kan kopplas till en annan verifikation. Eller bokför utkastet."
     ),
     details={"journal_entry_id": entry_id, "document_count": count, "documents": documents},
   )
@@ -209,7 +209,7 @@ async def cancel_draft_journal_entry(ctx: OperationContext, entry_id: str, *, dr
           await ctx.session.execute(
             text(
               "SELECT id, file_name, count(*) OVER () AS total FROM document_attachments"
-              " WHERE company_id = :c AND journal_entry_id = CAST(CAST(:id AS text) AS uuid) AND is_current_version LIMIT :limit"
+              + " WHERE company_id = :c AND journal_entry_id = CAST(CAST(:id AS text) AS uuid) AND is_current_version LIMIT :limit"
             ),
             {**params, "limit": _DRAFT_DOCUMENTS_LISTED},
           )
@@ -296,7 +296,7 @@ async def set_journal_entry_note(ctx: OperationContext, entry_id: str, raw_notes
             await ctx.session.execute(
               text(
                 "SELECT id, voucher_series, voucher_number, entry_date, description, status, notes, fiscal_period_id FROM journal_entries"
-                " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
+                + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
               ),
               params,
             )
@@ -326,9 +326,7 @@ async def set_journal_entry_note(ctx: OperationContext, entry_id: str, raw_notes
     except DBAPIError as e:
       return OperationOutcome(ok=False, code="JOURNAL_ENTRY_NOTE_FAILED", message_sv=get_error_message(e))
     if period is not None and (period["is_closed"] or period["locked_at"]):
-      return _note_period_locked(
-        "closed" if period["is_closed"] else "locked", {"fiscal_period_id": str(period["id"]), "entry_date": entry["entry_date"]}
-      )
+      return _note_period_locked("closed" if period["is_closed"] else "locked", {"fiscal_period_id": str(period["id"]), "entry_date": entry["entry_date"]})
     return OperationOutcome(
       ok=True,
       dry_run=True,

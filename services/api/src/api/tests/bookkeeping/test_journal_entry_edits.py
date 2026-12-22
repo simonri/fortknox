@@ -61,7 +61,7 @@ async def _lock_date(session: AsyncSession, s: Seeded, day: date) -> None:
   await session.execute(
     text(
       "INSERT INTO company_settings (company_id, user_id, bookkeeping_locked_through) VALUES (:c, :u, :d)"
-      " ON CONFLICT (company_id) DO UPDATE SET bookkeeping_locked_through = EXCLUDED.bookkeeping_locked_through"
+      + " ON CONFLICT (company_id) DO UPDATE SET bookkeeping_locked_through = EXCLUDED.bookkeeping_locked_through"
     ),
     {"c": s.company_id, "u": s.user_id, "d": day},
   )
@@ -194,8 +194,8 @@ class TestCancelDraft:
     assert {d["file_name"] for d in outcome.details["documents"]} == {"A31_underlag.pdf"}
     assert outcome.message_sv == (
       "Utkastet har 2 bilagor som inte kan flyttas om utkastet makuleras. Radera utkastet i Fortknox i stället (Bokföring ›"
-      " verifikationen › Fler alternativ › Radera utkast): bilagorna finns kvar och kan kopplas till en annan verifikation. Eller"
-      " bokför utkastet."
+      + " verifikationen › Fler alternativ › Radera utkast): bilagorna finns kvar och kan kopplas till en annan verifikation. Eller"
+      + " bokför utkastet."
     )
     assert await _column(session, "status", draft) == "draft"
 
