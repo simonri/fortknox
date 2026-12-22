@@ -5,7 +5,7 @@
 - src/app/api/parties/__tests__/counterparts.test.ts, the GET /parties/list and POST /parties/resolver/run cases (6 of
   10; the aliases cases are in test_party_routes.py)
 - src/app/api/parties/registry/__tests__/route.test.ts (9 cases)
-- src/app/api/parties/resolver/cron/__tests__/route.test.ts (4 cases; 3 ported, 1 dropped)
+- src/app/api/parties/resolver/cron/__tests__/route.test.ts (5 cases; 4 ported, 1 dropped)
 - src/app/api/parties/[id]/enrich/__tests__/route.test.ts (21 cases)
 
 The register, list, suggest and resolver cases mocked the lib function the route calls (getRegister, getDossier,
@@ -38,6 +38,7 @@ from api.parties.scb.client import ScbCandidate, ScbLookupResult, ScbSearchResul
 from api.parties.scb.map import ScbFact
 from api.settings import settings
 from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_party, insert_supplier, refuse, row
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -334,7 +335,7 @@ class TestResolverCron:
     async def resolve(_s: AsyncSession, company_id: Any, **_: Any) -> RunSummary:
       state["called"].append(company_id)
       return RunSummary(
-        company_id=company_id, strings=3, already_resolved=1, planned=2, by_band={"link": 1, "tentative": 0, "nil": 1}, model_lines=1, written=2
+        company_id=company_id, strings=3, already_resolved=1, planned=2, by_band={"link": 1, "tentative": 0, "nil": 1}, model_lines=2, model_failed=1, written=2
       )
 
     async def commit() -> None:
@@ -357,7 +358,38 @@ class TestResolverCron:
     cron["companies"] = ["a", "a", "b"]
     summary = (await jobs.resolve_counterparts()).to_dict()
     assert cron["called"] == ["a", "b"]
-    assert (summary["total"], summary["written"], summary["strings"]) == (2, 4, 6)
+    # Strings left unread by a failed model batch are counted, not hidden.
+    assert (summary["total"], summary["written"], summary["strings"], summary["modelLines"], summary["modelFailed"]) == (2, 4, 6, 4, 2)
+
+  async def test_a_company_behind_more_than_1000_recent_transactions_still_runs(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    other = await make_company(session, user)
+
+    async def seed(company_id: UUID, count: int, days_ago: int) -> None:
+      await session.execute(
+        text("""
+          INSERT INTO transactions (user_id, company_id, date, description, amount, currency)
+          SELECT :u, :c, CURRENT_DATE - CAST(:days AS int), 'Köp ' || i, -1, 'SEK' FROM generate_series(1, CAST(:n AS int)) i
+        """),
+        {"u": user.id, "c": company_id, "days": days_ago, "n": count},
+      )
+
+    await seed(company, 1000, 1)
+    await seed(other, 1, 1)
+    await seed(await make_company(session, user), 1, 40)
+
+    class SessionContext:
+      async def __aenter__(self) -> AsyncSession:
+        return session
+
+      async def __aexit__(self, *args: Any) -> None:
+        return None
+
+    monkeypatch.setattr(jobs, "AsyncSessionMaker", SessionContext)
+    active = await jobs.active_company_ids()
+    assert len(active) == 2
+    assert set(active) == {company, other}
 
   async def test_reports_a_failed_company_listing_without_leaking_the_error_text(self, cron: dict[str, Any]) -> None:
     cron["companies"] = RuntimeError("relation missing")

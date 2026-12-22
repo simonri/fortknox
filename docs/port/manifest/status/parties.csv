@@ -14,14 +14,14 @@ files,src/app/api/parties/merge/route.ts,done,services/api/src/api/parties/endpo
 files,src/app/api/parties/merge/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/merge/undo; RPCs in services/api/src/api/parties/rpc.py)
 files,src/app/api/parties/promote/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/promote; RPCs in services/api/src/api/parties/rpc.py)
 files,src/app/api/parties/promote/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/promote/undo; RPCs in services/api/src/api/parties/rpc.py)
-files,src/app/api/suppliers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
-files,src/app/api/suppliers/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers)
+files,src/app/api/suppliers/[id]/route.ts,done,"delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id}); at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
+files,src/app/api/suppliers/route.ts,done,"delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers); at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 files,src/app/api/parties/[id]/enrich/candidates/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
 files,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich); at the pin: a refused rename leaves the supplier and customer names
 files,src/app/api/parties/[id]/route.ts,done,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}); at the pin: ?period=12m
 files,src/app/api/parties/list/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/list)
 files,src/app/api/parties/registry/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
-files,src/app/api/parties/resolver/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC"
+files,src/app/api/parties/resolver/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC; at the pin: every active company (no row cap), modelFailed summed (0 until resolver/run.ts is brought to the pin, parties.delta.03)"
 files,src/app/api/parties/resolver/run/route.ts,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
 files,src/app/api/parties/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
 files,src/app/api/parties/suggest/route.ts,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
@@ -68,8 +68,8 @@ files,src/app/api/export/suppliers/__tests__/route.test.ts,done,services/api/src
 tests,src/app/api/export/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
 files,src/app/api/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 tests,src/app/api/suppliers/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-files,src/app/api/suppliers/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-16; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-tests,src/app/api/suppliers/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-16; cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
+files,src/app/api/suppliers/[id]/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
+tests,src/app/api/suppliers/[id]/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
 files,src/lib/customers/__tests__/default-payment-terms.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/parties/test_customer_lib.py
 tests,src/lib/customers/__tests__/default-payment-terms.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
 files,src/lib/customers/__tests__/delete-guard.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
@@ -98,8 +98,8 @@ files,src/app/api/parties/__tests__/counterparts.test.ts,done,"services/api/src/
 tests,src/app/api/parties/__tests__/counterparts.test.ts,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
 files,src/app/api/parties/registry/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_register_routes.py
 tests,src/app/api/parties/registry/__tests__/route.test.ts,done,cases 9/9; services/api/src/api/tests/parties/test_party_register_routes.py
-files,src/app/api/parties/resolver/cron/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +21/-6; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
-tests,src/app/api/parties/resolver/cron/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +21/-6; cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+files,src/app/api/parties/resolver/cron/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +21/-6; cases 4/5; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+tests,src/app/api/parties/resolver/cron/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +21/-6; cases 4/5; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 files,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_register_routes.py
 tests,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
 routes,src/app/api/articles/[id]/route.ts,done,PATCH/GET/DELETE /articles/{id}
@@ -117,8 +117,8 @@ routes,src/app/api/parties/merge/route.ts,done,POST /parties/merge
 routes,src/app/api/parties/merge/undo/route.ts,done,POST /parties/merge/undo
 routes,src/app/api/parties/promote/route.ts,done,POST /parties/promote
 routes,src/app/api/parties/promote/undo/route.ts,done,POST /parties/promote/undo
-routes,src/app/api/suppliers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-64; GET/PUT/DELETE /suppliers/{id}
-routes,src/app/api/suppliers/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers
+routes,src/app/api/suppliers/[id]/route.ts,done,"delta b0b481b9d..f55bc8614: +41/-64; GET/PUT/DELETE /suppliers/{id}; at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
+routes,src/app/api/suppliers/route.ts,done,"delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers; at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 db_objects,function:generate_article_number,delta,delta b0b481b9d..f55bc8614: +31/-13; services/api/src/api/articles/service.py generate_article_number; tests: services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber and test_article_routes.py
 db_objects,function:decide_parties,done,services/api/src/api/parties/rpc.py decide_parties; tests: services/api/src/api/tests/parties/test_party_rpcs_pg.py and test_party_routes.py
 db_objects,function:undo_party_decisions,done,services/api/src/api/parties/rpc.py undo_party_decisions; tests: services/api/src/api/tests/parties/test_party_rpcs_pg.py and test_party_routes.py
@@ -145,7 +145,7 @@ routes,src/app/api/parties/resolver/run/route.ts,done,POST /parties/resolver/run
 routes,src/app/api/parties/registry/route.ts,done,GET /parties/registry
 routes,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: a refused rename leaves the supplier and customer names
 routes,src/app/api/parties/[id]/enrich/candidates/route.ts,done,GET /parties/{party_id}/enrich/candidates
-routes,src/app/api/parties/resolver/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
+routes,src/app/api/parties/resolver/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC; at the pin: every active company (no row cap), modelFailed summed (0 until resolver/run.ts is brought to the pin, parties.delta.03)"
 crons,/api/parties/resolver/cron,replaced,"actor parties.resolver, services/api/src/api/parties/jobs.py (45 5 * * * UTC)"
 files,src/lib/parties/ledger-key.ts,delta,"delta b0b481b9d..f55bc8614: +1/-1; ported early by parties.api.01: services/api/src/api/parties/ledger_key.py; also web: apps/web/src/lib/parties/ledger-key.ts (preClean, displayNameFromVoucherText, stripTrailingWhenAndWho; parties.web.01)"
 files,src/lib/parties/name-extract.ts,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
@@ -378,3 +378,16 @@ files,src/app/api/parties/aliases/__tests__/route.test.ts,done,services/api/src/
 tests,src/app/api/parties/aliases/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
 files,src/lib/customers/customer-commands.ts,done,services/api/src/api/customers/commands.py; ported early by parties.delta.02
 files,src/lib/customers/customer-failure-response.ts,done,services/api/src/api/customers/commands.py (customer_failure_response); ported early by parties.delta.02
+files,src/app/api/suppliers/__tests__/create-doors.parity.test.ts,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
+tests,src/app/api/suppliers/__tests__/create-doors.parity.test.ts,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
+files,src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
+tests,src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
+files,src/lib/suppliers/create-supplier.ts,done,services/api/src/api/suppliers/commands.py (create_supplier); ported early by parties.delta.02
+files,src/lib/suppliers/update-supplier.ts,done,"services/api/src/api/suppliers/commands.py (update_supplier, SUPPLIER_COLUMNS); its SupplierRecordSchema is supplier-record.ts's; ported early by parties.delta.02"
+files,src/lib/suppliers/default-dimensions.ts,done,services/api/src/api/suppliers/default_dimensions.py; tolerateMissingDefaultDimensions dropped (migrations run before the API starts); ported early by parties.delta.02
+files,src/lib/suppliers/__tests__/create-supplier.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
+tests,src/lib/suppliers/__tests__/create-supplier.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
+files,src/lib/suppliers/__tests__/update-supplier.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
+tests,src/lib/suppliers/__tests__/update-supplier.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
+files,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
+tests,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02

@@ -37,6 +37,7 @@ class ResolverCronSummary:
   planned: int = 0
   written: int = 0
   model_lines: int = 0
+  model_failed: int = 0
   promoted: int = 0
   failures: list[CronFailure] = field(default_factory=list)
 
@@ -52,22 +53,28 @@ class ResolverCronSummary:
       "planned": self.planned,
       "written": self.written,
       "modelLines": self.model_lines,
+      "modelFailed": self.model_failed,
       "promoted": self.promoted,
     }
 
 
 async def active_company_ids() -> list[UUID]:
-  """The companies with a transaction in the last 30 days, in first-seen order (`.select('company_id').gte('date',
-  since).limit(50000)`, deduplicated). A cross-company read, so raw SQL outside the request scope."""
+  """Every company with a transaction in the last 30 days, in the id order of its first one (the TS paged
+  `.select('company_id').gte('date', since).order('id')` and deduplicated). A cross-company read, so raw SQL outside
+  the request scope."""
   since = (datetime.now(UTC) - timedelta(days=ACTIVE_WINDOW_DAYS)).date().isoformat()
   async with AsyncSessionMaker() as session:
     rows = (
       await session.execute(
-        text("SELECT company_id FROM transactions WHERE date >= CAST(CAST(:since AS text) AS date) LIMIT 50000"),
+        text("""
+          SELECT company_id FROM transactions
+          WHERE date >= CAST(CAST(:since AS text) AS date) AND company_id IS NOT NULL
+          GROUP BY company_id ORDER BY min(CAST(id AS text))
+        """),
         {"since": since},
       )
     ).scalars()
-    return list(dict.fromkeys(r for r in rows if r))
+    return list(rows)
 
 
 @with_cron_context("cron.counterparty_resolver")
@@ -105,6 +112,7 @@ async def resolve_counterparts(ctx: CronContext) -> ResolverCronSummary:
     planned=sum(r.planned for r in results),
     written=sum(r.written for r in results),
     model_lines=sum(r.model_lines for r in results),
+    model_failed=sum(r.model_failed for r in results),
     promoted=sum(r.promoted for r in results),
   )
   ctx.log.info("counterparty resolver summary", **{k: v for k, v in out.to_dict().items() if k != "success"})

@@ -59,6 +59,8 @@ class RunSummary:
   by_band: dict[str, int] = field(default_factory=lambda: {"link": 0, "tentative": 0, "nil": 0})
   by_source: dict[str, int] = field(default_factory=dict)
   model_lines: int = 0
+  # Strings whose model batch failed: left without an alias, so the next run reads them again.
+  model_failed: int = 0
   verified: int = 0
   promoted: int = 0
   written: int = 0
@@ -74,6 +76,7 @@ class RunSummary:
       "byBand": dict(self.by_band),
       "bySource": dict(self.by_source),
       "modelLines": self.model_lines,
+      "modelFailed": self.model_failed,
       "verified": self.verified,
       "promoted": self.promoted,
       "written": self.written,

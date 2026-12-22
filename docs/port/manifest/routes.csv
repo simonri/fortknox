@@ -560,7 +560,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/parties/promote,POST,src/app/api/parties/promote/route.ts,parties,,route_context,,30,done,POST /parties/promote
 /api/parties/promote/undo,POST,src/app/api/parties/promote/undo/route.ts,parties,,route_context,,21,done,POST /parties/promote/undo
 /api/parties/registry,GET,src/app/api/parties/registry/route.ts,parties,,route_context,,55,done,GET /parties/registry
-/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,,64,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
+/api/parties/resolver/cron,GET,src/app/api/parties/resolver/cron/route.ts,parties,,custom,,64,done,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC; at the pin: every active company (no row cap), modelFailed summed (0 until resolver/run.ts is brought to the pin, parties.delta.03)"
 /api/parties/resolver/run,POST,src/app/api/parties/resolver/run/route.ts,parties,,route_context,,26,done,POST /parties/resolver/run
 /api/parties,GET,src/app/api/parties/route.ts,parties,,route_context,,18,done,GET /parties
 /api/parties/suggest,POST,src/app/api/parties/suggest/route.ts,parties,,route_context,,18,done,POST /parties/suggest
@@ -856,8 +856,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices/payment-batches/preview,POST,src/app/api/supplier-invoices/payment-batches/preview/route.ts,purchasing,,route_context,,33,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 /api/supplier-invoices/payment-batches,GET POST,src/app/api/supplier-invoices/payment-batches/route.ts,purchasing,,route_context,,99,delta,delta b0b481b9d..f55bc8614: +7/-5; services/api/src/api/supplier_invoices/payment_batch_endpoints.py
 /api/supplier-invoices,GET POST,src/app/api/supplier-invoices/route.ts,purchasing,,route_context,,132,delta,delta b0b481b9d..f55bc8614: +63/-21; services/api/src/api/supplier_invoices/invoice_endpoints.py
-/api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,146,delta,delta b0b481b9d..f55bc8614: +41/-64; GET/PUT/DELETE /suppliers/{id}
-/api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,,69,delta,delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers
+/api/suppliers/[id],DELETE GET PUT,src/app/api/suppliers/[id]/route.ts,parties,,route_context,,146,done,"delta b0b481b9d..f55bc8614: +41/-64; GET/PUT/DELETE /suppliers/{id}; at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
+/api/suppliers,GET POST,src/app/api/suppliers/route.ts,parties,,route_context,,69,done,"delta b0b481b9d..f55bc8614: +27/-61; GET/POST /suppliers; at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 /api/support/ask,POST,src/app/api/support/ask/route.ts,workspace,,route_context,yes,193,todo,
 /api/support/contact,POST,src/app/api/support/contact/route.ts,workspace,,custom,,189,todo,
 /api/tax-assessment-notices/[id],PATCH,src/app/api/tax-assessment-notices/[id]/route.ts,tax,,route_context,,146,todo,

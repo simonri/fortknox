@@ -497,7 +497,7 @@ src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,done,"cas
 src/app/api/parties/__tests__/route.test.ts,test,parties,21,272,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
 src/app/api/parties/aliases/__tests__/route.test.ts,test,parties,5,101,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
 src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,done,cases 9/9; services/api/src/api/tests/parties/test_party_register_routes.py
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,5,74,delta,"delta b0b481b9d..f55bc8614: +21/-6; cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,5,74,done,"delta b0b481b9d..f55bc8614: +21/-6; cases 4/5; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,banking,8,130,todo,
 src/app/api/payments/__tests__/routes.test.ts,test,banking,43,757,todo,
 src/app/api/payments/__tests__/second-signature-route.test.ts,test,banking,4,85,todo,
@@ -731,9 +731,9 @@ src/app/api/supplier-invoices/exists/__tests__/route.test.ts,test,purchasing,17,
 src/app/api/supplier-invoices/lifecycle/__tests__/route.test.ts,test,purchasing,9,212,delta,delta b0b481b9d..f55bc8614: +131/-4; cases 4/4 services/api/src/api/tests/purchasing/test_supplier_invoice_lookup_routes.py
 src/app/api/supplier-invoices/payee-alerts/__tests__/route.test.ts,test,purchasing,2,41,todo,
 src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,purchasing,22,530,delta,delta b0b481b9d..f55bc8614: +74/-6; cases 20/20 services/api/src/api/tests/purchasing/test_payment_batch_routes.py
-src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,10,201,delta,delta b0b481b9d..f55bc8614: +113/-16; cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,todo,
-src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,todo,
+src/app/api/suppliers/[id]/__tests__/route.test.ts,test,parties,10,201,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
+src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,parties,1,148,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
+src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,parties,3,74,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,parties,4,84,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 src/app/api/support/ask/__tests__/route.test.ts,test,workspace,17,325,todo,
 src/app/api/support/contact/__tests__/route.test.ts,test,workspace,15,239,todo,
@@ -4621,10 +4621,10 @@ src/lib/supplier-invoices/__tests__/update-header.test.ts,test,purchasing,17,269
 src/lib/supplier-invoices/self-billing/__tests__/pdf.test.ts,test,purchasing,7,101,todo,
 src/lib/supplier-invoices/self-billing/__tests__/snapshot.test.ts,test,purchasing,11,157,todo,
 src/lib/suppliers/__tests__/archive-supplier.test.ts,test,parties,7,90,todo,
-src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,todo,
-src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,todo,
+src/lib/suppliers/__tests__/create-supplier.test.ts,test,parties,14,151,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
+src/lib/suppliers/__tests__/default-dimensions.test.ts,test,parties,10,94,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,parties,24,336,done,"cases 24/24; services/api/src/api/tests/parties/test_match_supplier.py (real Postgres; query shapes observed by wrapping _scan/_first_id; plus 3 fix-round cases: js_trim blank, supplier_identity_from -> match_supplier_id composition, camelCase blob)"
-src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,todo,
+src/lib/suppliers/__tests__/update-supplier.test.ts,test,parties,19,259,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
 src/lib/support/__tests__/assistant-client.test.ts,test,workspace,11,129,todo,
 src/lib/support/__tests__/attachments.test.ts,test,workspace,13,94,todo,
 src/lib/support/__tests__/conversations.test.ts,test,workspace,28,311,todo,

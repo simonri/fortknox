@@ -1,7 +1,8 @@
 """Ports of the supplier route and register export tests:
 
 - src/app/api/suppliers/__tests__/route.test.ts (4: GET /suppliers)
-- src/app/api/suppliers/[id]/__tests__/route.test.ts (4: GET /suppliers/{id})
+- src/app/api/suppliers/[id]/__tests__/route.test.ts (10: GET and PUT /suppliers/{id})
+- src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts (3)
 - src/app/api/export/customers/__tests__/route.test.ts (9: GET /export/customers)
 - src/app/api/export/articles/__tests__/route.test.ts (4: GET /export/articles)
 - src/app/api/export/suppliers/__tests__/route.test.ts (3: GET /export/suppliers)
@@ -22,7 +23,7 @@ import pytest
 from api.customers.endpoints import customer_export_row
 from api.models.user import User
 from api.suppliers.endpoints import supplier_stats
-from api.tests.parties.conftest import anonymous, insert_article, insert_customer, insert_row, insert_supplier
+from api.tests.parties.conftest import anonymous, insert_article, insert_customer, insert_row, insert_supplier, row
 from api.tests.parties.owner_fakes import encrypt_personnummer
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -112,6 +113,16 @@ class TestGetSupplier:
       {"currency": "SEK", "total_outstanding": 2000, "total_paid": 0},
     ]
 
+  async def test_counts_as_outstanding_what_the_ledger_reads_as_open_the_four_statuses(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id)
+    # A reversed or disputed invoice keeps a remainder that no ledger reads as open.
+    for n, status in enumerate(("registered", "overdue", "reversed", "disputed"), start=1):
+      await supplier_invoice(session, company, user, supplier, n, status=status, total=100, remaining_amount=100, paid_amount=0, currency="SEK")
+    res = await client.get(f"/suppliers/{supplier}")
+    assert res.json()["data"]["stats"]["by_currency"] == [{"currency": "SEK", "total_outstanding": 200, "total_paid": 0}]
+
   async def test_defaults_a_missing_invoice_currency_to_sek(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     supplier = await insert_supplier(session, company, user.id)
     # supplier_invoices.currency is NOT NULL now, so the blank currency is an empty string here; also pins the öre
@@ -120,9 +131,87 @@ class TestGetSupplier:
     res = await client.get(f"/suppliers/{supplier}")
     assert res.json()["data"]["stats"]["by_currency"] == [{"currency": "SEK", "total_outstanding": 100.01, "total_paid": 0}]
     # The TS's own row (currency null) through the same aggregation.
-    assert supplier_stats([{"status": "pending", "total": 100, "remaining_amount": 100.005, "paid_amount": 0, "currency": None}])["by_currency"] == [
+    assert supplier_stats([{"status": "registered", "total": 100, "remaining_amount": 100.005, "paid_amount": 0, "currency": None}])["by_currency"] == [
       {"currency": "SEK", "total_outstanding": 100.01, "total_paid": 0}
     ]
+
+  @pytest.mark.parametrize("method", ["GET", "PUT", "DELETE"])
+  async def test_answers_404_for_an_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, company: UUID, method: str) -> None:
+    res = await client.request(method, "/suppliers/new", json={"city": "Lund"} if method == "PUT" else None)
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "SUPPLIER_NOT_FOUND")
+
+
+@pytest.mark.asyncio
+class TestUpdateSupplier:
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "PUT", f"/suppliers/{uuid4()}", json={"city": "Lund"})).status_code == 401
+
+  async def test_returns_400_for_an_invalid_email(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.put(f"/suppliers/{uuid4()}", json={"email": "not-an-email"})).status_code == 400
+
+  async def test_returns_404_when_the_supplier_does_not_exist(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.put(f"/suppliers/{uuid4()}", json={"city": "Lund"})
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "SUPPLIER_NOT_FOUND")
+
+  async def test_saves_through_the_shared_service_clearing_and_account_number_included(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id, name="Elnät AB")
+    sent = {"name": "Elnät AB", "city": "Lund", "clearing_number": "8327", "account_number": "1234567"}
+    res = await client.put(f"/suppliers/{supplier}", json=sent)
+    assert res.status_code == 200
+    assert res.json()["data"]["city"] == "Lund"
+    assert sent.items() <= (await row(session, "suppliers", supplier)).items()
+
+  async def test_refuses_to_rename_an_archived_supplier(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    supplier = await insert_supplier(session, company, user.id, name="Elnät AB")
+    await session.execute(text("UPDATE suppliers SET archived_at = '2026-05-01T00:00:00Z' WHERE id = :id"), {"id": supplier})
+    res = await client.put(f"/suppliers/{supplier}", json={"name": "Nytt namn AB"})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
+    assert (await row(session, "suppliers", supplier))["name"] == "Elnät AB"
+
+
+@pytest.mark.asyncio
+class TestMoreThan1000Rows:
+  """The lists and totals read every row (Accounted's ended at PostgREST's first 1,000)."""
+
+  async def test_get_suppliers_returns_every_supplier_ordered_by_name_then_id(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await session.execute(
+      text("""
+        INSERT INTO suppliers (user_id, company_id, name, supplier_type)
+        SELECT :u, :c, CASE WHEN i = 1001 THEN 'Alfa AB' ELSE 'Beta AB' END, 'swedish_business' FROM generate_series(1, 1001) i
+      """),
+      {"u": user.id, "c": company},
+    )
+    res = await client.get("/suppliers")
+    assert res.status_code == 200
+    suppliers = res.json()["data"]
+    assert len(suppliers) == 1001
+    assert suppliers[0]["name"] == "Alfa AB"
+    rest = [s["id"] for s in suppliers[1:]]
+    assert rest == sorted(rest)
+
+  async def test_the_invoice_list_and_the_suppliers_totals_cover_every_invoice(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    supplier = await insert_supplier(session, company, user.id, name="Alfa AB")
+    await session.execute(
+      text("""
+        INSERT INTO supplier_invoices (user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date,
+          status, total, remaining_amount, paid_amount, currency)
+        SELECT :u, :c, :s, i, 'L' || i, DATE '2026-09-01', DATE '2026-10-01', 'approved', 100, 100, 0, 'SEK' FROM generate_series(1, 1001) i
+      """),
+      {"u": user.id, "c": company, "s": supplier},
+    )
+    listed = await client.get("/supplier-invoices")
+    assert listed.status_code == 200
+    assert len(listed.json()["data"]) == 1001
+
+    stats = (await client.get(f"/suppliers/{supplier}")).json()["data"]["stats"]
+    assert stats["invoice_count"] == 1001
+    assert stats["by_currency"][0]["total_outstanding"] == 100100
 
 
 CUSTOMER = {

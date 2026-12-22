@@ -1292,8 +1292,8 @@ src/app/api/parties/promote/route.ts,route,api,30,parties,parties.api.01,done,se
 src/app/api/parties/promote/undo/route.ts,route,api,21,parties,parties.api.01,done,services/api/src/api/parties/endpoints.py (POST /parties/promote/undo; RPCs in services/api/src/api/parties/rpc.py)
 src/app/api/parties/registry/__tests__/route.test.ts,test,api,133,parties,parties.api.01,done,services/api/src/api/tests/parties/test_party_register_routes.py
 src/app/api/parties/registry/route.ts,route,api,55,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
-src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,74,parties,parties.api.01,delta,"delta b0b481b9d..f55bc8614: +21/-6; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
-src/app/api/parties/resolver/cron/route.ts,route,api,64,parties,parties.api.01,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC"
+src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,api,74,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +21/-6; cases 4/5; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
+src/app/api/parties/resolver/cron/route.ts,route,api,64,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC; at the pin: every active company (no row cap), modelFailed summed (0 until resolver/run.ts is brought to the pin, parties.delta.03)"
 src/app/api/parties/resolver/run/route.ts,route,api,26,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/resolver/run)
 src/app/api/parties/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties)
 src/app/api/parties/suggest/route.ts,route,api,18,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (POST /parties/suggest)
@@ -1836,12 +1836,12 @@ src/app/api/supplier-invoices/payment-batches/__tests__/route.test.ts,test,api,5
 src/app/api/supplier-invoices/payment-batches/preview/route.ts,route,api,33,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/supplier_invoices/payment_batch_endpoints.py preview_payment_batch
 src/app/api/supplier-invoices/payment-batches/route.ts,route,api,99,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +7/-5; services/api/src/api/supplier_invoices/payment_batch_endpoints.py (create_payment_batch / list_payment_batches)
 src/app/api/supplier-invoices/route.ts,route,api,132,purchasing,purchasing.api.01,delta,delta b0b481b9d..f55bc8614: +63/-21; services/api/src/api/supplier_invoices/invoice_endpoints.py (list_supplier_invoices / create_supplier_invoice)
-src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,201,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +113/-16; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-src/app/api/suppliers/[id]/route.ts,route,api,146,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
-src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,api,148,parties,parties.delta.02,todo,
-src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,api,74,parties,parties.delta.02,todo,
+src/app/api/suppliers/[id]/__tests__/route.test.ts,test,api,201,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +113/-16; cases 10/10; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestGetSupplier, TestUpdateSupplier)"
+src/app/api/suppliers/[id]/route.ts,route,api,146,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id}); at the pin: PUT on api.suppliers.commands.update_supplier, uuid_params, stats over the ledger's open statuses"
+src/app/api/suppliers/__tests__/create-doors.parity.test.ts,test,api,148,parties,parties.delta.02,done,services/api/src/api/tests/parties/test_supplier_doors_parity.py; cases 1/1 (three doors: v1 and the agent approval are needs_stub)
+src/app/api/suppliers/__tests__/more-than-1000-rows.test.ts,test,api,74,parties,parties.delta.02,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (TestMoreThan1000Rows); cases 3/3; the invoice list's id tiebreaker is purchasing's (supplier-invoices/route.ts)
 src/app/api/suppliers/__tests__/route.test.ts,test,api,84,parties,parties.api.01,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
-src/app/api/suppliers/route.ts,route,api,69,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers)
+src/app/api/suppliers/route.ts,route,api,69,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers); at the pin: POST on api.suppliers.commands.create_supplier, ordered by name then id"
 src/app/api/support/ask/__tests__/route.test.ts,test,api,325,workspace,workspace.api.02,todo,
 src/app/api/support/ask/route.ts,route,api,193,workspace,workspace.api.02,todo,
 src/app/api/support/contact/__tests__/route.test.ts,test,api,239,workspace,workspace.api.01,todo,
@@ -10631,16 +10631,16 @@ src/lib/supplier-invoices/to-pay.ts,lib,api,54,purchasing,purchasing.api.11,todo
 src/lib/supplier-invoices/total-first.ts,lib,api,179,purchasing,purchasing.api.11,todo,
 src/lib/supplier-invoices/update-header.ts,lib,api,222,purchasing,purchasing.api.11,todo,
 src/lib/suppliers/__tests__/archive-supplier.test.ts,test,api,90,parties,parties.api.04,todo,
-src/lib/suppliers/__tests__/create-supplier.test.ts,test,api,151,parties,parties.api.04,todo,
-src/lib/suppliers/__tests__/default-dimensions.test.ts,test,api,94,parties,parties.api.04,todo,
+src/lib/suppliers/__tests__/create-supplier.test.ts,test,api,151,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 13/14; dropped 1: the missing-column retry; ported early by parties.delta.02
+src/lib/suppliers/__tests__/default-dimensions.test.ts,test,api,94,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/__tests__/match-supplier.test.ts,test,api,336,parties,parties.api.03,done,services/api/src/api/tests/parties/test_match_supplier.py
-src/lib/suppliers/__tests__/update-supplier.test.ts,test,api,259,parties,parties.api.04,todo,
+src/lib/suppliers/__tests__/update-supplier.test.ts,test,api,259,parties,parties.api.04,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
 src/lib/suppliers/archive-supplier.ts,lib,api,89,parties,parties.api.04,todo,
-src/lib/suppliers/create-supplier.ts,lib,api,113,parties,parties.api.04,todo,
-src/lib/suppliers/default-dimensions.ts,lib,api,93,parties,parties.api.04,todo,
+src/lib/suppliers/create-supplier.ts,lib,api,113,parties,parties.api.04,done,services/api/src/api/suppliers/commands.py (create_supplier); ported early by parties.delta.02
+src/lib/suppliers/default-dimensions.ts,lib,api,93,parties,parties.api.04,done,services/api/src/api/suppliers/default_dimensions.py; tolerateMissingDefaultDimensions dropped (migrations run before the API starts); ported early by parties.delta.02
 src/lib/suppliers/match-supplier.ts,lib,api,215,parties,parties.api.03,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/suppliers/match.py
 src/lib/suppliers/supplier-record.ts,lib,api,81,parties,parties.api.04,todo,
-src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,todo,
+src/lib/suppliers/update-supplier.ts,lib,api,285,parties,parties.api.04,done,"services/api/src/api/suppliers/commands.py (update_supplier, SUPPLIER_COLUMNS); its SupplierRecordSchema is supplier-record.ts's; ported early by parties.delta.02"
 src/lib/support/__tests__/assistant-client.test.ts,test,api,129,workspace,workspace.api.02,todo,
 src/lib/support/__tests__/attachments.test.ts,test,api,94,workspace,workspace.api.01,todo,
 src/lib/support/__tests__/conversations.test.ts,test,api,311,workspace,workspace.api.01,todo,
