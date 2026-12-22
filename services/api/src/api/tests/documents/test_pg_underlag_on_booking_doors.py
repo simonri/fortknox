@@ -50,7 +50,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 THE_STEP = "the door propagates the row's underlag"
-CUSTOMER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_customer_bank_match")
 SUPPLIER_DOOR = pytest.mark.needs_stub("api.invoices.service.book_supplier_bank_match")
 BATCH = behind_pin("files", "src/lib/transactions/match-batch.ts", THE_STEP)
 EXPENSE_PAYOUT = behind_pin("files", "src/lib/expenses/expense-claim-actions.ts", THE_STEP)
@@ -361,7 +360,7 @@ class TestTheDoorsBookTheRow:
 
 
 class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
-  @pytest.mark.parametrize("door", [pytest.param("session", marks=CUSTOMER_DOOR), pytest.param("v1", marks=V1_CUSTOMER_DOOR)])
+  @pytest.mark.parametrize("door", ["session", pytest.param("v1", marks=V1_CUSTOMER_DOOR)])
   async def test_the_door(self, client: httpx.AsyncClient, session: AsyncSession, user: User, door: str) -> None:
     await expect_underlag_landed(session, await customer_match(client, session, await make_seed(session, user), door))
 
@@ -387,7 +386,6 @@ class TestACustomerBankMatchCarriesTheRowsUnderlagOntoThePaymentVerifikat:
     assert result["status"] == "committed", result
     await expect_underlag_landed(session, row)
 
-  @CUSTOMER_DOOR
   async def test_leaves_a_document_another_verifikat_holds_where_it_is_and_the_row_still_books(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:

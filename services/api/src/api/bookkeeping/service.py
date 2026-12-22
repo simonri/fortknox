@@ -2,6 +2,7 @@
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar, Literal
@@ -482,9 +483,18 @@ class TransactionLinesNotBalancedError(_BookkeepingErrorStub):
   FIELDS: ClassVar[tuple[str, ...]] = ("transactionId", "totalDebit", "totalCredit", "fromLinePattern")
 
 
-class UnattendedCommitLimitExceededError(_BookkeepingErrorStub):
+class UnattendedCommitLimitExceededError(_BookkeepingError):
   code = "UNATTENDED_COMMIT_LIMIT_EXCEEDED"
   FIELDS: ClassVar[tuple[str, ...]] = ("attempted", "limit")
+
+  def __init__(self, attempted: Any, limit: Any) -> None:
+    self._init(
+      f"Unattended commit limit: a key with a limit of {_js(limit)} SEK may not run this unattended"
+      if attempted is None
+      else f"Unattended commit limit exceeded: {_js(attempted)} SEK is above the key's limit of {_js(limit)} SEK",
+      attempted=attempted,
+      limit=limit,
+    )
 
 
 class AccrualDraftPostedByScheduleError(_BookkeepingErrorStub):
@@ -602,6 +612,7 @@ def is_bookkeeping_error(err: Any) -> bool:
     | InvalidMappingResultError
     | BookkeepingDatabaseError
     | MeaninglessCorrectionError
+    | UnattendedCommitLimitExceededError
     | CorrectionChainTooDeepError
     | NoOpenPeriodForDateError
     | TargetPeriodClosedError
@@ -840,16 +851,23 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
-def link_basis_columns(door: str) -> dict[str, Any]:
-  """src/lib/links/stamp.ts linkBasisColumns without evidence (behaving stub until bookkeeping.api.18): the
-  link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
-  client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
-  pending-operation scope (agent_proposed_user_approved) is the owner's to add with its commit scope."""
+def link_basis_columns(door: str, evidence: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/links/stamp.ts linkBasisColumns (behaving stub until bookkeeping.api.18): the link_basis / link_evidence
+  columns a writer spreads into the write that creates a link. A person's door becomes client_asserted on a machine
+  credential and system_derived on cron or system, as resolveLinkBasis; the pending-operation scope
+  (agent_proposed_user_approved) is the owner's to add with its commit scope, and so is cleanEvidence's check of each
+  field's shape (empty fields are dropped here)."""
   from api.bookkeeping.actor_context import get_actor
   from api.common.link_basis import door_link_basis
 
   actor = get_actor()
-  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": None}
+  kept = {key: value for key, value in (evidence or {}).items() if value is not None}
+  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": kept or None}
+
+
+def link_basis_columns_for(link_basis: Mapping[str, Any]) -> dict[str, Any]:
+  """linkBasisColumnsFor: link_basis_columns for a {basis, evidence?} handed down by a caller."""
+  return link_basis_columns(link_basis["basis"], link_basis.get("evidence"))
 
 
 # underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.

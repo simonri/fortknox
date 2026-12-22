@@ -7,8 +7,6 @@ mocked engine call answers a real posted verifikat (the route links it, and the 
 the TS's label (`mi.ids['je-1']`). The transaction, invoice (makeInvoice's defaults), settings and cash accounts are
 database rows; planInvoicePayment and the payment-row writer run their TS behavior while they are invoicing stubs.
 cancelOrphanedEntry is recorded (`mi.cancelled`); the booked-row gate (decideBankRowRebooking) reads real rows.
-
-The cases marked AT_PIN hold the route to bookCustomerBankMatch at f55bc8614, which match-invoice/route.ts brings.
 """
 
 from collections.abc import AsyncIterator
@@ -29,15 +27,12 @@ from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_transaction, refuse, replica
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
 from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 __all__ = ["recorder"]
-
-AT_PIN = behind_pin("files", "src/app/api/transactions/[id]/match-invoice/route.ts", "the match books through bookCustomerBankMatch (banking.delta.02)")
 
 
 @dataclass
@@ -252,7 +247,6 @@ class TestGuards:
 
 
 class TestCrossCurrency:
-  @AT_PIN
   async def test_a_full_settlement_clears_what_1510_carries_the_rate_would_strand_an_ore_on_the_paid_invoice(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -373,7 +367,6 @@ class TestSettlement:
     assert has_line(entry["lines"], "1930", debit_amount=12500)
     assert has_line(entry["lines"], "1510", credit_amount=12500)
 
-  @AT_PIN
   async def test_the_issue_verifikat_booked_the_oresavrundning_the_whole_krona_payment_clears_what_1510_carries_no_second_3740(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -511,7 +504,6 @@ class TestKontantmetoden:
     invoice_row = await fetch_row(session, "invoices", inv)
     assert (invoice_row["status"], float(invoice_row["paid_amount"]), float(invoice_row["remaining_amount"])) == ("paid", 1234.56, 0)
 
-  @AT_PIN
   async def test_the_cash_entry_defers_the_deduction_share_of_a_kontantmetod_company(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -686,7 +678,6 @@ class TestFailuresAndDuplicates:
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "MATCH_INVOICE_DUPLICATE_PAYMENT"
 
-  @AT_PIN
   async def test_aborts_the_match_with_500_when_the_payment_journal_entry_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -700,7 +691,6 @@ class TestFailuresAndDuplicates:
     assert res.json()["error"]["details"]["reason"] == "Kunde inte hantera fakturan. Försök igen."
     await untouched(session, t, inv)
 
-  @AT_PIN
   async def test_aborts_the_match_when_create_journal_entry_resolves_without_an_id(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -887,7 +877,6 @@ class TestRefusalsBeforeAnythingIsWritten:
     assert res.json()["error"]["code"] == "INVOICE_PAID_LINES_UNBALANCED"
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_edited_rows_that_balance_only_before_each_line_is_rounded_refuse_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -946,7 +935,6 @@ class TestRefusalsBeforeAnythingIsWritten:
     assert res.json()["error"]["code"] == "MATCH_INVOICE_BOOKING_RATE_MISSING"
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_a_failed_payment_verifikat_writes_nothing_else(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -957,7 +945,6 @@ class TestRefusalsBeforeAnythingIsWritten:
     assert res.json()["error"]["code"] == "INVOICE_PAID_BOOK_FAILED"
     await untouched(session, t, inv)
 
-  @AT_PIN
   async def test_a_concurrent_booking_of_the_row_loses_the_verifikat_not_the_row_it_is_cancelled(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -970,7 +957,6 @@ class TestRefusalsBeforeAnythingIsWritten:
     assert mi.cancelled == [(str(company), str(user.id), mi.ids["je-1"])]
     await untouched(session, t, inv)
 
-  @AT_PIN
   async def test_a_concurrent_settle_of_the_invoice_releases_the_row_and_cancels_the_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -983,7 +969,6 @@ class TestRefusalsBeforeAnythingIsWritten:
     await untouched(session, t, inv)
     assert mi.cancelled == [(str(company), str(user.id), mi.ids["je-1"])]
 
-  @AT_PIN
   async def test_a_payment_row_that_cannot_be_recorded_undoes_the_invoice_the_row_and_the_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1013,7 +998,6 @@ class TestCustomerOverpayment:
     assert mi.cash_created == []
     await untouched(session, t, inv)
 
-  @AT_PIN
   async def test_returns_400_when_the_account_comes_without_the_excess_the_dialog_showed(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1023,7 +1007,6 @@ class TestCustomerOverpayment:
     assert res.json()["error"].startswith("Valideringsfel: ")
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_returns_400_for_an_account_that_may_not_take_an_overpayment(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1033,7 +1016,6 @@ class TestCustomerOverpayment:
     assert res.json()["error"].startswith("Valideringsfel: ")
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_faktureringsmetod_1510_settles_at_the_remaining_amount_and_2420_takes_the_excess(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1045,7 +1027,6 @@ class TestCustomerOverpayment:
     assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 812.4, 0)
     assert [float(payment["amount"]) for payment in await payments(session, inv)] == [812.4]
 
-  @AT_PIN
   async def test_refuses_3740_for_an_excess_at_its_cap_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1055,7 +1036,6 @@ class TestCustomerOverpayment:
     assert res.json()["error"]["code"] == "MATCH_OVERPAYMENT_ROUNDING_CAP"
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_refuses_match_overpayment_changed_when_the_excess_is_not_the_one_the_dialog_showed(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1066,7 +1046,6 @@ class TestCustomerOverpayment:
     assert (res.json()["error"]["details"]["shown_excess"], res.json()["error"]["details"]["current_excess"]) == (499, 500)
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_refuses_match_overpayment_changed_when_the_payment_no_longer_overshoots(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1092,7 +1071,6 @@ class TestPaymentProviderFee:
     assert mi.cash_created == []
     await untouched(session, t, inv)
 
-  @AT_PIN
   async def test_returns_400_when_the_fee_account_comes_without_the_fee_the_dialog_showed_or_names_another_account(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1103,7 +1081,6 @@ class TestPaymentProviderFee:
       assert res.json()["error"].startswith("Valideringsfel: ")
       await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_faktureringsmetod_1510_settles_in_full_1930_takes_the_payout_and_6570_the_fee(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1115,7 +1092,6 @@ class TestPaymentProviderFee:
     assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 12500, 0)
     assert [float(payment["amount"]) for payment in await payments(session, inv)] == [12500]
 
-  @AT_PIN
   async def test_kontantmetod_the_cash_entry_gets_the_fee_account_and_the_invoice_settles_in_full(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1127,7 +1103,6 @@ class TestPaymentProviderFee:
     row = await fetch_row(session, "invoices", inv)
     assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 12500, 0)
 
-  @AT_PIN
   async def test_refuses_match_payment_fee_changed_when_the_fee_is_not_the_one_the_dialog_showed(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1138,7 +1113,6 @@ class TestPaymentProviderFee:
     assert (res.json()["error"]["details"]["shown_fee"], res.json()["error"]["details"]["current_fee"]) == (200, 237.5)
     await self.nothing_written(session, mi, t, inv)
 
-  @AT_PIN
   async def test_refuses_a_shortfall_of_a_tenth_or_more_as_a_fee_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1152,7 +1126,6 @@ class TestPaymentProviderFee:
 class TestBankRowAlreadyBooked:
   """One 1500 kr row booked twice moved 1930 by 3000 kr: this door refuses through the gate every door asks."""
 
-  @AT_PIN
   async def test_answers_409_naming_the_verifikat_and_how_to_undo_it_and_reverses_and_books_nothing(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -1172,7 +1145,6 @@ class TestBankRowAlreadyBooked:
     assert (await fetch_row(session, "transactions", t))["journal_entry_id"] == own
     assert (await fetch_row(session, "invoices", inv))["status"] == "sent"
 
-  @AT_PIN
   async def test_answers_409_bank_row_ignored_for_an_ignored_row_with_nothing_posted(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:

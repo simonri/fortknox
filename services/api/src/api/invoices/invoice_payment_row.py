@@ -6,10 +6,11 @@ bokslut cut-off, the Betalningar view and the voucher -> invoice reference map a
 amount APPLIED to the invoice (new paid_amount minus the prior one), in INVOICE currency, never the cash received.
 
 Params keep the TS's camelCase keys ({userId, companyId, invoice, paymentDate, newPaidAmount, journalEntryId,
-transactionId?, exchangeRate?, notes?}), as the callers ported against the stub pass them; the result is
+transactionId?, exchangeRate?, notes?, source?, externalRef?, linkBasis?}), as the callers ported against the stub pass them; the result is
 {ok: True, id} or {ok: False, error, code?} with `code` the SQLSTATE ('23505' = unique violation).
 """
 
+import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -19,6 +20,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_error_code, pg_error_message
+from api.bookkeeping.service import link_basis_columns_for
 from api.money import from_double, round_ore, to_double
 
 log = structlog.get_logger("invoice-payment-row")
@@ -36,17 +38,21 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
   if isinstance(exchange_rate, float):
     # The JSON number PostgREST wrote (10.45), not the double's binary expansion.
     exchange_rate = from_double(exchange_rate)
+  # linkBasis {basis, evidence?}: why this payment is linked to the invoice; the callers still at the previous pin pass none.
+  link = link_basis_columns_for(params["linkBasis"]) if params.get("linkBasis") else {"link_basis": None, "link_evidence": None}
   try:
     async with session.begin_nested():
       row_id = (
         await session.execute(
           text("""
             INSERT INTO invoice_payments (
-              user_id, company_id, invoice_id, payment_date, amount, currency, exchange_rate, journal_entry_id, transaction_id, notes
+              user_id, company_id, invoice_id, payment_date, amount, currency, exchange_rate, journal_entry_id, transaction_id, notes,
+              source, external_ref, link_basis, link_evidence
             )
             VALUES (
               CAST(:u AS uuid), CAST(:c AS uuid), CAST(:inv AS uuid), CAST(CAST(:d AS text) AS date), :amount, :cur, :rate,
-              CAST(:je AS uuid), CAST(:tx AS uuid), :notes
+              CAST(:je AS uuid), CAST(:tx AS uuid), :notes,
+              :source, :external_ref, :link_basis, CAST(:link_evidence AS jsonb)
             )
             RETURNING id
           """),
@@ -61,6 +67,10 @@ async def record_invoice_payment_row(session: AsyncSession, params: Mapping[str,
             "je": str(params["journalEntryId"]) if params.get("journalEntryId") else None,
             "tx": str(params["transactionId"]) if params.get("transactionId") else None,
             "notes": params.get("notes"),
+            "source": params.get("source"),
+            "external_ref": params.get("externalRef"),
+            "link_basis": link["link_basis"],
+            "link_evidence": None if link["link_evidence"] is None else json.dumps(link["link_evidence"]),
           },
         )
       ).scalar_one_or_none()

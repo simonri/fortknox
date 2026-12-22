@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.transactions.invoice_match_endpoints import _json, _tx_abs_sek, custom_lines_unbalanced, paid_in_invoice_currency, preview_body, preview_payment
+from api.transactions.invoice_match_endpoints import _json, preview_body, preview_payment
 
 
 @pytest.fixture(autouse=True)
@@ -50,22 +50,5 @@ def preview(
   return _wire({"body": body})
 
 
-def post_fx(transaction: dict[str, Any], rate: Any) -> Any:
-  tx_abs_sek = _tx_abs_sek(transaction)
-  return _wire({"txAbsSek": tx_abs_sek, "paidInInvoiceCurrency": paid_in_invoice_currency(tx_abs_sek, rate)})
-
-
-def custom_lines_check(lines: list[dict[str, Any]]) -> Any:
-  return _wire(custom_lines_unbalanced(lines))
-
-
 def test_preview_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(preview, parity_fixture("banking/match_invoice_preview.expected.json.gz"))
-
-
-def test_post_fx_conversion_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(post_fx, parity_fixture("banking/match_invoice_post_fx.expected.json.gz"))
-
-
-def test_custom_lines_balance_check_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(custom_lines_check, parity_fixture("banking/match_invoice_custom_lines.expected.json.gz"))

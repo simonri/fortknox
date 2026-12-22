@@ -653,14 +653,12 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
 
 
 async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/invoices/book-customer-bank-match.ts bookCustomerBankMatch (ctx = OperationContext {session, company_id,
-  user_id, log}): book one bank row as the payment of a customer invoice, the one path of the session route, the v1 route
-  and the approval of a staged match. `args` is the TS's, as camelCase keys ({transactionId, invoiceId, customLines?,
-  manualExchangeRate?, overpaymentAccount?, overpaymentAmount?, feeAccount?, feeAmount?, force?, expectedJournalEntryId?,
-  overrideVia, unattended?}); answers {ok: true, journalEntryId, invoiceStatus, paidAt, paidAmount, remainingAmount,
-  category, saleJournalEntryId, saleWarnings, overpayment, fee} or {ok: false, code, details?, error?}. Stub (PLAN 4.10),
-  needed by documents.tests.02 (the booking doors' underlag)."""
-  raise PortStub("src/lib/invoices/book-customer-bank-match.ts:bookCustomerBankMatch")
+  """src/lib/invoices/book-customer-bank-match.ts bookCustomerBankMatch: book one bank row as the payment of a customer
+  invoice, the one path of the session route, the v1 route and the approval of a staged match. Ported early by
+  banking.delta.02 (api.invoices.book_customer_bank_match)."""
+  from api.invoices.book_customer_bank_match import book_customer_bank_match as impl
+
+  return await impl(ctx, args)
 
 
 async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any]:

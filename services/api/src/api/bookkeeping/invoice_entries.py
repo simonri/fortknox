@@ -233,16 +233,22 @@ async def create_invoice_cash_entry(
   customer_name: str | None = None,
   settlement_account_number: str = "1930",
   bank_transaction: dict[str, Any] | None = None,
+  overpayment_account: str | None = None,
+  posting: Any = None,
+  options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
   """createInvoiceCashEntry: the kontantmetoden verifikat of a received payment (build_invoice_cash_lines), booked in
   the open period of the payment date; with a matched SEK bank row the bank leg is what arrived and a sub-krona gap
-  goes to 3740. None when no open period covers the date."""
+  goes to 3740. `overpayment_account`, options.feeAccount and options.deferDeductionShare: see build_invoice_cash_lines.
+  None when no open period covers the date."""
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
   if not fiscal_period_id:
     log.warning("No open fiscal period found for payment date:", paymentDate=payment_date)
     return None
 
-  built = build_invoice_cash_lines(invoice, entity_type, customer_name, settlement_account_number, invoice_cash_bank_sek(bank_transaction))
+  built = build_invoice_cash_lines(
+    invoice, entity_type, customer_name, settlement_account_number, invoice_cash_bank_sek(bank_transaction), overpayment_account, options
+  )
   input_: dict[str, Any] = {
     "fiscal_period_id": fiscal_period_id,
     "entry_date": payment_date,

@@ -9,7 +9,6 @@ from api.bookkeeping.invoice_entries import create_invoice_cash_entry
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
 
 # The overpayment account (crm#253) and the payment fee account (crm#1364) are passed as the TS passes them.
 cash_lines = cast(Any, build_invoice_cash_lines)
@@ -176,7 +175,6 @@ class TestBuildInvoiceCashLinesWithAPaymentFeeAccount:
       assert "6570" not in [line["account_number"] for line in lines]
       assert balances(lines)
 
-  @behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "createInvoiceCashEntry's fee account (bookkeeping.delta.21)")
   @pytest.mark.asyncio
   async def test_create_invoice_cash_entry_books_the_fee_with_the_matched_row(self, captured: Captured) -> None:
     tx = {"id": "tx-1", "cash_account_id": None, "date": "2026-09-15", "amount": 1210.87, "currency": "SEK"}

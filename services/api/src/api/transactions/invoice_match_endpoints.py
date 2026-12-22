@@ -1,9 +1,9 @@
 """Customer-invoice match routes (ports of src/app/api/transactions/[id]/match-invoice/route.ts and
-match-invoice/preview/route.ts, banking.api.02):
+match-invoice/preview/route.ts, banking.api.02, at f55bc8614 by banking.delta.02):
 
-  GET  /transactions/{id}/match-invoice/preview?invoice_id=   the verifikat rows match-invoice would book (read-only;
-                                                              at f55bc8614, banking.delta.02)
+  GET  /transactions/{id}/match-invoice/preview?invoice_id=   the verifikat rows match-invoice would book (read-only)
   POST /transactions/{id}/match-invoice                       confirm the match: book the payment and settle the invoice
+                                                              (api.invoices.book_customer_bank_match)
 
 The bank leg is the transaction's own cash account (resolve_settlement_account), never a hardcoded 1930. The entry
 shape follows the INVOICE's booking state: an invoice booked at send is cleared (Dr bank / Cr 1510); only a
@@ -23,25 +23,19 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
-from api.accounts import account_validation
 from api.agent.service import session_failure_response
-from api.bookkeeping import engine, invoice_entries
 from api.bookkeeping.booking_mode import cash_partial_block_reason
-from api.bookkeeping.invoice_entries import bank_booking_context
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
-from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of, invoice_match_payment_description
+from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of
 from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.bookkeeping.overpayment import CUSTOMER_ADVANCE_ACCOUNT, OVERPAYMENT_ACCOUNTS, overpayment_allowed
 from api.bookkeeping.payment_fee import PAYMENT_FEE_ACCOUNT, payment_fee_allowed, payment_fee_shortfall
-from api.bookkeeping.rows import pg_error_message, pg_row
-from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
+from api.bookkeeping.rows import pg_row
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.common import zod
-from api.common.api_schemas.banking import MatchInvoiceSchema
-from api.common.error_messages import get_error_message
-from api.common.errors import error_response, error_response_from_code
-from api.common.js_error import is_number
-from api.common.js_json import js_number
+from api.common.api_schemas.banking import DashboardMatchInvoiceSchema
+from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, zod_output
@@ -50,12 +44,10 @@ from api.companies.entity_type import resolve_company_entity_type
 from api.currency import riksbanken
 from api.currency.currency_utils import resolve_sek_amount
 from api.dimensions.resolver import coerce_dimensions_bag
-from api.events.bus import event_bus
-from api.events.types import InvoiceMatchConfirmed, event
 from api.invoices import sale_first
 from api.invoices import service as invoices
 from api.invoices.match_payment_plan import fx_paid_in_invoice_currency, plan_match_payment
-from api.money import ORE_ROUNDING_ACCOUNT, js_math_round, round_ore, to_double
+from api.money import ORE_ROUNDING_ACCOUNT, round_ore, to_double
 from api.transactions.endpoints import router as transactions_router
 
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
@@ -95,11 +87,6 @@ def _num(value: Any) -> float:
   return to_double(value) if value is not None else 0.0
 
 
-def _round4(x: float) -> float:
-  """`Math.round(x * 10000) / 10000`."""
-  return js_math_round(x * 10000) / 10000
-
-
 async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
   """`.single()`: the row as PostgREST's JSON, or None on no row or any error."""
   try:
@@ -115,27 +102,16 @@ _ITEMS = (
 )
 
 
-async def _invoice(session: AsyncSession, invoice_id: str, company_id: Any, *, full_customer: bool, credit_notes: bool) -> dict[str, Any] | None:
-  """`select('*, customer:customers(...), items:invoice_items(*)[, credit_notes:invoices!credited_invoice_id(...)]')`."""
-  customer = "to_jsonb(cu)" if full_customer else "json_build_object('name', cu.name)"
-  notes = (
-    """, COALESCE((SELECT json_agg(json_build_object('id', cn.id, 'status', cn.status, 'creation_complete', cn.creation_complete))
-                 FROM invoices cn WHERE cn.credited_invoice_id = i.id), '[]'::json) AS credit_notes"""
-    if credit_notes
-    else ""
-  )
+async def _invoice(session: AsyncSession, invoice_id: str, company_id: Any) -> dict[str, Any] | None:
+  """`select('*, customer:customers(name), items:invoice_items(*)')`."""
   return await _one(
     session,
     f"""
-      SELECT i.*, (SELECT {customer} FROM customers cu WHERE cu.id = i.customer_id) AS customer, {_ITEMS} AS items{notes}
+      SELECT i.*, (SELECT json_build_object('name', cu.name) FROM customers cu WHERE cu.id = i.customer_id) AS customer, {_ITEMS} AS items
       FROM invoices i WHERE i.id = CAST(:id AS uuid) AND i.company_id = :c
     """,
     {"id": invoice_id, "c": company_id},
   )
-
-
-async def _settings(session: AsyncSession, company_id: Any) -> dict[str, Any] | None:
-  return await _one(session, "SELECT accounting_method, entity_type FROM company_settings WHERE company_id = :c", {"c": company_id})
 
 
 def _tx_abs_sek(transaction: dict[str, Any]) -> float:
@@ -151,25 +127,6 @@ def _fx_rate_missing(transaction: dict[str, Any]) -> bool:
   foreign = bool(transaction["currency"]) and transaction["currency"] != "SEK"
   rate = transaction.get("exchange_rate")
   return foreign and transaction.get("amount_sek") is None and not (rate is not None and _num(rate) > 0)
-
-
-def paid_in_invoice_currency(tx_abs_sek: float, rate: Any) -> float:
-  """`Math.round((txAbsSek / rate) * 10000) / 10000`: how many units of the invoice's currency the bank SEK satisfies,
-  kept to four decimals through later partial-payment accumulations (the preview's and the POST's FX conversion)."""
-  return _round4(tx_abs_sek / to_double(rate))
-
-
-def custom_lines_unbalanced(custom_lines: list[dict[str, Any]]) -> dict[str, Any] | None:
-  """The POST's check of user-edited rows: the INVOICE_PAID_LINES_UNBALANCED details when the rows do not balance to
-  the öre or debit nothing (`Math.round((totalDebit - totalCredit) * 100) !== 0 || totalDebit <= 0`), else None."""
-  total_debit = 0.0
-  total_credit = 0.0
-  for line in custom_lines:
-    total_debit += to_double(line["debit_amount"])
-    total_credit += to_double(line["credit_amount"])
-  if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
-    return {"totalDebit": total_debit, "totalCredit": total_credit}
-  return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -404,7 +361,7 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
   if transaction is None:
     return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", log, request_id=ctx.request_id)
 
-  invoice = await _invoice(ctx.session, query.invoice_id, ctx.company_id, full_customer=False, credit_notes=False)
+  invoice = await _invoice(ctx.session, query.invoice_id, ctx.company_id)
   if invoice is None:
     return error_response_from_code("MATCH_INVOICE_NOT_FOUND", log, request_id=ctx.request_id)
 
@@ -444,493 +401,49 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
 @router.post("/transactions/{transaction_id}/match-invoice", summary="Confirm an invoice match", response_model=None)
 @with_route_context("transaction.match_invoice", require_write=True)
 async def match_invoice(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
-  """Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
-  payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
-  invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
-  written; a failure after the first posted verifikat names it (`posted_ids`)."""
+  """Match an income row to a customer invoice: a person confirms a suggestion in the match dialog. The booking itself (the
+  guards, the verifikat, the row and invoice compare-and-sets, the payment row, the invoice PDF, the log and the events) is
+  book_customer_bank_match, shared with the v1 door and the approval of a staged match. A row that is already booked answers
+  409 MATCH_INVOICE_TX_ALREADY_BOOKED, naming the verifikat and how to undo it first; nothing here reverses anything."""
   try:
-    body = zod_output(await validate_body(request, MatchInvoiceSchema, log=ctx.log, operation="transaction.match_invoice"))
+    body = zod_output(await validate_body(request, DashboardMatchInvoiceSchema, log=ctx.log, operation="transaction.match_invoice"))
   except ValidationFailed as failed:
     return failed.response
-  session, company_id, user_id, request_id = ctx.session, ctx.company_id, ctx.user.id, ctx.request_id
-  invoice_id = str(body["invoice_id"])
-  force = bool(body.get("force"))
-  expected_journal_entry_id = str(body["expected_journal_entry_id"]) if body.get("expected_journal_entry_id") else None
-  custom_lines = body.get("lines")
-  tx_log = ctx.log.bind(transactionId=transaction_id, invoiceId=invoice_id)
+  tx_log = ctx.log.bind(transactionId=transaction_id, invoiceId=str(body["invoice_id"]))
 
-  transaction = await _one(session, "SELECT * FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = :c", {"id": transaction_id, "c": company_id})
-  if transaction is None:
-    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", tx_log, request_id=request_id)
-  if _num(transaction["amount"]) <= 0:
-    return error_response_from_code("MATCH_INVOICE_NOT_INCOME", tx_log, request_id=request_id, details={"amount": transaction["amount"]})
-  if transaction["invoice_id"]:
-    return error_response_from_code("MATCH_INVOICE_TX_ALREADY_LINKED", tx_log, request_id=request_id, details={"existingInvoiceId": transaction["invoice_id"]})
-
-  invoice = await _invoice(session, invoice_id, company_id, full_customer=True, credit_notes=True)
-  if invoice is None:
-    return error_response_from_code("MATCH_INVOICE_NOT_FOUND", tx_log, request_id=request_id)
-
-  # Defense in depth: a proforma or delivery note is not a faktura (ML 17 kap 24§).
-  doc_type = invoice.get("document_type") or "invoice"
-  if doc_type != "invoice":
-    return error_response_from_code("MATCH_INVOICE_NOT_INVOICE_TYPE", tx_log, request_id=request_id, details={"documentType": doc_type})
-  if invoice["credited_invoice_id"]:
-    return error_response_from_code("MATCH_INVOICE_CREDIT_NOTE", tx_log, request_id=request_id)
-  active_credit_notes = [cn for cn in invoice.get("credit_notes") or [] if cn.get("status") != "cancelled" and cn.get("creation_complete") is not False]
-  if active_credit_notes:
-    return error_response_from_code("MATCH_INVOICE_CREDIT_NOTE", tx_log, request_id=request_id, details={"reason": "active_credit_note"})
-  if invoice["status"] not in ("sent", "overdue", "partially_paid"):
-    return error_response_from_code("MATCH_INVOICE_NOT_OPEN", tx_log, request_id=request_id, details={"currentStatus": invoice["status"]})
-
-  # A foreign row whose SEK value cannot be established is never booked at a guessed rate of 1.
-  if _fx_rate_missing(transaction):
-    return error_response_from_code(
-      "MATCH_INVOICE_TX_FX_RATE_MISSING",
-      tx_log,
-      request_id=request_id,
-      details={"transactionCurrency": transaction["currency"], "transactionDate": transaction["date"]},
-    )
-  tx_abs_sek = _tx_abs_sek(transaction)
-
-  # Cross-currency settlement: tx SEK converted to the invoice currency at the payment date's rate (manual rate when
-  # supplied), accumulated and recorded in invoice currency throughout.
-  fx: dict[str, Any] = {"required": False}
-  if transaction["currency"] != invoice["currency"]:
-    manual = body.get("manual_exchange_rate")
-    manual_rate = manual if is_number(manual) and manual > 0 else None
-    rate: Any = manual_rate
-    rate_date = transaction["date"]
-    if rate is None:
-      rate_info = await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"])
-      if rate_info and to_double(rate_info["rate"]) > 0:
-        rate = rate_info["rate"]
-        rate_date = rate_info["date"]
-    if rate is None or to_double(rate) <= 0:
-      return error_response_from_code(
-        "MATCH_INVOICE_FX_RATE_UNAVAILABLE",
-        tx_log,
-        request_id=request_id,
-        details={"transactionCurrency": transaction["currency"], "invoiceCurrency": invoice["currency"], "paymentDate": transaction["date"]},
-      )
-    fx = {
-      "required": True,
-      "rate": rate,
-      "rate_date": rate_date,
-      "paidInInvoiceCurrency": paid_in_invoice_currency(tx_abs_sek, rate),
-      "source": "manual" if manual_rate is not None else "riksbanken",
-    }
-
-  # Hard-duplicate guard: a sent/overdue invoice that already carries a payment voucher (status leak).
-  if invoice["status"] in ("sent", "overdue"):
-    existing = await _one(
-      session,
-      "SELECT journal_entry_id FROM invoice_payments WHERE company_id = :c AND invoice_id = CAST(:i AS uuid) AND journal_entry_id IS NOT NULL LIMIT 1",
-      {"c": company_id, "i": invoice_id},
-    )
-    if existing:
-      return error_response_from_code(
-        "MATCH_INVOICE_ALREADY_HAS_PAYMENT_VOUCHER", tx_log, request_id=request_id, details={"existing_journal_entry_id": existing["journal_entry_id"]}
-      )
-
-  # Soft-duplicate guard: a manual verifikation that already books this receipt. force=true is bound to the candidate
-  # the user reviewed (expected_journal_entry_id), re-detected here.
-  dismissed_candidate_id: str | None = None
-  try:
-    candidate = await invoices.detect_duplicate_payment_voucher(
-      session,
-      {
-        "companyId": str(company_id),
-        "transactionId": transaction_id,
-        "transactionDate": transaction["date"],
-        "transactionAmount": transaction["amount"],
-        "transactionCurrency": transaction["currency"],
-        "transactionAmountSek": transaction["amount_sek"],
-        "transactionExchangeRate": transaction["exchange_rate"],
-      },
-    )
-    if not force:
-      if candidate:
-        return error_response_from_code("MATCH_INVOICE_POSSIBLE_DUPLICATE", tx_log, request_id=request_id, details={"candidate": candidate})
-    else:
-      if not candidate or candidate["journal_entry_id"] != expected_journal_entry_id:
-        return error_response_from_code(
-          "MATCH_INVOICE_FORCE_CANDIDATE_MISMATCH",
-          tx_log,
-          request_id=request_id,
-          details={"expected_journal_entry_id": expected_journal_entry_id, "detected_journal_entry_id": candidate["journal_entry_id"] if candidate else None},
-        )
-      dismissed_candidate_id = candidate["journal_entry_id"]
-  except Exception as err:
-    if force:
-      tx_log.error("duplicate-payment-voucher detection failed under force=true", error=str(err))
-      return error_response(err, tx_log, request_id=request_id)
-    tx_log.warning("duplicate-payment-voucher detection failed (continuing)", error=str(err))
-
-  if force and dismissed_candidate_id:
-    tx_log.warning(
-      "soft-duplicate guard bypassed",
-      reason="force=true",
-      requestId=request_id,
-      transactionId=transaction_id,
-      invoiceId=invoice_id,
-      userId=str(user_id),
-      dismissedJournalEntryId=dismissed_candidate_id,
-    )
-
-  # Vouchers this request has posted: a failure after the first names them (#842).
-  posted_ids: dict[str, str] = {}
-
-  def with_posted_ids(details: dict[str, Any] | None = None) -> Any:
-    if posted_ids:
-      return {**(details or {}), "posted_ids": dict(posted_ids)}
-    return details
-
-  def details_kw(details: Any) -> dict[str, Any]:
-    return {} if details is None else {"details": details}
-
-  def booking_failure(err: BaseException) -> Response:
-    # AccountsNotInChart is fatal so the UI can open the activation dialog.
-    if isinstance(err, AccountsNotInChartError):
-      return error_response_from_code(err.code, tx_log, request_id=request_id, details=with_posted_ids({"account_numbers": err.accountNumbers}))
-    code = getattr(err, "code", None)
-    if code in ("MATCH_INVOICE_BOOKING_RATE_MISSING", "INVOICE_FX_RATE_MISSING") or is_bookkeeping_error(err):
-      return error_response(err, tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-    return error_response_from_code(
-      "MATCH_INVOICE_RECORD_PAYMENT_FAILED", tx_log, request_id=request_id, details=with_posted_ids({"reason": get_error_message(err, context="invoice")})
-    )
-
-  # Overshoot guard + paid/remaining math, shared with the v1 and agent paths.
-  paid_amount_in_invoice_currency = fx["paidInInvoiceCurrency"] if fx["required"] else transaction["amount"]
-  pure_sek = transaction["currency"] == "SEK" and invoice["currency"] == "SEK"
-  payment = invoices.plan_invoice_payment(invoice, paid_amount_in_invoice_currency, {"absorbOreRounding": pure_sek})
-  if not payment["ok"]:
-    return error_response_from_code("MATCH_AMOUNT_EXCEEDS_REMAINING", tx_log, request_id=request_id, details=payment["details"])
-  plan = payment["plan"]
-  new_paid_amount, new_remaining, is_fully_paid, new_status = plan["newPaidAmount"], plan["newRemaining"], plan["isFullyPaid"], plan["newStatus"]
-  paid_at = invoices.paid_at_from_date(transaction["date"]) if is_fully_paid else None
-
-  settings = await _settings(session, company_id)
-  accounting_method = (settings or {}).get("accounting_method") or "accrual"
-  entity_type = await resolve_company_entity_type(session, company_id, (settings or {}).get("entity_type"))
-
-  # The cash account THIS transaction settled into, never a hardcoded 1930 (BFL 5 kap 1-2§).
-  payment_account = await resolve_settlement_account(session, company_id, transaction["cash_account_id"], tx_log)
-
-  # Drive the shape from the invoice's booking state, not the company's current method.
-  invoice_already_booked = bool(invoice.get("journal_entry_id"))
-  use_cash_entry = not invoice_already_booked and accounting_method == "cash" and is_fully_paid
-
-  cash_block = cash_partial_block_reason(
-    invoice_already_booked=invoice_already_booked,
-    accounting_method=accounting_method,
-    prior_paid_amount=invoice.get("paid_amount"),
-    pays_remaining_in_full=is_fully_paid,
-  )
-  if cash_block:
-    return error_response_from_code(
-      "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED",
-      tx_log,
-      request_id=request_id,
-      details={"reason": cash_block, "payment_amount": paid_amount_in_invoice_currency, "invoice_total": invoice["total"]},
-    )
-
-  # User-edited rows from the match dialog must balance.
-  if custom_lines:
-    unbalanced = custom_lines_unbalanced(custom_lines)
-    if unbalanced is not None:
-      return error_response_from_code("INVOICE_PAID_LINES_UNBALANCED", tx_log, request_id=request_id, details=unbalanced)
-
-  # One open period for every booking shape.
-  fiscal_period_id = await engine.find_fiscal_period(session, company_id, transaction["date"])
-  if not fiscal_period_id:
-    return error_response_from_code("INVOICE_PAID_NO_FISCAL_PERIOD", tx_log, request_id=request_id, details={"paymentDate": transaction["date"]})
-
-  # The verifikat's rows, built up front so the builders' refusals and the chart check come before any write.
-  description = invoice_match_payment_description(invoice)
-  customer = invoice.get("customer")
-  customer_name = customer.get("name") if isinstance(customer, dict) else None
-  try:
-    if custom_lines:
-      payment_lines = custom_lines
-    elif use_cash_entry:
-      payment_lines = build_invoice_cash_lines(invoice, entity_type, customer_name, payment_account, invoice_cash_bank_sek(transaction))["lines"]
-    else:
-      payment_lines = build_invoice_match_clearing_lines(
-        {
-          "amount": transaction["amount"],
-          "amount_sek": transaction["amount_sek"],
-          "currency": transaction["currency"],
-          "exchange_rate": transaction["exchange_rate"],
-        },
-        {
-          "currency": invoice["currency"],
-          "exchange_rate": invoice["exchange_rate"],
-          "remaining_amount": invoice["remaining_amount"],
-          "total": invoice["total"],
-          "paid_amount": invoice["paid_amount"],
-          "invoice_number": invoice["invoice_number"],
-          "customer": customer,
-          "default_dimensions": invoice.get("default_dimensions"),
-        },
-        fx["paidInInvoiceCurrency"] if fx["required"] else None,
-        payment_account,
-      )["lines"]
-  except Exception as err:
-    return booking_failure(err)
-
-  # An account the engine cannot resolve refuses here, not after the storno.
-  unresolvable = await account_validation.find_unresolvable_accounts(session, company_id, [line["account_number"] for line in payment_lines])
-  if unresolvable:
-    return error_response(AccountsNotInChartError(unresolvable), tx_log, request_id=request_id)
-
-  # A RECONCILIATION link is not a conflicting booking: nothing is detached here; the final update overwrites the
-  # pointer and clears reconciliation_method in the same write.
-  prior_reconciliation_link = (
-    {"journalEntryId": transaction["journal_entry_id"], "method": transaction["reconciliation_method"]}
-    if transaction["journal_entry_id"] and transaction.get("reconciliation_method")
-    else None
-  )
-
-  # From here on the request writes. Storno the conflicting auto-categorization verifikat first.
-  if transaction["journal_entry_id"] and not prior_reconciliation_link:
-    try:
-      reversal = await engine.reverse_entry(session, company_id, user_id, transaction["journal_entry_id"])
-      posted_ids["reversal_journal_entry_id"] = str(reversal["id"])
-      try:
-        async with session.begin_nested():
-          await session.execute(
-            text("UPDATE transactions SET journal_entry_id = NULL WHERE id = CAST(:id AS uuid) AND company_id = :c"), {"id": transaction_id, "c": company_id}
-          )
-      except DBAPIError as e:
-        tx_log.warning("failed to clear journal_entry_id after storno", error=pg_error_message(e))
-      await invoices.log_match_event(
-        session,
-        user_id,
-        transaction_id,
-        "storno_conflict_resolved",
-        {"invoiceId": invoice_id, "previousState": {"journal_entry_id": transaction["journal_entry_id"]}, "newState": {"journal_entry_id": None}},
-      )
-    except Exception as err:
-      tx_log.error("failed to storno conflicting journal entry", error=str(err))
-      return error_response(err, tx_log, request_id=request_id)
-
-  journal_entry_id: str | None = None
-  try:
-    if use_cash_entry and not custom_lines:
-      journal_entry = await invoice_entries.create_invoice_cash_entry(
-        session, company_id, user_id, invoice, transaction["date"], entity_type, customer_name, payment_account, transaction
-      )
-    else:
-      journal_entry = await engine.create_journal_entry(
-        session,
-        company_id,
-        user_id,
-        {
-          "fiscal_period_id": fiscal_period_id,
-          "entry_date": transaction["date"],
-          "description": description,
-          # Custom rows keep their routing's source_type for downstream payment-sync.
-          "source_type": "invoice_cash_payment" if custom_lines and use_cash_entry else "invoice_paid",
-          "source_id": invoice["id"],
-          "bank_booking_context": [bank_booking_context(transaction, payment_account)],
-          "lines": payment_lines,
-        },
-      )
-    journal_entry_id = str(journal_entry["id"]) if journal_entry and journal_entry.get("id") else None
-  except Exception as err:
-    tx_log.error("failed to create payment journal entry", error=str(err), postedIds=posted_ids)
-    return booking_failure(err)
-
-  if not journal_entry_id:
-    return error_response_from_code("MATCH_INVOICE_RECORD_PAYMENT_FAILED", tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-  posted_ids["payment_journal_entry_id"] = journal_entry_id
-
-  # Underlag: re-attach the invoice PDF archived on send to the payment verifikat (a parallel row on the same WORM
-  # storage_path). Non-blocking.
-  if invoice.get("journal_entry_id"):
-    try:
-      invoice_doc = await _one(
-        session,
-        """
-          SELECT storage_path, file_name, file_size_bytes, mime_type, sha256_hash FROM document_attachments
-          WHERE journal_entry_id = CAST(:je AS uuid) AND company_id = :c AND is_current_version = true LIMIT 1
-        """,
-        {"je": invoice["journal_entry_id"], "c": company_id},
-      )
-      if invoice_doc:
-        try:
-          async with session.begin_nested():
-            await session.execute(
-              text("""
-                INSERT INTO document_attachments (user_id, company_id, uploaded_by, upload_source, storage_path, file_name, file_size_bytes,
-                                                  mime_type, sha256_hash, journal_entry_id)
-                VALUES (:u, :c, :u, 'system', :path, :name, :size, :mime, :sha, CAST(:je AS uuid))
-              """),
-              {
-                "u": user_id,
-                "c": company_id,
-                "path": invoice_doc["storage_path"],
-                "name": invoice_doc["file_name"],
-                "size": invoice_doc["file_size_bytes"],
-                "mime": invoice_doc["mime_type"],
-                "sha": invoice_doc["sha256_hash"],
-                "je": journal_entry_id,
-              },
-            )
-        except DBAPIError as e:
-          tx_log.warning(
-            "failed to attach invoice PDF to payment journal entry",
-            attachError=pg_error_message(e),
-            paymentJournalEntryId=journal_entry_id,
-            invoiceJournalEntryId=invoice["journal_entry_id"],
-          )
-    except Exception as err:
-      tx_log.warning("failed to attach invoice PDF to payment journal entry", error=str(err))
-
-  # Optimistic lock: only while the invoice is still matchable.
-  try:
-    async with session.begin_nested():
-      updated_rows = (
-        await session.execute(
-          text("""
-            UPDATE invoices SET status = :status, paid_at = CAST(CAST(:paid_at AS text) AS timestamptz), paid_amount = :paid, remaining_amount = :remaining
-            WHERE id = CAST(:id AS uuid) AND company_id = :c AND status IN ('sent', 'overdue', 'partially_paid') RETURNING id
-          """),
-          {"status": new_status, "paid_at": paid_at, "paid": new_paid_amount, "remaining": new_remaining, "id": invoice_id, "c": company_id},
-        )
-      ).all()
-  except DBAPIError as e:
-    tx_log.error("failed to update invoice status", error=pg_error_message(e), postedIds=posted_ids)
-    return error_response(e, tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-  if not updated_rows:
-    # Settled by a concurrent request: the payment verifikat posted above is named, not left behind silently.
-    return error_response_from_code("MATCH_INVOICE_ALREADY_PAID", tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-
-  # Provenance of a manually supplied FX rate (BFL 5 kap 6-7§).
-  manual_rate_note = (
-    f"Manuell valutakurs {js_number(to_double(fx['rate']))} {invoice['currency']}/SEK (betalningsdatum {transaction['date']})"
-    if fx["required"] and fx["source"] == "manual"
-    else None
-  )
-
-  # The AR sub-ledger row through the single writer: amount = the amount APPLIED (#2250), rate = the one used.
-  recorded = await invoices.record_invoice_payment_row(
-    session,
+  outcome = await invoices.book_customer_bank_match(
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=tx_log),
     {
-      "userId": str(user_id),
-      "companyId": str(company_id),
-      "invoice": {"id": invoice_id, "currency": invoice["currency"], "exchange_rate": invoice["exchange_rate"], "paid_amount": invoice["paid_amount"]},
-      "paymentDate": transaction["date"],
-      "newPaidAmount": new_paid_amount,
-      "journalEntryId": journal_entry_id,
       "transactionId": transaction_id,
-      "exchangeRate": fx["rate"] if fx["required"] else invoice["exchange_rate"],
-      "notes": manual_rate_note,
+      "invoiceId": str(body["invoice_id"]),
+      "customLines": body.get("lines"),
+      "manualExchangeRate": body.get("manual_exchange_rate"),
+      "overpaymentAccount": body.get("overpayment_account"),
+      "overpaymentAmount": body.get("overpayment_amount"),
+      "feeAccount": body.get("fee_account"),
+      "feeAmount": body.get("fee_amount"),
+      "force": body.get("force"),
+      "expectedJournalEntryId": str(body["expected_journal_entry_id"]) if body.get("expected_journal_entry_id") else None,
+      "overrideVia": "dashboard_force",
     },
   )
-  if not recorded["ok"]:
-    if recorded.get("code") == "23505":
-      return error_response_from_code("MATCH_INVOICE_DUPLICATE_PAYMENT", tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-    tx_log.error("failed to record invoice payment", error=recorded.get("error"), postedIds=posted_ids)
-    return error_response_from_code("MATCH_INVOICE_RECORD_PAYMENT_FAILED", tx_log, request_id=request_id, **details_kw(with_posted_ids()))
+  if not outcome["ok"]:
+    return session_failure_response(outcome, tx_log, ctx.request_id)
 
-  # The invoice is settled: every OTHER transaction still suggesting it is dead (issue #1259).
-  if is_fully_paid:
-    await invoices.clear_settled_invoice_suggestions(session, str(company_id), "invoice", invoice_id, {"exceptTransactionId": transaction_id})
-
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("""
-          UPDATE transactions SET invoice_id = CAST(:inv AS uuid), potential_invoice_id = NULL, journal_entry_id = CAST(:je AS uuid), is_business = true,
-                 category = 'income_services', reconciliation_method = NULL
-          WHERE id = CAST(:id AS uuid) AND company_id = :c
-        """),
-        {"inv": invoice_id, "je": journal_entry_id, "id": transaction_id, "c": company_id},
-      )
-  except DBAPIError as e:
-    tx_log.error("failed to link transaction to invoice", error=pg_error_message(e), postedIds=posted_ids)
-    return error_response_from_code("MATCH_INVOICE_LINK_TX_FAILED", tx_log, request_id=request_id, **details_kw(with_posted_ids()))
-
-  # The deferred detach committed with the update above: record the release of the prior reconciliation link.
-  if prior_reconciliation_link:
-    await invoices.log_match_event(
-      session,
-      user_id,
-      transaction_id,
-      "unmatched",
-      {
-        "invoiceId": invoice_id,
-        "previousState": {"journal_entry_id": prior_reconciliation_link["journalEntryId"], "reconciliation_method": prior_reconciliation_link["method"]},
-        "newState": {"journal_entry_id": journal_entry_id, "reconciliation_method": None},
-      },
-    )
-
-  await invoices.log_match_event(
-    session,
-    user_id,
-    transaction_id,
-    "matched",
-    {
-      "invoiceId": invoice_id,
-      "matchConfidence": 1.0,
-      "matchMethod": "manual_confirm",
-      "newState": {
-        "status": new_status,
-        "paid_amount": new_paid_amount,
-        "remaining_amount": new_remaining,
-        "rate_source": fx["source"] if fx["required"] else None,
-        "exchange_rate": fx["rate"] if fx["required"] else None,
-      },
-    },
-  )
-
-  settled_invoice = {**invoice, "status": new_status, "paid_at": paid_at, "paid_amount": new_paid_amount, "remaining_amount": new_remaining}
-  try:
-    await event_bus.emit(
-      event(
-        InvoiceMatchConfirmed(
-          invoice=settled_invoice,
-          transaction={
-            **transaction,
-            "invoice_id": invoice_id,
-            "potential_invoice_id": None,
-            "journal_entry_id": journal_entry_id,
-            "is_business": True,
-            "category": "income_services",
-          },
-          user_id=str(user_id),
-          company_id=str(company_id),
-        )
-      ),
-      session=session,
-    )
-  except Exception as err:
-    tx_log.warning("invoice.match_confirmed event emission failed", error=str(err))
-  # A match that settles the invoice in full is its invoice.paid transition; the CAS above admits one winner.
-  await invoices.emit_invoice_paid_if_settled(
-    session,
-    {
-      "newStatus": new_status,
-      "invoice": settled_invoice,
-      "paymentAmount": round_ore(to_double(new_paid_amount) - _num(invoice["paid_amount"] or 0)),
-      "paymentDate": transaction["date"],
-      "userId": str(user_id),
-      "companyId": str(company_id),
-    },
-  )
-
-  return _json(
-    {
-      "success": True,
-      "invoice_status": new_status,
-      "paid_at": paid_at,
-      "paid_amount": new_paid_amount,
-      "remaining_amount": new_remaining,
-      "journal_entry_id": journal_entry_id,
-      # Always null since a failed voucher aborts the whole match; kept for response-shape compatibility.
-      "journal_entry_error": None,
-      "category": "income_services",
-    }
-  )
+  response = {
+    "success": True,
+    "invoice_status": outcome["invoiceStatus"],
+    "paid_at": outcome["paidAt"],
+    "paid_amount": outcome["paidAmount"],
+    "remaining_amount": outcome["remainingAmount"],
+    "journal_entry_id": outcome["journalEntryId"],
+    # Always null since a failed voucher aborts the whole match; the field survives for response-shape compatibility.
+    "journal_entry_error": None,
+    "category": outcome["category"],
+  }
+  # The sale verifikat this match booked first (defer_invoice_booking).
+  if outcome["saleJournalEntryId"]:
+    response["sale_journal_entry_id"] = outcome["saleJournalEntryId"]
+  if outcome["saleWarnings"]:
+    response["warnings"] = [{"code": warning["code"], "message": warning["message_sv"]} for warning in outcome["saleWarnings"]]
+  return _json(response)

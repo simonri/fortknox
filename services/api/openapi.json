@@ -9762,7 +9762,7 @@
           "transactions"
         ],
         "summary": "Confirm an invoice match",
-        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
+        "description": "Match an income row to a customer invoice: a person confirms a suggestion in the match dialog. The booking itself (the\nguards, the verifikat, the row and invoice compare-and-sets, the payment row, the invoice PDF, the log and the events) is\nbook_customer_bank_match, shared with the v1 door and the approval of a staged match. A row that is already booked answers\n409 MATCH_INVOICE_TX_ALREADY_BOOKED, naming the verifikat and how to undo it first; nothing here reverses anything.",
         "operationId": "match_invoice",
         "security": [
           {

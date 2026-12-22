@@ -1,13 +1,12 @@
 /**
- * Oracle for banking.api.02: the money math of GET /api/transactions/[id]/match-invoice/preview and of
- * POST /api/transactions/[id]/match-invoice past their reads. The routes keep this math inline (no export), so the
- * statements below are the route bodies' own, copied verbatim from
+ * Oracle for banking.api.02: the money math of GET /api/transactions/[id]/match-invoice/preview past its reads. The route
+ * keeps this math inline (no export), so the statements below are the route body's own, copied verbatim from
  * src/app/api/transactions/[id]/match-invoice/preview/route.ts (from the MATCH_INVOICE_TX_FX_RATE_MISSING guard to the
- * NextResponse.json) and src/app/api/transactions/[id]/match-invoice/route.ts (the custom-lines balance check and the
- * FX conversion; that route's at b0b481b9d until banking.delta.02 brings it to the pin), with the helpers they call imported from Accounted. The DB reads become arguments, the
- * fetchExchangeRate, planSaleBeforeSettlement and carriedSekOf answers included, and errorResponseFromCode becomes {error: {code, details}}. A response is
- * returned as its wire JSON (JSON.parse(JSON.stringify(body))), so -0 and undefined read as the client reads them.
- * Recorded by docs/port/tools/parity/record_banking_match_invoice.py.
+ * NextResponse.json), with the helpers they call imported from Accounted. The DB reads become arguments, the
+ * fetchExchangeRate, planSaleBeforeSettlement and carriedSekOf answers included, and errorResponseFromCode becomes
+ * {error: {code, details}}. A response is returned as its wire JSON (JSON.parse(JSON.stringify(body))), so -0 and
+ * undefined read as the client reads them. The POST's math is planTransactionInvoiceMatch
+ * (invoicing_match_payment_plan_oracle.ts). Recorded by docs/port/tools/parity/record_banking_match_invoice.py.
  */
 
 import { cashPartialBlockReason } from "@/lib/bookkeeping/booking-mode";
@@ -55,17 +54,6 @@ type Tx = {
 };
 
 const wire = (body: unknown): unknown => JSON.parse(JSON.stringify(body));
-
-function txAbsSekOf(transaction: Tx): number {
-  return roundOre(
-    resolveSekAmount(
-      Math.abs(transaction.amount),
-      transaction.amount_sek != null ? Math.abs(transaction.amount_sek) : null,
-      transaction.currency,
-      transaction.exchange_rate,
-    ),
-  );
-}
 
 type SalePlan =
   | { required: false }
@@ -381,25 +369,4 @@ export function preview(
       payment_fee: paymentFee,
     },
   });
-}
-
-/** POST: the actual SEK that hit the bank and its conversion into the invoice's currency at `rate`. */
-export function postFx(transaction: Tx, rate: number): unknown {
-  const txAbsSek = txAbsSekOf(transaction);
-  return wire({
-    txAbsSek,
-    paidInInvoiceCurrency: Math.round((txAbsSek / rate) * 10000) / 10000,
-  });
-}
-
-/** POST: the user-edited rows' balance check; the refusal's details, or null when the rows book. */
-export function customLinesCheck(
-  customLines: Array<{ debit_amount: number; credit_amount: number }>,
-): unknown {
-  const totalDebit = customLines.reduce((s, l) => s + l.debit_amount, 0);
-  const totalCredit = customLines.reduce((s, l) => s + l.credit_amount, 0);
-  if (Math.round((totalDebit - totalCredit) * 100) !== 0 || totalDebit <= 0) {
-    return wire({ totalDebit, totalCredit });
-  }
-  return null;
 }

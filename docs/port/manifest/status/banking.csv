@@ -146,18 +146,18 @@ files,src/app/api/transactions/[id]/link-journal-entry/route.ts,done,delta b0b48
 files,src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_link_journal_entry_route.py
 files,src/app/api/transactions/[id]/match-expense-payout/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-expense-payout; only ensureInitialized left upstream)
 files,src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_match_expense_payout_route.py (the ignored-row case strict behind_pin on expense-claim-actions.ts, purchasing.delta.08)"
-files,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; matchTransactionToRotRutPayout is an invoicing stub)
-files,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-8; services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
+files,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/transactions/match_endpoints.py (POST /transactions/{id}/match-rot-rut-payout; only dropped imports upstream)
+files,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_rot_rut_payout_route.py
 files,src/lib/transactions/link-journal-entry.ts,delta,delta b0b481b9d..f55bc8614: +405/-185; ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
 routes,src/app/api/transactions/[id]/link-journal-entry/route.ts,done,POST /transactions/{transaction_id}/link-journal-entry
 routes,src/app/api/transactions/[id]/match-expense-payout/route.ts,done,POST /transactions/{transaction_id}/match-expense-payout
-routes,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /transactions/{transaction_id}/match-rot-rut-payout
+routes,src/app/api/transactions/[id]/match-rot-rut-payout/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-rot-rut-payout
 tests,src/app/api/transactions/[id]/link-journal-entry/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 14/14 (tests/banking/test_transaction_link_journal_entry_route.py)
 tests,src/app/api/transactions/[id]/match-expense-payout/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 10/10 (tests/banking/test_transaction_match_expense_payout_route.py (the ignored-row case strict behind_pin on expense-claim-actions.ts, purchasing.delta.08))"
-tests,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +11/-8; cases 13/13 (test_transaction_match_rot_rut_payout_route.py; matchTransactionToRotRutPayout's TS behavior over the mocked seams while stubbed)
-files,src/app/api/transactions/[id]/match-invoice/route.ts,delta,delta b0b481b9d..f55bc8614: +49/-862; services/api/src/api/transactions/invoice_match_endpoints.py (POST /transactions/{id}/match-invoice; planInvoicePayment and the payment-row/paid-event helpers are invoicing stubs)
+tests,src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 14/14 (test_transaction_match_rot_rut_payout_route.py)
+files,src/app/api/transactions/[id]/match-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/transactions/invoice_match_endpoints.py (POST /transactions/{id}/match-invoice) over api.invoices.book_customer_bank_match
 files,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_invoice_route.py
-files,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_match_invoice_preview_parity.py (the two overpayment cases strict behind_pin on match-invoice/route.ts, banking.delta.02)"
+files,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_match_invoice_preview_parity.py
 files,src/app/api/transactions/[id]/match-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/transactions/invoice_match_endpoints.py (GET /transactions/{id}/match-invoice/preview)
 files,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_invoice_preview_route.py
 files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,delta,delta b0b481b9d..f55bc8614: +42/-308; services/api/src/api/transactions/supplier_match_endpoints.py (POST /transactions/{id}/match-supplier-invoice; planSupplierBankMatch and emitSupplierInvoicePaidIfSettled are invoicing stubs)
@@ -173,9 +173,9 @@ files,src/app/api/transactions/suggest-categories/route.ts,delta,delta b0b481b9d
 files,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/tests/banking/test_transactions_suggest_categories_route.py
 routes,src/app/api/transactions/[id]/match-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-invoice/preview
 tests,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 22/22 (tests/banking/test_transaction_match_invoice_preview_route.py)
-routes,src/app/api/transactions/[id]/match-invoice/route.ts,delta,delta b0b481b9d..f55bc8614: +49/-862; POST /transactions/{transaction_id}/match-invoice
-tests,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 65/65 (tests/banking/test_transaction_match_invoice_route.py; 22 strict behind_pin on match-invoice/route.ts, which the chunk's later part brings)"
-tests,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 6/6 (tests/banking/test_transaction_match_invoice_preview_parity.py (the two overpayment cases strict behind_pin on match-invoice/route.ts, banking.delta.02))"
+routes,src/app/api/transactions/[id]/match-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-invoice
+tests,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 65/65 (tests/banking/test_transaction_match_invoice_route.py)
+tests,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 6/6 (tests/banking/test_transaction_match_invoice_preview_parity.py)
 files,src/lib/transactions/match-batch.ts,delta,delta b0b481b9d..f55bc8614: +601/-77; ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
 files,src/lib/transactions/propose.ts,delta,delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 files,src/lib/transactions/batch-allocation-events.ts,delta,delta b0b481b9d..f55bc8614: +8/-0; ported early by banking.api.02: services/api/src/api/transactions/batch_allocation_events.py (whole file)
@@ -706,4 +706,14 @@ files,src/lib/transactions/previous-system-rows.ts,done,ported early by banking.
 files,src/lib/transactions/__tests__/previous-system-rows.test.ts,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_previous_system_rows_lib.py
 tests,src/lib/transactions/__tests__/previous-system-rows.test.ts,done,ported early by banking.delta.01: cases 10/10 (tests/banking/test_previous_system_rows_lib.py)
 files,src/app/api/transactions/[id]/match-invoice/__tests__/sale-first.test.ts,done,banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_invoice_sale_first.py
-tests,src/app/api/transactions/[id]/match-invoice/__tests__/sale-first.test.ts,done,"banking.delta.02: cases 15/15 (tests/banking/test_transaction_match_invoice_sale_first.py; 9 strict behind_pin on match-invoice/route.ts, which the chunk's later part brings)"
+tests,src/app/api/transactions/[id]/match-invoice/__tests__/sale-first.test.ts,done,banking.delta.02: cases 15/15 (tests/banking/test_transaction_match_invoice_sale_first.py)
+stubs,api.invoices.service.book_customer_bank_match,done,implemented by banking.delta.02
+stubs,api.bookkeeping.line_balance.line_balance,done,implemented by banking.delta.02
+stubs,api.bookkeeping.line_balance.stored_line_amount,done,implemented by banking.delta.02
+stubs,api.bookkeeping.service.UnattendedCommitLimitExceededError,done,implemented by banking.delta.02
+stubs,api.invoices.book_customer_bank_match,done,implemented by banking.delta.02
+stubs,api.invoices.match_payment_plan.plan_transaction_invoice_match,done,implemented by banking.delta.02
+stubs,api.invoices.apply_invoice_payment.paid_lines_ore_left,done,implemented by banking.delta.02
+stubs,api.bookkeeping.unattended_ceiling,done,implemented by banking.delta.02
+stubs,api.bookkeeping.line_balance,done,implemented by banking.delta.02
+files,src/lib/transactions/invoice-document-refusal.ts,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)

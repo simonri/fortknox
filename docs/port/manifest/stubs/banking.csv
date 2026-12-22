@@ -115,3 +115,11 @@ api.bookkeeping.invoice_lines.build_invoice_cash_lines,bookkeeping,banking.delta
 api.invoices.match_payment_plan.plan_match_payment,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:planMatchPayment (invoicing.delta.15 brings planTransactionInvoiceMatch)
 api.invoices.match_payment_plan.fx_paid_in_invoice_currency,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:fxPaidInInvoiceCurrency
 api.invoices.sale_first,invoicing,banking.delta.02,"src/lib/invoices/sale-first.ts:planSaleBeforeSettlement,bookSaleBeforeSettlement,settlementBooksSaleFirst,clearsReceivable (invoicing.api.26 brings the ById and batch forms)"
+api.invoices.book_customer_bank_match,invoicing,banking.delta.02,src/lib/invoices/book-customer-bank-match.ts (ported ahead whole; invoicing.api.22 owns the file and its test)
+api.invoices.match_payment_plan.plan_transaction_invoice_match,invoicing,banking.delta.02,src/lib/invoices/match-payment-plan.ts:planTransactionInvoiceMatch (ported ahead with its parity fixture; invoicing.delta.15 owns the row)
+api.invoices.apply_invoice_payment.paid_lines_ore_left,invoicing,banking.delta.02,src/lib/invoices/apply-invoice-payment.ts:paidLinesOreLeft (ported ahead)
+api.invoices.customer_loss_doubtful.release_doubtful_reserve,invoicing,banking.delta.02,src/lib/customer-loss/doubtful.ts:releaseDoubtfulReserve (PortStub; the releaseDoubtfulReserveAfterChange hook around it is ported)
+api.bookkeeping.unattended_ceiling,bookkeeping,banking.delta.02,src/lib/bookkeeping/unattended-ceiling.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.line_balance,bookkeeping,banking.delta.02,src/lib/bookkeeping/line-balance.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.service.link_basis_columns_for,bookkeeping,banking.delta.02,src/lib/links/stamp.ts:linkBasisColumnsFor (behaving stub: no pending-operation scope and no evidence shape check)
+api.vat.voucher_filed_period_warning.filed_period_voucher_warning,vat,banking.delta.02,src/lib/vat/voucher-filed-period-warning.ts:filedPeriodVoucherWarning (an unattended customer bank match)

@@ -1,4 +1,4 @@
-"""Re-record banking.api.02's parity fixtures from Accounted (PLAN §6.2, the customer-invoice match routes' money math).
+"""Re-record banking.api.02's parity fixtures from Accounted (PLAN §6.2, the customer-invoice match preview's money math).
 
   docs/port/tools/parity/setup.sh                                        # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_banking_match_invoice.py        # writes the *.expected.json.gz files
@@ -9,9 +9,7 @@ Covers, through banking_match_invoice_oracle.ts (the route bodies' own statement
   rate), remaining / paid / total balances around the öre band, booked and never-booked invoices, both accounting
   methods, entity types, payment accounts and dimension bags, a named overpayment or fee account, a sale booked first and
   what 1510 carries: fx_conversion (paid_in_invoice_currency), is_fully_paid, the overshoot, overpayment, fee and
-  cash-partial refusals, entry_type, the lines, overpayment and payment_fee;
-- the POST's FX conversion (txAbsSek through resolveSekAmount, paidInInvoiceCurrency at a rate);
-- the POST's custom-lines balance check (INVOICE_PAID_LINES_UNBALANCED's totals).
+  cash-partial refusals, entry_type, the lines, overpayment and payment_fee.
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -146,21 +144,6 @@ def _preview_case(rng: random.Random) -> list[object]:
   ]
 
 
-def _custom_lines(rng: random.Random) -> list[dict[str, object]]:
-  amount = _money(rng)
-  shape = rng.randrange(5)
-  if shape == 0:
-    return [{"debit_amount": amount, "credit_amount": 0}, {"debit_amount": 0, "credit_amount": amount}]
-  if shape == 1:  # split credits whose float sum drifts
-    a = round(amount * 0.3, 2)
-    return [{"debit_amount": amount, "credit_amount": 0}, {"debit_amount": 0, "credit_amount": a}, {"debit_amount": 0, "credit_amount": round(amount - a, 2)}]
-  if shape == 2:  # off by a cent or a half-öre
-    return [{"debit_amount": amount, "credit_amount": 0}, {"debit_amount": 0, "credit_amount": round(amount + rng.choice((0.01, -0.01, 0.005, 0.004)), 3)}]
-  if shape == 3:  # nothing debited
-    return [{"debit_amount": 0, "credit_amount": 0}, {"debit_amount": 0, "credit_amount": 0}]
-  return [{"debit_amount": 0.1, "credit_amount": 0}, {"debit_amount": 0.2, "credit_amount": 0}, {"debit_amount": 0, "credit_amount": 0.3}]
-
-
 def record(export: str, cases: list[list[object]], out: str) -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": [{"args": args} for args in cases]}, f, ensure_ascii=False)
@@ -173,12 +156,6 @@ def main() -> None:
   BANKING.mkdir(parents=True, exist_ok=True)
   preview_cases = [_preview_case(rng) for _ in range(2000)]
   record("preview", preview_cases, "match_invoice_preview.expected.json.gz")
-  record(
-    "postFx",
-    [[_tx(rng, _money(rng)), rng.choice((11.4967, 10.45, 9.2134, 0.0915, 1, 123.456))] for _ in range(400)],
-    "match_invoice_post_fx.expected.json.gz",
-  )
-  record("customLinesCheck", [[_custom_lines(rng)] for _ in range(400)], "match_invoice_custom_lines.expected.json.gz")
 
 
 if __name__ == "__main__":

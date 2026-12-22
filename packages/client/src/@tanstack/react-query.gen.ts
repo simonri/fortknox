@@ -9703,10 +9703,10 @@ export const matchInvoicePreviewOptions = (
 /**
  * Confirm an invoice match
  *
- * Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the
- * payment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the
- * invoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is
- * written; a failure after the first posted verifikat names it (`posted_ids`).
+ * Match an income row to a customer invoice: a person confirms a suggestion in the match dialog. The booking itself (the
+ * guards, the verifikat, the row and invoice compare-and-sets, the payment row, the invoice PDF, the log and the events) is
+ * book_customer_bank_match, shared with the v1 door and the approval of a staged match. A row that is already booked answers
+ * 409 MATCH_INVOICE_TX_ALREADY_BOOKED, naming the verifikat and how to undo it first; nothing here reverses anything.
  */
 export const matchInvoiceMutation = (
   options?: Partial<Options<MatchInvoiceData>>,

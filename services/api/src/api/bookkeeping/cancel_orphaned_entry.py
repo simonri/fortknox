@@ -132,7 +132,7 @@ async def reverse_orphaned_journal_entry(
   )
 
 
-async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, journal_entry_id: str, explanation: str) -> None:
+async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, journal_entry_id: str, explanation: str) -> bool:
   """Compensation for the payment-flow CAS guard: a payment voucher was posted, but the invoice row was settled by a
   concurrent request between our read and write, so the voucher belongs to no payment. Cancel it and document the
   voucher-number gap (BFNAR 2013:2 requires gaps to be explained).
@@ -140,6 +140,9 @@ async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID 
   The cancel and the gap explanation run in one database transaction through the engine's gated cleanup door
   (cancel_orphaned_entry): a posted voucher can only be cancelled there, and only as the fresh orphan of the acting
   user's own workflow. The voucher keeps its lines. Best-effort by design: failures are logged loudly, not raised.
+
+  Returns True when the voucher is cancelled, False when it stays posted: a caller that reports what stands (a partial
+  commit) names it then.
   """
   try:
     error = await engine.cancel_orphaned_entry(session, company_id, user_id, journal_entry_id, gap_explanation=explanation)
@@ -153,9 +156,12 @@ async def cancel_orphaned_payment_entry(session: AsyncSession, company_id: UUID 
         journalEntryId=journal_entry_id,
         explanation=explanation,
       )
+      return False
+    return True
   except PortStub:
     raise
   except Exception as e:
     # Hard never-throw guarantee: the caller is about to return the correct CAS-conflict response, and an unexpected
     # failure here must not replace it with a 500.
     log.error("unexpected failure while cancelling orphaned payment voucher", error=repr(e), companyId=str(company_id), journalEntryId=journal_entry_id)
+    return False

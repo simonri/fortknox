@@ -24,7 +24,6 @@ from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.match_fakes import Recorder, insert_customer, insert_invoice, insert_items, recorder
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -196,9 +195,6 @@ class TestPreviewIsTheBooking:
     assert "document_dimensions" not in shown
 
 
-MATCH_INVOICE_AT_PIN = behind_pin("files", "src/app/api/transactions/[id]/match-invoice/route.ts", "the overpayment account of a match (banking.delta.02)")
-
-
 class TestACustomerWhoPaidAKronaOrMoreTooMuch:
   """crm#1045: a RUT invoice on kontantmetoden with 418,75 left to pay, settled by a 420,00 bank row."""
 
@@ -241,7 +237,6 @@ class TestACustomerWhoPaidAKronaOrMoreTooMuch:
     assert shown.json()["lines"] == []
     assert shown.json()["overpayment"] == {"excess": 1.25, "accounts": ["2420", "3740"], "account": None}
 
-  @MATCH_INVOICE_AT_PIN
   async def test_with_3740_the_preview_is_the_booking_1930_at_the_bank_row_the_excess_on_3740(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
   ) -> None:

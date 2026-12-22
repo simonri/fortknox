@@ -19,7 +19,7 @@ from api.invoices import sale_first
 from api.models.user import User
 from api.tests.banking.conftest import fetch_row, insert_document
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
-from api.tests.banking.test_transaction_match_invoice_route import AT_PIN, MI, accrual, amounts, issued, match, mi, payments, tx
+from api.tests.banking.test_transaction_match_invoice_route import MI, accrual, amounts, issued, match, mi, payments, tx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -117,7 +117,6 @@ async def nothing_settled(session: AsyncSession, mi: MI, t: UUID, inv: UUID) -> 
 
 
 class TestMatchBooksTheSaleFirst:
-  @AT_PIN
   async def test_books_the_sale_first_then_clears_1510_with_the_payment_and_names_the_sale(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -137,7 +136,6 @@ class TestMatchBooksTheSaleFirst:
     assert mi.created[0][2]["source_type"] == "invoice_paid"
     assert amounts(mi) == [("1930", 12500, 0), ("1510", 0, 12500)]
 
-  @AT_PIN
   async def test_clears_what_the_sale_will_leave_on_1510_off_its_dry_run_no_voucher_holds_it_yet(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -149,7 +147,6 @@ class TestMatchBooksTheSaleFirst:
     assert res.json()["invoice_status"] == "paid"
     assert set(amounts(mi)) >= FOREIGN_ROWS
 
-  @AT_PIN
   async def test_re_attaches_the_invoice_pdf_from_the_sale_verifikat_booked_first(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -161,7 +158,6 @@ class TestMatchBooksTheSaleFirst:
     assert res.status_code == 200, res.text
     assert await documents(session, mi.ids["je-1"]) == ["F-2024001.pdf"]
 
-  @AT_PIN
   async def test_a_partial_payment_books_the_whole_sale_then_the_partial_clearing(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -175,7 +171,6 @@ class TestMatchBooksTheSaleFirst:
     assert amounts(mi) == [("1930", 5000, 0), ("1510", 0, 5000)]
     assert mi.order == ["sale", "create"]
 
-  @AT_PIN
   async def test_refuses_with_the_bokfor_code_and_writes_nothing_when_the_plan_refuses(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -188,7 +183,6 @@ class TestMatchBooksTheSaleFirst:
     assert sale.booked == []
     await nothing_settled(session, mi, t, inv)
 
-  @AT_PIN
   async def test_refuses_with_the_bokfor_code_and_writes_nothing_when_booking_the_sale_is_refused(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -203,7 +197,6 @@ class TestMatchBooksTheSaleFirst:
     assert len(sale.booked) == 1
     await nothing_settled(session, mi, t, inv)
 
-  @AT_PIN
   async def test_names_the_sale_in_posted_ids_when_the_payment_verifikat_then_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -216,7 +209,6 @@ class TestMatchBooksTheSaleFirst:
     assert res.json()["error"]["details"]["posted_ids"] == {"sale_journal_entry_id": mi.ids["je-sale"]}
     assert (await fetch_row(session, "invoices", inv))["status"] == "sent"
 
-  @AT_PIN
   async def test_an_already_booked_invoice_pays_as_before_with_no_sale_named(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:
@@ -259,7 +251,6 @@ class TestMatchBooksTheSaleFirst:
     assert sale.planned == []
     assert "sale_journal_entry_id" not in res.json()
 
-  @AT_PIN
   async def test_edited_rows_that_clear_1510_still_book_the_sale_first(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder, sale: Sale
   ) -> None:

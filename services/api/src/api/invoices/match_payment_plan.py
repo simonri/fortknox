@@ -6,11 +6,10 @@ Shared with the MCP tools that STAGE that operation, so a match the approval wou
 from the same inputs: the two currencies, the pure-SEK öre absorption and the invoice's remaining amount after earlier
 partial payments (crm#253).
 
-plan_match_payment and fx_paid_in_invoice_currency are at f55bc8614, ported early by banking.delta.02 (the match-invoice
-preview runs them); plan_transaction_invoice_match moves onto them with this file's own delta row.
+At f55bc8614, ported early by banking.delta.02: the match-invoice preview and book_customer_bank_match run it.
 
 Read-only: the only side effect is the exchange-rate cache fetch_exchange_rate maintains for a cross-currency match.
-Result dicts keep the TS's camelCase keys ({ok, fx, paidAmount, plan} or {ok, code, ...}).
+Result dicts keep the TS's camelCase keys ({ok, fx, paidAmount, plan, overpayment, fee} or {ok, code, ...}).
 """
 
 from collections.abc import Mapping
@@ -26,7 +25,7 @@ from api.common.pdf.number_text import js_date_parse_ms
 from api.currency import riksbanken
 from api.currency.currency_utils import resolve_sek_amount
 from api.invoices.apply_invoice_payment import plan_invoice_payment
-from api.money import from_double, js_math_round, js_round2, round_ore, to_double
+from api.money import from_double, round_ore, to_double
 
 _MS_PER_DAY = 86_400_000
 
@@ -116,12 +115,17 @@ def fx_paid_in_invoice_currency(sek_amount: Any, rate: Any, invoice: Mapping[str
   return fx_settlement_outcome(sek_amount, rate, _remaining_of(invoice), "customer").paid_in_invoice_currency
 
 
-async def plan_transaction_invoice_match(session: AsyncSession, transaction: Mapping[str, Any], invoice: Mapping[str, Any]) -> dict[str, Any]:
+async def plan_transaction_invoice_match(
+  session: AsyncSession, transaction: Mapping[str, Any], invoice: Mapping[str, Any], opts: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
   """planTransactionInvoiceMatch. `transaction`: {amount, amount_sek?, currency, exchange_rate?, date}; `invoice`:
-  {currency, total, paid_amount?, remaining_amount?}.
+  {currency, total, paid_amount?, remaining_amount?}; `opts`: {overpaymentAccount?, feeAccount?, manualExchangeRate?}.
 
   paidAmount is denominated in the INVOICE's currency (the unit of invoices.paid_amount / remaining_amount and
-  invoice_payments.amount). Pure-SEK settlements absorb sub-krona öresavrundning, as the dashboard and v1 routes do."""
+  invoice_payments.amount). The overshoot guard, the paid/remaining math and the named accounts are plan_match_payment, the
+  one step the preview runs too. `fx` is {required: False} or {required: True, rate, paidInInvoiceCurrency, source}, the
+  source 'manual' for a rate the caller supplied, else 'riksbanken'."""
+  opts = opts or {}
   tx_currency = transaction.get("currency")
   tx_is_foreign = bool(tx_currency) and tx_currency != "SEK"
   exchange_rate = transaction.get("exchange_rate")
@@ -129,24 +133,30 @@ async def plan_transaction_invoice_match(session: AsyncSession, transaction: Map
   if tx_is_foreign and amount_sek is None and not (exchange_rate is not None and to_double(exchange_rate) > 0):
     return {"ok": False, "code": "MATCH_INVOICE_TX_FX_RATE_MISSING"}
 
-  tx_abs_sek = js_round2(
+  tx_abs_sek = round_ore(
     resolve_sek_amount(abs(to_double(transaction["amount"])), abs(to_double(amount_sek)) if amount_sek is not None else None, tx_currency, exchange_rate)
   )
 
   fx: dict[str, Any] = {"required": False}
   if tx_currency != invoice["currency"]:
-    rate = await _payment_day_rate(session, invoice["currency"], transaction["date"])
+    manual = opts.get("manualExchangeRate")
+    manual_rate = to_double(manual) if manual is not None and to_double(manual) > 0 else None
+    rate = manual_rate if manual_rate is not None else await _payment_day_rate(session, invoice["currency"], transaction["date"])
     if rate is None:
       return {"ok": False, "code": "MATCH_INVOICE_FX_RATE_UNAVAILABLE"}
     fx = {
       "required": True,
       "rate": from_double(rate),
-      "paidInInvoiceCurrency": from_double(js_math_round((to_double(tx_abs_sek) / rate) * 10000) / 10000),
+      "paidInInvoiceCurrency": from_double(fx_paid_in_invoice_currency(tx_abs_sek, rate, invoice)),
+      "source": "manual" if manual_rate is not None else "riksbanken",
     }
   paid_amount = fx["paidInInvoiceCurrency"] if fx["required"] else transaction["amount"]
 
-  pure_sek = tx_currency == "SEK" and invoice["currency"] == "SEK"
-  payment = plan_invoice_payment(invoice, paid_amount, {"absorbOreRounding": pure_sek})
-  if not payment["ok"]:
-    return {"ok": False, "code": payment["code"], "currency": invoice["currency"], "absorbsOre": pure_sek, "details": payment["details"]}
-  return {"ok": True, "fx": fx, "paidAmount": paid_amount, "plan": payment["plan"]}
+  step = plan_match_payment(
+    invoice,
+    paid_amount,
+    pure_sek=tx_currency == "SEK" and invoice["currency"] == "SEK",
+    overpayment_account=opts.get("overpaymentAccount"),
+    fee_account=opts.get("feeAccount"),
+  )
+  return {**step, "fx": fx} if step["ok"] else step
