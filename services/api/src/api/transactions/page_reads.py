@@ -130,6 +130,16 @@ def _int(raw: str | None, default: int) -> int:
     return default
 
 
+_OPEN_INVOICE_SQL = """i.document_type = 'invoice' AND i.credited_invoice_id IS NULL AND i.total >= 0
+            AND i.status IN ('sent', 'overdue', 'partially_paid') AND i.remaining_amount > 0"""
+"""filterOwedInvoices: real invoices (no proformas, no credit notes) that still owe something."""
+
+_OPEN_SUPPLIER_INVOICE_SQL = "si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0"
+
+_PASTE_OPEN_INVOICES_MAX = 20_000
+"""PASTE_OPEN_INVOICES_MAX of open-invoice-search.ts: a bound on a runaway read."""
+
+
 async def _ids(request: Request, *keys: str) -> dict[str, list[str]]:
   """Id lists from a JSON body (POST, so a long `.in()` list never meets a URL limit); anything not a uuid is dropped,
   as the page's UUID_RE guard dropped it before it reached a filter."""
@@ -413,20 +423,18 @@ async def bank_connection_sync_list(ctx: RouteContext) -> Response:
 @router.get("/transactions/open-invoices", summary="Open customer invoices a payment can be matched to", response_model=None)
 @with_route_context("transaction.open_invoices")
 async def open_invoices(request: Request, ctx: RouteContext) -> Response:
-  """searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what
+  """searchOpenInvoices (`limit=200`), newest first: what
   filterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`
   matches the invoice number or the customer's name across every open invoice, not only the newest."""
   term = js_trim(request.query_params.get("q") or "")
-  order = "i.due_date ASC" if request.query_params.get("order") == "due_date" else "i.invoice_date DESC, i.id ASC"
   limit = _int(request.query_params.get("limit"), 0)
   try:
     data = await _rows(
       ctx,
       f"""SELECT i.*, to_jsonb(cu) AS customer FROM invoices i LEFT JOIN customers cu ON cu.id = i.customer_id
-          WHERE i.company_id = :c AND i.document_type = 'invoice' AND i.credited_invoice_id IS NULL AND i.total >= 0
-            AND i.status IN ('sent', 'overdue', 'partially_paid') AND i.remaining_amount > 0
+          WHERE i.company_id = :c AND {_OPEN_INVOICE_SQL}
             {"AND (i.invoice_number ILIKE :q OR cu.name ILIKE :q)" if term else ""}
-          ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
+          ORDER BY i.invoice_date DESC, i.id ASC{" LIMIT :limit" if limit > 0 else ""}""",
       {"c": ctx.company_id, "limit": limit, **({"q": f"%{escape_like_pattern(term)}%"} if term else {})},
     )
   except PageReadFailed as e:
@@ -454,20 +462,19 @@ async def paid_invoice_ids(request: Request, ctx: RouteContext) -> Response:
 @router.get("/transactions/open-supplier-invoices", summary="Open supplier invoices a payment can be matched to", response_model=None)
 @with_route_context("transaction.open_supplier_invoices")
 async def open_supplier_invoices(request: Request, ctx: RouteContext) -> Response:
-  """searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the
+  """searchOpenSupplierInvoices (`limit=200`), newest first: the
   statuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`
   matches the supplier's invoice number or name across every open invoice."""
   q = request.query_params
   term = js_trim(q.get("q") or "")
-  order = "si.due_date ASC" if q.get("order") == "due_date" else "si.invoice_date DESC, si.id ASC"
   limit = _int(q.get("limit"), 0)
   try:
     data = await _rows(
       ctx,
       f"""SELECT si.*, to_jsonb(s) AS supplier FROM supplier_invoices si LEFT JOIN suppliers s ON s.id = si.supplier_id
-          WHERE si.company_id = :c AND si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0
+          WHERE si.company_id = :c AND {_OPEN_SUPPLIER_INVOICE_SQL}
             {"AND (si.supplier_invoice_number ILIKE :q OR s.name ILIKE :q)" if term else ""}
-          ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
+          ORDER BY si.invoice_date DESC, si.id ASC{" LIMIT :limit" if limit > 0 else ""}""",
       {
         "c": ctx.company_id,
         "statuses": list(MATCHABLE_SUPPLIER_INVOICE_STATUSES),
@@ -492,6 +499,68 @@ async def paid_supplier_invoice_ids(request: Request, ctx: RouteContext) -> Resp
          WHERE company_id = :c AND supplier_invoice_id = ANY(CAST(:ids AS uuid[])) AND journal_entry_id IS NOT NULL""",
       {"c": ctx.company_id, "ids": ids},
     )
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.post("/transactions/invoices-for-paste", summary="The invoices a pasted list of numbers is resolved against", response_model=None)
+@with_route_context("transaction.invoices_for_paste")
+async def invoices_for_paste(request: Request, ctx: RouteContext) -> Response:
+  """loadInvoicesForPaste's reads: every open invoice of the direction (`open`, by id) and the invoices outside that set
+  (`closed`) whose number, or for a supplier invoice also payment reference, is one of `numbers`."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = {}
+  body = body if isinstance(body, dict) else {}
+  raw = body.get("numbers")
+  numbers = [n for n in raw if isinstance(n, str) and "\x00" not in n] if isinstance(raw, list) else []
+  params: dict[str, Any] = {"c": ctx.company_id}
+  if body.get("kind") == "supplier":
+    params["statuses"] = list(MATCHABLE_SUPPLIER_INVOICE_STATUSES)
+    select = """SELECT si.id, si.supplier_invoice_number, si.payment_reference, si.arrival_number, si.status, si.total,
+                       si.remaining_amount, si.currency, si.exchange_rate, si.due_date, si.invoice_date,
+                       CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('name', s.name) END AS supplier
+                FROM supplier_invoices si LEFT JOIN suppliers s ON s.id = si.supplier_id
+                WHERE si.company_id = :c"""
+    is_open, row_id = _OPEN_SUPPLIER_INVOICE_SQL, "si.id"
+    named = "(si.supplier_invoice_number = ANY(CAST(:numbers AS text[])) OR si.payment_reference = ANY(CAST(:numbers AS text[])))"
+  else:
+    select = """SELECT i.id, i.invoice_number, i.status, i.total, i.remaining_amount, i.currency, i.exchange_rate, i.due_date,
+                       i.invoice_date, CASE WHEN cu.id IS NOT NULL THEN jsonb_build_object('name', cu.name) END AS customer
+                FROM invoices i LEFT JOIN customers cu ON cu.id = i.customer_id
+                WHERE i.company_id = :c"""
+    is_open, row_id = _OPEN_INVOICE_SQL, "i.id"
+    named = "i.invoice_number = ANY(CAST(:numbers AS text[]))"
+  try:
+    open_rows = await _rows(ctx, f"{select} AND {is_open} ORDER BY {row_id} LIMIT {_PASTE_OPEN_INVOICES_MAX}", params)
+    named_rows = await _rows(ctx, f"{select} AND {named} ORDER BY {row_id}", {"c": ctx.company_id, "numbers": numbers}) if numbers else []
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  open_ids = {row["id"] for row in open_rows}
+  return _json({"data": {"open": open_rows, "closed": [row for row in named_rows if row["id"] not in open_ids]}})
+
+
+@router.post("/transactions/invoices-by-id", summary="Invoices of one direction by id, with the counterparty", response_model=None)
+@with_route_context("transaction.invoices_by_id")
+async def invoices_by_id(request: Request, ctx: RouteContext) -> Response:
+  """MatchAllocationDialog's prefill read: the suggested invoices past the newest the picker loads."""
+  try:
+    body = await request.json()
+  except ValueError:
+    body = {}
+  ids = (await _ids(request, "ids"))["ids"]
+  supplier = isinstance(body, dict) and body.get("kind") == "supplier"
+  sql = (
+    """SELECT si.*, to_jsonb(s) AS supplier FROM supplier_invoices si LEFT JOIN suppliers s ON s.id = si.supplier_id
+       WHERE si.company_id = :c AND si.id = ANY(CAST(:ids AS uuid[]))"""
+    if supplier
+    else """SELECT i.*, to_jsonb(cu) AS customer FROM invoices i LEFT JOIN customers cu ON cu.id = i.customer_id
+       WHERE i.company_id = :c AND i.id = ANY(CAST(:ids AS uuid[]))"""
+  )
+  try:
+    data = await _rows(ctx, sql, {"c": ctx.company_id, "ids": ids})
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
   return _json({"data": data})

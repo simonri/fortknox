@@ -285,6 +285,8 @@ import {
   inviteMember,
   inviteToTeam,
   invoiceReferences,
+  invoicesById,
+  invoicesForPaste,
   journalEntryChain,
   kivraWebhook,
   kommuner,
@@ -1013,6 +1015,8 @@ import type {
   InviteMemberData,
   InviteToTeamData,
   InvoiceReferencesData,
+  InvoicesByIdData,
+  InvoicesForPasteData,
   JournalEntryChainData,
   JournalEntryChainError,
   KivraWebhookData,
@@ -10303,7 +10307,7 @@ export const openInvoicesQueryKey = (options?: Options<OpenInvoicesData>) =>
 /**
  * Open customer invoices a payment can be matched to
  *
- * searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what
+ * searchOpenInvoices (`limit=200`), newest first: what
  * filterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`
  * matches the invoice number or the customer's name across every open invoice, not only the newest.
  */
@@ -10359,7 +10363,7 @@ export const openSupplierInvoicesQueryKey = (
 /**
  * Open supplier invoices a payment can be matched to
  *
- * searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the
+ * searchOpenSupplierInvoices (`limit=200`), newest first: the
  * statuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`
  * matches the supplier's invoice number or name across every open invoice.
  */
@@ -10403,6 +10407,57 @@ export const paidSupplierInvoiceIdsMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await paidSupplierInvoiceIds({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The invoices a pasted list of numbers is resolved against
+ *
+ * loadInvoicesForPaste's reads: every open invoice of the direction (`open`, by id) and the invoices outside that set
+ * (`closed`) whose number, or for a supplier invoice also payment reference, is one of `numbers`.
+ */
+export const invoicesForPasteMutation = (
+  options?: Partial<Options<InvoicesForPasteData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InvoicesForPasteData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvoicesForPasteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoicesForPaste({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Invoices of one direction by id, with the counterparty
+ *
+ * MatchAllocationDialog's prefill read: the suggested invoices past the newest the picker loads.
+ */
+export const invoicesByIdMutation = (
+  options?: Partial<Options<InvoicesByIdData>>,
+): UseMutationOptions<unknown, DefaultError, Options<InvoicesByIdData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<InvoicesByIdData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await invoicesById({
         ...options,
         ...fnOptions,
         throwOnError: true,

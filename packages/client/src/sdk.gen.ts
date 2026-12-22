@@ -720,6 +720,10 @@ import type {
   InviteToTeamResponses,
   InvoiceReferencesData,
   InvoiceReferencesResponses,
+  InvoicesByIdData,
+  InvoicesByIdResponses,
+  InvoicesForPasteData,
+  InvoicesForPasteResponses,
   JournalEntryChainData,
   JournalEntryChainErrors,
   JournalEntryChainResponses,
@@ -7203,7 +7207,7 @@ export const bankConnectionSyncList = <ThrowOnError extends boolean = false>(
 /**
  * Open customer invoices a payment can be matched to
  *
- * searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what
+ * searchOpenInvoices (`limit=200`), newest first: what
  * filterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`
  * matches the invoice number or the customer's name across every open invoice, not only the newest.
  */
@@ -7240,7 +7244,7 @@ export const paidInvoiceIds = <ThrowOnError extends boolean = false>(
 /**
  * Open supplier invoices a payment can be matched to
  *
- * searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the
+ * searchOpenSupplierInvoices (`limit=200`), newest first: the
  * statuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`
  * matches the supplier's invoice number or name across every open invoice.
  */
@@ -7272,6 +7276,43 @@ export const paidSupplierInvoiceIds = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/paid-supplier-invoice-ids",
+    ...options,
+  });
+
+/**
+ * The invoices a pasted list of numbers is resolved against
+ *
+ * loadInvoicesForPaste's reads: every open invoice of the direction (`open`, by id) and the invoices outside that set
+ * (`closed`) whose number, or for a supplier invoice also payment reference, is one of `numbers`.
+ */
+export const invoicesForPaste = <ThrowOnError extends boolean = false>(
+  options?: Options<InvoicesForPasteData, ThrowOnError>,
+): RequestResult<InvoicesForPasteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    InvoicesForPasteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/invoices-for-paste",
+    ...options,
+  });
+
+/**
+ * Invoices of one direction by id, with the counterparty
+ *
+ * MatchAllocationDialog's prefill read: the suggested invoices past the newest the picker loads.
+ */
+export const invoicesById = <ThrowOnError extends boolean = false>(
+  options?: Options<InvoicesByIdData, ThrowOnError>,
+): RequestResult<InvoicesByIdResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    InvoicesByIdResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/invoices-by-id",
     ...options,
   });
 

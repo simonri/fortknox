@@ -360,11 +360,9 @@ class TestPickers:
     await _customer_invoice(session, company, user, document_type="proforma")
 
     by_date = (await client.get("/transactions/open-invoices", params={"limit": 200})).json()["data"]
-    by_due = (await client.get("/transactions/open-invoices", params={"order": "due_date"})).json()["data"]
     paid = (await client.post("/transactions/paid-invoice-ids", json={"ids": [str(early)]})).json()
 
     assert [r["id"] for r in by_date] == [str(late), str(early)]
-    assert [r["id"] for r in by_due] == [str(early), str(late)]
     assert by_date[0]["customer"]["name"] == "Kund AB"
     assert paid == {"data": []}
 
@@ -374,11 +372,9 @@ class TestPickers:
     await _supplier_invoice(session, company, user, status="paid", remaining=0)
 
     picker = (await client.get("/transactions/open-supplier-invoices", params={"limit": 200})).json()["data"]
-    allocation = (await client.get("/transactions/open-supplier-invoices", params={"order": "due_date"})).json()["data"]
     paid = (await client.post("/transactions/paid-supplier-invoice-ids", json={"ids": [str(approved)]})).json()
 
     assert [r["id"] for r in picker] == [str(approved), str(registered)]
-    assert [r["id"] for r in allocation] == [str(registered), str(approved)]
     assert picker[0]["supplier"]["name"] == "Leverantör AB"
     assert paid == {"data": []}
 
@@ -416,6 +412,71 @@ class TestPickers:
     await _customer_invoice(session, company, user, total=-15000, subtotal=-12000, vat_amount=-3000)
 
     assert (await client.get("/transactions/open-invoices")).json() == {"data": []}
+
+  async def test_a_paste_reads_every_open_customer_invoice_then_the_named_ones_outside_that_set(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # loadInvoicesForPaste's queries (open-invoice-search.test.ts).
+    open_ids = {
+      str(await _customer_invoice(session, company, user, invoice_number="1001")),
+      str(await _customer_invoice(session, company, user, invoice_number="1003", status="partially_paid")),
+    }
+    paid = await _customer_invoice(session, company, user, invoice_number="1002", status="paid", remaining=0)
+    await _customer_invoice(session, company, user, invoice_number="1004", status="paid", remaining=0)
+    other = await make_company(session, user.id, name="Annat AB", active=False)
+    await _customer_invoice(session, other, user, invoice_number="1002")
+
+    res = await client.post("/transactions/invoices-for-paste", json={"kind": "customer", "numbers": ["1001", "1002", "1003"]})
+
+    data = res.json()["data"]
+    assert [r["id"] for r in data["open"]] == sorted(open_ids)
+    assert data["closed"] == [
+      {
+        "id": str(paid),
+        "invoice_number": "1002",
+        "status": "paid",
+        "total": 15000,
+        "remaining_amount": 0,
+        "currency": "SEK",
+        "exchange_rate": None,
+        "due_date": "2026-02-14",
+        "invoice_date": "2026-01-15",
+        "customer": {"name": "Kund AB"},
+      }
+    ]
+
+  async def test_a_paste_reads_supplier_invoices_by_number_and_by_payment_reference_each_once(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    registered = await _supplier_invoice(session, company, user, supplier_invoice_number="A-1", status="registered")
+    both = await _supplier_invoice(session, company, user, supplier_invoice_number="B-2", payment_reference="B-2", status="paid", remaining=0)
+    by_ocr = await _supplier_invoice(session, company, user, supplier_invoice_number="C-3", payment_reference="5551234", status="paid", remaining=0)
+
+    res = await client.post("/transactions/invoices-for-paste", json={"kind": "supplier", "numbers": ["A-1", "B-2", "5551234"]})
+
+    data = res.json()["data"]
+    assert [r["id"] for r in data["open"]] == [str(registered)]
+    assert [r["id"] for r in data["closed"]] == sorted([str(both), str(by_ocr)])
+    assert data["open"][0]["supplier"] == {"name": "Leverantör AB"}
+
+  async def test_invoices_by_id_are_the_companys_own_with_the_counterparty(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    paid = await _customer_invoice(session, company, user, status="paid", remaining=0)
+    supplier_invoice = await _supplier_invoice(session, company, user)
+    other = await make_company(session, user.id, name="Annat AB", active=False)
+    foreign = await _customer_invoice(session, other, user)
+    ids = [str(paid), str(foreign), str(supplier_invoice), "inte-ett-id"]
+
+    customers = (await client.post("/transactions/invoices-by-id", json={"kind": "customer", "ids": ids})).json()["data"]
+    suppliers = (await client.post("/transactions/invoices-by-id", json={"kind": "supplier", "ids": ids})).json()["data"]
+
+    assert [(r["id"], r["customer"]["name"]) for r in customers] == [(str(paid), "Kund AB")]
+    assert [(r["id"], r["supplier"]["name"]) for r in suppliers] == [(str(supplier_invoice), "Leverantör AB")]
+
+  @pytest.mark.parametrize("path", ["/transactions/invoices-for-paste", "/transactions/invoices-by-id"])
+  async def test_the_dialogs_reads_return_401_when_not_authenticated(self, app: FastAPI, company: UUID, path: str) -> None:
+    assert (await anonymous(app, "POST", path)).status_code == 401
 
   async def test_open_rot_rut_payout_requests_are_the_unsettled_ones_newest_first(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User

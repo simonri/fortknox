@@ -6658,6 +6658,34 @@ export type PaidSupplierInvoiceIdsResponses = {
   200: unknown;
 };
 
+export type InvoicesForPasteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/invoices-for-paste";
+};
+
+export type InvoicesForPasteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type InvoicesByIdData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/invoices-by-id";
+};
+
+export type InvoicesByIdResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type UnmatchedOutgoingData = {
   body?: never;
   path?: never;

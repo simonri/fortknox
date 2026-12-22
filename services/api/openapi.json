@@ -10319,7 +10319,7 @@
           "transactions"
         ],
         "summary": "Open customer invoices a payment can be matched to",
-        "description": "searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what\nfilterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`\nmatches the invoice number or the customer's name across every open invoice, not only the newest.",
+        "description": "searchOpenInvoices (`limit=200`), newest first: what\nfilterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`\nmatches the invoice number or the customer's name across every open invoice, not only the newest.",
         "operationId": "open_invoices",
         "responses": {
           "200": {
@@ -10369,7 +10369,7 @@
           "transactions"
         ],
         "summary": "Open supplier invoices a payment can be matched to",
-        "description": "searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the\nstatuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`\nmatches the supplier's invoice number or name across every open invoice.",
+        "description": "searchOpenSupplierInvoices (`limit=200`), newest first: the\nstatuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`\nmatches the supplier's invoice number or name across every open invoice.",
         "operationId": "open_supplier_invoices",
         "responses": {
           "200": {
@@ -10396,6 +10396,56 @@
         "summary": "Which of the given supplier invoices already carry a payment voucher",
         "description": "loadOpenInvoicesForMatch's status-leak guard over supplier_invoice_payments.",
         "operationId": "paid_supplier_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoices-for-paste": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The invoices a pasted list of numbers is resolved against",
+        "description": "loadInvoicesForPaste's reads: every open invoice of the direction (`open`, by id) and the invoices outside that set\n(`closed`) whose number, or for a supplier invoice also payment reference, is one of `numbers`.",
+        "operationId": "invoices_for_paste",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoices-by-id": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Invoices of one direction by id, with the counterparty",
+        "description": "MatchAllocationDialog's prefill read: the suggested invoices past the newest the picker loads.",
+        "operationId": "invoices_by_id",
         "responses": {
           "200": {
             "description": "Successful Response",

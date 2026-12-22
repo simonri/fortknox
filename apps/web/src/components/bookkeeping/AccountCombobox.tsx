@@ -80,6 +80,10 @@ interface AccountComboboxProps {
   // The dropdown also narrows to the row's width so it cannot overflow a
   // dialog. Default (false) keeps the boxed Input every existing caller uses.
   flat?: boolean;
+  // Text of the empty field.
+  placeholder?: string;
+  // id of the <input>, for a host <Label htmlFor>.
+  id?: string;
 }
 
 export default function AccountCombobox({
@@ -95,6 +99,8 @@ export default function AccountCombobox({
   disabled = false,
   selectedName,
   flat = false,
+  placeholder = "Sök konto…",
+  id,
 }: AccountComboboxProps) {
   const [search, setSearch] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
@@ -501,7 +507,8 @@ export default function AccountCombobox({
     onFocus: handleFocus,
     onBlur: handleBlur,
     onKeyDown: handleKeyDown,
-    placeholder: "Sök konto…",
+    placeholder,
+    id,
     autoComplete: "off",
     disabled,
     "aria-describedby": showSelectedName ? selectedNameId : undefined,

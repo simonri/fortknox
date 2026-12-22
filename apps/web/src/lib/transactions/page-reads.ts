@@ -269,16 +269,12 @@ export function fetchBankSyncConnections(): Promise<
   return dataRead<BankSyncConnectionRow[]>("/bank-connections/sync-list");
 }
 
-/**
- * The open customer invoices (lib/invoices/open-invoice-search: `invoice_date` desc, 200, `term` matching the number
- * or the customer; MatchAllocationDialog: `due_date` asc).
- */
+/** The open customer invoices (lib/invoices/open-invoice-search): `term` matches the number or the customer. */
 export function fetchOpenInvoices<T>(opts: {
-  order: "invoice_date" | "due_date";
   limit?: number;
   term?: string;
 }): Promise<PageRead<T[]>> {
-  const q = new URLSearchParams({ order: opts.order });
+  const q = new URLSearchParams();
   if (opts.limit) q.set("limit", String(opts.limit));
   if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-invoices?${q.toString()}`);
@@ -293,11 +289,10 @@ export function fetchPaidInvoiceIds(
 
 /** The open supplier invoices, as fetchOpenInvoices reads the customer ones. */
 export function fetchOpenSupplierInvoices<T>(opts: {
-  order: "invoice_date" | "due_date";
   limit?: number;
   term?: string;
 }): Promise<PageRead<T[]>> {
-  const q = new URLSearchParams({ order: opts.order });
+  const q = new URLSearchParams();
   if (opts.limit) q.set("limit", String(opts.limit));
   if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-supplier-invoices?${q.toString()}`);
@@ -308,6 +303,25 @@ export function fetchPaidSupplierInvoiceIds(
   ids: string[],
 ): Promise<PageRead<{ supplier_invoice_id: string }[]>> {
   return dataRead("/transactions/paid-supplier-invoice-ids", { ids });
+}
+
+/**
+ * loadInvoicesForPaste's reads: every open invoice of the direction, and the ones outside that set whose number (or,
+ * for a supplier invoice, payment reference) is one of `numbers`.
+ */
+export function fetchInvoicesForPaste<T>(
+  kind: "customer" | "supplier",
+  numbers: string[],
+): Promise<PageRead<{ open: T[]; closed: T[] }>> {
+  return dataRead("/transactions/invoices-for-paste", { kind, numbers });
+}
+
+/** MatchAllocationDialog's prefill: the invoices of one direction by id, with the customer or supplier. */
+export function fetchInvoicesById<T>(
+  kind: "customer" | "supplier",
+  ids: string[],
+): Promise<PageRead<T[]>> {
+  return dataRead("/transactions/invoices-by-id", { kind, ids });
 }
 
 /** InvoicePicker's open ROT/RUT begäran, newest first. */

@@ -102,3 +102,32 @@ export function registrationNumberKey(
   if (SOLE_TRADER_REGISTRATION.test(cleaned)) return cleaned.slice(2, 12);
   return orgNumberKey(cleaned);
 }
+
+/**
+ * Whether two written numbers are the same number: {@link partyOrgKey} on both
+ * sides, so 556677-8899, 5566778899 and 165566778899 are one number and
+ * BE0123456789 and FR0123456789 are two. A side with nothing on it is not the
+ * same as anything.
+ */
+export function sameOrgNumber(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const key = partyOrgKey(a);
+  return key !== null && key === partyOrgKey(b);
+}
+
+/**
+ * What decides that two register cards are one party: the 10-digit key for a
+ * Swedish number, the letters and digits in upper case for any other, so a
+ * foreign registration number keeps its country and two countries' numbers
+ * with the same digits stay two parties. Mirrored by public.party_org_key,
+ * which the provider migration and the card merge read.
+ */
+export function partyOrgKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return (
+    orgNumberKey(value) ??
+    (value.replace(/[^0-9A-Za-z]/g, "").toUpperCase() || null)
+  );
+}
