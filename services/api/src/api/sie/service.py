@@ -293,3 +293,15 @@ async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tupl
   import's own archive, where an SIE arrival's original stays. Stub (PLAN 4.10), needed by documents.api.07
   (intake/arrivals summariseArrivals); until import_export ports the archive an SIE original is answered unsigned."""
   raise PortStub("storage:sie-files createSignedUrl")
+
+
+async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID | str, period_start: str) -> bool:
+  """src/lib/import/opening-balance/sie-file.ts previousYearHasBookkeeping: whether the year ending the day before
+  `period_start` holds a posted verifikat that is not a storno. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
+  raise PortStub("src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping")
+
+
+async def ensure_sie_fiscal_period(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, start_date: str, end_date: str) -> str:
+  """src/lib/import/sie-import.ts ensureFiscalPeriod: the id of the räkenskapsår an SIE file's dates name, created and
+  linked to the year ending the day before when none exists. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
+  raise PortStub("src/lib/import/sie-import.ts:ensureFiscalPeriod")

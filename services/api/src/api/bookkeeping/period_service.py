@@ -4,12 +4,16 @@ by bookkeeping.api.01, createNextPeriod with the year-end service).
 
 The functions raise a plain error with the TS's message on a refusal; the fiscal-year service matches on those
 messages, so their wording is load-bearing. lock_period is at the f55bc8614 pin (brought there early by
-bookkeeping.delta.03 for the lock route): its refusals carry their codes, as codedRefusal/userFacing did.
+bookkeeping.delta.03 for the lock route): its refusals carry their codes, as codedRefusal/userFacing did. So are,
+brought by bookkeeping.delta.24 with their tests: the SIE import hold in close_period and klarmarkera, the audit row's
+error-level report, create_next_period's Swedish name and chain healing, and the previous-year lookup. The other
+refusals' codes and hasEnded wait for bookkeeping.delta.28.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
 
 import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -20,17 +24,21 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.js_dates import civil_from_days, days_from_civil
 from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
 from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import, sie_hold_refusal
+from api.bookkeeping.suggest_fiscal_period import fiscal_year_name, next_fiscal_year_range
 from api.bookkeeping.validate_period_duration import validate_period_duration
 from api.common.dates import add_days_iso, today_iso_utc
+from api.common.js_error import database_error_fields
+from api.common.logger import create_logger
 from api.common.user_facing import user_facing
 from api.events.bus import event_bus
 from api.events.types import PeriodLocked, PeriodUnlocked, event
 from api.transactions import service as banking
 
 log = structlog.get_logger("period-service")
+# The period decisions' audit row: its failure has to reach the observability sink.
+_audit_log = create_logger("period-service")
 
 type PeriodRow = dict[str, Any]
 """A fiscal_periods row as PostgREST's JSON carried it (uuid and date columns as text)."""
@@ -123,7 +131,10 @@ async def _update_period(
 async def _audit(
   session: AsyncSession, *, user_id: UUID | str, company_id: UUID | str, record_id: str, description: str, old_state: Any, new_state: Any
 ) -> None:
-  """`supabase.from('audit_log').insert(...)` with its result unread: a refused insert does not fail the transition."""
+  """recordPeriodDecision: a period decision (unlock, klarmarkera, its undo) in the immutable audit_log, after the
+  period row has changed. Accounted wrote it with the service role, its session client having no INSERT policy there;
+  here the session itself may insert. Never raises: the change is made, so a failed write must not answer as a failed
+  decision. It is logged at error level (warnings never reach the observability sink), so a missing row is alertable."""
   try:
     async with session.begin_nested():
       await session.execute(
@@ -133,8 +144,12 @@ async def _audit(
         """),
         {"u": user_id, "c": company_id, "r": record_id, "d": description, "o": json.dumps(old_state), "n": json.dumps(new_state)},
       )
+  except DBAPIError as e:
+    code = (database_error_fields(e) or {}).get("code")
+    context = {"companyId": str(company_id), "fiscalPeriodId": record_id, "code": code}
+    _audit_log.error("audit_log insert failed for a period decision", Exception(pg_error_message(e) or "insert failed"), context)
   except Exception as e:
-    log.warning("audit_log insert failed", reason=repr(e))
+    _audit_log.error("audit_log insert threw for a period decision", e, {"companyId": str(company_id), "fiscalPeriodId": record_id})
 
 
 async def get_earliest_fiscal_period_start(session: AsyncSession, company_id: UUID | str) -> str | None:
@@ -247,10 +262,17 @@ async def close_period(session: AsyncSession, company_id: UUID | str, user_id: U
   if not period["closing_entry_id"]:
     raise PeriodServiceError("Year-end closing must be executed before closing the period")
 
-  updated = await _update_period(
-    session, company_id, str(fiscal_period_id), {"is_closed": True, "closed_at": datetime.now(UTC)}, failure="Failed to close period"
-  )
-  return updated
+  assert_no_unfinished_sie_import(period, "close")
+
+  try:
+    return await _update_period(
+      session, company_id, str(fiscal_period_id), {"is_closed": True, "closed_at": datetime.now(UTC)}, failure="Failed to close period"
+    )
+  except PeriodServiceError as err:
+    refusal = sie_hold_refusal(str(err), period["name"], "close")
+    if refusal is None:
+      raise
+    raise refusal from err
 
 
 # Max journal_entry ids per line-count query (Accounted's `.in()` URL bound; kept so the early exit is the same).
@@ -305,6 +327,9 @@ async def assert_period_externally_closable(session: AsyncSession, company_id: U
     raise PeriodServiceError("Period is already closed")
   if period["closing_entry_id"]:
     raise PeriodServiceError("Period has a closing entry in Accounted: use the normal year-end close instead")
+
+  assert_no_unfinished_sie_import(period, "mark_closed")
+
   if period["period_end"] > today_iso_utc():
     raise PeriodServiceError("Cannot mark a period that has not ended yet as closed")
 
@@ -374,16 +399,22 @@ async def mark_period_closed_externally(session: AsyncSession, company_id: UUID 
 
   now = datetime.now(UTC)
   # TOCTOU guard: a concurrent normal close makes this a 0-row update.
-  updated = await _update_period(
-    session,
-    company_id,
-    str(fiscal_period_id),
-    {"is_closed": True, "closed_at": now, "closed_externally": True},
-    " AND is_closed = false",
-    # `period.locked_at ?? now`: an already-locked year keeps its lock time.
-    extra_sets="locked_at = COALESCE(locked_at, :closed_at)",
-    failure="Failed to mark period as externally closed",
-  )
+  try:
+    updated = await _update_period(
+      session,
+      company_id,
+      str(fiscal_period_id),
+      {"is_closed": True, "closed_at": now, "closed_externally": True},
+      " AND is_closed = false",
+      # `period.locked_at ?? now`: an already-locked year keeps its lock time.
+      extra_sets="locked_at = COALESCE(locked_at, :closed_at)",
+      failure="Failed to mark period as externally closed",
+    )
+  except PeriodServiceError as err:
+    refusal = sie_hold_refusal(str(err), period["name"], "mark_closed")
+    if refusal is None:
+      raise
+    raise refusal from err
 
   await _audit(
     session,
@@ -431,28 +462,16 @@ async def reopen_externally_closed_period(session: AsyncSession, company_id: UUI
   return updated
 
 
-def _next_period_dates(current_end: str) -> tuple[str, str]:
-  """(start, end) of the period after one ending `current_end`: the day after, and twelve months on (setUTCMonth(+12)
-  with its day rollover) then setUTCDate(0), the last day of the month before."""
-  start = add_days_iso(current_end, 1)
-  year, month, day = (int(part) for part in start.split("-"))
-  # setUTCMonth(month + 12): same day twelve months on, a day past the month's end rolling into the next month.
-  rolled = civil_from_days(days_from_civil(year + 1, month, 1) + day - 1)
-  # setUTCDate(0): the last day of the month before the rolled date's month.
-  end_days = days_from_civil(rolled[0], rolled[1], 1) - 1
-  end_year, end_month, end_day = civil_from_days(end_days)
-  return start, f"{end_year:04d}-{end_month:02d}-{end_day:02d}"
-
-
 async def create_next_period(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, current_period_id: UUID | str) -> PeriodRow:
   """createNextPeriod (ported early by bookkeeping.api.01 for the year-end close): insert the twelve-month period that
-  follows the current one, named "FY 2025" or "FY 2025/2026", chained through previous_period_id. Raises with the TS's
+  follows the current one, named "Räkenskapsår 2025" or "Räkenskapsår 2025/2026", chained through previous_period_id. Raises with the TS's
   messages when the current period is missing, the duration is invalid, a period overlaps or the insert fails."""
   current = await fetch_period(session, company_id, current_period_id)
   if current is None:
     raise PeriodServiceError("Current fiscal period not found")
 
-  next_start, next_end = _next_period_dates(current["period_end"])
+  year = next_fiscal_year_range(current["period_end"])
+  next_start, next_end = year["start"], year["end"]
   duration_error = validate_period_duration(next_start, next_end, is_first_period=False)
   if duration_error:
     raise PeriodServiceError(duration_error)
@@ -474,8 +493,8 @@ async def create_next_period(session: AsyncSession, company_id: UUID | str, user
   if overlapping:
     raise PeriodServiceError("Next fiscal period already exists or overlaps with an existing period")
 
-  start_year, end_year = next_start[:4], next_end[:4]
-  name = f"FY {int(start_year)}" if start_year == end_year else f"FY {int(start_year)}/{int(end_year)}"
+  # The Swedish name of every other door that creates a year: it prints in the årsredovisning.
+  name = fiscal_year_name(next_start, next_end)
 
   try:
     async with session.begin_nested():
@@ -497,14 +516,14 @@ async def create_next_period(session: AsyncSession, company_id: UUID | str, user
     raise PeriodServiceError(f"Failed to create next period: {pg_error_message(e)}") from e
   new_period = pg_row(inserted)
 
-  # Heal a chain wired across the gap this period fills: a later period claiming the current one as predecessor but
-  # starting the day after the new one now follows the new period. Best-effort.
+  # Heal the chain across the gap this period fills: the year starting the day after it now follows it, whatever it was
+  # linked to before. Best-effort.
   try:
     async with session.begin_nested():
       mischained = (
         await session.execute(
-          text("SELECT id FROM fiscal_periods WHERE company_id = :c AND previous_period_id = CAST(:p AS text)::uuid AND period_start = CAST(:s AS text)::date"),
-          {"c": str(company_id), "p": str(current_period_id), "s": add_days_iso(next_end, 1)},
+          text("SELECT id FROM fiscal_periods WHERE company_id = :c AND period_start = CAST(:s AS text)::date"),
+          {"c": str(company_id), "s": add_days_iso(next_end, 1)},
         )
       ).all()
   except DBAPIError:
@@ -580,6 +599,41 @@ async def find_next_period(session: AsyncSession, company_id: UUID | str, curren
   except Exception:
     by_date = []
   return pg_row(by_date[0]) if len(by_date) == 1 else None
+
+
+def pick_previous_fiscal_period(current: Mapping[str, Any], periods: Sequence[PeriodRow]) -> PeriodRow | None:
+  """The räkenskapsår immediately before `current` (period_start, previous_period_id), out of rows the caller already
+  holds: the period ending the day before `current` starts, the link picking it only when it is date-adjacent. None
+  when no period ends that day: an earlier year across a gap is never the previous year, because its UB is not this
+  year's IB (ÅRL 2 kap. 4 § p. 7)."""
+  expected_end = add_days_iso(current["period_start"], -1)
+  link = current.get("previous_period_id")
+  adjacent = [p for p in periods if p["period_end"] == expected_end]
+  return next((p for p in adjacent if link and p["id"] == link), adjacent[0] if adjacent else None)
+
+
+async def resolve_previous_fiscal_period(session: AsyncSession, company_id: UUID | str, current: Mapping[str, Any]) -> PeriodRow | None:
+  """pick_previous_fiscal_period against the database: the whole row where the TS took its columns. Raises on a failed
+  read: a comparison year that silently disappears looks like a first year."""
+  expected_end = add_days_iso(current["period_start"], -1)
+  try:
+    async with session.begin_nested():
+      if current.get("previous_period_id"):
+        linked = await _period(session, company_id, current["previous_period_id"])
+        if linked is not None and linked["period_end"] == expected_end:
+          return linked
+      by_date = (
+        (
+          await session.execute(
+            text("SELECT * FROM fiscal_periods WHERE company_id = :c AND period_end = CAST(:e AS text)::date LIMIT 1"), {"c": company_id, "e": expected_end}
+          )
+        )
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError as e:
+    raise PeriodServiceError(f"Failed to read the previous fiscal year: {pg_error_message(e)}") from e
+  return pg_row(by_date) if by_date is not None else None
 
 
 type PeriodStatusValue = Literal["open", "locked", "closed"]

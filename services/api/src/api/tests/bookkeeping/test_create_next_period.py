@@ -38,13 +38,13 @@ class TestCreateNextPeriod:
   async def test_calculates_correct_dates_for_standard_jan_dec_fiscal_year(self, session: AsyncSession) -> None:
     s = await company(session, "2024-01-01", "2024-12-31")
     result = await create_next_period(session, s.company_id, s.user_id, s.fiscal_period_id)
-    assert (result["period_start"], result["period_end"], result["name"]) == ("2025-01-01", "2025-12-31", "FY 2025")
+    assert (result["period_start"], result["period_end"], result["name"]) == ("2025-01-01", "2025-12-31", "Räkenskapsår 2025")
     assert result["previous_period_id"] == str(s.fiscal_period_id)
 
   async def test_calculates_correct_dates_for_broken_jul_jun_fiscal_year(self, session: AsyncSession) -> None:
     s = await company(session, "2023-07-01", "2024-06-30")
     result = await create_next_period(session, s.company_id, s.user_id, s.fiscal_period_id)
-    assert (result["period_start"], result["period_end"], result["name"]) == ("2024-07-01", "2025-06-30", "FY 2024/2025")
+    assert (result["period_start"], result["period_end"], result["name"]) == ("2024-07-01", "2025-06-30", "Räkenskapsår 2024/2025")
 
   async def test_refuses_when_the_next_period_overlaps_an_existing_one(self, session: AsyncSession) -> None:
     s = await company(session, "2024-01-01", "2024-12-31")
@@ -66,3 +66,12 @@ class TestCreateNextPeriodChainHealing:
     assert (created["period_start"], created["period_end"]) == ("2025-05-01", "2026-04-30")
     relinked = (await session.execute(text("SELECT previous_period_id FROM fiscal_periods WHERE id = :id"), {"id": successor})).scalar_one()
     assert str(relinked) == created["id"]
+
+  async def test_asks_for_the_year_starting_the_day_after_whatever_it_was_linked_to(self, session: AsyncSession) -> None:
+    s = await company(session, "2025-01-01", "2025-12-31")
+    unlinked = await period(session, s, "2027-01-01", "2027-12-31")
+    later = await period(session, s, "2028-01-01", "2028-12-31", previous=unlinked)
+    created = await create_next_period(session, s.company_id, s.user_id, s.fiscal_period_id)
+    links = {r[0]: r[1] for r in await session.execute(text("SELECT id, previous_period_id FROM fiscal_periods WHERE company_id = :c"), {"c": s.company_id})}
+    assert str(links[unlinked]) == created["id"]
+    assert links[later] == unlinked

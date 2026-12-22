@@ -695,3 +695,11 @@ async def get_development_model(session: Any, company_id: Any) -> dict[str, Any]
 async def set_development_model(session: Any, company_id: Any, model: DevelopmentModel, *, dry_run: bool = False, user_id: Any = None) -> DevelopmentModel:
   """development-model.ts setDevelopmentModel: writes through set_development_expenditure_model (audited)."""
   raise PortStub("src/lib/bokslut/assets/development-model.ts:setDevelopmentModel")
+
+
+async def propose_loss_carryforward(ctx: Any, fiscal_period_id: str) -> Any:
+  """loss-carryforward/proposal.ts proposeLossCarryforward: what the app knows of a year's deficit, read only. `ctx` is
+  an operations context; answers an OperationOutcome whose data holds fiscal_period, previous_fiscal_period (the year
+  ending the day before, api.bookkeeping.period_service.resolve_previous_fiscal_period, or None), existing, candidates
+  and result_before_deficit. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
+  raise PortStub("src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward")

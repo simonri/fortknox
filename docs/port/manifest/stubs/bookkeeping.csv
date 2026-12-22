@@ -304,3 +304,8 @@ api.invoices.collection_forward_hook.schedule_collection_forward_drain,invoicing
 api.cash_accounts.load_card_ledgers.load_card_ledgers,banking,bookkeeping.delta.21,src/lib/cash-accounts/load-card-ledgers.ts:loadCardLedgers (ported ahead; banking.api.13 closes the file)
 api.cash_accounts.load_card_ledgers.needs_card_ledgers,banking,bookkeeping.delta.21,src/lib/cash-accounts/load-card-ledgers.ts:needsCardLedgers (ported ahead; banking.api.13 closes the file)
 api.vat.moms_box_mapping.vat_basis_account,vat,bookkeeping.delta.23,"src/lib/vat/moms-box-mapping.ts:vatBasisAccount (owner-module value, RULINGS 1: copied verbatim for vat-entries.ts pickBasisAccount)"
+api.closing.service.propose_loss_carryforward,closing,bookkeeping.delta.24,src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward (test_previous_year_doors.py)
+api.sie.service.previous_year_has_bookkeeping,import_export,bookkeeping.delta.24,src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping (test_previous_year_doors.py)
+api.sie.service.ensure_sie_fiscal_period,import_export,bookkeeping.delta.24,src/lib/import/sie-import.ts:ensureFiscalPeriod (test_previous_year_doors.py)
+api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration (test_previous_year_doors.py replaces it)
+api.reports.service.generate_kassaflodesanalys_with_statement,reports,bookkeeping.delta.24,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement (test_previous_year_doors.py)

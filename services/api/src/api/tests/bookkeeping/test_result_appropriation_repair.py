@@ -240,7 +240,8 @@ class TestAssessAndPostOnRealRows:
     assert (posted["source_type"], posted["source_id"], posted["voucher_series"], posted["entry_date"]) == (
       "result_appropriation",
       str(opening),
-      "A",
+      # The company's result_appropriation series.
+      "I",
       "2026-01-01",
     )
     assert posted["description"] == "Omföring av föregående års resultat (2099 → 2098)"

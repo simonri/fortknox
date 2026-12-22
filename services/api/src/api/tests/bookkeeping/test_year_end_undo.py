@@ -133,13 +133,13 @@ class TestUndoYearEndClosing:
     assert await statuses(session, company) == {"year_end": "posted", "opening_balance": "posted", "result_appropriation": "posted"}
     assert out.logs[0] == "Period: FY 2024 (2024-01-01 - 2024-12-31)"
     assert out.logs[1] == 'Closing entry: A3 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]'
-    assert out.logs[2] == "Next period: FY 2025 (2025-01-01 - 2025-12-31)"
+    assert out.logs[2] == "Next period: Räkenskapsår 2025 (2025-01-01 - 2025-12-31)"
     assert out.logs[-8:] == [
       "\nDry run only. Planned actions:",
       f'  1. Storno {closed["resultAppropriationEntry"]["voucher_series"]}{closed["resultAppropriationEntry"]["voucher_number"]} 2025-01-01 '
       + '"Omföring av föregående års resultat (2099 → 2098)" [result_appropriation/posted]',
       f'  2. Storno {closed["openingBalanceEntry"]["voucher_series"]}{closed["openingBalanceEntry"]["voucher_number"]} 2025-01-01 '
-      + '"Ingående balans FY 2025" [opening_balance/posted] (clears IB link + flag on next period)',
+      + '"Ingående balans Räkenskapsår 2025" [opening_balance/posted] (clears IB link + flag on next period)',
       "  3. Reset next period continuity_verified to NULL",
       "  4. Reopen FY 2024: is_closed=false, closed_at=null, locked_at=null",
       '  5. Storno A3 2024-12-31 "Årsbokslut FY 2024" [year_end/posted]',

@@ -146,7 +146,7 @@ class TestYearEndCloseRoute:
     assert (closing["source_type"], closing["status"], closing["voucher_number"], closing["entry_date"]) == ("year_end", "posted", 3, "2024-12-31")
     assert closing["description"] == "Årsbokslut FY 2024"
     next_period = data["nextPeriod"]
-    assert (next_period["name"], next_period["period_start"], next_period["period_end"]) == ("FY 2025", "2025-01-01", "2025-12-31")
+    assert (next_period["name"], next_period["period_start"], next_period["period_end"]) == ("Räkenskapsår 2025", "2025-01-01", "2025-12-31")
     assert next_period["previous_period_id"] == str(s.fiscal_period_id)
     assert data["revaluationEntry"] is None
     assert data["resultAppropriationFailed"] is False
@@ -161,7 +161,7 @@ class TestYearEndCloseRoute:
 
     # The next year: the IB mirrors the UB and the omföring moves the result to 2098, so 2099 opens at zero.
     ib = data["openingBalanceEntry"]
-    assert (ib["source_type"], ib["entry_date"], ib["description"]) == ("opening_balance", "2025-01-01", "Ingående balans FY 2025")
+    assert (ib["source_type"], ib["entry_date"], ib["description"]) == ("opening_balance", "2025-01-01", "Ingående balans Räkenskapsår 2025")
     assert [(l["account_number"], l["debit_amount"], l["credit_amount"]) for l in ib["lines"]] == [("1930", 6000, 0), ("2099", 0, 6000)]
     omforing = data["resultAppropriationEntry"]
     assert omforing["source_type"] == "result_appropriation"

@@ -375,3 +375,18 @@ async def generate_behandlingshistorik(session: AsyncSession, company_id: UUID |
   period (`events`: code, category, event, object, actor). Stub (PLAN 4.10), needed by platform.tests.07 (grants exit
   check)."""
   raise PortStub("src/lib/reports/behandlingshistorik.ts:generateBehandlingshistorik")
+
+
+async def generate_ink2_declaration(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/ink2/ink2-engine.ts generateINK2Declaration: the declaration, its `ink2s` keyed by SRU code. Stub
+  (PLAN 4.10), needed by bookkeeping.delta.24 (the loss-carryforward proposal reads it)."""
+  raise PortStub("src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration")
+
+
+async def generate_kassaflodesanalys_with_statement(
+  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, include_previous_year: bool = False
+) -> dict[str, Any]:
+  """src/lib/reports/kassaflodesanalys.ts generateKassaflodesanalysWithStatement: the summary sections and the K3
+  chapter 7 `statement`, whose previous_status says what the comparison column shows. Stub (PLAN 4.10), needed by
+  bookkeeping.delta.24."""
+  raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement")

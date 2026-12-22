@@ -340,7 +340,6 @@ async def post_historical_result_repair(
       "description": f"Omföring av föregående års resultat ({RESULT_ACCOUNT} → {PRIOR_RESULT_ACCOUNT})",
       "source_type": "result_appropriation",
       "source_id": plan.opening_balance_entry_id,
-      "voucher_series": "A",
       "notes": (
         f"Underlag: ingående balans, {underlag_label} ({plan.opening_balance_entry_id}). "
         + f"Historisk rättelse av kvarliggande föregående års resultat på {RESULT_ACCOUNT}."

@@ -8,12 +8,19 @@ The unbooked-transaction guard counts through banking's countUnbookedBankTransac
 lands). While it is one, `count_unbooked` below stands in: a SQL reading of src/lib/transactions/unbooked.ts (the
 untriaged head count, the business candidates with no journal_entry_id, minus those anchored through a voucher link
 or a payment allocation of the same company). It is swapped in only while the stub raises, so the cases run the real
-port once banking lands. The two cases about PostgREST's 1000-row page cap keep their counts (1500 rows, 1100 of
-1200 rows); their assertions on the `.range()` pages have no counterpart, the count being one SELECT.
+port once banking lands. The case about PostgREST's 1000-row page cap keeps its count (1500 rows); its assertion on the
+head counts has no counterpart, the count being one SELECT. At f55bc8614 the TS guard reads the open_bank_rows view and
+tests the anchors in bank-row-open-read.pg.test.ts; the anchor cases stay here, on the rows the guard counts.
+
+The audit_log cases: Accounted writes a period decision's row with the service role, because the session client has no
+INSERT policy there. Fortknox has one database role, so what is checked is the row, that none is written for a refused
+decision, and that a refused write is reported at error level without failing the decision.
 """
 
 import inspect
-from collections.abc import Callable
+import re
+from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -32,9 +39,10 @@ from api.bookkeeping.period_service import (
   unlock_period,
 )
 from api.common.errors import get_structured_error
+from api.common.observability.sink import register_observability_sink, reset_observability_sink
 from api.tests.bookkeeping.engine_api05 import record_events
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_lines, insert_user
-from api.tests.port_manifest import behind_pin
+from api.tests.platform.test_logger_ts import RecordingSink
 from api.transactions import service as banking
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -304,6 +312,16 @@ class TestLockPeriodUnbookedTransactionGuard:
     assert "1100 banktransaktion(er)" in str(err)
     assert "1100 markerade som affärshändelse men utan verifikat" in str(err)
 
+  async def test_counts_this_companys_rows_only(self, session: AsyncSession) -> None:
+    s = await company(session)
+    other = await company(session)
+    await tx(session, s, is_business=True)
+    await tx(session, other, is_business=True)
+    await tx(session, other)
+    err = await refused(lambda: self.lock(session, s))
+    assert "1 banktransaktion(er)" in str(err)
+    assert "1 markerade som affärshändelse men utan verifikat" in str(err)
+
   async def test_an_anchor_row_belonging_to_another_company_does_not_anchor_this_company_transaction(self, session: AsyncSession) -> None:
     s = await company(session)
     other = await company(session)
@@ -349,63 +367,112 @@ class TestLockPeriodUnbookedTransactionGuard:
     assert "saknar bokföring" not in str(err)
     assert get_structured_error(err).code != "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
 
-  @behind_pin(
-    "files",
-    "src/lib/core/bookkeeping/period-service.ts",
-    "the pin's classifyError no longer infers PERIOD_HAS_UNBOOKED_TRANSACTIONS from the sentence; the pin's lockPeriod throws it coded",
-  )
   @pytest.mark.parametrize("business", [False, True], ids=["untriaged only", "business-unbooked only"])
   async def test_throws_a_message_both_error_mappers_still_recognise(self, session: AsyncSession, business: bool) -> None:
-    # The untriaged-only case is the trap: its breakdown never says "affärstransaktion", so inferCode's regex has to
-    # be satisfied by the fixed part of the sentence.
     s = await company(session)
     for _ in range(2):
       await tx(session, s, is_business=True if business else None)
-    message = str(await refused(lambda: self.lock(session, s)))
-    # Both lock routes: substring match -> PERIOD_HAS_UNBOOKED_TRANSACTIONS (400).
+    err = await refused(lambda: self.lock(session, s))
+    message = str(err)
     assert "saknar bokföring" in message
-    # MCP/agent surfaces: inferCode().
-    assert get_structured_error(PeriodServiceError(message)).code == "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
+    assert get_structured_error(err).code == "PERIOD_HAS_UNBOOKED_TRANSACTIONS"
     # Actionable: how many, why, and where to go.
     assert "2 banktransaktion(er)" in message
     assert "Transaktioner" in message
 
 
-class TestLockPeriodUnfinishedSieImport:
-  """sie-import-hold.ts through the head lockPeriod: the pre-check on the row read, and the database guard's refusal
-  (guard_sie_period_hold) answered the same way for a hold taken between the read and the update."""
+async def hold(session: AsyncSession, s: Seeded, name: str = "Räkenskapsår 2024") -> UUID:
+  """An unfinished SIE import holds the year (fiscal_periods.import_hold)."""
+  import_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO sie_imports (id, user_id, company_id, filename, file_hash, sie_type, fiscal_period_id, status, transactions_count)
+      VALUES (:id, :u, :c, 'test.se', :hash, 4, :fp, 'failed', 0)
+    """),
+    {"id": import_id, "u": s.user_id, "c": s.company_id, "hash": uuid4().hex, "fp": s.fiscal_period_id},
+  )
+  await set_period(session, s.fiscal_period_id, import_hold=import_id, name=name)
+  return import_id
 
-  async def hold(self, session: AsyncSession, s: Seeded) -> UUID:
-    import_id = uuid4()
-    await session.execute(
-      text("""
-        INSERT INTO sie_imports (id, user_id, company_id, filename, file_hash, sie_type, fiscal_period_id, status, transactions_count)
-        VALUES (:id, :u, :c, 'test.se', :hash, 4, :fp, 'failed', 0)
-      """),
-      {"id": import_id, "u": s.user_id, "c": s.company_id, "hash": uuid4().hex, "fp": s.fiscal_period_id},
-    )
-    await session.execute(text("UPDATE fiscal_periods SET import_hold = :i WHERE id = :p"), {"i": import_id, "p": s.fiscal_period_id})
-    return import_id
 
-  async def test_refuses_with_the_code_and_the_import_to_look_at_before_writing(self, session: AsyncSession) -> None:
-    s = await company(session)
-    import_id = await self.hold(session, s)
+class TestSieImportHoldRefusals:
+  """crm#1029: a year an SIE import, or its undo, still holds is not locked or closed. The database refuses it too
+  (guard_sie_period_hold), but in English and without a code; these refusals carry a stable code and a Swedish sentence
+  naming the year and the way out."""
+
+  async def caught(self, call: Callable[[], Awaitable[Any]]) -> Exception:
     with pytest.raises(Exception) as raised:
-      await lock_period(session, s.company_id, s.user_id, s.fiscal_period_id)
-    assert getattr(raised.value, "code", None) == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
-    assert raised.value.remediation["args"] == {"import_id": str(import_id)}  # type: ignore[attr-defined]
-    assert "SIE-import" in str(raised.value)
+      await call()
+    return raised.value
+
+  async def test_lock_period_refuses_a_held_year_before_any_guard_query_or_write(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await company(session, "2024-01-01", "2024-12-31")
+    import_id = await hold(session, s)
+
+    async def not_reached(*_: Any) -> Any:
+      raise AssertionError("the unbooked guard ran")
+
+    monkeypatch.setattr(period_service, "count_unbooked_in_period", not_reached)
+    err = await self.caught(lambda: lock_period(session, s.company_id, s.user_id, s.fiscal_period_id))
+    for part in ("Räkenskapsår 2024 kan inte låsas", "Fortsätt", "Ångra import"):
+      assert part in str(err)
     assert (await row(session, s.fiscal_period_id))["locked_at"] is None
+    structured = get_structured_error(err)
+    assert (structured.code, structured.message_sv, structured.retryable) == ("PERIOD_HAS_UNFINISHED_SIE_IMPORT", str(err), False)
+    assert structured.remediation is not None
+    assert structured.remediation["tool"] == "gnubok_sie_import_status"
+    assert structured.remediation["args"] == {"import_id": str(import_id)}
 
-  async def test_answers_the_database_guards_refusal_the_same_way(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    # The hold was taken after the row was read: the pre-check passes, the guard refuses the update.
+  @pytest.mark.parametrize(
+    ("act", "refused_verb"),
+    [(lock_period, "låsas"), (close_period, "stängas"), (mark_period_closed_externally, "markeras som avslutat")],
+    ids=["lock", "close", "klarmarkera"],
+  )
+  async def test_answers_the_database_guard_the_same_way_when_the_hold_lands_after_the_read(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, act: Callable[..., Awaitable[Any]], refused_verb: str
+  ) -> None:
+    # The pre-check passes, the guard refuses the update.
     monkeypatch.setattr(period_service, "assert_no_unfinished_sie_import", lambda *_: None)
+    s = await company(session, "2024-01-01", "2024-12-31")
+    if act is close_period:
+      await set_period(session, s.fiscal_period_id, locked_at=date(2025, 1, 10), closing_entry_id=await journal_entry(session, s, entry_date="2024-12-31"))
+    await hold(session, s)
+    err = await self.caught(lambda: act(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert f"Räkenskapsår 2024 kan inte {refused_verb}" in str(err)
+    assert get_structured_error(err).code == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+    assert "args" not in err.remediation  # type: ignore[attr-defined]
+
+  async def test_keeps_any_other_update_failure_as_before(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await company(session)
-    await self.hold(session, s)
-    with pytest.raises(Exception) as raised:
-      await lock_period(session, s.company_id, s.user_id, s.fiscal_period_id)
-    assert getattr(raised.value, "code", None) == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
-    assert "args" not in raised.value.remediation  # type: ignore[attr-defined]
+    refuse(monkeypatch, session, "UPDATE fiscal_periods", "canceling statement due to statement timeout")
+    err = await refused(lambda: lock_period(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert str(err).startswith("Failed to lock period")
+    assert get_structured_error(err).code != "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+
+  async def test_close_period_refuses_a_held_year(self, session: AsyncSession) -> None:
+    s = await company(session, "2024-01-01", "2024-12-31")
+    await set_period(session, s.fiscal_period_id, locked_at=date(2025, 1, 10), closing_entry_id=await journal_entry(session, s, entry_date="2024-12-31"))
+    import_id = await hold(session, s)
+    err = await self.caught(lambda: close_period(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert "Räkenskapsår 2024 kan inte stängas" in str(err)
+    assert get_structured_error(err).code == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+    # The pre-check answered, not the database guard: only it knows the import.
+    assert err.remediation["args"] == {"import_id": str(import_id)}  # type: ignore[attr-defined]
+
+  async def test_klarmarkera_refuses_a_held_year_before_it_reads_the_ledger(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await company(session, "2024-01-01", "2024-12-31")
+    await hold(session, s)
+    refuse(monkeypatch, session, "FROM journal_entries")
+    err = await self.caught(lambda: mark_period_closed_externally(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert "Räkenskapsår 2024 kan inte markeras som avslutat" in str(err)
+    assert get_structured_error(err).code == "PERIOD_HAS_UNFINISHED_SIE_IMPORT"
+
+  async def test_unlocking_a_held_year_stays_allowed(self, session: AsyncSession) -> None:
+    # The way out when a lock stopped the run.
+    s = await company(session, "2024-01-01", "2024-12-31")
+    await set_period(session, s.fiscal_period_id, locked_at=date(2025, 1, 10))
+    await hold(session, s)
+    assert (await unlock_period(session, s.company_id, s.user_id, s.fiscal_period_id))["locked_at"] is None
 
 
 # ── resolvePeriodStatusForDate: the shared lock helper must fail CLOSED ─────────────────────────────────────────
@@ -528,7 +595,7 @@ class TestMarkPeriodClosedExternally:
     assert (await self.mark(session, s))["closed_externally"] is True
 
   async def test_allows_a_migrated_first_year_whose_only_native_voucher_is_balance_sheet_only_and_the_next_year_has_ib(self, session: AsyncSession) -> None:
-    # The EHAL shape (2026-09-07): the owner re-keyed the opening voucher by hand (1930 D / 2081 K); nothing on
+    # The reported shape (2026-09-07): the owner re-keyed the opening voucher by hand (1930 D / 2081 K); nothing on
     # 3xxx-8xxx, and the next year's IB is already imported.
     s = await company(session, "2024-01-01", "2024-12-31")
     await journal_entry(session, s, entry_date="2024-01-01", lines=BALANCE_SHEET_ONLY)
@@ -677,3 +744,155 @@ class TestFindNextPeriod:
     await period(session, s, "2026-05-01", "2027-04-30", previous_period_id=s.fiscal_period_id)
     adjacent = await period(session, s, "2025-05-01", "2026-04-30")
     assert (await find_next_period(session, s.company_id, s.fiscal_period_id) or {}).get("id") == str(adjacent)
+
+
+# ── The audit_log row of a period decision (unlock, klarmarkera, its undo) ─────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Decision:
+  run: Callable[..., Awaitable[dict[str, Any]]]
+  description: str
+  # The year as the decision finds it.
+  before: dict[str, Any]
+  old_state: dict[str, Any]
+  new_state: dict[str, Any]
+
+
+STAMP = datetime(2026, 8, 27, 9, 20, 13, tzinfo=UTC)
+# A timestamp the decision itself takes.
+NOW = "<now>"
+
+UNLOCK = Decision(unlock_period, "Period unlocked: ", {"locked_at": STAMP}, {"locked_at": STAMP}, {"locked_at": None})
+KLARMARKERA = Decision(
+  mark_period_closed_externally,
+  "Period marked as closed in previous system: ",
+  {},
+  {"is_closed": False, "closed_at": None, "locked_at": None},
+  {"is_closed": True, "closed_at": NOW, "closed_externally": True, "locked_at": NOW},
+)
+REOPEN = Decision(
+  reopen_externally_closed_period,
+  "Period reopened, previous-system close undone: ",
+  {"is_closed": True, "closed_at": STAMP, "closed_externally": True, "locked_at": STAMP},
+  {"is_closed": True, "closed_at": STAMP, "closed_externally": True, "locked_at": STAMP},
+  {"is_closed": False, "closed_at": None, "closed_externally": False, "locked_at": None},
+)
+DECISIONS = pytest.mark.parametrize("decision", [UNLOCK, KLARMARKERA, REOPEN], ids=["unlock_period", "mark_closed", "reopen"])
+
+
+@pytest.fixture
+def reported() -> Iterator[list[dict[str, Any]]]:
+  """What reaches the observability sink (error-level log records)."""
+  sink = RecordingSink()
+  register_observability_sink(sink)
+  yield sink.events
+  reset_observability_sink()
+
+
+class TestPeriodDecisionsAuditRow:
+  async def seeded(self, session: AsyncSession, decision: Decision) -> Seeded:
+    s = await company(session, "2024-01-01", "2024-12-31")
+    if decision.before:
+      await set_period(session, s.fiscal_period_id, **decision.before)
+    return s
+
+  async def rows(self, session: AsyncSession, s: Seeded) -> list[dict[str, Any]]:
+    """The decision's own rows, not the table trigger's."""
+    result = await session.execute(
+      text(
+        "SELECT user_id, company_id, action, table_name, description, old_state, new_state FROM audit_log"
+        + " WHERE record_id = :r AND (description LIKE 'Period unlocked%' OR description LIKE 'Period marked%' OR description LIKE 'Period reopened%')"
+      ),
+      {"r": s.fiscal_period_id},
+    )
+    return [dict(r) for r in result.mappings()]
+
+  def states(self, actual: dict[str, Any], expected: dict[str, Any]) -> None:
+    assert actual.keys() == expected.keys()
+    for key, value in expected.items():
+      if value == NOW:
+        assert abs((datetime.now(UTC) - datetime.fromisoformat(actual[key])).total_seconds()) < 60
+      elif isinstance(value, datetime):
+        assert datetime.fromisoformat(actual[key]) == value
+      else:
+        assert actual[key] == value
+
+  @DECISIONS
+  async def test_writes_its_row(self, session: AsyncSession, decision: Decision) -> None:
+    s = await self.seeded(session, decision)
+    await decision.run(session, s.company_id, s.user_id, s.fiscal_period_id)
+    [written] = await self.rows(session, s)
+    assert (written["user_id"], written["company_id"], written["action"], written["table_name"]) == (s.user_id, s.company_id, "UPDATE", "fiscal_periods")
+    assert re.match(re.escape(decision.description), written["description"])
+    self.states(written["old_state"], decision.old_state)
+    self.states(written["new_state"], decision.new_state)
+
+  @DECISIONS
+  async def test_writes_no_row_when_its_update_changes_nothing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, decision: Decision) -> None:
+    s = await self.seeded(session, decision)
+    real = session.execute
+
+    async def execute(statement: Any, params: Any = None, **kwargs: Any) -> Any:
+      # The concurrency guard's outcome: the update matches no row.
+      if "UPDATE fiscal_periods" in str(statement):
+        params = {**params, "id": str(uuid4())}
+      return await real(statement, params, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+    await refused(lambda: decision.run(session, s.company_id, s.user_id, s.fiscal_period_id))
+    monkeypatch.undo()
+    assert await self.rows(session, s) == []
+
+  @DECISIONS
+  async def test_keeps_the_change_when_the_row_is_refused_and_reports_the_refusal(
+    self, session: AsyncSession, reported: list[dict[str, Any]], decision: Decision
+  ) -> None:
+    s = await self.seeded(session, decision)
+    await refuse_period_decision_rows(session)
+    result = await decision.run(session, s.company_id, s.user_id, s.fiscal_period_id)
+    assert result["id"] == str(s.fiscal_period_id)
+    assert await self.rows(session, s) == []
+    [event] = reported
+    context = event["context"]
+    assert {k: context[k] for k in ("logLevel", "code", "companyId", "fiscalPeriodId")} == {
+      "logLevel": "error",
+      "code": "42501",
+      "companyId": str(s.company_id),
+      "fiscalPeriodId": str(s.fiscal_period_id),
+    }
+    assert event["error"]["message"] == "row refused"
+
+  async def test_reports_a_write_that_throws_and_still_answers_the_change(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, reported: list[dict[str, Any]]
+  ) -> None:
+    s = await self.seeded(session, KLARMARKERA)
+    real = session.execute
+
+    async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if "INSERT INTO audit_log" in str(statement):
+        raise RuntimeError("fetch failed")
+      return await real(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "execute", execute)
+    result = await mark_period_closed_externally(session, s.company_id, s.user_id, s.fiscal_period_id)
+    assert result["closed_externally"] is True
+    [event] = reported
+    assert (event["context"]["logLevel"], event["context"]["companyId"]) == ("error", str(s.company_id))
+    assert event["context"]["fiscalPeriodId"] == str(s.fiscal_period_id)
+
+
+async def refuse_period_decision_rows(session: AsyncSession) -> None:
+  """From here on audit_log refuses (42501) the decisions' own rows; the table trigger's rows still land."""
+  await session.execute(
+    text("""
+      CREATE FUNCTION refuse_period_decision() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'row refused' USING ERRCODE = '42501'; END $$
+    """)
+  )
+  await session.execute(
+    text("""
+      CREATE TRIGGER refuse_period_decision BEFORE INSERT ON audit_log FOR EACH ROW
+      WHEN (NEW.table_name = 'fiscal_periods' AND NEW.description ~ '^Period (unlocked|marked|reopened)') EXECUTE FUNCTION refuse_period_decision()
+    """)
+  )

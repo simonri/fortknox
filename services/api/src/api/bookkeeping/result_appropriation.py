@@ -1,11 +1,15 @@
 """Omföring av föregående års resultat at new-year open (port of lib/core/bookkeeping/result-appropriation-service.ts,
-whole; ported early by bookkeeping.api.01 for the year-end service).
+whole, at the f55bc8614 pin since bookkeeping.delta.24; ported early by bookkeeping.api.01 for the year-end service).
 
 Moves the prior year's result off the form's "årets resultat" account (AB 2099, ideell förening 2069) onto the carry
 account (2098 / 2068) as a SEPARATE verifikat in the new period, so the IB entry stays a faithful mirror of the
 prior UB (the continuity check reads IB only from the opening_balance entry).
+
+The posting port (lib/posting, bookkeeping.api.18) is not ported: the entry goes to the engine directly, which is what
+the port does with POSTING_EVENTS off (the default). `posting` is accepted and never called, as the TS leaves it then.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -29,6 +33,13 @@ RESULT_ACCOUNT = "2099"
 # Vinst eller förlust från föregående år.
 PRIOR_RESULT_ACCOUNT = "2098"
 
+type ResultAppropriationTarget = Literal["carry", "retained"]
+"""Where the omföring moves last year's result: the form's carry account (AB 2098), as the year-end close books it, or
+its balanserat resultat (AB 2091), where an imported SIE file's #IB can already carry it (sie-result-transfer.ts)."""
+
+type Posting = Callable[[], dict[str, Any]]
+"""What the close's door saw (its link basis), for the posting port's business event."""
+
 
 @dataclass
 class ResultAppropriationPlan:
@@ -37,6 +48,8 @@ class ResultAppropriationPlan:
   # entry_date for the omföring: the new period's first day.
   period_start: str
   result_account: str
+  # Where last year's result is carried (AB 2098, ideell förening 2068), or balanserat resultat (AB 2091) for a plan
+  # asked for the "retained" target.
   prior_result_account: str
   # Amount carried, credit-positive (a profit is > 0, a loss is < 0).
   net: float
@@ -56,9 +69,11 @@ async def _entity_type(session: AsyncSession, company_id: UUID | str) -> EntityT
   return await resolve_company_entity_type(session, company_id, hint[0] if len(hint) == 1 else None)
 
 
-def _omforing_for(carry: PriorResultCarry) -> dict[str, Any]:
-  """The omföring that moves `carry.remaining` (non-zero) off the result account onto the carry account."""
-  result_account, prior_result_account = carry.result_account, carry.prior_result_account
+def _omforing_for(carry: PriorResultCarry, to: ResultAppropriationTarget = "carry") -> dict[str, Any]:
+  """The omföring that moves `carry.remaining` (non-zero) off the result account onto the carry account, or onto
+  balanserat resultat when `to` is "retained"."""
+  result_account = carry.result_account
+  prior_result_account = carry.retained_account if to == "retained" else carry.prior_result_account
   net = carry.remaining
   amount = round_ore_double(abs(net))
   if net > 0:
@@ -103,9 +118,12 @@ async def _has_live_appropriation(session: AsyncSession, company_id: UUID | str,
   return found is not None
 
 
-async def plan_result_appropriation(session: AsyncSession, company_id: UUID | str, period_id: str) -> ResultAppropriationPlan | None:
+async def plan_result_appropriation(
+  session: AsyncSession, company_id: UUID | str, period_id: str, *, to: ResultAppropriationTarget = "carry"
+) -> ResultAppropriationPlan | None:
   """Read-only computation of the year-open omföring, or None when there is nothing to do: a form without a carry
-  account, a live omföring already in the period, or nothing still carried (see prior_result_carry)."""
+  account, a live omföring already in the period, or nothing still carried (see prior_result_carry). `to`
+  names the account it moves to; the amount never depends on it."""
   entity_type = await _entity_type(session, company_id)
   accounts = result_closing_accounts(entity_type)
   if not accounts["priorYearCarry"]:
@@ -136,7 +154,7 @@ async def plan_result_appropriation(session: AsyncSession, company_id: UUID | st
       )
     return None
 
-  return ResultAppropriationPlan(period_id=str(period_id), period_name=period["name"], period_start=period["period_start"], **_omforing_for(carry))
+  return ResultAppropriationPlan(period_id=str(period_id), period_name=period["name"], period_start=period["period_start"], **_omforing_for(carry, to))
 
 
 async def preview_result_appropriation(
@@ -168,13 +186,22 @@ async def preview_result_appropriation(
   return {**base, "amount": _omforing_for(carry)["amount"], "skipped_reason": None, "disposed_by": carry.moved_by}
 
 
-async def generate_result_appropriation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, period_id: str) -> dict[str, Any] | None:
-  """Post the year-open omföring as its own verifikat (source_type result_appropriation, series A) dated the new
-  period's first day; None when planResultAppropriation finds nothing to do."""
+async def generate_result_appropriation(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, period_id: str, posting: Posting | None = None
+) -> dict[str, Any] | None:
+  """Post the year-open omföring as its own verifikat; None when plan_result_appropriation finds nothing to do."""
   plan = await plan_result_appropriation(session, company_id, period_id)
   if plan is None:
     return None
+  return await post_result_appropriation(session, company_id, user_id, plan, posting)
 
+
+async def post_result_appropriation(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, plan: ResultAppropriationPlan, posting: Posting | None = None
+) -> dict[str, Any]:
+  """Post a plan from plan_result_appropriation as its own verifikat (source_type result_appropriation, in the company's
+  series for it), dated the period's first day. The close posts through generate_result_appropriation; an SIE import
+  posts one it has first held against the file's #IB."""
   entry = await engine.create_journal_entry(
     session,
     company_id,
@@ -184,7 +211,6 @@ async def generate_result_appropriation(session: AsyncSession, company_id: UUID 
       "entry_date": plan.period_start,
       "description": f"Omföring av föregående års resultat ({plan.result_account} → {plan.prior_result_account})",
       "source_type": "result_appropriation",
-      "voucher_series": "A",
       "lines": plan.lines,
     },
   )
