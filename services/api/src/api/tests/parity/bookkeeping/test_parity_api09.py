@@ -53,6 +53,7 @@ from api.bookkeeping.vat_registration import (
   vat_treatment_for_registration,
 )
 from api.bookkeeping.voucher_series_resolver import (
+  STANDARD_VOUCHER_SERIES_MAP,
   VOUCHER_SERIES_PRESETS,
   apply_default_series_to_map,
   build_voucher_series_options,
@@ -104,6 +105,7 @@ def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
       "GENERATED_VAT_ACCOUNTS": sorted(GENERATED_VAT_ACCOUNTS),
       "NO_VAT_TREATMENT": NO_VAT_TREATMENT,
       "REVERSE_CHARGE_TREATMENT_KINDS": [[k, v] for k, v in REVERSE_CHARGE_TREATMENT_KINDS.items()],
+      "STANDARD_VOUCHER_SERIES_MAP": [[k, v] for k, v in STANDARD_VOUCHER_SERIES_MAP.items()],
       "VOUCHER_SERIES_PRESETS": [[p["letter"], p["label"]] for p in VOUCHER_SERIES_PRESETS],
     }
 

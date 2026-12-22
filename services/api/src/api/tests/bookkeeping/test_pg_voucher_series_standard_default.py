@@ -23,7 +23,6 @@ from uuid import UUID
 import pytest
 from api.bookkeeping.voucher_series_resolver import STANDARD_VOUCHER_SERIES_MAP
 from api.tests.fixtures.pg import seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,7 +63,6 @@ async def read_map(session: AsyncSession, company_id: UUID) -> Any:
   ).scalar_one()
 
 
-@behind_pin("files", "tests/pg/voucher-series-standard-default.pg.test.ts", "the default series map changed")
 async def test_gives_a_fresh_row_the_standard_set_equal_to_standard_voucher_series_map(session: AsyncSession) -> None:
   company_id = await insert_settings(session)
   assert await read_map(session, company_id) == STANDARD_VOUCHER_SERIES_MAP
@@ -93,7 +91,6 @@ async def test_names_every_source_type_the_journal_entries_check_accepts(session
   assert sorted(await read_map(session, company_id)) == accepted
 
 
-@behind_pin("files", "tests/pg/voucher-series-standard-default.pg.test.ts", "the default series map changed")
 async def test_re_applying_the_migration_leaves_an_existing_all_a_row_untouched(session: AsyncSession) -> None:
   existing = await insert_settings(session)
   await session.execute(
