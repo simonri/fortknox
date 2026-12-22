@@ -7,8 +7,9 @@ Covers, through banking_match_invoice_oracle.ts (the route bodies' own statement
 - the preview of GET /transactions/{id}/match-invoice/preview over a seeded grid of transaction and invoice
   currencies, amounts, amount_sek / exchange_rate (missing on a foreign row too), Riksbanken answers (none, zero, a
   rate), remaining / paid / total balances around the öre band, booked and never-booked invoices, both accounting
-  methods, entity types, payment accounts and dimension bags: fx_conversion (paid_in_invoice_currency), new_remaining
-  and is_fully_paid (ORE_ROUNDING_SETTLEMENT_MAX), the cash-partial refusal, entry_type and the lines;
+  methods, entity types, payment accounts and dimension bags, a named overpayment or fee account, a sale booked first and
+  what 1510 carries: fx_conversion (paid_in_invoice_currency), is_fully_paid, the overshoot, overpayment, fee and
+  cash-partial refusals, entry_type, the lines, overpayment and payment_fee;
 - the POST's FX conversion (txAbsSek through resolveSekAmount, paidInInvoiceCurrency at a rate);
 - the POST's custom-lines balance check (INVOICE_PAID_LINES_UNBALANCED's totals).
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
@@ -116,6 +117,35 @@ def _rate_info(rng: random.Random) -> dict[str, object] | None:
   return rng.choice((None, {"rate": 0, "date": "2026-05-29"}, {"rate": 11.4967, "date": "2026-05-29"}, {"rate": 10.45, "date": "2026-05-30"}, {"rate": 9.2134, "date": "2026-05-28"}))
 
 
+SALE_ENTRY = {"entry_date": "2026-01-02", "description": "Kundfaktura", "lines": [], "total_debit": 0, "total_credit": 0, "balanced": True, "note": "preview"}
+
+
+def _preview_case(rng: random.Random) -> list[object]:
+  invoice = _invoice(rng)
+  remaining = float(invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"])  # type: ignore[arg-type]
+  tx = _tx(rng, remaining)
+  if rng.random() < 0.35:  # a customer over by a krona or more, or a payout short by a provider's fee
+    tx["amount"] = abs(round(remaining + rng.choice((1, 1.25, 9.99, 10, 500, -1, -1.5)), 2) if rng.random() < 0.6 else round(remaining * rng.choice((0.981, 0.95, 0.9, 0.901)), 2)) or 1.0
+    tx["currency"] = invoice["currency"] = "SEK"
+    tx["amount_sek"] = tx["exchange_rate"] = invoice["exchange_rate"] = None
+  method = rng.choice(("accrual", "cash"))
+  in_sek = float(invoice["exchange_rate"] or 1) if invoice["currency"] != "SEK" else 1.0  # type: ignore[arg-type]
+  carried = round(remaining * in_sek + rng.choice((0, 0, 0.01, -0.01, 0.4)), 2)
+  sale_first = method == "accrual" and invoice["journal_entry_id"] is None and rng.random() < 0.5
+  return [
+    tx,
+    invoice,
+    method,
+    rng.choice(FORMS),
+    rng.choice(("1930", "1940")),
+    _rate_info(rng),
+    rng.choice((None, None, "2420", "3740")),
+    rng.choice((None, None, "6570")),
+    {"required": True, "entry": SALE_ENTRY, "receivableSek": carried} if sale_first else {"required": False},
+    None if sale_first or rng.random() < 0.4 else carried,
+  ]
+
+
 def _custom_lines(rng: random.Random) -> list[dict[str, object]]:
   amount = _money(rng)
   shape = rng.randrange(5)
@@ -134,18 +164,14 @@ def _custom_lines(rng: random.Random) -> list[dict[str, object]]:
 def record(export: str, cases: list[list[object]], out: str) -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": [{"args": args} for args in cases]}, f, ensure_ascii=False)
-  subprocess.run(["node", str(RUN), ORACLE, export, f.name, "--out", str(BANKING / out)], check=True)
+  # The preview's builders reach a server-only import at the head.
+  subprocess.run(["node", str(RUN), ORACLE, export, f.name, "--out", str(BANKING / out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:
   rng = random.Random(SEED)
   BANKING.mkdir(parents=True, exist_ok=True)
-  preview_cases = []
-  for _ in range(1200):
-    invoice = _invoice(rng)
-    remaining = invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"]
-    tx = _tx(rng, float(remaining))  # type: ignore[arg-type]
-    preview_cases.append([tx, invoice, rng.choice(("accrual", "cash")), rng.choice(FORMS), rng.choice(("1930", "1940")), _rate_info(rng)])
+  preview_cases = [_preview_case(rng) for _ in range(2000)]
   record("preview", preview_cases, "match_invoice_preview.expected.json.gz")
   record(
     "postFx",

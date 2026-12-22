@@ -228,7 +228,6 @@ class TestACustomerWhoPaidAKronaOrMoreTooMuch:
       ],
     )
 
-  @MATCH_INVOICE_AT_PIN
   async def test_without_an_account_the_preview_books_nothing_and_names_the_excess_as_the_post_refuses(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, booked: list[dict[str, Any]]
   ) -> None:

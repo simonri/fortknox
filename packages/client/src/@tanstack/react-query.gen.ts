@@ -9671,8 +9671,13 @@ export const matchInvoicePreviewQueryKey = (
 /**
  * Preview an invoice match
  *
- * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
- * come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.
+ * The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only.
+ *
+ * `overpayment_account` (optional): where a SEK customer's excess of a krona or more goes, as the POST takes it. Without it
+ * such a match previews no rows and `overpayment` names the excess and the accounts that may take it (crm#1045).
+ * `fee_account` (optional, 6570): the mirror for a SEK payment short by what could be the payment provider's fee; without it
+ * the match is a partial payment, except on a never-booked kontantmetod invoice, where `payment_fee.required` asks for it
+ * (crm#1364).
  */
 export const matchInvoicePreviewOptions = (
   options: Options<MatchInvoicePreviewData>,

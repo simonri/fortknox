@@ -10,6 +10,7 @@ and would differ by an öre, DECISIONS bookkeeping.api.05), `Math.round(x * 100)
 amounts turn Decimal (the double's shortest digits) only on the way out.
 """
 
+import math
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Literal
@@ -17,13 +18,17 @@ from typing import Any, Literal
 from api.accounts import service as currency
 from api.bookkeeping import vat_entries
 from api.bookkeeping.accruals_accounts import resolve_booking_account
+from api.bookkeeping.gross_split import split_gross_vat, stated_vat_fits_rate, treatment_for_rate
 from api.bookkeeping.line_side import credit_natural
-from api.bookkeeping.ore_rounding import ore_rounding_line, ore_settlement_residual
+from api.bookkeeping.ore_rounding import fx_difference_line, ore_rounding_line, ore_settlement_residual
+from api.bookkeeping.overpayment import overpayment_allowed, overpayment_excess, overpayment_line
+from api.bookkeeping.payment_fee import payment_fee_allowed, payment_fee_line, payment_fee_shortfall
 from api.bookkeeping.service import get_output_vat_account, get_revenue_account
 from api.common.js_json import js_number
+from api.currency.currency_utils import is_ledger_currency
 from api.dimensions import service as dimensions
 from api.invoices import service as invoicing
-from api.money import from_double, js_math_round, round_ore_double, to_double
+from api.money import equal_ore, from_double, js_math_round, round_ore_double, sum_ore, to_double
 
 INVOICE_FX_RATE_MISSING = "INVOICE_FX_RATE_MISSING"
 
@@ -269,6 +274,23 @@ def _net_credits(lines: Sequence[Mapping[str, Any]]) -> float:
   return total
 
 
+def _books_stated_vat(stated_vat: float, subtotal: float, treatment: str, currency_: str | None) -> bool:
+  """booksStatedVat: whether the VAT an invoice states without per-line rates gets a moms line. The line books the
+  stated figure, never a rate applied to the subtotal: per-line rounding puts the stated VAT öre away from
+  subtotal x rate, the 1510 debit takes the stated total, and a recomputed line could not balance.
+
+  A SEK invoice gets the line only when its VAT fits its one treatment. VAT under a treatment without Swedish VAT, or
+  with none, or further from the treatment's rate than rounding explains would land in the wrong ruta, and the items
+  that could split it are not there: it gets no line, the debit stays above the credits and the engine refuses the
+  entry."""
+  if not stated_vat > 0:
+    return False
+  if not is_ledger_currency(currency_):
+    return True
+  rate = to_double(vat_entries.get_vat_rate(treatment))
+  return treatment_for_rate(rate) == treatment and stated_vat_fits_rate(stated_vat, subtotal, rate)
+
+
 def _header_fallback_lines(
   invoice: Mapping[str, Any], entity_type: str, tag: str, default_dimensions: dict[str, str] | None, *, registration: bool
 ) -> list[dict[str, Any]]:
@@ -284,7 +306,13 @@ def _header_fallback_lines(
       "dimensions": default_dimensions,
     }
   )
-  if _num(invoice.get("vat_amount")) > 0:
+  # The registration keeps the previous pin's rule until bookkeeping.delta.22 lands.
+  books_vat = (
+    _num(invoice.get("vat_amount")) > 0
+    if registration
+    else _books_stated_vat(_num(invoice.get("vat_amount")), _num(invoice["subtotal"]), invoice["vat_treatment"], invoice.get("currency"))
+  )
+  if books_vat:
     if is_foreign or not registration:
       vat_sek = header_to_sek_or_throw(invoice["vat_amount"], invoice.get("vat_amount_sek"), invoice.get("currency"), invoice.get("exchange_rate"))
       lines.append(
@@ -440,43 +468,195 @@ def invoice_cash_bank_sek(bank_transaction: Mapping[str, Any] | None = None) -> 
   return from_double(round_ore_double(abs(_num(bank_transaction.get("amount")))))
 
 
+def _line_deduction_amounts(items: Sequence[Mapping[str, Any]], currency_: str | None, side: Literal["debit", "credit"]) -> list[float]:
+  """lineDeductionAmounts: each item's skattereduktion as the invoice stores it (invoice_items.deduction_amount), 0 for an
+  item without one. Rows never saved carry none and get compute_deduction's (computeLineDeductions from bookkeeping.delta.21)."""
+  if all(not item.get("deduction_type") or item.get("deduction_amount") is not None for item in items):
+    return [_num(item.get("deduction_amount")) for item in items]
+  sign = abs if side == "credit" else float
+  return [
+    to_double(
+      invoicing.compute_deduction(
+        {
+          "unit_price": sign(_num(item.get("unit_price"))),
+          "quantity": sign(_num(item.get("quantity"))),
+          "discount_percent": item.get("discount_percent") if item.get("discount_percent") is not None else 0,
+          "deduction_type": item["deduction_type"],
+          "work_type": item.get("work_type"),
+          "vat_rate": item.get("vat_rate"),
+        }
+      )
+    )
+    if item.get("deduction_type")
+    else 0.0
+    for item in items
+  ]
+
+
+def _item_gross(item: Mapping[str, Any]) -> float:
+  return _num(item.get("line_total")) + _num(item.get("vat_amount"))
+
+
+def _item_sign(item: Mapping[str, Any]) -> int:
+  """The sign of an item's price: a kreditfaktura's rows are negative."""
+  return -1 if _item_gross(item) < 0 else 1
+
+
+def _deduction_share_item(item: Mapping[str, Any], amount: float, sign: int) -> dict[str, Any]:
+  """The item holding only `amount` (a magnitude) of a deduction line's price."""
+  vat, revenue = split_gross_vat(amount, to_double(item["vat_rate"]) / 100)
+  return {
+    **item,
+    "quantity": sign,
+    "unit_price": from_double(revenue),
+    "discount_percent": 0,
+    "line_total": from_double(sign * revenue),
+    "vat_amount": from_double(sign * vat),
+    "deduction_amount": from_double(amount),
+  }
+
+
+def split_deduction_share(items: Sequence[Mapping[str, Any]] | None, currency_: str | None) -> dict[str, Any] | None:
+  """splitDeductionShare: Skatteverket's share of a ROT/RUT or grön teknik invoice, taken off the invoice's own lines
+  for bokslutsmetodens two steps: {customerItems, deductionItems, deductionSek}.
+
+  Bokslutsmetoden reports moms when payment is received (ML 2023:200 7 kap. 16 §), and the skattereduktion is the part
+  of the price Skatteverket pays, so it is received only when the payout arrives: moms on what the customer paid when
+  the customer pays, and "momsen på rotavdraget" when the payout has arrived (Skatteverket, "Så fungerar rotavdraget",
+  Momsmetoder). The försäljning behind that moms (ruta 05) waits with it.
+
+  Each deduction line's share is its deduction split at the line's own momssats. customerItems are the items with that
+  share taken out, deductionItems one item per deduction line holding only the share; the per-rate builder books both
+  exactly as it books the whole invoice, so per account the two add up, to the öre, to the faktureringsmetod
+  registration. A kreditfaktura's rows carry the credit's sign, and so do both halves.
+
+  None when the invoice books in one step: no deduction, a foreign currency, or a deduction line without its own
+  momssats or with a deduction above the line's price."""
+  if not items or not is_ledger_currency(currency_):
+    return None
+  net = 0.0
+  for item in items:
+    net = net + _num(item.get("line_total")) + _num(item.get("vat_amount"))
+  amounts = _line_deduction_amounts(items, currency_, "credit" if net < 0 else "debit")
+
+  customer_items: list[dict[str, Any]] = []
+  deduction_items: list[dict[str, Any]] = []
+  deduction_sek = 0.0
+  for item, stored in zip(items, amounts, strict=True):
+    amount = round_ore_double(abs(stored)) if item.get("deduction_type") else 0.0
+    if not amount > 0:
+      customer_items.append(dict(item))
+      continue
+    vat_rate = item.get("vat_rate")
+    if item.get("line_type") == "text" or not isinstance(vat_rate, int | float | Decimal) or not math.isfinite(vat_rate):
+      return None
+    if amount > round_ore_double(abs(_item_gross(item))):
+      return None
+    share = _deduction_share_item(item, amount, _item_sign(item))
+    deduction_items.append(share)
+    customer_items.append(
+      {
+        **item,
+        "line_total": from_double(round_ore_double(_num(item.get("line_total")) - _num(share["line_total"]))),
+        "vat_amount": from_double(round_ore_double(_num(item.get("vat_amount")) - _num(share["vat_amount"]))),
+        "deduction_type": None,
+        "deduction_amount": 0,
+      }
+    )
+    deduction_sek = round_ore_double(deduction_sek + amount)
+  if not deduction_items:
+    return None
+  return {"customerItems": customer_items, "deductionItems": deduction_items, "deductionSek": from_double(deduction_sek)}
+
+
+def _is_output_vat_line(line: Mapping[str, Any]) -> bool:
+  """Output VAT accounts (26xx) never absorb the rounding residual."""
+  return str(line["account_number"]).startswith("26")
+
+
+def installment_output_vat(lines: Sequence[Mapping[str, Any]]) -> Decimal:
+  """installmentOutputVat: the utgående moms an installment's lines book, the net credit on its moms lines."""
+  return from_double(round_ore_double(_net_credits([line for line in lines if _is_output_vat_line(line)])))
+
+
+def _header_rounding_ore(invoice: Mapping[str, Any], credit_lines: Sequence[Mapping[str, Any]], total_credits: float, debit_side: float) -> float:
+  """The invoice's own öresavrundning: a SEK header whose total is the rounded amount to pay while its rows carry the
+  öre (an invoice imported with Att betala as its total). The debit side books what is owed and the credit side the
+  rows, so the gap goes on 3740. Only when the debit side is the rows' total rounded to whole kronor by the
+  öresavrundning rule and the header's moms is the moms the rows book; any other gap is left and the engine refuses the
+  unbalanced entry."""
+  rows_total = round_ore_double(total_credits)
+  if rows_total == debit_side:
+    return 0.0
+  displayed = invoicing.get_display_total({"total": rows_total, "currency": "SEK", "ore_rounding": True}, None)["displayed"]
+  if to_double(displayed) != debit_side:
+    return 0.0
+  if invoice.get("vat_amount") is None:
+    return 0.0
+  header_vat = header_to_sek_or_throw(invoice["vat_amount"], invoice.get("vat_amount_sek"), invoice.get("currency"), invoice.get("exchange_rate"))
+  return round_ore_double(rows_total - debit_side) if equal_ore(installment_output_vat(credit_lines), header_vat) else 0.0
+
+
 def build_invoice_cash_lines(
   invoice: Mapping[str, Any],
   entity_type: str,
   customer_name: str | None = None,
   settlement_account_number: str = "1930",
   known_bank_sek: Any = None,
+  overpayment_account: str | None = None,
+  options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """buildInvoiceCashLines: the kontantmetoden verifikat of a received payment ({description, lines}).
 
-  Dr 1930 [customer share, or what arrived] / Dr 1513 [ROT/RUT] / Cr 30xx / Cr 26xx / Dr|Cr 3740 [öre gap]. With a
-  known SEK bank amount on a SEK invoice, a sub-krona gap to the customer share goes to 3740 and 1930 takes what
-  arrived; revenue and moms stay on the invoice amounts."""
-  lines: list[dict[str, Any]] = []
+    Debit  1930 Företagskonto       [customer share, or the bank amount]
+    Debit  1513 Skatteverket        [ROT/RUT deduction]  (one step only)
+    Credit 30xx Försäljning         [subtotal per rate]
+    Credit 26xx Utgående moms       [vat per rate]
+    Dr/Cr  3740 Öresavrundning      [bank vs share gap, plus a header total rounded off its rows]
+    Dr/Cr  7960/3960 Kursdiff       [foreign invoice: bank vs share]
+    Credit 2420/3740 Överbetalning  [bank above share]
+    Debit  6570 Avgift betaltjänst  [bank below share]
+
+  `known_bank_sek`: the SEK that arrived (invoice_cash_bank_sek). On a SEK invoice a gap under one krona to the
+  customer share is öresavrundning; revenue and moms stay on the invoice amounts. On a foreign invoice revenue and moms
+  stay at the invoice's rate, 1930 takes what arrived and the gap is the realised kursvinst or kursförlust (crm#1551).
+
+  `overpayment_account` takes a krona or more ABOVE the customer share when it may (overpayment.py);
+  options.feeAccount a krona or more BELOW it as the payment provider's fee (payment_fee.py, crm#1364), measured
+  against the customer share only.
+
+  options.deferDeductionShare (kontantmetoden, i.e. bokslutsmetoden, only): a ROT/RUT or grön teknik invoice books its
+  first step only, the försäljning and moms of what the customer pays, with no 1513 leg; Skatteverket's share is
+  booked when its payout arrives (build_deduction_recognition_lines) or by the year-end carry. Off, the deduction is a
+  1513 fordran booked here with the full revenue and moms: right for a kontantfaktura under faktureringsmetoden."""
+  opts = options or {}
   is_foreign = invoice.get("currency") != "SEK"
   tag = invoice_tag(invoice)
   default_dimensions = dimensions.coerce_dimensions_bag(invoice.get("default_dimensions"))
   items = invoice.get("items") or []
   description = build_invoice_description("Kontantbetalning kundfaktura", invoice.get("invoice_number"), customer_name, str(invoice["id"]))
 
-  credit_lines: list[dict[str, Any]] = []
+  split = split_deduction_share(items, invoice.get("currency")) if opts.get("deferDeductionShare") else None
   if items:
-    credit_lines.extend(
-      generate_per_rate_lines(
-        items,
-        invoice["vat_treatment"],
-        entity_type,
-        tag,
-        invoice.get("currency"),
-        invoice.get("exchange_rate"),
-        default_dimensions=default_dimensions,
-        goods_delivery_country=invoice.get("delivery_country"),
-      )
+    credit_lines = generate_per_rate_lines(
+      split["customerItems"] if split else items,
+      invoice["vat_treatment"],
+      entity_type,
+      tag,
+      invoice.get("currency"),
+      invoice.get("exchange_rate"),
+      default_dimensions=default_dimensions,
+      goods_delivery_country=invoice.get("delivery_country"),
     )
   else:
-    credit_lines.extend(_header_fallback_lines(invoice, entity_type, tag, default_dimensions, registration=False))
+    credit_lines = _header_fallback_lines(invoice, entity_type, tag, default_dimensions, registration=False)
 
-  rot_lines, rot_total = generate_rot_rut_lines(items, tag, invoice.get("currency"), invoice.get("exchange_rate"), default_dimensions) if items else ([], 0.0)
+  rot_lines: list[dict[str, Any]] = []
+  rot_total = 0.0
+  if split:
+    rot_total = _num(split["deductionSek"])
+  elif items:
+    rot_lines, rot_total = generate_rot_rut_lines(items, tag, invoice.get("currency"), invoice.get("exchange_rate"), default_dimensions)
 
   total_credits = _net_credits(credit_lines)
   cash_debit = (
@@ -485,24 +665,46 @@ def build_invoice_cash_lines(
     else _num(header_to_sek_or_throw(invoice["total"], invoice.get("total_sek"), invoice.get("currency"), invoice.get("exchange_rate")))
   )
   customer_share = round_ore_double(cash_debit - rot_total)
-  ore_gap = (
-    to_double(ore_settlement_residual(customer_share, known_bank_sek))
-    if not is_foreign and customer_share > 0 and known_bank_sek is not None and _num(known_bank_sek) > 0
-    else 0.0
-  )
-  bank_amount = round_ore_double(customer_share - ore_gap)
-  lines.append(
+  bank_sek = _num(known_bank_sek)
+  ore_gap = overpayment = fee = Decimal(0)
+  fx_gain = 0.0
+  fee_account = opts.get("feeAccount")
+  if customer_share > 0 and bank_sek > 0:
+    if is_foreign:
+      # The customer share is the invoice's foreign amount at its own rate, so the whole gap is kursdiff. > 0 is a gain.
+      fx_gain = round_ore_double(bank_sek - customer_share)
+    else:
+      ore_gap = ore_settlement_residual(customer_share, bank_sek)
+      excess = overpayment_excess(customer_share, bank_sek)
+      if excess != 0 and overpayment_account and overpayment_allowed(overpayment_account, excess):
+        overpayment = excess
+      shortfall = payment_fee_shortfall(customer_share, bank_sek)
+      if shortfall != 0 and fee_account and payment_fee_allowed(fee_account, shortfall, customer_share):
+        fee = shortfall
+  bank_amount = round_ore_double(customer_share - to_double(ore_gap) + to_double(overpayment) - to_double(fee) + fx_gain)
+  rot_debits = to_double(sum_ore(_num(line["debit_amount"]) - _num(line["credit_amount"]) for line in rot_lines))
+  invoice_ore = 0.0 if is_foreign else _header_rounding_ore(invoice, credit_lines, total_credits, round_ore_double(customer_share + rot_debits))
+
+  lines: list[dict[str, Any]] = [
     {
       "account_number": settlement_account_number,
       "debit_amount": from_double(bank_amount),
       "credit_amount": Decimal(0),
       "line_description": description,
       "dimensions": default_dimensions,
-    }
-  )
-  lines.extend(rot_lines)
-  lines.extend(credit_lines)
+    },
+    *rot_lines,
+    *credit_lines,
+  ]
+  if invoice_ore != 0:
+    lines.append({**ore_rounding_line(invoice_ore, "customer"), "dimensions": default_dimensions})
   if ore_gap != 0:
     lines.append({**ore_rounding_line(ore_gap, "customer"), "dimensions": default_dimensions})
+  if overpayment != 0 and overpayment_account:
+    lines.append({**overpayment_line(overpayment, overpayment_account), "dimensions": default_dimensions})
+  if fee != 0 and fee_account:
+    lines.append({**payment_fee_line(fee, fee_account), "dimensions": default_dimensions})
+  if fx_gain != 0:
+    lines.append({**fx_difference_line(fx_gain), "dimensions": default_dimensions})
 
   return {"description": description, "lines": lines}

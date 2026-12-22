@@ -1,7 +1,8 @@
 """Customer-invoice match routes (ports of src/app/api/transactions/[id]/match-invoice/route.ts and
 match-invoice/preview/route.ts, banking.api.02):
 
-  GET  /transactions/{id}/match-invoice/preview?invoice_id=   the verifikat rows match-invoice would book (read-only)
+  GET  /transactions/{id}/match-invoice/preview?invoice_id=   the verifikat rows match-invoice would book (read-only;
+                                                              at f55bc8614, banking.delta.02)
   POST /transactions/{id}/match-invoice                       confirm the match: book the payment and settle the invoice
 
 The bank leg is the transaction's own cash account (resolve_settlement_account), never a hardcoded 1930. The entry
@@ -10,6 +11,7 @@ never-booked invoice under kontantmetoden that the receipt pays in full gets the
 26xx). Money is computed in doubles where the TS did (Math.round idioms through api.money).
 """
 
+from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
 from fastapi import Request
@@ -22,11 +24,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from api.accounts import account_validation
+from api.agent.service import session_failure_response
 from api.bookkeeping import engine, invoice_entries
 from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
-from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_payment_description
+from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of, invoice_match_payment_description
+from api.bookkeeping.ledger_carried_sek import carried_sek_of
+from api.bookkeeping.overpayment import CUSTOMER_ADVANCE_ACCOUNT, OVERPAYMENT_ACCOUNTS, overpayment_allowed
+from api.bookkeeping.payment_fee import PAYMENT_FEE_ACCOUNT, payment_fee_allowed, payment_fee_shortfall
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
@@ -39,33 +45,46 @@ from api.common.js_json import js_number
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, zod_output
+from api.companies.accounting_method import SettingsRead, require_accounting_method
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency import riksbanken
 from api.currency.currency_utils import resolve_sek_amount
 from api.dimensions.resolver import coerce_dimensions_bag
 from api.events.bus import event_bus
 from api.events.types import InvoiceMatchConfirmed, event
+from api.invoices import sale_first
 from api.invoices import service as invoices
-from api.money import ORE_ROUNDING_SETTLEMENT_MAX, js_math_round, js_round2, round_ore, to_double
+from api.invoices.match_payment_plan import fx_paid_in_invoice_currency, plan_match_payment
+from api.money import ORE_ROUNDING_ACCOUNT, js_math_round, round_ore, to_double
 from api.transactions.endpoints import router as transactions_router
 
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 
 class _PreviewQuery(ZodModel):
-  """`z.object({ invoice_id: z.string().uuid() })`: Zod 4's RFC 9562 uuid format."""
+  """QuerySchema: Zod 4's RFC 9562 uuid format, the accounts a SEK customer's excess may go to (CUSTOMER_ADVANCE_ACCOUNT,
+  ORE_ROUNDING_ACCOUNT) and the payment provider's fee account (PAYMENT_FEE_ACCOUNT)."""
 
   invoice_id: Annotated[str, zod.uuid()]
+  overpayment_account: Literal["2420", "3740"] | None = None
+  fee_account: Literal["6570"] | None = None
 
 
-def _valid_invoice_id(value: str | None) -> bool:
-  if value is None:
-    return False
+_PREVIEW_QUERY_MESSAGES = {
+  "invoice_id": "invoice_id must be a UUID",
+  "overpayment_account": f"overpayment_account must be {CUSTOMER_ADVANCE_ACCOUNT} or {ORE_ROUNDING_ACCOUNT}",
+  "fee_account": f"fee_account must be {PAYMENT_FEE_ACCOUNT}",
+}
+
+
+def _preview_query(request: Request) -> tuple[_PreviewQuery | None, str]:
+  """The parsed query, or None and the first field that did not parse."""
   try:
-    _PreviewQuery.model_validate({"invoice_id": value})
-  except ValidationError:
-    return False
-  return True
+    return _PreviewQuery.model_validate({name: request.query_params.get(name) for name in _PREVIEW_QUERY_MESSAGES}), ""
+  except ValidationError as err:
+    location = err.errors()[0]["loc"]
+    field = str(location[0]) if location else "invoice_id"
+    return None, field if field in _PREVIEW_QUERY_MESSAGES else "invoice_id"
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
@@ -123,7 +142,7 @@ def _tx_abs_sek(transaction: dict[str, Any]) -> float:
   """The actual SEK that hit the bank, through the same helper the clearing builder's bank leg uses."""
   amount_sek = abs(_num(transaction["amount_sek"])) if transaction.get("amount_sek") is not None else None
   return float(
-    js_round2(to_double(resolve_sek_amount(abs(_num(transaction["amount"])), amount_sek, transaction["currency"], transaction.get("exchange_rate"))))
+    round_ore(to_double(resolve_sek_amount(abs(_num(transaction["amount"])), amount_sek, transaction["currency"], transaction.get("exchange_rate"))))
   )
 
 
@@ -153,18 +172,34 @@ def custom_lines_unbalanced(custom_lines: list[dict[str, Any]]) -> dict[str, Any
   return None
 
 
-def preview_match_invoice(
+@dataclass(frozen=True, slots=True)
+class PreviewPayment:
+  """The preview's payment step past its reads (preview_payment), before the sale-first plan and the rows."""
+
+  fx_conversion: dict[str, Any]
+  # paidAmount in the invoice's currency for a resolved cross-currency pair, else None.
+  fx_paid: float | None
+  is_fully_paid: bool
+  use_cash_entry: bool
+  # Nothing is bookable until the user names the account of the excess (crm#1045) or of the fee (crm#1364).
+  needs_account: bool
+  # {excess, account}, the account None until the user names it.
+  overpayment: dict[str, Any] | None
+  # {fee, account, required}, the response's own shape.
+  payment_fee: dict[str, Any] | None
+  fee_account: str | None
+
+
+def preview_payment(
   transaction: dict[str, Any],
   invoice: dict[str, Any],
   accounting_method: str,
-  entity_type: Any,
-  payment_account: str,
   rate_info: dict[str, Any] | None,
-) -> dict[str, Any]:
-  """The preview's computation past its reads: `{"error": {code, details}}` for a refusal, else `{"body": ...}`, the
-  JSON the route answers. `rate_info` is fetchExchangeRate's answer for a cross-currency pair (None when it found
-  nothing, ignored for a same-currency pair). Pinned to the TS route by the parity fixture
-  tests/parity/banking/match_invoice_preview.expected.json.gz."""
+  overpayment_account: str | None = None,
+  fee_account: str | None = None,
+) -> dict[str, Any] | PreviewPayment:
+  """The payment the POST would book, or its refusal as `{"error": {code, details}}`. `rate_info` is fetchExchangeRate's
+  answer for a cross-currency pair (None when it found nothing, ignored for a same-currency pair)."""
   if _fx_rate_missing(transaction):
     return {
       "error": {
@@ -175,72 +210,118 @@ def preview_match_invoice(
   tx_abs_sek = _tx_abs_sek(transaction)
 
   fx_conversion: dict[str, Any] = {"required": False}
+  fx_paid: float | None = None
   if transaction["currency"] != invoice["currency"]:
+    fx_conversion = {"required": True, "tx_currency": transaction["currency"], "invoice_currency": invoice["currency"]}
     if rate_info and to_double(rate_info["rate"]) > 0:
-      fx_conversion = {
-        "required": True,
-        "tx_currency": transaction["currency"],
-        "invoice_currency": invoice["currency"],
-        "rate": rate_info["rate"],
-        "rate_date": rate_info["date"],
-        "paid_in_invoice_currency": paid_in_invoice_currency(tx_abs_sek, rate_info["rate"]),
-      }
+      fx_paid = fx_paid_in_invoice_currency(tx_abs_sek, rate_info["rate"], invoice)
+      fx_conversion |= {"rate": rate_info["rate"], "rate_date": rate_info["date"], "paid_in_invoice_currency": fx_paid}
     else:
-      fx_conversion = {"required": True, "error": "rate_unavailable", "tx_currency": transaction["currency"], "invoice_currency": invoice["currency"]}
+      fx_conversion["error"] = "rate_unavailable"
+  # A payment whose rate is unavailable is never reported fully paid, nor refused, on a guess: the dialog collects a manual
+  # rate and the POST recomputes the real figure.
+  fx_rate_unavailable = "error" in fx_conversion
 
-  fx_resolved = fx_conversion["required"] and "error" not in fx_conversion
-  paid_amount = fx_conversion["paid_in_invoice_currency"] if fx_resolved else _num(transaction["amount"])
-  current_remaining = (
-    _num(invoice["remaining_amount"]) if invoice["remaining_amount"] is not None else _num(invoice["total"]) - _num(invoice["paid_amount"] or 0)
-  )
-  new_remaining = max(0.0, float(js_round2(current_remaining - paid_amount)))
-  # A rate-unavailable cross-currency payment is never reported fully paid on a guess.
-  fx_rate_unavailable = fx_conversion["required"] and "error" in fx_conversion
-  # Pure-SEK whole-krona settlements absorb a sub-krona remainder as öresavrundning (3740).
+  paid_amount = fx_paid if fx_paid is not None else _num(transaction["amount"])
   pure_sek = transaction["currency"] == "SEK" and invoice["currency"] == "SEK"
-  is_fully_paid = not fx_rate_unavailable and (new_remaining <= 0 or (pure_sek and new_remaining < float(ORE_ROUNDING_SETTLEMENT_MAX)))
+  payment: dict[str, Any] | None = None
+  unplaced_excess: Any = None
+  if not fx_rate_unavailable:
+    payment = plan_match_payment(invoice, paid_amount, pure_sek=pure_sek, overpayment_account=overpayment_account, fee_account=fee_account)
+    if not payment["ok"]:
+      if payment["code"] != "MATCH_AMOUNT_EXCEEDS_REMAINING" or not payment["absorbsOre"]:
+        return {"error": {"code": payment["code"], "details": payment["details"]}}
+      unplaced_excess = payment["details"]["excess"]
+  planned = payment if payment and payment["ok"] else None
+  # Any account the user may name settles the invoice in full.
+  is_fully_paid = unplaced_excess is not None or (planned is not None and planned["plan"]["isFullyPaid"])
+  overpayment = None
+  if unplaced_excess is not None:
+    overpayment = {"excess": unplaced_excess, "account": None}
+  elif planned and planned["overpayment"]:
+    overpayment = {"excess": planned["overpayment"]["amount"], "account": planned["overpayment"]["account"]}
+
+  # A SEK payment short by what could be the payment provider's fee, before the user named it one.
+  unplaced_fee: Any = None
+  if planned and not planned["plan"]["isFullyPaid"] and pure_sek and not fee_account:
+    remaining = round_ore(
+      _num(invoice["remaining_amount"]) if invoice["remaining_amount"] is not None else _num(invoice["total"]) - _num(invoice["paid_amount"])
+    )
+    shortfall = payment_fee_shortfall(remaining, paid_amount)
+    if shortfall > 0 and payment_fee_allowed(PAYMENT_FEE_ACCOUNT, shortfall, remaining):
+      unplaced_fee = shortfall
 
   invoice_already_booked = bool(invoice.get("journal_entry_id"))
-  use_cash_entry = not invoice_already_booked and accounting_method == "cash" and is_fully_paid
 
-  # The POST refuses cash-method partials of never-booked invoices: never preview lines it will not book. Skipped while
-  # the FX rate is unresolved (the dialog must still render to collect a manual rate).
-  if not fx_rate_unavailable:
-    cash_block = cash_partial_block_reason(
+  def block_when(pays_remaining_in_full: bool) -> str | None:
+    return cash_partial_block_reason(
       invoice_already_booked=invoice_already_booked,
       accounting_method=accounting_method,
       prior_paid_amount=invoice.get("paid_amount"),
-      pays_remaining_in_full=is_fully_paid,
+      pays_remaining_in_full=pays_remaining_in_full,
     )
-    if cash_block:
+
+  # The POST refuses cash-method partials of never-booked invoices: never preview lines it will not book. A partial short by
+  # what could be the provider's fee is not refused: the fee account settles it in full, so the dialog asks for it first.
+  partial_refused = not fx_rate_unavailable and block_when(False) is not None and block_when(True) is None
+  fee_required = False
+  if not fx_rate_unavailable:
+    cash_block = block_when(is_fully_paid)
+    if cash_block and unplaced_fee is not None and partial_refused:
+      fee_required = True
+    elif cash_block:
       return {"error": {"code": "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED", "details": {"reason": cash_block}}}
 
+  fee = planned["fee"] if planned else None
+  payment_fee = None
+  if fee:
+    payment_fee = {"fee": fee["amount"], "account": fee["account"], "required": partial_refused}
+  elif unplaced_fee is not None:
+    payment_fee = {"fee": unplaced_fee, "account": None, "required": fee_required}
+  return PreviewPayment(
+    fx_conversion=fx_conversion,
+    fx_paid=fx_paid,
+    is_fully_paid=is_fully_paid,
+    use_cash_entry=not invoice_already_booked and accounting_method == "cash" and (is_fully_paid or fee_required),
+    needs_account=unplaced_excess is not None or fee_required,
+    overpayment=overpayment,
+    payment_fee=payment_fee,
+    fee_account=fee["account"] if fee else None,
+  )
+
+
+def preview_body(
+  transaction: dict[str, Any],
+  invoice: dict[str, Any],
+  accounting_method: str,
+  entity_type: Any,
+  payment_account: str,
+  payment: PreviewPayment,
+  sale_entry: dict[str, Any] | None = None,
+  carried_sek: Any = None,
+) -> dict[str, Any]:
+  """The JSON the route answers. The rows come from the builders the POST books with, fed the POST's arguments, so what the
+  dialog shows is what gets booked. `sale_entry` is the sale verifikat the POST books first (defer_invoice_booking),
+  `carried_sek` what 1510 carries for the invoice. Pinned with preview_payment to the TS route by the parity fixture
+  tests/parity/banking/match_invoice_preview.expected.json.gz."""
   customer = invoice.get("customer")
-  entry_type: Literal["clearing", "cash"] = "clearing"
-  if use_cash_entry:
-    entry_type = "cash"
-    customer_name = customer.get("name") if isinstance(customer, dict) else None
-    booked = build_invoice_cash_lines(invoice, entity_type, customer_name or None, payment_account, invoice_cash_bank_sek(transaction))["lines"]
+  overpayment = payment.overpayment
+  overpayment_account = overpayment["account"] if overpayment else None
+  if payment.needs_account:
+    booked: list[dict[str, Any]] = []
+  elif payment.use_cash_entry:
+    booked = build_invoice_cash_lines(
+      invoice,
+      entity_type,
+      (customer.get("name") if isinstance(customer, dict) else None) or None,
+      payment_account,
+      invoice_cash_bank_sek(transaction),
+      overpayment_account,
+      {"deferDeductionShare": accounting_method == "cash", "feeAccount": payment.fee_account},
+    )["lines"]
   else:
     booked = build_invoice_match_clearing_lines(
-      {
-        "amount": transaction["amount"],
-        "amount_sek": transaction["amount_sek"],
-        "currency": transaction["currency"],
-        "exchange_rate": transaction["exchange_rate"],
-      },
-      {
-        "currency": invoice["currency"],
-        "exchange_rate": invoice["exchange_rate"],
-        "remaining_amount": invoice["remaining_amount"],
-        "total": invoice["total"],
-        "paid_amount": invoice["paid_amount"],
-        "invoice_number": invoice["invoice_number"],
-        "customer": customer,
-        "default_dimensions": invoice.get("default_dimensions"),
-      },
-      fx_conversion["paid_in_invoice_currency"] if fx_resolved else None,
-      payment_account,
+      transaction, invoice_match_clearing_invoice_of(invoice, carried_sek), payment.fx_paid, payment_account, overpayment_account, payment.fee_account
     )["lines"]
 
   lines = []
@@ -257,32 +338,62 @@ def preview_match_invoice(
     lines.append(out)
 
   body: dict[str, Any] = {
-    "entry_type": entry_type,
+    "entry_type": "cash" if payment.use_cash_entry else "clearing",
     "lines": lines,
-    "invoice_already_booked": invoice_already_booked,
+    "invoice_already_booked": bool(invoice.get("journal_entry_id")),
     "accounting_method": accounting_method,
-    "is_fully_paid": is_fully_paid,
-    "fx_conversion": fx_conversion,
+    "is_fully_paid": payment.is_fully_paid,
+    "fx_conversion": payment.fx_conversion,
+    "books_sale_first": sale_entry is not None,
+    "sale_entry": sale_entry,
+    # The accounts that may take the excess, and the one the user named.
+    "overpayment": {
+      "excess": overpayment["excess"],
+      "accounts": [account for account in OVERPAYMENT_ACCOUNTS if overpayment_allowed(account, overpayment["excess"])],
+      "account": overpayment["account"],
+    }
+    if overpayment
+    else None,
+    "payment_fee": payment.payment_fee,
   }
   # The settled invoice's bag, for a row the user adds while editing; left out (undefined) without one.
   document_dimensions = coerce_dimensions_bag(invoice.get("default_dimensions"))
   if document_dimensions is not None:
     body["document_dimensions"] = document_dimensions
-  return {"body": body}
+  return body
 
 
 # ── preview ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+async def _settings_read(session: AsyncSession, company_id: Any) -> SettingsRead:
+  """The company_settings row with its read error kept, for require_accounting_method."""
+  try:
+    async with session.begin_nested():
+      row = (
+        (await session.execute(text("SELECT accounting_method, entity_type FROM company_settings WHERE company_id = :c"), {"c": company_id}))
+        .mappings()
+        .one_or_none()
+      )
+  except DBAPIError as err:
+    return SettingsRead(data=None, error=err)
+  return SettingsRead(data=row)
+
+
 @router.get("/transactions/{transaction_id}/match-invoice/preview", summary="Preview an invoice match", response_model=None)
 @with_route_context("transaction.match_invoice_preview")
 async def match_invoice_preview(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
-  """The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows
-  come from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked."""
+  """The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only.
+
+  `overpayment_account` (optional): where a SEK customer's excess of a krona or more goes, as the POST takes it. Without it
+  such a match previews no rows and `overpayment` names the excess and the accounts that may take it (crm#1045).
+  `fee_account` (optional, 6570): the mirror for a SEK payment short by what could be the payment provider's fee; without it
+  the match is a partial payment, except on a never-booked kontantmetod invoice, where `payment_fee.required` asks for it
+  (crm#1364)."""
   log = ctx.log
-  invoice_id = request.query_params.get("invoice_id")
-  if not _valid_invoice_id(invoice_id):
-    return error_response_from_code("VALIDATION_ERROR", log, request_id=ctx.request_id, details={"field": "invoice_id", "message": "invoice_id must be a UUID"})
+  query, field = _preview_query(request)
+  if query is None:
+    return error_response_from_code("VALIDATION_ERROR", log, request_id=ctx.request_id, details={"field": field, "message": _PREVIEW_QUERY_MESSAGES[field]})
 
   # Data minimization (GDPR Art.5(1)(c)): only what the bank-leg math and the settlement account need.
   transaction = await _one(
@@ -293,30 +404,38 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
   if transaction is None:
     return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", log, request_id=ctx.request_id)
 
-  invoice = await _invoice(ctx.session, invoice_id, ctx.company_id, full_customer=False, credit_notes=False)
+  invoice = await _invoice(ctx.session, query.invoice_id, ctx.company_id, full_customer=False, credit_notes=False)
   if invoice is None:
     return error_response_from_code("MATCH_INVOICE_NOT_FOUND", log, request_id=ctx.request_id)
 
-  settings = await _settings(ctx.session, ctx.company_id)
-  accounting_method = (settings or {}).get("accounting_method") or "accrual"
-  entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, (settings or {}).get("entity_type"))
+  # An unreadable method refuses rather than show a shape the match may not book (accounted#58).
+  settings = await _settings_read(ctx.session, ctx.company_id)
+  accounting_method = require_accounting_method(settings)
+  entity_type = await resolve_company_entity_type(ctx.session, ctx.company_id, settings.data["entity_type"])
 
   payment_account = await resolve_settlement_account(ctx.session, ctx.company_id, transaction["cash_account_id"], log)
 
-  if _fx_rate_missing(transaction):
-    return error_response_from_code(
-      "MATCH_INVOICE_TX_FX_RATE_MISSING",
-      log,
-      request_id=ctx.request_id,
-      details={"transactionCurrency": transaction["currency"], "transactionDate": transaction["date"]},
-    )
   # Cross-currency: the Riksbanken rate for invoice.currency on the payment date (ML 8 kap 21-23§), BEFORE the
   # paid/remaining math, which is in the invoice's currency.
-  rate_info = await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"]) if transaction["currency"] != invoice["currency"] else None
-  outcome = preview_match_invoice(transaction, invoice, accounting_method, entity_type, payment_account, rate_info)
-  if "error" in outcome:
-    return error_response_from_code(outcome["error"]["code"], log, request_id=ctx.request_id, details=outcome["error"]["details"])
-  return _json(outcome["body"])
+  rate_info = (
+    await riksbanken.fetch_exchange_rate(invoice["currency"], transaction["date"])
+    if transaction["currency"] != invoice["currency"] and not _fx_rate_missing(transaction)
+    else None
+  )
+  payment = preview_payment(transaction, invoice, accounting_method, rate_info, query.overpayment_account, query.fee_account)
+  if isinstance(payment, dict):
+    return error_response_from_code(payment["error"]["code"], log, request_id=ctx.request_id, details=payment["error"]["details"])
+
+  # The POST books a deferring company's unbooked invoice first, through the Bokför step: its dry run is every check that
+  # booking runs, and the verifikat the dialog shows above the payment.
+  sale_plan = await sale_first.plan_sale_before_settlement(ctx.session, ctx.company_id, ctx.user.id, log, invoice, transaction["date"])
+  if isinstance(sale_plan, sale_first.SaleFirstRefusal):
+    return session_failure_response(sale_plan, log, ctx.request_id)
+  carried_sek: Any = None
+  if not payment.needs_account and not payment.use_cash_entry:
+    carried_sek = sale_plan.receivable_sek if sale_plan.required else await carried_sek_of(ctx.session, ctx.company_id, "customer", invoice)
+  sale_entry = sale_plan.entry if sale_plan.required else None
+  return _json(preview_body(transaction, invoice, accounting_method, entity_type, payment_account, payment, sale_entry, carried_sek))
 
 
 # ── POST ───────────────────────────────────────────────────────────────────────────────────────────────────────────

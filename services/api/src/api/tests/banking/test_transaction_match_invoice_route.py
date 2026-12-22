@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts: POST /transactions/{id}/match-invoice.
+"""Port of src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts (65): POST /transactions/{id}/match-invoice.
 
 The TS mocked the engine (reverseEntry, findFiscalPeriod, createJournalEntry), createInvoiceCashEntry,
 findUnresolvableAccounts, fetchExchangeRate, detectDuplicatePaymentVoucher, logMatchEvent,
@@ -6,6 +6,9 @@ clearSettledInvoiceSuggestions and the event bus; those seams are replaced the s
 mocked engine call answers a real posted verifikat (the route links it, and the foreign keys hold), recorded under
 the TS's label (`mi.ids['je-1']`). The transaction, invoice (makeInvoice's defaults), settings and cash accounts are
 database rows; planInvoicePayment and the payment-row writer run their TS behavior while they are invoicing stubs.
+cancelOrphanedEntry is recorded (`mi.cancelled`); the booked-row gate (decideBankRowRebooking) reads real rows.
+
+The cases marked AT_PIN hold the route to bookCustomerBankMatch at f55bc8614, which match-invoice/route.ts brings.
 """
 
 from collections.abc import AsyncIterator
@@ -25,13 +28,16 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_transaction, refuse, replica
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
-from api.tests.ledger.conftest import anonymous
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
+from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 __all__ = ["recorder"]
+
+AT_PIN = behind_pin("files", "src/app/api/transactions/[id]/match-invoice/route.ts", "the match books through bookCustomerBankMatch (banking.delta.02)")
 
 
 @dataclass
@@ -52,7 +58,9 @@ class MI:
   ids: dict[str, str] = field(default_factory=dict)
   created: list[Any] = field(default_factory=list)
   cash_created: list[Any] = field(default_factory=list)
+  cash_options: list[Any] = field(default_factory=list)
   reversed: list[Any] = field(default_factory=list)
+  cancelled: list[tuple[str, str, str]] = field(default_factory=list)
   unresolvable_calls: list[Any] = field(default_factory=list)
   rate_calls: list[Any] = field(default_factory=list)
 
@@ -90,8 +98,10 @@ def mi(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, us
     lines = [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in input_["lines"]]
     return await m.real_entry(m.entry_label, lines)
 
-  async def create_invoice_cash_entry(_session: Any, company_id: Any, user_id: Any, invoice: Any, *args: Any) -> Any:
-    m.cash_created.append((str(company_id), str(user_id), invoice, *args))
+  async def create_invoice_cash_entry(_session: Any, company_id: Any, user_id: Any, invoice: Any, *args: Any, **kwargs: Any) -> Any:
+    # The posting context and the options come after the eight arguments the cases read.
+    m.cash_created.append((str(company_id), str(user_id), invoice, *args[:5]))
+    m.cash_options.append(kwargs["options"] if "options" in kwargs else next(iter(args[7:]), None))
     settlement, bank_row = args[3], args[4]
     amount = abs(float(bank_row["amount"]))
     return await m.real_entry(m.cash_entry_label, [(settlement, amount, 0), ("3001", 0, amount)])
@@ -103,6 +113,9 @@ def mi(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, us
       raise m.reverse_error
     return await m.real_entry("je-storno")
 
+  async def cancel_orphaned_entry(_session: Any, company_id: Any, user_id: Any, entry_id: Any, **_kwargs: Any) -> None:
+    m.cancelled.append((str(company_id), str(user_id), str(entry_id)))
+
   async def fetch_exchange_rate(currency: str, day: str | None = None, session: Any = None) -> Any:
     m.rate_calls.append((currency, day))
     return m.rate
@@ -112,6 +125,7 @@ def mi(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, us
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)
   monkeypatch.setattr(engine, "reverse_entry", reverse_entry)
+  monkeypatch.setattr(engine, "cancel_orphaned_entry", cancel_orphaned_entry)
   monkeypatch.setattr(invoice_entries, "create_invoice_cash_entry", create_invoice_cash_entry)
   monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
   return m
@@ -132,6 +146,19 @@ def match(client: httpx.AsyncClient, tx_id: Any, invoice_id: Any, **body: Any) -
 
 def lines_of(mi: MI) -> list[dict[str, Any]]:
   return mi.created[0][2]["lines"]
+
+
+def amounts(mi: MI) -> list[tuple[str, float, float]]:
+  return [(line["account_number"], float(line["debit_amount"]), float(line["credit_amount"])) for line in lines_of(mi)]
+
+
+async def issued(session: AsyncSession, company: UUID, user: User, receivable: Any, credited: list[tuple[str, Any]]) -> UUID:
+  """The invoice's own verifikat (2024): `receivable` SEK on 1510 against `credited`."""
+  period = await insert_period(session, company, user.id, start=date(2024, 1, 1), end=date(2024, 12, 31))
+  entry, _ = await insert_entry(
+    session, company, user.id, period, [("1510", receivable, 0), *((account, 0, amount) for account, amount in credited)], entry_date=date(2024, 6, 1)
+  )
+  return entry
 
 
 def has_line(lines: list[dict[str, Any]], account: str, **amounts: float) -> bool:
@@ -225,6 +252,31 @@ class TestGuards:
 
 
 class TestCrossCurrency:
+  @AT_PIN
+  async def test_a_full_settlement_clears_what_1510_carries_the_rate_would_strand_an_ore_on_the_paid_invoice(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    # 176.70 EUR at 11.123 is 1965.43; the registration left 1965.44 on 1510.
+    t = await tx(session, company, user, 1965.43, tx_date=date(2026, 5, 30))
+    registration = await issued(session, company, user, 1965.44, [("3001", 1965.44)])
+    inv = await insert_invoice(
+      session,
+      company,
+      user.id,
+      status="sent",
+      currency="EUR",
+      exchange_rate=11.123,
+      total=176.7,
+      remaining_amount=176.7,
+      paid_amount=0,
+      journal_entry_id=registration,
+    )
+    await accrual(session, company)
+    mi.rate = {"currency": "EUR", "rate": 11.123, "date": "2026-05-30"}
+    res = await match(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert {("1930", 1965.43, 0), ("1510", 0, 1965.44), ("7960", 0.01, 0)} <= set(amounts(mi))
+
   async def test_converts_sek_tx_via_riksbanken_rate_posts_fx_diff_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -321,6 +373,33 @@ class TestSettlement:
     assert has_line(entry["lines"], "1930", debit_amount=12500)
     assert has_line(entry["lines"], "1510", credit_amount=12500)
 
+  @AT_PIN
+  async def test_the_issue_verifikat_booked_the_oresavrundning_the_whole_krona_payment_clears_what_1510_carries_no_second_3740(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    # crm#1553: the issue verifikat put 1510 at the rounded 1 000 and Cr 3740 0.40. The customer pays 1 000: 1510 goes to
+    # zero and the invoice is paid, with nothing more on 3740.
+    t = await tx(session, company, user, 1000)
+    issue = await issued(session, company, user, 1000, [("3001", 799.68), ("2611", 199.92), ("3740", 0.4)])
+    inv = await insert_invoice(
+      session,
+      company,
+      user.id,
+      status="sent",
+      total=999.6,
+      remaining_amount=999.6,
+      paid_amount=0,
+      subtotal=799.68,
+      vat_amount=199.92,
+      invoice_number="F-2024003",
+      journal_entry_id=issue,
+    )
+    await accrual(session, company)
+    res = await match(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert (res.json()["invoice_status"], res.json()["remaining_amount"]) == ("paid", 0)
+    assert amounts(mi) == [("1930", 1000, 0), ("1510", 0, 1000)]
+
   async def test_3740_residual_the_invoice_payments_row_carries_the_applied_amount_not_the_cash_received(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -355,33 +434,6 @@ class TestSettlement:
       "SEK",
       mi.ids["je-1"],
     )
-
-  async def test_stornos_conflicting_journal_entry_before_matching(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
-  ) -> None:
-    conflict = await posted_entry(session, company, user)
-    t = await tx(session, company, user, journal_entry_id=conflict)
-    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500)
-    await accrual(session, company)
-    mi.entry_label = "je-payment"
-    res = await match(client, t, inv)
-    assert res.status_code == 200, res.text
-    assert res.json()["success"] is True
-    assert res.json()["journal_entry_id"] == mi.ids["je-payment"]
-    assert mi.reversed == [(str(company), str(user.id), str(conflict))]
-
-  async def test_returns_500_when_storno_fails_no_partial_state_change(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
-  ) -> None:
-    conflict = await posted_entry(session, company, user)
-    t = await tx(session, company, user, journal_entry_id=conflict)
-    inv = await insert_invoice(session, company, user.id, status="sent", remaining_amount=12500)
-    await accrual(session, company)
-    mi.reverse_error = Exception("Period locked")
-    res = await match(client, t, inv)
-    assert res.status_code == 500
-    assert res.json()["error"]["code"] == "INTERNAL_ERROR"
-    assert mi.created == []
 
   async def test_supports_partial_payment(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
@@ -458,6 +510,19 @@ class TestKontantmetoden:
     assert bank_row["id"] == str(t)
     invoice_row = await fetch_row(session, "invoices", inv)
     assert (invoice_row["status"], float(invoice_row["paid_amount"]), float(invoice_row["remaining_amount"])) == ("paid", 1234.56, 0)
+
+  @AT_PIN
+  async def test_the_cash_entry_defers_the_deduction_share_of_a_kontantmetod_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    # The options argument of createInvoiceCashEntry in the two cash-entry cases (route.test.ts, crm#1301).
+    t = await tx(session, company, user)
+    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500, paid_amount=0)
+    await accrual(session, company, "cash")
+    res = await match(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert mi.cash_options[0]["deferDeductionShare"] is True
+    assert mi.cash_options[0].get("feeAccount") is None
 
   async def test_cash_method_ignores_cash_entry_when_invoice_was_already_booked(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
@@ -546,15 +611,15 @@ class TestAmounts:
 
 
 @asynccontextmanager
-async def invoice_update_matches_nothing(session: AsyncSession) -> AsyncIterator[None]:
-  """A concurrent settlement wins: the optimistic invoice UPDATE matches no row."""
-  await session.execute(text("CREATE FUNCTION skip_inv_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$"))
-  await session.execute(text("CREATE TRIGGER skip_inv_update BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION skip_inv_update()"))
+async def update_matches_nothing(session: AsyncSession, table: str) -> AsyncIterator[None]:
+  """A concurrent request wins: the guarded UPDATE of `table` matches no row."""
+  await session.execute(text("CREATE FUNCTION skip_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$"))
+  await session.execute(text(f"CREATE TRIGGER skip_update BEFORE UPDATE ON {table} FOR EACH ROW EXECUTE FUNCTION skip_update()"))
   try:
     yield
   finally:
-    await session.execute(text("DROP TRIGGER skip_inv_update ON invoices"))
-    await session.execute(text("DROP FUNCTION skip_inv_update()"))
+    await session.execute(text(f"DROP TRIGGER skip_update ON {table}"))
+    await session.execute(text("DROP FUNCTION skip_update()"))
 
 
 CANDIDATE_UUID = "550e8400-e29b-41d4-a716-446655440003"
@@ -605,7 +670,7 @@ class TestFailuresAndDuplicates:
     t = await tx(session, company, user)
     inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500)
     await accrual(session, company)
-    async with invoice_update_matches_nothing(session):
+    async with update_matches_nothing(session, "invoices"):
       res = await match(client, t, inv)
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "MATCH_INVOICE_ALREADY_PAID"
@@ -621,6 +686,7 @@ class TestFailuresAndDuplicates:
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "MATCH_INVOICE_DUPLICATE_PAYMENT"
 
+  @AT_PIN
   async def test_aborts_the_match_with_500_when_the_payment_journal_entry_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -630,10 +696,11 @@ class TestFailuresAndDuplicates:
     mi.entry_answer = Exception("deadlock detected")
     res = await match(client, t, inv)
     assert res.status_code == 500
-    assert res.json()["error"]["code"] == "MATCH_INVOICE_RECORD_PAYMENT_FAILED"
+    assert res.json()["error"]["code"] == "INVOICE_PAID_BOOK_FAILED"
     assert res.json()["error"]["details"]["reason"] == "Kunde inte hantera fakturan. Försök igen."
     await untouched(session, t, inv)
 
+  @AT_PIN
   async def test_aborts_the_match_when_create_journal_entry_resolves_without_an_id(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
@@ -643,7 +710,7 @@ class TestFailuresAndDuplicates:
     mi.entry_answer = None
     res = await match(client, t, inv)
     assert res.status_code == 500
-    assert res.json()["error"]["code"] == "MATCH_INVOICE_RECORD_PAYMENT_FAILED"
+    assert res.json()["error"]["code"] == "INVOICE_PAID_BOOK_FAILED"
     await untouched(session, t, inv)
 
   async def test_returns_409_already_has_payment_voucher_when_a_payment_row_already_links_a_je_for_a_sent_invoice(
@@ -761,8 +828,8 @@ class TestUserEditedLines:
     assert [(line["account_number"], line.get("dimensions")) for line in entry["lines"]] == [("1930", {"1": "KS1"}), ("1510", {"6": "P1"})]
 
 
-class TestRefusalsBeforeTheStorno:
-  """A categorised row (journal_entry_id set): every refusal decided up front leaves nothing posted."""
+class TestRefusalsBeforeAnythingIsWritten:
+  """Every refusal decided up front leaves nothing posted, on an open bank row."""
 
   async def setup(
     self,
@@ -774,40 +841,42 @@ class TestRefusalsBeforeTheStorno:
     method: str = "accrual",
     tx_cols: dict[str, Any] | None = None,
     **invoice: Any,
-  ) -> tuple[UUID, UUID, UUID]:
-    conflict = await posted_entry(session, company, user)
-    t = await tx(session, company, user, amount, journal_entry_id=conflict, **(tx_cols or {}))
+  ) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount, **(tx_cols or {}))
     values = {"status": "sent", "total": 12500, "remaining_amount": 12500, "subtotal": 10000, "vat_amount": 2500, **invoice}
     inv = await insert_invoice(session, company, user.id, **values)
     await accrual(session, company, method)
-    return t, inv, conflict
+    return t, inv
 
-  async def nothing_written(self, session: AsyncSession, mi: MI, t: UUID, conflict: UUID) -> None:
+  async def nothing_written(self, session: AsyncSession, mi: MI, t: UUID, inv: UUID) -> None:
     assert mi.reversed == []
     assert mi.created == []
     assert mi.cash_created == []
-    assert (await fetch_row(session, "transactions", t))["journal_entry_id"] == conflict
+    assert (await fetch_row(session, "transactions", t))["journal_entry_id"] is None
+    assert float((await fetch_row(session, "invoices", inv))["paid_amount"] or 0) == 0
 
-  async def test_an_overshoot_refuses_before_the_storno(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI) -> None:
-    t, inv, conflict = await self.setup(session, company, user, amount=20000)
+  async def test_an_overshoot_refuses_before_anything_is_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
+  ) -> None:
+    t, inv = await self.setup(session, company, user, amount=20000)
     res = await match(client, t, inv)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "MATCH_AMOUNT_EXCEEDS_REMAINING"
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_a_kontantmetod_partial_refuses_before_the_storno(
+  async def test_a_kontantmetod_partial_refuses_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
   ) -> None:
-    t, inv, conflict = await self.setup(session, company, user, amount=5000, method="cash")
+    t, inv = await self.setup(session, company, user, amount=5000, method="cash")
     res = await match(client, t, inv)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED"
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_unbalanced_edited_rows_refuse_before_the_storno(
+  async def test_unbalanced_edited_rows_refuse_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
   ) -> None:
-    t, inv, conflict = await self.setup(session, company, user)
+    t, inv = await self.setup(session, company, user)
     res = await match(
       client,
       t,
@@ -816,33 +885,52 @@ class TestRefusalsBeforeTheStorno:
     )
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "INVOICE_PAID_LINES_UNBALANCED"
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_a_payment_date_outside_an_open_period_refuses_before_the_storno(
+  @AT_PIN
+  async def test_edited_rows_that_balance_only_before_each_line_is_rounded_refuse_before_anything_is_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(
+      client,
+      t,
+      inv,
+      lines=[
+        {"account_number": "1930", "debit_amount": 100.004, "credit_amount": 0},
+        {"account_number": "6570", "debit_amount": 100.004, "credit_amount": 0},
+        {"account_number": "1510", "debit_amount": 0, "credit_amount": 200.01},
+      ],
+    )
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_PAID_LINES_UNBALANCED"
+    await self.nothing_written(session, mi, t, inv)
+
+  async def test_a_payment_date_outside_an_open_period_refuses_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
   ) -> None:
-    t, inv, conflict = await self.setup(session, company, user)
+    t, inv = await self.setup(session, company, user)
     mi.fiscal_period = None
     res = await match(client, t, inv)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "INVOICE_PAID_NO_FISCAL_PERIOD"
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_an_account_the_engine_cannot_resolve_refuses_before_the_storno(
+  async def test_an_account_the_engine_cannot_resolve_refuses_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
   ) -> None:
-    t, inv, conflict = await self.setup(session, company, user)
+    t, inv = await self.setup(session, company, user)
     mi.unresolvable = ["1930"]
     res = await match(client, t, inv)
     assert res.status_code >= 400
     assert res.json()["error"]["code"] == "ACCOUNTS_NOT_IN_CHART"
     assert res.json()["error"]["details"]["account_numbers"] == ["1930"]
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_a_foreign_invoice_with_no_booking_rate_refuses_before_the_storno(
+  async def test_a_foreign_invoice_with_no_booking_rate_refuses_before_anything_is_written(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI
   ) -> None:
-    t, inv, conflict = await self.setup(
+    t, inv = await self.setup(
       session,
       company,
       user,
@@ -856,37 +944,242 @@ class TestRefusalsBeforeTheStorno:
     res = await match(client, t, inv)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "MATCH_INVOICE_BOOKING_RATE_MISSING"
-    await self.nothing_written(session, mi, t, conflict)
+    await self.nothing_written(session, mi, t, inv)
 
-  async def test_names_the_posted_storno_when_the_payment_verifikat_then_fails(
+  @AT_PIN
+  async def test_a_failed_payment_verifikat_writes_nothing_else(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
-    t, inv, _ = await self.setup(session, company, user)
+    t, inv = await self.setup(session, company, user)
     mi.entry_answer = Exception("boom")
     res = await match(client, t, inv)
     assert res.status_code == 500
-    assert res.json()["error"]["code"] == "MATCH_INVOICE_RECORD_PAYMENT_FAILED"
-    assert res.json()["error"]["details"]["posted_ids"] == {"reversal_journal_entry_id": mi.ids["je-storno"]}
-    assert (await fetch_row(session, "invoices", inv))["status"] == "sent"
+    assert res.json()["error"]["code"] == "INVOICE_PAID_BOOK_FAILED"
+    await untouched(session, t, inv)
 
-  async def test_names_both_vouchers_when_a_concurrent_settle_wins_the_invoice_update(
+  @AT_PIN
+  async def test_a_concurrent_booking_of_the_row_loses_the_verifikat_not_the_row_it_is_cancelled(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
-    t, inv, _ = await self.setup(session, company, user)
-    mi.entry_label = "je-payment"
-    async with invoice_update_matches_nothing(session):
+    t, inv = await self.setup(session, company, user)
+    async with update_matches_nothing(session, "transactions"):
+      res = await match(client, t, inv)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "MATCH_INVOICE_TX_ALREADY_BOOKED"
+    assert res.json()["error"]["details"]["via"] == "concurrent"
+    assert mi.cancelled == [(str(company), str(user.id), mi.ids["je-1"])]
+    await untouched(session, t, inv)
+
+  @AT_PIN
+  async def test_a_concurrent_settle_of_the_invoice_releases_the_row_and_cancels_the_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    async with update_matches_nothing(session, "invoices"):
       res = await match(client, t, inv)
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "MATCH_INVOICE_ALREADY_PAID"
-    assert res.json()["error"]["details"]["posted_ids"] == {"reversal_journal_entry_id": mi.ids["je-storno"], "payment_journal_entry_id": mi.ids["je-payment"]}
+    assert (await fetch_row(session, "transactions", t))["journal_entry_id"] is None
+    await untouched(session, t, inv)
+    assert mi.cancelled == [(str(company), str(user.id), mi.ids["je-1"])]
 
-  async def test_happy_path_unchanged_storno_then_the_payment_verifikat_then_the_invoice(
+  @AT_PIN
+  async def test_a_payment_row_that_cannot_be_recorded_undoes_the_invoice_the_row_and_the_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
   ) -> None:
-    t, inv, conflict = await self.setup(session, company, user)
-    mi.entry_label = "je-payment"
-    res = await match(client, t, inv)
+    t, inv = await self.setup(session, company, user)
+    async with refuse(session, "invoice_payments", "INSERT"):
+      res = await match(client, t, inv)
+    assert res.status_code == 500
+    assert res.json()["error"]["code"] == "MATCH_INVOICE_RECORD_PAYMENT_FAILED"
+    assert (await fetch_row(session, "invoices", inv))["paid_at"] is None
+    assert (await fetch_row(session, "transactions", t))["journal_entry_id"] is None
+    await untouched(session, t, inv)
+    assert mi.cancelled == [(str(company), str(user.id), mi.ids["je-1"])]
+
+
+class TestCustomerOverpayment:
+  """crm#1045: a booked invoice with 812,40 left, settled by a 1 312,40 bank row: 500 over."""
+
+  async def setup(self, session: AsyncSession, company: UUID, user: User, amount: Any = 1312.4) -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount)
+    send = await issued(session, company, user, 812.4, [("3001", 812.4)])
+    inv = await insert_invoice(session, company, user.id, status="sent", total=812.4, remaining_amount=812.4, paid_amount=0, journal_entry_id=send)
+    await set_settings(session, company, accounting_method="accrual", entity_type="aktiebolag")
+    return t, inv
+
+  async def nothing_written(self, session: AsyncSession, mi: MI, t: UUID, inv: UUID) -> None:
+    assert mi.created == []
+    assert mi.cash_created == []
+    await untouched(session, t, inv)
+
+  @AT_PIN
+  async def test_returns_400_when_the_account_comes_without_the_excess_the_dialog_showed(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, overpayment_account="2420")
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_returns_400_for_an_account_that_may_not_take_an_overpayment(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, overpayment_account="1510", overpayment_amount=500)
+    assert res.status_code == 400
+    assert res.json()["error"].startswith("Valideringsfel: ")
+    await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_faktureringsmetod_1510_settles_at_the_remaining_amount_and_2420_takes_the_excess(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, overpayment_account="2420", overpayment_amount=500)
     assert res.status_code == 200, res.text
-    assert res.json()["journal_entry_id"] == mi.ids["je-payment"]
-    assert mi.reversed == [(str(company), str(user.id), str(conflict))]
-    assert mi.order == ["reverse", "create"]
+    assert amounts(mi) == [("1930", 1312.4, 0), ("1510", 0, 812.4), ("2420", 0, 500)]
+    row = await fetch_row(session, "invoices", inv)
+    assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 812.4, 0)
+    assert [float(payment["amount"]) for payment in await payments(session, inv)] == [812.4]
+
+  @AT_PIN
+  async def test_refuses_3740_for_an_excess_at_its_cap_before_anything_is_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, overpayment_account="3740", overpayment_amount=500)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_OVERPAYMENT_ROUNDING_CAP"
+    await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_refuses_match_overpayment_changed_when_the_excess_is_not_the_one_the_dialog_showed(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, overpayment_account="2420", overpayment_amount=499)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "MATCH_OVERPAYMENT_CHANGED"
+    assert (res.json()["error"]["details"]["shown_excess"], res.json()["error"]["details"]["current_excess"]) == (499, 500)
+    await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_refuses_match_overpayment_changed_when_the_payment_no_longer_overshoots(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user, 812.4)
+    res = await match(client, t, inv, overpayment_account="2420", overpayment_amount=500)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "MATCH_OVERPAYMENT_CHANGED"
+    await self.nothing_written(session, mi, t, inv)
+
+
+class TestPaymentProviderFee:
+  """crm#1364: a booked invoice of 12 500, paid out net of a 237,50 fee."""
+
+  async def setup(self, session: AsyncSession, company: UUID, user: User, amount: Any = 12262.5, method: str = "accrual") -> tuple[UUID, UUID]:
+    t = await tx(session, company, user, amount)
+    send = await issued(session, company, user, 12500, [("3001", 10000), ("2611", 2500)]) if method == "accrual" else None
+    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500, paid_amount=0, journal_entry_id=send)
+    await set_settings(session, company, accounting_method=method, entity_type="aktiebolag" if method == "accrual" else "enskild_firma")
+    return t, inv
+
+  async def nothing_written(self, session: AsyncSession, mi: MI, t: UUID, inv: UUID) -> None:
+    assert mi.created == []
+    assert mi.cash_created == []
+    await untouched(session, t, inv)
+
+  @AT_PIN
+  async def test_returns_400_when_the_fee_account_comes_without_the_fee_the_dialog_showed_or_names_another_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    for body in ({"fee_account": "6570"}, {"fee_account": "6064", "fee_amount": 237.5}):
+      res = await match(client, t, inv, **body)
+      assert res.status_code == 400
+      assert res.json()["error"].startswith("Valideringsfel: ")
+      await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_faktureringsmetod_1510_settles_in_full_1930_takes_the_payout_and_6570_the_fee(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, fee_account="6570", fee_amount=237.5)
+    assert res.status_code == 200, res.text
+    assert amounts(mi) == [("1930", 12262.5, 0), ("1510", 0, 12500), ("6570", 237.5, 0)]
+    row = await fetch_row(session, "invoices", inv)
+    assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 12500, 0)
+    assert [float(payment["amount"]) for payment in await payments(session, inv)] == [12500]
+
+  @AT_PIN
+  async def test_kontantmetod_the_cash_entry_gets_the_fee_account_and_the_invoice_settles_in_full(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user, method="cash")
+    res = await match(client, t, inv, fee_account="6570", fee_amount=237.5)
+    assert res.status_code == 200, res.text
+    assert mi.cash_created[0][3:7] == ("2024-06-15", "enskild_firma", "Test AB", "1930")
+    assert mi.cash_options[0] == {"deferDeductionShare": True, "feeAccount": "6570"}
+    row = await fetch_row(session, "invoices", inv)
+    assert (row["status"], float(row["paid_amount"]), float(row["remaining_amount"])) == ("paid", 12500, 0)
+
+  @AT_PIN
+  async def test_refuses_match_payment_fee_changed_when_the_fee_is_not_the_one_the_dialog_showed(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user)
+    res = await match(client, t, inv, fee_account="6570", fee_amount=200)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "MATCH_PAYMENT_FEE_CHANGED"
+    assert (res.json()["error"]["details"]["shown_fee"], res.json()["error"]["details"]["current_fee"]) == (200, 237.5)
+    await self.nothing_written(session, mi, t, inv)
+
+  @AT_PIN
+  async def test_refuses_a_shortfall_of_a_tenth_or_more_as_a_fee_before_anything_is_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.setup(session, company, user, 10000)
+    res = await match(client, t, inv, fee_account="6570", fee_amount=2500)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_PAYMENT_FEE_NOT_ALLOWED"
+    await self.nothing_written(session, mi, t, inv)
+
+
+class TestBankRowAlreadyBooked:
+  """One 1500 kr row booked twice moved 1930 by 3000 kr: this door refuses through the gate every door asks."""
+
+  @AT_PIN
+  async def test_answers_409_naming_the_verifikat_and_how_to_undo_it_and_reverses_and_books_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    period = await insert_period(session, company, user.id, start=date(2024, 1, 1), end=date(2024, 12, 31))
+    own, _ = await insert_entry(session, company, user.id, period, [("1930", 12500, 0), ("3001", 0, 12500)], entry_date=date(2024, 6, 15), voucher_number=12)
+    t = await tx(session, company, user, journal_entry_id=own)
+    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500)
+    await accrual(session, company)
+    res = await match(client, t, inv)
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert error["code"] == "MATCH_INVOICE_TX_ALREADY_BOOKED"
+    assert error["details"] == {"journal_entry_id": str(own), "voucher": "A12", "via": "pointer", "undo": "uncategorize"}
+    assert "återför A12" in error["message"]
+    assert mi.reversed == []
+    assert mi.created == []
+    assert (await fetch_row(session, "transactions", t))["journal_entry_id"] == own
+    assert (await fetch_row(session, "invoices", inv))["status"] == "sent"
+
+  @AT_PIN
+  async def test_answers_409_bank_row_ignored_for_an_ignored_row_with_nothing_posted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mi: MI, recorder: Recorder
+  ) -> None:
+    t = await tx(session, company, user, is_ignored=True)
+    inv = await insert_invoice(session, company, user.id, status="sent", total=12500, remaining_amount=12500)
+    await accrual(session, company)
+    res = await match(client, t, inv)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "BANK_ROW_IGNORED"
+    assert mi.created == []

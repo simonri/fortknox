@@ -6,6 +6,9 @@ Shared with the MCP tools that STAGE that operation, so a match the approval wou
 from the same inputs: the two currencies, the pure-SEK öre absorption and the invoice's remaining amount after earlier
 partial payments (crm#253).
 
+plan_match_payment and fx_paid_in_invoice_currency are at f55bc8614, ported early by banking.delta.02 (the match-invoice
+preview runs them); plan_transaction_invoice_match moves onto them with this file's own delta row.
+
 Read-only: the only side effect is the exchange-rate cache fetch_exchange_rate maintains for a cross-currency match.
 Result dicts keep the TS's camelCase keys ({ok, fx, paidAmount, plan} or {ok, code, ...}).
 """
@@ -15,12 +18,15 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.fx_settlement import fx_settlement_outcome
+from api.bookkeeping.overpayment import is_overpayment_account, overpayment_allowed
+from api.bookkeeping.payment_fee import is_payment_fee_account, payment_fee_allowed, payment_fee_shortfall
 from api.common.format import _civil_from_days
 from api.common.pdf.number_text import js_date_parse_ms
 from api.currency import riksbanken
 from api.currency.currency_utils import resolve_sek_amount
 from api.invoices.apply_invoice_payment import plan_invoice_payment
-from api.money import from_double, js_math_round, js_round2, to_double
+from api.money import from_double, js_math_round, js_round2, round_ore, to_double
 
 _MS_PER_DAY = 86_400_000
 
@@ -46,6 +52,68 @@ async def _payment_day_rate(session: AsyncSession, currency: str, payment_date: 
   if rate_info and to_double(rate_info["rate"]) > 0:
     return to_double(rate_info["rate"])
   return None
+
+
+def _remaining_of(invoice: Mapping[str, Any]) -> Any:
+  """`roundOre(invoice.remaining_amount ?? invoice.total - (invoice.paid_amount || 0))`."""
+  remaining = invoice.get("remaining_amount")
+  if remaining is not None:
+    return round_ore(remaining)
+  return round_ore(to_double(invoice["total"]) - to_double(invoice.get("paid_amount") or 0))
+
+
+def plan_match_payment(
+  invoice: Mapping[str, Any], paid_amount: Any, *, pure_sek: bool, overpayment_account: str | None = None, fee_account: str | None = None
+) -> dict[str, Any]:
+  """planMatchPayment: the payment step of a match once the payment is in the invoice's currency. The overshoot guard and
+  the paid/remaining math of plan_invoice_payment (pure SEK absorbs a sub-krona öresavrundning); an overshoot of a krona or
+  more settles at exactly the remaining amount when the caller named an account that may take the excess (crm#1045), and a
+  shortfall settles in full when the caller named the payment provider's fee account and the gap may be one (crm#1364).
+  Pure SEK only for both: a named account that may not take the gap is refused, never quietly dropped.
+
+  {ok: True, paidAmount, plan, overpayment: {account, amount} | None, fee: {account, amount} | None} or {ok: False, code,
+  currency, details[, absorbsOre]}."""
+  currency = invoice["currency"]
+  payment = plan_invoice_payment(invoice, paid_amount, {"absorbOreRounding": pure_sek})
+  if payment["ok"]:
+    if not is_payment_fee_account(fee_account) or payment["plan"]["isFullyPaid"]:
+      return {"ok": True, "paidAmount": paid_amount, "plan": payment["plan"], "overpayment": None, "fee": None}
+    remaining = _remaining_of(invoice)
+    details = {
+      "transaction_amount": paid_amount,
+      "remaining_amount": remaining,
+      "shortfall": round_ore(to_double(remaining) - to_double(paid_amount)),
+    }
+    if not pure_sek:
+      return {"ok": False, "code": "MATCH_PAYMENT_FEE_NOT_ALLOWED", "currency": currency, "details": {**details, "reason": "currency"}}
+    fee = payment_fee_shortfall(remaining, paid_amount)
+    if fee == 0 or not payment_fee_allowed(fee_account, fee, remaining):  # type: ignore[arg-type]
+      return {"ok": False, "code": "MATCH_PAYMENT_FEE_NOT_ALLOWED", "currency": currency, "details": {**details, "reason": "cap"}}
+    settled = plan_invoice_payment(invoice, remaining, {"absorbOreRounding": True})
+    if settled["ok"]:
+      return {"ok": True, "paidAmount": remaining, "plan": settled["plan"], "overpayment": None, "fee": {"account": fee_account, "amount": fee}}
+    return {"ok": True, "paidAmount": paid_amount, "plan": payment["plan"], "overpayment": None, "fee": None}
+
+  if pure_sek and is_overpayment_account(overpayment_account):
+    excess, remaining = payment["details"]["excess"], payment["details"]["remaining_amount"]
+    if not overpayment_allowed(overpayment_account, excess):  # type: ignore[arg-type]
+      return {"ok": False, "code": "MATCH_OVERPAYMENT_ROUNDING_CAP", "currency": currency, "details": payment["details"]}
+    exact = plan_invoice_payment(invoice, remaining, {"absorbOreRounding": True})
+    if exact["ok"]:
+      return {
+        "ok": True,
+        "paidAmount": remaining,
+        "plan": exact["plan"],
+        "overpayment": {"account": overpayment_account, "amount": excess},
+        "fee": None,
+      }
+  return {"ok": False, "code": payment["code"], "currency": currency, "absorbsOre": pure_sek, "details": payment["details"]}
+
+
+def fx_paid_in_invoice_currency(sek_amount: Any, rate: Any, invoice: Mapping[str, Any]) -> float:
+  """fxPaidInInvoiceCurrency: a SEK payment of a foreign invoice in the invoice's currency, as fx_settlement_outcome reads
+  it: the whole remaining inside the band, else sek / rate."""
+  return fx_settlement_outcome(sek_amount, rate, _remaining_of(invoice), "customer").paid_in_invoice_currency
 
 
 async def plan_transaction_invoice_match(session: AsyncSession, transaction: Mapping[str, Any], invoice: Mapping[str, Any]) -> dict[str, Any]:

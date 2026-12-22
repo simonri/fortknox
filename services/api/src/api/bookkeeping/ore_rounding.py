@@ -13,10 +13,11 @@ The arithmetic follows the TS in doubles (`round_ore_double`) and turns Decimal 
 residual is the one Accounted booked, pinned by `api/tests/parity/bookkeeping/`.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Literal, TypedDict
 
-from api.money import ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX, Number, from_double, round_ore_double, to_double
+from api.money import ORE_ROUNDING_ACCOUNT, ORE_ROUNDING_SETTLEMENT_MAX, Number, from_double, round_ore, round_ore_double, to_double
 
 type OreRoundingSide = Literal["customer", "supplier"]
 """Which ledger the settlement clears. It decides the 3740 side:
@@ -31,7 +32,7 @@ type OreRoundingSide = Literal["customer", "supplier"]
 
 
 class OreRoundingLine(TypedDict):
-  """The 3740 journal line, shaped as the engine's line input (`CreateJournalEntryLineInput` in the TS)."""
+  """A 3740 or kursdiff journal line, shaped as the engine's line input (`CreateJournalEntryLineInput` in the TS)."""
 
   account_number: str
   debit_amount: Decimal
@@ -54,6 +55,21 @@ def ore_settlement_residual(owed_sek: Number, bank_sek: Number) -> Decimal:
   return Decimal(0)
 
 
+def booked_ore_rounding(remaining_sek: Number, carried_sek: Number | None) -> Decimal:
+  """bookedOreRounding: the öresavrundning a SEK customer invoice's own verifikat already booked, what the reskontra
+  says is still owed less what 1510 carries for it, when that gap is inside the öre band.
+
+  It is there when the issue verifikat put 1510 at the rounded "Att betala" and the öre on 3740. A settlement of that
+  invoice clears what 1510 carries and books only the rest of the öre; otherwise the rounding lands on 3740 twice and
+  1510 keeps the öre.
+
+    > 0: 1510 carries LESS than owed (the issue verifikat debited 3740)
+    < 0: 1510 carries MORE than owed (the issue verifikat credited 3740)
+    0:   1510 carries the remainder, the ledger cannot say (None), or the gap is a krona or more
+  """
+  return Decimal(0) if carried_sek is None else ore_settlement_residual(remaining_sek, carried_sek)
+
+
 def ore_rounding_line(residual: Number, side: OreRoundingSide) -> OreRoundingLine:
   """The 3740 line for a non-zero `ore_settlement_residual`."""
   value = to_double(residual)
@@ -65,3 +81,21 @@ def ore_rounding_line(residual: Number, side: OreRoundingSide) -> OreRoundingLin
     "credit_amount": Decimal(0) if debit else amount,
     "line_description": "Öresavrundning",
   }
+
+
+# 3960 Valutakursvinster and 7960 Valutakursförluster.
+FX_GAIN_ACCOUNT = "3960"
+FX_LOSS_ACCOUNT = "7960"
+
+_REALISED_FX_TEXTS = {"gain": "Valutakursvinst", "loss": "Valutakursförlust"}
+
+
+def fx_difference_line(gain_sek: Number, texts: Mapping[str, str] = _REALISED_FX_TEXTS) -> OreRoundingLine:
+  """fxDifferenceLine: the kursdiff leg of a cross-currency settlement or revaluation. A gain (gain_sek > 0) credits
+  3960, a loss debits 7960, the amount öre-rounded; only the texts differ between generators. Callers decide whether
+  there is a difference at all before asking."""
+  value = to_double(gain_sek)
+  amount = round_ore(abs(value))
+  if value > 0:
+    return {"account_number": FX_GAIN_ACCOUNT, "debit_amount": Decimal(0), "credit_amount": amount, "line_description": texts["gain"]}
+  return {"account_number": FX_LOSS_ACCOUNT, "debit_amount": amount, "credit_amount": Decimal(0), "line_description": texts["loss"]}
