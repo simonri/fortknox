@@ -12,6 +12,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 
+# Every source_type the invoice engine (and its correction paths) writes. Owner-value stub (RULINGS 1), needed by
+# reconciliation.api.05's reskontra checks; pinned by tests/reconciliation/test_owner_stub_values.py.
+INVOICE_ENGINE_SOURCE_TYPES = (
+  "invoice_created",
+  "invoice_paid",
+  "invoice_cash_payment",
+  "credit_note",
+  "reminder_fee",
+  "rot_rut_payout",
+  "rot_rut_reclaim",
+  "customer_loss",
+  "counterparty_setoff",
+  "rot_rut_reclassification",
+  "storno",
+  "correction",
+)
+
 
 async def fetch_invoice_register_coverage(session: AsyncSession, company_id: UUID | str, *, today: str | None = None) -> dict[str, Any]:
   """{covers_from, has_pre_register_invoices}: where the register is complete from, and whether AR debits predate it."""
