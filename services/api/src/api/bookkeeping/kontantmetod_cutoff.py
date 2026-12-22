@@ -69,6 +69,7 @@ from api.bookkeeping.vat_entries import (
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.bookkeeping.written_off_as_of import invoices_written_off_as_of
 from api.common.dates import add_days_iso
+from api.common.invariants.account_number import is_account_number
 from api.common.js_json import js_number, js_stringify, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
@@ -1000,7 +1001,6 @@ KONTANTMETOD_MANUAL_CARRY_INVALID = "KONTANTMETOD_MANUAL_CARRY_INVALID"
 KONTANTMETOD_MANUAL_CARRY_DEDUCTION_MISMATCH = "KONTANTMETOD_MANUAL_CARRY_DEDUCTION_MISMATCH"
 
 _MANUAL_CARRY_MAX_LINES = 50
-_ACCOUNT_NUMBER = re.compile(r"[0-9]{4}")
 _OUTPUT_VAT = re.compile(r"26[123]")
 
 
@@ -1027,7 +1027,7 @@ def _manual_carry_lines(raw_lines: list[Any], fail: Callable[[str], NoReturn]) -
   for raw in raw_lines:
     line = raw if isinstance(raw, dict) else {}
     account = line.get("account_number")
-    if not isinstance(account, str) or not _ACCOUNT_NUMBER.fullmatch(account):
+    if not isinstance(account, str) or not is_account_number(account):
       fail("varje rad behöver ett fyrsiffrigt kontonummer")
     debit, credit = _raw_number(line.get("debit_amount")), _raw_number(line.get("credit_amount"))
     if not math.isfinite(debit) or not math.isfinite(credit) or debit < 0 or credit < 0:
@@ -1391,7 +1391,7 @@ async def collect_kontantmetod_cutoff(
   for row in invoices:
     _collect_receivable(collection, candidates, deduction_share_rows, row, invoice_payments, company_id, period_end, per_invoice)
 
-  # The company's momskoder, read once and only if a reverse-charge invoice is still open: an item on an account that
+  # The company's momskoder, read once and only for a reverse-charge invoice: an item on an account that
   # reports ruta 20-24 itself takes no basis pair and that account's momssats (crm#1096).
   load_chart = chart_vat_treatments_loader(session, company_id)
   for row in supplier_invoices:
@@ -2685,6 +2685,8 @@ async def post_kontantmetod_cutoff(
       continue
     try:
       corrected = await _correct_paid_before_posting(session, company_id, user_id, item, carry_entry_id)
+    except PortStub:
+      raise
     except Exception as e:
       message = _error_message(e)
       log.warning(
