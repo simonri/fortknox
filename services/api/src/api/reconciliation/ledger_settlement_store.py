@@ -1,19 +1,21 @@
-"""Ledger-only settlements (account_reconciliation_settlements): the read, and the one rule that says when a settlement
-holds (the reading half of src/lib/reconciliation/ledger-settlement-store.ts, ported early by reconciliation.delta.03;
-its writers insertLedgerSettlement and stampLedgerSettlementUndone come with ledger-settlement.ts).
+"""Ledger-only settlements (account_reconciliation_settlements), read and written in one place, plus the one rule that
+says when a settlement holds (port of src/lib/reconciliation/ledger-settlement-store.ts). Pure storage and that rule:
+the policy is ledger_settlement.py, and nothing here imports the bank engine, which reads settlements itself.
 
 A settlement is the statement "these verifikat explain each other on this account"; it never touches the ledger. The
 rule lives in the reader: it is honoured only while every verifikat in it is still in the account's ledger-only list
 and their open amounts still sum to zero. Otherwise its verifikat return to the list, flagged, with nothing to repair.
 """
 
-from collections.abc import Awaitable, Callable, Mapping
+import json
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping import service as bookkeeping
 from api.common.logger import create_logger
 from api.money import ORE_TOLERANCE, round_ore
 from api.reconciliation import db
@@ -69,6 +71,68 @@ async def fetch_live_ledger_settlements(session: AsyncSession, company_id: Any, 
   except Exception as err:
     raise RuntimeError(f"Kunde inte läsa kopplade verifikat: {err}") from err
   return [LedgerSettlementMember(r["settlement_id"], r["journal_entry_id"], round_ore(db.num(r["amount"])), r["settled_by"], r["settled_at"]) for r in found]
+
+
+@dataclass(frozen=True)
+class SettlementInsert:
+  ok: bool
+  # The partial unique index: one of the verifikat was settled in between.
+  duplicate: bool = False
+  message: str = ""
+
+
+async def insert_ledger_settlement(
+  session: AsyncSession, company_id: Any, *, settlement_id: str, account_number: str, settled_by: Any, entries: Sequence[Mapping[str, Any]]
+) -> SettlementInsert:
+  """insertLedgerSettlement: one statement, so the settlement lands whole or not at all. `entries` are
+  {journal_entry_id, amount}. A settlement is always named verifikat by verifikat (no matcher proposes one)."""
+  basis = bookkeeping.link_basis_columns("user_confirmed")
+  _, error = await db.attempt(
+    session,
+    lambda: db.execute(
+      session,
+      """
+      INSERT INTO account_reconciliation_settlements
+        (company_id, settlement_id, account_number, journal_entry_id, amount, settled_by, link_basis, link_evidence)
+      SELECT CAST(:c AS uuid), CAST(:sid AS uuid), :acct, x.je, x.amount, CAST(:u AS uuid), :basis, CAST(:evidence AS jsonb)
+        FROM unnest(CAST(:jes AS uuid[]), CAST(:amounts AS numeric[])) WITH ORDINALITY AS x(je, amount, n) ORDER BY x.n
+      """,
+      {
+        "c": str(company_id),
+        "sid": settlement_id,
+        "acct": account_number,
+        "u": str(settled_by),
+        "basis": basis["link_basis"],
+        "evidence": None if basis["link_evidence"] is None else json.dumps(basis["link_evidence"]),
+        "jes": [e["journal_entry_id"] for e in entries],
+        "amounts": [e["amount"] for e in entries],
+      },
+    ),
+  )
+  if error is None:
+    return SettlementInsert(True)
+  duplicate = getattr(error.orig, "sqlstate", None) == "23505" or "ux_account_reconciliation_settlements_active" in str(error.orig)
+  return SettlementInsert(False, duplicate, str(error.orig))
+
+
+async def stamp_ledger_settlement_undone(session: AsyncSession, company_id: Any, account_number: str, settlement_id: str, undone_by: Any) -> list[str]:
+  """stampLedgerSettlementUndone: stamp a settlement as undone (never deleted) and answer its verifikat. The guard on
+  undone_at makes it race-safe; an id that is no live settlement on this account answers []."""
+  found, error = await db.attempt(
+    session,
+    lambda: db.rows(
+      session,
+      """
+      UPDATE account_reconciliation_settlements SET undone_at = now(), undone_by = CAST(:u AS uuid)
+       WHERE company_id = CAST(:c AS uuid) AND account_number = :acct AND settlement_id = CAST(:sid AS uuid) AND undone_at IS NULL
+      RETURNING journal_entry_id
+      """,
+      {"u": str(undone_by), "c": str(company_id), "acct": account_number, "sid": settlement_id},
+    ),
+  )
+  if error:
+    raise RuntimeError(f"Kunde inte koppla bort verifikaten: {error}") from error
+  return [r["journal_entry_id"] for r in found or []]
 
 
 def _holds(members: list[LedgerSettlementMember], open_: OpenAmounts) -> bool:

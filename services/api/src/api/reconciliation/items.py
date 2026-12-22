@@ -80,6 +80,117 @@ async def _attach_entries(session: AsyncSession, company_id: Any, items: list[di
     p["description"] = meta["description"]
 
 
+async def _read_cash_account(session: AsyncSession, company_id: Any, cash_account_id: str) -> dict[str, Any] | None:
+  try:
+    async with session.begin_nested():
+      return await db.one(
+        session,
+        "SELECT id, ledger_account, currency, is_primary FROM cash_accounts WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid)",
+        {"c": str(company_id), "id": cash_account_id},
+      )
+  except Exception as err:
+    raise RuntimeError(f"Kunde inte hämta kassakonto: {err}") from err
+
+
+async def _read_bank_rows(
+  session: AsyncSession, company_id: Any, account: dict[str, Any], window_from: str | None, window_to: str | None
+) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
+  """The bank rows of one account's window, aligned to their verifikat, newest first, and the junction links of those
+  linked through transaction_voucher_links. A failed read raises."""
+  currency = account.get("currency") or "SEK"
+  scope_sql, scope_params = bank.scope_transactions_to_account(account["id"], currency, bool(account.get("is_primary")))
+  where = ["company_id = CAST(:c AS uuid)", scope_sql]
+  params: dict[str, Any] = {"c": str(company_id), **scope_params}
+  if window_from:
+    where.append("date >= CAST(:df AS date)")
+    params["df"] = date.fromisoformat(window_from)
+  if window_to:
+    where.append("date <= CAST(:dt AS date)")
+    params["dt"] = date.fromisoformat(window_to)
+  try:
+    async with session.begin_nested():
+      own_date_rows = await db.rows(session, f"SELECT {bank.ITEMS_COLUMNS} FROM transactions WHERE {' AND '.join(where)} ORDER BY date DESC, id ASC", params)
+  except Exception as err:
+    raise RuntimeError(f"Kunde inte hämta transaktioner: {err}") from err
+  own_links = await bank.fetch_junction_link_map(
+    session, company_id, [t["id"] for t in own_date_rows if not t.get("journal_entry_id") and not t.get("is_ignored")]
+  )
+  aligned, junction_links = await bank.align_linked_transactions_to_window(
+    session,
+    company_id=company_id,
+    bank_account=account["ledger_account"],
+    rows=own_date_rows,
+    junction_links=own_links,
+    from_=window_from or None,
+    to=window_to or None,
+    read_from=window_from or None,
+    read_to=window_to or None,
+    columns="items",
+    cash_account_id=account["id"],
+    currency=currency,
+    include_unassigned=bool(account.get("is_primary")),
+  )
+  # Newest first, id as tiebreaker (a stable sort on the id, then on the date descending).
+  return sorted(sorted(aligned, key=lambda r: r["id"]), key=lambda r: r["date"], reverse=True), junction_links
+
+
+def _persisted_bank_proposal(tx: dict[str, Any]) -> dict[str, Any] | None:
+  """persistedBankProposal: the matcher's persisted 1:1 proposal; _attach_entries fills in its label, date and text."""
+  if not tx.get("potential_journal_entry_id"):
+    return None
+  return {
+    "journal_entry_id": tx["potential_journal_entry_id"],
+    "voucher_number": None,
+    "voucher_series": None,
+    "entry_date": tx["date"],
+    "description": "",
+    "entry_status": "posted",
+    "confidence": float(db.num(tx["potential_match_confidence"])) if tx.get("potential_match_confidence") is not None else 0.75,
+    "reasons": [tx.get("potential_match_method") or "föreslagen av matcharen"],
+  }
+
+
+async def _bank_covering_sets(
+  session: AsyncSession, company_id: Any, account: dict[str, Any], rows: list[dict[str, Any]], junction_linked: set[str]
+) -> dict[str, dict[str, Any]]:
+  """bankCoveringSets: rows nothing explains 1:1 are searched for a set of unlinked verifikat summing exactly to them
+  (#2293) before they are offered as unmatched."""
+  return await propose_covering_sets(
+    session,
+    company_id,
+    account,
+    [
+      {"id": t["id"], "date": t["date"], "amount": db.num(t.get("amount")), "currency": t.get("currency")}
+      for t in rows
+      if not t.get("is_ignored") and not t.get("journal_entry_id") and t["id"] not in junction_linked and not t.get("potential_journal_entry_id")
+    ],
+  )
+
+
+async def read_proposed_bank_rows(session: AsyncSession, company_id: Any, cash_account_id: str) -> list[dict[str, Any]] | None:
+  """readProposedBankRows: every bank row of one account in bucket `proposed`, newest first, with its proposal: the
+  matcher's persisted 1:1 match, else a covering set of verifikat summing exactly to the row. The rows and the rule are
+  the listing's own, so use_proposals links what the list shows (crm#1668). `[{transaction_id, date, method, proposal}]`,
+  method the matcher's or the covering set's kind; None when the account is not the company's."""
+  account = await _read_cash_account(session, company_id, cash_account_id)
+  if not account:
+    return None
+  rows, junction_links = await _read_bank_rows(session, company_id, account, None, None)
+  linked = set(junction_links)
+  covering = await _bank_covering_sets(session, company_id, account, rows, linked)
+  proposed: list[dict[str, Any]] = []
+  for tx in rows:
+    if tx.get("is_ignored") or tx.get("journal_entry_id") or tx["id"] in linked:
+      continue
+    persisted = _persisted_bank_proposal(tx)
+    proposal = persisted or covering.get(tx["id"])
+    if not proposal:
+      continue
+    method = tx.get("potential_match_method") if persisted else next(iter(proposal["reasons"]), None)
+    proposed.append({"transaction_id": tx["id"], "date": tx["date"], "method": method, "proposal": proposal})
+  return proposed
+
+
 async def list_account_items(
   session: AsyncSession,
   company_id: Any,
@@ -111,18 +222,9 @@ async def list_account_items(
     await _attach_entries(session, company_id, all_items)
     return {**_page(all_items, lim, off), "older_unmatched_count": status.older_unmatched_count}
 
-  try:
-    async with session.begin_nested():
-      found = await db.rows(
-        session,
-        "SELECT id, ledger_account, currency, is_primary FROM cash_accounts WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid)",
-        {"c": str(company_id), "id": parsed.cash_account_id},
-      )
-  except Exception as err:
-    raise RuntimeError(f"Kunde inte hämta kassakonto: {err}") from err
-  if not found:
+  account = await _read_cash_account(session, company_id, parsed.cash_account_id)
+  if not account:
     return None
-  account = found[0]
   currency = account.get("currency") or "SEK"
   buckets = [bucket] if bucket else list(BUCKET_ORDER)
   by_bucket: dict[str, list[dict[str, Any]]] = {}
@@ -132,54 +234,10 @@ async def list_account_items(
     by_bucket.setdefault(item["bucket"], []).append(item)
 
   if any(b in ("proposed", "unmatched_external", "matched", "ignored") for b in buckets):
-    scope_sql, scope_params = bank.scope_transactions_to_account(account["id"], currency, bool(account.get("is_primary")))
-    where = ["company_id = CAST(:c AS uuid)", scope_sql]
-    params: dict[str, Any] = {"c": str(company_id), **scope_params}
-    if window_from:
-      where.append("date >= CAST(:df AS date)")
-      params["df"] = date.fromisoformat(window_from)
-    if window_to:
-      where.append("date <= CAST(:dt AS date)")
-      params["dt"] = date.fromisoformat(window_to)
-    try:
-      async with session.begin_nested():
-        own_date_rows = await db.rows(session, f"SELECT {bank.ITEMS_COLUMNS} FROM transactions WHERE {' AND '.join(where)} ORDER BY date DESC, id ASC", params)
-    except Exception as err:
-      raise RuntimeError(f"Kunde inte hämta transaktioner: {err}") from err
-    own_links = await bank.fetch_junction_link_map(
-      session, company_id, [t["id"] for t in own_date_rows if not t.get("journal_entry_id") and not t.get("is_ignored")]
-    )
-    aligned, junction_links = await bank.align_linked_transactions_to_window(
-      session,
-      company_id=company_id,
-      bank_account=account["ledger_account"],
-      rows=own_date_rows,
-      junction_links=own_links,
-      from_=window_from or None,
-      to=window_to or None,
-      read_from=window_from or None,
-      read_to=window_to or None,
-      columns="items",
-      cash_account_id=account["id"],
-      currency=currency,
-      include_unassigned=bool(account.get("is_primary")),
-    )
-    # Newest first, id as tiebreaker (a stable sort on the id, then on the date descending).
-    rows = sorted(sorted(aligned, key=lambda r: r["id"]), key=lambda r: r["date"], reverse=True)
+    rows, junction_links = await _read_bank_rows(session, company_id, account, window_from, window_to)
     junction_linked = set(junction_links)
     covering = (
-      await propose_covering_sets(
-        session,
-        company_id,
-        account,
-        [
-          {"id": t["id"], "date": t["date"], "amount": db.num(t.get("amount")), "currency": t.get("currency")}
-          for t in rows
-          if not t.get("is_ignored") and not t.get("journal_entry_id") and t["id"] not in junction_linked and not t.get("potential_journal_entry_id")
-        ],
-      )
-      if any(b in ("proposed", "unmatched_external") for b in buckets)
-      else {}
+      await _bank_covering_sets(session, company_id, account, rows, junction_linked) if any(b in ("proposed", "unmatched_external") for b in buckets) else {}
     )
     for tx in rows:
       covering_set = covering.get(tx["id"])
@@ -193,20 +251,7 @@ async def list_account_items(
         item_bucket = "unmatched_external"
       if item_bucket not in buckets:
         continue
-      persisted = (
-        {
-          "journal_entry_id": tx["potential_journal_entry_id"],
-          "voucher_number": None,
-          "voucher_series": None,
-          "entry_date": tx["date"],
-          "description": "",
-          "entry_status": "posted",
-          "confidence": float(db.num(tx["potential_match_confidence"])) if tx.get("potential_match_confidence") is not None else 0.75,
-          "reasons": [tx.get("potential_match_method") or "föreslagen av matcharen"],
-        }
-        if tx.get("potential_journal_entry_id")
-        else None
-      )
+      persisted = _persisted_bank_proposal(tx)
       if persisted and item_bucket == "proposed":
         persisted_proposals.append(persisted)
       actions = (

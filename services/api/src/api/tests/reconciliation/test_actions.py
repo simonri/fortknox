@@ -7,22 +7,18 @@ cash_accounts lookup, the dry run's batched row and verifikat reads, the bank ro
 rows in the database. "Never sends a malformed id" is asserted on the reads' parameters; the read-error cases raise the
 TS's PostgREST error from the read.
 
-actions.py is brought to the pin by reconciliation.delta.04, whose bank engine, proposals and settlement modules it
-calls. The cases that need them are behind_pin, on the names those ports take: ledger_settlement.settle_ledger_entries
-and undo_ledger_settlement, skattekonto_split.split_skattekonto_row, release_skattekonto_settlement_of and
-undo_skattekonto_settlement, items.read_proposed_bank_rows, and manual_link's anchor_underlag and link_basis, each
-called through its module. The dry run's skattekonto amounts need skatteverket's evaluate_skattekonto_link (needs_stub).
+The dry run's skattekonto amounts need skatteverket's evaluate_skattekonto_link and its siblings (needs_stub), and who
+decided an ignore needs banking.delta.18's set_transaction_ignored (behind_pin).
 """
 
 from decimal import Decimal
-from importlib import import_module
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from api.common.db_error import DatabaseError
 from api.events.bus import event_bus
-from api.reconciliation import actions, db
+from api.reconciliation import actions, db, items, ledger_settlement, skattekonto_split
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.skattekonto_reconciliation import SkattekontoReconciliationResult
@@ -47,7 +43,7 @@ R3 = "77777777-7777-4777-8777-777777777777"
 SETTLEMENT_ID = "66666666-6666-4666-8666-666666666666"
 TYPO = "ecb5d7ef-e0d1-4da6-ab18-5651c2c8ec9b"
 
-AT_PIN = behind_pin("files", "src/lib/reconciliation/actions.ts", "matchPairs and unmatchLink at the pin")
+WHO_DECIDED = behind_pin("files", "src/lib/transactions/ignore.ts", "set_transaction_ignored does not take user_id")
 DRY_RUN_AMOUNTS = pytest.mark.needs_stub("api.skatteverket.service.evaluate_skattekonto_link")
 
 
@@ -108,20 +104,15 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
   bind(bank, "unlink_reconciliation", "unlink_reconciliation")
   bind(skattekonto, "get_skattekonto_reconciliation_status", "skv_status")
   bind(event_bus, "emit", "emit")
-  for module_name, attr, name in (
-    ("items", "read_proposed_bank_rows", "proposed_bank_rows"),
-    ("ledger_settlement", "settle_ledger_entries", "settle"),
-    ("ledger_settlement", "undo_ledger_settlement", "undo_settlement"),
-    ("skattekonto_split", "split_skattekonto_row", "split"),
-    ("skattekonto_split", "release_skattekonto_settlement_of", "release_skv_settlement"),
-    ("skattekonto_split", "undo_skattekonto_settlement", "undo_skv_settlement"),
+  for module, attr, name in (
+    (items, "read_proposed_bank_rows", "proposed_bank_rows"),
+    (ledger_settlement, "settle_ledger_entries", "settle"),
+    (ledger_settlement, "undo_ledger_settlement", "undo_settlement"),
+    (skattekonto_split, "split_skattekonto_row", "split"),
+    (skattekonto_split, "release_skattekonto_settlement_of", "release_skv_settlement"),
+    (skattekonto_split, "undo_skattekonto_settlement", "undo_skv_settlement"),
   ):
-    try:
-      module = import_module(f"api.reconciliation.{module_name}")
-    except ModuleNotFoundError:
-      continue  # behind the pin: its cases are AT_PIN
-    if hasattr(module, attr):
-      bind(module, attr, name)
+    bind(module, attr, name)
   return m
 
 
@@ -298,6 +289,7 @@ class TestMatchPairs:
     ]
     assert len(mocks.emit.calls) == 1
 
+  @DRY_RUN_AMOUNTS
   async def test_dry_run_resolves_proposals_into_pairs_without_writing(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 7, Line("1630", debit_amount=5000), Line("1930", credit_amount=5000))
     await skv_row(session, tenant, R1, 5000)
@@ -331,7 +323,6 @@ class TestMatchPairs:
     assert mocks.link.calls == []
     assert [a["external_id"] for a in result.applied] == [R1, R2]
 
-  @AT_PIN
   async def test_links_bank_pairs_through_manual_link_with_the_account_ledger_number(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     cash = await cash_account(session, tenant, "1931")
     mocks.manual_link.result = {"success": True}
@@ -345,7 +336,6 @@ class TestMatchPairs:
     assert result is not None
     assert len(result.applied) == 1
 
-  @AT_PIN
   async def test_anchors_the_underlag_on_named_bank_pairs_only_never_on_bulk_proposals(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """crm#1101: anchoring cannot be undone by Koppla bort, so a guessed pair leaves the receipt on the row."""
     cash = await cash_account(session, tenant)
@@ -533,7 +523,6 @@ class TestMatchPairs:
     assert [s["code"] for s in result.skipped] == ["ENTRY_NOT_FOUND", "ALREADY_LINKED"]
     assert E2 in result.skipped[0]["message"]
 
-  @AT_PIN
   async def test_links_the_sum_matched_proposals_as_one_1_to_n_pair_each_at_the_same_threshold(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -568,7 +557,6 @@ class TestMatchPairs:
     ]
     assert result.skipped == []
 
-  @AT_PIN
   async def test_takes_a_sum_matched_proposal_below_the_floor_when_the_threshold_lets_it_in(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     cash = await cash_account(session, tenant)
     mocks.proposed_bank_rows.result = [proposed_row(R1, "2026-03-04", "exact_sum_within_window", sum_set([E1, E2], 0.85, "exact_sum_within_window"))]
@@ -579,7 +567,6 @@ class TestMatchPairs:
     assert some.considered == 1
     assert len(mocks.link_to_vouchers.calls) == 1
 
-  @AT_PIN
   async def test_set_confidence_threshold_floors_only_the_sum_matched_sets(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """The page button, crm#1668: a weak 1:1 proposal still links."""
     cash = await cash_account(session, tenant)
@@ -616,7 +603,6 @@ LEDGER_ONLY: dict[str, Any] = {"external_ids": [], "journal_entry_ids": [E1, E2]
 class TestMatchPairsLedgerOnly:
   """crm#1074: verifikat with no outside row, settled against each other."""
 
-  @AT_PIN
   async def test_hands_a_pair_without_outside_rows_to_the_settlement_policy(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """Reported in settled, not applied: nothing was linked to a bank row and no link event went out."""
     cash = await cash_account(session, tenant)
@@ -629,7 +615,6 @@ class TestMatchPairsLedgerOnly:
     assert mocks.link_to_vouchers.calls == []
     assert mocks.emit.calls == []
 
-  @AT_PIN
   async def test_previews_through_the_same_policy_on_a_dry_run_without_the_pair_fact_reads(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -642,7 +627,6 @@ class TestMatchPairsLedgerOnly:
     assert result.settled == [{**SETTLEMENT, "settlement_id": None}]
     assert reads.calls == []
 
-  @AT_PIN
   async def test_reports_a_refusal_as_a_skipped_pair_and_keeps_linking_the_other_pairs(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     cash = await cash_account(session, tenant)
     mocks.settle.result = {"ok": False, "code": "PAIR_NOT_CLOSED", "message": "Verifikaten tar inte ut varandra."}
@@ -659,7 +643,6 @@ class TestMatchPairsLedgerOnly:
     assert [s["code"] for s in result.skipped] == ["UNSUPPORTED_PAIR_SHAPE"]
     assert mocks.settle.calls == []
 
-  @AT_PIN
   async def test_forwards_the_skattekonto_key_too(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """The policy, not the door, decides which accounts can settle."""
     mocks.settle.result = {"ok": False, "code": "UNSUPPORTED_PAIR_SHAPE", "message": "Bara på ett bankkonto."}
@@ -669,7 +652,6 @@ class TestMatchPairsLedgerOnly:
     assert [s["code"] for s in result.skipped] == ["UNSUPPORTED_PAIR_SHAPE"]
     assert mocks.link.calls == []
 
-  @AT_PIN
   async def test_a_thrown_read_error_is_a_skip_not_a_500_for_the_whole_request(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     cash = await cash_account(session, tenant)
     mocks.settle.result = Exception("Kunde inte läsa verifikaten: timeout")
@@ -680,7 +662,6 @@ class TestMatchPairsLedgerOnly:
 class TestMatchPairsDryRunFacts:
   """Every pair is checked against the ledger before anything is staged."""
 
-  @AT_PIN
   async def test_refuses_the_rows_the_bank_leg_has_no_room_for_counting_the_runs_own_rows(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """GitHub #3507. E1 books 2 800 out on 1930: two instalments of 1 400 fit and a third does not. On E2 (2 800 in)
     another row already holds the whole leg."""
@@ -706,7 +687,6 @@ class TestMatchPairsDryRunFacts:
     assert await scalar(session, "SELECT journal_entry_id FROM transactions WHERE id = :t", t=UUID(r1)) is None
     assert mocks.manual_link.calls == []
 
-  @AT_PIN
   async def test_refuses_a_row_the_verifikat_books_nothing_for_in_its_direction(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """crm#1583: two deposits and six fee rows on 1686 against A2, which moves the balance over net (639.31 in
     debet, nothing in kredit). The approval linked 595 and the bank-anchor guard refused every row the preview staged."""
@@ -817,6 +797,7 @@ class TestMatchPairsDryRunFacts:
       {"pair": {"external_ids": [r2], "journal_entry_ids": [e2]}, "code": "ENTRY_NOT_FOUND", "message": f"Verifikationen {e2} är inte bokförd."},
     ]
 
+  @DRY_RUN_AMOUNTS
   async def test_skips_a_skattekonto_group_as_a_whole_when_one_row_cannot_be_linked(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 21)
     e2 = await posted(session, tenant, 22)
@@ -1054,7 +1035,6 @@ class TestMatchPairsAllowRemainder:
 class TestMatchPairsSkattekontoSplit:
   """crm#1183: one skattekonto event over several verifikat."""
 
-  @AT_PIN
   async def test_hands_a_1_to_n_pair_to_the_split_policy_and_reports_one_link_per_verifikat(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     slices = [{"journal_entry_id": E1, "amount": 37}, {"journal_entry_id": E2, "amount": -8}]
     mocks.split.result = {"ok": True, "slices": slices, "primary_journal_entry_id": E1, "settlement_id": "set-1"}
@@ -1069,7 +1049,6 @@ class TestMatchPairsSkattekontoSplit:
     assert result.skipped == []
     assert len(mocks.emit.calls) == 2
 
-  @AT_PIN
   async def test_a_dry_run_passes_dry_run_through_and_emits_nothing(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     slices = [{"journal_entry_id": E1, "amount": 37}, {"journal_entry_id": E2, "amount": -8}]
     mocks.split.result = {"ok": True, "slices": slices, "primary_journal_entry_id": E1, "settlement_id": None}
@@ -1078,7 +1057,6 @@ class TestMatchPairsSkattekontoSplit:
     assert len(result.applied) == 2
     assert mocks.emit.calls == []
 
-  @AT_PIN
   async def test_reports_the_split_policys_refusal_and_refuses_allow_remainder_on_a_1_to_n_pair(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -1108,14 +1086,12 @@ class TestUnmatchAndIgnore:
     assert events[0][0] == "reconciliation.unmatched"
     assert events[0][1]["externalId"] == R1
 
-  @AT_PIN
   async def test_a_splits_settlement_goes_with_the_row_link(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """crm#1183 (the last assertion of the TS's case above)."""
     mocks.unlink.result = {"skattekonto_transaction_id": R1, "previous_journal_entry_id": E1}
     await actions.unmatch_link(session, tenant.company_id, tenant.user_id, "skattekonto", R1)
     assert mocks.release_skv_settlement.calls[0][0][1:] == (tenant.company_id, tenant.user_id, E1)
 
-  @AT_PIN
   async def test_an_id_that_is_no_skattekonto_row_is_tried_as_a_1630_settlement(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """And refused as before when it is none."""
     mocks.unlink.result = SkattekontoLinkError("saknas", "TRANSACTION_NOT_FOUND")
@@ -1152,7 +1128,6 @@ class TestUnmatchAndIgnore:
     assert events[0][0] == "reconciliation.unmatched"
     assert (events[0][1]["externalId"], events[0][1]["previousJournalEntryId"]) == (r1, E1)
 
-  @AT_PIN
   async def test_undoes_a_ledger_only_settlement_when_the_id_is_no_bank_transaction(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """crm#1074: no bank row was unlinked, so the bank engine and its event stay out of it."""
     cash = await cash_account(session, tenant)
@@ -1285,7 +1260,7 @@ class TestIgnoreBankRow:
     assert result == {"external_id": r1, "is_ignored": True}
     assert await is_ignored(session, r1) is True
 
-  @AT_PIN
+  @WHO_DECIDED
   async def test_passes_on_who_decided(self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch) -> None:
     """The other half of the TS's "ignores an unbooked row and records the dismissed suggestions with who decided": the
     recording is set_transaction_ignored's own (src/lib/transactions/ignore.ts, banking.delta.18)."""

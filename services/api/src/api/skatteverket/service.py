@@ -112,12 +112,39 @@ async def link_skattekonto_rows(
 
 def evaluate_skattekonto_link(
   lines: list[dict[str, Any]] | None, linked_amounts: list[Any], new_amounts: list[Any], *, allow_remainder: bool = False, account: str
-) -> Any:
+) -> dict[str, Any]:
   """src/lib/skatteverket/skattekonto-link.ts evaluateSkattekontoLink: whether rows settle a verifikat on the
-  skattekonto account, how, and what they leave on it; the amount half of matchPairs' dry run asks it with
-  skattekontoLinkRefusal, skattekontoEntryNet and fetchRowsLinkedToEntries of the same file. Stub (tests only:
-  reconciliation.delta.01's actions test; reconciliation.delta.04 calls it)."""
+  skattekonto account, how, and what they leave on it: `{ok, via, remainder, reason, missing_side?}`. Stub (PLAN 4.10)
+  for the amount half of matchPairs' dry run (reconciliation.delta.04)."""
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:evaluateSkattekontoLink")
+
+
+def skattekonto_link_refusal(
+  evaluation: Mapping[str, Any],
+  *,
+  entry_net: Any,
+  rows_total: Any,
+  row_count: int,
+  already_linked: int,
+  linked_total: Any,
+  linked_ids: list[str],
+  account: str,
+) -> dict[str, Any]:
+  """src/lib/skatteverket/skattekonto-link.ts skattekontoLinkRefusal: the refusal for rows that do not settle the
+  verifikat, `{message, code}`. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:skattekontoLinkRefusal")
+
+
+def skattekonto_entry_net(lines: list[dict[str, Any]] | None, account: str) -> dict[str, Any]:
+  """src/lib/skatteverket/skattekonto-link.ts skattekontoEntryNet: a verifikat's net on the skattekonto account and
+  whether it has a line there, `{net, has_line}`. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:skattekontoEntryNet")
+
+
+async def fetch_rows_linked_to_entries(session: Any, company_id: Any, journal_entry_ids: list[str]) -> list[dict[str, Any]]:
+  """src/lib/skatteverket/skattekonto-link.ts fetchRowsLinkedToEntries: the skattekonto rows linked to the verifikat,
+  `[{id, journal_entry_id, amount}]`. Raises on a failed read. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:fetchRowsLinkedToEntries")
 
 
 async def unlink_skattekonto_row(session: Any, company_id: Any, transaction_id: str) -> dict[str, Any]:

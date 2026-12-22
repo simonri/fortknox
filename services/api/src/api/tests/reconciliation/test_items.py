@@ -463,7 +463,6 @@ class TestListAccountItems:
     # A set proposal already carries its verifikat: no extra read for it.
     assert mocks.entry_reads == []
 
-  @at_pin("readProposedBankRows")
   async def test_reads_for_use_proposals_exactly_the_rows_the_listing_puts_in_proposed_sum_matched_ones_included(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -493,7 +492,6 @@ class TestListAccountItems:
     assert [(r["date"], r["method"]) for r in proposed] == [("2026-07-31", "exact_sum_same_date"), ("2026-07-20", "auto_date_range")]
     assert [v["journal_entry_id"] for v in proposed[0]["proposal"]["vouchers"]] == ["e-57", "e-58"]
 
-  @at_pin("readProposedBankRows")
   async def test_answers_none_for_an_account_that_is_not_the_companys(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     other = await cash_account(session, (await seed_company(session)).company_id, "1930")
     assert await items_module.read_proposed_bank_rows(session, tenant.company_id, str(other)) is None

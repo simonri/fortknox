@@ -979,13 +979,14 @@ async def manual_link(
   account_number: str = "1930",
   *,
   anchor_underlag: bool = False,
-  link_basis: str | None = None,
+  link_basis: str | Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """manualLink: link a transaction to an existing posted verifikat with a line on the account (or on a sibling ledger
   of the same physical account, re-pointing the row there, #1643). `{success, error?, code?}`.
 
   `anchor_underlag`: someone chose the link, so the row's pinned document and the inkorg items matched to it go onto
-  the verifikat (crm#1101), best-effort. `link_basis`: why the row is linked (transactions.link_basis)."""
+  the verifikat (crm#1101), best-effort. `link_basis`: why the row is linked
+  (transactions.link_basis), a door or `{basis, evidence?}`."""
   tx, junction_rows = await _transaction_with_junction(session, company_id, transaction_id)
   if tx is None:
     return _refused("TRANSACTION_NOT_FOUND", "Transaktionen kunde inte hittas.")
@@ -1060,7 +1061,7 @@ async def manual_link(
     sets += ", cash_account_id = CAST(:ca AS uuid)"
     params["ca"] = repoint_cash_account_id
   if link_basis:
-    basis = bookkeeping.link_basis_columns(link_basis)
+    basis = bookkeeping.link_basis_columns(link_basis if isinstance(link_basis, str) else link_basis["basis"])
     sets += ", link_basis = :basis, link_evidence = CAST(:evidence AS jsonb)"
     params["basis"] = basis["link_basis"]
     params["evidence"] = None if basis["link_evidence"] is None else json.dumps(basis["link_evidence"])
