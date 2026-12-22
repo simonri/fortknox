@@ -4808,7 +4808,7 @@ src/lib/vendor-logos/__tests__/fetch.test.ts,test,parties,16,223,done,cases 16/1
 src/lib/vendor-logos/__tests__/html-robots.test.ts,test,parties,11,94,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/image.test.ts,test,parties,13,176,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
 src/lib/vendor-logos/__tests__/resolve.test.ts,test,parties,13,93,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
-src/lib/vendor-logos/__tests__/run.test.ts,test,parties,11,177,todo,
+src/lib/vendor-logos/__tests__/run.test.ts,test,parties,11,177,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logo_run.py
 src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
 src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,events,9,284,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
 src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,events,2,97,done,"services/api/src/api/tests/events/test_fan_out.py (TestDimensionValueWebhooks); cases 2/2 (the rename is emitted onto the bus as emitDimensionValueEvents emits it: the door, lib/dimensions/value-events.ts, is ledger.api.09's)"

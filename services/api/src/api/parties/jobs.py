@@ -27,7 +27,6 @@ from sqlalchemy import text
 
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
 from api.common.db import DBContext, set_session_context
-from api.common.port_stub import PortStub
 from api.parties.resolver import run as resolver
 from api.parties.vendor_logos import run as vendor_logos_run
 from api.parties.vendor_logos.flag import vendor_logos_fetch_enabled
@@ -149,16 +148,13 @@ async def fetch_vendor_logos(ctx: CronContext) -> dict[str, Any]:
     async with AsyncSessionMaker() as session:
       count = (await session.execute(text("SELECT count(*) FROM vendor_logos"))).scalar_one()
       collect = datetime.fromtimestamp(ctx.started_at / 1000, UTC).hour == VENDOR_LOGOS_COLLECT_HOUR_UTC or count == 0
-      summary = await vendor_logos_run.run_vendor_logos(session, collect=collect)
-      await session.commit()
-  except PortStub:
-    raise
+    summary = await vendor_logos_run.run_vendor_logos(AsyncSessionMaker, collect=collect)
   except Exception as err:
     # The route answered 500 without the error's text; the actor fails its run the same way.
     ctx.log.error("vendor logos run failed", error=str(err)[:120])  # noqa: TRY400
     raise RuntimeError("vendor logos run failed") from None
   counts = {key: value for key, value in summary.items() if key != "read"}
-  ctx.log.info("vendor logos run finished", collect=collect, **counts, **(summary.get("read") or {}))
+  ctx.log.info("vendor logos run finished", collect=collect, **counts, **(summary["read"] or {}))
   return {"success": True, "collect": collect, **counts}
 
 

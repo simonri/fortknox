@@ -2508,7 +2508,7 @@ src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,route,api,294,events,event
 src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,todo,
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,todo,
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
-src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos; the run is a stub until parties.api.05)
+src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
 src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
 src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,todo,
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
@@ -10984,7 +10984,7 @@ src/lib/vendor-logos/__tests__/fetch.test.ts,test,api,223,parties,parties.api.04
 src/lib/vendor-logos/__tests__/html-robots.test.ts,test,api,94,parties,parties.api.04,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logos.py
 src/lib/vendor-logos/__tests__/image.test.ts,test,api,176,parties,parties.api.05,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
 src/lib/vendor-logos/__tests__/resolve.test.ts,test,api,93,parties,parties.api.05,done,cases 13/13; services/api/src/api/tests/parties/test_vendor_logos.py; ported early by parties.api.04 part 2
-src/lib/vendor-logos/__tests__/run.test.ts,test,api,177,parties,parties.api.05,todo,
+src/lib/vendor-logos/__tests__/run.test.ts,test,api,177,parties,parties.api.05,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logo_run.py
 src/lib/vendor-logos/aliases.ts,lib,api,210,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/aliases.py
 src/lib/vendor-logos/collect.ts,lib,api,145,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/collect.py
 src/lib/vendor-logos/domain.ts,lib,api,101,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/domain.py
@@ -10993,11 +10993,11 @@ src/lib/vendor-logos/fetch.ts,lib,api,350,parties,parties.api.04,done,services/a
 src/lib/vendor-logos/flag.ts,lib,api,10,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/flag.py; ported early by parties.api.04 part 1
 src/lib/vendor-logos/html.ts,lib,api,110,parties,parties.api.04,done,services/api/src/api/parties/vendor_logos/html.py
 src/lib/vendor-logos/image.ts,lib,api,200,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/image.py (Pillow and WeasyPrint for sharp and librsvg); ported early by parties.api.04 part 2
-src/lib/vendor-logos/read.ts,lib,api,71,parties,parties.api.05,todo,
+src/lib/vendor-logos/read.ts,lib,api,71,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/read.py
 src/lib/vendor-logos/resolve.ts,lib,api,152,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/resolve.py; ported early by parties.api.04 part 2
 src/lib/vendor-logos/robots.ts,lib,api,104,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/robots.py (product token fortknoxlogofetcher); ported early by parties.api.04 part 2
-src/lib/vendor-logos/run.ts,lib,api,141,parties,parties.api.05,todo,
-src/lib/vendor-logos/schedule.ts,lib,api,82,parties,parties.api.05,todo,
+src/lib/vendor-logos/run.ts,lib,api,141,parties,parties.api.05,done,"services/api/src/api/parties/vendor_logos/run.py, its queries in vendor_logos/repository.py"
+src/lib/vendor-logos/schedule.ts,lib,api,82,parties,parties.api.05,done,services/api/src/api/parties/vendor_logos/schedule.py
 src/lib/vendor-marks/__tests__/match.test.ts,test,api,216,parties,parties.api.05,done,"cases 15/15; services/api/src/api/tests/parties/test_vendor_marks.py (11, the match and the titles) and apps/web/src/lib/vendor-marks/match.test.ts (all, with the marks and colours); ported early by parties.api.04 part 2"
 src/lib/vendor-marks/index.ts,lib,api,89,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/index.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
 src/lib/vendor-marks/marks.ts,lib,api,321,parties,parties.api.05,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/marks.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"

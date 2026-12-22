@@ -147,6 +147,7 @@ class TestVendorLogos:
         raise state["error"]
       return SUMMARY
 
+    state["run"] = jobs.vendor_logos_run.run_vendor_logos
     monkeypatch.setattr(jobs, "AsyncSessionMaker", session_maker)
     monkeypatch.setattr(jobs.vendor_logos_run, "run_vendor_logos", run)
     monkeypatch.setattr(settings, "VENDOR_LOGOS_FETCH", "true")
@@ -180,3 +181,12 @@ class TestVendorLogos:
     with capture_logs() as logs, pytest.raises(RuntimeError, match=r"^vendor logos run failed$"):
       await jobs.fetch_vendor_logos()
     assert [entry["error"] for entry in logs if entry["event"] == "vendor logos run failed"] == ["vendor_logos due read failed"]
+
+  async def test_runs_the_real_run_over_the_due_domains(self, logos: dict[str, Any], session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jobs.vendor_logos_run, "run_vendor_logos", logos["run"])
+    set_now(monkeypatch, "2026-10-17T10:20:00")
+    # An excluded domain, so no website is contacted.
+    await session.execute(text("INSERT INTO vendor_logos (domain) VALUES ('fortnox.se')"))
+    answer = await jobs.fetch_vendor_logos()
+    assert (answer["collect"], answer["due"], answer["excluded"]) == (False, 1, 1)
+    assert (await session.execute(text("SELECT status FROM vendor_logos"))).scalar_one() == "excluded"

@@ -431,7 +431,7 @@ files,src/app/api/parties/[id]/open-items/route.ts,done,services/api/src/api/par
 routes,src/app/api/parties/[id]/open-items/route.ts,done,GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub
 files,src/app/api/parties/[id]/setoffs/route.ts,done,services/api/src/api/parties/setoff_endpoints.py (POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub)
 routes,src/app/api/parties/[id]/setoffs/route.ts,done,POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub
-files,src/app/api/vendor-logos/cron/route.ts,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos; the run is a stub until parties.api.05)
+files,src/app/api/vendor-logos/cron/route.ts,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
 routes,src/app/api/vendor-logos/cron/route.ts,replaced,actor parties.vendor_logos in services/api/src/api/parties/jobs.py
 files,src/lib/articles/line-name.ts,done,services/api/src/api/articles/line_name.py
 files,src/lib/customers/customer-record.ts,done,services/api/src/api/customers/record.py
@@ -498,3 +498,11 @@ stubs,api.parties.vendor_marks.VENDOR_KEYS,done,closed by parties.api.04: servic
 chunks,parties.api.04,done,"both parts; parties.api.05 has image, resolve, robots and vendor-marks left out (ported early here): run, schedule and read remain"
 files,src/lib/customers/__tests__/address-state.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
 tests,src/lib/customers/__tests__/address-state.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
+files,src/lib/vendor-logos/run.ts,done,"services/api/src/api/parties/vendor_logos/run.py, its queries in vendor_logos/repository.py"
+files,src/lib/vendor-logos/schedule.ts,done,services/api/src/api/parties/vendor_logos/schedule.py
+files,src/lib/vendor-logos/read.ts,done,services/api/src/api/parties/vendor_logos/read.py
+files,src/lib/vendor-logos/__tests__/run.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logo_run.py
+tests,src/lib/vendor-logos/__tests__/run.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_vendor_logo_run.py
+stubs,api.parties.vendor_logos.run.run_vendor_logos,done,closed by parties.api.05: services/api/src/api/parties/vendor_logos/run.py
+stubs,api.parties.vendor_logos.vendor_logo_urls,done,"closed by parties.api.05: services/api/src/api/parties/vendor_logos/read.py; it takes the caller's session, passed by GET /inkorg/expectations"
+chunks,parties.api.05,done,10 of 10 file rows closed (7 ported early by parties.api.04 part 2)
