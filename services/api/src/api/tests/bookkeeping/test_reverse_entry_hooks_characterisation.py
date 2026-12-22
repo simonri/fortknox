@@ -187,7 +187,7 @@ class TestTheStornoOfACorrection:
     if root_type in PAYMENT_TYPES:
       # The correction's id with the corrected verifikat's source columns, acting only on rows that name the correction.
       entry = {"id": entry_id, "source_type": root_type, "source_id": root["source_id"]}
-      return happy_path(after=f"{PAYMENT_SYNC}(<session>, <company>, {entry!r}, None, {{'require_payment_row': True}}) [reversed/posted]")
+      return happy_path(after=f"{PAYMENT_SYNC}(<session>, <company>, {entry!r}, None, {{'requirePaymentRow': True}}) [reversed/posted]")
     if root_type == "salary_payment":
       # The run stays on the verifikat the correction corrects, so the check reads it by that verifikat.
       corrected = {"id": root["id"], "source_type": root_type, "source_id": root["source_id"]}

@@ -28,17 +28,10 @@ from api.invoices import service as invoicing
 from api.tests.bookkeeping.engine_fakes import insert_accounts, invoice_customer_outstanding
 from api.tests.bookkeeping.journal_fixtures import entry as posted_entry
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-PAYMENT_SYNC_HEAD = "src/lib/bookkeeping/payment-sync.ts"
-CREDIT_NOTE_REFUND = behind_pin("files", PAYMENT_SYNC_HEAD, "a kreditfaktura refund's storno moves the credit note's paid_amount back, status untouched")
-COLLECTED_ROWS = behind_pin("files", PAYMENT_SYNC_HEAD, "leaveCollectedPaymentRows and the source column on invoice_payments")
-ATTEST_MARK = behind_pin("files", PAYMENT_SYNC_HEAD, "approved_at is the attest mark: a never attested invoice returns to registered (crm#2165)")
-REQUIRE_PAYMENT_ROW = behind_pin("files", PAYMENT_SYNC_HEAD, "requirePaymentRow: the storno of a correction of a payment verifikat")
 
 
 @pytest.fixture(autouse=True)
@@ -404,7 +397,6 @@ async def credit_note(session: AsyncSession, s: Seeded, *, total: Any, paid_amou
 
 # A kreditfaktura refund (lib/invoices/refund-credit-note.ts): its storno moves the credit note's negative paid_amount
 # back by the refund's row and leaves the status alone (credit notes never take the payment states).
-@CREDIT_NOTE_REFUND
 @pytest.mark.asyncio
 async def test_restores_a_credit_note_refund_without_touching_its_status(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -422,7 +414,6 @@ async def test_restores_a_credit_note_refund_without_touching_its_status(session
   assert not await exists(session, "invoice_payments", ip)
 
 
-@CREDIT_NOTE_REFUND
 @pytest.mark.asyncio
 async def test_restores_only_the_reversed_part_of_a_credit_note_refund(session: AsyncSession) -> None:
   s = await books(session)
@@ -438,7 +429,6 @@ async def test_restores_only_the_reversed_part_of_a_credit_note_refund(session: 
 # The collections rebook removes the payment the provider collected itself, inside the window
 # block_delete_collected_payment opens for it: the sync reopens the invoice and leaves that row (deleting it would only
 # be refused).
-@COLLECTED_ROWS
 @pytest.mark.asyncio
 async def test_reopens_the_invoice_but_leaves_a_collected_payment_row_when_the_collections_rebook_asks(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -473,7 +463,6 @@ async def test_deletes_a_collected_payment_row_without_the_rebook_option_the_gua
 
 # crm#2165: approved_at is the attest mark (resolveUnsettledStatus). An undone payment puts an invoice nobody attested
 # back in front of attest; it never comes back 'approved'.
-@ATTEST_MARK
 @pytest.mark.asyncio
 async def test_a_supplier_payment_storno_returns_a_never_attested_invoice_to_registered(session: AsyncSession) -> None:
   s = await books(session)
@@ -532,7 +521,6 @@ async def test_supplier_reversal_deletes_the_payment_row_and_releases_the_bank_l
   }
 
 
-@ATTEST_MARK
 @pytest.mark.asyncio
 async def test_supplier_cash_payment_reversal_restores_status_without_a_payment_row(session: AsyncSession) -> None:
   s = await books(session)
@@ -552,7 +540,6 @@ async def test_supplier_cash_payment_reversal_restores_status_without_a_payment_
   }
 
 
-@ATTEST_MARK
 @pytest.mark.asyncio
 async def test_selects_supplier_invoices_total_never_the_non_existent_total_amount(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)
@@ -589,7 +576,7 @@ async def test_aborts_the_whole_sync_when_the_supplier_invoice_read_errors(sessi
   tx1 = await bank_row(session, s, entry_id=je, supplier_invoice_id=si)
   sip = await payment_row(session, s, "supplier_invoice_payments", si, 1000, je, tx1)
   recorder.reset()
-  recorder.fail(r"^SELECT paid_amount, total, due_date FROM supplier_invoices", "42703")
+  recorder.fail(r"^SELECT paid_amount, total, due_date, approved_at FROM supplier_invoices", "42703")
 
   await sync_invoice_status_from_payment_entry(session, s.company_id, entry_ref(je, "supplier_invoice_paid", si))
 
@@ -647,7 +634,6 @@ async def test_reverts_only_this_payment_deletes_its_row_by_id_and_never_queries
 # The storno of a correction of a payment verifikat (lib/composition/reversal-hooks.ts) reads the payment rows by the
 # correction's id. Rows that stayed on the reversed original mean the payment did not follow, and the fallback for a
 # voucher without a row would revert the whole paid amount.
-@REQUIRE_PAYMENT_ROW
 @pytest.mark.asyncio
 async def test_require_payment_row_changes_nothing_when_no_payment_row_of_the_invoice_names_the_entry(session: AsyncSession, recorder: Recorder) -> None:
   s = await books(session)

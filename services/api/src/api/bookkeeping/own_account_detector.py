@@ -61,7 +61,7 @@ async def detect_own_account_transfer(session: AsyncSession, company_id: UUID | 
     log.warning("counter account has non-cash ledger code: refusing to pair", companyId=str(company_id), counterLedger=counter_account["ledger_account"])
     return None
 
-  # The other leg: same company, the counter account's connection, opposite sign, +-2 days, unmatched. Same currency
+  # The other leg: same company, the counter account's connection, opposite sign, +-2 days, still open. Same currency
   # tightens to the exact opposite amount; cross-currency takes the loose window and the closest magnitude.
   amount = to_double(transaction["amount"])
   tx_date = str(transaction["date"])[:10]
@@ -71,7 +71,6 @@ async def detect_own_account_transfer(session: AsyncSession, company_id: UUID | 
 
   where = [
     "company_id = :company_id",
-    "journal_entry_id IS NULL",
     "date >= :date_from",
     "date <= :date_to",
     "id <> CAST(:id AS uuid)",
@@ -89,7 +88,7 @@ async def detect_own_account_transfer(session: AsyncSession, company_id: UUID | 
   pair_candidates: list[dict[str, Any]] = []
   try:
     async with session.begin_nested():
-      result = await session.execute(text(f"SELECT id, amount, date FROM transactions WHERE {' AND '.join(where)} LIMIT 5"), params)
+      result = await session.execute(text(f"SELECT id, amount, date FROM open_bank_rows WHERE {' AND '.join(where)} LIMIT 5"), params)
       pair_candidates = [dict(row) for row in result.mappings()]
   except DBAPIError as e:
     log.warning("pair candidate lookup failed", companyId=str(company_id), transactionId=str(transaction["id"]), error=pg_error_message(e))

@@ -3,7 +3,6 @@
 Pure: the templates, the matcher and the mapper run as they are. ledger's resolveSekAmount is faked with its TS body
 while it is a stub (booking_template_fakes)."""
 
-import importlib
 import re
 from decimal import Decimal
 from typing import Any
@@ -24,21 +23,22 @@ from api.bookkeeping.booking_templates import (
 )
 from api.bookkeeping.category_mapping import get_category_account_mapping
 from api.bookkeeping.mapping_engine import apply_settlement_account
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines
 from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.parties.directory import match_seed_text
 from api.parties.directory_seed import DIRECTORY_SEED
 from api.reports.service import ACCOUNT_RUTA
-from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
+from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
 from api.tests.ledger.owner_fakes import fake_if_stubbed, resolve_vat_treatment_ruta
 from api.tests.parties.owner_fakes import EU_COUNTRIES
-from api.tests.port_manifest import behind_pin
 from api.vat import service as vat_service
 
 
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_currency_owner_stubs(monkeypatch)
+  fake_vat_treatment_stubs(monkeypatch)
 
 
 def _template(template_id: str) -> BookingTemplate:
@@ -57,15 +57,6 @@ def _match_ids(matches: list[Any]) -> list[str]:
 
 
 _FOUR_DIGITS = re.compile(r"[0-9]{4}")
-
-# applySettlementAccount's amount argument is bookkeeping.delta.21 (mapping-engine.ts); reconcileRcBasisWithCostLines is
-# rc-basis-reconcile.ts, bookkeeping.api.15.
-MAPPING_ENGINE_HEAD = behind_pin("files", "src/lib/bookkeeping/mapping-engine.ts", "applySettlementAccount takes the bank amount")
-RC_BASIS_RECONCILE = "api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)"
-
-
-def _reconcile_rc_basis_with_cost_lines(result: Any, chart: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.rc_basis_reconcile").reconcile_rc_basis_with_cost_lines(result, chart)
 
 
 # ============================================================
@@ -352,9 +343,9 @@ class TestTraktamenteRouting:
     # PH 175
     template = _template("financial_tax_account")
     payment = make_transaction(amount=-5000, description="Skatteverket")
-    on_2012 = build_mapping_result_from_template(template, payment, "enskild_firma", True, "2012")  # type: ignore[call-arg]
+    on_2012 = build_mapping_result_from_template(template, payment, "enskild_firma", True, "2012")
     assert [on_2012["debit_account"], on_2012["credit_account"]] == ["2012", "1930"]
-    on_1630 = build_mapping_result_from_template(template, payment, "enskild_firma", True, "1630")  # type: ignore[call-arg]
+    on_1630 = build_mapping_result_from_template(template, payment, "enskild_firma", True, "1630")
     assert [on_1630["debit_account"], on_1630["credit_account"]] == ["1630", "1930"]
     # Without an account (no caller resolved one) the catalog's own 1630.
     assert build_mapping_result_from_template(template, payment, "aktiebolag")["debit_account"] == "1630"
@@ -426,30 +417,28 @@ class TestBuildMappingResultFromTemplate:
     assert _account(result, 0) == "2647"  # Domestic RC uses 2647 (ML 16 kap)
     assert _account(result, 2) == "4425"  # Domestic services (byggtjänster) -> 4425, ruta 24
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
   def test_books_no_basbelopp_when_the_template_already_debits_a_basis_account_once_the_door_settles_it(self) -> None:
     template = {**_template("it_cloud_hosting"), "debit_account": "4535"}  # user-customized, books directly to basis
     # The builder books the complete set; the booking door settles the pair on the debit account with the chart
     # (rc-basis-reconcile.ts).
-    result = _reconcile_rc_basis_with_cost_lines(build_mapping_result_from_template(template, make_transaction(amount=-1000), "enskild_firma"), {})
+    result = reconcile_rc_basis_with_cost_lines(build_mapping_result_from_template(template, make_transaction(amount=-1000), "enskild_firma"), {})
     # Only the fiktiv-moms pair: basbelopp would double-count.
     assert len(result["vat_lines"]) == 2
     assert _account(result, 0) == "2645"
     assert _account(result, 1) == "2614"
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
   def test_books_no_basbelopp_when_the_debit_account_has_a_reverse_charge_momskod_once_the_door_settles_it(self) -> None:
     # crm#1096
     template = _template("it_saas_eu")  # 5420 Programvaror
     built = build_mapping_result_from_template(template, make_transaction(amount=-1000), "enskild_firma")
     assert [line["account_number"] for line in built["vat_lines"]] == ["2645", "2614", "4535", "4598"]
 
-    configured = _reconcile_rc_basis_with_cost_lines(
+    configured = reconcile_rc_basis_with_cost_lines(
       built, chart_vat_treatments_of([{"account_number": "5420", "default_vat_treatment": "reverse_charge_eu_services"}])
     )
     assert [line["account_number"] for line in configured["vat_lines"]] == ["2645", "2614"]
     # An ordinary 5420 keeps the pair.
-    assert _reconcile_rc_basis_with_cost_lines(built, chart_vat_treatments_of([{"account_number": "5420"}])) is built
+    assert reconcile_rc_basis_with_cost_lines(built, chart_vat_treatments_of([{"account_number": "5420"}])) is built
 
   def test_produces_no_vat_lines_for_exempt_expenses(self) -> None:
     result = build_mapping_result_from_template(_template("premises_rent"), make_transaction(amount=-10000), "enskild_firma")
@@ -704,28 +693,25 @@ class TestNewAndSplitTemplates:
 
 
 class TestApplySettlementAccount:
-  @MAPPING_ENGINE_HEAD
   def test_routes_the_bank_interest_income_debit_leg_to_the_transaction_settlement_account(self) -> None:
     tx = make_transaction(amount=50, currency="SEK")
     base = build_mapping_result_from_template(_template("bank_interest_income"), tx, "enskild_firma")
     assert (base["debit_account"], base["credit_account"]) == ("1930", "8310")
     # Interest that landed on a savings account mapped to 1931 must debit 1931, not 1930.
-    routed = apply_settlement_account(base, "1931", tx["amount"])  # type: ignore[call-arg]
+    routed = apply_settlement_account(base, "1931", tx["amount"])
     assert (routed["debit_account"], routed["credit_account"]) == ("1931", "8310")
 
-  @MAPPING_ENGINE_HEAD
   def test_routes_the_bank_fees_credit_leg_to_the_transaction_settlement_account(self) -> None:
     tx = make_transaction(amount=-29, currency="SEK")
     base = build_mapping_result_from_template(_template("bank_fees"), tx, "enskild_firma")
     assert (base["debit_account"], base["credit_account"]) == ("6570", "1930")
-    routed = apply_settlement_account(base, "1931", tx["amount"])  # type: ignore[call-arg]
+    routed = apply_settlement_account(base, "1931", tx["amount"])
     assert (routed["debit_account"], routed["credit_account"]) == ("6570", "1931")
 
-  @MAPPING_ENGINE_HEAD
   def test_is_a_no_op_when_the_settlement_account_is_1930(self) -> None:
     tx = make_transaction(amount=50, currency="SEK")
     base = build_mapping_result_from_template(_template("bank_interest_income"), tx, "enskild_firma")
-    routed = apply_settlement_account(base, "1930", tx["amount"])  # type: ignore[call-arg]
+    routed = apply_settlement_account(base, "1930", tx["amount"])
     assert (routed["debit_account"], routed["credit_account"]) == ("1930", "8310")
 
 

@@ -27,9 +27,9 @@ async def _invoice_payment_status_after(ctx: ReversalHookContext) -> None:
   # rows for the rebook to remove.
   if ctx.corrected_original:
     entry = {"id": ctx.entry["id"], "source_type": ctx.corrected_original["source_type"], "source_id": ctx.corrected_original["source_id"]}
-    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, entry, None, {"require_payment_row": True})
+    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, entry, None, {"requirePaymentRow": True})
   elif ctx.leave_collected_payment_rows:
-    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, ctx.entry, None, {"leave_collected_payment_rows": True})
+    await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, ctx.entry, None, {"leaveCollectedPaymentRows": True})
   else:
     await payment_sync.sync_invoice_status_from_payment_entry(ctx.session, ctx.company_id, dict(ctx.entry))
 

@@ -150,6 +150,17 @@ async def test_same_currency_pairs_only_the_exact_opposite_amount(session: Async
   assert result is not None and result["pairTransactionId"] == str(exact)
 
 
+async def test_a_row_the_user_ignored_is_no_pair_candidate(session: AsyncSession, finder: Finder) -> None:
+  """Not a TS case: the lookup reads open_bank_rows, which leaves out ignored rows."""
+  s = await seed_company(session)
+  conn = await connection(session, s)
+  leg = await bank_row(session, s, amount=1000, connection_id=conn, currency="SEK")
+  await session.execute(text("UPDATE transactions SET is_ignored = true WHERE id = :id"), {"id": leg})
+  finder.row = make_cash_row(currency="SEK", bank_connection_id=conn)
+  result = await detect_own_account_transfer(session, s.company_id, make_tx(amount=-1000))
+  assert result is not None and result["pairTransactionId"] is None
+
+
 # ── Orphaned-row hardening (#1643): banking's finder over real rows ──────────────────────────────────────────────
 
 

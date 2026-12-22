@@ -12,20 +12,14 @@ from typing import Any
 import pytest
 from api.bookkeeping import booking_templates, counterparty_templates
 from api.bookkeeping.mapping_engine import evaluate_mapping_rules, save_user_mapping_rule
-from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
+from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs, fake_vat_treatment_stubs
 from api.tests.bookkeeping.mapping_fakes import insert_rule, make_transaction
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-MAPPING_ENGINE_HEAD = "src/lib/bookkeeping/mapping-engine.ts"
-NAMES_NO_COUNTERPARTY = behind_pin("files", MAPPING_ENGINE_HEAD, "a generic bank text names no counterparty: no rule learned or applied (crm#1707)")
-RC_MOMSKOD = behind_pin("files", MAPPING_ENGINE_HEAD, "a reverse-charge rule settles with the company's momskoder (crm#1096)")
-PBB_2027 = behind_pin("files", MAPPING_ENGINE_HEAD, "the 2027 half-PBB row (29 800)")
-SKATTEKONTO = behind_pin("files", MAPPING_ENGINE_HEAD, "the static template builder takes the skattekonto account")
 GENERIC_BANK_TEXTS = ["INSÄTTNING", "KORTKÖP", "ÖVERFÖRING", "BG-BETALNING", "Insättning 4455-1234", "Överföring via internet"]
 
 
@@ -39,6 +33,7 @@ class Templates:
 @pytest.fixture
 def templates(monkeypatch: pytest.MonkeyPatch) -> Templates:
   fake_currency_owner_stubs(monkeypatch)
+  fake_vat_treatment_stubs(monkeypatch)
   state = Templates()
 
   async def find_counterparty_template(*_: Any) -> None:
@@ -108,14 +103,12 @@ class TestSaveUserMappingRule:
 
   # A text that only says how the money moved names no one: the next row with it is someone else, so no rule is learned
   # from it (crm#1707).
-  @NAMES_NO_COUNTERPARTY
   @pytest.mark.parametrize("merchant", GENERIC_BANK_TEXTS)
   async def test_saves_no_rule_for_the_generic_bank_text(self, session: AsyncSession, templates: Templates, merchant: str) -> None:
     s = await seed_company(session)
     await save_user_mapping_rule(session, s.company_id, merchant, "1930", "2081", False)
     assert await rules_of(session, s) == []
 
-  @NAMES_NO_COUNTERPARTY
   async def test_saves_no_described_rule_for_a_generic_bank_text_either(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await save_user_mapping_rule(session, s.company_id, "INSÄTTNING", "1930", "2081", False, "aktiekapital", "share_capital_deposit")
@@ -162,7 +155,6 @@ class TestEvaluateMappingRules:
       source="auto",
     )
 
-  @NAMES_NO_COUNTERPARTY
   @pytest.mark.parametrize(
     ("pattern", "merchant", "description"),
     [
@@ -349,7 +341,6 @@ class TestEvaluateMappingRules:
   def _shape(lines: list[Any]) -> list[tuple[str, Any, Any]]:
     return [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in lines]
 
-  @RC_MOMSKOD
   async def test_rc_momskod_books_no_basis_pair_on_an_account_whose_momskod_reports_ruta_20_24(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await self._rc_momskod_rule(session, s, "6540")
@@ -358,7 +349,6 @@ class TestEvaluateMappingRules:
     assert self._shape(result["vat_lines"]) == [("2645", 250, 0), ("2614", 0, 250)]
     assert len(load_chart.calls) == 1
 
-  @RC_MOMSKOD
   async def test_rc_momskod_self_assesses_at_the_momssats_of_the_account_12(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await self._rc_momskod_rule(session, s, "4057")
@@ -366,7 +356,6 @@ class TestEvaluateMappingRules:
     result = await evaluate(session, s, make_transaction(amount=-1000, merchant_name="AWS"), "enskild_firma", None, None, load_chart)
     assert self._shape(result["vat_lines"]) == [("2645", 120, 0), ("2624", 0, 120)]
 
-  @RC_MOMSKOD
   async def test_rc_momskod_keeps_the_pair_on_an_ordinary_account(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     await self._rc_momskod_rule(session, s, "6541")
@@ -439,11 +428,10 @@ class TestSekThresholdsOnForeignTransactions:
 
   # PBB 2027 is 59 600 kr (regeringen.se, 2026-09-24), so half is 29 800. Without a 2027 row the threshold fell back to
   # 2026's 29 600 and this purchase was capitalised although it is an inventarie av mindre värde.
-  @PBB_2027
   async def test_expenses_a_sek_29700_purchase_in_2027_under_the_2027_half_pbb(self, session: AsyncSession, templates: Templates) -> None:
     from api.bookkeeping import mapping_engine
 
-    assert mapping_engine.get_capitalization_threshold(2027) == 29800  # type: ignore[attr-defined]
+    assert mapping_engine.get_capitalization_threshold(2027) == 29800
     s = await seed_company(session)
     await self._rule(session, s)
     result = await evaluate(session, s, self._tx(amount=-29700, currency="SEK", date="2027-01-15"))
@@ -510,7 +498,6 @@ class TestSekThresholdsOnForeignTransactions:
     assert not_registered["debit_account"] == "5410"
     assert not_registered["vat_lines"] == []
 
-  @SKATTEKONTO
   async def test_vat_registration_hands_the_flag_to_the_static_template_builder(self, session: AsyncSession, templates: Templates) -> None:
     s = await seed_company(session)
     template = {"id": "it_saas_subscription"}
@@ -534,8 +521,7 @@ class TestSekThresholdsOnForeignTransactions:
 
 
 class TestATemplateOnABasisAccount:
-  """No TS case yet: mapping-engine.ts at f55bc8614 settles the basis pair with reconcileRcBasisWithChart
-  (bookkeeping.api.15); until then the matched template goes through the account-level rule."""
+  """Not a TS case: a matched catalog template on a BAS basis account is settled like a rule's result."""
 
   @pytest.mark.parametrize(("template_id", "pair"), [("goods_purchase_eu", []), ("it_saas_non_eu", ["4531", "4598"])])
   async def test_reports_the_purchase_in_its_ruta_once(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, template_id: str, pair: list[str]) -> None:
@@ -548,3 +534,60 @@ class TestATemplateOnABasisAccount:
     assert result["debit_account"] == template["debit_account"]
     accounts = sorted(str(line["account_number"]) for line in result["vat_lines"])
     assert accounts == sorted(["2614", "2645", *pair])
+
+
+class TestTheBankLegOfACardLedger:
+  """Not a TS case here (load-card-ledgers.ts is banking's): a rule learned on a card row still carries the card's 2890
+  as its bank leg, and a bank row settles it on its own ledger only when 2890 is one of the company's cards."""
+
+  @pytest.mark.parametrize(("has_card", "credit"), [(True, "1932"), (False, "2890")])
+  async def test_settles_on_the_row_s_ledger_when_the_company_has_the_card(
+    self, session: AsyncSession, templates: Templates, has_card: bool, credit: str
+  ) -> None:
+    s = await seed_company(session)
+    if has_card:
+      await session.execute(
+        text(
+          """
+          INSERT INTO cash_accounts (company_id, name, currency, ledger_account, kind, source, is_primary)
+          VALUES (:c, 'Kort', 'SEK', '2890', 'card', 'manual', false)
+        """
+        ),
+        {"c": s.company_id},
+      )
+    await insert_rule(session, s.company_id, merchant_pattern="Figma", debit_account="6540", credit_account="2890")
+    result = await evaluate(session, s, make_transaction(amount=-349, merchant_name="Figma"), "enskild_firma", "1932")
+    assert (result["debit_account"], result["credit_account"]) == ("6540", credit)
+
+
+class TestASkattekontoTemplate:
+  """Not a TS case: "Insättning skattekonto" books 2012 for an enskild firma that runs its skattekonto there (PH 175),
+  and no suggestion is made when the account cannot be read."""
+
+  @staticmethod
+  def _match_deposit(monkeypatch: pytest.MonkeyPatch) -> None:
+    template = booking_templates.get_template_by_id("financial_tax_account")
+    monkeypatch.setattr(booking_templates, "find_matching_templates", lambda *_args, **_kwargs: [{"template": template, "confidence": 0.9}])
+
+  async def test_books_the_company_s_skattekonto_account(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seed_company(session)
+    await session.execute(
+      text("""
+        INSERT INTO company_settings (company_id, entity_type, skattekonto_account) VALUES (:c, 'enskild_firma', '2012')
+        ON CONFLICT (company_id) DO UPDATE SET entity_type = EXCLUDED.entity_type, skattekonto_account = EXCLUDED.skattekonto_account
+      """),
+      {"c": s.company_id},
+    )
+    self._match_deposit(monkeypatch)
+    result = await evaluate_mapping_rules(session, s.company_id, make_transaction(amount=-5000, merchant_name=None), "enskild_firma")
+    assert (result["debit_account"], result["credit_account"]) == ("2012", "1930")
+
+  async def test_suggests_nothing_when_the_account_cannot_be_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def unreadable(*_: Any) -> str:
+      raise RuntimeError("Kunde inte läsa skattekontots konto: timeout")
+
+    s = await seed_company(session)
+    self._match_deposit(monkeypatch)
+    monkeypatch.setattr(booking_templates, "resolve_skattekonto_account", unreadable)
+    result = await evaluate_mapping_rules(session, s.company_id, make_transaction(amount=-5000, merchant_name=None), "enskild_firma")
+    assert (result["debit_account"], result["requires_review"]) == ("6991", True)

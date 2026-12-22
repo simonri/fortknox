@@ -259,7 +259,7 @@ class TestFxResidual:
     assert (row["paid_amount"], row["remaining_amount"], row["status"]) == (
       Decimal(earlier_paid),
       Decimal(str(remaining)),
-      "partially_paid" if earlier_paid > 0 else "approved",
+      "partially_paid" if earlier_paid > 0 else "registered",
     )
 
   @pytest.mark.parametrize(("remaining", "cash"), [(11231.25, 11231), (11231.75, 11232)])

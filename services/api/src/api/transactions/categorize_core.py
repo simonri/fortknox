@@ -369,7 +369,7 @@ async def categorize_matched_transaction(
     )
   )
   settlement_account = await resolve_settlement_account(session, company_id, transaction.get("cash_account_id"), log, transaction.get("currency"))
-  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account))  # type: ignore[arg-type]
+  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account, transaction["amount"]))  # type: ignore[arg-type]
   # Re-validated here, not only at staging: the account can be deactivated between MCP staging and approval.
   if account_override:
     if not is_business:

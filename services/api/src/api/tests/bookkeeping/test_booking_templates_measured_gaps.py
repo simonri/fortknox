@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from api.bookkeeping.booking_templates import BOOKING_TEMPLATES, build_mapping_result_from_template, find_matching_templates, get_template_by_id
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
 
@@ -142,10 +143,7 @@ class TestMatcherFindsTheGapTemplatesFromBankText:
 
 
 class TestGapTemplatesBookTheVatTheyPromise:
-  @pytest.mark.needs_stub("api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)")
   def test_eu_goods_cost_on_4515_with_fiktiv_moms_and_no_extra_basis_pair(self) -> None:
-    from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines  # type: ignore[import-not-found]
-
     # As the booking door settles it: 4515 reports ruta 20 itself.
     r = reconcile_rc_basis_with_cost_lines(build_mapping_result_from_template(_t("goods_purchase_eu"), make_transaction(amount=-1000), "aktiebolag"), {})
     assert r["debit_account"] == "4515"

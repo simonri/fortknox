@@ -183,7 +183,7 @@ class TestEachHookWrapsItsFunctionUnchanged:
   async def test_invoice_payment_status_the_collections_rebook_storno_leaves_the_collected_payment_rows(self, leaves: dict[str, AsyncMock]) -> None:
     ctx = _ctx(leave_collected_payment_rows=True)
     await hook("invoice-payment-status").after_reversal(ctx)  # type: ignore[misc]
-    leaves["sync_invoice_status_from_payment_entry"].assert_awaited_once_with(SESSION, "company-1", ctx.entry, None, {"leave_collected_payment_rows": True})
+    leaves["sync_invoice_status_from_payment_entry"].assert_awaited_once_with(SESSION, "company-1", ctx.entry, None, {"leaveCollectedPaymentRows": True})
 
   async def test_rot_rut_reclaim_after_only(self, leaves: dict[str, AsyncMock]) -> None:
     assert hook("rot-rut-reclaim").before_reversal is None
@@ -307,7 +307,7 @@ class TestTheStornoOfACorrection:
       "company-1",
       {"id": "entry-1", "source_type": "invoice_paid", "source_id": "invoice-1"},
       None,
-      {"require_payment_row": True},
+      {"requirePaymentRow": True},
     )
 
   async def test_supplier_invoice_customer_invoice_and_expense_claim_hooks_by_the_corrections_own_id(self, leaves: dict[str, AsyncMock]) -> None:

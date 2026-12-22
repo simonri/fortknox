@@ -4,8 +4,7 @@ reads them is unchanged.
 
 needs_stub: the constants of modules not ported at the pin wait for their owners, imported inside the case so the
 file collects meanwhile. VAT_SETTLEMENT_ACCOUNT, VAT_REFUND_ACCOUNT and VAT_ROUNDING_ACCOUNT are reports'
-lib/reports/vat-settlement.ts and KPI_DEFINITIONS its lib/reports/kpi-definitions.ts; FX_GAIN_ACCOUNT and
-FX_LOSS_ACCOUNT are the head additions to bookkeeping's lib/bookkeeping/ore-rounding.ts (its delta row).
+lib/reports/vat-settlement.ts and KPI_DEFINITIONS its lib/reports/kpi-definitions.ts.
 """
 
 from typing import Any
@@ -20,7 +19,6 @@ from api.reconciliation.manual_reconciliation import SPECIFICATION_PROVIDERS
 
 VAT_SETTLEMENT = pytest.mark.needs_stub("src/lib/reports/vat-settlement.ts (reports)")
 KPI = pytest.mark.needs_stub("src/lib/reports/kpi-definitions.ts:KPI_DEFINITIONS (reports)")
-ORE_ROUNDING_HEAD = pytest.mark.needs_stub("src/lib/bookkeeping/ore-rounding.ts:FX_GAIN_ACCOUNT/FX_LOSS_ACCOUNT (bookkeeping delta)")
 
 
 def _vat_settlement(name: str) -> Any:
@@ -69,7 +67,6 @@ class TestPostingConstantsTheSlice2RolesDescribe:
     assert value == literal
     assert resolve_account_role(PINNED_JURISDICTION, role) == value
 
-  @ORE_ROUNDING_HEAD
   @pytest.mark.parametrize(("name", "role", "literal"), [("FX_GAIN_ACCOUNT", "operating_fx_gain", "3960"), ("FX_LOSS_ACCOUNT", "operating_fx_loss", "7960")])
   def test_ore_rounding_fx_account_is_its_role(self, name: str, role: AccountRole, literal: str) -> None:
     from api.bookkeeping import ore_rounding

@@ -6,7 +6,9 @@ from typing import Any
 import pytest
 from api.accounts import service as currency
 from api.money import js_round2, to_double
+from api.tests.ledger.owner_fakes import default_rate_for_vat_treatment, fake_if_stubbed, resolve_vat_treatment_ruta
 from api.tests.tenancy.conftest import fake_while_stubbed
+from api.vat import service as vat
 
 
 def resolve_sek_amount(amount: Any, amount_sek: Any, currency_code: str | None, exchange_rate: Any) -> Any:
@@ -23,3 +25,10 @@ def resolve_sek_amount(amount: Any, amount_sek: Any, currency_code: str | None, 
 
 def fake_currency_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(monkeypatch, currency, "resolve_sek_amount", resolve_sek_amount, 1, None, "SEK", None)
+
+
+def fake_vat_treatment_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
+  """vat's account-vat-treatment.ts helpers (vat.api.01), which read a configured momskod for the reverse-charge basis."""
+  fake_if_stubbed(monkeypatch, vat, "is_account_vat_treatment", lambda value: isinstance(value, str) and value in vat.ACCOUNT_VAT_TREATMENTS)
+  fake_if_stubbed(monkeypatch, vat, "resolve_vat_treatment_ruta", resolve_vat_treatment_ruta)
+  fake_if_stubbed(monkeypatch, vat, "default_rate_for_vat_treatment", default_rate_for_vat_treatment)

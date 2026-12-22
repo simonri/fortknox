@@ -2,8 +2,8 @@
 
 Ported early: isCashLedger, which lib/api/schemas.ts reads at the f55bc8614 pin, by platform.delta.03
 (stubs/platform.csv); isMoneyLedger, bankSideOf and templateBankLeg by bookkeeping.delta.16; BANK_LEG_PLACEHOLDER,
-settleBankLeg and learnableBankPair by bookkeeping.delta.19 for the counterparty templates. bookkeeping.api.14 brings
-the rest of the file.
+settleBankLeg and learnableBankPair by bookkeeping.delta.19 for the counterparty templates; pairLearnedOnMoneyIn by
+bookkeeping.delta.21 for the mapping rules. bookkeeping.api.14 brings the rest of the file.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -40,6 +40,13 @@ def is_money_ledger(account: Any, money_ledgers: Sequence[str] = ()) -> bool:
 def bank_side_of(transaction_amount: Any) -> BankSide:
   """bankSideOf: the side a bank transaction moves its own ledger on, credit for an outflow, debit for an inflow."""
   return "credit" if transaction_amount < 0 else "debit"
+
+
+def pair_learned_on_money_in(pair: Mapping[str, Any]) -> bool:
+  """pairLearnedOnMoneyIn: whether a learned pair was booked on money in, the bank its debit, the account its credit (a
+  19xx debit against a credit that is not one). A pair between two own 19xx ledgers is not."""
+  credit = pair.get("credit_account")
+  return is_cash_ledger(pair.get("debit_account")) and bool(credit) and not is_cash_ledger(credit)
 
 
 def template_bank_leg(

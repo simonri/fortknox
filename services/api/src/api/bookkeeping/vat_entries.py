@@ -11,12 +11,14 @@ extractVatAmount. bookkeeping.api.09 completes the file: REVERSE_CHARGE_KINDS, R
 isReverseChargeKind and reverseChargeKindRuta. bookkeeping.delta.18 ports bankRowVatLines early, with the fiktiv moms on
 netVat and getVatRate's two treatments of the f55bc8614 pin, for the category and template builders. bookkeeping.delta.19
 ports isImportBasisAccount, reverseChargeKindForBasisAccount, costAccountRcBasisRate, reverseChargeOnAccount,
-reverseChargePurchasesOn, outputVatTreatmentOfAccount and vatAccountNature early for the counterparty templates. The
+reverseChargePurchasesOn, outputVatTreatmentOfAccount and vatAccountNature early for the counterparty templates;
+bookkeeping.delta.21 chartVatTreatmentsOf for the chart the mapping engine settles a reverse charge with. The
 rest of the file reaches that pin with bookkeeping.delta.23.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
@@ -26,7 +28,6 @@ from api.bookkeeping.gross_split import gross_vat, net_vat
 from api.bookkeeping.vat_registration import is_rate_bearing
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number
-from api.common.port_stub import PortStub
 from api.common.shared_types import VatJournalLine
 from api.money import from_double, js_math_round, round_ore_double
 from api.reports.vat_filing_gate import rc_basis_account_rate
@@ -515,6 +516,13 @@ def extract_vat_amount(total_amount: float, vat_rate: float) -> float:
 def chart_vat_treatments_of(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
   """src/lib/bookkeeping/vat-entries.ts chartVatTreatmentsOf: the company's momskoder by account number (a
   ChartVatTreatments), from chart rows {account_number, default_vat_treatment, default_vat_rate} (a numeric rate may
-  arrive as a string). Stub (PLAN 4.10) for platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment); the
-  bookkeeping delta of vat-entries.ts ports it."""
-  raise PortStub("src/lib/bookkeeping/vat-entries.ts:chartVatTreatmentsOf")
+  arrive as a string)."""
+  chart: dict[str, dict[str, Any]] = {}
+  for row in rows:
+    raw = row.get("default_vat_rate")
+    rate = None if raw is None else float(js_to_number(raw)) if isinstance(raw, str) else float(raw)
+    chart[row["account_number"]] = {
+      "default_vat_treatment": row.get("default_vat_treatment"),
+      "default_vat_rate": rate if rate is not None and math.isfinite(rate) else None,
+    }
+  return chart

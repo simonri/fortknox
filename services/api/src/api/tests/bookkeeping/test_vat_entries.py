@@ -346,7 +346,6 @@ def test_reverse_charge_kind_on_own_account_names_the_box_bas_gives_a_domestic_r
   assert kind_on("4415", domestic) == {"kind": "domestic_services", "ruta": "ruta23"}
 
 
-@VAT_HEAD
 def test_chart_vat_treatments_of_keys_each_account_to_its_momskod_and_momssats_null_when_it_has_none() -> None:
   chart = head("chart_vat_treatments_of")(
     [

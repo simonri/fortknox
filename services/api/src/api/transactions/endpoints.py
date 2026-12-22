@@ -485,7 +485,7 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
       )
 
   settlement_account = await resolve_settlement_account(session, company_id, transaction.get("cash_account_id"), tx_log, transaction.get("currency"))
-  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account))
+  mapping_result = dict(apply_settlement_account(mapping_result, settlement_account, transaction["amount"]))
   tx_log.info(
     "mapping resolved",
     debit=mapping_result.get("debit_account"),

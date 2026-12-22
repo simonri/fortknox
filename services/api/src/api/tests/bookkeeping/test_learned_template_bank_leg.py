@@ -6,64 +6,25 @@ on the GBP account (debit 6570 / credit 1934). Replayed on the same fee from the
 commit_journal_entry refused it (BANK_BOOKING_SETTLEMENT_CHANGED). These tests go through the real replay
 (build_mapping_result_from_counterparty_template), the shared rewrite (apply_settlement_account) and the real line
 assembly (build_transaction_entry_lines), and assert exactly what that guard checks.
-
-Every case but three (bankSideOf and isCashLedger, live since bookkeeping.delta.16 ported bankSideOf early, and the two
-settleBankLeg cases, live since bookkeeping.delta.19 ported it early) reads code
-the pin moved: applySettlementAccount's transaction-amount argument and its bank-leg rewrite
-(mapping-engine.ts, bookkeeping.delta.21, which also brings bank-leg.ts's settleBankLeg along, since mapping-engine.ts
-imports it) and bindTemplateToSettlementAccount (counterparty-templates.ts, bookkeeping.delta.19).
-So each is a strict xfail until the chunks it reads close.
 """
 
-import importlib
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-import pytest
+from api.bookkeeping.bank_leg import bank_side_of, is_cash_ledger, settle_bank_leg
 from api.bookkeeping.category_mapping import build_mapping_result_from_category
-from api.bookkeeping.counterparty_templates import CounterpartyTemplateMatch, build_mapping_result_from_counterparty_template
+from api.bookkeeping.counterparty_templates import (
+  CounterpartyTemplateMatch,
+  bind_template_to_settlement_account,
+  build_mapping_result_from_counterparty_template,
+)
+from api.bookkeeping.mapping_engine import apply_settlement_account
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.money import round_ore
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_transaction
-from api.tests.port_manifest import pending_repin
 
 D = Decimal
 EUR_LEDGER = "1932"
-
-MAPPING_ENGINE = "src/lib/bookkeeping/mapping-engine.ts"
-COUNTERPARTY_TEMPLATES = "src/lib/bookkeeping/counterparty-templates.ts"
-
-
-def behind(*keys: str) -> pytest.MarkDecorator:
-  """behind_pin over several files: a strict xfail while any of the delta chunks holding them is open."""
-  pending = pending_repin("files")
-  open_keys = [k for k in keys if k in pending]
-  return pytest.mark.xfail(condition=bool(open_keys), reason=f"behind the pin until {', '.join(keys)} close", strict=True)
-
-
-ENGINE_HEAD = behind(MAPPING_ENGINE)
-BIND_HEAD = behind(COUNTERPARTY_TEMPLATES)
-BOTH_HEAD = behind(MAPPING_ENGINE, COUNTERPARTY_TEMPLATES)
-
-
-def apply_settlement_account(result: Any, bank_account: str, transaction_amount: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.mapping_engine").apply_settlement_account(result, bank_account, transaction_amount)
-
-
-def settle_bank_leg(pair: Any, side: str, settlement: str) -> Any:
-  return importlib.import_module("api.bookkeeping.bank_leg").settle_bank_leg(pair, side, settlement)
-
-
-def bank_side_of(amount: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.bank_leg").bank_side_of(amount)
-
-
-def is_cash_ledger(account: Any) -> bool:
-  return importlib.import_module("api.bookkeeping.bank_leg").is_cash_ledger(account)
-
-
-def bind_template_to_settlement_account(template: Any, amount: Any, settlement: str) -> Any:
-  return importlib.import_module("api.bookkeeping.counterparty_templates").bind_template_to_settlement_account(template, amount, settlement)
 
 
 def match(template: dict[str, Any]) -> CounterpartyTemplateMatch:
@@ -111,7 +72,6 @@ def fee_learned_on_gbp() -> dict[str, Any]:
   )
 
 
-@ENGINE_HEAD
 class TestLearnedTemplateReplayedOnAnotherCashAccount:
   """learned template replayed on another of the company's cash accounts (crm#1046)"""
 
@@ -185,7 +145,6 @@ def transfer() -> dict[str, Any]:
   )
 
 
-@ENGINE_HEAD
 class TestOwnAccountTransfersKeepTheirCounterLeg:
   def test_replayed_on_the_account_it_was_learned_on_unchanged(self) -> None:
     tx = eur_tx("-200", "-2191")
@@ -214,14 +173,12 @@ class TestOwnAccountTransfersKeepTheirCounterLeg:
 
 
 class TestApplySettlementAccountTheSharedBankLegRewrite:
-  @ENGINE_HEAD
   def test_still_moves_the_1930_placeholder_of_a_category_booking_onto_the_settlement_ledger(self) -> None:
     tx = make_transaction(amount=D(-29), currency="SEK")
     mapping = build_mapping_result_from_category("expense_bank_fees", tx, True, "enskild_firma")
     assert mapping["credit_account"] == "1930"
     assert apply_settlement_account(mapping, "1940", tx["amount"])["credit_account"] == "1940"
 
-  @ENGINE_HEAD
   def test_never_rewrites_a_1930_counter_leg_a_transfer_to_the_main_account_stays_one(self) -> None:
     transfer_to_main = {
       **build_mapping_result_from_category("expense_bank_fees", make_transaction(amount=D(-500)), True, "enskild_firma"),
@@ -255,7 +212,6 @@ class TestApplySettlementAccountTheSharedBankLegRewrite:
 class TestBindTemplateToSettlementAccount:
   """bindTemplateToSettlementAccount: the proposal shows what will be booked"""
 
-  @BIND_HEAD
   def test_an_expense_template_learned_on_1934_is_offered_on_1932_for_an_outflow_and_its_refund_alike(self) -> None:
     t = fee_learned_on_gbp()
     for amount in (D("-0.5"), D("0.5")):
@@ -263,14 +219,12 @@ class TestBindTemplateToSettlementAccount:
       assert bound["debit_account"] == "6570"
       assert bound["credit_account"] == EUR_LEDGER
 
-  @BIND_HEAD
   def test_an_income_template_keeps_its_revenue_leg_and_moves_its_debit_bank_leg(self) -> None:
     t = make_categorization_template(debit_account="1934", credit_account="3044")
     bound = bind_template_to_settlement_account(t, D(1000), EUR_LEDGER)
     assert bound["debit_account"] == EUR_LEDGER
     assert bound["credit_account"] == "3044"
 
-  @BOTH_HEAD
   def test_a_transfer_template_keeps_its_counter_leg_and_the_bound_proposal_books_what_the_server_books(self) -> None:
     t = make_categorization_template(debit_account="1934", credit_account="1932", vat_treatment=None)
     tx = make_transaction(amount=D(-150), currency="SEK")

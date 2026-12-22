@@ -5,8 +5,7 @@ the system defaults stay. A counterparty rule the company switched off silences 
 booking.
 
 The rows are mapping_rules and categorization_templates rows of the seeded company; findCounterpartyTemplate is
-replaced as the TS mocked it. The cases on head-only names reach them through the module (getattr), so the file
-collects while mapping-engine.ts and counterparty-templates.ts are behind the pin. Where the TS read the switched-off
+replaced as the TS mocked it. Where the TS read the switched-off
 rules query off its recording mock (eq company_id, is_active false; no categorization_templates read for a described
 row), these assert what the evaluation answers and, for the described row, that no statement read
 categorization_templates.
@@ -25,16 +24,11 @@ from api.tests.bookkeeping.counterparty_db import insert_template
 from api.tests.bookkeeping.mapping_fakes import insert_rule, make_transaction
 from api.tests.fixtures.accounted_rows import make_categorization_template
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-MAPPING_ENGINE_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/mapping-engine.ts", "auto-learned rows behind BOOKING_PRECEDENT_COMPANY_IDS and switched-off rules"
-)
-COUNTERPARTY_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "readSwitchedOffRulesByName")
 
 COMPANY = "company-1"
 OTHER = "company-2"
@@ -165,10 +159,9 @@ def counterparty_match(debit_account: str) -> CounterpartyTemplateMatch:
 
 
 class TestIsAutoLearnedMappingRule:
-  @MAPPING_ENGINE_HEAD
   async def test_is_a_company_row_with_the_auto_learned_source_never_a_described_row_or_a_system_default(self) -> None:
-    is_auto_learned = mapping_engine.is_auto_learned_mapping_rule  # type: ignore[attr-defined]
-    assert mapping_engine.AUTO_LEARNED_MAPPING_SOURCE == "auto"  # type: ignore[attr-defined]
+    is_auto_learned = mapping_engine.is_auto_learned_mapping_rule
+    assert mapping_engine.AUTO_LEARNED_MAPPING_SOURCE == "auto"
     assert is_auto_learned(learned()) is True
     assert is_auto_learned(described()) is False
     # A system default keeps the column's default source and is still not one.
@@ -179,22 +172,19 @@ class TestIsAutoLearnedMappingRule:
 
 
 class TestMappingRulesRead:
-  @MAPPING_ENGINE_HEAD
   async def test_switch_off_hands_back_every_row_in_order(self) -> None:
-    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is True  # type: ignore[attr-defined]
-    assert ids(mapping_engine.mapping_rules_read(COMPANY, stored())) == ["rule-described", "rule-learned", "rule-system"]  # type: ignore[attr-defined]
+    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is True
+    assert ids(mapping_engine.mapping_rules_read(COMPANY, stored())) == ["rule-described", "rule-learned", "rule-system"]
 
-  @MAPPING_ENGINE_HEAD
   async def test_switch_on_leaves_out_the_auto_learned_rows_of_the_company_and_nothing_else(self, monkeypatch: pytest.MonkeyPatch) -> None:
     switch_on(monkeypatch)
-    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is False  # type: ignore[attr-defined]
-    assert ids(mapping_engine.mapping_rules_read(COMPANY, stored())) == ["rule-described", "rule-system"]  # type: ignore[attr-defined]
+    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is False
+    assert ids(mapping_engine.mapping_rules_read(COMPANY, stored())) == ["rule-described", "rule-system"]
 
-  @MAPPING_ENGINE_HEAD
   async def test_the_switch_of_one_company_leaves_another_company_as_it_was(self, monkeypatch: pytest.MonkeyPatch) -> None:
     switch_on(monkeypatch, OTHER)
-    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is True  # type: ignore[attr-defined]
-    assert len(mapping_engine.mapping_rules_read(COMPANY, stored())) == 3  # type: ignore[attr-defined]
+    assert mapping_engine.reads_auto_learned_mapping_rules(COMPANY) is True
+    assert len(mapping_engine.mapping_rules_read(COMPANY, stored())) == 3
 
 
 # ── saveUserMappingRule ──────────────────────────────────────────────────────────────────────────────────────────
@@ -213,7 +203,6 @@ class TestSaveUserMappingRule:
       D("0.95"),
     )
 
-  @MAPPING_ENGINE_HEAD
   async def test_switch_on_a_booking_without_a_description_writes_nothing_and_deletes_nothing(
     self, session: AsyncSession, found: Found, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -248,7 +237,6 @@ class TestEvaluateFirstStep:
     result = await evaluate(session, s)
     assert (str(result["rule"]["id"]), result["debit_account"]) == (rule_id, "5410")
 
-  @MAPPING_ENGINE_HEAD
   async def test_switch_on_the_auto_learned_row_is_not_read_and_the_row_falls_through(
     self, session: AsyncSession, found: Found, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -258,7 +246,6 @@ class TestEvaluateFirstStep:
     result = await evaluate(session, s)
     assert (result["rule"], result["confidence"], result["requires_review"]) == (None, D("0.1"), True)
 
-  @MAPPING_ENGINE_HEAD
   async def test_switch_on_the_counterparty_rule_answers_where_the_auto_learned_row_used_to(
     self, session: AsyncSession, found: Found, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -301,37 +288,31 @@ def off(names: list[str], **over: Any) -> dict[str, list[dict[str, Any]]]:
 
 
 def beside(rules: list[dict[str, Any]], switched_off: dict[str, list[dict[str, Any]]]) -> list[str]:
-  return ids(mapping_engine.mapping_rules_beside_switched_off(rules, switched_off))  # type: ignore[attr-defined]
+  return ids(mapping_engine.mapping_rules_beside_switched_off(rules, switched_off))
 
 
 class TestMappingRulesBesideSwitchedOff:
-  @MAPPING_ENGINE_HEAD
   async def test_no_switched_off_rule_every_rule_it_was_handed_in_order(self) -> None:
     assert beside(stored(), {}) == ["rule-described", "rule-learned", "rule-system"]
 
-  @MAPPING_ENGINE_HEAD
   async def test_a_switched_off_rule_named_by_the_learned_text_silences_the_learned_row_and_nothing_else(self) -> None:
     assert beside(stored(), off(["clas ohlson"])) == ["rule-described", "rule-system"]
 
-  @MAPPING_ENGINE_HEAD
   async def test_reads_the_learned_pattern_back_as_the_text_it_was_learned_from_and_normalizes_it_as_a_key(self) -> None:
     card = rule(id="rule-card", merchant_pattern=r"KORT             FACEBK \*27MAE32 71")
     assert beside([card], off(["kort             facebk *27mae32 71"])) == []
     shop = rule(id="rule-shop", merchant_pattern="Shop payout AB")
     assert beside([shop], off(["shop payout"])) == []
 
-  @MAPPING_ENGINE_HEAD
   async def test_a_switched_off_rule_of_a_near_name_silences_nothing(self) -> None:
     # The link is the name, never a fuzzy match.
     telia = rule(id="rule-telia", merchant_pattern="TELIA")
     assert beside([telia], off(["tele2"])) == ["rule-telia"]
 
-  @MAPPING_ENGINE_HEAD
   async def test_a_row_learned_from_a_booking_by_hand_after_the_pause_is_silenced_too(self) -> None:
     rebooked = rule(id="rule-rebooked", created_at="2026-07-01T00:00:00+00:00")
     assert beside([learned(), rebooked], off(["clas ohlson"])) == []
 
-  @MAPPING_ENGINE_HEAD
   async def test_a_rule_switched_off_on_one_direction_leaves_the_row_learned_the_other_way_round(self) -> None:
     payout = rule(id="rule-payout", debit_account="1930", credit_account="3001")
     assert beside([learned(), payout], off(["clas ohlson"])) == ["rule-payout"]
@@ -342,8 +323,6 @@ class TestMappingRulesBesideSwitchedOff:
 
 
 class TestTheLink:
-  @MAPPING_ENGINE_HEAD
-  @COUNTERPARTY_HEAD
   async def test_the_counterparty_rule_and_the_learned_row_of_one_booking_are_linked_and_a_pause_silences_the_row(
     self, session: AsyncSession, found: Found
   ) -> None:
@@ -364,16 +343,14 @@ class TestTheLink:
       {"c": s.company_id},
     )
     assert len(paused.all()) == 1
-    by_name = await counterparty_templates.read_switched_off_rules_by_name(session, s.company_id)  # type: ignore[attr-defined]
-    assert mapping_engine.mapping_rules_beside_switched_off([learned_row], by_name) == []  # type: ignore[attr-defined]
+    by_name = await counterparty_templates.read_switched_off_rules_by_name(session, s.company_id)
+    assert mapping_engine.mapping_rules_beside_switched_off([learned_row], by_name) == []
 
 
 # ── evaluateMappingRules: a counterparty rule the company paused ────────────────────────────────────────────────
 
 
 class TestEvaluatePausedCounterpartyRule:
-  @MAPPING_ENGINE_HEAD
-  @COUNTERPARTY_HEAD
   async def test_silences_the_auto_learned_row_and_the_row_falls_through_to_the_later_steps(self, session: AsyncSession, found: Found) -> None:
     s = await seed_company(session)
     await insert(session, s, learned())

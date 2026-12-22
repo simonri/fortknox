@@ -15,7 +15,6 @@ or its snake_case attribute, whichever the owner's port gives. Cases that go thr
 reconcileRcBasisWithCostLines wait for rc-basis-reconcile.ts (bookkeeping.api.15) as needs_stub.
 """
 
-import importlib
 import re
 from datetime import date
 from decimal import Decimal
@@ -40,10 +39,12 @@ from api.bookkeeping.counterparty_templates import (
   resolve_source,
   upsert_counterparty_template,
 )
+from api.bookkeeping.rc_basis_reconcile import reconcile_rc_basis_with_cost_lines
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.bookkeeping.vat_entries import chart_vat_treatments_of
 from api.money import round_ore
 from api.reports.service import ACCOUNT_RUTA
+from api.tests.bookkeeping.booking_template_fakes import fake_vat_treatment_stubs
 from api.tests.bookkeeping.counterparty_db import insert_template, refuse_template_writes, template_row, template_rows
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_categorization_template, make_sie_voucher, make_transaction
@@ -55,13 +56,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 COUNTERPARTY_HEAD = behind_pin("files", "src/lib/bookkeeping/counterparty-templates.ts", "counterparty-templates.ts at f55bc8614 (bookkeeping.delta.19)")
-# chartVatTreatmentsOf is vat-entries.ts at f55bc8614 (bookkeeping.delta.23): a case with a real chart waits for it too.
-VAT_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/vat-entries.ts", "chartVatTreatmentsOf (bookkeeping.delta.23)")
-RC_BASIS_RECONCILE = "api.bookkeeping.rc_basis_reconcile.reconcile_rc_basis_with_cost_lines (bookkeeping.api.15)"
-
-
-def _reconcile_rc_basis_with_cost_lines(result: Any, chart: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.rc_basis_reconcile").reconcile_rc_basis_with_cost_lines(result, chart)
 
 
 def _chart_of(codes: dict[str, str | tuple[str, float]]) -> Any:
@@ -93,6 +87,7 @@ def _field(value: Any, camel: str) -> Any:
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_counterparty_owner_stubs(monkeypatch)
+  fake_vat_treatment_stubs(monkeypatch)
 
 
 @pytest_asyncio.fixture
@@ -573,17 +568,14 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     assert debit_sum == credit_sum
     assert _line(build_transaction_entry_lines(tx, result), "6540")["debit_amount"] == 5000  # type: ignore[index]
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
   def test_replays_a_reverse_charge_template_learned_on_a_basis_account_without_a_second_basis_pair(self) -> None:
     template = make_categorization_template(debit_account="4531", credit_account="1930", vat_treatment="reverse_charge")
     # The booking door settles the pair on the debit account (rc-basis-reconcile.ts).
-    result = _reconcile_rc_basis_with_cost_lines(
+    result = reconcile_rc_basis_with_cost_lines(
       build_mapping_result_from_counterparty_template(_match(template, 0.8), make_transaction(amount=-5000), "aktiebolag"), {}
     )
     assert [line["account_number"] for line in result["vat_lines"]] == ["2645", "2614"]
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
-  @VAT_ENTRIES_HEAD
   def test_replays_a_learned_reverse_charge_pair_on_an_account_whose_momskod_reports_ruta_20_24_without_a_second_basis_pair(self) -> None:
     # An SIE-learned purchase on the company's own EU-goods account: the chart's momskod puts 4056 in ruta 20, so
     # 4535/4598 would count it twice (crm#1096).
@@ -593,14 +585,14 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     built = build_mapping_result_from_counterparty_template(match, tx, "aktiebolag")
     chart = _chart_of({"4056": "reverse_charge_eu_goods"})
 
-    result = _reconcile_rc_basis_with_cost_lines(built, chart)
+    result = reconcile_rc_basis_with_cost_lines(built, chart)
     assert _triples(result) == [("2645", 1250, 0), ("2614", 0, 1250)]
     debit_sum, credit_sum = _sums(tx, result)
     assert debit_sum == credit_sum
     assert _line(build_transaction_entry_lines(tx, result), "4056")["debit_amount"] == 5000  # type: ignore[index]
 
     # A refund against the same template takes neither pair leg back out.
-    refund = _reconcile_rc_basis_with_cost_lines(build_mapping_result_from_counterparty_template(match, make_transaction(amount=5000), "aktiebolag"), chart)
+    refund = reconcile_rc_basis_with_cost_lines(build_mapping_result_from_counterparty_template(match, make_transaction(amount=5000), "aktiebolag"), chart)
     assert [line["account_number"] for line in refund["vat_lines"]] == ["2645", "2614"]
 
   @pytest.mark.asyncio
@@ -644,22 +636,19 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     assert await template_rows(session, company.company_id) == []
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
   async def test_still_learns_a_purchase_booked_straight_on_a_basis_account_which_the_pair_replays_as_booked(
     self, session: AsyncSession, company: Seeded
   ) -> None:
     tx = make_transaction(merchant_name="Upwork", amount=-1000, date="2026-09-01")
     template = get_template_by_id("it_saas_non_eu")
     assert template is not None
-    booked = _reconcile_rc_basis_with_cost_lines(build_mapping_result_from_template({**template, "debit_account": "4531"}, tx, "aktiebolag"), {})
+    booked = reconcile_rc_basis_with_cost_lines(build_mapping_result_from_template({**template, "debit_account": "4531"}, tx, "aktiebolag"), {})
     assert [line["account_number"] for line in booked["vat_lines"]] == ["2645", "2614"]
     await upsert_counterparty_template(session, company.company_id, tx, booked, "user_approved")
     [row] = await template_rows(session, company.company_id)
     assert (row["debit_account"], row["vat_treatment"]) == ("4531", "reverse_charge")
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
-  @VAT_ENTRIES_HEAD
   async def test_learns_a_purchase_on_an_account_whose_momskod_reports_ruta_20_24_and_replays_it_without_a_basis_pair(
     self, session: AsyncSession, company: Seeded
   ) -> None:
@@ -667,7 +656,7 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     tx = make_transaction(merchant_name="Google Play", amount=-250, date="2026-09-01")
     category = dict(build_mapping_result_from_category("expense_software", tx, True, "aktiebolag", "reverse_charge", None, None, "eu_services"))
     category["debit_account"] = "6540"  # account_override
-    booked = _reconcile_rc_basis_with_cost_lines(category, chart)
+    booked = reconcile_rc_basis_with_cost_lines(category, chart)
     assert [line["account_number"] for line in booked["vat_lines"]] == ["2645", "2614"]
 
     await upsert_counterparty_template(session, company.company_id, tx, booked, "user_approved")
@@ -675,21 +664,19 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     assert (row["debit_account"], row["vat_treatment"]) == ("6540", "reverse_charge")
 
     template = make_categorization_template(debit_account="6540", credit_account="1930", vat_treatment="reverse_charge")
-    nxt = _reconcile_rc_basis_with_cost_lines(
+    nxt = reconcile_rc_basis_with_cost_lines(
       build_mapping_result_from_counterparty_template(_match(template, 0.8), make_transaction(merchant_name="Google Play", amount=-250), "aktiebolag"),
       chart,
     )
     assert [line["account_number"] for line in nxt["vat_lines"]] == [line["account_number"] for line in booked["vat_lines"]]
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
-  @VAT_ENTRIES_HEAD
   async def test_learns_a_purchase_self_assessed_at_its_accounts_12_and_replays_it_the_same_way(self, session: AsyncSession, company: Seeded) -> None:
     chart = _chart_of({"4057": ("reverse_charge_eu_goods", 0.12)})
     tx = make_transaction(merchant_name="Livsmedel EU", amount=-1000, date="2026-09-01")
     category = dict(build_mapping_result_from_category("expense_software", tx, True, "aktiebolag", "reverse_charge"))
     category["debit_account"] = "4057"  # account_override
-    booked = _reconcile_rc_basis_with_cost_lines(category, chart)
+    booked = reconcile_rc_basis_with_cost_lines(category, chart)
     assert _triples(booked) == [("2645", 120, 0), ("2624", 0, 120)]
 
     await upsert_counterparty_template(session, company.company_id, tx, booked, "user_approved")
@@ -697,7 +684,7 @@ class TestBuildMappingResultFromCounterpartyTemplate:
     assert (row["debit_account"], row["vat_treatment"]) == ("4057", "reverse_charge")
 
     template = make_categorization_template(debit_account="4057", credit_account="1930", vat_treatment="reverse_charge")
-    nxt = _reconcile_rc_basis_with_cost_lines(
+    nxt = reconcile_rc_basis_with_cost_lines(
       build_mapping_result_from_counterparty_template(_match(template, 0.8), make_transaction(merchant_name="Livsmedel EU", amount=-1000), "aktiebolag"),
       chart,
     )
@@ -1782,11 +1769,10 @@ class TestSieVatRateInference:
     assert count == 1
     assert (row["debit_account"], row["vat_treatment"], row["line_pattern"]) == ("4516", "reverse_charge", None)
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
   def test_a_reverse_charge_template_on_the_eu_goods_12_basis_account_replays_at_its_own_sats(self) -> None:
     # The replay half of the TS case above, split off because it goes through the booking door's reconcile.
     template = make_categorization_template(debit_account="4516", credit_account="1930", vat_treatment="reverse_charge", vat_account="2645")
-    booked = _reconcile_rc_basis_with_cost_lines(
+    booked = reconcile_rc_basis_with_cost_lines(
       build_mapping_result_from_counterparty_template(_match(template, 0.9), make_transaction(amount=-1000), "aktiebolag"), {}
     )
     assert _triples(booked) == [("2645", 120, 0), ("2624", 0, 120)]
@@ -2001,7 +1987,7 @@ def _settled(pattern: list[dict[str, Any]], amount: Any, chart: Any) -> dict[str
   """crm#1096: the booking door settles a learned pair on the cost lines with the chart (reconcileRcBasisWithCostLines)."""
   template = make_categorization_template(debit_account="6540", credit_account="1930", vat_treatment=None, line_pattern=pattern)
   tx = make_transaction(amount=amount)
-  return _entry(tx, _reconcile_rc_basis_with_cost_lines(build_mapping_result_from_counterparty_template(_match(template, 0.9), tx, "aktiebolag"), chart))
+  return _entry(tx, reconcile_rc_basis_with_cost_lines(build_mapping_result_from_counterparty_template(_match(template, 0.9), tx, "aktiebolag"), chart))
 
 
 def _debit_on(lines: list[tuple[str, Decimal, Decimal]], account: str) -> Decimal:
@@ -2040,8 +2026,6 @@ class TestReverseChargeBasisPairInALearnedLinePattern:
     assert replay["lines"] == [("6540", 1000, 0), ("2645", 250, 0), ("2614", 0, 250), ("4535", 1000, 0), ("4599", 0, 1000), ("1930", 0, 1000)]
     assert replay["debits"] == replay["credits"]
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
-  @VAT_ENTRIES_HEAD
   def test_drops_the_learned_pair_beside_a_cost_line_whose_momskod_reports_ruta_20_24_itself(self) -> None:
     settled = _settled(
       [
@@ -2055,8 +2039,6 @@ class TestReverseChargeBasisPairInALearnedLinePattern:
     assert settled["lines"] == [("6540", 1000, 0), ("2645", 250, 0), ("2614", 0, 250), ("1930", 0, 1000)]
     assert settled["debits"] == settled["credits"]
 
-  @pytest.mark.needs_stub(RC_BASIS_RECONCILE)
-  @VAT_ENTRIES_HEAD
   def test_keeps_the_pair_for_the_share_of_the_purchase_on_cost_lines_that_report_nothing_themselves(self) -> None:
     settled = _settled(
       [
