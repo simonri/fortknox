@@ -15,12 +15,13 @@ import {
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 import { FormSubmitRow } from "@/components/common/FormSubmitRow";
+import { CheckCircleIcon, XCircleIcon } from "@/components/icons";
+import { useSendOrderWays } from "@/components/invoices/send-order/use-send-order";
 import { RegistryAutofillNote } from "@/components/parties/RegistryAutofillNote";
 import { useRegistryAutofill } from "@/components/parties/use-registry-autofill";
 import { AttnLine } from "@/components/ui/attn-line";
@@ -29,15 +30,26 @@ import {
   PERSONAL_NUMBER_INPUT_RE,
   UNDECRYPTABLE_PERSONAL_NUMBER_MASK,
 } from "@/lib/customers/mask-personal-number";
-import { isPersonalNumberOrgNumberDisallowed } from "@/lib/customers/personal-number-shape";
+import {
+  isOrgNumberRefusedOnIndividual,
+  isPersonalNumberOrgNumberDisallowed,
+} from "@/lib/customers/personal-number-shape";
+import { DIGITAL_MAILBOX_PROVIDER_NAMES } from "@/lib/digital-mailboxes/sending-status";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { CONSUMER_INVOICE_MAX_DAYS } from "@/lib/invoices/consumer-credit";
 import {
   EMAIL_PATTERN,
   MAX_INVOICE_EMAIL_COPY_RECIPIENTS,
   parseInvoiceRecipientText,
 } from "@/lib/invoices/email-recipients";
+import { addressHasState } from "@/lib/invoices/postal-address";
+import {
+  hasOrderToChoose,
+  parseSendWay,
+  type SendOrderWay,
+} from "@/lib/invoices/send-order";
 import {
   type RegistryFormField,
   registryFormFill,
@@ -66,11 +78,14 @@ const REGISTRY_FIELDS: readonly RegistryFormField[] = [
   "city",
 ];
 
+/** Skickas som: the select's value for "follow the company's order", stored as null. */
+const FOLLOW_COMPANY_ORDER = "company";
+
 interface CustomerFormProps {
   onSubmit: (data: CreateCustomerInput) => Promise<void>;
   isLoading: boolean;
   initialData?: Partial<CreateCustomerInput>;
-  /** Set when a drawer hosts the form: its footer submits by this id. */
+  /** Set by a host that owns the primary (a drawer's fixed footer): the form takes this id and renders no submit row of its own; the host's button submits it through the `form` attribute. */
   formId?: string;
 }
 
@@ -83,7 +98,11 @@ export default function CustomerForm({
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
   const t = useTranslations("form_customer");
+  const tWays = useTranslations("invoice_send_order");
   const locale = useLocale() === "en" ? "en" : "sv";
+  // Skickas som lists the ways this company can use, the same answer the
+  // invoice editor and the send order list read.
+  const sendWays = useSendOrderWays();
   const countryOptions = useMemo(() => getCountryOptions(locale), [locale]);
   const [isValidatingVat, setIsValidatingVat] = useState(false);
   const [vatValidationResult, setVatValidationResult] = useState<{
@@ -123,6 +142,7 @@ export default function CustomerForm({
           address_line2: z.string().optional(),
           postal_code: z.string().optional(),
           city: z.string().optional(),
+          address_state: z.string().optional(),
           // ISO 3166-1 alpha-2. A row from before 2026-09 can still carry a name
           // the backfill could not map; it is shown as-is in the picker and has to
           // be replaced before the form saves.
@@ -153,9 +173,32 @@ export default function CustomerForm({
             .int(t("payment_terms_invalid"))
             .min(0, t("payment_terms_invalid"))
             .max(365, t("payment_terms_invalid")),
+          invoice_reference: z
+            .string()
+            .max(200, t("invoice_reference_too_long"))
+            .optional(),
+          invoice_marking: z
+            .string()
+            .max(200, t("invoice_marking_too_long"))
+            .optional(),
+          invoice_send_way: z.string().optional(),
           notes: z.string().optional(),
         })
         .superRefine((customer, ctx) => {
+          // Konsumentkreditlagen (2026:1011): an invoice to a private person is
+          // due within 50 days, so the card cannot ask for more.
+          if (
+            customer.customer_type === "individual" &&
+            customer.default_payment_terms > CONSUMER_INVOICE_MAX_DAYS
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["default_payment_terms"],
+              message: t("payment_terms_private_max", {
+                days: CONSUMER_INVOICE_MAX_DAYS,
+              }),
+            });
+          }
           // Country vs customer type vs VAT prefix (#2025): an EU customer with
           // land Sverige got reverse charge and nothing objected until the
           // periodisk sammanställning, after the invoice was sent. The API refuses
@@ -249,6 +292,7 @@ export default function CustomerForm({
       address_line2: initialData?.address_line2 || "",
       postal_code: initialData?.postal_code || "",
       city: initialData?.city || "",
+      address_state: initialData?.address_state || "",
       country:
         normalizeCountryCode(initialData?.country) ??
         initialData?.country ??
@@ -259,6 +303,9 @@ export default function CustomerForm({
       language: initialData?.language || "sv",
       // ?? not ||: a stored 0 (betalning direkt) must not reopen as 30.
       default_payment_terms: initialData?.default_payment_terms ?? 30,
+      invoice_reference: initialData?.invoice_reference ?? "",
+      invoice_marking: initialData?.invoice_marking ?? "",
+      invoice_send_way: initialData?.invoice_send_way ?? FOLLOW_COMPANY_ORDER,
       notes: initialData?.notes || "",
     },
   });
@@ -307,11 +354,28 @@ export default function CustomerForm({
   const countryValueUnlisted =
     countryValue &&
     !countryOptions.some((option) => option.code === countryValue);
+  // A US or Canadian address names its state or province (lib/invoices/postal-address.ts).
+  const showAddressState = addressHasState(countryValue);
   // The stored value could not be decrypted. The field is editable (typing a
   // fresh personnummer replaces it); say so, because the placeholder on its own
   // reads like a rendering fault.
   const personalNumberUnreadable =
     watch("personal_number") === UNDECRYPTABLE_PERSONAL_NUMBER_MASK;
+  // Skickas som: shown when the company has ways to choose between, or the
+  // card already holds one. A stored way the company can no longer use stays
+  // listed, so the field never looks unset while it holds something.
+  const savedSendWay = parseSendWay(initialData?.invoice_send_way);
+  const sendWayOptions: SendOrderWay[] = [...(sendWays ?? [])];
+  if (savedSendWay && !sendWayOptions.includes(savedSendWay))
+    sendWayOptions.push(savedSendWay);
+  const showSendWay =
+    savedSendWay !== null || (sendWays !== null && hasOrderToChoose(sendWays));
+  const sendWayName = (way: SendOrderWay) =>
+    way === "peppol"
+      ? tWays("way_peppol")
+      : way === "email"
+        ? tWays("way_email")
+        : DIGITAL_MAILBOX_PROVIDER_NAMES[way];
 
   const handleValidateVat = async () => {
     if (!vatNumber) return;
@@ -363,7 +427,10 @@ export default function CustomerForm({
       } else if (!result.valid) {
         toast({
           title: t("vat_failed_title"),
-          description: result.error || t("vat_failed_default"),
+          description: getErrorMessage(result, {
+            locale: locale,
+            fallback: t("vat_failed_default"),
+          }),
           variant: "destructive",
         });
       }
@@ -385,11 +452,22 @@ export default function CustomerForm({
     } = data;
     const isEditing = initialData !== undefined;
     const payload: CreateCustomerInput = {
+      // email goes as typed: the API schemas read '' as "no email" on create
+      // and as a clear on update.
       ...customerData,
       // NULL means never configured and lets a migration enrich the row.
       // Empty values on an existing row are explicit clears and survive sync.
       contact_person: data.contact_person?.trim() || (isEditing ? "" : null),
-      email: data.email || undefined,
+      // Blank is none; on an edit, null clears a stored value.
+      invoice_reference: data.invoice_reference?.trim() || null,
+      invoice_marking: data.invoice_marking?.trim() || null,
+      // Follow the company's order is null; on an edit, null clears a stored way.
+      invoice_send_way: parseSendWay(data.invoice_send_way),
+      // Asked for only in a country that has states; a value left over from
+      // one is cleared, like the org number below. Blank is none.
+      address_state: addressHasState(data.country)
+        ? (data.address_state?.trim() ?? "")
+        : "",
       personal_number: data.personal_number || null,
       invoice_email_cc_addresses: ccText
         ? parseInvoiceRecipientText(ccText)
@@ -407,6 +485,13 @@ export default function CustomerForm({
     // legible in the request body.
     if (isMaskedPersonalNumber(data.personal_number)) {
       delete payload.personal_number;
+    }
+    // The org number field is hidden for a privatperson, so a value left over
+    // from a business type is not the user's input and is cleared, not sent
+    // to be refused. A personnummer there is sent: the API moves it into
+    // personal_number.
+    if (isOrgNumberRefusedOnIndividual(data.customer_type, data.org_number)) {
+      payload.org_number = "";
     }
     onSubmit(payload);
   };
@@ -512,9 +597,9 @@ export default function CustomerForm({
                     loading={isValidatingVat}
                   >
                     {isValidatingVat ? null : vatValidationResult?.valid ? (
-                      <CheckCircle className="h-4 w-4 text-success" />
+                      <CheckCircleIcon className="h-4 w-4 text-success" />
                     ) : vatValidationResult?.valid === false ? (
-                      <XCircle className="h-4 w-4 text-destructive" />
+                      <XCircleIcon className="h-4 w-4 text-destructive" />
                     ) : (
                       t("vat_verify")
                     )}
@@ -546,7 +631,9 @@ export default function CustomerForm({
 
       {/* Customer number */}
       <div className="space-y-2">
-        <Label htmlFor="customer_number">{t("customer_number_label")}</Label>
+        <Label htmlFor="customer_number" optional>
+          {t("customer_number_label")}
+        </Label>
         <Input
           id="customer_number"
           placeholder={t("customer_number_placeholder")}
@@ -566,7 +653,9 @@ export default function CustomerForm({
       {/* Contact */}
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="contact_person">{t("contact_person_label")}</Label>
+          <Label htmlFor="contact_person" optional>
+            {t("contact_person_label")}
+          </Label>
           <Input
             id="contact_person"
             placeholder={t("contact_person_placeholder")}
@@ -580,7 +669,9 @@ export default function CustomerForm({
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="email">{t("email_label")}</Label>
+            <Label htmlFor="email" optional>
+              {t("email_label")}
+            </Label>
             <Input
               id="email"
               type="email"
@@ -592,7 +683,9 @@ export default function CustomerForm({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">{t("phone_label")}</Label>
+            <Label htmlFor="phone" optional>
+              {t("phone_label")}
+            </Label>
             <Input
               id="phone"
               placeholder={t("phone_placeholder")}
@@ -607,7 +700,7 @@ export default function CustomerForm({
         <h3 className="text-sm">{t("invoice_email_section")}</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="invoice_email_cc_addresses">
+            <Label htmlFor="invoice_email_cc_addresses" optional>
               {t("invoice_email_cc_label")}
             </Label>
             <Textarea
@@ -623,7 +716,7 @@ export default function CustomerForm({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="invoice_email_bcc_addresses">
+            <Label htmlFor="invoice_email_bcc_addresses" optional>
               {t("invoice_email_bcc_label")}
             </Label>
             <Textarea
@@ -648,7 +741,9 @@ export default function CustomerForm({
       <div className="space-y-4">
         <h3>{t("address_section")}</h3>
         <div className="space-y-2">
-          <Label htmlFor="address_line1">{t("street_label")}</Label>
+          <Label htmlFor="address_line1" optional>
+            {t("street_label")}
+          </Label>
           <Input
             id="address_line1"
             placeholder={t("street_placeholder")}
@@ -656,7 +751,9 @@ export default function CustomerForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="address_line2">{t("address_line2_label")}</Label>
+          <Label htmlFor="address_line2" optional>
+            {t("address_line2_label")}
+          </Label>
           <Input
             id="address_line2"
             placeholder={t("address_line2_placeholder")}
@@ -665,7 +762,9 @@ export default function CustomerForm({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="postal_code">{t("postal_label")}</Label>
+            <Label htmlFor="postal_code" optional>
+              {t("postal_label")}
+            </Label>
             <Input
               id="postal_code"
               placeholder={t("postal_placeholder")}
@@ -673,7 +772,9 @@ export default function CustomerForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="city">{t("city_label")}</Label>
+            <Label htmlFor="city" optional>
+              {t("city_label")}
+            </Label>
             <Input
               id="city"
               placeholder={t("city_placeholder")}
@@ -721,6 +822,25 @@ export default function CustomerForm({
             )}
           </div>
         </div>
+        {showAddressState && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="address_state" optional>
+                {normalizeCountryCode(countryValue) === "CA"
+                  ? t("address_province_label")
+                  : t("address_state_label")}
+              </Label>
+              <Input
+                id="address_state"
+                maxLength={100}
+                placeholder={
+                  normalizeCountryCode(countryValue) === "CA" ? "ON" : "WA"
+                }
+                {...register("address_state")}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Payment terms */}
@@ -740,6 +860,48 @@ export default function CustomerForm({
         {errors.default_payment_terms && (
           <p className="text-sm text-destructive">
             {errors.default_payment_terms.message}
+          </p>
+        )}
+      </div>
+
+      {/* Fakturareferens: Er referens on new invoices (crm#1200) */}
+      <div className="space-y-2">
+        <Label htmlFor="invoice_reference" optional>
+          {t("invoice_reference_label")}
+        </Label>
+        <Input
+          id="invoice_reference"
+          placeholder={t("invoice_reference_placeholder")}
+          {...register("invoice_reference")}
+        />
+        {errors.invoice_reference ? (
+          <p className="text-sm text-destructive">
+            {errors.invoice_reference.message}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("invoice_reference_hint")}
+          </p>
+        )}
+      </div>
+
+      {/* Märkning: Märkning on new invoices (crm#1477) */}
+      <div className="space-y-2">
+        <Label htmlFor="invoice_marking" optional>
+          {t("invoice_marking_label")}
+        </Label>
+        <Input
+          id="invoice_marking"
+          placeholder={t("invoice_marking_placeholder")}
+          {...register("invoice_marking")}
+        />
+        {errors.invoice_marking ? (
+          <p className="text-sm text-destructive">
+            {errors.invoice_marking.message}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("invoice_marking_hint")}
           </p>
         )}
       </div>
@@ -770,9 +932,45 @@ export default function CustomerForm({
         <p className="text-xs text-muted-foreground">{t("language_hint")}</p>
       </div>
 
+      {/* Skickas som: the way the invoice editor picks first for this customer */}
+      {showSendWay && (
+        <div className="space-y-2">
+          <Label>{t("send_way_label")}</Label>
+          <Controller
+            name="invoice_send_way"
+            control={control}
+            render={({ field }) => (
+              <Select
+                value={field.value || FOLLOW_COMPANY_ORDER}
+                onValueChange={(v) => {
+                  if (v) field.onChange(v);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FOLLOW_COMPANY_ORDER}>
+                    {t("send_way_company")}
+                  </SelectItem>
+                  {sendWayOptions.map((way) => (
+                    <SelectItem key={way} value={way}>
+                      {sendWayName(way)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <p className="text-xs text-muted-foreground">{t("send_way_hint")}</p>
+        </div>
+      )}
+
       {/* Notes */}
       <div className="space-y-2">
-        <Label htmlFor="notes">{t("notes_label")}</Label>
+        <Label htmlFor="notes" optional>
+          {t("notes_label")}
+        </Label>
         <Textarea
           id="notes"
           placeholder={t("notes_placeholder")}
@@ -780,7 +978,7 @@ export default function CustomerForm({
         />
       </div>
 
-      {/* Submit; hosted in a drawer (formId), the drawer's footer carries it. */}
+      {/* Submit: the host's footer carries it when the form has an id. */}
       {!formId && (
         <FormSubmitRow
           canWrite={canWrite}

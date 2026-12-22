@@ -17,9 +17,9 @@ import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import type { RegistryCandidatesResult } from "@/lib/parties/registry-search";
 import type { ScbCandidate } from "@/lib/parties/scb/client";
-import { formatOrgNumber } from "@/lib/utils";
 
 function regionName(code: string, locale: string): string {
   try {
@@ -116,7 +116,7 @@ export function ScbPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{t("picker_title")}</DialogTitle>
           <DialogDescription>
@@ -159,7 +159,6 @@ export function ScbPickerDialog({
                   key={q}
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => setQuery(q)}
                 >
                   {q}
@@ -187,7 +186,7 @@ export function ScbPickerDialog({
             </p>
           ) : candidates.length > 0 ? (
             <ul
-              className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border"
+              className="max-h-80 divide-y divide-border overflow-y-auto"
               // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: Accounted's listbox markup, kept as is
               role="listbox"
               aria-label={t("picker_title")}
@@ -213,7 +212,11 @@ export function ScbPickerDialog({
                           ) : null}
                         </div>
                         <div className="truncate text-xs text-muted-foreground tabular-nums">
-                          {[formatOrgNumber(c.orgNumber), c.city, c.industry]
+                          {[
+                            formatOrgNumberDisplay(c.orgNumber),
+                            c.city,
+                            c.industry,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </div>

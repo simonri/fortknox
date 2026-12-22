@@ -1,4 +1,4 @@
-// Fortknox: web copy of the send ways and parseSendWay of Accounted's src/lib/invoices/send-order.ts (invoicing.api.26), copied by parties.delta.01 for the customer and supplier pages.
+// Fortknox: web copy of the send ways, parseSendWay and hasOrderToChoose of Accounted's src/lib/invoices/send-order.ts (invoicing.api.26), copied by parties.delta.01 and .02 for the customer and supplier pages and CustomerForm.
 /**
  * The ways an invoice can go out to a customer, in the recommended order.
  * A company may save its own order (company_settings.invoice_send_order):
@@ -19,4 +19,9 @@ export function isSendOrderWay(value: unknown): value is SendOrderWay {
 /** A customer's own way (customers.invoice_send_way) as the editor reads it: null when none is set or the stored value is not a way. */
 export function parseSendWay(value: unknown): SendOrderWay | null {
   return isSendOrderWay(value) ? value : null;
+}
+
+/** An order is only there to choose when the company can use at least two ways. */
+export function hasOrderToChoose(available: readonly SendOrderWay[]): boolean {
+  return available.length >= 2;
 }

@@ -31,22 +31,8 @@ function formDefaults(): { field: string; line: string }[] {
     .map((line) => ({ field: /^(\w+):/.exec(line)?.[1] ?? "", line }));
 }
 
-/**
- * Fortknox: the starting values already carry the fields CustomerForm gains
- * with its own delta (parties.delta.02); that part empties this list.
- */
-const FIELDS_THE_FORM_LACKS = [
-  "address_state",
-  "invoice_reference",
-  "invoice_marking",
-  "invoice_send_way",
-];
-
 const FORM_DEFAULTS = formDefaults();
-const FORM_FIELDS = [
-  ...FORM_DEFAULTS.map((entry) => entry.field),
-  ...FIELDS_THE_FORM_LACKS,
-];
+const FORM_FIELDS = FORM_DEFAULTS.map((entry) => entry.field);
 
 function makeCustomer(overrides: Partial<Customer> = {}): Customer {
   return {

@@ -22,6 +22,7 @@ import {
 } from "@/components/settings/SettingsRows";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { computeLineVat } from "@/lib/invoices/line-amounts";
 import { INVOICE_POSTING_ACCOUNT_REGEX } from "@/lib/invoices/posting-account";
 import {
   GRON_TEKNIK_WORK_TYPES,
@@ -31,6 +32,7 @@ import {
   RUT_WORK_TYPES,
 } from "@/lib/invoices/rot-rut-rules";
 import { UNIT_MAX_LENGTH } from "@/lib/invoices/units";
+import { roundOre } from "@/lib/money";
 import { useAccounts, useCompanySettings } from "@/lib/reference-data/hooks";
 import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -48,9 +50,6 @@ interface CurrencyOption {
 const VAT_RATES = [25, 12, 6, 0] as const;
 
 /** Money is rounded to öre with arithmetic, never toFixed (CLAUDE.md rule 6). */
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
 
 // SettingsInput is a bare input, so it does not carry the wheel guard that
 // components/ui/input.tsx applies to type="number". Without it, scrolling the
@@ -241,8 +240,8 @@ export default function ArticleForm({
   // impossible to miss here.
   const price = Number.isFinite(watchedPrice) ? Number(watchedPrice) : 0;
   const effectiveVat = vatRegistered ? Number(watchedVat) || 0 : 0;
-  const vatAmount = round2((price * effectiveVat) / 100);
-  const totalInclVat = round2(price + vatAmount);
+  const vatAmount = computeLineVat(price, effectiveVat);
+  const totalInclVat = roundOre(price + vatAmount);
   const currency = watchedCurrency || "SEK";
 
   // Keep the article's own currency selectable even before the fetch resolves

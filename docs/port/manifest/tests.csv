@@ -4809,7 +4809,7 @@ src/lib/vendor-logos/__tests__/html-robots.test.ts,test,parties,11,94,todo,
 src/lib/vendor-logos/__tests__/image.test.ts,test,parties,13,176,todo,
 src/lib/vendor-logos/__tests__/resolve.test.ts,test,parties,13,93,todo,
 src/lib/vendor-logos/__tests__/run.test.ts,test,parties,11,177,todo,
-src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,todo,
+src/lib/vendor-marks/__tests__/match.test.ts,test,parties,15,216,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
 src/lib/webhooks/__tests__/claim-due-webhook-deliveries.pg.test.ts,pg_test,events,9,284,done,services/api/src/api/tests/events/test_pg_delivery_queue.py; cases 9/9 (SKIP LOCKED on two connections over committed rows)
 src/lib/webhooks/__tests__/dimension-value-delivery.test.ts,test,events,2,97,done,"services/api/src/api/tests/events/test_fan_out.py (TestDimensionValueWebhooks); cases 2/2 (the rename is emitted onto the bus as emitDimensionValueEvents emits it: the door, lib/dimensions/value-events.ts, is ledger.api.09's)"
 src/lib/webhooks/__tests__/dispatch-kick.test.ts,test,events,7,126,done,services/api/src/api/tests/events/test_pinned_fetch_and_kick.py; cases 7/7 (in-process path) plus the per-JobQueueManager coalescing

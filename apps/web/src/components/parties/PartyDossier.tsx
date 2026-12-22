@@ -10,17 +10,19 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import { VTD_CLASS, VTH_CLASS } from "@fortknox/ui/components/dry-table";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import {
   SlideOver,
   SlideOverBody,
   SlideOverContent,
   SlideOverHeader,
 } from "@fortknox/ui/components/slide-over";
-import { MoreHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { EllipsisHorizontalIcon } from "@/components/icons";
+import { LoadError } from "@/components/ui/empty-state";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import { displayNameFromVoucherText } from "@/lib/parties/ledger-key";
 import type {
   Dossier,
@@ -28,8 +30,9 @@ import type {
   RegisterPeriod,
 } from "@/lib/parties/register";
 import { isLegalPersonOrgNumber } from "@/lib/parties/scb/org-number";
-import { formatCurrency, formatDate, formatOrgNumber } from "@/lib/utils";
+import { formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 import { AccountNub } from "./AccountNub";
+import { CounterpartyOpenItems } from "./CounterpartyOpenItems";
 import {
   formatPaymentIdentity,
   reasonText,
@@ -38,13 +41,11 @@ import {
 } from "./format";
 import type { MergeCandidate } from "./MergeDialog";
 import { registryFacts, registryLabel, registryValue } from "./RegistryFacts";
-import { regionName } from "./SuggestionQueue";
+import { regionName } from "./region-name";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-      {children}
-    </h2>
+    <h2 className="text-sm font-medium text-muted-foreground">{children}</h2>
   );
 }
 
@@ -135,15 +136,24 @@ export function PartyDossier({
 }) {
   const t = useTranslations("parties");
   const locale = useLocale();
-  // { partyId, reloadKey } stamps the loaded dossier, so "loading" and
-  // "failed" are derived instead of set from inside the effect.
+  // "Försök igen" after a failed read: the drawer's own reload, beside the page's reloadKey.
+  const [retryKey, setRetryKey] = useState(0);
+  // { partyId, reloadKey, retryKey } stamps the loaded dossier, so "loading"
+  // and "failed" are derived instead of set from inside the effect.
   const [loaded, setLoaded] = useState<{
     partyId: string;
     reloadKey: number;
+    retryKey: number;
+    period: RegisterPeriod;
     dossier: Dossier | null;
   } | null>(null);
+  // The stats follow the list's period, so another period is another read.
   const current =
-    loaded && loaded.partyId === partyId && loaded.reloadKey === reloadKey
+    loaded &&
+    loaded.partyId === partyId &&
+    loaded.reloadKey === reloadKey &&
+    loaded.retryKey === retryKey &&
+    loaded.period === period
       ? loaded
       : null;
   const dossier = partyId
@@ -158,20 +168,37 @@ export function PartyDossier({
     if (!partyId) return;
     let cancelled = false;
     const key = reloadKey;
-    apiFetch(`/parties/${partyId}`)
+    const retry = retryKey;
+    const shownPeriod = period;
+    // The money rows say which period they cover ("senaste 12 mån" or "hela
+    // historiken"): the stats are read for that period, the list's.
+    apiFetch(`/parties/${partyId}?period=${shownPeriod}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json()) as { data: Dossier };
         if (!cancelled)
-          setLoaded({ partyId, reloadKey: key, dossier: json.data });
+          setLoaded({
+            partyId,
+            reloadKey: key,
+            retryKey: retry,
+            period: shownPeriod,
+            dossier: json.data,
+          });
       })
       .catch(() => {
-        if (!cancelled) setLoaded({ partyId, reloadKey: key, dossier: null });
+        if (!cancelled)
+          setLoaded({
+            partyId,
+            reloadKey: key,
+            retryKey: retry,
+            period: shownPeriod,
+            dossier: null,
+          });
       });
     return () => {
       cancelled = true;
     };
-  }, [partyId, reloadKey]);
+  }, [partyId, reloadKey, retryKey, period]);
 
   const p = dossier?.party;
   const stats = p?.stats ?? null;
@@ -272,13 +299,16 @@ export function PartyDossier({
         />
         <SlideOverBody>
           {loading && !dossier ? (
-            <div className="space-y-3">
+            <LateReveal className="space-y-3">
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-24 w-full" />
-            </div>
+            </LateReveal>
           ) : failed || !dossier || !p ? (
-            <p className="text-sm text-muted-foreground">{t("load_failed")}</p>
+            <LoadError
+              title={t("load_failed")}
+              onRetry={() => setRetryKey((k) => k + 1)}
+            />
           ) : (
             <div className="space-y-8">
               <div className="space-y-3">
@@ -303,7 +333,6 @@ export function PartyDossier({
                   {primaryRole ? (
                     <Button
                       type="button"
-                      size="sm"
                       onClick={() => onPromote(p.id, [primaryRole])}
                       disabled={!canWrite || busy}
                     >
@@ -316,12 +345,11 @@ export function PartyDossier({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        size="sm"
                         variant="outline"
                         aria-label={t("more_actions")}
                         disabled={!canWrite || busy}
                       >
-                        <MoreHorizontal
+                        <EllipsisHorizontalIcon
                           className="h-4 w-4"
                           aria-hidden="true"
                         />
@@ -389,6 +417,13 @@ export function PartyDossier({
                 </div>
               </div>
 
+              {/* A counterparty that is both customer and supplier: open items, the net and Kvitta. */}
+              <CounterpartyOpenItems
+                partyId={p.id}
+                canWrite={canWrite}
+                reloadKey={reloadKey}
+              />
+
               <section className="space-y-3">
                 <SectionTitle>{t("section_money")}</SectionTitle>
                 <table className="w-full text-[13px]">
@@ -419,6 +454,12 @@ export function PartyDossier({
                       <Row
                         label={t("money_first")}
                         value={formatDate(stats.firstSeen)}
+                        // First within the period the list shows, like the sums above.
+                        note={
+                          period === "12m"
+                            ? t("money_period_12m")
+                            : t("money_period_all")
+                        }
                       />
                     ) : null}
                     {stats?.lastSeen ? (
@@ -493,7 +534,7 @@ export function PartyDossier({
                       label={t("fact_org")}
                       value={
                         p.orgNumber ? (
-                          formatOrgNumber(p.orgNumber)
+                          formatOrgNumberDisplay(p.orgNumber)
                         ) : (
                           <span className="text-muted-foreground">
                             {t("fact_missing")}
@@ -551,7 +592,7 @@ export function PartyDossier({
                       <tr>
                         <td
                           colSpan={2}
-                          className="pt-4 pb-1 text-[11px] uppercase tracking-wider text-muted-foreground"
+                          className="pt-4 pb-1 text-xs text-muted-foreground date-figures"
                         >
                           {t("registry_group", {
                             date: formatDate(scbFetchedAt),
@@ -602,7 +643,7 @@ export function PartyDossier({
                           <td
                             className={`${VTD_CLASS} text-right tabular-nums`}
                           >
-                            {v.amount ? formatCurrency(v.amount) : ""}
+                            {v.amount ? formatRowAmount(v.amount) : ""}
                           </td>
                         </tr>
                       ))}
