@@ -5161,7 +5161,7 @@ tests/pg/corporate-meetings.pg.test.ts,pg_test,platform,15,310,done,services/api
 tests/pg/correct-company-entity-type.pg.test.ts,pg_test,tenancy,11,221,done,"services/api/src/api/tests/tenancy/test_entity_type_change.py; cases 11/11 (the budget case ported early by tenancy.delta.01; the other ten by tenancy.tests.02 against api.companies.entity_type_change.correct_company_entity_type, the caller's id in place of withUserContext)"
 tests/pg/correction-meets-open-bank-row.pg.test.ts,pg_test,banking,4,408,todo,
 tests/pg/counterparty-aliases.pg.test.ts,pg_test,parties,4,62,done,"cases 3/4; services/api/src/api/tests/parties/test_party_substrate_pg.py TestCounterpartyAliases, TestCounterpartyDirectory (the service read; the member half asserted a grant); dropped 1: the RLS visibility case (no RLS, PLAN 4.1 step 4; counterparty_aliases policies closed by tests/tenancy/test_cross_tenant.py)"
-tests/pg/counterparty-setoff.pg.test.ts,pg_test,parties,20,867,todo,
+tests/pg/counterparty-setoff.pg.test.ts,pg_test,parties,20,867,done,"cases 19/20; services/api/src/api/tests/parties/test_counterparty_setoff_pg.py (1 dropped: the anon/authenticated EXECUTE grants, PLAN 4.1 step 4; 1 needs_stub: the preview case waits for invoicing's book_counterparty_setoff dry run; subject services/api/src/api/parties/setoff_rpc.py)"
 tests/pg/create-company-for-user.pg.test.ts,pg_test,tenancy,7,153,done,services/api/src/api/tests/integrity/test_pg_create_company_for_user.py; cases 5/7 (the BAS chart seed case is needs_stub on api.accounts.service.seed_chart_of_accounts; the authenticated- and anon-caller grant refusals dropped under PLAN 4.1 step 4: no client database role)
 tests/pg/credential-columns.pg.test.ts,pg_test,platform,11,352,done,"delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/integrity/test_pg_credential_columns.py, unchanged: the pin adds company_grants.credential_scope and collection_payment_forwards.lease_token to READABLE_NOT_CREDENTIALS, the allowlist of the sweep case dropped under PLAN 4.1 step 4; cases 3/11 (3 run: dashboard head count, calendar_feeds session write, every secret reads back on the server path); the 8 column-grant/role cases dropped under PLAN 4.1 step 4, the withheld-credential invariant moves to API response schemas (FOLLOWUPS)"
 tests/pg/credit-note-amount-cap.pg.test.ts,pg_test,invoicing,11,349,done,cases 11/11 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestCreditNoteAmountCap)
@@ -5170,10 +5170,10 @@ tests/pg/credit-note-link-refund-voucher.pg.test.ts,pg_test,invoicing,2,197,todo
 tests/pg/credit-note-refund-booked-ore.pg.test.ts,pg_test,invoicing,2,196,todo,
 tests/pg/credited-underlag-registers-again.pg.test.ts,pg_test,documents,3,332,done,"services/api/src/api/tests/documents/test_pg_credited_underlag_registers_again.py; cases 3/3; 1 needs_stub on api.mcp.service.execute_gnubok_tool (with agent's commit_pending_operation); 2 strict behind_pin on src/lib/supplier-invoices/create.ts (purchasing.delta.11); the shared setup also runs as a case of its own, which found inbox_convert handing the ledger date objects (fixed)"
 tests/pg/cron-runs.pg.test.ts,pg_test,platform,9,214,done,"services/api/src/api/tests/integrity/test_pg_cron_runs.py; cases 7/9, 2 dropped (grants, signed-in member)"
-tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,parties,15,642,todo,
-tests/pg/customer-invoice-marking.pg.test.ts,pg_test,parties,3,76,todo,
-tests/pg/customer-invoice-reference.pg.test.ts,pg_test,parties,3,76,todo,
-tests/pg/customer-invoice-send-way.pg.test.ts,pg_test,parties,5,105,todo,
+tests/pg/customer-bank-match-doors.pg.test.ts,pg_test,parties,15,642,done,"cases 15/15; services/api/src/api/tests/parties/test_customer_bank_match_doors_pg.py (the v1 and staged doors are needs_stub, so are the session cases that need book_customer_bank_match; two match_batch_allocate cases (3 params) behind_pin until reconciliation.delta.06)"
+tests/pg/customer-invoice-marking.pg.test.ts,pg_test,parties,3,76,done,cases 3/3; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
+tests/pg/customer-invoice-reference.pg.test.ts,pg_test,parties,3,76,done,cases 3/3; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
+tests/pg/customer-invoice-send-way.pg.test.ts,pg_test,parties,5,105,done,cases 5/5; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 tests/pg/customer-loss-booked-ore.pg.test.ts,pg_test,parties,1,149,todo,
 tests/pg/customer-loss-recovery-ore.pg.test.ts,pg_test,parties,1,267,todo,
 tests/pg/customer-merge.pg.test.ts,pg_test,parties,7,221,todo,

@@ -212,9 +212,7 @@ async def rounded_pair(session: AsyncSession, s: Seeded, total: str, receivable:
   rounding = Line("3740", credit_amount=gap) if gap > 0 else Line("3740", debit_amount=-gap)
   entry_lines = (Line("1510", debit_amount=receivable), rounding, Line("3001", credit_amount=d(total)))
   issue_id = await insert_verifikat(session, s, date(2026, 8, 31), "invoice_created", invoice_id, entry_lines)
-  await insert_invoice_row(
-    session, s, customer_id, invoice_id, net=d(total), vat=d(0), journal_entry_id=issue_id, vat_treatment="exempt", vat_rate=0
-  )
+  await insert_invoice_row(session, s, customer_id, invoice_id, net=d(total), vat=d(0), journal_entry_id=issue_id, vat_treatment="exempt", vat_rate=0)
   supplier_invoice_id = await insert_registered_supplier_invoice(session, s, supplier_id, 4504)
   return Pair(invoice_id, supplier_invoice_id, party_id, customer_id, supplier_id, issue_id)
 
@@ -263,10 +261,7 @@ async def reverse(session: AsyncSession, s: Seeded, setoff_id: UUID, storno_id: 
 async def insert_storno(session: AsyncSession, s: Seeded, original_id: UUID | str) -> UUID:
   """The storno of a posted voucher, as reverse_entry() leaves it."""
   original = UUID(str(original_id))
-  mirrored = [
-    Line(account, debit_amount=credit, credit_amount=debit)
-    for account, debit, credit in await voucher_lines(session, original)
-  ]
+  mirrored = [Line(account, debit_amount=credit, credit_amount=debit) for account, debit, credit in await voucher_lines(session, original)]
   storno_id = await insert_posted_journal_entry(
     session,
     s,
@@ -313,9 +308,7 @@ async def invoice_state(session: AsyncSession, invoice_id: UUID) -> tuple[Any, .
 
 async def supplier_invoice_state(session: AsyncSession, invoice_id: UUID) -> tuple[Any, ...]:
   """(status, paid_amount, remaining_amount, payment_journal_entry_id)."""
-  [state] = await rows(
-    session, "SELECT status, paid_amount, remaining_amount, payment_journal_entry_id FROM supplier_invoices WHERE id = :id", id=invoice_id
-  )
+  [state] = await rows(session, "SELECT status, paid_amount, remaining_amount, payment_journal_entry_id FROM supplier_invoices WHERE id = :id", id=invoice_id)
   return state
 
 

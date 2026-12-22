@@ -74,9 +74,7 @@ async def test_is_written_by_a_member_of_the_company_and_not_by_anyone_else(sess
   ("column", "invoice_column", "issued", "changed"),
   [("invoice_marking", "invoice_marking", "4500012345", "4500067890"), ("invoice_reference", "your_reference", "KST 4410", "KST 5520")],
 )
-async def test_leaves_an_issued_invoice_alone_when_the_card_changes(
-  session: AsyncSession, column: str, invoice_column: str, issued: str, changed: str
-) -> None:
+async def test_leaves_an_issued_invoice_alone_when_the_card_changes(session: AsyncSession, column: str, invoice_column: str, issued: str, changed: str) -> None:
   s = await seed_company(session)
   customer_id = await insert_customer(session, s)
   await set_card(session, column, customer_id, issued)

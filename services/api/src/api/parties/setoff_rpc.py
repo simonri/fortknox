@@ -156,9 +156,7 @@ async def _book(
   invoice = await _one(session, "SELECT * FROM invoices WHERE id = :id AND company_id = :c FOR UPDATE", id=invoice_id, c=company_id)
   if invoice is None:
     return _refused("SETOFF_INVOICE_NOT_FOUND", {"invoice_id": invoice_id})
-  supplier_invoice = await _one(
-    session, "SELECT * FROM supplier_invoices WHERE id = :id AND company_id = :c FOR UPDATE", id=supplier_invoice_id, c=company_id
-  )
+  supplier_invoice = await _one(session, "SELECT * FROM supplier_invoices WHERE id = :id AND company_id = :c FOR UPDATE", id=supplier_invoice_id, c=company_id)
   if supplier_invoice is None:
     return _refused("SETOFF_SUPPLIER_INVOICE_NOT_FOUND", {"supplier_invoice_id": supplier_invoice_id})
 
@@ -295,7 +293,8 @@ async def _book(
   )
   invoice_payment_id = await _scalar(
     session,
-    """INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, currency, exchange_rate, journal_entry_id, source, notes, link_basis)
+    """INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, currency, exchange_rate, journal_entry_id, source, notes,
+                                     link_basis)
        VALUES (:u, :c, :i, :d, :amount, 'SEK', :rate, :je, 'setoff', :notes, :basis) RETURNING id""",
     u=caller,
     c=company_id,
