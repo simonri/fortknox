@@ -26,7 +26,6 @@ from api.tests.port_manifest import behind_pin
 UNDERLAG_TOTAL_SEK = "api.documents.underlag_bank_candidates.underlag_total_sek"
 INVOICE_TOTAL_SEK = "api.supplier_invoices.attest_policy.invoice_total_sek"
 SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
-PAYMENT_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-payment-lines.ts", "1510 cleared at sekOfForeign of the remaining")
 SUPPLIER_PAYMENT_HEAD = behind_pin("files", "src/lib/invoices/apply-supplier-payment.ts", "2440 cleared at sekOfForeign of the remaining")
 BATCH_PREVIEW_HEAD = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "an optional row currency, 1510 at sekOfForeign")
 # The pairs the old-pin single-match doors round on the double to the other side of the half öre.
@@ -99,7 +98,7 @@ class TestAForeignAmountInOre:
 
     assert ore(invoice_total_sek({"currency": "EUR", "total": amount, "total_sek": None, "exchange_rate": rate})) == ore(sek)
 
-  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs(PAYMENT_LINES_HEAD, ON_THE_DOUBLE))
+  @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_clears_1510_at_the_rpc_answer_on_the_customer_single_match(self, amount: float, rate: float, sek: float) -> None:
     result = build_invoice_payment_clearing_lines(
       {"amount": whole(sek), "amount_sek": None, "currency": "SEK", "exchange_rate": None},

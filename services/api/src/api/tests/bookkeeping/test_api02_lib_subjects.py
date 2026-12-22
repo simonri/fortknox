@@ -34,7 +34,6 @@ from api.common.error_messages import get_error_message
 from api.money import js_round2
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import Seeded, insert_cash_account, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +43,6 @@ pytestmark = pytest.mark.asyncio
 D = Decimal
 
 # buildStornoLines and amountInCurrencyToStore came early with bookkeeping.delta.20; roundOre is delta.21's.
-LINE_SIDE_HEAD = behind_pin("files", "src/lib/bookkeeping/line-side.ts", "roundOre (bookkeeping.delta.21)")
 
 
 def is_positive_zero(x: Any) -> bool:
@@ -67,7 +65,6 @@ class TestLineSide:
   async def test_credit_natural_flips_a_negative_amount_to_the_debit_side(self) -> None:
     assert credit_natural(-0.5) == {"debit_amount": D("0.5"), "credit_amount": 0}
 
-  @LINE_SIDE_HEAD
   async def test_rounds_exact_ore_halves_up_where_naive_math_round_rounds_them_down(self) -> None:
     assert debit_natural(1.005) == {"debit_amount": D("1.01"), "credit_amount": 0}
     assert credit_natural(2.675) == {"debit_amount": 0, "credit_amount": D("2.68")}

@@ -17,7 +17,6 @@ pytestmark = pytest.mark.asyncio
 CREDITED_AMOUNT_HEAD = behind_pin(
   "files", "src/lib/invoices/build-credit-note-item.ts", "a credit note row is the original's with its sign turned (creditedAmount, accounted#58)"
 )
-CREDIT_NOTE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildCreditNoteLines books each row on the other side of the original's")
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -179,7 +178,6 @@ async def test_a_credit_note_reverses_the_original_item_account(captured: Captur
 
 
 @CREDITED_AMOUNT_HEAD
-@CREDIT_NOTE_LINES_HEAD
 async def test_a_credit_note_credits_back_a_rabatt_row_the_original_debited(captured: Captured) -> None:
   # accounted#58
   inv = credit_note(

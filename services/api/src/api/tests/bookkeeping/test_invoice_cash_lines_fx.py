@@ -14,9 +14,6 @@ from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildInvoiceCashLines books a foreign bank match's kursdiff (crm#1551)")
 
 
 @pytest.fixture(autouse=True)
@@ -82,19 +79,16 @@ def debit_of(lines: list[dict[str, Any]], account: str) -> float | None:
 
 
 class TestBuildInvoiceCashLinesForeignInvoiceWithAKnownSekBankAmount:
-  @INVOICE_LINES_HEAD
   def test_bank_below_the_invoice_rate_1930_takes_the_bank_revenue_the_invoice_rate_7960_the_loss(self) -> None:
     lines = build_invoice_cash_lines(eur_invoice(), "aktiebolag", None, "1930", 4393.89)["lines"]
     assert rows(lines) == [["1930", 4393.89, 0], ["3308", 0, 4505.8], ["7960", 111.91, 0]]
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_bank_above_the_invoice_rate_3960_credits_the_gain(self) -> None:
     lines = build_invoice_cash_lines(eur_invoice(), "aktiebolag", None, "1930", 4560.2)["lines"]
     assert rows(lines) == [["1930", 4560.2, 0], ["3308", 0, 4505.8], ["3960", 0, 54.4]]
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_moms_stays_at_the_invoice_rate_only_the_bank_leg_and_the_kursdiff_follow_the_bank(self) -> None:
     # 100 EUR + 25 EUR moms at 11,50 = 1 437,50; 1 410,00 arrived.
     standard = eur_invoice(
@@ -117,20 +111,17 @@ class TestBuildInvoiceCashLinesForeignInvoiceWithAKnownSekBankAmount:
     assert lines == build_invoice_cash_lines(eur_invoice(), "aktiebolag", None, "1930")["lines"]
     assert not any(line["account_number"] in ("3960", "7960") for line in lines)
 
-  @INVOICE_LINES_HEAD
   def test_never_oresavrundning_on_a_foreign_invoice_a_sub_krona_gap_is_kursdiff_not_3740(self) -> None:
     lines = build_invoice_cash_lines(eur_invoice(), "aktiebolag", None, "1930", 4505.5)["lines"]
     assert not any(line["account_number"] == "3740" for line in lines)
     assert debit_of(lines, "7960") == 0.3
 
-  @INVOICE_LINES_HEAD
   def test_the_kursdiff_line_carries_the_invoice_bag_like_the_other_legs(self) -> None:
     tagged = eur_invoice(default_dimensions={"6": "P1"})
     lines = build_invoice_cash_lines(tagged, "aktiebolag", None, "1930", 4393.89)["lines"]
     line = find(lines, "7960")
     assert line is not None and line["dimensions"] == {"6": "P1"}
 
-  @INVOICE_LINES_HEAD
   def test_books_the_same_bank_leg_and_kursdiff_as_the_faktureringsmetoden_clearing_of_the_same_payment(self) -> None:
     cash = build_invoice_cash_lines(eur_invoice(), "aktiebolag", None, "1930", 4393.89)["lines"]
     clearing = build_invoice_match_clearing_lines(
@@ -144,7 +135,6 @@ class TestBuildInvoiceCashLinesForeignInvoiceWithAKnownSekBankAmount:
 
 
 class TestCreateInvoiceCashEntryForeignInvoiceMatchedToABankRow:
-  @INVOICE_LINES_HEAD
   @pytest.mark.asyncio
   async def test_a_sek_row_every_match_door_1930_is_the_row_amount_7960_the_gap(self, captured: Captured) -> None:
     tx = {"id": "tx-1", "cash_account_id": None, "date": "2026-10-27", "amount": 4393.89, "currency": "SEK"}

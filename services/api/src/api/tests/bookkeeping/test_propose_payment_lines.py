@@ -13,7 +13,6 @@ from api.tests.port_manifest import behind_pin
 
 PROPOSAL_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "1510 is cleared at what it carries (carried_sek)")
 CASH_ROT_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash proposal defers the ROT/RUT share to the payout")
-CASH_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildInvoiceCashLines takes { deferDeductionShare }")
 
 
 @pytest.fixture(autouse=True)
@@ -401,7 +400,6 @@ def test_rot_accrual_with_ore_rounding_bank_leg_is_the_rounded_att_betala() -> N
   assert find(lines, "3740")["debit_amount"] == "0.4"
 
 
-@CASH_LINES_HEAD
 @CASH_ROT_HEAD
 def test_rot_cash_method_bank_gets_the_customer_share_revenue_and_moms_on_the_customers_share_only() -> None:
   # Bokslutsmetoden's first step (ML 2023:200 7 kap. 16 §; Skatteverket, "Så fungerar rotavdraget"): the 3 750 kr

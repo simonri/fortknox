@@ -3,34 +3,49 @@ lines of api.bookkeeping.invoice_lines.
 
 createInvoicePaymentJournalEntry was ported early by bookkeeping.api.01 (with bank-booking-context.ts's
 bankBookingContext; its booksForeignAmountAsKronor and withBankLegCurrency by bookkeeping.delta.18); bookkeeping.api.06
-adds createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJournalEntry and createInvoiceCashEntry.
-The TS re-exports of invoice-accounts.ts and invoice-lines.ts are kept as re-exports here.
+adds createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJournalEntry and createInvoiceCashEntry;
+bookkeeping.delta.21 brings them to f55bc8614 with buildInvoicePaymentLines, createInvoiceCashPartialEntry and
+checkPriorCashRecognition. The TS re-exports of invoice-accounts.ts and invoice-lines.ts are kept as re-exports here.
+
+The posting port (lib/posting, bookkeeping.api.18) is not ported: the entries go to the engine directly, which is what
+the port does with POSTING_EVENTS off (the default). The doors' `posting` callback is accepted and never called, as the
+port calls it only while events are on.
 """
 
 import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import structlog
+from sqlalchemy import bindparam, text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
+from api.bookkeeping.accrued_cost_guard import assert_accrued_income_lines_bookable
 from api.bookkeeping.invoice_lines import INVOICE_FX_RATE_MISSING as INVOICE_FX_RATE_MISSING
 from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError as InvoiceFxRateMissingError
 from api.bookkeeping.invoice_lines import build_credit_note_lines, build_invoice_registration_lines, invoice_cash_bank_sek
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines as build_invoice_cash_lines
+from api.bookkeeping.invoice_lines import build_invoice_cash_partial_lines as build_invoice_cash_partial_lines
 from api.bookkeeping.invoice_lines import build_invoice_description as build_invoice_description
 from api.bookkeeping.invoice_lines import header_to_sek_or_throw as header_to_sek_or_throw
+from api.bookkeeping.ledger_carried_sek import cleared_sek, stated_settlement
+from api.bookkeeping.ore_rounding import fx_difference_line, ore_rounding_line, ore_settlement_residual
 from api.bookkeeping.service import get_output_vat_account as get_output_vat_account
 from api.bookkeeping.service import get_revenue_account as get_revenue_account
 from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null
 from api.dimensions import service as dimensions
-from api.money import Number, equal_ore, js_round2, round_ore, to_double
+from api.money import ORE_TOLERANCE, Number, equal_ore, round_ore, sum_ore, to_double
 
 log = structlog.get_logger("invoice-entries")
+
+type Posting = Callable[[], Mapping[str, Any]]
+"""What a door saw (its link basis, the debt a payment settles), for the posting port's business event."""
 
 
 def bank_booking_context(transaction: dict[str, Any], settlement_account: str, target_cash_account_id: str | None = None) -> dict[str, Any]:
@@ -122,7 +137,7 @@ def _number(value: Any) -> bool:
   return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
 
 
-def _invoice_outstanding_amount(invoice: dict[str, Any]) -> Decimal:
+def _invoice_outstanding_amount(invoice: Mapping[str, Any]) -> Decimal:
   """What the payment settles: remaining_amount when it is maintained (> 0), else total less prior payments less the
   ROT/RUT share that was never the customer's (a reclaimed deduction is theirs again)."""
   remaining = invoice.get("remaining_amount")
@@ -134,25 +149,21 @@ def _invoice_outstanding_amount(invoice: dict[str, Any]) -> Decimal:
   return round_ore(to_double(invoice["total"]) - to_double(paid) - to_double(deduction) + to_double(reclaimed))
 
 
-async def create_invoice_payment_journal_entry(
-  session: AsyncSession,
-  company_id: UUID | str,
-  user_id: UUID | str,
-  invoice: dict[str, Any],
-  payment_date: str,
+def build_invoice_payment_lines(
+  invoice: Mapping[str, Any],
+  customer_name: str | None,
+  settlement_account_number: str,
   exchange_rate_difference: Number | None = None,
-  customer_name: str | None = None,
   payment_amount: Number | None = None,
-  settlement_account_number: str = "1930",
-  bank_transaction: dict[str, Any] | None = None,
-) -> dict[str, Any] | None:
-  """createInvoicePaymentJournalEntry: Dr settlement account (1930) / Cr 1510 for the payment, with a 3960/7960 line for
-  a full foreign-currency payment's rate difference. None when no open fiscal period covers the payment date."""
-  fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
-  if not fiscal_period_id:
-    log.warning("No open fiscal period found for payment date:", paymentDate=payment_date)
-    return None
+) -> dict[str, Any]:
+  """buildInvoicePaymentLines: {description, lines} of the payment verifikat create_invoice_payment_journal_entry posts,
+  pure so a preview shows what the mark-paid doors book: the settlement account debited and 1510 credited for what is
+  still outstanding (net of the ROT/RUT share), or the partial `payment_amount`.
 
+  invoice["carried_sek"] is what 1510 carries when the caller read it: a foreign invoice clears exactly that, so
+  nothing is stranded on a paid invoice. An exchange-rate difference is measured from the rate: the bank takes that
+  figure plus the difference and the gap to what 1510 gives up is the 3960/7960 line (stated_settlement).
+  Raises InvoiceFxRateMissingError for a foreign amount without a rate."""
   is_partial = payment_amount is not None
   desc = build_invoice_description(
     "Delbetalning kundfaktura" if is_partial else "Inbetalning kundfaktura", invoice.get("invoice_number"), customer_name, str(invoice["id"])
@@ -164,38 +175,76 @@ async def create_invoice_payment_journal_entry(
   settles_full_total = abs(to_double(outstanding) - to_double(invoice["total"])) < 0.005
   currency_, rate = invoice.get("currency"), invoice.get("exchange_rate")
   if is_partial:
-    booked = header_to_sek_or_throw(payment_amount, None, currency_, rate)
+    sek_at_rate = header_to_sek_or_throw(payment_amount, None, currency_, rate)
   elif settles_full_total:
-    booked = header_to_sek_or_throw(invoice["total"], invoice.get("total_sek"), currency_, rate)
+    sek_at_rate = header_to_sek_or_throw(invoice["total"], invoice.get("total_sek"), currency_, rate)
   else:
-    booked = header_to_sek_or_throw(outstanding, None, currency_, rate)
+    sek_at_rate = header_to_sek_or_throw(outstanding, None, currency_, rate)
 
-  lines: list[dict[str, Any]] = []
-  if not is_partial and exchange_rate_difference and to_double(exchange_rate_difference) != 0:
-    # Receivables: a positive difference is a gain (received more), a negative one a loss.
-    difference = to_double(exchange_rate_difference)
-    actual_sek_received = to_double(booked) + difference
-    lines.append({"account_number": settlement_account_number, "debit_amount": js_round2(actual_sek_received), "credit_amount": 0, "line_description": desc})
-    lines.append({"account_number": "1510", "debit_amount": 0, "credit_amount": js_round2(booked), "line_description": desc})
-    if difference > 0:
-      lines.append({"account_number": "3960", "debit_amount": 0, "credit_amount": js_round2(difference), "line_description": "Valutakursvinst"})
-    else:
-      lines.append({"account_number": "7960", "debit_amount": js_round2(abs(difference)), "credit_amount": 0, "line_description": "Valutakursförlust"})
+  # A SEK invoice carries a ledger figure only when its issue verifikat booked the öresavrundning: the settlement of
+  # the whole remainder clears that figure, while a kronor part payment clears its own kronor, never a share of it.
+  settled = payment_amount if payment_amount is not None else outstanding
+  carried = invoice.get("carried_sek")
+  kronor = is_kronor_currency(currency_)
+  kronor_part = is_partial and kronor and to_double(settled) < to_double(outstanding) - float(ORE_TOLERANCE)
+  clears_carried = carried is not None and not kronor_part
+  cleared: Number = cleared_sek(amount=settled, remaining=outstanding, carried=carried, rate=rate if rate is not None else 0) if clears_carried else sek_at_rate
+
+  # A kronor remainder in whole kronor while 1510 still carries the issue's öre has nothing to round: the customer pays
+  # the kronor left, 1510 gives up what it carries and 3740 takes the gap, only inside the öre band. A remainder with
+  # öre keeps the rounded figure 1510 carries on the bank.
+  settled_kronor = round_ore(settled)
+  issue_ore = Decimal(0)
+  if clears_carried and kronor and not exchange_rate_difference and settled_kronor == settled_kronor.to_integral_value():
+    issue_ore = ore_settlement_residual(cleared, settled)
+  if issue_ore != 0:
+    bank_sek, gain_sek = settled_kronor, Decimal(0)
   else:
-    lines.append({"account_number": settlement_account_number, "debit_amount": js_round2(booked), "credit_amount": 0, "line_description": desc})
-    lines.append({"account_number": "1510", "debit_amount": 0, "credit_amount": js_round2(booked), "line_description": desc})
+    bank_sek, gain_sek = stated_settlement(cleared=cleared, sek_at_rate=sek_at_rate, difference=None if is_partial else exchange_rate_difference)
 
+  lines: list[dict[str, Any]] = [
+    {"account_number": settlement_account_number, "debit_amount": bank_sek, "credit_amount": 0, "line_description": desc},
+    {"account_number": "1510", "debit_amount": 0, "credit_amount": round_ore(cleared), "line_description": desc},
+  ]
+  if gain_sek != 0:
+    lines.append(dict(fx_difference_line(gain_sek)))
+  if issue_ore != 0:
+    lines.append(dict(ore_rounding_line(issue_ore, "customer")))
   if default_dimensions:
     for line in lines:
       line["dimensions"] = dict(default_dimensions)
+  return {"description": desc, "lines": lines}
 
+
+async def create_invoice_payment_journal_entry(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  invoice: Mapping[str, Any],
+  payment_date: str,
+  exchange_rate_difference: Number | None = None,
+  customer_name: str | None = None,
+  payment_amount: Number | None = None,
+  settlement_account_number: str = "1930",
+  bank_transaction: dict[str, Any] | None = None,
+  posting: Posting | None = None,
+) -> dict[str, Any] | None:
+  """createInvoicePaymentJournalEntry: the lines of build_invoice_payment_lines, booked in the open period of the payment
+  date. `settlement_account_number` is the debit side: the bank, or e.g. 1686 when a Stripe payment settles into the
+  PSP balance. None when no open fiscal period covers the date."""
+  fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
+  if not fiscal_period_id:
+    log.warning("No open fiscal period found for payment date:", paymentDate=payment_date)
+    return None
+
+  built = build_invoice_payment_lines(invoice, customer_name, settlement_account_number, exchange_rate_difference, payment_amount)
   input_: dict[str, Any] = {
     "fiscal_period_id": fiscal_period_id,
     "entry_date": payment_date,
-    "description": desc,
+    "description": built["description"],
     "source_type": "invoice_paid",
     "source_id": str(invoice["id"]),
-    "lines": lines,
+    "lines": built["lines"],
   }
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(bank_transaction, settlement_account_number)]
@@ -211,8 +260,9 @@ async def build_invoice_journal_entry_input(
   options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
   """buildInvoiceJournalEntryInput: the verifikat create_invoice_journal_entry would post, without posting it (the
-  fiscal-period lookup is the only read). None when no open period covers invoice_date. `options` carries the TS's
-  descriptionPrefix / numberOverride / customLines (user-edited rows booked verbatim, generation skipped)."""
+  fiscal-period lookup and, for an upplupen intäkt on 17xx, the lock state of its month-ends are the only reads). None
+  when no open period covers invoice_date. `options` carries the TS's descriptionPrefix / numberOverride / customLines
+  (user-edited rows booked verbatim, generation skipped)."""
   opts = options or {}
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, invoice["invoice_date"])
   if not fiscal_period_id:
@@ -228,7 +278,13 @@ async def build_invoice_journal_entry_input(
     str(invoice["id"]),
   )
   custom_lines = opts.get("customLines")
-  lines = list(custom_lines) if custom_lines else build_invoice_registration_lines(invoice, entity_type, number_override)
+  if custom_lines:
+    lines = list(custom_lines)
+  else:
+    # An upplupen intäkt (17xx line, #62) books its months right after this entry: refuse before the 17xx credit exists
+    # when one of those months cannot take its entry. User-edited lines book as reviewed and get no schedule.
+    await assert_accrued_income_lines_bookable(session, company_id, str(invoice["invoice_date"]), invoice.get("items") or [])
+    lines = build_invoice_registration_lines(invoice, entity_type, number_override)
   return {
     "fiscal_period_id": fiscal_period_id,
     "entry_date": invoice["invoice_date"],
@@ -249,7 +305,8 @@ async def create_invoice_journal_entry(
   options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
   """createInvoiceJournalEntry: the registration verifikat of an issued invoice (Dr 1510 / Dr 1513 / Cr 30xx /
-  Cr 26xx, mixed rates per item), booked through the engine. None when no open period covers invoice_date."""
+  Cr 26xx, mixed rates per item), booked through the engine. None when no open period covers invoice_date.
+  options.posting is what the door saw (the module docstring)."""
   input_ = await build_invoice_journal_entry_input(session, company_id, invoice, entity_type, customer_name, options)
   if not input_:
     return None
@@ -264,15 +321,18 @@ async def create_credit_note_journal_entry(
   entity_type: str = "enskild_firma",
   customer_name: str | None = None,
   original_voucher_ref: str | None = None,
+  posting: Posting | None = None,
+  options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
   """createCreditNoteJournalEntry: the reversed registration verifikat of a credit note; `original_voucher_ref`
-  ("A-42") is named in the description (BFL 5 kap. 5 §). None when no open period covers its date."""
+  ("A-42") is named in the description (BFL 5 kap. 5 §). options.deductionBookedSek: see build_credit_note_lines. None
+  when no open period covers its date."""
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, credit_note["invoice_date"])
   if not fiscal_period_id:
     log.warning("No open fiscal period found for credit note date:", invoiceDate=credit_note["invoice_date"])
     return None
 
-  lines = build_credit_note_lines(credit_note, entity_type, original_voucher_ref)
+  lines = build_credit_note_lines(credit_note, entity_type, original_voucher_ref, options)
   base_description = build_invoice_description("Kreditfaktura", credit_note.get("invoice_number"), customer_name, str(credit_note["id"]))
   input_ = {
     "fiscal_period_id": fiscal_period_id,
@@ -295,16 +355,23 @@ async def create_invoice_cash_entry(
   customer_name: str | None = None,
   settlement_account_number: str = "1930",
   bank_transaction: dict[str, Any] | None = None,
+  overpayment_account: str | None = None,
+  posting: Posting | None = None,
+  options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
   """createInvoiceCashEntry: the kontantmetoden verifikat of a received payment (build_invoice_cash_lines), booked in
   the open period of the payment date; with a matched SEK bank row the bank leg is what arrived and a sub-krona gap
-  goes to 3740. None when no open period covers the date."""
+  goes to 3740. The mark-paid doors pass no row and book the customer share. `overpayment_account`,
+  options.feeAccount and options.deferDeductionShare (only a kontantmetod company passes true): see
+  build_invoice_cash_lines. None when no open period covers the date."""
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
   if not fiscal_period_id:
     log.warning("No open fiscal period found for payment date:", paymentDate=payment_date)
     return None
 
-  built = build_invoice_cash_lines(invoice, entity_type, customer_name, settlement_account_number, invoice_cash_bank_sek(bank_transaction))
+  built = build_invoice_cash_lines(
+    invoice, entity_type, customer_name, settlement_account_number, invoice_cash_bank_sek(bank_transaction), overpayment_account, options
+  )
   input_: dict[str, Any] = {
     "fiscal_period_id": fiscal_period_id,
     "entry_date": payment_date,
@@ -316,3 +383,94 @@ async def create_invoice_cash_entry(
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(bank_transaction, settlement_account_number)]
   return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+
+async def create_invoice_cash_partial_entry(
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  invoice_id: UUID | str,
+  installment: Mapping[str, Any],
+  payment_date: str,
+  posting: Posting,
+) -> dict[str, Any] | None:
+  """createInvoiceCashPartialEntry: book one pro-rata kontantmetoden installment, the {description, lines}
+  build_invoice_cash_partial_lines produced, in the open period of the payment date. The caller builds them first (and
+  checks the earlier installments with check_prior_cash_recognition), so what was checked is what gets booked. None when
+  no open period covers the date."""
+  fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
+  if not fiscal_period_id:
+    log.warning("No open fiscal period found for payment date:", paymentDate=payment_date)
+    return None
+
+  input_ = {
+    "fiscal_period_id": fiscal_period_id,
+    "entry_date": payment_date,
+    "description": installment["description"],
+    "source_type": "invoice_cash_payment",
+    "source_id": str(invoice_id),
+    "lines": installment["lines"],
+  }
+  return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+
+_UUIDS = ARRAY(PG_UUID(as_uuid=True))
+
+
+async def check_prior_cash_recognition(
+  session: AsyncSession, company_id: UUID | str, invoice_id: UUID | str, prior_paid: Number, recognised_before: Mapping[str, Number]
+) -> dict[str, Any]:
+  """checkPriorCashRecognition: whether the ledger holds exactly what the earlier installments of a never-booked
+  kontantmetoden invoice should have recognised, before the next installment books on top of them.
+
+  The pro-rata builder computes an installment from paid_amount alone, which is only right when every earlier payment was
+  booked by the same rule. Some were not (an import that set paid_amount without vouchers, a voucher linked by hand, a
+  batch voucher, a payment that booked the whole invoice at once), and booking on top of those would count revenue and
+  moms twice, or never. So the payment rows must add up to paid_amount, each must point at a posted voucher, and those
+  vouchers must carry, per revenue and moms account, exactly `recognised_before` (net credit).
+
+  {ok: True} or {ok: False, reason, details?}: 'prior_payments_untraceable' or 'prior_payments_not_pro_rata'. The TS's
+  'prior_payments_unreadable' answered a PostgREST read error, which raises here."""
+  payments = (
+    await session.execute(
+      text("SELECT amount, journal_entry_id FROM invoice_payments WHERE company_id = :c AND invoice_id = :i"), {"c": company_id, "i": invoice_id}
+    )
+  ).all()
+  row_total = sum_ore(payment.amount or 0 for payment in payments)
+  if not equal_ore(row_total, prior_paid) or any(payment.journal_entry_id is None for payment in payments):
+    return {
+      "ok": False,
+      "reason": "prior_payments_untraceable",
+      "details": {"payment_rows_total": row_total, "paid_amount": round_ore(prior_paid)},
+    }
+
+  entry_ids = list({payment.journal_entry_id for payment in payments})
+  posted = (
+    await session.execute(
+      text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND id = ANY(:ids) AND status = 'posted'").bindparams(bindparam("ids", type_=_UUIDS)),
+      {"c": company_id, "ids": entry_ids},
+    )
+  ).scalar_one()
+  if posted != len(entry_ids):
+    return {"ok": False, "reason": "prior_payments_untraceable"}
+
+  lines = await session.execute(
+    text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = ANY(:ids)").bindparams(
+      bindparam("ids", type_=_UUIDS)
+    ),
+    {"ids": entry_ids},
+  )
+  booked: dict[str, Decimal] = {}
+  for line in lines:
+    if line.account_number in recognised_before:
+      booked[line.account_number] = booked.get(line.account_number, Decimal(0)) + (line.credit_amount or 0) - (line.debit_amount or 0)
+
+  mismatches = [
+    {"account": account, "expected": expected, "booked": booked.get(account, Decimal(0))}
+    # A JS object lists its integer-like keys in ascending order.
+    for account, expected in sorted(recognised_before.items(), key=lambda item: int(item[0]))
+    if not equal_ore(booked.get(account, Decimal(0)), expected)
+  ]
+  if mismatches:
+    return {"ok": False, "reason": "prior_payments_not_pro_rata", "details": {"accounts": mismatches}}
+  return {"ok": True}

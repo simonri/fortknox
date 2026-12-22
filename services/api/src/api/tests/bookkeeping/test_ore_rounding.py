@@ -8,9 +8,6 @@ import pytest
 from api.bookkeeping import ore_rounding
 from api.bookkeeping.ore_rounding import ore_rounding_line, ore_settlement_residual
 from api.money import js_round2
-from api.tests.port_manifest import behind_pin
-
-ORE_ROUNDING_HEAD = behind_pin("files", "src/lib/bookkeeping/ore-rounding.ts", "fxDifferenceLine and bookedOreRounding")
 
 
 class TestOreSettlementResidual:
@@ -74,7 +71,6 @@ def old_leg(exchange_rate_difference: float) -> dict[str, Any]:
 
 
 class TestFxDifferenceLine:
-  @ORE_ROUNDING_HEAD
   def test_gives_the_same_leg_as_the_old_inline_builder(self) -> None:
     fx_difference_line = ore_rounding.fx_difference_line  # type: ignore[attr-defined]
     booked = 1.0
@@ -85,7 +81,6 @@ class TestFxDifferenceLine:
         assert fx_difference_line(-difference) == old_leg(-difference)
       booked += 13.37
 
-  @ORE_ROUNDING_HEAD
   def test_takes_the_revaluation_texts(self) -> None:
     fx_difference_line = ore_rounding.fx_difference_line  # type: ignore[attr-defined]
     texts = {"gain": "Orealiserade valutakursvinster", "loss": "Orealiserade valutakursförluster"}
@@ -96,13 +91,11 @@ class TestFxDifferenceLine:
 
 
 class TestBookedOreRounding:
-  @ORE_ROUNDING_HEAD
   def test_the_ore_the_issue_verifikat_booked_remaining_less_what_1510_carries(self) -> None:
     booked_ore_rounding = ore_rounding.booked_ore_rounding  # type: ignore[attr-defined]
     assert booked_ore_rounding(17176.25, 17176) == Decimal("0.25")
     assert booked_ore_rounding(3063.75, 3064) == Decimal("-0.25")
 
-  @ORE_ROUNDING_HEAD
   @pytest.mark.parametrize("carried", [17176.25, None, 17175], ids=["carries-the-remainder", "ledger-cannot-say", "a-krona-or-more"])
   def test_none_when_1510_carries_the_remainder_the_ledger_cannot_say_or_the_gap_is_a_krona_or_more(self, carried: float | None) -> None:
     # The TS's null and undefined are one Python None.

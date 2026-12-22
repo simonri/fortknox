@@ -16,9 +16,6 @@ from api.bookkeeping.invoice_payment_lines import MATCH_INVOICE_BOOKING_RATE_MIS
 from api.common.error_messages import get_error_message
 from api.money import js_round2, to_double
 from api.tests.bookkeeping.booking_template_fakes import fake_currency_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-IPL_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-payment-lines.ts", "overpayment/fee accounts, carried_sek and the 1510 leg's foreign figures")
 
 
 @pytest.fixture(autouse=True)
@@ -308,19 +305,16 @@ class TestOverpaymentAccount:
 
   _INVOICE: ClassVar[dict[str, Any]] = inv("SEK", None, 337.5, 337.5)
 
-  @IPL_HEAD
   def test_3740_under_the_cap_1930_the_bank_1510_the_remaining_3740_the_kronutjamning(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(340), self._INVOICE, "Inbetalning", None, "1930", overpayment_account="3740")
     assert rows(r) == [["1930", 340, 0], ["1510", 0, D("337.5")], ["3740", 0, D("2.5")]]
     assert r["overpaymentSek"] == D("2.5")
     assert r["lines"][2]["line_description"] == "Kronutjämning"
 
-  @IPL_HEAD
   def test_2420_takes_any_excess_as_an_advance_from_the_customer(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(1337.5), self._INVOICE, "Inbetalning", None, "1930", overpayment_account="2420")
     assert rows(r) == [["1930", D("1337.5"), 0], ["1510", 0, D("337.5")], ["2420", 0, 1000]]
 
-  @IPL_HEAD
   def test_books_no_excess_line_for_3740_at_the_cap_without_an_account_or_under_a_krona(self) -> None:
     assert build_invoice_payment_clearing_lines(tx(347.5), self._INVOICE, "x", None, "1930", overpayment_account="3740")["overpaymentSek"] == 0
     assert build_invoice_payment_clearing_lines(tx(340), self._INVOICE, "x", None, "1930")["overpaymentSek"] == 0
@@ -335,14 +329,12 @@ class TestFeeAccount:
 
   _INVOICE: ClassVar[dict[str, Any]] = inv("SEK", None, 34429.04, 34429.04)
 
-  @IPL_HEAD
   def test_1930_the_payout_1510_the_full_remaining_6570_the_fee(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(33773.05), self._INVOICE, "Inbetalning", None, "1930", fee_account="6570")
     assert rows(r) == [["1930", D("33773.05"), 0], ["1510", 0, D("34429.04")], ["6570", D("655.99"), 0]]
     assert r["feeSek"] == D("655.99")
     assert r["lines"][2]["line_description"] == "Avgift betaltjänst"
 
-  @IPL_HEAD
   def test_stays_a_partial_without_the_account_at_the_cap_or_for_a_cross_currency_row(self) -> None:
     partial = build_invoice_payment_clearing_lines(tx(33773.05), self._INVOICE, "x", None, "1930")
     assert rows(partial) == [["1930", D("33773.05"), 0], ["1510", 0, D("33773.05")]]
@@ -357,27 +349,23 @@ class TestCarriedSek:
 
   _ROUNDED_DOWN: ClassVar[dict[str, Any]] = {**inv("SEK", None, 17176.25, 17176.25), "carried_sek": 17176}
 
-  @IPL_HEAD
   def test_the_rounded_payment_clears_what_1510_carries_and_books_no_second_3740(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(17176), self._ROUNDED_DOWN, "Inbetalning", None, "1930")
     assert r["arSek"] == 17176
     assert r["oreRoundingSek"] == 0
     assert rows(r) == [["1930", 17176, 0], ["1510", 0, 17176]]
 
-  @IPL_HEAD
   def test_the_exact_total_3740_gives_back_the_ore_the_issue_verifikat_took(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(17176.25), self._ROUNDED_DOWN, "Inbetalning", None, "1930")
     assert r["arSek"] == 17176
     assert net(r["lines"], "3740") == D("-0.25")
 
-  @IPL_HEAD
   def test_rounded_up_at_issue_the_rounded_payment_books_no_3740(self) -> None:
     rounded_up = {**inv("SEK", None, 3063.75, 3063.75), "carried_sek": 3064}
     r = build_invoice_payment_clearing_lines(tx(3064), rounded_up, "Inbetalning", None, "1930")
     assert r["arSek"] == 3064
     assert len(r["lines"]) == 2
 
-  @IPL_HEAD
   def test_a_part_payment_clears_its_own_kronor_the_gap_waits_for_the_settlement(self) -> None:
     part = build_invoice_payment_clearing_lines(tx(5000), self._ROUNDED_DOWN, "Inbetalning", None, "1930")
     assert part["arSek"] == 5000
@@ -388,7 +376,6 @@ class TestCarriedSek:
     assert rest["arSek"] == 12176
     assert len(rest["lines"]) == 2
 
-  @IPL_HEAD
   def test_an_overpayment_to_2420_1510_clears_what_it_carries_and_3740_returns_the_issue_ore(self) -> None:
     r = build_invoice_payment_clearing_lines(tx(17200), self._ROUNDED_DOWN, "Inbetalning", None, "1930", overpayment_account="2420")
     assert r["arSek"] == 17176
@@ -407,7 +394,6 @@ class TestCarriedSek:
 class TestForeignFiguresOnThe1510Leg:
   """crm#1590."""
 
-  @IPL_HEAD
   def test_eur_invoice_settled_by_a_eur_row_1510_carries_the_eur_it_clears_the_bank_line_is_left_to_the_engine(self) -> None:
     result = build_invoice_payment_clearing_lines(
       tx(2200, 24470.6, "EUR", 11.123), inv("EUR", 11.1765, 2200, 2200), "Inbetalning kundfaktura 1001", None, "1940"
@@ -429,13 +415,11 @@ class TestForeignFiguresOnThe1510Leg:
     assert matches(lines[2], account_number="7960", debit_amount=D("117.7"), credit_amount=0)
     assert "currency" not in lines[2]
 
-  @IPL_HEAD
   def test_cross_currency_with_paid_in_invoice_currency_1510_carries_those_units(self) -> None:
     result = build_invoice_payment_clearing_lines(tx(5000), inv("USD", 10, 1000, 1000), "x", 480, "1930")
     assert matches(result["lines"][1], account_number="1510", currency="USD", amount_in_currency=480)
     assert "currency" not in result["lines"][0]
 
-  @IPL_HEAD
   def test_fallback_full_clear_carries_the_remaining_a_deferred_partial_carries_nothing(self) -> None:
     full = build_invoice_payment_clearing_lines(tx(11000), inv("USD", 10, 1000, 1000), "x", None, "1930")
     assert matches(full["lines"][1], currency="USD", amount_in_currency=1000)

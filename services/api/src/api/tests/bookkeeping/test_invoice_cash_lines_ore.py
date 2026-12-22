@@ -9,12 +9,9 @@ from api.bookkeeping.invoice_entries import create_invoice_cash_entry
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
 
 # invoice-lines.ts and invoice-entries.ts at f55bc8614 (bookkeeping.delta.21) add the overpayment account (crm#253) and
 # the payment fee account (crm#1364) to buildInvoiceCashLines / createInvoiceCashEntry, passed as the TS passes them.
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildInvoiceCashLines takes overpaymentAccount and { feeAccount }")
-INVOICE_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "createInvoiceCashEntry passes { feeAccount }")
 cash_lines = cast(Any, build_invoice_cash_lines)
 cash_entry = cast(Any, create_invoice_cash_entry)
 
@@ -141,7 +138,6 @@ async def test_no_bank_row_books_the_customer_share_no_3740(captured: Captured) 
   assert not any(line["account_number"] == "3740" for line in input_["lines"])
 
 
-@INVOICE_LINES_HEAD
 class TestBuildInvoiceCashLinesWithAnOverpaymentAccount:
   """crm#253."""
 
@@ -167,14 +163,12 @@ class TestBuildInvoiceCashLinesWithAnOverpaymentAccount:
 # crm#1364: the customer paid 1 234,56 by card, the payment provider paid out 1 210,87 and kept 23,69. Revenue and moms
 # are booked on what the customer paid; the payout on 1930 and the fee on 6570, with no VAT.
 class TestBuildInvoiceCashLinesWithAPaymentFeeAccount:
-  @INVOICE_LINES_HEAD
   def test_6570_1930_takes_the_payout_revenue_and_moms_stay_on_the_invoice_6570_debits_the_fee(self) -> None:
     lines = cash_lines(invoice(), "aktiebolag", None, "1930", 1210.87, None, {"feeAccount": "6570"})["lines"]
     assert rows(lines) == [["1930", D("1210.87"), 0], ["3001", 0, D("987.65")], ["2611", 0, D("246.91")], ["6570", D("23.69"), 0]]
     assert not any(line["account_number"].startswith("264") for line in lines)
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_without_the_account_or_with_a_gap_of_a_tenth_or_more_books_the_customer_share_as_before(self) -> None:
     for bank, account in [(1210.87, None), (1100, "6570")]:
       lines = cash_lines(invoice(), "aktiebolag", None, "1930", bank, None, {"feeAccount": account})["lines"]
@@ -182,7 +176,6 @@ class TestBuildInvoiceCashLinesWithAPaymentFeeAccount:
       assert "6570" not in [line["account_number"] for line in lines]
       assert balances(lines)
 
-  @INVOICE_ENTRIES_HEAD
   @pytest.mark.asyncio
   async def test_create_invoice_cash_entry_books_the_fee_with_the_matched_row(self, captured: Captured) -> None:
     tx = {"id": "tx-1", "cash_account_id": None, "date": "2026-09-15", "amount": 1210.87, "currency": "SEK"}
@@ -207,7 +200,6 @@ def rot_invoice() -> dict[str, Any]:
   )
 
 
-@INVOICE_LINES_HEAD
 class TestBuildInvoiceCashLinesARotInvoicePaidOutNetOfAPaymentFee:
   def test_two_steps_the_customer_share_books_net_of_the_fee_skatteverkets_share_waits_for_the_payout(self) -> None:
     lines = cash_lines(rot_invoice(), "aktiebolag", None, "1930", 6800, None, {"deferDeductionShare": True, "feeAccount": "6570"})["lines"]

@@ -1,13 +1,14 @@
-"""Re-record bookkeeping.api.06's parity fixtures from Accounted (PLAN §6.2, the customer-invoice verifikat).
+"""Re-record bookkeeping.api.06's and bookkeeping.delta.21's parity fixtures from Accounted (PLAN §6.2, the customer-invoice verifikat).
 
   docs/port/tools/parity/setup.sh                                          # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_bookkeeping_invoice_lines.py      # writes the *.expected.json.gz files
 
-Covers, through bookkeeping_invoice_lines_oracle.ts: buildInvoiceRegistrationLines, buildCreditNoteLines and
-buildInvoiceCashLines over seeded invoices (mixed rates, negative rows, revenue overrides, periodiseringar, ROT / RUT /
+Covers, through bookkeeping_invoice_lines_oracle.ts: buildInvoiceRegistrationLines, buildCreditNoteLines,
+buildInvoiceCashLines, buildInvoiceCashPartialLines and the ROT/RUT share's recognition and carry lines over seeded
+invoices (mixed rates, negative rows, revenue overrides, periodiseringar, ROT / RUT /
 grön teknik rows with discounts, foreign currencies with and without a rate or *_sek twins, header-only invoices,
-goods deliveries, dimension bags, bank amounts around the öre band); buildInvoicePaymentClearingLines and
-buildInvoiceMatchClearingLines over seeded bank/invoice pairs; and the owner values (DEDUCTION_TYPE_LABELS,
+goods deliveries, dimension bags, bank amounts around the öre band); buildInvoicePaymentLines over invoices
+with and without what 1510 carries; buildInvoicePaymentClearingLines and buildInvoiceMatchClearingLines over seeded bank/invoice pairs; and the owner values (DEDUCTION_TYPE_LABELS,
 ACCOUNT_RUTA). ledgerLineAmountIn / ledgerLineSideAmountIn are recorded directly. The inputs are seeded, so a
 re-record against the same Accounted commit reproduces the files byte for byte.
 """
@@ -26,7 +27,7 @@ LEDGER = "src/lib/bookkeeping/ledger-line-amount.ts"
 SEED = 20261118
 
 FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
-TREATMENTS = ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt"]
+TREATMENTS = ["standard_25", "reduced_12", "reduced_6", "reverse_charge", "export", "exempt", "reverse_charge_domestic", "outside_scope"]
 RATES = [25, 12, 6, 0]
 WORK_TYPES = ["BYGG", "EL", "STAD", "INSTALLATION_SOLCELLER", "INSTALLATION_LAGRING", "INSTALLATION_LADDPUNKT", None]
 BAGS = [None, {}, {"1": "KS01"}, {"6": "P001"}, {"1": "KS02", "6": "P002"}]
@@ -74,6 +75,8 @@ def _item(rng: random.Random, i: int, sign: int) -> dict[str, object]:
     kind = rng.choice(("rot", "rut", "gron_teknik"))
     item["deduction_type"] = kind
     item["work_type"] = rng.choice(WORK_TYPES)
+    if rng.random() < 0.7:
+      item["deduction_amount"] = sign * (rng.randint(0, 20000) if rng.random() < 0.5 else round(abs(line_total) * 0.3, 2))
   if rng.random() < 0.15:
     item["accrual_period_start"] = "2026-01-01"
     item["accrual_period_end"] = "2026-12-31"
@@ -111,6 +114,22 @@ def _invoice(rng: random.Random, sign: int = 1) -> dict[str, object]:
   bag = rng.choice(BAGS)
   if bag is not None:
     invoice["default_dimensions"] = bag
+  if rng.random() < 0.5:
+    invoice["deduction_total"] = round(sum(float(it.get("deduction_amount") or 0) for it in items), 2)  # type: ignore[arg-type]
+  return invoice
+
+
+def _outstanding_invoice(rng: random.Random) -> dict[str, object]:
+  """An invoice as the mark-paid doors read it, with what 1510 carries near its remainder at the rate, or unread."""
+  invoice = _invoice(rng)
+  total = float(invoice["total"])  # type: ignore[arg-type]
+  paid = rng.choice((None, 0, round(total / 3, 2)))
+  remaining = rng.choice((None, 0, total, round(total - (paid or 0), 2), float(round(total))))
+  invoice["paid_amount"], invoice["remaining_amount"] = paid, remaining
+  if rng.random() < 0.6:
+    left = remaining or total - (paid or 0)
+    sek = left * (float(invoice["exchange_rate"] or 11.5) if invoice["currency"] not in ("SEK", None) else 1)  # type: ignore[arg-type]
+    invoice["carried_sek"] = round(sek + rng.choice((0, 0.01, -0.44, 0.5, -0.02, 1.2, 40)), 2)
   return invoice
 
 
@@ -139,7 +158,19 @@ def _clearing_invoice(rng: random.Random) -> dict[str, object]:
     "invoice_number": rng.choice(("1001", None)),
     "customer": rng.choice((None, {"name": "Kund AB"}, {"name": None})),
     "default_dimensions": rng.choice((None, {"6": "P1"}, "junk")),
+    **({} if rng.random() < 0.5 else {"carried_sek": rng.choice((None, round((remaining or total) * (1 if currency == "SEK" else 11.3) + rng.choice((0, 0.01, -0.44, 3)), 2)))}),
   }
+
+
+def _clearing_pair(rng: random.Random) -> list[dict[str, object]]:
+  """A bank row and an invoice, half of them near each other, so excesses, fees and öre fall inside their bands."""
+  tx, invoice = _tx(rng), _clearing_invoice(rng)
+  if rng.random() < 0.5:
+    owed = float(invoice["remaining_amount"] or invoice["total"])  # type: ignore[arg-type]
+    tx["currency"], tx["exchange_rate"] = invoice["currency"], invoice["exchange_rate"]
+    tx["amount"] = round(owed * rng.choice((1, 1, 0.985, 0.95, 1.2)) + rng.choice((0, 0, 0.44, 5, 9.99, 10, -0.3)), 2)
+    tx["amount_sek"] = None if invoice["currency"] == "SEK" or rng.random() < 0.5 else round(float(tx["amount"]) * 11.4967, 2)  # type: ignore[arg-type]
+  return [tx, invoice]
 
 
 def _ledger_line(rng: random.Random) -> dict[str, object]:
@@ -157,28 +188,62 @@ def _ledger_line(rng: random.Random) -> dict[str, object]:
 def record(export: str, cases: list[list[object]], out: str, module: str = ORACLE) -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": [{"args": args} for args in cases]}, f, ensure_ascii=False)
-  subprocess.run(["node", str(RUN), module, export, f.name, "--out", str(BOOKKEEPING / out)], check=True)
+  subprocess.run(["node", str(RUN), "--conditions", "react-server", module, export, f.name, "--out", str(BOOKKEEPING / out)], check=True)
 
 
 def main() -> None:
   rng = random.Random(SEED)
   record("ownerValues", [[]], "api06_owner_values.expected.json.gz")
-  record("registration", [[_invoice(rng), rng.choice(FORMS), rng.choice((None, None, "EXT-9"))] for _ in range(500)], "invoice_registration_lines.expected.json.gz")
-  record("creditNote", [[_invoice(rng, -1), rng.choice(FORMS), rng.choice((None, "A-42"))] for _ in range(400)], "invoice_credit_note_lines.expected.json.gz")
+  record("registration", [[_invoice(rng), rng.choice(FORMS), rng.choice((None, None, "EXT-9")), rng.choice((None, None, {"deferAccruals": False}, {"deferAccruals": True}))] for _ in range(500)], "invoice_registration_lines.expected.json.gz")
+  record("creditNote", [[_invoice(rng, -1), rng.choice(FORMS), rng.choice((None, "A-42")), rng.choice((None, None, {"deductionBookedSek": 0}, {"deductionBookedSek": 1500}, {"deductionBookedSek": 1e6}))] for _ in range(400)], "invoice_credit_note_lines.expected.json.gz")
   cash_cases = []
   for _ in range(500):
     invoice = _invoice(rng)
-    near = round(float(invoice["total"]) + rng.choice((0, 0.44, -0.56, 1, -1.2, 0.01)), 2)  # type: ignore[arg-type]
-    cash_cases.append([invoice, rng.choice(FORMS), rng.choice((None, "Kund AB")), rng.choice(("1930", "1940")), rng.choice((None, near, round(near), 0))])
+    near = round(float(invoice["total"]) + rng.choice((0, 0.44, -0.56, 1, -1.2, 0.01, 7.5, 40, -20)), 2)  # type: ignore[arg-type]
+    cash_cases.append(
+      [
+        invoice,
+        rng.choice(FORMS),
+        rng.choice((None, "Kund AB")),
+        rng.choice(("1930", "1940")),
+        rng.choice((None, near, round(near), 0)),
+        rng.choice((None, None, "2420", "3740")),
+        rng.choice((None, None, {"feeAccount": "6570"}, {"deferDeductionShare": True}, {"deferDeductionShare": True, "feeAccount": "6570"})),
+      ]
+    )
   record("cash", cash_cases, "invoice_cash_lines.expected.json.gz")
+  partial_cases = []
+  for _ in range(500):
+    invoice = _invoice(rng)
+    if rng.random() < 0.7:
+      invoice["currency"], invoice["exchange_rate"] = "SEK", None
+      invoice["items"] = [{k: v for k, v in it.items() if k not in ("deduction_type", "deduction_amount")} for it in invoice["items"]]  # type: ignore[attr-defined]
+      invoice.pop("deduction_total", None)
+    total = float(invoice["total"])  # type: ignore[arg-type]
+    prior = round(total * rng.choice((0, 0, 0.25, 0.3333, 0.8)), 2)
+    amount = rng.choice((round(total / 7, 2), round(total - prior, 2), 0.01, round(total * 0.1, 2), total * 2, 0))
+    partial_cases.append([invoice, rng.choice(FORMS), {"priorPaid": prior, "amount": amount}, rng.choice((None, "Kund AB")), "1930"])
+  record("cashPartial", partial_cases, "invoice_cash_partial_lines.expected.json.gz")
+  share_cases = [[_invoice(rng), rng.choice(FORMS), rng.choice((None, 0, 100, 1500, 1e6))] for _ in range(500)]
+  record("deductionShare", share_cases, "invoice_deduction_share_lines.expected.json.gz")
+  payment_cases = []
+  for _ in range(800):
+    invoice = _outstanding_invoice(rng)
+    part = rng.choice((None, None, None, round(float(invoice["total"]) / 3, 2), float(round(float(invoice["total"])))))  # type: ignore[arg-type]
+    payment_cases.append([invoice, rng.choice((None, "Kund AB")), rng.choice(("1930", "1940")), rng.choice((None, None, 0, 13.6, -25.5)), part])
+  record("payment", payment_cases, "invoice_payment_lines.expected.json.gz")
+  overpayment, fee = (None, None, "2420", "3740"), (None, None, "6570")
   record(
     "clearing",
-    [[_tx(rng), _clearing_invoice(rng), "Inbetalning kundfaktura", rng.choice((None, None, 95.6938, 100, 0)), rng.choice(("1930", "1940"))] for _ in range(800)],
+    [
+      [*_clearing_pair(rng), "Inbetalning kundfaktura", rng.choice((None, None, 95.6938, 100, 0)), rng.choice(("1930", "1940")), rng.choice(overpayment), rng.choice(fee)]
+      for _ in range(1200)
+    ],
     "invoice_payment_clearing_lines.expected.json.gz",
   )
   record(
     "matchClearing",
-    [[_tx(rng), _clearing_invoice(rng), rng.choice((None, 100)), rng.choice(("1930", "1940"))] for _ in range(300)],
+    [[*_clearing_pair(rng), rng.choice((None, 100)), rng.choice(("1930", "1940")), rng.choice(overpayment), rng.choice(fee)] for _ in range(400)],
     "invoice_match_clearing_lines.expected.json.gz",
   )
   record(

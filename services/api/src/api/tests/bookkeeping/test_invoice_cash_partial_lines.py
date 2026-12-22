@@ -12,6 +12,7 @@ import importlib
 import json
 import math
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -19,11 +20,6 @@ from api.bookkeeping.invoice_lines import build_credit_note_lines, build_invoice
 from api.invoices.build_credit_note import build_credit_note_item
 from api.money import round_ore_double, to_double
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildInvoiceCashPartialLines")
-
-pytestmark = INVOICE_LINES_HEAD
 
 
 @pytest.fixture(autouse=True)
@@ -188,7 +184,7 @@ class TestBuildInvoiceCashPartialLines:
 
     assert rows(last["lines"]) == [["1930", 334.56, 0], ["3001", 0, 267.65], ["2611", 0, 66.91]]
     assert last["settles"] is True
-    assert last["paidAfter"] == 1234.56
+    assert last["paidAfter"] == Decimal("1234.56")
     assert last["description"] == "Kontant slutbetalning kundfaktura 2026-042, Kund AB"
 
   def test_reports_what_the_earlier_installments_recognised_per_account(self) -> None:
@@ -264,7 +260,7 @@ class TestBuildInvoiceCashPartialLines:
     assert net_by_cell(all_lines(entries)) == net_by_cell(whole_payment(invoice))
 
   def test_splits_an_invoice_without_loaded_items_from_its_header_amounts(self) -> None:
-    invoice = invoice_with([], subtotal=800, vat_amount=200, total=1000, items=[])
+    invoice = invoice_with([], subtotal=800, vat_amount=200, total=1000)
     entries = pay_in_installments(invoice, [333.33, 666.67])
     assert rows(entries[0]["lines"]) == [["1930", 333.33, 0], ["3001", 0, 266.66], ["2611", 0, 66.67]]
     assert net_by_cell(all_lines(entries)) == {"3001|{}": 800, "2611|{}": 200}

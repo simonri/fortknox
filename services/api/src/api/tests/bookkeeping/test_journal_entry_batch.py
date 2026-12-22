@@ -18,12 +18,9 @@ from api.bookkeeping.journal_entry_batch import create_journal_entries
 from api.bookkeeping.service import AccrualDraftPostedByScheduleError
 from api.dimensions import service as dimensions
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, normalize_line_dimensions
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 
 pytestmark = pytest.mark.asyncio
-
-BATCH_HEAD = behind_pin("files", "src/lib/bookkeeping/journal-entry-batch.ts", "the accrual refusal and the business-event link")
 
 
 class MandatoryDimensionMissingError(Exception):
@@ -225,7 +222,6 @@ async def test_a_required_dimension_missing_on_the_second_voucher_refuses_before
   assert eng.named("draft") == [] and eng.named("commit") == []
 
 
-@BATCH_HEAD
 async def test_a_periodisering_voucher_in_the_set_refuses_the_whole_set_before_anything_is_drafted(eng: Engine) -> None:
   accrual_set = [SET[0], voucher("Periodisering", ("5010", "1790"), source_type="accrual", voucher_series="A")]
   with pytest.raises(AccrualDraftPostedByScheduleError):
@@ -307,7 +303,6 @@ async def test_without_an_event_link_drafts_every_voucher_with_exactly_the_four_
 LINK = {"id": "ev-1", "role": "produced", "onFailure": "abort"}
 
 
-@BATCH_HEAD
 async def test_with_an_event_link_every_draft_carries_it_and_every_link_is_written_before_the_first_commit(eng: Engine) -> None:
   await run(SET, {"businessEvent": LINK})
   assert [(args[3:], kwargs) for args, kwargs in eng.draft_calls] == [((input_, {"businessEvent": LINK}), {}) for input_ in SET]
@@ -317,7 +312,6 @@ async def test_with_an_event_link_every_draft_carries_it_and_every_link_is_writt
   assert max(i for i, name in enumerate(order) if name == "draft") < min(i for i, name in enumerate(order) if name == "commit")
 
 
-@BATCH_HEAD
 async def test_a_link_refused_on_a_later_voucher_stops_the_whole_set_before_any_number(eng: Engine) -> None:
   refused = RuntimeError("link_business_event refused")
   # The engine cancels the draft whose link it could not write, then raises.

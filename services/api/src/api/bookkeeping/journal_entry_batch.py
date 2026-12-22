@@ -10,10 +10,18 @@ was refused after voucher 1 was numbered. So the engine's checks run for the who
      cancels the drafts made so far and nothing reaches the ledger;
   3. commit_entry per draft, in order (commit_entry re-checks the required rules as the authority).
 
+An API key's unattended ceiling is asked per voucher before step 1 too, and a periodisering voucher (source_type
+'accrual', posted only by its schedule) refuses the set there.
+
 What remains is non-deterministic (a transient database error, a rule or lock changed between the phases): the
 vouchers committed by then stay posted, the remaining drafts are cancelled and the error is re-raised.
+
+The posting port's options.businessEvent is the set's one business event, already recorded. Every draft carries the
+link, written in step 2 before the first voucher number: a link refused under strict mode on any voucher stops the whole
+set with no number drawn.
 """
 
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -21,24 +29,37 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
-from api.bookkeeping.service import BookkeepingDatabaseError
+from api.bookkeeping.service import AccrualDraftPostedByScheduleError, BookkeepingDatabaseError
+from api.bookkeeping.unattended_ceiling import assert_lines_within_unattended_ceiling
 from api.common.js_error import error_message
 from api.dimensions import service as dimensions
 
 log = structlog.get_logger("bookkeeping.journal-entry-batch")
 
 
-async def create_journal_entries(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, inputs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def create_journal_entries(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, inputs: list[dict[str, Any]], options: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
   """createJournalEntries: draft every voucher, then commit them in order; the posted entries in input order."""
   if not inputs:
     return []
 
+  # Asked for the whole set before the first number: commit_entry asks both again, but by then a refusal of voucher k
+  # would leave the ones before it posted.
+  for input_ in inputs:
+    assert_lines_within_unattended_ceiling(input_["lines"])
+  if any(input_.get("source_type") == "accrual" for input_ in inputs):
+    raise AccrualDraftPostedByScheduleError()
   await _assert_required_dimensions(session, company_id, inputs)
 
+  business_event = (options or {}).get("businessEvent")
   drafts: list[dict[str, Any]] = []
   try:
     for input_ in inputs:
-      draft = await engine.create_draft_entry(session, company_id, user_id, input_)
+      if business_event:
+        draft = await engine.create_draft_entry(session, company_id, user_id, input_, {"businessEvent": business_event})
+      else:
+        draft = await engine.create_draft_entry(session, company_id, user_id, input_)
       if not draft or not draft.get("id"):
         raise BookkeepingDatabaseError("create_draft_entry", "the draft could not be read back")
       drafts.append(draft)

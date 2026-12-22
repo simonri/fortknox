@@ -23,12 +23,6 @@ from api.bookkeeping.invoice_entries import (
 from api.bookkeeping.invoice_lines import generate_rot_rut_lines
 from api.money import round_ore, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured, make_invoice, make_item
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/invoice-lines.ts", "generateRotRutLines books the deduction the row stores, whole kronor when unsaved"
-)
-INVOICE_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "buildInvoicePaymentLines clears what 1510 carries (carried_sek)")
 
 
 def build_invoice_payment_lines(*args: Any) -> dict[str, Any]:
@@ -686,14 +680,12 @@ async def test_partial_payment_with_rate_converts_the_partial_amount(captured: C
   assert find(input_, "1510")["credit_amount"] == 4600  # type: ignore[index]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_build_invoice_payment_lines_clears_what_1510_carries_not_total_sek() -> None:
   invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
   built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930")
-  assert rows(built["lines"]) == [["1930", 1965.44, 0], ["1510", 0, 1965.44]]
+  assert rows(built["lines"]) == [["1930", D("1965.44"), 0], ["1510", 0, D("1965.44")]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_sek_invoice_whose_issue_verifikat_booked_the_oresavrundning_settlement_clears_what_1510_carries() -> None:
   """crm#1553."""
   invoice = make_invoice(currency="SEK", total=17176.25, remaining_amount=17176.25, paid_amount=0)
@@ -704,7 +696,6 @@ def test_sek_invoice_whose_issue_verifikat_booked_the_oresavrundning_settlement_
   assert rows(part["lines"]) == [["1930", 5000, 0], ["1510", 0, 5000]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_whole_krona_remainder_while_1510_still_carries_the_issue_ore_bank_takes_the_kronor_left_3740_the_gap() -> None:
   # 999,75 issued at 1 000 (Cr 3740 0,25), 499,75 paid: 500 open, 1510 carries 500,25.
   up = make_invoice(currency="SEK", total=999.75, remaining_amount=500, paid_amount=499.75)
@@ -727,17 +718,13 @@ def test_whole_krona_remainder_while_1510_still_carries_the_issue_ore_bank_takes
 
 
 # A stated difference, measured from the rate, on a ledger that says otherwise.
-
-
-@INVOICE_ENTRIES_HEAD
 def test_stated_difference_keeps_the_bank_at_what_arrived_the_ore_the_ledger_adds_lands_on_3960() -> None:
   # 176.70 EUR at 11.123 is 1965.43 at the rate, registered 1965.44; 1979.04 kr arrived.
   invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
   built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930", 13.61)
-  assert rows(built["lines"]) == [["1930", 1979.04, 0], ["1510", 0, 1965.44], ["3960", 0, 13.6]]
+  assert rows(built["lines"]) == [["1930", D("1979.04"), 0], ["1510", 0, D("1965.44")], ["3960", 0, D("13.6")]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_stated_difference_keeps_the_bank_at_what_arrived_after_a_rattelse() -> None:
   # 1000 EUR at 11, ledger corrected to 10 500; 11 200 kr arrived.
   invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
@@ -745,21 +732,18 @@ def test_stated_difference_keeps_the_bank_at_what_arrived_after_a_rattelse() -> 
   assert rows(built["lines"]) == [["1930", 11200, 0], ["1510", 0, 10500], ["3960", 0, 700]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_stated_difference_books_a_loss_on_7960_when_less_arrived_than_the_ledger_carries() -> None:
   invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
   built = build_invoice_payment_lines({**invoice, "carried_sek": 11500}, None, "1930", -100)
   assert rows(built["lines"]) == [["1930", 10900, 0], ["1510", 0, 11500], ["7960", 600, 0]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_stated_difference_adds_no_zero_line_when_the_difference_closes_the_gap() -> None:
   invoice = make_invoice(currency="EUR", exchange_rate=11.123, total=176.7, total_sek=1965.43, remaining_amount=176.7)
   built = build_invoice_payment_lines({**invoice, "carried_sek": 1965.44}, None, "1930", 0.01)
-  assert rows(built["lines"]) == [["1930", 1965.44, 0], ["1510", 0, 1965.44]]
+  assert rows(built["lines"]) == [["1930", D("1965.44"), 0], ["1510", 0, D("1965.44")]]
 
 
-@INVOICE_ENTRIES_HEAD
 def test_stated_difference_with_no_ledger_figure_books_the_difference_as_stated() -> None:
   invoice = make_invoice(currency="EUR", exchange_rate=11, total=1000, total_sek=11000, remaining_amount=1000)
   built = build_invoice_payment_lines(invoice, None, "1930", 200)
@@ -952,7 +936,6 @@ async def test_discounted_rot_line_books_the_net_based_deduction(captured: Captu
   assert dsum(input_["lines"], "debit_amount") == dsum(input_["lines"], "credit_amount")
 
 
-@INVOICE_LINES_HEAD
 @pytest.mark.asyncio
 async def test_books_the_deduction_the_invoice_stores_a_whole_krona_rut_claim_leaves_419_50_on_1510(captured: Captured) -> None:
   # 670 + 25 % moms = 837,50; RUT 50 % = 418,75, saved as the 418 kr Skatteverket pays. The customer owes 419,50 and
@@ -988,7 +971,6 @@ async def test_an_invoice_saved_with_an_ore_deduction_keeps_booking_the_ore_it_w
   assert find(input_, "1510")["debit_amount"] == 418.75  # type: ignore[index]
 
 
-@INVOICE_LINES_HEAD
 def test_rows_never_saved_carry_no_amount_and_book_what_saving_would_store() -> None:
   draft_row = make_item(unit_price=670, line_total=670, vat_amount=167.5, deduction_type="rut")
   draft_row.pop("deduction_amount", None)

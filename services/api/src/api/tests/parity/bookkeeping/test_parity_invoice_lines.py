@@ -1,7 +1,9 @@
-"""bookkeeping.api.06 against Accounted, recorded by docs/port/tools/parity/record_bookkeeping_invoice_lines.py:
+"""bookkeeping.api.06 and bookkeeping.delta.21 against Accounted, recorded by docs/port/tools/parity/record_bookkeeping_invoice_lines.py:
 
-- api.bookkeeping.invoice_lines (buildInvoiceRegistrationLines, buildCreditNoteLines, buildInvoiceCashLines) over
+- api.bookkeeping.invoice_lines (buildInvoiceRegistrationLines, buildCreditNoteLines, buildInvoiceCashLines,
+  buildInvoiceCashPartialLines with installmentOutputVat, buildDeductionRecognitionLines, buildDeductionCarryLines) over
   seeded invoices, a refusal recorded as the throw;
+- api.bookkeeping.invoice_entries (buildInvoicePaymentLines);
 - api.bookkeeping.invoice_payment_lines (buildInvoicePaymentClearingLines, buildInvoiceMatchClearingLines);
 - api.bookkeeping.ledger_line_amount (ledgerLineAmountIn, ledgerLineSideAmountIn, documentCurrency);
 - the owner values the chunk copied as stubs (RULINGS 1): api.invoices.service.DEDUCTION_TYPE_LABELS and
@@ -11,18 +13,24 @@ The builders call ledger's and invoicing's still-stubbed helpers; those run as t
 tests/bookkeeping/invoice_fakes.py) until the owners land.
 """
 
+from typing import Any
+
 import pytest
-from api.bookkeeping.invoice_lines import build_credit_note_lines, build_invoice_cash_lines, build_invoice_registration_lines
+from api.bookkeeping.invoice_entries import build_invoice_payment_lines
+from api.bookkeeping.invoice_lines import (
+  build_credit_note_lines,
+  build_deduction_carry_lines,
+  build_deduction_recognition_lines,
+  build_invoice_cash_lines,
+  build_invoice_cash_partial_lines,
+  build_invoice_registration_lines,
+  installment_output_vat,
+)
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, build_invoice_payment_clearing_lines
 from api.bookkeeping.ledger_line_amount import document_currency, ledger_line_amount_in, ledger_line_side_amount_in
 from api.invoices.service import DEDUCTION_TYPE_LABELS
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-
-# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
-# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
-# amounts on a half öre. bookkeeping re-records it at its delta (FOLLOWUPS).
-STALE_PIN = "bookkeeping fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until bookkeeping re-records it"
 
 
 @pytest.fixture(autouse=True)
@@ -38,19 +46,40 @@ def test_owner_values_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(owner_values, parity_fixture("bookkeeping/api06_owner_values.expected.json.gz"))
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_registration_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_invoice_registration_lines, parity_fixture("bookkeeping/invoice_registration_lines.expected.json.gz"))
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_credit_note_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_credit_note_lines, parity_fixture("bookkeeping/invoice_credit_note_lines.expected.json.gz"))
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_cash_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_invoice_cash_lines, parity_fixture("bookkeeping/invoice_cash_lines.expected.json.gz"))
+
+
+def cash_partial(*args: Any) -> dict[str, Any]:
+  built = build_invoice_cash_partial_lines(*args)
+  return {**built, "outputVat": installment_output_vat(built["lines"])} if built["ok"] else built
+
+
+def deduction_share(invoice: dict[str, Any], entity_type: str, paid_sek: Any) -> dict[str, Any]:
+  return {
+    "recognition": build_deduction_recognition_lines(invoice, entity_type, paid_sek),
+    "carry": build_deduction_carry_lines(invoice, entity_type),
+  }
+
+
+def test_cash_partial_lines_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(cash_partial, parity_fixture("bookkeeping/invoice_cash_partial_lines.expected.json.gz"))
+
+
+def test_deduction_share_lines_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(deduction_share, parity_fixture("bookkeeping/invoice_deduction_share_lines.expected.json.gz"))
+
+
+def test_payment_lines_match_ts(parity_fixture, assert_parity) -> None:
+  assert_parity(build_invoice_payment_lines, parity_fixture("bookkeeping/invoice_payment_lines.expected.json.gz"))
 
 
 def test_payment_clearing_lines_match_ts(parity_fixture, assert_parity) -> None:

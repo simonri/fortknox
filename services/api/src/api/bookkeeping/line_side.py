@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any, TypedDict
 
 from api.currency.currency_utils import is_kronor_currency
-from api.money import Number, from_double, js_round2, to_double
+from api.money import Number, from_double, round_ore, to_double
 
 
 class LineSides(TypedDict):
@@ -21,7 +21,7 @@ class LineSides(TypedDict):
 
 def debit_natural(amount: Number) -> LineSides:
   """A debit-natural amount: positive on the debit side, negative flipped to the credit side (öre-rounded first)."""
-  rounded = js_round2(amount)
+  rounded = round_ore(amount)
   if rounded < 0:
     return {"debit_amount": Decimal(0), "credit_amount": -rounded}
   return {"debit_amount": rounded, "credit_amount": Decimal(0)}
@@ -29,7 +29,7 @@ def debit_natural(amount: Number) -> LineSides:
 
 def credit_natural(amount: Number) -> LineSides:
   """A credit-natural amount: positive on the credit side, negative flipped to the debit side (öre-rounded first)."""
-  rounded = js_round2(amount)
+  rounded = round_ore(amount)
   if rounded < 0:
     return {"debit_amount": -rounded, "credit_amount": Decimal(0)}
   return {"debit_amount": Decimal(0), "credit_amount": rounded}

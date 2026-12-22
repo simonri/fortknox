@@ -8,12 +8,11 @@ invoicePaymentBusinessEvent (invoice-business-events.ts, bookkeeping.api.14).
 """
 
 import importlib
+from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.tests.port_manifest import behind_pin
 
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "installmentOutputVat")
 # The posting port (bookkeeping.api.18), as test_accruals_route_engine_input.py names it.
 POSTING_PORT = "api.bookkeeping.posting_mode.posting_events_mode"
 
@@ -31,10 +30,9 @@ def _lines(name: str) -> Any:
 
 
 class TestInstallmentOutputVat:
-  @INVOICE_LINES_HEAD
   def test_sums_the_net_credit_on_the_moms_lines_to_the_ore(self) -> None:
     installment_output_vat = _lines("installment_output_vat")
-    assert installment_output_vat(LINES) == 90.71
+    assert installment_output_vat(LINES) == Decimal("90.71")
     assert installment_output_vat([{"account_number": "1930", "debit_amount": 100, "credit_amount": 0}]) == 0
 
 

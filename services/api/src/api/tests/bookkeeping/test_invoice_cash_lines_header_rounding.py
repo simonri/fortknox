@@ -14,9 +14,6 @@ import pytest
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildInvoiceCashLines books the header's own öresavrundning on 3740")
 
 
 @pytest.fixture(autouse=True)
@@ -78,25 +75,21 @@ def has_3740(lines: list[dict[str, Any]]) -> bool:
 
 
 class TestBuildInvoiceCashLinesOnAHeaderTotalRoundedToWholeKronor:
-  @INVOICE_LINES_HEAD
   def test_marked_paid_1930_the_10156_owed_revenue_and_moms_the_rows_3740_debits_the_025(self) -> None:
     lines = build_invoice_cash_lines(invoice(), "aktiebolag", None, "1930")["lines"]
     assert rows(lines) == [["1930", 10156, 0], ["3001", 0, 8125], ["2611", 0, 2031.25], ["3740", 0.25, 0]]
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_a_bank_payment_006_short_the_invoice_rounding_and_the_bank_gap_each_on_a_3740_line(self) -> None:
     lines = build_invoice_cash_lines(invoice(), "aktiebolag", None, "1930", 10155.94)["lines"]
     assert rows(lines) == [["1930", 10155.94, 0], ["3001", 0, 8125], ["2611", 0, 2031.25], ["3740", 0.25, 0], ["3740", 0.06, 0]]
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_a_bank_payment_090_short_no_3740_line_reaches_a_krona(self) -> None:
     lines = build_invoice_cash_lines(invoice(), "aktiebolag", None, "1930", 10155.1)["lines"]
     assert rows(lines) == [["1930", 10155.1, 0], ["3001", 0, 8125], ["2611", 0, 2031.25], ["3740", 0.25, 0], ["3740", 0.9, 0]]
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_a_header_rounded_up_rows_123456_total_1235_3740_credits_the_044(self) -> None:
     inv = invoice(
       total=1235,

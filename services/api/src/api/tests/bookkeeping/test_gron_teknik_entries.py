@@ -30,7 +30,6 @@ from api.tests.port_manifest import behind_pin
 pytestmark = pytest.mark.asyncio
 
 PAYMENT_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash preview books the customer's share only")
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildDeductionCarryLines")
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -232,7 +231,6 @@ async def test_the_cash_method_payment_preview_books_the_customers_share_only_th
   assert next(line for line in lines if line["account_number"] == "2611")["credit_amount"] == "17250"
 
 
-@INVOICE_LINES_HEAD
 async def test_skatteverkets_share_names_its_kind_on_the_year_end_carry_gron_teknik_and_rot_on_a_rot_invoice(captured: Captured) -> None:
   from api.bookkeeping import invoice_lines
 

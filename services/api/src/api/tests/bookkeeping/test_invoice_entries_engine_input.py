@@ -26,7 +26,6 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, record_engine_call, without_event_links
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,9 +39,6 @@ PERIOD = "00000000-0000-4000-8000-00000000f001"
 OPERATION = "00000000-0000-4000-8000-00000000e002"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-INVOICE_ENTRIES_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/invoice-entries.ts", "createInvoiceJournalEntry and createCreditNoteJournalEntry take the door's posting context"
-)
 
 
 def invoice_id(index: int) -> str:
@@ -436,7 +432,6 @@ def _event_ids(run: dict[str, Any]) -> list[str]:
 
 
 class TestCustomerInvoiceGeneratorsEngineInput:
-  @INVOICE_ENTRIES_HEAD
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch)

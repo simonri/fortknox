@@ -18,9 +18,6 @@ import pytest
 from api.bookkeeping import invoice_lines
 from api.money import round_ore, sum_ore
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "the two-step ROT/RUT split (splitDeductionShare and what builds on it)")
 
 
 @pytest.fixture(autouse=True)
@@ -112,7 +109,6 @@ def has(row: dict[str, Any], **expected: Any) -> None:
   assert {k: row.get(k) for k in expected} == expected
 
 
-@INVOICE_LINES_HEAD
 class TestSplitDeductionShareSkatteverketsWorkedExample:
   def test_takes_3_000_revenue_and_750_moms_off_the_labour_line(self) -> None:
     split = lines_module("split_deduction_share")(skv_items(), "SEK")
@@ -131,7 +127,6 @@ class TestSplitDeductionShareSkatteverketsWorkedExample:
     assert split_deduction_share(None, "SEK") is None
 
 
-@INVOICE_LINES_HEAD
 class TestKontantmetodenCustomerPaymentThenPayout:
   def test_the_payment_books_the_customer_share_19_250_to_the_bank_3_850_moms_no_1513(self) -> None:
     lines = cash(invoice())
@@ -217,7 +212,6 @@ def credit_note_lines(*options: dict[str, Any]) -> list[dict[str, Any]]:
   return lines_module("build_credit_note_lines")(note, "aktiebolag", "A-42", *options)
 
 
-@INVOICE_LINES_HEAD
 class TestAKreditfakturaOfAKontantmetodRotRutInvoice:
   def test_reverses_only_the_customers_share_back_onto_1510_while_skatteverkets_share_is_unbooked(self) -> None:
     lines = credit_note_lines({"deductionBookedSek": 0})

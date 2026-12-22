@@ -15,11 +15,6 @@ from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, cr
 from api.money import to_double
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import Captured
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/invoice-lines.ts", "outside_scope revenue lines read 'Dröjsmålsränta faktura <nr>' and keep their interest account"
-)
 
 
 def make_item(**overrides: Any) -> dict[str, Any]:
@@ -105,7 +100,6 @@ class TestTheVatDeclarationOfARantefaktura:
 
 @pytest.mark.asyncio
 class TestTheVerifikatOfARantefaktura:
-  @INVOICE_LINES_HEAD
   async def test_debit_1510_credit_8313_no_output_vat_described_as_drojsmalsranta(self, captured: Captured) -> None:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(), "aktiebolag")  # type: ignore[arg-type]
     input_ = captured.input

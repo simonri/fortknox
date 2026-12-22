@@ -28,7 +28,6 @@ from api.tests.port_manifest import behind_pin
 
 LINE_VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-line-amounts.ts", "computeLineVat (invoicing.delta.07)")
 TEMPLATE_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "applyTemplate rounds the exact half up, netVat (bookkeeping.delta.22)")
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "a header books the VAT it states, splitDeductionShare (bookkeeping.delta.21)")
 
 
 @pytest.fixture(autouse=True)
@@ -121,7 +120,6 @@ class TestTheVatInsideAGrossAmountVatFirstNetAsWhatIsLeft:
     assert total_first.row_net_from_invoice_totals(total=1.26, vat=None, rate=0.12, reverse_charge=False) == 1.12
     assert total_first.row_net_from_invoice_totals(total=0.14, vat=None, rate=0.12, reverse_charge=False) == 0.12
 
-  @INVOICE_LINES_HEAD
   def test_skatteverkets_share_of_a_rot_line_at_12_percent(self) -> None:
     item = {
       "id": "item-1",
@@ -183,7 +181,6 @@ def legacy_row(index: int, line_total: float, vat_amount: float) -> dict[str, An
 
 
 class TestAnInvoiceBookedFromItsHeaderBooksTheVatItStates:
-  @INVOICE_LINES_HEAD
   def test_the_registration_entry_credits_the_stored_vat_and_balances(self) -> None:
     lines = registration(LINE_VAT)
     assert credit(lines, "2611") == Decimal("0.24")
@@ -199,7 +196,6 @@ class TestAnInvoiceBookedFromItsHeaderBooksTheVatItStates:
     assert dec(of_account(lines, "2611")["debit_amount"]) == Decimal("0.24")
     assert balances(lines)
 
-  @INVOICE_LINES_HEAD
   def test_the_legacy_rows_without_a_per_line_rate_book_the_vat_they_state_too(self) -> None:
     lines = registration({**LINE_VAT, "items": [legacy_row(index, 0.33, 0.08) for index in range(3)]})
     assert credit(lines, "2611") == Decimal("0.24")
@@ -208,7 +204,6 @@ class TestAnInvoiceBookedFromItsHeaderBooksTheVatItStates:
   # The stored header adds up on every invoice in production (0 of 205 411 differ, 2026-11-01), so a door that books
   # the stated figures balances by construction. The VAT here sits up to 3 öre from subtotal x rate: per-line
   # rounding, or several rates on one invoice, puts it there.
-  @INVOICE_LINES_HEAD
   @pytest.mark.parametrize(("vat_treatment", "rate"), [("standard_25", 0.25), ("reduced_12", 0.12), ("reduced_6", 0.06)])
   def test_every_door_balances_on_every_header_that_adds_up(self, vat_treatment: str, rate: float) -> None:
     for subtotal_ore in range(100, 30001, 37):
@@ -234,13 +229,11 @@ class TestAnInvoiceBookedFromItsHeaderBooksTheVatItStates:
 
   # A header that does not add up is not bookable: the entry stays unbalanced and the engine refuses it, as the
   # trigger would.
-  @INVOICE_LINES_HEAD
   def test_a_header_that_does_not_add_up_does_not_balance(self) -> None:
     assert not balances(registration({**HEADER, "subtotal": 100, "vat_amount": 24.99, "total": 125}))
 
   # A treatment without Swedish VAT, or none, has no output account: the debit stays above the credits and the engine
   # refuses it, as this door always has.
-  @INVOICE_LINES_HEAD
   @pytest.mark.parametrize("vat_treatment", ["reverse_charge", "export", "exempt", None])
   def test_a_sek_header_stating_vat_under_a_treatment_without_it_stays_refused(self, vat_treatment: str | None) -> None:
     stated = {**HEADER, "vat_treatment": vat_treatment, "subtotal": 100, "vat_amount": 25, "total": 125}
@@ -252,7 +245,6 @@ class TestAnInvoiceBookedFromItsHeaderBooksTheVatItStates:
   # One treatment has one account. VAT further from its rate than rounding explains is several rates or a momsfri
   # part, and the items that could split it are not loaded: booking it on one account puts moms in the wrong ruta, so
   # the entry stays refused.
-  @INVOICE_LINES_HEAD
   @pytest.mark.parametrize(
     ("vat_treatment", "subtotal", "vat_amount"),
     [

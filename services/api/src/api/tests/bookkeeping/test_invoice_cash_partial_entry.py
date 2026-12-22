@@ -20,12 +20,9 @@ import pytest
 from api.bookkeeping import engine
 from api.tests.fixtures.kontantmetod_carry import CashCompany, insert_customer_invoice, next_seq, seed_cash_company, storno_entry
 from api.tests.fixtures.pg import Line, insert_posted_journal_entry, scalar
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
-INVOICE_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "createInvoiceCashPartialEntry and checkPriorCashRecognition")
-
-pytestmark = [INVOICE_ENTRIES_HEAD, pytest.mark.asyncio]
+pytestmark = pytest.mark.asyncio
 
 
 def _entries(name: str) -> Any:

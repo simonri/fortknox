@@ -19,7 +19,6 @@ from api.invoices.build_credit_note import build_credit_note_fields, build_credi
 from api.money import round_ore
 from api.tests.port_manifest import behind_pin
 
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "buildCreditNoteLines turns each row around (accounted#58)")
 CREDIT_NOTE_ITEM_HEAD = behind_pin("files", "src/lib/invoices/build-credit-note-item.ts", "a credit note row is the original row negated")
 CREDIT_NOTE_HEAD = behind_pin("files", "src/lib/invoices/build-credit-note.ts", "the credit note header is the original's negated")
 
@@ -159,7 +158,7 @@ _MIRRORED = {"no rows: the header fallback"}
 def _scenario(name: str, source: dict[str, Any]) -> Any:
   if name in _MIRRORED:
     return pytest.param(name, source, id=name)
-  return pytest.param(name, source, id=name, marks=[INVOICE_LINES_HEAD, CREDIT_NOTE_ITEM_HEAD, CREDIT_NOTE_HEAD])
+  return pytest.param(name, source, id=name, marks=[CREDIT_NOTE_ITEM_HEAD, CREDIT_NOTE_HEAD])
 
 
 class TestBuildCreditNoteLinesTurnsTheOriginalAround:
@@ -187,14 +186,12 @@ class TestBuildCreditNoteLinesTurnsTheOriginalAround:
     )
     assert round_ore(receivable) == -_d(credit_note["total"])
 
-  @INVOICE_LINES_HEAD
   @CREDIT_NOTE_ITEM_HEAD
   @CREDIT_NOTE_HEAD
   def test_the_reported_case_credits_900_revenue_225_moms_and_1125_on_1510(self) -> None:
     credit = build_credit_note_lines(credit_note_of(SCENARIOS[0][1]), "aktiebolag")
     assert sides(credit) == [("3001", 900, 0), ("2611", 225, 0), ("1510", 0, 1125)]
 
-  @INVOICE_LINES_HEAD
   @CREDIT_NOTE_ITEM_HEAD
   @CREDIT_NOTE_HEAD
   def test_a_rabatt_on_its_own_account_is_credited_back_there_not_debited_a_second_time(self) -> None:

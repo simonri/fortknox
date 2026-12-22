@@ -13,9 +13,6 @@ from api.bookkeeping.invoice_lines import generate_per_rate_lines
 from api.money import to_double
 from api.reports.service import ACCOUNT_RUTA
 from api.tests.bookkeeping.invoice_fakes import Captured
-from api.tests.port_manifest import behind_pin
-
-INVOICE_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-lines.ts", "reverse_charge_domestic lines never defer, never take a line override")
 
 
 def make_item(**overrides: Any) -> dict[str, Any]:
@@ -103,7 +100,6 @@ class TestGetRevenueAccountForDomesticReverseCharge:
 # Every verifikat case needs both chunks, except the header-only fallback, which only needs the account.
 @pytest.mark.asyncio
 class TestTheVerifikatOfADomesticReverseChargeInvoice:
-  @INVOICE_LINES_HEAD
   async def test_debit_1510_credit_3231_no_output_vat(self, captured: Captured) -> None:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(), "aktiebolag")  # type: ignore[arg-type]
     input_ = captured.input
@@ -113,7 +109,6 @@ class TestTheVerifikatOfADomesticReverseChargeInvoice:
     assert no_output_vat(input_)
     expect_balanced(input_)
 
-  @INVOICE_LINES_HEAD
   async def test_a_per_line_account_override_does_not_move_the_sale_out_of_ruta_41(self, captured: Captured) -> None:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(items=[make_item(revenue_account="3011")]), "aktiebolag")  # type: ignore[arg-type]
     assert revenue_accounts(captured.input) == ["3231"]
@@ -122,7 +117,6 @@ class TestTheVerifikatOfADomesticReverseChargeInvoice:
     await create_invoice_journal_entry(None, "company-1", "user-1", make_invoice(items=[]), "aktiebolag")  # type: ignore[arg-type]
     assert revenue_accounts(captured.input) == ["3231"]
 
-  @INVOICE_LINES_HEAD
   async def test_the_credit_note_reverses_3231(self, captured: Captured) -> None:
     credit_note = make_invoice(
       id="cn-1",
@@ -141,7 +135,6 @@ class TestTheVerifikatOfADomesticReverseChargeInvoice:
     assert no_output_vat(input_)
     expect_balanced(input_)
 
-  @INVOICE_LINES_HEAD
   async def test_kontantmetoden_recognises_the_sale_on_3231_at_payment(self, captured: Captured) -> None:
     await create_invoice_cash_entry(None, "company-1", "user-1", make_invoice(), "2026-10-20", "enskild_firma", None, "1930")  # type: ignore[arg-type]
     input_ = captured.input
@@ -151,7 +144,6 @@ class TestTheVerifikatOfADomesticReverseChargeInvoice:
 
 
 class TestPeriodiseringNeverDefersADomesticReverseChargeLine:
-  @INVOICE_LINES_HEAD
   def test_books_3231_not_the_29xx_interim_account_even_when_the_line_carries_a_period(self) -> None:
     lines = generate_per_rate_lines(
       [make_item(accrual_period_start="2026-10-01", accrual_period_end="2027-03-31")],

@@ -27,7 +27,6 @@ ACCRUAL = {"accrual_period_start": "2026-01-01", "accrual_period_end": "2026-12-
 # supplier-invoice-entries.ts (bookkeeping.delta.22) and invoice-entries.ts (bookkeeping.delta.21); their cases are
 # behind the pin until those chunks port them. Cases the old-pin builders already pass run unmarked.
 SUPPLIER_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the upplupen kostnad month-end guard")
-INVOICE_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-entries.ts", "the upplupen intäkt month-end guard")
 
 UNLOCKED: dict[str, Any] = {"locked": False, "fiscal_period_id": "period-1"}
 
@@ -326,7 +325,6 @@ def accrued_income_invoice(**overrides: Any) -> dict[str, Any]:
   )
 
 
-@INVOICE_ENTRIES_HEAD
 async def test_accrued_income_credits_1790_with_the_net_and_keeps_1510_and_the_moms_on_the_invoice_date(captured: Captured, period_lock: PeriodLock) -> None:
   await create_invoice_journal_entry({}, "company-1", "user-1", accrued_income_invoice(), "aktiebolag")  # type: ignore[arg-type]
   input_ = captured.input
@@ -340,7 +338,6 @@ async def test_accrued_income_credits_1790_with_the_net_and_keeps_1510_and_the_m
   assert period_lock.dates == ["2026-08-31", "2026-09-30"]
 
 
-@INVOICE_ENTRIES_HEAD
 async def test_accrued_income_refuses_the_whole_booking_posting_nothing_when_one_of_the_months_is_locked(captured: Captured, period_lock: PeriodLock) -> None:
   period_lock.locked["2026-08-31"] = {"locked": True, "reason": "period_locked_at_set", "fiscal_period_id": "period-1"}
   with pytest.raises(Exception) as refused:
@@ -349,7 +346,6 @@ async def test_accrued_income_refuses_the_whole_booking_posting_nothing_when_one
   assert captured.inputs == []
 
 
-@INVOICE_ENTRIES_HEAD
 async def test_accrued_income_refuses_a_17xx_period_reaching_the_invoice_month(captured: Captured) -> None:
   # The invoice date moved back after the draft.
   with pytest.raises(Exception) as refused:
