@@ -503,3 +503,5 @@ Bugs or improvements noticed in Accounted behavior that were ported as-is (PLAN 
 - banking.delta.03 part 2 for bookkeeping: UNKNOWN_VAT_REVIEW_TREATMENT (lib/bookkeeping/proposal.ts) is a local constant in AiCategorizeProposal.tsx until the web gets a proposal module; QuickReviewDialog (banking.delta.04) is what reads AssistantPick.vatUnknown and reverseChargeKind.
 - banking.delta.04 part 1 for purchasing.delta.08 and salary.api.11: when GET /expense-claims sends awaits_payout, make the field required in ExpenseClaimPickerDialog's ClaimRow and restore the TS filter (`r.awaits_payout && ...`).
 - banking.delta.04 part 1 for banking.api.19: DuplicateBookingDialog renders the `covering` and `skattekonto` candidates; api.transactions.booking_duplicate answers neither yet.
+- banking.delta.04 part 2 for purchasing.web.05: add the SupplierPaymentDialog case of payment-preview-lines.test.ts (the 15th) when that dialog lands.
+- banking.delta.04 part 2 for banking.web.09: InvoiceMatchDialog reads useBankHeldPaymentWarnings, whose stub answers no warnings until BankHeldPaymentNotes is ported.

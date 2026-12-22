@@ -1203,8 +1203,8 @@ src/components/transactions/__tests__/history-correction-affordance.test.ts,test
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,delta,delta b0b481b9d..f55bc8614: +3/-3; cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the picker source pins read the ported InvoicePicker.tsx and SupplierInvoicePicker.tsx)
 src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,155,done,"apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10; at the new pin, ported early by banking.delta.04"
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banking,21,274,done,"cases 21/21 (apps/web/src/components/transactions/invoice-match-dialog-fx.test.ts; the dialog pin reads the ported InvoiceMatchDialog.tsx, the locale pin apps/web/src/messages/{sv,en}.json)"
-src/components/transactions/__tests__/invoice-match-dialog-overpayment.test.ts,test,banking,4,55,todo,
-src/components/transactions/__tests__/invoice-match-dialog-payment-fee.test.ts,test,banking,5,65,todo,
+src/components/transactions/__tests__/invoice-match-dialog-overpayment.test.ts,test,banking,4,55,done,apps/web/src/components/transactions/invoice-match-dialog-overpayment.test.ts; cases 4/4; ported early by banking.delta.04
+src/components/transactions/__tests__/invoice-match-dialog-payment-fee.test.ts,test,banking,5,65,done,apps/web/src/components/transactions/invoice-match-dialog-payment-fee.test.ts; cases 5/5; ported early by banking.delta.04
 src/components/transactions/__tests__/match-allocation-paste.test.ts,test,banking,6,83,todo,
 src/components/transactions/__tests__/proposal-why-vat-dispute.test.ts,test,banking,3,30,todo,
 src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,11,114,todo,
