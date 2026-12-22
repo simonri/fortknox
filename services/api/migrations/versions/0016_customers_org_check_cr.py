@@ -20,10 +20,6 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 CONSTRAINT = "customers_individual_no_org_number"
-COMMENT = (
-  "A private person has no org number: the personnummer is held encrypted in personal_number. "
-  "An org_number that is empty or only whitespace counts as none."
-)
 
 
 def _replace(blanks: str) -> None:
@@ -32,7 +28,12 @@ def _replace(blanks: str) -> None:
       DROP CONSTRAINT {CONSTRAINT},
       ADD CONSTRAINT {CONSTRAINT} CHECK (customer_type <> 'individual' OR btrim(coalesce(org_number, ''), {blanks}) = '')
   """)
-  op.execute(f"COMMENT ON CONSTRAINT {CONSTRAINT} ON public.customers IS '{COMMENT}'")
+  # Dropping the constraint took its comment with it.
+  op.execute(f"""
+    COMMENT ON CONSTRAINT {CONSTRAINT} ON public.customers IS
+      'A private person has no org number: the personnummer is held encrypted in personal_number. '
+      'An org_number that is empty or only whitespace counts as none.'
+  """)
 
 
 def upgrade() -> None:
