@@ -30,13 +30,10 @@ from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user, scalar
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-at_pin = behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "written-off invoices as of period end; basis box and momskod per item")
 
 
 @pytest.fixture(autouse=True)
@@ -356,7 +353,6 @@ class TestCollectKontantmetodCutoff:
     assert (result.receivables[0].outstanding, result.receivables[0].vat) == (9200, 1840)
     assert (result.payables[0].outstanding, result.payables[0].vat) == (9200, 1840)
 
-  @at_pin
   async def test_counts_an_invoice_written_off_after_period_end_and_not_one_written_off_by_then(self, session: AsyncSession) -> None:
     s, _ = await company(session)
     # The write-off's own guards (its verifikat, its evidence) are not what this case is about.
@@ -687,7 +683,6 @@ class TestRotRutDeduction:
 
 
 class TestCollectReverseChargeAndCredits:
-  @at_pin
   async def test_collects_reverse_charge_rate_supplier_type_and_scaled_declaration_basis(self, session: AsyncSession) -> None:
     s, _ = await company(session)
     invoice = await supplier_invoice(
@@ -729,7 +724,6 @@ class TestCollectReverseChargeAndCredits:
       {"c": s.company_id, "account": account, "rate": rate},
     )
 
-  @at_pin
   async def test_carries_an_eu_goods_purchase_to_its_own_basis_box_apart_from_eu_services(self, session: AsyncSession) -> None:
     # crm#1323.
     s, _ = await company(session)
@@ -742,7 +736,6 @@ class TestCollectReverseChargeAndCredits:
     assert (debits["4515"], debits["4535"]) == (1000, 1000)
     assert sum(l["credit_amount"] for l in lines if l["account_number"] == "2614") == 500
 
-  @at_pin
   async def test_takes_no_basis_pair_for_an_item_on_an_account_whose_momskod_reports_the_ruta_itself(self, session: AsyncSession) -> None:
     # crm#1096: rutor 20 to 24.
     s, _ = await company(session)
@@ -755,7 +748,6 @@ class TestCollectReverseChargeAndCredits:
     assert lines["4535"]["debit_amount"] == 400
     assert lines["4598"]["credit_amount"] == 400
 
-  @at_pin
   async def test_self_assesses_an_item_on_an_account_at_12_percent_at_that_sats_without_a_pair(self, session: AsyncSession) -> None:
     # crm#1096.
     s, _ = await company(session)

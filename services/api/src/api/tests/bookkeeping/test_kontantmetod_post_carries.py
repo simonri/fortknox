@@ -5,9 +5,6 @@ correction of a cash verifikat booked before the cut-off.
 The TS mocked createJournalEntry, reverseEntry, correctEntry, the link RPC and the anchoring. Here the engine posts and
 stornoes for real (spied on); record_kontantmetod_cutoff_link answers from a queue, as the TS's RPC did, and
 correct_entry and the anchoring are recorded: each has tests of its own.
-
-All wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27, behind_pin). test_kontantmetod_post.py keeps the
-aggregate pair of the previous pin until then.
 """
 
 from dataclasses import asdict
@@ -17,22 +14,17 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from api.bookkeeping import customer_invoice_underlag, engine, kontantmetod_cutoff, storno_service, supplier_invoice_underlag
-from api.tests.bookkeeping.engine_fakes import insert_accounts
+from api.tests.bookkeeping.engine_fakes import Calls, insert_accounts
 from api.tests.bookkeeping.test_kontantmetod_collect import company
 from api.tests.bookkeeping.test_kontantmetod_cutoff import C_CUSTOMER, C_SUPPLIER, E_CUSTOMER, E_SUPPLIER, MANUAL_LINES, cr, dr, manual_target, shape
-from api.tests.bookkeeping.test_kontantmetod_post import Calls
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "one carry verifikat per invoice, no vändning (#3440)"),
-]
+pytestmark = pytest.mark.asyncio
 
-# The head module, untyped: the port at the previous pin has none of the per-invoice names.
+# Untyped: the writer's documents are built from plain dicts.
 cutoff: Any = kontantmetod_cutoff
 
 ALREADY_LINKED: dict[str, Any] = {"ok": False, "code": "CUTOFF_INVOICE_ALREADY_LINKED"}

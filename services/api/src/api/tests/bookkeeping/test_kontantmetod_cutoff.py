@@ -2,10 +2,8 @@
 buildCutoffLines, reverseLines, nextDay, cutoffPreviewFingerprint, buildCutoffNote, the per-invoice carry lines and
 plans (#3440), isCarryClearingVerifikat, the correction lines of a payment booked before the cut-off, the manual carries
 and carryBusinessEventFacts. The collector, the assessment and the marker inspection run against the database in
-test_kontantmetod_collect.py, the writer (postKontantmetodCutoff) in test_kontantmetod_post.py.
-
-The per-invoice cases wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27, behind_pin): the port at the
-previous pin posts the aggregate pair with its vändning."""
+test_kontantmetod_collect.py, the writer (postKontantmetodCutoff) in
+test_kontantmetod_post_carries.py."""
 
 from dataclasses import replace
 from types import SimpleNamespace
@@ -34,11 +32,8 @@ from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_invoice, make_supplier_invoice
 from api.tests.port_manifest import behind_pin
 
-# The head module, untyped: the port at the previous pin has none of the per-invoice names.
+# Untyped: the cases build its documents as plain dicts.
 cutoff: Any = kontantmetod_cutoff
-
-per_invoice_at_pin = behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "one carry verifikat per invoice, no vändning (#3440)")
-basis_kind_at_pin = behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "reverseChargeGroups carry the basis box (kind), crm#1323")
 
 
 @pytest.fixture(autouse=True)
@@ -296,7 +291,6 @@ class TestBuildCutoffNote:
 
 
 class TestBuildCutoffLinesOmvandBetalningsskyldighet:
-  @basis_kind_at_pin
   def test_books_the_complete_self_assessed_pair_and_declaration_basis_at_year_end(self) -> None:
     lines = build_cutoff_lines(
       [],
@@ -329,7 +323,6 @@ class TestBuildCutoffLinesOmvandBetalningsskyldighet:
     assert find(lines, VILANDE_INPUT_VAT_ACCOUNT)["debit_amount"] == 250  # type: ignore[index]
 
 
-@basis_kind_at_pin
 @pytest.mark.parametrize(("rate", "pct"), [(0.25, "25"), (0.12, "12"), (0.06, "6")])
 def test_the_fiktiv_moms_label_prints_the_rate_as_js_does(rate: float, pct: str) -> None:
   lines = build_cutoff_lines(
@@ -450,7 +443,6 @@ def line_on(lines: list[dict[str, Any]], account: str) -> float:
   return net
 
 
-@per_invoice_at_pin
 class TestBuildKontantmetodCarryLines:
   """Årsomföring per invoice."""
 
@@ -635,7 +627,6 @@ def cr(account: str, amount: float, **extra: Any) -> dict[str, Any]:
   return {"account_number": account, "debit_amount": 0, "credit_amount": amount, **extra}
 
 
-@per_invoice_at_pin
 class TestIsCarryClearingVerifikat:
   def test_takes_a_clearing_with_the_settlement_accounts_the_payment_may_touch(self) -> None:
     clears = cutoff.is_carry_clearing_verifikat
@@ -660,7 +651,6 @@ class TestIsCarryClearingVerifikat:
     assert clears("supplier", True, [dr("1930", 100), cr("2440", 100)]) is True
 
 
-@per_invoice_at_pin
 class TestCarryBusinessEventFacts:
   """The business event of one carry."""
 
@@ -707,7 +697,6 @@ C_SUPPLIER = [dr("6110", 400), dr("2641", 100), cr("2440", 500)]
 E_SUPPLIER = [dr("6110", 400), dr("2641", 100), cr("1930", 500)]
 
 
-@per_invoice_at_pin
 class TestBuildPaidBeforePostingCorrectionLines:
   def build(self, **over: Any) -> list[dict[str, Any]]:
     args = {"side": "customer", "reference": "F-1", "cashLines": E_CUSTOMER, "carryLines": C_CUSTOMER, "paymentAmount": 1250, **over}
@@ -789,7 +778,6 @@ def manual_target(**over: Any) -> Any:
   )
 
 
-@per_invoice_at_pin
 class TestManualCarries:
   def test_turns_valid_lines_into_a_manual_plan_that_posts_and_links_like_a_carry(self) -> None:
     plan = cutoff.build_kontantmetod_manual_carry_plan(manual_target(), MANUAL_LINES)
@@ -837,7 +825,6 @@ class TestManualCarries:
       resolve(collection, {"invoice_id": "inv-1"})
 
 
-@per_invoice_at_pin
 class TestManualCarry1513IsExactlySkatteverketsShareOfTheOpenPart:
   """Review of #3440: less than Skatteverket's open share left the year-2 payout clearing 1513 with no moms behind it."""
 

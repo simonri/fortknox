@@ -12,7 +12,11 @@ from typing import Any, Literal
 
 from api.money import to_double
 
-MATCHABLE_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
+# The statuses in which the customer still owes on an invoice (OWED_INVOICE_STATUSES at f55bc8614, added by
+# bookkeeping.delta.27 for the kontantmetod cut-off).
+OWED_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
+
+MATCHABLE_INVOICE_STATUSES = OWED_INVOICE_STATUSES
 
 MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
 

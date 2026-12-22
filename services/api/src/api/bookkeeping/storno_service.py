@@ -10,7 +10,7 @@ every journal write goes through api.bookkeeping.engine (PLAN 4.3).
 # ruff: noqa: TRY400 - log.error is the TS console.error, logged without a traceback
 
 from collections import Counter
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -110,12 +110,14 @@ async def correct_entry(
   preloaded_original: Entry | None = None,
   description: str | None = None,
   allow_deep_chain: bool | None = None,
+  keep_learned_templates: Literal[True] | None = None,
 ) -> dict[str, Any]:
   """correctEntry: storno the original in its own period and date, post the corrected lines as a rättelse
   (correction_of_id = original; by default on the original's date and period, or `new_entry_date` /
   `new_fiscal_period_id` to re-book it elsewhere), mark the original reversed (CAS), and move its bank transactions
   and underlag to the correction. `description` is the corrected entry's verifikationstext (blank: "Rättelse:
-  <original>"). Returns {reversal, corrected, transactionRelinkError?, documentRelinkError?}."""
+  <original>"). `keep_learned_templates` says the caller is a system step moving a right booking, so the corrected event does
+  not unlearn the template it was booked from (crm#1858). Returns {reversal, corrected, transactionRelinkError?, documentRelinkError?}."""
   company = str(company_id)
   valid, total_debit, total_credit = engine.validate_balance(corrected_lines)
   if not valid:
@@ -278,7 +280,16 @@ async def correct_entry(
     result["documentRelinkError"] = document_relink_error
 
   await event_bus.emit(
-    event(JournalEntryCorrected(original=original, storno=result["reversal"], corrected=result["corrected"], user_id=str(user_id), company_id=company)),
+    event(
+      JournalEntryCorrected(
+        original=original,
+        storno=result["reversal"],
+        corrected=result["corrected"],
+        user_id=str(user_id),
+        company_id=company,
+        keep_learned_templates=keep_learned_templates,
+      )
+    ),
     session=session,
   )
   return result

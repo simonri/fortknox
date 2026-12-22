@@ -10,10 +10,8 @@ Both pass for an invoice that is not carried, and again once the carry is storno
 link_invoice_to_voucher, the python_service RPC api.invoices.voucher_matching.link_invoice_to_voucher_rpc, run under
 the member's context.
 
-Every case carries an invoice first, and the carry fixture links it through record_kontantmetod_cutoff_link, a
-bookkeeping python_service RPC not ported yet: the cases wait for its stub (needs_stub). They were run once against a
-stand-in that writes the marker and the link as the RPC does: 10 passed, and with the two guards disabled the 7 refusal
-cases went red. The triggers themselves are also covered by test_pg_schema_04_functions.py.
+Every case carries an invoice first, linked through record_kontantmetod_cutoff_link as the writer does. With the two
+guards disabled the 7 refusal cases go red. The triggers themselves are also covered by test_pg_schema_04_functions.py.
 """
 
 from datetime import date
@@ -39,7 +37,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link")]
+pytestmark = pytest.mark.asyncio
 
 PAYMENT_BEFORE_CUTOFF = "KONTANTMETOD_CARRIED_PAYMENT_BEFORE_CUTOFF"
 CASH_ENTRY = "KONTANTMETOD_CARRIED_INVOICE_CASH_ENTRY"

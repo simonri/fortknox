@@ -8,8 +8,6 @@ The TS answered every read from a table stand-in. Here the same tables are rows:
 keys off (session_replication_role), since several cases need a state no flow writes (an invoice linked to a verifikat
 that is not there, a posted entry without lines). An id is the uuid5 of the TS's name, so 'inv-1' stays readable; uuid
 order is not the TS's order, so lists compare sorted.
-
-All wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27, behind_pin).
 """
 
 from collections.abc import AsyncIterator
@@ -29,16 +27,13 @@ from api.tests.bookkeeping.test_kontantmetod_collect import Markers, company, re
 from api.tests.bookkeeping.test_kontantmetod_cutoff import C_CUSTOMER, E_CUSTOMER, cr, dr, shape
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import Seeded
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-# The head module, untyped: the port at the previous pin has none of the per-invoice names.
+# Untyped: the cases build its documents as plain dicts.
 cutoff: Any = kontantmetod_cutoff
-
-per_invoice_at_pin = behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "one carry verifikat per invoice, no vändning (#3440)")
 
 START, END = "2026-01-01", "2026-12-31"
 PAID_ON = date(2027, 1, 14)
@@ -203,7 +198,6 @@ def live(side: str, invoice: str, entry: str, reference: str) -> dict[str, Any]:
 CUSTOMER_1, SUPPLIER_1 = ("customer", uid("inv-1")), ("supplier", uid("si-1"))
 
 
-@per_invoice_at_pin
 class TestCollectPerInvoice:
   async def test_carries_each_unlinked_open_invoice_with_its_full_row_and_items(self, books: Books) -> None:
     await books.customer_invoice()
@@ -304,7 +298,6 @@ class TestCollectPerInvoice:
     assert (await books.collect(mode="legacy")).payables == []
 
 
-@per_invoice_at_pin
 class TestPaidAfterPeriodEndBeforeTheCutOffPosts:
   """Edge case 1."""
 
@@ -453,7 +446,6 @@ class TestPaidAfterPeriodEndBeforeTheCutOffPosts:
     assert result.complete is complete
 
 
-@per_invoice_at_pin
 class TestLegacyCoveredInvoices:
   """Self-hosted legacy cut-offs."""
 
@@ -484,7 +476,6 @@ class TestLegacyCoveredInvoices:
     assert carried(result) == {("supplier", uid("si-old"))}
 
 
-@per_invoice_at_pin
 class TestAssessKontantmetodCutoff:
   async def test_plans_one_carry_per_open_invoice(self, books: Books) -> None:
     await books.customer_invoice()
@@ -571,7 +562,6 @@ class TestAssessKontantmetodCutoff:
     assert result.complete is (link is not None)
 
 
-@per_invoice_at_pin
 class TestPreviewPaidBeforePostingCorrections:
   def item(self, **over: Any) -> Any:
     return cutoff.PaidBeforePosting(
@@ -612,7 +602,6 @@ class TestPreviewPaidBeforePostingCorrections:
     assert "3002" in refusal.reason
 
 
-@per_invoice_at_pin
 class TestSkatteverketsShareUnderTheTwoSteps:
   """Kontantmetodens two steps for ROT/RUT (ML 2023:200 7 kap. 16 §; Skatteverket, "Så fungerar rotavdraget"): the
   customer's payment booked only the customer's share. Skatteverket's share not yet paid out on period end is a fordran

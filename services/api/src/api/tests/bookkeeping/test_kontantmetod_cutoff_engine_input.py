@@ -13,9 +13,7 @@ replaced in its module, and this run's ids are mapped to the fixture's. A busine
 the fixture's 'je-cash' is not, so the TS gave the cash verifikat a second id in the shadow and strict runs; a real row
 has a UUID in every run, so that switch has no counterpart.
 
-All five wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27): the port at the previous pin posts the
-aggregate pair with its vändning. The four that run with POSTING_EVENTS shadow or strict wait for the posting port too
-(bookkeeping.api.18).
+The four that run with POSTING_EVENTS shadow or strict wait for the posting port (bookkeeping.api.18).
 """
 
 import json
@@ -33,17 +31,12 @@ from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
 from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call, without_event_links
 from api.tests.fixtures.pg import Line, insert_fiscal_period, insert_posted_journal_entry, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "one carry verifikat per invoice, no vändning (#3440)"),
-]
+pytestmark = pytest.mark.asyncio
 
-# The head module, untyped: the port at the previous pin has none of KontantmetodCarryPlan, PaidBeforePosting and the
-# writer's `plans`.
+# Untyped: the plans are built from plain dicts.
 cutoff: Any = kontantmetod_cutoff
 
 FIXTURE = Path(__file__).parent / "fixtures" / "kontantmetod_cutoff.engine-input.json"
@@ -266,7 +259,9 @@ async def run_scenario(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, s
 
   async def correct_entry(*args: Any, **kwargs: Any) -> dict[str, Any]:
     recorded = {**kwargs, "preloaded_original": _cash_entry_as_read(kwargs["preloaded_original"])}
-    calls.append(["correctEntry", *_record(args, recorded)])
+    # A posted row always holds its currency; the TS's cash lines had none, so the kept ledger currency is not recorded.
+    lines = [{k: v for k, v in line.items() if (k, v) != ("currency", "SEK")} for line in args[4]]
+    calls.append(["correctEntry", *_record((*args[:4], lines, *args[5:]), recorded)])
     return {"reversal": {"id": "je-storno-e"}, "corrected": {"id": "je-rattelse-e"}}
 
   links = list(scenario.get("links", []))

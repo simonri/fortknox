@@ -6,6 +6,7 @@ a fake in only while the owner's stub raises, so these tests run the real code o
 
 import json
 import re
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -181,3 +182,20 @@ async def insert_accounts(session: AsyncSession, company_id: UUID, user_id: UUID
         "active": number not in inactive,
       },
     )
+
+
+class Calls:
+  """A spy over an engine function: every call's arguments, delegating to the real one unless `fail` names the
+  1-based call that raises instead (or `fail_all`)."""
+
+  def __init__(self, real: Callable[..., Any], fail: dict[int, BaseException] | None = None, fail_all: BaseException | None = None) -> None:
+    self.real, self.fail, self.fail_all = real, fail or {}, fail_all
+    self.calls: list[tuple[Any, ...]] = []
+
+  async def __call__(self, *args: Any, **kwargs: Any) -> Any:
+    self.calls.append(args)
+    if self.fail_all is not None:
+      raise self.fail_all
+    if len(self.calls) in self.fail:
+      raise self.fail[len(self.calls)]
+    return await self.real(*args, **kwargs)

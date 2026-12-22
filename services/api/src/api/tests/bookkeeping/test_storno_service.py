@@ -599,7 +599,6 @@ class TestCorrectEntry:
     assert (str(payload.user_id), str(payload.company_id)) == (str(s.user_id), str(s.company_id))
     assert payload.keep_learned_templates is None
 
-  @HEAD
   async def test_carries_keep_learned_templates_on_the_corrected_event_when_the_caller_is_a_system_step(self, session: AsyncSession) -> None:
     """crm#1858."""
     s = await seeded(session)
