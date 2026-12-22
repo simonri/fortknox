@@ -1,4 +1,4 @@
-"""Port of src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts (49; its it.each rows each a
+"""Port of src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts (its it.each rows each a
 case here): POST /transactions/{id}/match-supplier-invoice.
 
 The TS mocked the engine (createJournalEntry, findFiscalPeriod), createSupplierInvoiceCashEntry, logMatchEvent,
@@ -9,8 +9,13 @@ supplier invoice, settings, cash accounts and payment rows are database rows; in
 as its TS body while it is a stub. The TS rebuilt the reskontra and the reversal from the payment row it captured;
 here reports' fetchPaymentsAsOf/outstandingAsOf (their TS fakes) and bookkeeping's sync_invoice_status_from_payment_entry
 run over the rows the match wrote.
+
+The route at f55bc8614 is thin over bookSupplierBankMatch (invoicing.api.22) and closes with banking.delta.03: the cases
+only that service answers are AT_PIN, strict behind_pin on the route's row. Its other seams (the payment-day rate, the
+duplicate detector, the underlag step, reverseEntry and the registration-first planner) are recorded by `SI` too.
 """
 
+import importlib
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -19,21 +24,25 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-import structlog
+from api.accounts import account_validation
 from api.bookkeeping import engine
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.payment_sync import PaymentEntryLinks, sync_invoice_status_from_payment_entry
 from api.bookkeeping.service import AccountsNotInChartError
+from api.currency import riksbanken
+from api.invoices import service as invoices
 from api.models.user import User
 from api.reports import service as reports_service
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
-from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, refuse, replica
+from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, replica
 from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, recorder
 from api.tests.ledger import owner_fakes
 from api.tests.ledger.conftest import anonymous
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.port_manifest import behind_pin
+from api.transactions import inbox_underlag
 from fastapi import FastAPI
-from sqlalchemy import event, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -41,6 +50,13 @@ __all__ = ["recorder"]
 
 DAY = date(2026, 5, 12)
 BAG = {"6": "P1", "1": "KS1"}
+
+AT_PIN = behind_pin(
+  "files",
+  "src/app/api/transactions/[id]/match-supplier-invoice/route.ts",
+  "the POST over bookSupplierBankMatch (banking.delta.03)",
+)
+UNPAID_WAITS_FOR_ATTEST = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "a never attested invoice goes back to registered (crm#2165)")
 
 
 @dataclass
@@ -55,6 +71,14 @@ class SI:
   payment_entries: list[tuple[Any, ...]] = field(default_factory=list)
   cash_entries: list[tuple[Any, ...]] = field(default_factory=list)
   entry_ids: list[str] = field(default_factory=list)
+  rate: Any = None
+  # detectDuplicatePaymentVoucher's answer: a candidate, None, or an exception it rejects with.
+  duplicate: Any = None
+  rate_calls: list[tuple[Any, Any]] = field(default_factory=list)
+  duplicate_calls: list[tuple[dict[str, Any], Any]] = field(default_factory=list)
+  underlag_calls: list[tuple[str, str, str]] = field(default_factory=list)
+  reversed: list[tuple[str, str, str]] = field(default_factory=list)
+  order: list[str] = field(default_factory=list)
 
   async def real_entry(self, lines: list[tuple[str, Any, Any]]) -> dict[str, Any]:
     entry_id = str(await posted_entry(self.session, self.company, self.user, lines))
@@ -78,6 +102,7 @@ def si(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, us
 
   async def create_journal_entry(_session: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
     m.created.append(input_)
+    m.order.append("create")
     if isinstance(m.entry_answer, Exception):
       raise m.entry_answer
     if m.entry_answer is None:
@@ -94,6 +119,32 @@ def si(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, us
     amount = abs(float(bank_row["amount"]))
     return await m.real_entry([("6110", amount, 0), (account, 0, amount)])
 
+  async def fetch_exchange_rate(currency: str, day: Any = None, _session: Any = None) -> Any:
+    m.rate_calls.append((currency, day))
+    return m.rate
+
+  async def detect(_session: Any, args: Any, opts: Any = None) -> Any:
+    m.duplicate_calls.append((dict(args), opts))
+    if isinstance(m.duplicate, Exception):
+      raise m.duplicate
+    return m.duplicate
+
+  async def unresolvable(_session: Any, company_id: Any, numbers: Any) -> list[str]:
+    return []
+
+  async def reverse_entry(_session: Any, company_id: Any, user_id: Any, entry_id: Any, *args: Any, **kwargs: Any) -> Any:
+    m.reversed.append((str(company_id), str(user_id), str(entry_id)))
+    m.order.append("reverse")
+    return {"id": str(await posted_entry(session, company, user))}
+
+  async def propagate(_session: Any, company_id: Any, tx_id: Any, journal_entry_id: Any) -> None:
+    m.underlag_calls.append((str(company_id), str(tx_id), str(journal_entry_id)))
+
+  monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
+  monkeypatch.setattr(invoices, "detect_duplicate_payment_voucher", detect)
+  monkeypatch.setattr(account_validation, "find_unresolvable_accounts", unresolvable)
+  monkeypatch.setattr(engine, "reverse_entry", reverse_entry)
+  monkeypatch.setattr(inbox_underlag, "propagate_underlag_for_booked_transaction", propagate)
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)
   monkeypatch.setattr(entries, "create_supplier_invoice_payment_entry", payment_entry)
@@ -163,17 +214,18 @@ async def happy(
   cash_ledger: str | None = None,
   document_id: UUID | None = None,
   accounting_method: str = "accrual",
+  currency_of_invoice: str = "SEK",
   **invoice_columns: Any,
 ) -> tuple[UUID, UUID]:
   cash_account_id = await insert_cash_account(m.session, m.company, ledger_account=cash_ledger) if cash_ledger else None
   t = await tx(m.session, m.company, m.user, amount, currency=currency, amount_sek=amount_sek, cash_account_id=cash_account_id, document_id=document_id)
-  inv = await invoice(m.session, m.company, m.user, **invoice_columns)
+  inv = await invoice(m.session, m.company, m.user, currency=currency_of_invoice, **invoice_columns)
   await set_settings(m.session, m.company, accounting_method=accounting_method)
   return t, inv
 
 
-def post(client: httpx.AsyncClient, tx_id: Any, supplier_invoice_id: Any, lines: Any = None) -> Any:
-  body: dict[str, Any] = {"supplier_invoice_id": str(supplier_invoice_id)}
+def post(client: httpx.AsyncClient, tx_id: Any, supplier_invoice_id: Any, lines: Any = None, **extra: Any) -> Any:
+  body: dict[str, Any] = {"supplier_invoice_id": str(supplier_invoice_id), **extra}
   if lines is not None:
     body["lines"] = lines
   return client.post(f"/transactions/{tx_id}/match-supplier-invoice", json=body)
@@ -219,7 +271,14 @@ class TestFxResidual:
 
   @pytest.mark.parametrize(
     ("remaining", "cash", "earlier_paid"),
-    [(11231.25, 11231, 0), (11231.75, 11232, 0), (11231.25, 11231, 500), (11231.75, 11232, 500), (11231, 11231, 500), (11231.25, 10000, 500)],
+    [
+      pytest.param(11231.25, 11231, 0, marks=UNPAID_WAITS_FOR_ATTEST),
+      pytest.param(11231.75, 11232, 0, marks=UNPAID_WAITS_FOR_ATTEST),
+      (11231.25, 11231, 500),
+      (11231.75, 11232, 500),
+      (11231, 11231, 500),
+      (11231.25, 10000, 500),
+    ],
   )
   async def test_records_the_settled_debt_for_reports_and_reversal(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, si: SI, remaining: float, cash: int, earlier_paid: int
@@ -248,7 +307,8 @@ class TestFxResidual:
       assert outstanding == Decimal(str(expected))
     assert float(payment["amount"]) == applied
 
-    # The saved row through the real reversal helper: earlier payments survive, also when this one rounded UP.
+    # The saved row through the real reversal helper: earlier payments survive, also when this one rounded UP. The
+    # happy path's invoice was never attested: unpaid again, it waits for attest (crm#2165).
     await sync_invoice_status_from_payment_entry(
       session,
       company,
@@ -259,7 +319,7 @@ class TestFxResidual:
     assert (row["paid_amount"], row["remaining_amount"], row["status"]) == (
       Decimal(earlier_paid),
       Decimal(str(remaining)),
-      "partially_paid" if earlier_paid > 0 else "approved",
+      "partially_paid" if earlier_paid > 0 else "registered",
     )
 
   @pytest.mark.parametrize(("remaining", "cash"), [(11231.25, 11231), (11231.75, 11232)])
@@ -322,6 +382,8 @@ class TestFxResidual:
     assert args[6] == pytest.approx(-63, abs=0.005)
 
   async def test_falls_back_to_bank_sek_when_the_invoice_has_no_exchange_rate_on_file(self, client: httpx.AsyncClient, si: SI) -> None:
+    # The payment day's rate says 239 kr is the 25 USD.
+    si.rate = {"currency": "USD", "rate": 9.56, "date": "2026-05-12"}
     t = await tx(si.session, si.company, si.user, -239)
     inv = await invoice(si.session, si.company, si.user, currency="USD", remaining=25)
     await post(client, t, inv)
@@ -483,12 +545,60 @@ class TestNonFxPaths:
     t, inv = await happy(si, amount=-1000, remaining=1000, status="overdue")
     assert (await post(client, t, inv)).status_code == 200
 
-  async def test_does_not_trigger_overshoot_guard_on_currency_mismatch_fx_path_clamps_to_remaining(
+  async def test_does_not_trigger_the_overshoot_guard_on_a_cross_currency_row_inside_the_limit(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
   ) -> None:
-    t = await tx(si.session, si.company, si.user, -10000)
-    inv = await invoice(si.session, si.company, si.user, currency="EUR", remaining=200, exchange_rate=11.5)
+    # 4 % over the rate: a card rate. The band reads it as the whole remainder.
+    t, inv = await happy(si, amount=-2400, currency_of_invoice="EUR", remaining=200, exchange_rate=11.5)
     assert (await post(client, t, inv)).status_code == 200
+
+  @AT_PIN
+  async def test_refuses_a_sek_row_past_the_limit_of_a_foreign_remainder_never_a_kursforlust_of_7_700_kr(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await happy(si, amount=-10000, currency_of_invoice="EUR", remaining=200, exchange_rate=11.5)
+    res = await post(client, t, inv)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"
+    assert si.payment_entries == []
+
+  @AT_PIN
+  async def test_asks_for_the_payment_day_rate_of_the_invoice_currency_on_a_cross_currency_row_and_only_then(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await happy(si, amount=-2400, currency_of_invoice="EUR", remaining=200, exchange_rate=11.5)
+    await post(client, t, inv)
+    assert [(currency, str(day)) for currency, day in si.rate_calls] == [("EUR", "2026-05-12")]
+
+    si.rate_calls.clear()
+    t, inv = await happy(si, amount=-500, remaining=500)
+    await post(client, t, inv)
+    assert si.rate_calls == []
+
+  @AT_PIN
+  async def test_reads_a_part_of_the_remainder_at_the_payment_day_rate_half_a_payment_is_a_partial_not_a_gain(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    si.rate = {"currency": "EUR", "rate": 11.4, "date": "2026-05-12"}
+    t, inv = await happy(si, amount=-5700, currency_of_invoice="EUR", remaining=1000, exchange_rate=11.3)
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    args = si.payment_entries[0]
+    # 500 EUR at the booking rate off 2440, 5 700 kr off the bank, 50 kr the loss.
+    assert args[4] == 5650
+    assert float(args[6]) == pytest.approx(-50, abs=0.005)
+    row = await fetch_row(session, "supplier_invoices", inv)
+    assert (row["status"], float(row["remaining_amount"])) == ("partially_paid", 500)
+
+  @AT_PIN
+  async def test_clears_what_2440_carries_on_a_full_settlement_not_the_rate(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
+    registration = await posted_entry(si.session, si.company, si.user, [("6110", 1965.44, 0), ("2440", 0, 1965.44)])
+    t, inv = await happy(si, amount=-1965.43, currency_of_invoice="EUR", remaining=176.7, exchange_rate=11.123, registration_journal_entry_id=registration)
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    args = si.payment_entries[0]
+    assert float(args[4]) == 1965.44
+    assert float(args[6]) == pytest.approx(0.01, abs=0.005)
 
 
 class TestCashMethodAndFx:
@@ -582,45 +692,16 @@ class TestCashMethodAndFx:
     assert si.cash_entries == []
 
 
-class TestTransactionDocumentPropagation:
-  async def test_links_a_pinned_transaction_document_to_the_payment_je_after_the_match(
+class TestTheRowsUnderlag:
+  @AT_PIN
+  async def test_runs_the_one_underlag_step_on_the_payment_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
     doc = await insert_document(session, si.company, si.user.id)
     t, inv = await happy(si, amount=-1000, remaining=1000, document_id=doc)
     res = await post(client, t, inv)
     assert res.status_code == 200, res.text
-    assert str((await fetch_row(session, "document_attachments", doc))["journal_entry_id"]) == si.entry_ids[0]
-
-  async def test_does_not_touch_document_attachments_when_the_transaction_has_no_pinned_doc(
-    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
-  ) -> None:
-    t, inv = await happy(si, amount=-1000, remaining=1000)
-    statements: list[str] = []
-
-    def record(state: Any) -> None:
-      statements.append(str(state.statement))
-
-    event.listen(session.sync_session, "do_orm_execute", record)
-    try:
-      res = await post(client, t, inv)
-    finally:
-      event.remove(session.sync_session, "do_orm_execute", record)
-    assert res.status_code == 200, res.text
-    assert not any("document_attachments" in s for s in statements)
-
-  async def test_propagation_failure_is_non_fatal_the_committed_match_still_returns_200(
-    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
-  ) -> None:
-    doc = await insert_document(session, si.company, si.user.id)
-    t, inv = await happy(si, amount=-1000, remaining=1000, document_id=doc)
-    # Propagation update errors (e.g. period locked between commit and link).
-    async with refuse(session, "document_attachments", "UPDATE", message="BFL period lock"):
-      with structlog.testing.capture_logs() as logs:
-        res = await post(client, t, inv)
-    assert res.status_code == 200, res.text
-    assert res.json()["success"] is True
-    assert any(entry["log_level"] == "warning" and "failed to link transaction document" in entry["event"] for entry in logs)
+    assert si.underlag_calls == [(str(si.company), str(t), res.json()["journal_entry_id"])]
 
 
 class TestPaymentJeFailureAborts:
@@ -756,3 +837,268 @@ class TestUserEditedLines:
     )
     assert res.status_code == 400
     assert si.created == []
+
+
+REGISTRATION_ENTRY = {
+  "entry_date": "2026-05-02",
+  "description": "Leverantörsfaktura",
+  "lines": [
+    {"account_number": "6110", "debit_amount": 1912, "credit_amount": 0, "line_description": None},
+    {"account_number": "2641", "debit_amount": 478, "credit_amount": 0, "line_description": None},
+    {"account_number": "2440", "debit_amount": 0, "credit_amount": 2390, "line_description": None},
+  ],
+  "total_debit": 2390,
+  "total_credit": 2390,
+  "balanced": True,
+  "note": "",
+}
+
+
+@dataclass
+class Registration:
+  """lib/supplier-invoices/registration-first.ts, mocked per case: the plan and the booking it answers."""
+
+  plan: dict[str, Any]
+  booking: dict[str, Any] = field(default_factory=lambda: {"ok": True, "journalEntryId": "je-registration", "bookedHere": True, "warnings": []})
+  plan_calls: list[tuple[dict[str, Any], Any]] = field(default_factory=list)
+  book_calls: int = 0
+
+
+def registration_first(monkeypatch: pytest.MonkeyPatch, si: SI, plan: dict[str, Any], booking: dict[str, Any] | None = None) -> Registration:
+  """purchasing.api.10's module: missing until it (or a stub of it) lands with the route."""
+  module = importlib.import_module("api.supplier_invoices.registration_first")
+  r = Registration(plan, **({"booking": booking} if booking else {}))
+
+  async def plan_registration(_ctx: Any, invoice: dict[str, Any], opts: Any) -> Any:
+    r.plan_calls.append((invoice, opts))
+    return {"supplierInvoiceId": str(invoice["id"]), **r.plan} if r.plan["ok"] else r.plan
+
+  async def book_registration(_ctx: Any, _plan: Any) -> Any:
+    r.book_calls += 1
+    si.order.append("registration")
+    return r.booking
+
+  monkeypatch.setattr(module, "plan_registration_before_settlement", plan_registration)
+  monkeypatch.setattr(module, "book_registration_before_settlement", book_registration)
+  return r
+
+
+REQUIRED_PLAN = {"ok": True, "required": True, "entry": REGISTRATION_ENTRY, "payableSek": 2390, "createsAccrualSchedules": False}
+
+
+async def unmatched(session: AsyncSession, supplier_invoice_id: UUID, tx_id: UUID) -> bool:
+  """Neither the invoice's ledger, the bank row's link nor a payment row was written."""
+  si_row = await fetch_row(session, "supplier_invoices", supplier_invoice_id)
+  tx_row = await fetch_row(session, "transactions", tx_id)
+  return si_row["status"] == "registered" and tx_row["supplier_invoice_id"] is None and await payment_rows(session, supplier_invoice_id) == []
+
+
+class TestADeferredInvoicePaidBeforeBokfor:
+  @AT_PIN
+  async def test_books_the_registration_first_then_the_2440_clearing_and_names_the_registration(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, inv = await happy(si, amount=-2390, remaining=2390)
+    r = registration_first(monkeypatch, si, REQUIRED_PLAN)
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert res.json()["registration_journal_entry_id"] == "je-registration"
+    [(planned, opts)] = r.plan_calls
+    assert (str(planned["id"]), opts) == (str(inv), {"settlementDate": "2026-05-12"})
+    assert si.order == ["registration", "create"]
+    assert num(si.line("2440")["debit_amount"]) == 2390  # type: ignore[index]
+
+  @AT_PIN
+  async def test_clears_what_the_registration_will_leave_on_2440_off_its_dry_run_no_voucher_holds_it_yet(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # 141.36 + 35.34 EUR at 11.123: the registration credits 1965.44, the rate says 1965.43.
+    si.rate = {"currency": "EUR", "rate": 11.123, "date": "2026-05-12"}
+    t, inv = await happy(si, amount=-1965.43, currency_of_invoice="EUR", remaining=176.7, exchange_rate=11.123)
+    registration_first(monkeypatch, si, {**REQUIRED_PLAN, "payableSek": 1965.44})
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    args = si.payment_entries[0]
+    assert float(args[4]) == 1965.44
+    assert float(args[6]) == pytest.approx(0.01, abs=0.005)
+
+  @AT_PIN
+  async def test_a_refused_registration_refuses_the_match_no_payment_verifikat_no_ledger_update_no_link(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, inv = await happy(si, amount=-2390, remaining=2390)
+    details = {"registration_first": True, "supplier_invoice_id": str(inv)}
+    r = registration_first(monkeypatch, si, {"ok": False, "code": "SI_ACCRUED_COST_PERIOD_LOCKED", "details": details})
+    res = await post(client, t, inv)
+    assert res.status_code == 400
+    error = res.json()["error"]
+    assert (error["code"], error["details"]["registration_first"]) == ("SI_ACCRUED_COST_PERIOD_LOCKED", True)
+    assert (r.book_calls, si.payment_entries, si.created) == (0, [], [])
+    assert await unmatched(session, inv, t)
+
+  @AT_PIN
+  async def test_a_refusal_at_booking_time_a_concurrent_change_books_no_payment(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, inv = await happy(si, amount=-2390, remaining=2390)
+    details = {"registration_first": True, "supplier_invoice_id": str(inv)}
+    registration_first(monkeypatch, si, REQUIRED_PLAN, {"ok": False, "code": "SI_BOOK_CONFLICT", "details": details})
+    assert (await post(client, t, inv)).status_code == 409
+    assert si.created == []
+
+  async def test_a_booked_or_kontantmetoden_invoice_matches_as_before_with_no_registration_id(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await happy(si, amount=-2390, remaining=2390)
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert "registration_journal_entry_id" not in res.json()
+    assert len(si.created) == 1
+
+
+class TestABankRowThatIsAlreadyBooked:
+  """accounted#58: matching a booked row posted a second payment verifikat. The refusal names the verifikat; the dialog's
+  "Återför och matcha" resends with storno_existing, which reverses the row's own categorization first."""
+
+  async def booked(self, si: SI) -> tuple[UUID, UUID, UUID, str]:
+    """The row booked by its own categorization: a posted bank_transaction verifikat the row points at."""
+    t, inv = await happy(si, amount=-225, remaining=225, supplier_type="swedish_business")
+    own = await posted_entry(si.session, si.company, si.user, [("6200", 225, 0), ("1930", 0, 225)])
+    async with replica(si.session):
+      await si.session.execute(text("UPDATE journal_entries SET source_type = 'bank_transaction', source_id = :t WHERE id = :id"), {"t": t, "id": own})
+      await si.session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :id"), {"je": own, "id": t})
+    entry = await fetch_row(si.session, "journal_entries", own)
+    return t, inv, own, f"{entry['voucher_series']}{entry['voucher_number']}"
+
+  @AT_PIN
+  async def test_answers_409_match_si_tx_already_booked_naming_the_verifikat_and_books_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv, own, voucher = await self.booked(si)
+    res = await post(client, t, inv)
+    assert res.status_code == 409, res.text
+    error = res.json()["error"]
+    assert error["code"] == "MATCH_SI_TX_ALREADY_BOOKED"
+    assert error["details"] == {"journal_entry_id": str(own), "voucher": voucher, "via": "pointer", "storno_allowed": True}
+    assert f"verifikat {voucher}" in error["message"]
+    assert (si.created, si.reversed) == ([], [])
+    assert await unmatched(session, inv, t)
+
+  @AT_PIN
+  async def test_with_storno_existing_reverses_the_rows_own_categorization_then_books_the_payment_on_the_row(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv, own, _ = await self.booked(si)
+    res = await post(client, t, inv, storno_existing=True)
+    assert res.status_code == 200, res.text
+    assert res.json()["journal_entry_id"] == si.entry_ids[0]
+    assert si.reversed == [(str(si.company), str(si.user.id), str(own))]
+    assert si.order == ["reverse", "create"]
+    assert "storno_conflict_resolved" in [log[2] for log in recorder.match_log]
+    # The claim accepts the pointer it read, or the null the storno released.
+    row = await fetch_row(session, "transactions", t)
+    assert (row["supplier_invoice_id"], str(row["journal_entry_id"])) == (inv, si.entry_ids[0])
+
+  async def test_rejects_a_storno_existing_that_is_not_a_boolean_with_400(self, client: httpx.AsyncClient, company: UUID, si: SI) -> None:
+    assert (await post(client, uuid4(), uuid4(), storno_existing="yes")).status_code == 400
+    assert si.created == []
+
+
+CANDIDATE_ID = "33333333-3333-4333-8333-333333333333"
+OTHER_ID = "44444444-4444-4444-8444-444444444444"
+CANDIDATE = {
+  "journal_entry_id": CANDIDATE_ID,
+  "voucher_label": "A7",
+  "entry_date": "2026-05-11",
+  "description": "Betalning leverantör",
+  "amount": 225,
+  "bank_account_number": "1930",
+  "reason": "exact_amount_within_window",
+  "amount_verified": True,
+  "unverified_reason": None,
+}
+
+
+class TestAVerifikatAlreadyBooksThePayment:
+  async def open_row(self, si: SI) -> tuple[UUID, UUID]:
+    return await happy(si, amount=-225, cash_ledger="1930", remaining=225, supplier_type="swedish_business")
+
+  @AT_PIN
+  async def test_answers_409_match_si_possible_duplicate_naming_the_verifikat_and_books_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.open_row(si)
+    si.duplicate = CANDIDATE
+    res = await post(client, t, inv)
+    assert res.status_code == 409, res.text
+    error = res.json()["error"]
+    assert (error["code"], error["details"]["candidate"]) == ("MATCH_SI_POSSIBLE_DUPLICATE", CANDIDATE)
+    # The row as the door read it: its own currency and settlement account.
+    [(args, opts)] = si.duplicate_calls
+    row = await fetch_row(session, "transactions", t)
+    assert (str(args["companyId"]), str(args["transactionId"]), args["transactionDate"]) == (str(si.company), str(t), "2026-05-12")
+    assert (float(args["transactionAmount"]), args["transactionCurrency"], str(args["cashAccountId"])) == (-225, "SEK", str(row["cash_account_id"]))
+    assert opts == {"skipClaimed": True}  # the supplier reading: another invoice's payment is never named
+    assert (si.created, si.reversed) == ([], [])
+    assert await unmatched(session, inv, t)
+
+  @AT_PIN
+  async def test_books_with_force_bound_to_the_verifikat_it_named_and_logs_the_dismissed_verifikat(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await happy(si, amount=-225, remaining=225)
+    si.duplicate = CANDIDATE
+    res = await post(client, t, inv, force=True, expected_journal_entry_id=CANDIDATE_ID)
+    assert res.status_code == 200, res.text
+    assert len(si.created) == 1
+    [details] = [log[3] for log in recorder.match_log if log[2] == "matched"]
+    assert details["newState"]["dismissed_duplicate_journal_entry_id"] == CANDIDATE_ID
+
+  @AT_PIN
+  async def test_refuses_force_naming_another_verifikat_with_409_match_si_force_candidate_mismatch_booking_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.open_row(si)
+    si.duplicate = CANDIDATE
+    res = await post(client, t, inv, force=True, expected_journal_entry_id=OTHER_ID)
+    assert res.status_code == 409, res.text
+    error = res.json()["error"]
+    assert error["code"] == "MATCH_SI_FORCE_CANDIDATE_MISMATCH"
+    assert error["details"] == {"expected_journal_entry_id": OTHER_ID, "detected_journal_entry_id": CANDIDATE_ID}
+    assert (si.created, si.reversed) == ([], [])
+    assert await unmatched(session, inv, t)
+
+  @AT_PIN
+  async def test_refuses_force_when_nothing_is_detected_any_more_the_caller_retries_without_force(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.open_row(si)
+    res = await post(client, t, inv, force=True, expected_journal_entry_id=CANDIDATE_ID)
+    assert res.status_code == 409, res.text
+    assert res.json()["error"]["code"] == "MATCH_SI_FORCE_CANDIDATE_MISMATCH"
+    assert (si.created, si.reversed) == ([], [])
+    assert await unmatched(session, inv, t)
+
+  async def test_rejects_force_without_expected_journal_entry_id_400_before_reading_anything(self, client: httpx.AsyncClient, company: UUID, si: SI) -> None:
+    assert (await post(client, uuid4(), uuid4(), force=True)).status_code == 400
+    assert (si.duplicate_calls, si.created) == ([], [])
+
+  async def test_a_failed_detection_lets_the_match_through_without_force_as_on_the_customer_match(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await happy(si, amount=-225, remaining=225)
+    si.duplicate = RuntimeError("read failed")
+    res = await post(client, t, inv)
+    assert res.status_code == 200, res.text
+    assert len(si.created) == 1
+
+  @AT_PIN
+  async def test_a_failed_detection_refuses_force_it_needs_the_verifikat_it_names(
+    self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
+  ) -> None:
+    t, inv = await self.open_row(si)
+    si.duplicate = RuntimeError("read failed")
+    res = await post(client, t, inv, force=True, expected_journal_entry_id=CANDIDATE_ID)
+    assert res.status_code == 500
+    assert (si.created, si.reversed) == ([], [])
+    assert await unmatched(session, inv, t)

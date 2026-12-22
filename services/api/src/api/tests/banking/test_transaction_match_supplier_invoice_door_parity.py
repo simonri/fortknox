@@ -18,10 +18,12 @@ from uuid import UUID
 import httpx
 import pytest
 from api.bookkeeping import engine
+from api.currency import riksbanken
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_transaction, replica
 from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, insert_supplier_items, recorder
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,10 +49,13 @@ class Fixture:
   transaction: dict[str, Any]
   invoice: dict[str, Any] = field(default_factory=dict)
   accounting_method: str = "accrual"
+  payment_rate: float | None = None  # Riksbanken's rate on the payment day
+  carried_sek: float | None = None  # what the ledger carries for the invoice
 
 
 @dataclass
 class Door:
+  payment_rate: float | None = None
   created: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -66,6 +71,10 @@ def door(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, 
     lines = [(row["account_number"], row["debit_amount"], row["credit_amount"]) for row in input_["lines"]]
     return {"id": str(await posted_entry(session, company, user, lines))}
 
+  async def fetch_exchange_rate(currency: str, day: Any = None, _session: Any = None) -> Any:
+    return {"currency": "EUR", "rate": d.payment_rate, "date": "2026-09-15"} if d.payment_rate else None
+
+  monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)
   return d
@@ -91,7 +100,9 @@ async def seed(session: AsyncSession, company: UUID, user: User, f: Fixture) -> 
     **f.invoice,
   }
   if invoice["registration_journal_entry_id"] == "registered":
-    invoice["registration_journal_entry_id"] = await posted_entry(session, company, user)
+    invoice["registration_journal_entry_id"] = await posted_entry(
+      session, company, user, None if f.carried_sek is None else [("6110", f.carried_sek, 0), ("2440", 0, f.carried_sek)]
+    )
   if invoice["exchange_rate"] is not None:
     invoice["exchange_rate"] = Decimal(str(invoice["exchange_rate"]))
   si = await insert_supplier_invoice(session, company, user.id, supplier_name="Leverantor AB", supplier_type="swedish_business", **invoice)
@@ -103,6 +114,12 @@ async def seed(session: AsyncSession, company: UUID, user: User, f: Fixture) -> 
 def shape(lines: list[dict[str, Any]]) -> list[list[Any]]:
   return [[row["account_number"], float(row["debit_amount"]), float(row["credit_amount"])] for row in lines]
 
+
+AT_PIN = behind_pin(
+  "files",
+  "src/app/api/transactions/[id]/match-supplier-invoice/route.ts",
+  "the payment-day rate and what 2440 carries (banking.delta.03)",
+)
 
 CASES = [
   pytest.param(Fixture({"amount": -1000}), [["2440", 1000, 0], ["1930", 0, 1000]], ("paid", 1000, 0), 1000, id="an exact SEK payment"),
@@ -145,11 +162,29 @@ CASES = [
     Fixture({"amount": -500}), [["2440", 500, 0], ["1930", 0, 500]], ("partially_paid", 500, 500), 500, id="a partial payment a krona or more short"
   ),
   pytest.param(
-    Fixture({"amount": -1050}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}),
+    Fixture({"amount": -1050}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}, payment_rate=10.5),
     [["2440", 1100, 0], ["1930", 0, 1050], ["3960", 0, 50]],
     ("paid", 100, 0),
     100,
     id="a SEK row paying a EUR invoice (kursvinst)",
+  ),
+  pytest.param(
+    Fixture({"amount": -525}, {"currency": "EUR", "exchange_rate": 11, "total": 100, "remaining_amount": 100}, payment_rate=10.5),
+    [["2440", 550, 0], ["1930", 0, 525], ["3960", 0, 25]],
+    ("partially_paid", 50, 50),
+    50,
+    id="a SEK row of half a EUR invoice: a part payment at the payment-day rate",
+    marks=AT_PIN,
+  ),
+  pytest.param(
+    Fixture(
+      {"amount": -1965.43}, {"currency": "EUR", "exchange_rate": 11.123, "total": 176.7, "remaining_amount": 176.7}, payment_rate=11.123, carried_sek=1965.44
+    ),
+    [["2440", 1965.44, 0], ["1930", 0, 1965.43], ["3960", 0, 0.01]],
+    ("paid", 176.7, 0),
+    176.7,
+    id="a full settlement of a EUR invoice clears what 2440 carries",
+    marks=AT_PIN,
   ),
   pytest.param(
     Fixture({"amount": -1010}, {"registration_journal_entry_id": None}, "cash"),
@@ -188,6 +223,7 @@ class TestDoorParity:
     ledger: tuple[str, float, float],
     payment_amount: float,
   ) -> None:
+    door.payment_rate = fixture.payment_rate
     res, t, si = await via_dashboard(client, session, company, user, fixture)
     assert res.status_code == 200, res.text
     [entry] = door.created
@@ -228,6 +264,7 @@ class TestDoorParity:
     ledger: tuple[str, float, float],
     payment_amount: float,
   ) -> None:
+    door.payment_rate = fixture.payment_rate
     res, _, _ = await via_dashboard(client, session, company, user, fixture)
     dashboard = (door.created[0], res.json())
     door.created.clear()
