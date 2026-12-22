@@ -6470,9 +6470,7 @@
     "invoices_picked_partial": "{amount} mer än bankraden: {number} blir delbetald",
     "invoices_picked_over": "{amount} mer än bankraden: avmarkera en faktura",
     "invoices_picked_short": "{amount} av bankraden saknar faktura: välj fler fakturor",
-    "invoices_match_picked": "Matcha {count, plural, one {vald} other {# valda}}",
-    "status_overdue": "Förfallen",
-    "status_partially_paid": "Delbetald"
+    "invoices_match_picked": "Matcha {count, plural, one {vald} other {# valda}}"
   },
   "tx_bulk_book": {
     "consequence": "Skapar en samlingsverifikation på {amount} för {count, plural, one {# transaktion} other {# transaktioner}}.",

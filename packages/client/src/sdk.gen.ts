@@ -7203,8 +7203,9 @@ export const bankConnectionSyncList = <ThrowOnError extends boolean = false>(
 /**
  * Open customer invoices a payment can be matched to
  *
- * InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
- * (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.
+ * searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what
+ * filterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`
+ * matches the invoice number or the customer's name across every open invoice, not only the newest.
  */
 export const openInvoices = <ThrowOnError extends boolean = false>(
   options?: Options<OpenInvoicesData, ThrowOnError>,
@@ -7220,7 +7221,7 @@ export const openInvoices = <ThrowOnError extends boolean = false>(
 /**
  * Which of the given invoices already carry a payment voucher
  *
- * InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+ * loadOpenInvoicesForMatch's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
  * .not('journal_entry_id', 'is', null)`.
  */
 export const paidInvoiceIds = <ThrowOnError extends boolean = false>(
@@ -7239,8 +7240,9 @@ export const paidInvoiceIds = <ThrowOnError extends boolean = false>(
 /**
  * Open supplier invoices a payment can be matched to
  *
- * SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
- * MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.
+ * searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the
+ * statuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`
+ * matches the supplier's invoice number or name across every open invoice.
  */
 export const openSupplierInvoices = <ThrowOnError extends boolean = false>(
   options?: Options<OpenSupplierInvoicesData, ThrowOnError>,
@@ -7258,7 +7260,7 @@ export const openSupplierInvoices = <ThrowOnError extends boolean = false>(
 /**
  * Which of the given supplier invoices already carry a payment voucher
  *
- * SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.
+ * loadOpenInvoicesForMatch's status-leak guard over supplier_invoice_payments.
  */
 export const paidSupplierInvoiceIds = <ThrowOnError extends boolean = false>(
   options?: Options<PaidSupplierInvoiceIdsData, ThrowOnError>,

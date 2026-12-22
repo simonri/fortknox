@@ -3,7 +3,7 @@ BankSyncStatusChip (banking.web.02) and BankTransactionPicker (banking.web.03). 
 routes with no Accounted test: these cases pin the PostgREST filters the components sent, against real rows, and the
 company scope RLS gave them."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from unittest.mock import ANY
@@ -368,17 +368,72 @@ class TestPickers:
     assert by_date[0]["customer"]["name"] == "Kund AB"
     assert paid == {"data": []}
 
-  async def test_open_supplier_invoices_with_and_without_registered(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  async def test_open_supplier_invoices_offer_a_registered_one_too(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     approved = await _supplier_invoice(session, company, user)
-    registered = await _supplier_invoice(session, company, user, status="registered", due_date=date(2026, 1, 20))
+    registered = await _supplier_invoice(session, company, user, status="registered", invoice_date=date(2026, 1, 10), due_date=date(2026, 1, 20))
+    await _supplier_invoice(session, company, user, status="paid", remaining=0)
 
     picker = (await client.get("/transactions/open-supplier-invoices", params={"limit": 200})).json()["data"]
-    allocation = (await client.get("/transactions/open-supplier-invoices", params={"with_registered": "1", "order": "due_date"})).json()["data"]
+    allocation = (await client.get("/transactions/open-supplier-invoices", params={"order": "due_date"})).json()["data"]
     paid = (await client.post("/transactions/paid-supplier-invoice-ids", json={"ids": [str(approved)]})).json()
 
-    assert [r["id"] for r in picker] == [str(approved)]
+    assert [r["id"] for r in picker] == [str(approved), str(registered)]
     assert [r["id"] for r in allocation] == [str(registered), str(approved)]
+    assert picker[0]["supplier"]["name"] == "Leverantör AB"
     assert paid == {"data": []}
+
+  async def test_a_search_finds_an_open_invoice_older_than_the_newest(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    old = await _customer_invoice(session, company, user, invoice_number="1011", invoice_date=date(2024, 3, 1))
+    new = await _customer_invoice(session, company, user, invoice_number="2000", invoice_date=date(2026, 1, 20))
+
+    async def found(term: str) -> list[str]:
+      res = await client.get("/transactions/open-invoices", params={"limit": 1 if term == "" else 200, "q": term})
+      return [r["id"] for r in res.json()["data"]]
+
+    assert await found("") == [str(new)]
+    assert await found(" 101 ") == [str(old)]
+    # The number or the customer's name, newest first, each invoice once.
+    assert await found("kund ab") == [str(new), str(old)]
+    # LIKE wildcards are literal characters.
+    assert await found("%") == []
+    assert await found("1_11") == []
+
+  async def test_a_search_matches_the_supplier_invoice_number_and_the_supplier(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    telia = await _supplier_invoice(session, company, user, supplier_invoice_number="T-77", invoice_date=date(2025, 2, 1))
+    other = await _supplier_invoice(session, company, user, supplier_invoice_number="X-1", invoice_date=date(2025, 5, 1))
+
+    by_number = (await client.get("/transactions/open-supplier-invoices", params={"q": "t-7"})).json()["data"]
+    by_name = (await client.get("/transactions/open-supplier-invoices", params={"q": "leverantör"})).json()["data"]
+
+    assert [r["id"] for r in by_number] == [str(telia)]
+    assert [r["id"] for r in by_name] == [str(other), str(telia)]
+
+  async def test_an_unlinked_credit_note_is_never_open(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await _customer_invoice(session, company, user, total=-15000, subtotal=-12000, vat_amount=-3000)
+
+    assert (await client.get("/transactions/open-invoices")).json() == {"data": []}
+
+  async def test_open_rot_rut_payout_requests_are_the_unsettled_ones_newest_first(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    async def begaran(name: str, day: int, **cols: Any) -> None:
+      values = {"company_id": company, "user_id": user.id, "deduction_type": "rot", "name": name, "status": "submitted", "requested_total": 5000}
+      values |= {"file_name": f"{name}.xml", "created_at": datetime(2026, 1, day, tzinfo=UTC), **cols}
+      await session.execute(text(f"INSERT INTO rot_rut_payout_requests ({', '.join(values)}) VALUES ({', '.join(':' + k for k in values)})"), values)
+
+    await begaran("Januari", 1)
+    await begaran("Februari", 2, status="generated")
+    await begaran("Avslagen", 3, status="rejected")
+    await begaran("Reglerad", 4, status="paid", settlement_journal_entry_id=await _entry(session, company, user, voucher_number=9))
+
+    rows = (await client.get("/transactions/open-rot-rut-payout-requests")).json()["data"]
+
+    assert [r["name"] for r in rows] == ["Februari", "Januari"]
+    assert rows[0]["items"] == []
 
   async def test_sync_list(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     active = await insert_bank_connection(session, company, user.id, status="active")

@@ -505,3 +505,5 @@ Bugs or improvements noticed in Accounted behavior that were ported as-is (PLAN 
 - banking.delta.04 part 1 for banking.api.19: DuplicateBookingDialog renders the `covering` and `skattekonto` candidates; api.transactions.booking_duplicate answers neither yet.
 - banking.delta.04 part 2 for purchasing.web.05: add the SupplierPaymentDialog case of payment-preview-lines.test.ts (the 15th) when that dialog lands.
 - banking.delta.04 part 2 for banking.web.09: InvoiceMatchDialog reads useBankHeldPaymentWarnings, whose stub answers no warnings until BankHeldPaymentNotes is ported.
+- banking.delta.04 part 3 for invoicing.api.25: apps/web/src/lib/invoices/open-invoice-search.ts (loadOpenInvoicesForMatch) and open-rot-rut-payout-requests.ts are web copies with their cases; loadInvoicesForPaste is not ported and comes with MatchAllocationDialog (banking.delta.05). oreSettlementResidual has a web copy in lib/bookkeeping/ore-rounding.ts.
+- banking.delta.04 part 3 for banking.delta.05: drop JournalEntryPreview from QuickReviewDialog.tsx for the pin's VoucherLinesTable, and move MatchAllocationDialog to loadOpenInvoicesForMatch.

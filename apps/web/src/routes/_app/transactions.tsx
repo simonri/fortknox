@@ -324,10 +324,6 @@ const InvoicePicker = dynamic(
   () => import("@/components/transactions/InvoicePicker"),
   { loading: InlineDialogContentLoading },
 );
-const SupplierInvoicePicker = dynamic(
-  () => import("@/components/transactions/SupplierInvoicePicker"),
-  { loading: InlineDialogContentLoading },
-);
 const MatchAllocationDialog = dynamic(
   () => import("@/components/transactions/MatchAllocationDialog"),
   { loading: DialogLoadingSkeleton },
@@ -6330,10 +6326,11 @@ function TransactionsPage() {
                     )}
                   </span>
                 </div>
-                {/* Fortknox: the pin's InvoicePicker kind="supplier" comes with banking.delta.06. */}
-                <SupplierInvoicePicker
+                <InvoicePicker
+                  kind="supplier"
                   transaction={supplierInvoicePickerTransaction}
                   onSelect={handleSelectSupplierInvoiceFromPicker}
+                  onSelectSeveral={handleSelectSeveralFromPicker}
                 />
               </>
             )}

@@ -5,7 +5,7 @@
  *
  * `computeProposalLines()` is the single source of what a proposed booking
  * (AI suggestion, static template, counterparty template with or without a
- * line pattern) looks like: JournalEntryPreview renders exactly these lines,
+ * line pattern) looks like: the review dialog renders exactly these lines,
  * and `proposalLinesToFormLines()` converts the same lines into the
  * JournalEntryForm prefill shape so what the user saw is what they edit.
  *

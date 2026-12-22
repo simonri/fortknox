@@ -1200,7 +1200,7 @@ src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,bankin
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,16,221,done,"cases 16/16 (apps/web/src/components/transactions/booking-feedback-parity.test.ts, vitest)"
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/history-correction-affordance.test.ts,test,banking,7,132,todo,
-src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,delta,delta b0b481b9d..f55bc8614: +3/-3; cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the picker source pins read the ported InvoicePicker.tsx and SupplierInvoicePicker.tsx)
+src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,done,cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the source pins read InvoicePicker.tsx); ported early by banking.delta.04
 src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,155,done,"apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10; at the new pin, ported early by banking.delta.04"
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banking,21,274,done,"cases 21/21 (apps/web/src/components/transactions/invoice-match-dialog-fx.test.ts; the dialog pin reads the ported InvoiceMatchDialog.tsx, the locale pin apps/web/src/messages/{sv,en}.json)"
 src/components/transactions/__tests__/invoice-match-dialog-overpayment.test.ts,test,banking,4,55,done,apps/web/src/components/transactions/invoice-match-dialog-overpayment.test.ts; cases 4/4; ported early by banking.delta.04
@@ -4740,7 +4740,7 @@ src/lib/transactions/__tests__/row-category-label.test.ts,test,banking,7,72,done
 src/lib/transactions/__tests__/row-title.test.ts,test,banking,10,60,done,"cases 9/10 (apps/web/src/lib/transactions/row-title.test.ts, vitest) (the customerPhoneMatches case dropped: bankRowTitle never writes the row, and the matcher is the API's, tested there)"
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,banking,13,152,done,ported early by banking.delta.03: cases 13/13 (test_salary_run_payouts_lib.py)
 src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,banking,21,275,todo,
-src/lib/transactions/__tests__/split-match.test.ts,test,banking,13,112,delta,delta b0b481b9d..f55bc8614: +84/-1; cases 5/5 (apps/web/src/lib/transactions/split-match.test.ts)
+src/lib/transactions/__tests__/split-match.test.ts,test,banking,13,112,done,cases 13/13 (apps/web/src/lib/transactions/split-match.test.ts); ported early by banking.delta.04
 src/lib/transactions/__tests__/stale-bank-anchor.test.ts,test,banking,8,152,todo,
 src/lib/transactions/__tests__/text-search.test.ts,test,banking,4,25,done,ported early by banking.delta.03: cases 4/4 (test_text_search_lib.py)
 src/lib/transactions/__tests__/transaction-method.test.ts,test,banking,21,228,done,cases 21/21 (services/api/src/api/tests/banking/test_transaction_method_lib.py; ported early by banking.api.08)

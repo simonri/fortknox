@@ -269,13 +269,18 @@ export function fetchBankSyncConnections(): Promise<
   return dataRead<BankSyncConnectionRow[]>("/bank-connections/sync-list");
 }
 
-/** The open customer invoices (InvoicePicker: `invoice_date` desc, 200; MatchAllocationDialog: `due_date` asc). */
+/**
+ * The open customer invoices (lib/invoices/open-invoice-search: `invoice_date` desc, 200, `term` matching the number
+ * or the customer; MatchAllocationDialog: `due_date` asc).
+ */
 export function fetchOpenInvoices<T>(opts: {
   order: "invoice_date" | "due_date";
   limit?: number;
+  term?: string;
 }): Promise<PageRead<T[]>> {
   const q = new URLSearchParams({ order: opts.order });
   if (opts.limit) q.set("limit", String(opts.limit));
+  if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-invoices?${q.toString()}`);
 }
 
@@ -286,15 +291,15 @@ export function fetchPaidInvoiceIds(
   return dataRead("/transactions/paid-invoice-ids", { ids });
 }
 
-/** The open supplier invoices (SupplierInvoicePicker; MatchAllocationDialog with `registered` too). */
+/** The open supplier invoices, as fetchOpenInvoices reads the customer ones. */
 export function fetchOpenSupplierInvoices<T>(opts: {
   order: "invoice_date" | "due_date";
   limit?: number;
-  withRegistered?: boolean;
+  term?: string;
 }): Promise<PageRead<T[]>> {
   const q = new URLSearchParams({ order: opts.order });
   if (opts.limit) q.set("limit", String(opts.limit));
-  if (opts.withRegistered) q.set("with_registered", "1");
+  if (opts.term) q.set("q", opts.term);
   return dataRead<T[]>(`/transactions/open-supplier-invoices?${q.toString()}`);
 }
 

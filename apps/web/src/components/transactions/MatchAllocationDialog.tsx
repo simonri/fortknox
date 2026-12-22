@@ -196,7 +196,6 @@ export default function MatchAllocationDialog({
           // Fortknox: GET /transactions/open-supplier-invoices with registered, by due date.
           const { data } = await fetchOpenSupplierInvoices<SupplierInvoiceRow>({
             order: "due_date",
-            withRegistered: true,
           });
           if (cancelled) return;
           const rows = (data ?? []) as SupplierInvoiceRow[];

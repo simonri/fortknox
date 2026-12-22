@@ -413,18 +413,21 @@ async def bank_connection_sync_list(ctx: RouteContext) -> Response:
 @router.get("/transactions/open-invoices", summary="Open customer invoices a payment can be matched to", response_model=None)
 @with_route_context("transaction.open_invoices")
 async def open_invoices(request: Request, ctx: RouteContext) -> Response:
-  """InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices
-  (document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer."""
-  order = "i.due_date ASC" if request.query_params.get("order") == "due_date" else "i.invoice_date DESC"
+  """searchOpenInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): what
+  filterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`
+  matches the invoice number or the customer's name across every open invoice, not only the newest."""
+  term = js_trim(request.query_params.get("q") or "")
+  order = "i.due_date ASC" if request.query_params.get("order") == "due_date" else "i.invoice_date DESC, i.id ASC"
   limit = _int(request.query_params.get("limit"), 0)
   try:
     data = await _rows(
       ctx,
-      f"""SELECT i.*, (SELECT to_jsonb(cu) FROM customers cu WHERE cu.id = i.customer_id) AS customer FROM invoices i
-          WHERE i.company_id = :c AND i.document_type = 'invoice' AND i.credited_invoice_id IS NULL
+      f"""SELECT i.*, to_jsonb(cu) AS customer FROM invoices i LEFT JOIN customers cu ON cu.id = i.customer_id
+          WHERE i.company_id = :c AND i.document_type = 'invoice' AND i.credited_invoice_id IS NULL AND i.total >= 0
             AND i.status IN ('sent', 'overdue', 'partially_paid') AND i.remaining_amount > 0
+            {"AND (i.invoice_number ILIKE :q OR cu.name ILIKE :q)" if term else ""}
           ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
-      {"c": ctx.company_id, "limit": limit},
+      {"c": ctx.company_id, "limit": limit, **({"q": f"%{escape_like_pattern(term)}%"} if term else {})},
     )
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
@@ -434,7 +437,7 @@ async def open_invoices(request: Request, ctx: RouteContext) -> Response:
 @router.post("/transactions/paid-invoice-ids", summary="Which of the given invoices already carry a payment voucher", response_model=None)
 @with_route_context("transaction.paid_invoice_ids")
 async def paid_invoice_ids(request: Request, ctx: RouteContext) -> Response:
-  """InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
+  """loadOpenInvoicesForMatch's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)
   .not('journal_entry_id', 'is', null)`."""
   ids = (await _ids(request, "ids"))["ids"]
   try:
@@ -451,19 +454,26 @@ async def paid_invoice_ids(request: Request, ctx: RouteContext) -> Response:
 @router.get("/transactions/open-supplier-invoices", summary="Open supplier invoices a payment can be matched to", response_model=None)
 @with_route_context("transaction.open_supplier_invoices")
 async def open_supplier_invoices(request: Request, ctx: RouteContext) -> Response:
-  """SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and
-  MatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier."""
+  """searchOpenSupplierInvoices (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): the
+  statuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`
+  matches the supplier's invoice number or name across every open invoice."""
   q = request.query_params
-  statuses = ["registered", "approved", "overdue", "partially_paid"] if q.get("with_registered") == "1" else ["approved", "overdue", "partially_paid"]
-  order = "si.due_date ASC" if q.get("order") == "due_date" else "si.invoice_date DESC"
+  term = js_trim(q.get("q") or "")
+  order = "si.due_date ASC" if q.get("order") == "due_date" else "si.invoice_date DESC, si.id ASC"
   limit = _int(q.get("limit"), 0)
   try:
     data = await _rows(
       ctx,
-      f"""SELECT si.*, (SELECT to_jsonb(s) FROM suppliers s WHERE s.id = si.supplier_id) AS supplier FROM supplier_invoices si
+      f"""SELECT si.*, to_jsonb(s) AS supplier FROM supplier_invoices si LEFT JOIN suppliers s ON s.id = si.supplier_id
           WHERE si.company_id = :c AND si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0
+            {"AND (si.supplier_invoice_number ILIKE :q OR s.name ILIKE :q)" if term else ""}
           ORDER BY {order}{" LIMIT :limit" if limit > 0 else ""}""",
-      {"c": ctx.company_id, "statuses": statuses, "limit": limit},
+      {
+        "c": ctx.company_id,
+        "statuses": list(MATCHABLE_SUPPLIER_INVOICE_STATUSES),
+        "limit": limit,
+        **({"q": f"%{escape_like_pattern(term)}%"} if term else {}),
+      },
     )
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
@@ -473,7 +483,7 @@ async def open_supplier_invoices(request: Request, ctx: RouteContext) -> Respons
 @router.post("/transactions/paid-supplier-invoice-ids", summary="Which of the given supplier invoices already carry a payment voucher", response_model=None)
 @with_route_context("transaction.paid_supplier_invoice_ids")
 async def paid_supplier_invoice_ids(request: Request, ctx: RouteContext) -> Response:
-  """SupplierInvoicePicker's status-leak guard over supplier_invoice_payments."""
+  """loadOpenInvoicesForMatch's status-leak guard over supplier_invoice_payments."""
   ids = (await _ids(request, "ids"))["ids"]
   try:
     data = await _rows(

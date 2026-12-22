@@ -6470,9 +6470,7 @@
     "invoices_picked_partial": "{amount} more than the bank row: {number} is paid in part",
     "invoices_picked_over": "{amount} more than the bank row: untick an invoice",
     "invoices_picked_short": "{amount} of the bank row has no invoice: select more invoices",
-    "invoices_match_picked": "Match {count, plural, one {selected} other {# selected}}",
-    "status_overdue": "Overdue",
-    "status_partially_paid": "Partially paid"
+    "invoices_match_picked": "Match {count, plural, one {selected} other {# selected}}"
   },
   "tx_bulk_book": {
     "consequence": "Creates one combined verifikat of {amount} for {count, plural, one {# transaction} other {# transactions}}.",
