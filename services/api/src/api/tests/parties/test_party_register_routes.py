@@ -1,7 +1,7 @@
 """Ports of the party register, list, registry, resolver and enrichment route tests (parties.api.01):
 
 - src/app/api/parties/__tests__/route.test.ts, the GET /parties, GET /parties/[id] and POST /parties/suggest cases
-  (8 of 20; the decide/merge/promote cases are in test_party_routes.py)
+  (9 of 21; the decide/merge/promote cases are in test_party_routes.py)
 - src/app/api/parties/__tests__/counterparts.test.ts, the GET /parties/list and POST /parties/resolver/run cases (6 of
   10; the aliases cases are in test_party_routes.py)
 - src/app/api/parties/registry/__tests__/route.test.ts (9 cases)
@@ -37,7 +37,7 @@ from api.parties.scb import config as scb_config
 from api.parties.scb.client import ScbCandidate, ScbLookupResult, ScbSearchResult
 from api.parties.scb.map import ScbFact
 from api.settings import settings
-from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_party, insert_supplier, row
+from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_party, insert_supplier, refuse, row
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -118,7 +118,14 @@ class TestGetPartyDossier:
     res = await client.get(f"/parties/{PARTY}")
     assert res.status_code == 200
     assert res.json()["data"]["party"]["displayName"] == "Loopia AB"
-    assert get_dossier.args == [(company, PARTY, {})]
+    # No period named: the whole history.
+    assert get_dossier.args == [(company, PARTY, {"period": "all"})]
+
+  async def test_reads_the_stats_for_the_period_the_list_shows(self, client: httpx.AsyncClient, company: UUID, get_dossier: Calls) -> None:
+    get_dossier.result = {"party": {"id": PARTY}, "facts": [], "identities": [], "decisions": [], "vouchers": [], "similar": []}
+    await client.get(f"/parties/{PARTY}", params={"period": "12m"})
+    await client.get(f"/parties/{PARTY}", params={"period": "forever"})
+    assert get_dossier.args == [(company, PARTY, {"period": "12m"}), (company, PARTY, {"period": "all"})]
 
 
 class TestSuggest:
@@ -464,6 +471,20 @@ class TestEnrich:
     assert (stored["display_name"], stored["legal_name"]) == ("Webhallen Sverige AB", "WEBHALLEN SVERIGE AB")
     assert (await row(session, "suppliers", supplier))["name"] == "Webhallen Sverige AB"
     assert (await row(session, "customers", customer))["name"] == "Webhallen Sverige AB"
+
+  async def test_keeps_the_supplier_and_customer_names_when_the_database_refuses_the_rename(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb
+  ) -> None:
+    # parties_share_register_guard refuses a member's rename of a party the aktiebok names (no upstream case).
+    party = await insert_party(session, company, user.id, display_name="Webhallen Oktober", org_number="5565588224")
+    supplier = await insert_supplier(session, company, user.id, name="Webhallen Oktober", party_id=party)
+    await refuse(session, "parties", when="BEFORE UPDATE OF display_name", message="SHARE_REGISTER_HOLDER_ADMIN_ONLY", errcode="42501")
+    scb.lookup_result = lookup("165565588224", [("legal_name", "WEBHALLEN SVERIGE AB")], "2026-09-05T10:00:00Z")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 200
+    assert res.json()["data"]["renamedTo"] is None
+    assert (await row(session, "parties", party))["display_name"] == "Webhallen Oktober"
+    assert (await row(session, "suppliers", supplier))["name"] == "Webhallen Oktober"
 
   async def test_keeps_a_display_name_that_already_is_the_registry_name_spelling_aside(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb

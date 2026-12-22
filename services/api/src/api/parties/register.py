@@ -343,9 +343,12 @@ async def get_register(
 _RESULT_ACCOUNT = js_re(r"^[3-8][0-9]{3}$")
 
 
-async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: str, hops: int = 0) -> dict[str, Any] | None:
+async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: str, hops: int = 0, *, period: RegisterPeriod = "all") -> dict[str, Any] | None:
   """The dossier for one party. A dismissed (archived) party is hidden here as it is in the register; a merged party
-  resolves to its survivor, so a stale link lands on the right dossier instead of a dead one."""
+  resolves to its survivor, so a stale link lands on the right dossier instead of a dead one.
+
+  `period` is the window of the ledger stats, the one the register list is looking at: Parter opens a party from its
+  12-month view. 'all' is the whole history."""
   c = str(company_id)
   found = await _rows(
     session,
@@ -364,7 +367,7 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
       raise RuntimeError(f"canonical_party_id failed: {e.message}") from e
     if not survivor or survivor == str(p["id"]):
       return None
-    return await get_dossier(session, company_id, survivor, hops + 1)
+    return await get_dossier(session, company_id, survivor, hops + 1, period=period)
   if p["archived_at"]:
     return None
 
@@ -391,7 +394,7 @@ async def get_dossier(session: AsyncSession, company_id: UUID | str, party_id: s
   # `.limit(1).maybeSingle()`, whose error the TS did not read.
   customer = await _rows(session, "SELECT id FROM customers WHERE company_id = CAST(:c AS uuid) AND party_id = CAST(:p AS uuid) LIMIT 1", params)
   supplier = await _rows(session, "SELECT id FROM suppliers WHERE company_id = CAST(:c AS uuid) AND party_id = CAST(:p AS uuid) LIMIT 1", params)
-  observed = await get_observed_parties(session, company_id, limit=5000)
+  observed = await get_observed_parties(session, company_id, from_date=period_start(period), limit=5000)
 
   alias_keys = list(p["alias_keys"] or [])
   stats = merge_stats([o for o in observed if o["key"] in alias_keys])

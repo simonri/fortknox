@@ -1,13 +1,13 @@
 table,key,status,notes
 files,src/app/api/articles/[id]/route.ts,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
-files,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); parties.delta.01 already moved POST onto api.articles.commands.create_article: only verify and close
-files,src/app/api/customers/[id]/personal-number/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
-files,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id}); parties.delta.01 already reads the head's invoice columns in GET (not paged yet)
-files,src/app/api/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +10/-89; services/api/src/api/customers/endpoints.py (GET/POST /customers)
-files,src/app/api/export/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-10; services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub)
-files,src/app/api/export/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-11; services/api/src/api/customers/endpoints.py (GET /export/customers; build via import_export stub)
-files,src/app/api/export/suppliers/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-9; services/api/src/api/suppliers/endpoints.py (GET /export/suppliers; build via import_export stub)
-files,src/app/api/parties/aliases/route.ts,delta,delta b0b481b9d..f55bc8614: +4/-1; services/api/src/api/parties/endpoints.py (POST /parties/aliases; RPCs in services/api/src/api/parties/rpc.py)
+files,src/app/api/articles/route.ts,done,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); at the pin (POST on api.articles.commands.create_article since parties.delta.01)
+files,src/app/api/customers/[id]/personal-number/route.ts,done,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number); at the pin: uuid_params CUSTOMER_NOT_FOUND
+files,src/app/api/customers/[id]/route.ts,done,"delta b0b481b9d..f55bc8614: +41/-210; services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id}); at the pin: PATCH on api.customers.commands.update_customer, a non-uuid id is 404 before any query, a failed invoice read raises"
+files,src/app/api/customers/route.ts,done,delta b0b481b9d..f55bc8614: +10/-89; services/api/src/api/customers/endpoints.py (GET/POST /customers); at the pin: POST on api.customers.commands.create_customer
+files,src/app/api/export/articles/route.ts,done,"delta b0b481b9d..f55bc8614: +6/-10; services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub); at the pin: ordered by name then id, answered through file_response"
+files,src/app/api/export/customers/route.ts,done,"delta b0b481b9d..f55bc8614: +8/-11; services/api/src/api/customers/endpoints.py (GET /export/customers; build via import_export stub); at the pin: ordered by name then id, answered through file_response, a personnummer is masked whatever the customer type"
+files,src/app/api/export/suppliers/route.ts,done,"delta b0b481b9d..f55bc8614: +6/-9; services/api/src/api/suppliers/endpoints.py (GET /export/suppliers; build via import_export stub); at the pin: ordered by name then id, answered through file_response"
+files,src/app/api/parties/aliases/route.ts,done,delta b0b481b9d..f55bc8614: +4/-1; services/api/src/api/parties/endpoints.py (POST /parties/aliases; RPCs in services/api/src/api/parties/rpc.py); at the pin: require_write
 files,src/app/api/parties/decide/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/decide; RPCs in services/api/src/api/parties/rpc.py)
 files,src/app/api/parties/decide/undo/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/decide/undo; RPCs in services/api/src/api/parties/rpc.py)
 files,src/app/api/parties/merge/route.ts,done,services/api/src/api/parties/endpoints.py (POST /parties/merge; RPCs in services/api/src/api/parties/rpc.py)
@@ -17,8 +17,8 @@ files,src/app/api/parties/promote/undo/route.ts,done,services/api/src/api/partie
 files,src/app/api/suppliers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-64; services/api/src/api/suppliers/endpoints.py (GET/PUT/DELETE /suppliers/{id})
 files,src/app/api/suppliers/route.ts,delta,delta b0b481b9d..f55bc8614: +27/-61; services/api/src/api/suppliers/endpoints.py (GET/POST /suppliers)
 files,src/app/api/parties/[id]/enrich/candidates/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
-files,src/app/api/parties/[id]/enrich/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich)
-files,src/app/api/parties/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id})
+files,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich); at the pin: a refused rename leaves the supplier and customer names
+files,src/app/api/parties/[id]/route.ts,done,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}); at the pin: ?period=12m
 files,src/app/api/parties/list/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/list)
 files,src/app/api/parties/registry/route.ts,done,services/api/src/api/parties/register_endpoints.py (GET /parties/registry)
 files,src/app/api/parties/resolver/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), 45 5 * * * UTC"
@@ -31,8 +31,8 @@ files,src/lib/articles/ensure-article-number.ts,delta,delta b0b481b9d..f55bc8614
 files,src/lib/articles/validate-revenue-account.ts,delta,"delta b0b481b9d..f55bc8614: +0/-28; services/api/src/api/articles/service.py check_revenue_account, is_valid_revenue_account"
 files,src/lib/customers/default-payment-terms.ts,delta,delta b0b481b9d..f55bc8614: +5/-4; services/api/src/api/customers/default_payment_terms.py
 files,src/lib/customers/delete-guard.ts,done,services/api/src/api/customers/delete_guard.py
-files,src/lib/customers/mask-personal-number.ts,delta,delta b0b481b9d..f55bc8614: +31/-4; services/api/src/api/customers/mask_personal_number.py; also web: apps/web/src/lib/customers/mask-personal-number.ts
-files,src/lib/invariants/personal-number-shape.ts,delta,"delta b0b481b9d..f55bc8614: +102/-9; renamed upstream from src/lib/customers/personal-number-shape.ts (b0b481b9d..f55bc8614, similarity 54%); services/api/src/api/customers/personal_number_shape.py; also web: apps/web/src/lib/customers/personal-number-shape.ts"
+files,src/lib/customers/mask-personal-number.ts,delta,delta b0b481b9d..f55bc8614: +31/-4; services/api/src/api/customers/mask_personal_number.py; also web: apps/web/src/lib/customers/mask-personal-number.ts; parties.delta.02 already brought customerListIdentifier to the pin; agentCustomerIdentifiers and the web copy remain
+files,src/lib/invariants/personal-number-shape.ts,delta,"delta b0b481b9d..f55bc8614: +102/-9; renamed upstream from src/lib/customers/personal-number-shape.ts (b0b481b9d..f55bc8614, similarity 54%); services/api/src/api/customers/personal_number_shape.py; also web: apps/web/src/lib/customers/personal-number-shape.ts; parties.delta.02 already brought orgNumberIsPersonalIdentifier to the pin"
 files,src/lib/customers/protect-personal-number.ts,done,services/api/src/api/customers/protect_personal_number.py
 files,src/lib/customers/search.ts,done,browser-only: apps/web/src/lib/customers/search.ts (copied verbatim)
 files,src/lib/customers/sort.ts,done,browser-only: apps/web/src/lib/customers/sort.ts (copied verbatim)
@@ -46,26 +46,26 @@ files,src/app/api/articles/__tests__/route.test.ts,done,services/api/src/api/tes
 tests,src/app/api/articles/__tests__/route.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 files,src/app/api/customers/__tests__/country.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py
 tests,src/app/api/customers/__tests__/country.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
-files,src/app/api/customers/__tests__/customer-number.test.ts,delta,delta b0b481b9d..f55bc8614: +12/-12; services/api/src/api/tests/parties/test_customer_fields.py
-tests,src/app/api/customers/__tests__/customer-number.test.ts,delta,delta b0b481b9d..f55bc8614: +12/-12; cases 12/12; services/api/src/api/tests/parties/test_customer_fields.py
+files,src/app/api/customers/__tests__/customer-number.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py; the uuid ids upstream changed are real rows here; cases 12/12
+tests,src/app/api/customers/__tests__/customer-number.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py; the uuid ids upstream changed are real rows here; cases 12/12
 files,src/app/api/customers/__tests__/delete.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
 tests,src/app/api/customers/__tests__/delete.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
 files,src/app/api/customers/__tests__/list-archived.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
 tests,src/app/api/customers/__tests__/list-archived.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
-files,src/app/api/customers/__tests__/personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +174/-34; services/api/src/api/tests/parties/test_customer_personal_number.py
-tests,src/app/api/customers/__tests__/personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +174/-34; cases 23/23; services/api/src/api/tests/parties/test_customer_personal_number.py
-files,src/app/api/customers/__tests__/reveal-personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +15/-11; services/api/src/api/tests/parties/test_customer_personal_number.py
-tests,src/app/api/customers/__tests__/reveal-personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +15/-11; cases 8/8; services/api/src/api/tests/parties/test_customer_personal_number.py
-files,src/app/api/customers/__tests__/vies-unavailable.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-2; services/api/src/api/tests/parties/test_customer_personal_number.py
-tests,src/app/api/customers/__tests__/vies-unavailable.test.ts,delta,delta b0b481b9d..f55bc8614: +6/-2; cases 5/5; services/api/src/api/tests/parties/test_customer_personal_number.py
+files,src/app/api/customers/__tests__/personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 30/30
+tests,src/app/api/customers/__tests__/personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 30/30
+files,src/app/api/customers/__tests__/reveal-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 8/8
+tests,src/app/api/customers/__tests__/reveal-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 8/8
+files,src/app/api/customers/__tests__/vies-unavailable.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 5/5
+tests,src/app/api/customers/__tests__/vies-unavailable.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 5/5
 files,src/app/api/customers/__tests__/viewer.test.ts,done,services/api/src/api/tests/parties/test_customer_personal_number.py
 tests,src/app/api/customers/__tests__/viewer.test.ts,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
-files,src/app/api/export/articles/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
-tests,src/app/api/export/articles/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
-files,src/app/api/export/customers/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
-tests,src/app/api/export/customers/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
-files,src/app/api/export/suppliers/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
-tests,src/app/api/export/suppliers/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
+files,src/app/api/export/articles/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns); cases 4/4
+tests,src/app/api/export/articles/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns); cases 4/4
+files,src/app/api/export/customers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper); cases 9/9
+tests,src/app/api/export/customers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper); cases 9/9
+files,src/app/api/export/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
+tests,src/app/api/export/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
 files,src/app/api/suppliers/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 tests,src/app/api/suppliers/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
 files,src/app/api/suppliers/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +113/-16; services/api/src/api/tests/parties/test_supplier_and_export_routes.py
@@ -74,9 +74,9 @@ files,src/lib/customers/__tests__/default-payment-terms.test.ts,delta,delta b0b4
 tests,src/lib/customers/__tests__/default-payment-terms.test.ts,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
 files,src/lib/customers/__tests__/delete-guard.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
 tests,src/lib/customers/__tests__/delete-guard.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
-files,src/lib/customers/__tests__/mask-personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +36/-2; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
+files,src/lib/customers/__tests__/mask-personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +36/-2; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts; parties.delta.02 already ported the customerListIdentifier cases
 tests,src/lib/customers/__tests__/mask-personal-number.test.ts,delta,delta b0b481b9d..f55bc8614: +36/-2; cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts
-files,src/lib/invariants/__tests__/personal-number-shape.test.ts,delta,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts"
+files,src/lib/invariants/__tests__/personal-number-shape.test.ts,delta,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts; parties.delta.02 already ported the orgNumberIsPersonalIdentifier cases"
 tests,src/lib/invariants/__tests__/personal-number-shape.test.ts,delta,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 17/17; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts"
 files,src/lib/customers/__tests__/protect-personal-number.test.ts,done,services/api/src/api/tests/parties/test_customer_lib.py
 tests,src/lib/customers/__tests__/protect-personal-number.test.ts,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
@@ -92,8 +92,8 @@ files,src/lib/customers/__tests__/search.test.ts,done,apps/web/src/lib/customers
 tests,src/lib/customers/__tests__/search.test.ts,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
 files,src/lib/customers/__tests__/sort.test.ts,done,apps/web/src/lib/customers/sort.test.ts
 tests,src/lib/customers/__tests__/sort.test.ts,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
-files,src/app/api/parties/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
-tests,src/app/api/parties/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +10/-1; cases 20/20; services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
+files,src/app/api/parties/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
+tests,src/app/api/parties/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
 files,src/app/api/parties/__tests__/counterparts.test.ts,done,"services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
 tests,src/app/api/parties/__tests__/counterparts.test.ts,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
 files,src/app/api/parties/registry/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_register_routes.py
@@ -103,14 +103,14 @@ tests,src/app/api/parties/resolver/cron/__tests__/route.test.ts,delta,"delta b0b
 files,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_register_routes.py
 tests,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
 routes,src/app/api/articles/[id]/route.ts,done,PATCH/GET/DELETE /articles/{id}
-routes,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles
-routes,src/app/api/customers/[id]/personal-number/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number
-routes,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}
-routes,src/app/api/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers
-routes,src/app/api/export/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-10; GET /export/articles
-routes,src/app/api/export/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-11; GET /export/customers
-routes,src/app/api/export/suppliers/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-9; GET /export/suppliers
-routes,src/app/api/parties/aliases/route.ts,delta,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases
+routes,src/app/api/articles/route.ts,done,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles; at the pin (POST on api.articles.commands.create_article since parties.delta.01)
+routes,src/app/api/customers/[id]/personal-number/route.ts,done,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number; at the pin: uuid_params CUSTOMER_NOT_FOUND
+routes,src/app/api/customers/[id]/route.ts,done,"delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}; at the pin: PATCH on api.customers.commands.update_customer, a non-uuid id is 404 before any query, a failed invoice read raises"
+routes,src/app/api/customers/route.ts,done,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers; at the pin: POST on api.customers.commands.create_customer
+routes,src/app/api/export/articles/route.ts,done,"delta b0b481b9d..f55bc8614: +6/-10; GET /export/articles; at the pin: ordered by name then id, answered through file_response"
+routes,src/app/api/export/customers/route.ts,done,"delta b0b481b9d..f55bc8614: +8/-11; GET /export/customers; at the pin: ordered by name then id, answered through file_response, a personnummer is masked whatever the customer type"
+routes,src/app/api/export/suppliers/route.ts,done,"delta b0b481b9d..f55bc8614: +6/-9; GET /export/suppliers; at the pin: ordered by name then id, answered through file_response"
+routes,src/app/api/parties/aliases/route.ts,done,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases; at the pin: require_write
 routes,src/app/api/parties/decide/route.ts,done,POST /parties/decide
 routes,src/app/api/parties/decide/undo/route.ts,done,POST /parties/decide/undo
 routes,src/app/api/parties/merge/route.ts,done,POST /parties/merge
@@ -138,19 +138,19 @@ stubs,api.customers.service.normalize_rerouted_personal_number,done,closed by pa
 stubs,api.customers.service.personal_number_digits,done,closed by parties.api.01: real port re-exported from api.customers.service
 stubs,api.customers.service.PERSONAL_NUMBER_INPUT_RE,done,closed by parties.api.01: real port re-exported from api.customers.service
 routes,src/app/api/parties/route.ts,done,GET /parties
-routes,src/app/api/parties/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}
+routes,src/app/api/parties/[id]/route.ts,done,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}; at the pin: ?period=12m
 routes,src/app/api/parties/list/route.ts,done,GET /parties/list
 routes,src/app/api/parties/suggest/route.ts,done,POST /parties/suggest
 routes,src/app/api/parties/resolver/run/route.ts,done,POST /parties/resolver/run
 routes,src/app/api/parties/registry/route.ts,done,GET /parties/registry
-routes,src/app/api/parties/[id]/enrich/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich
+routes,src/app/api/parties/[id]/enrich/route.ts,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: a refused rename leaves the supplier and customer names
 routes,src/app/api/parties/[id]/enrich/candidates/route.ts,done,GET /parties/{party_id}/enrich/candidates
 routes,src/app/api/parties/resolver/cron/route.ts,delta,"delta b0b481b9d..f55bc8614: +16/-8; replaced: actor parties.resolver (services/api/src/api/parties/jobs.py), no HTTP cron route (PLAN 4.5)"
 crons,/api/parties/resolver/cron,replaced,"actor parties.resolver, services/api/src/api/parties/jobs.py (45 5 * * * UTC)"
 files,src/lib/parties/ledger-key.ts,delta,"delta b0b481b9d..f55bc8614: +1/-1; ported early by parties.api.01: services/api/src/api/parties/ledger_key.py; also web: apps/web/src/lib/parties/ledger-key.ts (preClean, displayNameFromVoucherText, stripTrailingWhenAndWho; parties.web.01)"
 files,src/lib/parties/name-extract.ts,done,ported early by parties.api.01: services/api/src/api/parties/name_extract.py
 files,src/lib/parties/observed.ts,delta,delta b0b481b9d..f55bc8614: +21/-2; ported early by parties.api.01: services/api/src/api/parties/observed.py (with the get_observed_parties RPC)
-files,src/lib/parties/register.ts,delta,delta b0b481b9d..f55bc8614: +64/-39; ported early by parties.api.01: services/api/src/api/parties/register.py; also web: apps/web/src/lib/parties/register.ts (the response types; parties.web.01)
+files,src/lib/parties/register.ts,delta,"delta b0b481b9d..f55bc8614: +64/-39; ported early by parties.api.01: services/api/src/api/parties/register.py; also web: apps/web/src/lib/parties/register.ts (the response types; parties.web.01); parties.delta.02 already added the period argument of get_dossier (still limit 5000, no alias keys, UTC period_start)"
 files,src/lib/parties/list.ts,delta,delta b0b481b9d..f55bc8614: +11/-9; ported early by parties.api.01: services/api/src/api/parties/list.py; also web: apps/web/src/lib/parties/list.ts (the response types; parties.web.01)
 files,src/lib/parties/registry-name.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_name.py; also web: apps/web/src/lib/parties/registry-name.ts (whole; parties.web.01)
 files,src/lib/parties/registry-summary.ts,done,ported early by parties.api.01: services/api/src/api/parties/registry_summary.py; also web: apps/web/src/lib/parties/registry-summary.ts (whole; parties.web.01)
@@ -360,7 +360,21 @@ files,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/p
 tests,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/parties/list-type-suffix.test.ts; cases 7/7
 files,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
 tests,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
-files,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,"services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)"
-tests,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,"services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)"
+files,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
+tests,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
 chunks,parties.delta.01,done,"19 of 19 rows closed (3 parts: 9, 8, 2); the doors parity test waits on agent for its approval half"
 stubs,web:source-pin suites waiting on parties.delta.01,done,"parties.delta.01 is done: the three ListPageSkeleton cases of -detail-loading-states.test.ts run and pass, and waitingFor no longer names it for -sales-purchasing-layout.test.ts (still waits on other chunks)"
+files,src/app/api/customers/__tests__/email-clear.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 14/14
+tests,src/app/api/customers/__tests__/email-clear.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 14/14
+files,src/app/api/customers/__tests__/invoice-send-way.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 9/9
+tests,src/app/api/customers/__tests__/invoice-send-way.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 9/9
+files,src/app/api/customers/__tests__/invoice-status-columns.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 3/3
+tests,src/app/api/customers/__tests__/invoice-status-columns.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 3/3
+files,src/app/api/customers/__tests__/more-than-1000-rows.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 1/1
+tests,src/app/api/customers/__tests__/more-than-1000-rows.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 1/1
+files,src/app/api/customers/__tests__/non-uuid-id.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 5/5
+tests,src/app/api/customers/__tests__/non-uuid-id.test.ts,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 5/5
+files,src/app/api/parties/aliases/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
+tests,src/app/api/parties/aliases/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
+files,src/lib/customers/customer-commands.ts,done,services/api/src/api/customers/commands.py; ported early by parties.delta.02
+files,src/lib/customers/customer-failure-response.ts,done,services/api/src/api/customers/commands.py (customer_failure_response); ported early by parties.delta.02

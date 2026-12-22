@@ -53,7 +53,7 @@ def customer_list_identifier(row: dict[str, Any]) -> str:
   if customer_type == "individual" and personal_number:
     return mask_customer_personal_number(personal_number) or ""
   org_number = row.get("org_number") or ""
-  if org_number_is_personal_identifier(customer_type, org_number):
+  if org_number_is_personal_identifier(org_number):
     return mask_customer_personal_number(org_number) or ""
   if customer_type != "individual":
     return org_number or personal_number or ""

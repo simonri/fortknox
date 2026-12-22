@@ -8,7 +8,7 @@ customer read and export answers, and the supplier stats' roundOre totals.
 | ------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------- |
 | mask_customer_personal_number.expected.json.gz   | src/lib/customers/mask-personal-number.ts#maskCustomerPersonalNumber    | api.customers.mask_personal_number.mask_customer_personal_number |
 | customer_list_identifier.expected.json.gz        | src/lib/customers/mask-personal-number.ts#customerListIdentifier        | api.customers.mask_personal_number.customer_list_identifier      |
-| looks_like_swedish_personal_number.expected.json.gz | src/lib/customers/personal-number-shape.ts#looksLikeSwedishPersonalNumber | api.customers.personal_number_shape.looks_like_swedish_personal_number |
+| looks_like_swedish_personal_number.expected.json.gz | src/lib/invariants/personal-number-shape.ts#looksLikeSwedishPersonalNumber | api.customers.personal_number_shape.looks_like_swedish_personal_number |
 | supplier_stats.expected.json.gz                  | parity:parties_oracle.ts#supplierStats (the route's inline stats block) | api.suppliers.endpoints.supplier_stats              |
 
 The supplier amounts have two decimals, the scale the invoice columns hold: a Decimal sum rounded with roundOre equals
@@ -154,7 +154,7 @@ def main() -> None:
     record(mask, "customerListIdentifier", row_cases(rng, corpus, 6_000), PARTIES / "customer_list_identifier.expected.json.gz", t)
     shape_corpus = [v for v in corpus if isinstance(v, str)]
     record(
-      "src/lib/customers/personal-number-shape.ts",
+      "src/lib/invariants/personal-number-shape.ts",
       "looksLikeSwedishPersonalNumber",
       [[v] for v in shape_corpus],
       PARTIES / "looks_like_swedish_personal_number.expected.json.gz",

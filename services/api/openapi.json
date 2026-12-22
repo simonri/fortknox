@@ -16737,7 +16737,7 @@
           "parties"
         ],
         "summary": "Correct what bank strings mean",
-        "description": "The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,\ndisagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the\nparty that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads\nstrings without a live alias.",
+        "description": "The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,\ndisagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the\nparty that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads\nstrings without a live alias. A viewer is refused: the write policies on counterparty_aliases checked membership only.",
         "operationId": "aliases",
         "responses": {
           "200": {
@@ -16887,7 +16887,7 @@
           "parties"
         ],
         "summary": "The dossier for one party",
-        "description": "Facts, identities, decisions, vouchers.",
+        "description": "Facts, identities, decisions, vouchers. ?period=12m reads its ledger stats for the last 12 months, as the Parter\nlist it opens from; anything else is the whole history.",
         "operationId": "get_dossier",
         "security": [
           {

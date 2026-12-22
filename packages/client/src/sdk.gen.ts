@@ -10642,7 +10642,7 @@ export const promoteUndo = <ThrowOnError extends boolean = false>(
  * The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,
  * disagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the
  * party that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads
- * strings without a live alias.
+ * strings without a live alias. A viewer is refused: the write policies on counterparty_aliases checked membership only.
  */
 export const aliases = <ThrowOnError extends boolean = false>(
   options?: Options<AliasesData, ThrowOnError>,
@@ -10741,7 +10741,8 @@ export const resolverRun = <ThrowOnError extends boolean = false>(
 /**
  * The dossier for one party
  *
- * Facts, identities, decisions, vouchers.
+ * Facts, identities, decisions, vouchers. ?period=12m reads its ledger stats for the last 12 months, as the Parter
+ * list it opens from; anything else is the whole history.
  */
 export const getDossier = <ThrowOnError extends boolean = false>(
   options: Options<GetDossierData, ThrowOnError>,

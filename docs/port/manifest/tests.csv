@@ -269,17 +269,17 @@ src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,9,175,done,service
 src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,test,parties,6,120,todo,
 src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,test,parties,4,56,todo,
 src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
-src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,delta,delta b0b481b9d..f55bc8614: +12/-12; cases 12/12; services/api/src/api/tests/parties/test_customer_fields.py
+src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,done,services/api/src/api/tests/parties/test_customer_fields.py; the uuid ids upstream changed are real rows here; cases 12/12
 src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
-src/app/api/customers/__tests__/email-clear.test.ts,test,parties,14,218,todo,
-src/app/api/customers/__tests__/invoice-send-way.test.ts,test,parties,9,146,todo,
-src/app/api/customers/__tests__/invoice-status-columns.test.ts,test,parties,3,79,todo,
+src/app/api/customers/__tests__/email-clear.test.ts,test,parties,14,218,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 14/14
+src/app/api/customers/__tests__/invoice-send-way.test.ts,test,parties,9,146,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 9/9
+src/app/api/customers/__tests__/invoice-status-columns.test.ts,test,parties,3,79,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 3/3
 src/app/api/customers/__tests__/list-archived.test.ts,test,parties,2,66,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
-src/app/api/customers/__tests__/more-than-1000-rows.test.ts,test,parties,1,42,todo,
-src/app/api/customers/__tests__/non-uuid-id.test.ts,test,parties,5,101,todo,
-src/app/api/customers/__tests__/personal-number.test.ts,test,parties,30,788,delta,delta b0b481b9d..f55bc8614: +174/-34; cases 23/23; services/api/src/api/tests/parties/test_customer_personal_number.py
-src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,175,delta,delta b0b481b9d..f55bc8614: +15/-11; cases 8/8; services/api/src/api/tests/parties/test_customer_personal_number.py
-src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,154,delta,delta b0b481b9d..f55bc8614: +6/-2; cases 5/5; services/api/src/api/tests/parties/test_customer_personal_number.py
+src/app/api/customers/__tests__/more-than-1000-rows.test.ts,test,parties,1,42,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 1/1
+src/app/api/customers/__tests__/non-uuid-id.test.ts,test,parties,5,101,done,services/api/src/api/tests/parties/test_customer_card_routes.py; cases 5/5
+src/app/api/customers/__tests__/personal-number.test.ts,test,parties,30,788,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 30/30
+src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,175,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 8/8
+src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,154,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 5/5
 src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
 src/app/api/customers/merge/__tests__/route.test.ts,test,parties,10,159,todo,
 src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,todo,
@@ -329,9 +329,9 @@ src/app/api/expense-claims/[id]/__tests__/route.test.ts,test,purchasing,5,93,del
 src/app/api/expense-claims/__tests__/route.test.ts,test,purchasing,12,220,delta,delta b0b481b9d..f55bc8614: +37/-0; cases 10/10 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/expense-claims/payouts/__tests__/route.test.ts,test,purchasing,5,104,done,cases 5/5 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
 src/app/api/expense-claims/suggest-template/__tests__/route.test.ts,test,purchasing,7,128,done,cases 7/7 services/api/src/api/tests/purchasing/test_expense_claim_routes.py
-src/app/api/export/articles/__tests__/route.test.ts,test,parties,4,124,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 3/3; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns)
-src/app/api/export/customers/__tests__/route.test.ts,test,parties,9,214,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 8/8; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper)
-src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,3,96,delta,delta b0b481b9d..f55bc8614: +18/-1; cases 2/2; services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export)
+src/app/api/export/articles/__tests__/route.test.ts,test,parties,4,124,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (2 needs_stub on build_register_export/detect_article_columns); cases 4/4
+src/app/api/export/customers/__tests__/route.test.ts,test,parties,9,214,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper); cases 9/9
+src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,3,96,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,"services/api/src/api/tests/integrations_core/test_data_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; the POST happy path writes and then updates the row since the conflict-target fix of integrations_core.delta.01)"
 src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,7,93,todo,
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,6,71,todo,
@@ -494,8 +494,8 @@ src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,done
 src/app/api/parties/[id]/open-items/__tests__/route.test.ts,test,parties,3,70,todo,
 src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,test,parties,7,133,todo,
 src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
-src/app/api/parties/__tests__/route.test.ts,test,parties,21,272,delta,"delta b0b481b9d..f55bc8614: +10/-1; cases 20/20; services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 8)"
-src/app/api/parties/aliases/__tests__/route.test.ts,test,parties,5,101,todo,
+src/app/api/parties/__tests__/route.test.ts,test,parties,21,272,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
+src/app/api/parties/aliases/__tests__/route.test.ts,test,parties,5,101,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
 src/app/api/parties/registry/__tests__/route.test.ts,test,parties,9,133,done,cases 9/9; services/api/src/api/tests/parties/test_party_register_routes.py
 src/app/api/parties/resolver/cron/__tests__/route.test.ts,test,parties,5,74,delta,"delta b0b481b9d..f55bc8614: +21/-6; cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 src/app/api/payments/__tests__/bankgiro-lookup-routes.test.ts,test,banking,8,130,todo,

@@ -2,9 +2,9 @@
 
 - src/app/api/suppliers/__tests__/route.test.ts (4: GET /suppliers)
 - src/app/api/suppliers/[id]/__tests__/route.test.ts (4: GET /suppliers/{id})
-- src/app/api/export/customers/__tests__/route.test.ts (8: GET /export/customers)
-- src/app/api/export/articles/__tests__/route.test.ts (3: GET /export/articles)
-- src/app/api/export/suppliers/__tests__/route.test.ts (2: GET /export/suppliers)
+- src/app/api/export/customers/__tests__/route.test.ts (9: GET /export/customers)
+- src/app/api/export/articles/__tests__/route.test.ts (4: GET /export/articles)
+- src/app/api/export/suppliers/__tests__/route.test.ts (3: GET /export/suppliers)
 
 The export cases that read the produced file wait for import_export's buildRegisterExport (and the article importer's
 detectArticleColumns), so they are needs_stub. The masking each one pins is also checked on the route's row mapper,
@@ -314,3 +314,33 @@ class TestExportSuppliers:
     rows = xlsx_rows(res.content)
     assert "Bankgiro" in rows[0] and "Valuta" in rows[0]
     assert "Leverantör AB" in rows[1]
+
+
+@pytest.mark.asyncio
+class TestExportOrder:
+  """The TS pages the register, so names (which repeat) are ordered by id too (accounted#58). One case per register."""
+
+  @pytest.fixture
+  def exported(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    ids: list[str] = []
+
+    def build(spec: list[dict[str, Any]], **_: Any) -> dict[str, Any]:
+      ids.extend(r["id"] for r in spec[0]["rows"])
+      return {"buffer": b"x", "content_type": "text/csv; charset=utf-8", "filename": "register.csv"}
+
+    monkeypatch.setattr("api.sie.service.build_register_export", build)
+    return ids
+
+  @pytest.mark.parametrize(("register", "insert"), [("customers", insert_customer), ("suppliers", insert_supplier), ("articles", insert_article)])
+  async def test_reads_in_a_total_order_name_then_id(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, exported: list[str], register: str, insert: Any
+  ) -> None:
+    ids = [uuid4() for _ in range(6)]
+    for row_id in sorted(ids, reverse=True):
+      await insert(session, company, user.id, id=row_id, name="Samma AB")
+    first = await insert(session, company, user.id, name="Alfa AB")
+    res = await client.get(f"/export/{register}")
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "no-store"
+    assert res.headers["content-disposition"].startswith("attachment;")
+    assert exported == [str(first), *(str(i) for i in sorted(ids))]

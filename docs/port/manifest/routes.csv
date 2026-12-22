@@ -41,7 +41,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/review,GET,src/app/api/arkiv/review/route.ts,arkiv,,route_context,,126,todo,
 /api/arkiv/search,GET,src/app/api/arkiv/search/route.ts,arkiv,,route_context,,123,todo,
 /api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,145,done,PATCH/GET/DELETE /articles/{id}
-/api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,,60,delta,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles
+/api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,,60,done,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles; at the pin (POST on api.articles.commands.create_article since parties.delta.01)
 /api/assets/[id]/components/[componentId]/replace,POST,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,assets,,route_context,,51,todo,
 /api/assets/[id]/components/[componentId],DELETE PATCH,src/app/api/assets/[id]/components/[componentId]/route.ts,assets,,route_context,,46,todo,
 /api/assets/[id]/components,POST,src/app/api/assets/[id]/components/route.ts,assets,,route_context,,27,todo,
@@ -311,13 +311,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/connector/sync,POST,src/app/api/connector/sync/route.ts,mcp,,route_context,,55,todo,
 /api/currency/rate,GET,src/app/api/currency/rate/route.ts,ledger,,route_context,,60,done,"services/api/src/api/currency/endpoints.py (GET /currency/rate); delta b0b481b9d..f55bc8614: no date reads the Swedish day (today_iso_stockholm, riksbanken.ts exchangeRateDate); riksbanken.ts exchangeRateDate and fetchExchangeRate's Swedish day were ported early by ledger.delta.01 (riksbanken.exchange_rate_date, used by fetch_exchange_rate), so ledger.delta.02 did not port them again"
 /api/customers/[id]/collections-exclusion,PATCH,src/app/api/customers/[id]/collections-exclusion/route.ts,parties,,route_context,,54,todo,
-/api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number
+/api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,done,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number; at the pin: uuid_params CUSTOMER_NOT_FOUND
 /api/customers/[id]/reminders-exclusion,PATCH,src/app/api/customers/[id]/reminders-exclusion/route.ts,parties,,route_context,,42,todo,
-/api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,139,delta,delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}
+/api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,139,done,"delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}; at the pin: PATCH on api.customers.commands.update_customer, a non-uuid id is 404 before any query, a failed invoice read raises"
 /api/customers/merge,POST,src/app/api/customers/merge/route.ts,parties,,route_context,,30,todo,
 /api/customers/merge/undo,POST,src/app/api/customers/merge/undo/route.ts,parties,,route_context,,23,todo,
 /api/customers/personal-number-repair/cron,GET,src/app/api/customers/personal-number-repair/cron/route.ts,parties,,custom,,59,todo,
-/api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,,69,delta,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers
+/api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,,69,done,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers; at the pin: POST on api.customers.commands.create_customer
 /api/deadlines/[id]/complete,POST,src/app/api/deadlines/[id]/complete/route.ts,tax,,route_context,,74,todo,
 /api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,115,todo,
 /api/deadlines,GET POST,src/app/api/deadlines/route.ts,tax,,route_context,,99,todo,
@@ -367,9 +367,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/expense-claims/payouts,GET POST,src/app/api/expense-claims/payouts/route.ts,purchasing,,route_context,,32,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
 /api/expense-claims,GET POST,src/app/api/expense-claims/route.ts,purchasing,,route_context,,40,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
 /api/expense-claims/suggest-template,POST,src/app/api/expense-claims/suggest-template/route.ts,purchasing,,route_context,,82,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/expenses/claim_endpoints.py
-/api/export/articles,GET,src/app/api/export/articles/route.ts,parties,,route_context,,94,delta,delta b0b481b9d..f55bc8614: +6/-10; GET /export/articles
-/api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,112,delta,delta b0b481b9d..f55bc8614: +8/-11; GET /export/customers
-/api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,102,delta,delta b0b481b9d..f55bc8614: +6/-9; GET /export/suppliers
+/api/export/articles,GET,src/app/api/export/articles/route.ts,parties,,route_context,,94,done,"delta b0b481b9d..f55bc8614: +6/-10; GET /export/articles; at the pin: ordered by name then id, answered through file_response"
+/api/export/customers,GET,src/app/api/export/customers/route.ts,parties,,route_context,,112,done,"delta b0b481b9d..f55bc8614: +8/-11; GET /export/customers; at the pin: ordered by name then id, answered through file_response, a personnummer is masked whatever the customer type"
+/api/export/suppliers,GET,src/app/api/export/suppliers/route.ts,parties,,route_context,,102,done,"delta b0b481b9d..f55bc8614: +6/-9; GET /export/suppliers; at the pin: ordered by name then id, answered through file_response"
 /api/extensions/[sector]/[slug]/data,DELETE GET POST,src/app/api/extensions/[sector]/[slug]/data/route.ts,integrations_core,,route_context,,105,done,delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 /api/extensions/arcim-migration/cleanup/cron,GET,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,import_export,,custom,,29,todo,
 /api/extensions/arcim-migration/complete-invoice-lines/cron,GET,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,import_export,,custom,,28,todo,
@@ -547,11 +547,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/onboarding/state,GET PATCH,src/app/api/onboarding/state/route.ts,onboarding,,route_context,,123,todo,
 /api/packages/[packageId],POST,src/app/api/packages/[packageId]/route.ts,tenancy,,route_context,,63,done,"services/api/src/api/companies/company_policy_endpoints.py (POST /packages/{package_id}); agent's packagesEnable/Disable, stageOperation and SWITCHABLE_PACKAGE_IDS are stubs (stubs/tenancy.csv)"
 /api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
-/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,delta,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich
+/api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,done,delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: a refused rename leaves the supplier and customer names
 /api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,todo,
-/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,22,delta,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}
+/api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,22,done,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}; at the pin: ?period=12m
 /api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,todo,
-/api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,103,delta,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases
+/api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,103,done,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases; at the pin: require_write
 /api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,done,POST /parties/decide
 /api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,done,POST /parties/decide/undo
 /api/parties/list,GET,src/app/api/parties/list/route.ts,parties,,route_context,,18,done,GET /parties/list

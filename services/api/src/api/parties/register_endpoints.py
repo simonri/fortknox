@@ -150,11 +150,13 @@ async def resolver_run(ctx: RouteContext) -> Response:
 
 @router.get("/parties/{party_id}", summary="The dossier for one party", response_model=None)
 @with_route_context("parties.get")
-async def get_dossier(ctx: RouteContext, party_id: str) -> Response:
-  """Facts, identities, decisions, vouchers."""
+async def get_dossier(request: Request, ctx: RouteContext, party_id: str) -> Response:
+  """Facts, identities, decisions, vouchers. ?period=12m reads its ledger stats for the last 12 months, as the Parter
+  list it opens from; anything else is the whole history."""
   if not _PARTY_ID.fullmatch(party_id):
     return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id)
-  dossier = await register_model.get_dossier(ctx.session, ctx.company_id, party_id)
+  period: register_model.RegisterPeriod = "12m" if request.query_params.get("period") == "12m" else "all"
+  dossier = await register_model.get_dossier(ctx.session, ctx.company_id, party_id, period=period)
   if dossier is None:
     return error_response_from_code("NOT_FOUND", ctx.log, request_id=ctx.request_id)
   return JSONResponse({"data": dossier, "scbConfigured": scb_config.is_scb_configured()})
@@ -295,11 +297,15 @@ async def enrich(request: Request, ctx: RouteContext, party_id: str) -> Response
         renamed_to = display
       if update:
         assignments = ", ".join(f"{k} = :v_{k}" for k in update)
-        await attempt(
+        renamed = await attempt(
           ctx.session,
           f"UPDATE parties SET {assignments} WHERE company_id = :c AND id = CAST(CAST(:p AS text) AS uuid)",
           {**c, **{f"v_{k}": v for k, v in update.items()}},
         )
+        # A party the aktiebok names is renamed by the owner or an admin only (parties_share_register_guard): when the
+        # party keeps its name, so do its supplier and customer rows.
+        if renamed.error is not None:
+          renamed_to = None
       if renamed_to:
         for table in ("suppliers", "customers"):
           await attempt(

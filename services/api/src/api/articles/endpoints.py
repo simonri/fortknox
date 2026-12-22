@@ -203,7 +203,7 @@ async def export_articles(request: Request, ctx: RouteContext) -> Response:
     filters: dict[str, Any] = {"company_id": ctx.company_id}
     if not include_inactive:
       filters["active"] = True
-    articles = await select_rows(ctx.session, "articles", filters, order="name ASC")
+    articles = await select_rows(ctx.session, "articles", filters, order="name ASC, id ASC")
     if articles.error is not None:
       raise articles.error
     rows = json_rows(articles)

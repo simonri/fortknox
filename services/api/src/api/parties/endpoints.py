@@ -137,12 +137,12 @@ _NAMELESS_KINDS = frozenset({"payroll", "transfer", "category", "unsure"})
 
 
 @router.post("/parties/aliases", summary="Correct what bank strings mean", response_model=None)
-@with_route_context("parties.aliases")
+@with_route_context("parties.aliases", require_write=True)
 async def aliases(request: Request, ctx: RouteContext) -> Response:
   """The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,
   disagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the
   party that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads
-  strings without a live alias."""
+  strings without a live alias. A viewer is refused: the write policies on counterparty_aliases checked membership only."""
   log = ctx.log
   try:
     body = zod_output(await validate_body(request, PartyAliasActionSchema, log=log, operation="parties.aliases"))

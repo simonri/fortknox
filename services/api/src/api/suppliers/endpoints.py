@@ -247,7 +247,7 @@ async def export_suppliers(request: Request, ctx: RouteContext) -> Response:
   log = ctx.log
   fmt = register.parse_export_format(request.query_params.get("format"))
   try:
-    suppliers = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id}, order="name ASC")
+    suppliers = await select_rows(ctx.session, "suppliers", {"company_id": ctx.company_id}, order="name ASC, id ASC")
     if suppliers.error is not None:
       raise suppliers.error
     rows = json_rows(suppliers)

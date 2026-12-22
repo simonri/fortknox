@@ -92,22 +92,29 @@ class TestIsPersonalNumberOrgNumberDisallowed:
 
 
 class TestOrgNumberIsPersonalIdentifier:
-  def test_is_true_for_an_enskild_firma_stored_as_a_swedish_business(self) -> None:
-    assert org_number_is_personal_identifier("swedish_business", "19900101-1234")
-    assert org_number_is_personal_identifier("swedish_business", "9001011234")
+  def test_is_true_for_an_enskild_firma_org_number_in_every_written_form(self) -> None:
+    # '+' marks someone over a hundred; a samordningsnummer's day is offset by 60.
+    for value in ("19900101-1234", "9001011234", "900101-1234", "900101+1234", "19900161-1234"):
+      assert org_number_is_personal_identifier(value)
 
-  def test_is_true_for_a_legacy_individual_row(self) -> None:
-    assert org_number_is_personal_identifier("individual", "19900101-1234")
+  def test_is_true_without_a_valid_check_digit(self) -> None:
+    assert org_number_is_personal_identifier("900101-1239")
+    assert org_number_is_personal_identifier("900101-1235")
 
-  def test_is_false_for_a_legal_entity_org_number_and_for_empty_values(self) -> None:
-    assert not org_number_is_personal_identifier("swedish_business", "556677-8899")
-    assert not org_number_is_personal_identifier("swedish_business", "")
-    assert not org_number_is_personal_identifier("swedish_business", None)
-    assert not org_number_is_personal_identifier("individual", None)
+  def test_is_true_whatever_row_type_holds_it_legacy_foreign_business_rows_included(self) -> None:
+    assert org_number_is_personal_identifier("199001011234")
 
-  def test_is_false_for_foreign_business_types(self) -> None:
-    assert not org_number_is_personal_identifier("eu_business", "19900101-1234")
-    assert not org_number_is_personal_identifier("non_eu_business", "19900101-1234")
+  def test_is_false_for_a_legal_person_whose_month_position_is_20_or_more(self) -> None:
+    for value in ("556677-8899", "5566778899", "802233-4455", "969712-3456", "165566778899"):
+      assert not org_number_is_personal_identifier(value)
+
+  def test_is_false_for_a_date_that_cannot_be_a_birth_date_and_for_foreign_numbers(self) -> None:
+    for value in ("901301-1234", "900100-1234", "923609016", "12345678", "CHE-123.456.789"):
+      assert not org_number_is_personal_identifier(value)
+
+  def test_is_false_for_empty_values(self) -> None:
+    for value in ("", "  ", None):
+      assert not org_number_is_personal_identifier(value)
 
 
 class TestOrgNumberHoldsPersonalNumber:
@@ -150,8 +157,12 @@ class TestCustomerListIdentifier:
     assert customer_list_identifier({"customer_type": "swedish_business", "org_number": "19900101-1234"}) == "********-1234"
     assert customer_list_identifier({"customer_type": "swedish_business", "org_number": "9001011234"}) == "********-1234"
 
-  def test_leaves_a_foreign_business_org_number_alone_even_at_ten_digits(self) -> None:
-    assert customer_list_identifier({"customer_type": "eu_business", "org_number": "19900101-1234"}) == "19900101-1234"
+  def test_masks_a_legacy_foreign_business_row_that_carries_a_personnummer_in_org_number(self) -> None:
+    assert customer_list_identifier({"customer_type": "eu_business", "org_number": "19900101-1234"}) == "********-1234"
+    assert customer_list_identifier({"customer_type": "non_eu_business", "org_number": "199001011234"}) == "********-1234"
+
+  def test_leaves_a_foreign_business_registration_number_alone(self) -> None:
+    assert customer_list_identifier({"customer_type": "eu_business", "org_number": "923609016"}) == "923609016"
 
   def test_masks_a_legacy_individual_row_that_still_carries_its_personnummer_in_org_number(self) -> None:
     assert customer_list_identifier({"customer_type": "individual", "org_number": "19900101-1234", "personal_number": None}) == "********-1234"

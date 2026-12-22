@@ -1,7 +1,7 @@
 """Ports of the customer personnummer and lifecycle route tests:
 
-- src/app/api/customers/__tests__/personal-number.test.ts (23: personal_number on POST/PATCH, org_number rerouting,
-  enskild firma)
+- src/app/api/customers/__tests__/personal-number.test.ts (30: personal_number on POST/PATCH, org_number rerouting,
+  an org number on an individual, enskild firma)
 - src/app/api/customers/__tests__/reveal-personal-number.test.ts (8: GET /customers/{id}/personal-number)
 - src/app/api/customers/__tests__/vies-unavailable.test.ts (5: VIES re-validation on PATCH)
 - src/app/api/customers/__tests__/delete.test.ts (7: DELETE /customers/{id} and the delete guard)
@@ -196,6 +196,65 @@ class TestPersonnummerSubmittedAsOrgNumber:
     assert res.status_code == 400
     assert "CUSTOMER_PERSONAL_NUMBER_CONFLICT" in res.text
     assert (await row(session, "customers", customer))["personal_number"] is None
+
+
+class TestOrgNumberOnIndividual:
+  """A privatperson has no org number: anything on an individual that is not its personnummer is refused, judged on
+  the row as it will end up."""
+
+  async def test_post_refuses_it_with_400(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    res = await client.post("/customers", json={"name": "Bertil Bengtsson", "customer_type": "individual", "org_number": "556677-8899"})
+    assert res.status_code == 400
+    assert await customer_count(session, company) == 0
+
+  async def test_post_still_accepts_an_empty_org_number_on_an_individual(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.post("/customers", json={"name": "Bertil Bengtsson", "customer_type": "individual", "org_number": ""})
+    assert res.status_code == 200
+
+  async def test_patch_refuses_it_on_a_stored_individual(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    customer = await insert_customer(session, company, user.id, customer_type="individual")
+    res = await client.patch(f"/customers/{customer}", json={"org_number": "556677-8899"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "CUSTOMER_ORG_NUMBER_ON_INDIVIDUAL"
+    assert (await row(session, "customers", customer))["org_number"] is None
+
+  async def test_patch_refuses_a_type_change_to_individual_that_would_keep_a_stored_org_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id, org_number="556677-8899")
+    res = await client.patch(f"/customers/{customer}", json={"customer_type": "individual"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "CUSTOMER_ORG_NUMBER_ON_INDIVIDUAL"
+    assert (await row(session, "customers", customer))["customer_type"] == "swedish_business"
+
+  async def test_patch_allows_that_type_change_when_the_same_body_clears_org_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id, org_number="556677-8899")
+    res = await client.patch(f"/customers/{customer}", json={"customer_type": "individual", "org_number": ""})
+    assert res.status_code == 200
+    assert (await row(session, "customers", customer))["org_number"] == ""
+
+  async def test_patch_moves_a_stored_personnummer_into_personal_number_on_a_type_change_to_individual(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id, org_number=PERSONAL_NUMBER)
+    res = await client.patch(f"/customers/{customer}", json={"customer_type": "individual"})
+    assert res.status_code == 200
+    updated = await row(session, "customers", customer)
+    assert updated["org_number"] is None
+    assert CIPHERTEXT_SHAPE.fullmatch(updated["personal_number"])
+    assert decrypt_personnummer(updated["personal_number"]) == PERSONAL_NUMBER
+
+  async def test_patch_leaves_a_legacy_row_alone_when_neither_org_number_nor_customer_type_is_in_the_body(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # customers_individual_no_org_number refuses such a row now; a legacy one predates it.
+    await session.execute(text("ALTER TABLE customers DROP CONSTRAINT IF EXISTS customers_individual_no_org_number"))
+    customer = await insert_customer(session, company, user.id, customer_type="individual", org_number="556677-8899")
+    res = await client.patch(f"/customers/{customer}", json={"email": "new@example.test"})
+    assert res.status_code == 200
+    assert (await row(session, "customers", customer))["org_number"] == "556677-8899"
 
 
 class TestEnskildFirma:
