@@ -176,18 +176,19 @@ async def _resolve_locked_journal_entry_ids(session: AsyncSession, company_id: U
 async def _anchor_document_to_journal_entry(
   session: AsyncSession, company_id: UUID | str, document_id: str, journal_entry_id: str, log_context: Mapping[str, Any]
 ) -> bool:
-  """Anchor one document to the verifikat: already there is a no-op, anchored elsewhere is never stolen, a failed
-  link is reported. True when the document ends up referencing the verifikat."""
+  """Anchor one document to the verifikat: already there is a no-op, anchored elsewhere is never stolen, a superseded
+  version stays off, a failed link is reported. True when the document ends up referencing the verifikat."""
   try:
     async with session.begin_nested():
       current = (
         await session.execute(
-          text("SELECT journal_entry_id FROM document_attachments WHERE id = CAST(:id AS uuid) AND company_id = :c"), {"id": document_id, "c": company_id}
+          text("SELECT journal_entry_id, is_current_version FROM document_attachments WHERE id = CAST(:id AS uuid) AND company_id = :c"),
+          {"id": document_id, "c": company_id},
         )
-      ).scalar_one_or_none()
+      ).one_or_none()
   except DBAPIError:
     current = None
-  current_id = _s(current)
+  current_id = _s(current.journal_entry_id) if current else None
   if current_id == journal_entry_id:
     return True
   if current_id is not None:
@@ -198,6 +199,9 @@ async def _anchor_document_to_journal_entry(
       document_journal_entry_id=current_id,
       journal_entry_id=journal_entry_id,
     )
+    return False
+  if current and current.is_current_version is False:
+    log.warning("Document is a superseded version; leaving it off the verifikat", **log_context, document_id=document_id, journal_entry_id=journal_entry_id)
     return False
   try:
     await link_to_journal_entry(session, company_id, document_id, journal_entry_id)

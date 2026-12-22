@@ -663,12 +663,11 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
 
 async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/book-supplier-bank-match.ts bookSupplierBankMatch: book one bank row as the payment of a supplier
-  invoice, the one path of every door and of the debit of a signed payment order. `args` is the TS's, as camelCase keys
-  ({transaction, invoice (with supplier and items), userId, companyId, log, customLines?, match: {action, method,
-  confidence, newState?}, linkBasis, stornoExisting?, force?, expectedJournalEntryId?}); answers {ok: true,
-  journalEntryId, plan, settledInvoice, paidAt, registrationJournalEntryId, paymentRowId} or {ok: false, code, details?,
-  error?}. Stub (PLAN 4.10), needed by documents.tests.02 (the booking doors' underlag)."""
-  raise PortStub("src/lib/invoices/book-supplier-bank-match.ts:bookSupplierBankMatch")
+  invoice, the one path of every door and of the debit of a signed payment order. Ported early by banking.delta.03
+  (api.invoices.book_supplier_bank_match)."""
+  from api.invoices.book_supplier_bank_match import book_supplier_bank_match as impl
+
+  return await impl(session, args)
 
 
 async def guard_already_explained(

@@ -10,9 +10,8 @@ as its TS body while it is a stub. The TS rebuilt the reskontra and the reversal
 here reports' fetchPaymentsAsOf/outstandingAsOf (their TS fakes) and bookkeeping's sync_invoice_status_from_payment_entry
 run over the rows the match wrote.
 
-The route at f55bc8614 is thin over bookSupplierBankMatch (invoicing.api.22) and closes with banking.delta.03: the cases
-only that service answers are AT_PIN, strict behind_pin on the route's row. Its other seams (the payment-day rate, the
-duplicate detector, the underlag step, reverseEntry and the registration-first planner) are recorded by `SI` too.
+The route is thin over bookSupplierBankMatch. Its other seams (the payment-day rate, the duplicate detector, the underlag
+step, reverseEntry and the registration-first planner) are recorded by `SI` too.
 """
 
 import importlib
@@ -51,11 +50,6 @@ __all__ = ["recorder"]
 DAY = date(2026, 5, 12)
 BAG = {"6": "P1", "1": "KS1"}
 
-AT_PIN = behind_pin(
-  "files",
-  "src/app/api/transactions/[id]/match-supplier-invoice/route.ts",
-  "the POST over bookSupplierBankMatch (banking.delta.03)",
-)
 UNPAID_WAITS_FOR_ATTEST = behind_pin("files", "src/lib/bookkeeping/payment-sync.ts", "a never attested invoice goes back to registered (crm#2165)")
 
 
@@ -188,7 +182,8 @@ async def invoice(
   supplier_type: str = "eu_business",
   **columns: Any,
 ) -> UUID:
-  """enqueueHappyPath's supplier invoice: never booked at receipt (no registration verifikat)."""
+  """enqueueHappyPath's supplier invoice: never booked at receipt (no registration verifikat), at an accrual company."""
+  await set_settings(session, company, accounting_method="accrual")
   return await insert_supplier_invoice(
     session,
     company,
@@ -689,7 +684,6 @@ class TestCashMethodAndFx:
 
 
 class TestTheRowsUnderlag:
-  @AT_PIN
   async def test_runs_the_one_underlag_step_on_the_payment_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -861,7 +855,7 @@ class Registration:
 
 
 def registration_first(monkeypatch: pytest.MonkeyPatch, si: SI, plan: dict[str, Any], booking: dict[str, Any] | None = None) -> Registration:
-  """purchasing.api.10's module: missing until it (or a stub of it) lands with the route."""
+  """purchasing.api.10's module."""
   module = importlib.import_module("api.supplier_invoices.registration_first")
   r = Registration(plan, **({"booking": booking} if booking else {}))
 
@@ -890,7 +884,6 @@ async def unmatched(session: AsyncSession, supplier_invoice_id: UUID, tx_id: UUI
 
 
 class TestADeferredInvoicePaidBeforeBokfor:
-  @AT_PIN
   async def test_books_the_registration_first_then_the_2440_clearing_and_names_the_registration(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -904,7 +897,6 @@ class TestADeferredInvoicePaidBeforeBokfor:
     assert si.order == ["registration", "create"]
     assert num(si.line("2440")["debit_amount"]) == 2390  # type: ignore[index]
 
-  @AT_PIN
   async def test_clears_what_the_registration_will_leave_on_2440_off_its_dry_run_no_voucher_holds_it_yet(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -918,7 +910,6 @@ class TestADeferredInvoicePaidBeforeBokfor:
     assert float(args[4]) == 1965.44
     assert float(args[6]) == pytest.approx(0.01, abs=0.005)
 
-  @AT_PIN
   async def test_a_refused_registration_refuses_the_match_no_payment_verifikat_no_ledger_update_no_link(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -932,7 +923,6 @@ class TestADeferredInvoicePaidBeforeBokfor:
     assert (r.book_calls, si.payment_entries, si.created) == (0, [], [])
     assert await unmatched(session, inv, t)
 
-  @AT_PIN
   async def test_a_refusal_at_booking_time_a_concurrent_change_books_no_payment(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -966,7 +956,6 @@ class TestABankRowThatIsAlreadyBooked:
     entry = await fetch_row(si.session, "journal_entries", own)
     return t, inv, own, f"{entry['voucher_series']}{entry['voucher_number']}"
 
-  @AT_PIN
   async def test_answers_409_match_si_tx_already_booked_naming_the_verifikat_and_books_nothing(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -980,7 +969,6 @@ class TestABankRowThatIsAlreadyBooked:
     assert (si.created, si.reversed) == ([], [])
     assert await unmatched(session, inv, t)
 
-  @AT_PIN
   async def test_with_storno_existing_reverses_the_rows_own_categorization_then_books_the_payment_on_the_row(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -1019,7 +1007,6 @@ class TestAVerifikatAlreadyBooksThePayment:
   async def open_row(self, si: SI) -> tuple[UUID, UUID]:
     return await happy(si, amount=-225, cash_ledger="1930", remaining=225, supplier_type="swedish_business")
 
-  @AT_PIN
   async def test_answers_409_match_si_possible_duplicate_naming_the_verifikat_and_books_nothing(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -1038,7 +1025,6 @@ class TestAVerifikatAlreadyBooksThePayment:
     assert (si.created, si.reversed) == ([], [])
     assert await unmatched(session, inv, t)
 
-  @AT_PIN
   async def test_books_with_force_bound_to_the_verifikat_it_named_and_logs_the_dismissed_verifikat(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
   ) -> None:
@@ -1050,7 +1036,6 @@ class TestAVerifikatAlreadyBooksThePayment:
     [details] = [log[3] for log in recorder.match_log if log[2] == "matched"]
     assert details["newState"]["dismissed_duplicate_journal_entry_id"] == CANDIDATE_ID
 
-  @AT_PIN
   async def test_refuses_force_naming_another_verifikat_with_409_match_si_force_candidate_mismatch_booking_nothing(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -1064,7 +1049,6 @@ class TestAVerifikatAlreadyBooksThePayment:
     assert (si.created, si.reversed) == ([], [])
     assert await unmatched(session, inv, t)
 
-  @AT_PIN
   async def test_refuses_force_when_nothing_is_detected_any_more_the_caller_retries_without_force(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -1088,7 +1072,6 @@ class TestAVerifikatAlreadyBooksThePayment:
     assert res.status_code == 200, res.text
     assert len(si.created) == 1
 
-  @AT_PIN
   async def test_a_failed_detection_refuses_force_it_needs_the_verifikat_it_names(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
