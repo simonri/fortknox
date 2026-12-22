@@ -2,8 +2,8 @@
 a bank account. Here: the policy (settle_ledger_entries, undo_ledger_settlement) and the rule that says when a settlement
 holds (resolve_ledger_settlements), on real rows where the TS ran over an in-memory database.
 
-The three readers that honour a settlement (the bank bridge, the item listing, the matcher) and the pair schema case are
-reconciliation.api.05's, once the bank engine and items.ts are at the pin.
+The bank bridge and the matcher honour a settlement here too. The item listing and the pair schema case are
+reconciliation.api.05's, once items.ts is at the pin.
 """
 
 from datetime import date
@@ -12,6 +12,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import ledger_settlement_store as store
 from api.reconciliation.ledger_settlement import settle_ledger_entries, undo_ledger_settlement
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
@@ -41,6 +42,8 @@ class Ticket:
     booked = await entry(self.session, self.s, 4, bank_lines(990), on=date(2026, 3, 10))
     self.booked = str(booked)
     await transaction(self.session, self.s, 1000, date(2026, 3, 10), journal_entry_id=booked, cash_account_id=self.cash)
+    # The bank's history starts before every window here (crm#1221), so every figure is the settlement's alone.
+    await transaction(self.session, self.s, 1, date(2025, 12, 31), is_ignored=True, cash_account_id=self.cash)
     return self
 
   async def settle(self, *ids: str, dry_run: bool = False, key: str | None = None) -> dict[str, Any]:
@@ -211,6 +214,103 @@ class TestUndoLedgerSettlement:
     assert await undo(t.key, settlement_id) is not None
     # Already undone: nothing left to stamp.
     assert await undo(t.key, settlement_id) is None
+
+
+MARCH, APRIL, BOTH = ("2026-03-01", "2026-03-31"), ("2026-04-01", "2026-04-30"), ("2026-03-01", "2026-04-30")
+
+
+class TestTheBankBridgeDoesNotMoveWhenVerifikatAreSettled:
+  KEPT = (
+    "bank_transaction_total",
+    "gl_1930_balance",
+    "gl_1930_period_movement",
+    "difference",
+    "unexplained_difference",
+    "is_reconciled",
+    "matched_count",
+    "unmatched_transaction_count",
+    "unmatched_transaction_total",
+  )
+
+  async def status(self, t: Ticket, window: tuple[str, str]) -> dict[str, Any]:
+    return await bank.get_reconciliation_status(t.session, t.s.company_id, *window, "1930", "SEK", str(t.cash), True)
+
+  def kept(self, status: dict[str, Any]) -> dict[str, Any]:
+    return {key: status[key] for key in self.KEPT}
+
+  def ledger_side(self, status: dict[str, Any]) -> tuple[Any, ...]:
+    return tuple(status[key] for key in ("unmatched_gl_line_count", "unmatched_gl_line_total", "settled_gl_entry_count", "settled_gl_line_total"))
+
+  async def test_both_verifikat_in_the_window_they_leave_the_list_together_and_every_figure_stays(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    before = await self.status(t, BOTH)
+    assert (self.ledger_side(before), before["unexplained_difference"]) == ((3, 300, 0, 0), 10)
+    await t.settle()
+    after = await self.status(t, BOTH)
+    assert self.kept(after) == self.kept(before)
+    # They net to zero inside the window, so nothing needs carrying.
+    assert self.ledger_side(after) == (1, 300, 0, 0)
+
+  async def test_only_the_wrong_verifikat_in_the_window_its_amount_moves_to_its_own_line(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    before = await self.status(t, MARCH)
+    assert (self.ledger_side(before), before["difference"], before["unexplained_difference"]) == ((2, -950, 0, 0), 960, 10)
+    await t.settle()
+    after = await self.status(t, MARCH)
+    assert self.kept(after) == self.kept(before)
+    assert self.ledger_side(after) == (1, 300, 1, -1250)
+    # The identity the bridge is built on, with the new term.
+    explained = after["difference"] - after["unmatched_transaction_total"] + after["unmatched_gl_line_total"] + after["settled_gl_line_total"]
+    assert explained == after["unexplained_difference"]
+
+  async def test_only_the_rattelse_in_the_window_the_same_mirrored(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    before = await self.status(t, APRIL)
+    assert (self.ledger_side(before), before["unexplained_difference"]) == ((1, 1250, 0, 0), 0)
+    await t.settle()
+    after = await self.status(t, APRIL)
+    assert self.kept(after) == self.kept(before)
+    assert self.ledger_side(after) == (0, 0, 1, 1250)
+
+  async def test_a_settlement_that_no_longer_holds_hides_nothing_a_bank_row_turns_up_for_the_wrong_verifikat(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    await t.settle()
+    assert (await self.status(t, BOTH))["unmatched_gl_line_count"] == 1
+    await transaction(t.session, t.s, -1250, MARCH_18, journal_entry_id=UUID(t.wrong), cash_account_id=t.cash)
+    assert self.ledger_side(await self.status(t, BOTH)) == (2, 1550, 0, 0)
+    assert self.ledger_side(await self.status(t, APRIL)) == (1, 1250, 0, 0)
+
+  async def test_a_settlement_whose_amounts_no_longer_net_to_zero_hides_nothing_either(self, ticket: Ticket) -> None:
+    """The TS changes the rättelse's bank line to 1200; here a split takes 50 of it, which leaves the same 1200 open."""
+    t = await ticket.seed()
+    await t.settle()
+    part = await transaction(t.session, t.s, 50, APRIL_21, cash_account_id=t.cash)
+    await junction(t.session, t.s, part, UUID(t.correction), 50)
+    after = await self.status(t, BOTH)
+    assert (after["unmatched_gl_line_count"], after["settled_gl_entry_count"]) == (3, 0)
+
+  async def test_a_makulerat_verifikat_breaks_its_settlement_the_other_one_is_back_in_the_list(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    await t.settle()
+    await reverse(t.session, t.s, UUID(t.correction), 9, bank_lines(-1250), on=APRIL_21)
+    march = await self.status(t, MARCH)
+    assert (march["unmatched_gl_line_count"], march["settled_gl_entry_count"]) == (2, 0)
+
+
+class TestTheBankMatcherLeavesSettledVerifikatAlone:
+  async def test_proposes_the_wrong_verifikat_for_a_bank_row_of_the_same_amount_only_until_it_is_settled(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    await transaction(t.session, t.s, -1250, MARCH_18, cash_account_id=t.cash)
+
+    async def proposed() -> list[str]:
+      result = await bank.run_reconciliation(
+        t.session, t.s.company_id, t.s.user_id, date_from=MARCH[0], date_to=MARCH[1], dry_run=True, account_number="1930", cash_account_id=str(t.cash)
+      )
+      return [m.gl_line["journal_entry_id"] for m in result.matches]
+
+    assert await proposed() == [t.wrong]
+    await t.settle()
+    assert await proposed() == []
 
 
 class TestResolveLedgerSettlements:
