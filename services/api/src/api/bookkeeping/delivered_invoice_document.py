@@ -39,8 +39,9 @@ class DeliveredInvoiceDocument:
 async def delivered_invoice_document(session: AsyncSession, company_id: UUID | str, invoice_id: str, user_id: UUID | str) -> DeliveredInvoiceDocument:
   """deliveredInvoiceDocument: the PDF the customer was emailed, read through the masked delivery history, never
   invoice_deliveries itself (that row holds the mail's exact payload). The session's reader serves every member of the
-  active company. On the service role (no session user) it refuses with 42501, so the history is read through its
-  sibling, which names the acting member and checks that membership itself; a session's refusal there stands."""
+  active company. On the service role (no session user, or an API key or MCP actor whose company is not its owner's
+  active one) it refuses with 42501, so the history is read through its sibling, which names the acting member and checks
+  that membership itself; a signed-in session's refusal there stands."""
   try:
     return DeliveredInvoiceDocument(latest_sent_delivery_document_id(await delivery_summaries.list_invoice_delivery_summaries(session, company_id, invoice_id)))
   except RpcError as e:

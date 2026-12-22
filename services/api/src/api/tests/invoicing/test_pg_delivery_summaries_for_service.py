@@ -1,7 +1,7 @@
 """Port of tests/pg/invoice-delivery-summaries-service.pg.test.ts (8 cases): list_invoice_delivery_summaries_for_service,
 the MCP server's sibling of list_invoice_delivery_summaries, ported into api.invoices.delivery_summaries.
 
-`runAsServiceRole` is a session without an acting user (the trusted server path); `withUserContext` is `as_user`.
+`runAsServiceRole` is a session without an acting user, or a machine actor's (the trusted server path); `withUserContext` is `as_user`.
 Two cases have no counterpart and are dropped (DECISIONS invoicing.tests.01): the definition contract (SECURITY
 DEFINER, STABLE, search_path, EXECUTE grants) describes a SQL function that is now Python, and "a caller without
 service-role claims even when EXECUTE succeeds" was the bare superuser pool, which here IS the user-less service path.
@@ -12,6 +12,7 @@ import json
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.db import ActorType, DBContext, set_session_context
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries_for_service
 from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, seed_company
@@ -106,6 +107,17 @@ class TestAuthorization:
   async def test_rejects_a_user_id_that_is_not_a_member_of_the_company(self, session: AsyncSession) -> None:
     seeded = await seed_sent_delivery_with_bounce(session)
     outsider = await seed_company(session)
+    with pytest.raises(RpcError, match="not a company member") as raised:
+      await list_invoice_delivery_summaries_for_service(session, seeded.company_id, outsider.user_id, seeded.invoice_id)
+    assert raised.value.code == "42501"
+
+  @pytest.mark.parametrize("actor", ["api_key", "mcp_oauth"])
+  async def test_serves_a_machine_actor_only_in_a_members_name(self, session: AsyncSession, actor: ActorType) -> None:
+    seeded = await seed_sent_delivery_with_bounce(session)
+    outsider = await seed_company(session)
+    await set_session_context(session, DBContext(user_id=seeded.user_id, company_id=seeded.company_id, actor_type=actor))
+    rows = await list_invoice_delivery_summaries_for_service(session, seeded.company_id, seeded.user_id, seeded.invoice_id)
+    assert [r["id"] for r in rows] == [str(seeded.delivery_id)]
     with pytest.raises(RpcError, match="not a company member") as raised:
       await list_invoice_delivery_summaries_for_service(session, seeded.company_id, outsider.user_id, seeded.invoice_id)
     assert raised.value.code == "42501"

@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping import supplier_invoice_underlag
 from api.bookkeeping.customer_invoice_underlag import anchor_customer_invoice_document
+from api.common.db import ActorType, DBContext, set_session_context
 from api.invoices import delivery_summaries
 from api.parties.rpc import RpcError
 from api.tests.bookkeeping.conftest import insert_period
@@ -158,6 +159,18 @@ class TestAnchorCustomerInvoiceDocument:
     assert await anchor_customer_invoice_document(session, s.company_id, invoice, s.user_id) == str(payment)
     assert await anchored_to(session, doc) == str(payment)
     assert asked == [(str(s.company_id), str(s.user_id), invoice)]
+
+  @pytest.mark.parametrize("actor", ["api_key", "mcp_oauth"])
+  async def test_anchors_for_a_machine_actor_whose_owner_has_another_company_active(self, session: AsyncSession, actor: ActorType) -> None:
+    # No TS counterpart: a key ran on the service-role client there, here its context carries the key's owner.
+    s, payment, invoice, doc = await self._payable(session)
+    other = await seed_company(session)
+    await insert_company_member(session, other.company_id, s.user_id, "member")
+    await set_active_company(session, s.user_id, other.company_id)
+
+    await set_session_context(session, DBContext(user_id=s.user_id, company_id=s.company_id, actor_type=actor))
+    assert await anchor_customer_invoice_document(session, s.company_id, invoice, s.user_id) == str(payment)
+    assert await anchored_to(session, doc) == str(payment)
 
   async def test_leaves_the_pdf_floating_and_says_so_when_the_delivery_history_cannot_be_read(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
