@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import engine, posting_port
 from api.bookkeeping import service as bookkeeping_service
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.iso_date import is_iso_date_shaped
@@ -43,6 +43,15 @@ type ResidualErrorCode = Literal[
 ]
 
 RESIDUAL_MAX_AMOUNT = 5000
+"""Above this, a "residual" is a missing booking, not a fee: refuse so the user books it properly."""
+
+RESIDUAL_CATEGORY: dict[str, str | None] = {
+  "bank_fee": "expense.bank_fees",
+  "interest_income": "finance.banking",
+  "interest_expense": "finance.banking",
+  "rounding": None,
+}
+"""The business event category of each residual kind; öresavrundning names none."""
 
 
 class ReconciliationResidualError(Exception):
@@ -50,6 +59,33 @@ class ReconciliationResidualError(Exception):
     super().__init__(message)
     self.message = message
     self.code = code
+
+
+def residual_business_event(*, kind: str, transaction_id: str, entry_date: str, residual: Any, link_basis: dict[str, Any]) -> dict[str, Any]:
+  """residualBusinessEvent: the business event of a residual verifikat (kind ledger.manual: a person booked it from the
+  worksheet in the same gesture as the link), for the posting port: recorded while POSTING_EVENTS is shadow or strict,
+  never built while it is off. Pure. The subject is the bank line the residual verifikat is anchored to; the amount is
+  the remainder booked (`residual`, signed: negative money left the bank), its sign the direction."""
+  amount = round_ore(abs(residual))
+  link_evidence = link_basis.get("link_evidence")
+  return {
+    "kind": "ledger.manual",
+    "category": RESIDUAL_CATEGORY[kind],
+    "occurredOn": entry_date,
+    "subject": {"type": "transaction", "id": transaction_id},
+    # The verifikat's own amount: its lines are in the ledger currency.
+    "currency": "SEK",
+    "amount": amount,
+    "amountSek": amount,
+    "evidence": {
+      "direction": "out" if residual < 0 else "in",
+      "link_basis": link_basis["link_basis"],
+      **({"link_evidence": link_evidence} if link_evidence is not None else {}),
+    },
+    "pendingOperationId": (link_evidence or {}).get("pending_operation_id"),
+    "mappingVersion": posting_port.mapping_version("reconciliationResidual"),
+    "jurisdiction": "SE",
+  }
 
 
 def _number_or_zero(value: Any) -> float:
@@ -250,7 +286,8 @@ async def book_residual_and_link(
   if not fiscal_period_id:
     raise ReconciliationResidualError(f"Det finns inget räkenskapsår för {entry_date}.", "RESIDUAL_NO_PERIOD")
 
-  # Link first (reversible), then book. A refused booking undoes the links.
+  # Link first (reversible), then book. A refused booking undoes the links. The rows may take the residual beyond the
+  # main verifikat's bank leg: the residual verifikat booked right below is what explains it (GitHub #3507).
   link_result = await actions.match_pairs(
     session,
     company_id,
@@ -270,6 +307,8 @@ async def book_residual_and_link(
     first = link_result.skipped[0] if link_result and link_result.skipped else None
     raise ReconciliationResidualError(first["message"] if first else "Kunde inte koppla transaktionerna till verifikatet.", "RESIDUAL_LINK_FAILED")
 
+  # Accounted books through its posting port, which hands the engine this same input and, while POSTING_EVENTS is on,
+  # records residual_business_event first. The port is bookkeeping.api.18's; off is the only mode until it lands.
   try:
     async with session.begin_nested():
       residual_entry = await engine.create_journal_entry(

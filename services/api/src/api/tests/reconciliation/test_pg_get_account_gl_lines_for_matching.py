@@ -1,5 +1,5 @@
 """Port of tests/pg/get_account_gl_lines_for_matching.pg.test.ts against api.reconciliation.gl_lines (the RPC is a
-python_service in Fortknox; latest body 20260923150000).
+python_service in Fortknox).
 
 The N:1 "lägga på flera" candidates: like get_unlinked_gl_lines, but able to surface already-matched vouchers, each
 with how many transactions already settle it ON THE REQUESTED ACCOUNT (#1026). A transaction with no resolvable cash
@@ -7,7 +7,7 @@ account counts everywhere, except (20260828220000) on a non-primary account when
 transfer and the NULL row's sign contradicts that account's leg.
 
 The historical NULL/sign contradictions the current writer refuses (BANK_ANCHOR_SETTLEMENT_CHANGED) are read the way
-Accounted's withHistoricalBankLink read them: the RPC's SQL with its four `public.transactions` reads pointed at a
+Accounted's withHistoricalBankLink read them: the narrowing's and the predicate's `public.transactions` reads pointed at a
 pg_temp table holding the historical row, everything else on the ordinary fixture rows.
 """
 
@@ -18,7 +18,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.reconciliation import gl_lines
+from api.reconciliation import candidates
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_bank_journal_entry, insert_posted_journal_entry, insert_transaction, refused, seed_company
 from sqlalchemy import text
@@ -90,16 +90,21 @@ async def with_historical_bank_link(
     await insert_transaction(session, s.company_id, s.user_id, amount=amount, transaction_date=D(on), journal_entry_id=journal_entry_id, cash_account_id=None)
   assert refusal.sqlstate == "PT409"
 
-  async with session.begin_nested() as savepoint:
+  with pytest.MonkeyPatch.context() as patch:
+    savepoint = await session.begin_nested()
     await session.execute(
       text("""
         CREATE TEMP TABLE historical_transactions ON COMMIT DROP AS
         SELECT id, company_id, journal_entry_id, cash_account_id, amount FROM public.transactions WHERE false
       """)
     )
-    sql = gl_lines._MATCHING.text
-    assert sql.count("public.transactions") == 4
-    temp_sql = text(sql.replace("public.transactions", "pg_temp.historical_transactions"))
+    # The pointer narrowing reads the bank rows once; the predicate's four link reads plus the 1:N slice remainder the
+    # rest.
+    for name, reads in (("_CANDIDATE_ENTRIES", 1), ("_CANDIDATE_LINES", 5)):
+      statement = getattr(candidates, name)
+      assert statement.text.count("public.transactions") == reads
+      temp = text(statement.text.replace("public.transactions", "pg_temp.historical_transactions"))
+      patch.setattr(candidates, name, temp.bindparams(candidates._ENTRY_IDS) if name == "_CANDIDATE_LINES" else temp)
     await session.execute(
       text("""
         INSERT INTO pg_temp.historical_transactions (id, company_id, journal_entry_id, cash_account_id, amount)
@@ -109,10 +114,7 @@ async def with_historical_bank_link(
     )
 
     async def query(account: str) -> list[dict[str, Any]]:
-      result = await session.execute(
-        temp_sql, {"company_id": str(s.company_id), "account_number": account, "date_from": None, "date_to": None, "include_matched": False}
-      )
-      return [dict(row._mapping) for row in result]
+      return await rpc(session, s, account)
 
     await read(query)
     await savepoint.rollback()

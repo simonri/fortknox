@@ -219,8 +219,12 @@ class BridgeLine(TypedDict):
   items_bucket: str | None
 
 
-type ReconciliationItemBucket = Literal["proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming"]
-RECONCILIATION_ITEM_BUCKETS: tuple[str, ...] = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming")
+type ReconciliationItemBucket = Literal["proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming", "before_history"]
+"""before_history only when asked for by name: rows dated before history_start, outside the bridge and its counts.
+Skattekonto: open rows (not linked, not ignored) the 1630 ingående balans carries (crm#1153). Bank: verifikat with no
+bank link dated before the first day the bank side covers (crm#1221)."""
+
+RECONCILIATION_ITEM_BUCKETS: tuple[str, ...] = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming", "before_history")
 
 type ReconciliationItemAction = Literal["match", "unmatch", "book", "ignore", "unignore", "review"]
 
@@ -247,7 +251,8 @@ class ReconciliationProposal(TypedDict):
   entry_status: EntryStatus
   confidence: float
   reasons: list[str]
-  # An explaining SET of unlinked verifikat whose bank legs sum exactly to the row (#2293): apply with explicit pairs.
+  # An explaining SET of unlinked verifikat whose bank legs sum exactly to the row (#2293): apply with explicit pairs or
+  # use_proposals (crm#1668).
   vouchers: NotRequired[list[ReconciliationProposalVoucher]]
   # Skattekonto only: every row id of a group that settles this verifikat together (crm#128); applied as ONE pair.
   external_ids: NotRequired[list[str]]
@@ -260,6 +265,44 @@ class LinkedEntry(TypedDict):
   description: str
 
 
+class SettlementCounterpart(TypedDict):
+  journal_entry_id: str
+  voucher_series: str | None
+  voucher_number: int | None
+  entry_date: str | None
+  # What it was settled at, debit positive.
+  amount: Decimal
+
+
+class ReconciliationSettlement(TypedDict):
+  """A ledger-only settlement a verifikat belongs to: verifikat on the account that take each other out (a wrong
+  verifikat and its hand-made rättelse)."""
+
+  # Undo with DELETE .../links/{settlement_id}, or reconcile_unmatch with settlement_id.
+  settlement_id: str
+  # settled: it holds and the verifikat is listed under matched. broken: another verifikat of it has since been linked
+  # to a bank row, makulerat or changed, so this one is unmatched again until the settlement is undone.
+  state: Literal["settled", "broken"]
+  settled_at: str
+  settled_by: str
+  counterparts: list[SettlementCounterpart]
+
+
+class PartiallyLinked(TypedDict):
+  # The verifikat's whole net on 1630.
+  entry_amount: Decimal
+  # Sum of the Skatteverket rows linked to it.
+  linked_amount: Decimal
+  linked_count: int
+
+
+class HeldByUncountedRows(TypedDict):
+  count: int
+  amount: Decimal
+  # At most 20 of them.
+  external_ids: list[str]
+
+
 class ReconciliationItem(TypedDict):
   # Qualified id of the row on its side: skattekonto_transaction_id, transaction_id or journal_entry_id.
   item_id: str
@@ -268,8 +311,10 @@ class ReconciliationItem(TypedDict):
   bucket: ReconciliationItemBucket
   date: str
   description: str
-  # Signed amount in the account's natural direction (debit positive on the ledger side).
+  # Signed amount in the account's natural direction (debit positive on the ledger side), in `currency`.
   amount: Decimal
+  # A bank row is in the account's currency. A verifikat on a foreign account is too when its lines state their amount
+  # in it; otherwise it is listed in SEK and says so.
   currency: str
   voucher_number: NotRequired[int | None]
   voucher_series: NotRequired[str | None]
@@ -279,17 +324,55 @@ class ReconciliationItem(TypedDict):
   link_problem: NotRequired[Literal["entry_reversed", "entry_draft", "entry_missing"] | None]
   proposal: NotRequired[ReconciliationProposal | None]
   awaiting_external: NotRequired[bool]
+  # Bank ledger rows: the verifikat could be the account's opening balance (booked manually or by import, dated on its
+  # fiscal year's first day, no bank link), so "Märk som IB" applies.
+  ib_eligible: NotRequired[bool]
+  # Skattekonto ledger rows: Skatteverket rows are linked to this verifikat without explaining all of it. `amount` is
+  # then what remains: entry_amount - linked_amount, in ledger sign, of either sign.
+  partially_linked: NotRequired[PartiallyLinked]
+  # Skattekonto ledger rows: Skatteverket rows point at this verifikat without being counted in the comparison yet (an
+  # upcoming row booked ahead, or a row dated after the fetched saldo), so `amount` does not subtract them.
+  held_by_uncounted_rows: NotRequired[HeldByUncountedRows]
+  # Skattekonto outside rows: the event is already in the ledger through verifikat on 1630 that no row is linked to
+  # (skattekonto.covered). Link it; booking it would record it a second time.
+  covered_by_ledger: NotRequired[bool]
+  # Bucket before_history: the row counts in no bridge line.
+  before_history: NotRequired[bool]
+  # Ledger rows: the settlement the verifikat is part of, when any (bank, and the skattekonto's 1:N links).
+  settlement: NotRequired[ReconciliationSettlement | None]
   actions: list[ReconciliationItemAction]
+
+
+class SkattekontoCovered(TypedDict):
+  """Unbooked Skatteverket rows that are already in the ledger through verifikat on 1630 no row is linked to: every open
+  row dated on or before through_date. events_equal: those verifikat sum exactly to the rows. ledger_agrees: 1630
+  already equals Skatteverket at that date, so what the verifikat hold beyond the rows is the opening difference.
+  Booking such a row records it twice: link the rows to the verifikat instead."""
+
+  through_date: str
+  kind: Literal["events_equal", "ledger_agrees"]
+  event_count: int
+  event_total: Decimal
+  # The unlinked verifikat on 1630 up to through_date, largest first (at most 10).
+  journal_entry_ids: list[str]
+  entry_count: int
 
 
 class SkattekontoStatusBlock(TypedDict):
   saldo_skatteverket: Decimal | None
+  # Why the saldo is None: no Skatteverket connection (a saldo fetched before a disconnect is no reading either,
+  # crm#1701), or none fetched yet. None when the saldo is known.
+  saldo_missing_reason: NotRequired[Literal["not_connected", "not_fetched"] | None]
   fetched_at: str | None
   history_start: str | None
   opening_difference: Decimal | None
   upcoming_count: int
   upcoming_total: Decimal
   ledger_balance_before_start: Decimal | None
+  # What the item bucket before_history lists: outside every bridge line and count, and out of Att göra (crm#1153).
+  before_history_count: NotRequired[int]
+  before_history_total: NotRequired[Decimal]
+  covered: NotRequired[SkattekontoCovered | None]
 
 
 class ManualSpecification(TypedDict):

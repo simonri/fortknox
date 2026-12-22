@@ -2,8 +2,7 @@
 a bank account. Here: the policy (settle_ledger_entries, undo_ledger_settlement) and the rule that says when a settlement
 holds (resolve_ledger_settlements), on real rows where the TS ran over an in-memory database.
 
-The bank bridge and the matcher honour a settlement here too. The item listing and the pair schema case are
-reconciliation.api.05's, once items.ts is at the pin.
+The bank bridge, the matcher and the item listing honour a settlement here too.
 """
 
 from datetime import date
@@ -12,9 +11,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.zod import safe_parse
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import ledger_settlement_store as store
+from api.reconciliation.items import list_account_items
 from api.reconciliation.ledger_settlement import settle_ledger_entries, undo_ledger_settlement
+from api.reconciliation.schemas import ReconciliationPairSchema
 from api.tests.fixtures.pg import Seeded, scalar, seed_company
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import bank_lines, cash_account, entry, failing_statements, junction, reverse, transaction
@@ -59,6 +61,23 @@ class Ticket:
 @pytest.fixture
 def ticket(session: AsyncSession, tenant: Seeded) -> Ticket:
   return Ticket(session, tenant)
+
+
+class TestReconciliationPairSchema:
+  async def test_accepts_verifikat_with_no_outside_row_only_when_there_are_at_least_two_of_them(self) -> None:
+    row, wrong, correction = (str(uuid4()) for _ in range(3))
+    alone = safe_parse(ReconciliationPairSchema, {"journal_entry_ids": [wrong, correction]})
+    assert alone.success and alone.data is not None
+    assert alone.data.external_ids == []
+    assert safe_parse(ReconciliationPairSchema, {"external_ids": [], "journal_entry_ids": [wrong, correction]}).success
+
+    single = safe_parse(ReconciliationPairSchema, {"journal_entry_ids": [wrong]})
+    assert single.error is not None
+    assert list(single.error.issues[0].path) == ["external_ids"]
+    assert not safe_parse(ReconciliationPairSchema, {"external_ids": [], "journal_entry_ids": [wrong]}).success
+    # The shapes that existed before are untouched.
+    assert safe_parse(ReconciliationPairSchema, {"external_ids": [row], "journal_entry_ids": [wrong]}).success
+    assert not safe_parse(ReconciliationPairSchema, {"external_ids": [row], "journal_entry_ids": []}).success
 
 
 class TestSettleLedgerEntries:
@@ -341,3 +360,69 @@ class TestResolveLedgerSettlements:
     async with failing_statements(t.session, "account_reconciliation_settlements", "boom", "P0001"):
       resolved = await store.resolve_ledger_settlements(t.session, t.s.company_id, "1930", window, Recorder(window))
     assert (resolved.settled, resolved.broken) == ({}, {})
+
+
+BOTH, MARCH, APRIL = ("2026-03-01", "2026-04-30"), ("2026-03-01", "2026-03-31"), ("2026-04-01", "2026-04-30")
+
+
+async def listed(t: Ticket, window: tuple[str, str], bucket: str | None = None) -> list[dict[str, Any]]:
+  result = await list_account_items(t.session, t.s.company_id, t.key, bucket=bucket, window_from=window[0], window_to=window[1])
+  assert result is not None
+  return result["items"]
+
+
+def ledger_ids(items: list[dict[str, Any]], bucket: str) -> list[str]:
+  return [i["item_id"] for i in items if i["side"] == "ledger" and i["bucket"] == bucket]
+
+
+class TestListAccountItemsWithSettledVerifikat:
+  async def test_moves_them_from_unmatched_ledger_to_matched_each_naming_the_other(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    settlement_id = (await t.settle())["settlement"]["settlement_id"]
+
+    assert ledger_ids(await listed(t, BOTH, "unmatched_ledger"), "unmatched_ledger") == [t.open_item]
+
+    matched = await listed(t, BOTH, "matched")
+    assert ledger_ids(matched, "matched") == [t.wrong, t.correction]
+    wrong = next(i for i in matched if i["item_id"] == t.wrong)
+    assert (wrong["item_type"], wrong["amount"], wrong["date"], wrong["actions"]) == ("journal_entry", -1250, "2026-03-18", ["unmatch"])
+    settlement = wrong["settlement"]
+    assert (settlement["settlement_id"], settlement["state"], settlement["settled_by"]) == (settlement_id, "settled", str(t.s.user_id))
+    assert settlement["counterparts"] == [
+      {"journal_entry_id": t.correction, "voucher_series": "A", "voucher_number": 2, "entry_date": "2026-04-21", "amount": 1250}
+    ]
+    assert "ib_eligible" not in wrong
+    # The bank row that was matched all along is still there.
+    assert [i["linked_journal_entry_id"] for i in matched if i["side"] == "external"] == [t.booked]
+
+  async def test_shows_the_wrong_verifikat_as_matched_in_its_own_month_naming_the_rattelse_dated_outside_it(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    await t.settle()
+    assert ledger_ids(await listed(t, MARCH, "unmatched_ledger"), "unmatched_ledger") == [t.open_item]
+    march = await listed(t, MARCH)
+    assert ledger_ids(march, "matched") == [t.wrong]
+    assert next(i for i in march if i["item_id"] == t.wrong)["settlement"]["counterparts"] == [
+      {"journal_entry_id": t.correction, "voucher_series": "A", "voucher_number": 2, "entry_date": "2026-04-21", "amount": 1250}
+    ]
+    assert await listed(t, APRIL, "unmatched_ledger") == []
+
+  async def test_keeps_a_verifikat_whose_settlement_broke_in_unmatched_ledger_flagged_with_the_undo_among_its_actions(self, ticket: Ticket) -> None:
+    t = await ticket.seed()
+    settlement_id = (await t.settle())["settlement"]["settlement_id"]
+    await transaction(t.session, t.s, -1250, MARCH_18, journal_entry_id=UUID(t.wrong), cash_account_id=t.cash)
+
+    ledger = {i["item_id"]: i for i in await listed(t, BOTH, "unmatched_ledger")}
+    correction = ledger[t.correction]
+    assert (correction["settlement"]["settlement_id"], correction["settlement"]["state"]) == (settlement_id, "broken")
+    assert correction["actions"] == ["match", "review", "unmatch"]
+    assert "settlement" not in ledger[t.open_item]
+    assert ledger_ids(await listed(t, BOTH, "matched"), "matched") == []
+
+  async def test_lists_nothing_extra_and_reads_no_candidate_list_for_an_account_without_settlements(
+    self, ticket: Ticket, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t = await ticket.seed()
+    unlinked = Recorder([])
+    monkeypatch.setattr(bank, "fetch_unlinked_gl_lines", unlinked)
+    assert [i["linked_journal_entry_id"] for i in await listed(t, BOTH, "matched")] == [t.booked]
+    assert unlinked.calls == []

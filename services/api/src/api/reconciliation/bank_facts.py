@@ -71,6 +71,22 @@ class BankReconciliationFacts(TypedDict):
 
 _NOBODY = str(UUID(int=0))
 
+
+async def readable_company(session: AsyncSession, company_id: Any) -> tuple[str, bool]:
+  """The company the invoker functions' RLS let the caller read (one with no rows when it is not theirs), and whether
+  its ledger index is built (ledger_account_days_ready)."""
+  access = await db.one(
+    session,
+    """
+    SELECT app.current_user_id() IS NULL OR public.caller_is_company_member(CAST(:c AS uuid)) AS allowed,
+           EXISTS (SELECT 1 FROM public.ledger_account_days_companies r WHERE r.company_id = CAST(:c AS uuid)) AS days_ready
+    """,
+    {"c": str(company_id)},
+  )
+  assert access is not None
+  return (str(company_id) if access["allowed"] else _NOBODY), bool(access["days_ready"])
+
+
 # ledgerLineAmountIn (api.bookkeeping.ledger_line_amount) on numeric.
 _FOREIGN_AMOUNT = """
   CASE
@@ -361,14 +377,14 @@ async def _line_ledger(session: AsyncSession, params: dict[str, Any], company: s
 
 
 # The verifikat with a line on the account that a row's anchor can be: from the index, or probed among the linked ones.
-_INDEXED_ENTRIES = """
+INDEXED_ENTRIES = """
   SELECT a.journal_entry_id AS id, a.entry_date
   FROM public.ledger_account_entries a
   WHERE a.company_id = CAST(:company_id AS uuid)
     AND a.fiscal_period_id IN (SELECT fp.id FROM public.fiscal_periods fp WHERE fp.company_id = CAST(:company_id AS uuid))
     AND a.account_number = :account_number
 """
-_LINKED_ENTRIES = """
+LINKED_ENTRIES = """
   SELECT e.id, e.entry_date
   FROM public.journal_entries e
   WHERE e.id IN (
@@ -384,7 +400,7 @@ _LINKED_ENTRIES = """
     )
 """
 
-_IN_SCOPE = """
+BANK_ROWS_IN_SCOPE = """
   t.company_id = CAST(:company_id AS uuid)
   AND t.currency = CAST(:currency AS text)
   AND (
@@ -410,9 +426,9 @@ async def _bank_side(session: AsyncSession, params: dict[str, Any], indexed: boo
       SELECT u.id FROM public.unbooked_bank_rows u WHERE u.company_id = CAST(:company_id AS uuid)
     ),
     tx AS MATERIALIZED (
-      SELECT t.id, t.date, t.amount, t.journal_entry_id, t.is_ignored FROM public.transactions t WHERE {_IN_SCOPE}
+      SELECT t.id, t.date, t.amount, t.journal_entry_id, t.is_ignored FROM public.transactions t WHERE {BANK_ROWS_IN_SCOPE}
     ),
-    entries AS MATERIALIZED ({_INDEXED_ENTRIES if indexed else _LINKED_ENTRIES}),
+    entries AS MATERIALIZED ({INDEXED_ENTRIES if indexed else LINKED_ENTRIES}),
     link_anchor AS (
       SELECT u.transaction_id, max(x.entry_date) AS entry_date
       FROM (
@@ -489,17 +505,8 @@ async def get_bank_reconciliation_facts(
 ) -> BankReconciliationFacts:
   """The RPC's answer over the window floored at the opening balance: everything before it is history the IB restates,
   on both sides (issue #751). A failed read raises."""
-  access = await db.one(
-    session,
-    """
-    SELECT app.current_user_id() IS NULL OR public.caller_is_company_member(CAST(:c AS uuid)) AS allowed,
-           EXISTS (SELECT 1 FROM public.ledger_account_days_companies r WHERE r.company_id = CAST(:c AS uuid)) AS days_ready
-    """,
-    {"c": str(company_id)},
-  )
-  assert access is not None
-  company = str(company_id) if access["allowed"] else _NOBODY
-  indexed = currency == "SEK" and bool(access["days_ready"])
+  company, days_ready = await readable_company(session, company_id)
+  indexed = currency == "SEK" and days_ready
 
   read_lo, hi = _date(date_from), _date(date_to)
   ib = await account_ib_floor(session, UUID(company), account_number, hi)

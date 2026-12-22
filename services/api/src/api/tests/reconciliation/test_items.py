@@ -5,13 +5,9 @@ answered through get_bank_reconciliation_items is what these rows make of it, an
 arguments the cases assert the page the listing gives back. What the TS mocked as other functions stays replaced here:
 the skattekonto status and the covering-set search (invoicing's detector is still a stub).
 
-The cases on what reconciliation.delta.05 brings to items.ts are behind_pin on it. They reach MATCHED_PREFIX_MAX and
-read_proposed_bank_rows through the module, and the candidate lines through
-api.reconciliation.candidates.bank_account_unlinked_lines.
-
 Two TS fixtures are states the schema or the read forbids: a linked row still carrying a proposal pointer
-(transactions_potential_je_check requires journal_entry_id IS NULL), added to the transactions read's answer for that
-one row (see `stale_pointer`), and a kronor remainder on a foreign account, added to the candidate lines' answer."""
+(transactions_potential_je_check requires journal_entry_id IS NULL), added to the bank rows' read for that one
+row (see `stale_pointer`), and a kronor remainder on a foreign account, added to the candidate lines' answer."""
 
 from datetime import date
 from decimal import Decimal
@@ -20,24 +16,18 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.bookkeeping import entry_lines
-from api.reconciliation import bank_reconciliation as bank
-from api.reconciliation import candidates, db
+from api.reconciliation import bank_items, candidates, db
 from api.reconciliation import items as items_module
 from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.items import list_account_items
 from api.reconciliation.skattekonto_reconciliation import SkattekontoReconciliationResult
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import L, bank_lines, cash_account, entry, failing_statements, fiscal_year, junction, raise_db_error, transaction
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-
-def at_pin(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/reconciliation/items.ts", reason)
 
 
 def item(item_id: str, bucket: str) -> dict[str, Any]:
@@ -184,7 +174,6 @@ class TestListAccountItems:
     assert [i["item_id"] for i in only_ledger["items"]] == ["l1"]
     assert mocks.skv.calls[-1] == ((session, tenant.company_id), {"today": None, "window_from": None, "window_to": None})
 
-  @at_pin("before_history on the skattekonto")
   async def test_lists_skattekonto_rows_before_the_history_only_by_name_and_says_how_many_there_are_on_every_listing(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -246,7 +235,7 @@ class TestListAccountItems:
     await propose(session, t_prop, e2, "auto_fuzzy", "0.82")
     t_open = await transaction(session, tenant, -1046, date(2026, 8, 1), description="Elgiganten", cash_account_id=cash)
     # Anchored only through transaction_voucher_links (a 1:N split): matched, pointer NULL.
-    t_junc = await transaction(session, tenant, -500, date(2026, 7, 31), description="Samlingsverifikat", cash_account_id=cash)
+    t_junc = await transaction(session, tenant, -500, date(2026, 7, 31), description="Samlingsverifikat", cash_account_id=cash, reconciliation_method="manual")
     await junction(session, tenant, t_junc, e_junc_a, -500)
     await junction(session, tenant, t_junc, e_junc_b, -200, role="other")
 
@@ -281,7 +270,6 @@ class TestListAccountItems:
     assert (account["ledger_account"], account["currency"]) == ("1930", "SEK")
     assert [r["id"] for r in rows] == [str(t_open)]
 
-  @at_pin("isUnlinkableBankLink")
   async def test_a_row_booked_from_itself_offers_no_unmatch(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """The bucket case's t-booked: no reconciliation method, so Koppla bort refuses it (unlinkReconciliation, PH 194)."""
     cash = await bank_account(session, tenant)
@@ -293,7 +281,6 @@ class TestListAccountItems:
     booked = items[str(t_booked)]
     assert (booked["bucket"], booked["linked_journal_entry_id"], booked["actions"]) == ("matched", str(e_7), [])
 
-  @at_pin("the ledger side in the account's currency")
   async def test_lists_a_verifikat_on_a_foreign_account_in_the_accounts_currency_and_in_kronor_only_when_its_lines_state_no_amount_in_it(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -321,7 +308,6 @@ class TestListAccountItems:
       "part": ("ledger", 400, "SEK"),
     }
 
-  @at_pin("the ledger side in the account's currency")
   async def test_lists_a_foreign_accounts_verifikat_in_kronor_said_to_be_kronor_when_their_currency_cannot_be_read(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -363,7 +349,7 @@ class TestListAccountItems:
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch, prefix: int | None
   ) -> None:
     if prefix is not None:
-      monkeypatch.setattr(items_module, "MATCHED_PREFIX_MAX", prefix, raising=False)
+      monkeypatch.setattr(items_module, "MATCHED_PREFIX_MAX", prefix)
     cash = await bank_account(session, tenant)
     await transaction(session, tenant, -1, date(2026, 8, 2), cash_account_id=cash)
     matched = await matched_rows(session, tenant, cash, 5)
@@ -541,7 +527,6 @@ class TestListAccountItems:
     assert [i["item_id"] for i in res["items"]] == [str(t_in), str(t_pre)]
     assert (res["items"][1]["bucket"], res["items"][1]["linked_journal_entry_id"]) == ("matched", str(e_6))
 
-  @at_pin("stale bank anchors")
   async def test_offers_ignorera_on_a_hand_made_row_booked_without_the_bank_and_nothing_new_on_a_normal_booking(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -570,7 +555,6 @@ class TestListAccountItems:
       t_link: ("matched", ["unmatch"]),
     }
 
-  @at_pin("openAmountByEntry over the candidate lines' remaining_amount")
   async def test_lists_a_partially_allocated_verifikat_with_only_its_remainder(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     # Agent feedback seq 854089: -300 on 1930, of which a 1:N slice settles -100.
     cash = await bank_account(session, tenant)
@@ -585,7 +569,6 @@ class TestListAccountItems:
       str(e_credit): ("unmatched_ledger", 200),
     }
 
-  @at_pin("ib_eligible")
   async def test_offers_mark_som_ib_only_on_a_manual_or_imported_verifikat_dated_on_a_fiscal_year_start_with_no_bank_link(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -651,10 +634,8 @@ class TestListAccountItems:
       "linked_elsewhere": False,
     }
     second = {**line, "line_id": "l2", "debit_amount": Decimal("0.004"), "credit_amount": 0}
-    # The read is fetch_unlinked_gl_lines today and the candidate lines at the pin (reconciliation.delta.05).
-    read = Recorder([line, second])
-    monkeypatch.setattr(bank, "fetch_unlinked_gl_lines", read)
-    monkeypatch.setattr(candidates, "bank_account_unlinked_lines", read)
+    monkeypatch.setattr(candidates, "bank_account_unlinked_entries", Recorder([uuid4()]))
+    monkeypatch.setattr(candidates, "bank_account_unlinked_lines", Recorder([line, second]))
 
     result = await list_account_items(session, tenant.company_id, f"bank:{cash}", bucket="unmatched_ledger")
 
@@ -672,7 +653,6 @@ class TestVerifikatBeforeTheBankHistory:
     await transaction(session, s, 10, date(2026, 7, 17), cash_account_id=cash)
     return cash, str(e_sie_1), str(e_sie_2), str(e_open)
 
-  @at_pin("before_history on a bank account")
   async def test_lists_them_only_by_name_as_review_rows_and_says_how_many_there_are_on_every_bank_listing(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks
   ) -> None:
@@ -722,16 +702,15 @@ async def part_settled(session: AsyncSession, s: Seeded, cash: UUID, journal_ent
 
 
 def stale_pointer(monkeypatch: pytest.MonkeyPatch, transaction_id: str, journal_entry_id: str) -> None:
-  """The transactions read answers `transaction_id` with a leftover proposal pointer (a multi-row bulk_book never
-  cleared it); the schema forbids storing one on a linked row."""
-  real_rows = items_module.db.rows
+  """The bank rows' read answers `transaction_id` with a leftover proposal pointer (a multi-row bulk_book never cleared
+  it); the schema forbids storing one on a linked row."""
+  real_read = bank_items.get_bank_reconciliation_items
 
-  async def rows(session: AsyncSession, sql: str, params: Any = None) -> list[dict[str, Any]]:
-    found = await real_rows(session, sql, params)
-    if sql.startswith(f"SELECT {bank.ITEMS_COLUMNS} FROM transactions"):
-      for row in found:
-        if row["id"] == transaction_id:
-          row.update(potential_journal_entry_id=journal_entry_id, potential_match_method="auto_fuzzy", potential_match_confidence=None)
+  async def read(*args: Any, **kwargs: Any) -> Any:
+    found = await real_read(*args, **kwargs)
+    for row in found["matched_rows"]:
+      if row["id"] == transaction_id:
+        row.update(potential_journal_entry_id=journal_entry_id, potential_match_method="auto_fuzzy", potential_match_confidence=None)
     return found
 
-  monkeypatch.setattr(items_module.db, "rows", rows)
+  monkeypatch.setattr(bank_items, "get_bank_reconciliation_items", read)

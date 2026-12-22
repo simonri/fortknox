@@ -78,6 +78,12 @@ class TestAccountsAndItems:
     assert result["items"][1]["linked_entry"]["voucher_number"] == 1
     assert (result["total_count"], result["has_more"]) == (2, False)
 
+  async def test_an_account_with_no_bank_row_is_never_reconciled(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    cash = await primary_cash_account(session, tenant)
+    status = await accounts.get_account_status(session, tenant.company_id, f"bank:{cash}", today=TODAY)
+    assert status is not None
+    assert (status["is_reconciled"], status["difference"], status["bank"]["no_bank_rows"]) == (False, Decimal(0), True)
+
   async def test_unknown_accounts_answer_none(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     assert await accounts.get_account_status(session, tenant.company_id, f"bank:{uuid4()}", today=TODAY) is None
     assert await items.list_account_items(session, tenant.company_id, f"bank:{uuid4()}") is None
@@ -103,6 +109,9 @@ class TestSignoff:
 
   async def test_signs_a_reconciled_account_and_reopens_it(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     cash = await primary_cash_account(session, tenant)
+    je = await bank_voucher(session, tenant, 1, 1000, date(2026, 6, 1))
+    tx = await insert_transaction(session, tenant.company_id, tenant.user_id, amount=1000, transaction_date=date(2026, 6, 1), cash_account_id=UUID(cash))
+    await session.execute(text("UPDATE transactions SET journal_entry_id = :je, reconciliation_method = 'manual' WHERE id = :t"), {"je": je, "t": tx})
     key = f"bank:{cash}"
     preview = await signoff.sign_off_account(session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30"}, dry_run=True, today=TODAY)
     assert preview is not None and preview["dry_run"] is True

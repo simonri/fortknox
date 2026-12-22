@@ -1,15 +1,10 @@
 """src/lib/reconciliation/__tests__/service.test.ts (api.reconciliation.accounts, re-exported from the service). The
 cash accounts, bank connections, transactions and sign-offs the TS queued are real rows; the three engines the TS
 mocked (the skattekonto status, the bank getReconciliationStatus, the manual adapter) are replaced with the results the
-TS queued. cash_accounts.source has no 'file' value in the schema (cash_accounts_source_check), so the file-imported
-case gets it on the account read's answer, as the TS fixture had it.
+TS queued, and so is the balance check (test_bank_balance_check.py). cash_accounts.source has no 'file' value in the
+schema (cash_accounts_source_check), so the file-imported case gets it on the account read's answer, as the TS fixture
+had it."""
 
-The cases on what reconciliation.delta.05 brings (service.ts: the balance check, no_bank_rows, the keeper of a
-reconnect duplicate) are behind_pin on it. They fake the balance check as
-api.reconciliation.bank_balance_check.check_bank_balance (reconciliation.api.05), called through its module."""
-
-import importlib
-import importlib.util
 import json
 from dataclasses import dataclass
 from decimal import Decimal
@@ -17,13 +12,12 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.reconciliation import bank_balance_check, db, manual_reconciliation, signoff_store
 from api.reconciliation import bank_reconciliation as bank
-from api.reconciliation import db, manual_reconciliation, signoff_store
 from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.accounts import get_account_status, list_reconciliation_accounts
 from api.reconciliation.schemas import ParsedAccountKey, bank_account_key, parse_account_key
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.rows import bank_lines, entry, failing_statements
 from sqlalchemy import text
@@ -35,12 +29,6 @@ ID_A = "11111111-1111-4111-8111-111111111111"
 ID_B = "22222222-2222-4222-8222-222222222222"
 ID_C = "33333333-3333-4333-8333-333333333333"
 CONN = "c0000000-0000-4000-8000-000000000001"
-
-BALANCE_CHECK = "api.reconciliation.bank_balance_check"
-
-
-def at_pin(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/reconciliation/service.ts", reason)
 
 
 def bank_status(**overrides: Any) -> dict[str, Any]:
@@ -112,8 +100,7 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
   monkeypatch.setattr(bank, "get_reconciliation_status", m.bank)
   monkeypatch.setattr(manual_reconciliation, "list_manual_accounts", m.list_manual)
   monkeypatch.setattr(manual_reconciliation, "get_manual_reconciliation_status", m.manual_status)
-  if importlib.util.find_spec(BALANCE_CHECK) is not None:
-    monkeypatch.setattr(importlib.import_module(BALANCE_CHECK), "check_bank_balance", m.balance_check)
+  monkeypatch.setattr(bank_balance_check, "check_bank_balance", m.balance_check)
   return m
 
 
@@ -294,8 +281,8 @@ class TestListReconciliationAccounts:
     ("ledgers", "expected"),
     [
       # The row whose ledger carries posted lines, over the primary.
-      pytest.param(("1931",), [bank_account_key(ID_B), None], id="keeps the row whose ledger carries posted lines", marks=at_pin("supersededTwins")),
-      pytest.param(("1930", "1931"), [None, None], id="folds nothing for an account split over two ledgers", marks=at_pin("supersededTwins")),
+      pytest.param(("1931",), [bank_account_key(ID_B), None], id="keeps the row whose ledger carries posted lines"),
+      pytest.param(("1930", "1931"), [None, None], id="folds nothing for an account split over two ledgers"),
     ],
   )
   async def test_a_reconnect_duplicate_pick_keeper(
@@ -306,7 +293,6 @@ class TestListReconciliationAccounts:
       await entry(session, tenant, number, bank_lines(100, ledger))
     assert await self.superseded_by(session, tenant) == expected
 
-  @at_pin("supersededTwins")
   async def test_a_reconnect_duplicate_folds_nothing_when_the_ledger_read_fails(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await self.twins(session, tenant)
     async with failing_statements(session, "journal_entry_lines", "timeout", "57014"):
@@ -494,7 +480,6 @@ class TestGetAccountStatus:
       {"bank_reported_balance": 125430.5, "bank_reported_available_balance": 123930.5, "bank_balance_updated_at": "2026-08-20T05:12:00+00:00"},
     )
 
-  @at_pin("bank.balance_check")
   async def test_adds_the_balance_check_for_the_account_beside_the_movement_bridge(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
     reference = {"date": "2026-08-19", "type": "closingBooked", "fetched_at": "2026-08-20T05:12:00+00:00"}
@@ -523,7 +508,6 @@ class TestGetAccountStatus:
     # The movement verdict and everything sign-off reads stay as they were.
     assert (s["is_reconciled"], s["difference"], s["external_balance"]) == (True, 0, None)
 
-  @at_pin("balanceCheckOn")
   async def test_reads_the_balance_check_on_the_day_a_sign_off_asks_for(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
     await cash(session, tenant, ID_A, balance=1000, balance_updated_at="2026-08-20T05:12:00Z")
@@ -533,7 +517,6 @@ class TestGetAccountStatus:
     [(args, kwargs)] = mocks.balance_check.calls
     assert (args[1], args[2]["id"], kwargs) == (tenant.company_id, ID_A, {"on": "2026-07-31"})
 
-  @at_pin("bank.balance_check_refusal")
   async def test_says_why_there_is_no_balance_check(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
     await cash(session, tenant, ID_A, currency="EUR")
@@ -544,7 +527,6 @@ class TestGetAccountStatus:
     assert s is not None
     subset(s["bank"], {"balance_check": None, "balance_check_refusal": "FOREIGN_CURRENCY_ACCOUNT"})
 
-  @at_pin("bank.balance_check")
   async def test_a_failed_balance_check_costs_only_that_block(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
     await cash(session, tenant, ID_A, balance=1000, balance_updated_at="2026-08-20T05:12:00Z")
@@ -556,7 +538,6 @@ class TestGetAccountStatus:
     assert s["difference"] == -46
     subset(s["bank"], {"balance_check": None, "balance_check_refusal": None, "bank_reported_balance": 1000})
 
-  @at_pin("bank.no_bank_rows")
   async def test_never_calls_a_bank_account_without_a_single_bank_row_avstamd(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     # PH 195: a connected account the bank had delivered nothing for compared an empty bank side with an empty ledger
     # and read "Banken och bokföringen stämmer". Two zeros are no agreement.
@@ -576,7 +557,6 @@ class TestGetAccountStatus:
     assert (s["difference"], s["is_reconciled"]) == (0, False)
     assert s["bank"]["no_bank_rows"] is True
 
-  @at_pin("bank.no_bank_rows")
   async def test_keeps_a_quiet_window_on_an_account_with_bank_history_avstamd(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     await connection(session, tenant, "Okänd bank")
     await cash(session, tenant, ID_A)
