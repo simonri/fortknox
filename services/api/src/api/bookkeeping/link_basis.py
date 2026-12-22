@@ -5,7 +5,7 @@ tests/parity/documents (bank_match_values), and scopeFreeLinkBasisColumns by boo
 anchors. The owner ports the rest of the file.
 """
 
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 type RuleLinkBasis = Literal["rule_ocr_reference", "rule_amount_date", "rule_counterparty"]
 
@@ -14,7 +14,12 @@ RULE_LINK_BASES: tuple[RuleLinkBasis, ...] = ("rule_ocr_reference", "rule_amount
 type ScopeFreeLinkBasis = Literal["system_derived", "import_carried_over"] | RuleLinkBasis
 
 
-def scope_free_link_basis_columns(door: ScopeFreeLinkBasis, evidence: dict[str, Any] | None = None) -> dict[str, Any]:
+class LinkBasisColumns(TypedDict):
+  link_basis: str | None
+  link_evidence: dict[str, Any] | None
+
+
+def scope_free_link_basis_columns(door: ScopeFreeLinkBasis, evidence: dict[str, Any] | None = None) -> LinkBasisColumns:
   """scopeFreeLinkBasisColumns: the {link_basis, link_evidence} columns for code that cannot read the request scope, the
   ledger kernel. Only bases that hold whoever approved the write; the approving operation is not recorded on them."""
   return {"link_basis": door, "link_evidence": evidence or None}

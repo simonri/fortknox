@@ -1,10 +1,20 @@
-"""The storage-key.ts stubs documents.delta.01's routes call (api.bookkeeping.service, until bookkeeping.api.17 ports
-src/lib/core/documents/storage-key.ts), pinned to the cases of its test file that they cover: isDocumentKeyOfCompany,
-isPlainStorageKey, documentStoragePathCandidates and isCompanyFolderDocumentKey (storage-key.test.ts; the last one
-for documents.api.07's arrivals). The owner's port takes these over."""
+"""Port of src/lib/core/documents/__tests__/storage-key.test.ts (24 cases) against api.bookkeeping.storage_key."""
 
-from api.bookkeeping.service import document_storage_path_candidates_of_company as candidates
-from api.bookkeeping.service import is_company_folder_document_key, is_document_key_of_company, is_plain_storage_key
+import pytest
+from api.bookkeeping import documents_bucket as bucket_module
+from api.bookkeeping.documents_bucket import StoredBlob
+from api.bookkeeping.storage_key import document_storage_path_candidates as candidates
+from api.bookkeeping.storage_key import (
+  download_company_folder_object,
+  download_document_object,
+  is_company_folder_document_key,
+  is_document_key_of_company,
+  is_plain_storage_key,
+  legacy_source_of_document_key,
+  sign_document_object,
+)
+from api.tests.bookkeeping.documents_fakes import FakeBucket
+from api.tests.bookkeeping.documents_fakes import bucket_fixture as bucket_fixture
 
 COMPANY = "11111111-1111-4111-8111-111111111111"
 OTHER = "22222222-2222-4222-8222-222222222222"
@@ -113,3 +123,65 @@ class TestIsCompanyFolderDocumentKey:
 
   def test_reads_a_company_id_written_in_capitals_as_the_same_company(self) -> None:
     assert is_company_folder_document_key(SCOPED, COMPANY.upper()) is True
+
+
+class TestLegacySourceOfDocumentKey:
+  def test_gives_the_legacy_key_a_repointed_row_was_copied_from_the_row_users_own_folder_one_level(self) -> None:
+    assert legacy_source_of_document_key(SCOPED, COMPANY, USER) == LEGACY
+
+  def test_gives_nothing_for_any_other_key(self) -> None:
+    assert legacy_source_of_document_key(SCOPED, COMPANY, OTHER_USER) is None
+    assert legacy_source_of_document_key(LEGACY, COMPANY, USER) is None
+    assert legacy_source_of_document_key(OTHER_COMPANY, COMPANY, OTHER_USER) is None
+    assert legacy_source_of_document_key(f"documents/{COMPANY}/{USER}/inbox/1_kvitto.pdf", COMPANY, USER) is None
+    assert legacy_source_of_document_key(SCOPED, COMPANY, None) is None
+
+
+class TestDownloadDocumentObject:
+  @pytest.mark.asyncio
+  async def test_falls_back_to_the_company_scoped_copy_of_a_legacy_key(self, bucket: FakeBucket) -> None:
+    bucket.objects[SCOPED] = StoredBlob(b"%PDF")
+    result = await download_document_object(LEGACY, COMPANY)
+    assert (result.resolved_path, result.data, result.errors) == (SCOPED, b"%PDF", ())
+    assert bucket.calls["download"] == [LEGACY, SCOPED]
+
+  @pytest.mark.asyncio
+  async def test_reads_nothing_for_a_key_outside_the_company_and_answers_403(self, bucket: FakeBucket) -> None:
+    result = await download_document_object(OTHER_COMPANY, COMPANY)
+    assert (result.data, result.resolved_path) == (None, None)
+    assert [e["status"] for e in result.errors] == [403]
+    assert bucket.calls["download"] == []
+
+
+class TestDownloadCompanyFolderObject:
+  @pytest.mark.asyncio
+  async def test_reads_a_key_in_the_company_folder_of_the_documents_bucket(self, bucket: FakeBucket) -> None:
+    key = f"documents/{COMPANY}/reconciliation/manual_2350/2026-12-31/x.pdf"
+    bucket.objects[key] = StoredBlob(b"%PDF")
+    assert (await download_company_folder_object("documents", key, COMPANY)).data == b"%PDF"
+    assert bucket.calls["download"] == [key]
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(("name", "key"), [("sie-files", SCOPED), ("documents", LEGACY), ("documents", OTHER_COMPANY)])
+  async def test_reads_nothing_for_another_bucket_a_legacy_key_or_another_company_folder(self, bucket: FakeBucket, name: str, key: str) -> None:
+    bucket.objects[key] = StoredBlob(b"%PDF")
+    result = await download_company_folder_object(name, key, COMPANY)
+    assert (result.data, [e["status"] for e in result.errors]) == (None, [403])
+    assert bucket.calls["download"] == []
+
+
+class TestSignDocumentObject:
+  @pytest.mark.asyncio
+  async def test_signs_a_key_inside_the_company(self, bucket: FakeBucket) -> None:
+    bucket.objects[SCOPED] = StoredBlob(b"%PDF")
+    url, error = await sign_document_object(SCOPED, COMPANY, 60)
+    assert error is None
+    assert url is not None and f"/sign/documents/{SCOPED}?token=" in url
+
+  @pytest.mark.asyncio
+  async def test_signs_nothing_for_a_key_outside_the_company(self, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch) -> None:
+    bucket.objects[OTHER_COMPANY] = StoredBlob(b"%PDF")
+    signed: list[str] = []
+    monkeypatch.setattr(bucket_module, "sign_object_token", lambda _op, path, _at: signed.append(path))
+    assert await sign_document_object(OTHER_COMPANY, COMPANY, 60) == (None, "storage key is not inside the document company")
+    assert signed == []

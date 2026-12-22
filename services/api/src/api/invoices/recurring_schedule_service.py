@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_message
+from api.bookkeeping.service import link_basis_columns
 from api.common.js_json import js_number
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
@@ -529,7 +530,7 @@ async def _send_invoice_from_schedule(session: AsyncSession, company_id: str, us
 
   if journal_entry_id:
     try:
-      await document_service.link_to_journal_entry(session, company_id, result.document_id, journal_entry_id)
+      await document_service.link_to_journal_entry(session, company_id, result.document_id, journal_entry_id, link_basis_columns("system_derived"))
     except Exception as err:
       _log.error("failed to link recurring invoice PDF to journal entry", error=repr(err), invoiceId=invoice_id, documentId=result.document_id)
       follow_up_warnings.append("Fakturans arkiverade PDF kunde inte kopplas till verifikationen.")

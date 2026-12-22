@@ -26,6 +26,7 @@ from api.accounts.ops import db_message, sqlstate
 from api.bookkeeping import engine
 from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.service import link_basis_columns
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.js_regex import js_re
 from api.companies.entity_type import owner_settlement_account, parse_entity_type
@@ -329,7 +330,7 @@ async def _attach_receipt(session: AsyncSession, company: str, claim_id: str, do
     return
   anchored_to = str(doc["journal_entry_id"]) if doc["journal_entry_id"] is not None else None
   if anchored_to is None:
-    await link_to_journal_entry(session, company, document_id, journal_entry_id)
+    await link_to_journal_entry(session, company, document_id, journal_entry_id, link_basis_columns("user_created"))
   elif anchored_to != journal_entry_id:
     # Anchored to another verifikat (typically a stornoed booking this claim replaces). BFL 5 kap 6 § forbids
     # re-pointing an anchored document: reference the same stored file from a new attachment row instead.

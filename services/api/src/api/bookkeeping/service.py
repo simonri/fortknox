@@ -28,14 +28,12 @@ from api.bookkeeping.document_content import detect_file_magic as detect_file_ma
 from api.bookkeeping.document_content import is_archived_for_own_journal_entry as is_archived_for_own_journal_entry
 from api.bookkeeping.document_content import validate_document_file as validate_document_file
 from api.bookkeeping.document_content import validate_document_magic_bytes as validate_document_magic_bytes
-from api.bookkeeping.document_service import StoredObject as StoredObject
 from api.bookkeeping.document_service import complete_pending_document_upload as complete_pending_document_upload
-from api.bookkeeping.document_service import create_document_signed_url as create_document_signed_url
 from api.bookkeeping.document_service import create_new_version as create_new_version
 from api.bookkeeping.document_service import create_pending_document_upload as create_pending_document_upload
 from api.bookkeeping.document_service import delete_document as delete_document
-from api.bookkeeping.document_service import download_document_object as download_document_object
 from api.bookkeeping.document_service import download_documents_bucket_object as download_documents_bucket_object
+from api.bookkeeping.document_service import find_pending_document_upload_name as find_pending_document_upload_name
 from api.bookkeeping.document_service import link_to_journal_entry as link_to_journal_entry
 from api.bookkeeping.document_service import sign_documents_bucket_url as sign_documents_bucket_url
 from api.bookkeeping.document_service import upload_document as upload_document
@@ -52,16 +50,27 @@ from api.bookkeeping.journal_list_rpc import list_fiscal_period_entries_with_rel
 from api.bookkeeping.journal_rpc import cancel_orphaned_entry as cancel_orphaned_entry
 from api.bookkeeping.journal_rpc import commit_journal_entry as commit_journal_entry
 from api.bookkeeping.journal_rpc import next_voucher_number as next_voucher_number
+from api.bookkeeping.link_basis import LinkBasisColumns as LinkBasisColumns
 from api.bookkeeping.packs import PackSyncResult as PackSyncResult
 from api.bookkeeping.packs import sync_system_packs as sync_system_packs
+from api.bookkeeping.storage_key import DocumentObjectDownload as DocumentObjectDownload
+from api.bookkeeping.storage_key import StoredObject as StoredObject
+from api.bookkeeping.storage_key import document_storage_path_candidates as document_storage_path_candidates
+from api.bookkeeping.storage_key import download_company_folder_object as download_company_folder_object
+from api.bookkeeping.storage_key import download_document_object as download_document_object
+from api.bookkeeping.storage_key import is_company_folder_document_key as is_company_folder_document_key
+from api.bookkeeping.storage_key import is_document_key_of_company as is_document_key_of_company
+from api.bookkeeping.storage_key import is_plain_storage_key as is_plain_storage_key
+from api.bookkeeping.storage_key import sign_document_object as sign_document_object
+from api.bookkeeping.storage_key import storage_error_shape as storage_error_shape
 from api.bookkeeping.storage_proxy import StorageProxyResolution as StorageProxyResolution
 from api.bookkeeping.storage_proxy import document_key_from_proxy_path as document_key_from_proxy_path
 from api.bookkeeping.storage_proxy import inline_safe_mime_type as inline_safe_mime_type
 from api.bookkeeping.storage_proxy import opaque_document_csp as opaque_document_csp
 from api.bookkeeping.storage_proxy import read_body_with_cap as read_body_with_cap
 from api.bookkeeping.storage_proxy import resolve_upstream_storage_url as resolve_upstream_storage_url
-from api.bookkeeping.storage_proxy import resolve_upstream_storage_url_with_token as resolve_upstream_storage_url_with_token
 from api.bookkeeping.storage_proxy import storage_token_from_authorization as storage_token_from_authorization
+from api.bookkeeping.storage_proxy import to_same_origin_storage_request as to_same_origin_storage_request
 from api.bookkeeping.supplier_invoice_underlag import sweep_floating_supplier_invoice_documents as sweep_floating_supplier_invoice_documents
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
@@ -1577,7 +1586,7 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
-def link_basis_columns(door: str) -> dict[str, Any]:
+def link_basis_columns(door: str) -> LinkBasisColumns:
   """src/lib/links/stamp.ts linkBasisColumns without evidence (behaving stub until bookkeeping.api.18): the
   link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
   client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
@@ -1732,55 +1741,9 @@ async def list_verifikat_missing_underlag(
   raise PortStub("function:list_verifikat_missing_underlag")
 
 
-# What documents.delta.01's routes call of src/lib/core/documents/storage-key.ts and staged-upload.ts (bookkeeping.api.17,
-# not ported yet): stubs that already behave as the TS does, built on the document service above, so the routes keep
-# working until the owner replaces them with its port (stubs/documents.csv).
-
-_UNSAFE_KEY_CHARACTER = re.compile(r"[\u0000-\u001f\u007f\\%?#]")
-
-
-def is_plain_storage_key(storage_path: str | None) -> bool:
-  """isPlainStorageKey: no empty, "." or ".." part and no control character, \\, %, ? or #."""
-  if not storage_path or _UNSAFE_KEY_CHARACTER.search(storage_path):
-    return False
-  return not any(part in ("", ".", "..") for part in storage_path.split("/"))
-
-
-def _document_key_parts(storage_path: str | None) -> list[str] | None:
-  if not is_plain_storage_key(storage_path):
-    return None
-  parts = str(storage_path).split("/")
-  return parts if parts[0] == "documents" else None
-
-
-def _same_company(segment: str | None, company_id: str) -> bool:
-  return segment is not None and segment.lower() == company_id.lower()
-
-
-def is_company_folder_document_key(storage_path: str | None, company_id: UUID | str | None) -> bool:
-  """isCompanyFolderDocumentKey: the key lies in the company's own folder, documents/{companyId}/..."""
-  parts = _document_key_parts(storage_path)
-  return parts is not None and bool(company_id) and _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) and len(parts) >= 3
-
-
-def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
-  """isDocumentKeyOfCompany: the service role follows this key for a document row of this company, its folder
-  (documents/{companyId}/..., at least one level below) or a legacy key one folder deep (documents/{userId}/{file})."""
-  parts = _document_key_parts(storage_path)
-  if not parts or not company_id:
-    return False
-  return len(parts) >= 3 if _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) else len(parts) == 3
-
-
-# signDocumentObject's and downloadDocumentObject's answer for a key outside the company: a 403, never a not found.
-KEY_OUTSIDE_COMPANY = "storage key is not inside the document company"
-
-
-async def sign_document_object(storage_path: str, company_id: UUID | str, expires_in_seconds: int) -> tuple[str | None, str | None]:
-  """signDocumentObject: a signed URL only for a key inside the company, else (None, the 403 refusal)."""
-  if not is_document_key_of_company(storage_path, company_id):
-    return None, KEY_OUTSIDE_COMPANY
-  return await sign_documents_bucket_url(storage_path, expires_in_seconds)
+# What documents.delta.01's routes call of src/lib/core/documents/staged-upload.ts (bookkeeping.api.17, not ported yet):
+# a stub that already behaves as the TS does, so the routes keep working until the owner replaces it with its port
+# (stubs/documents.csv).
 
 
 @dataclass(frozen=True, slots=True)
@@ -1826,95 +1789,3 @@ async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | 
     return UploadedFileResult(ok=False, code="DOCUMENT_UPLOAD_NOT_FOUND")
   await store.remove([pending_path])
   return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, mime_type))
-
-
-def document_storage_path_candidates_of_company(storage_path: str, company_id: UUID | str | None) -> list[str]:
-  """storage-key.ts documentStoragePathCandidates: every key that could hold a document row's bytes, the stored pointer
-  first; empty when the pointer is not the company's. A legacy pointer adds its company-scoped copy; no candidate is
-  derived by taking a folder off a key."""
-  if not company_id or not is_document_key_of_company(storage_path, company_id):
-    return []
-  parts = storage_path.split("/")
-  if _same_company(parts[1], str(company_id)):
-    return [storage_path]
-  return [storage_path, "/".join(["documents", str(company_id).lower(), *parts[1:]])]
-
-
-@dataclass(frozen=True, slots=True)
-class DocumentObjectDownload(StoredObject):
-  """StoredObject plus `errors`: every candidate key's storage error, in order, in storage-js's shape (`message`, and
-  `status` / `statusCode` when storage answered). A caller that concludes the object is gone (the integrity check)
-  needs every key to have answered "not found", not only the first."""
-
-  errors: tuple[dict[str, Any], ...] = ()
-
-
-# The S3 error codes the documents bucket reports ("An error occurred (<Code>) when calling ..."), as the HTTP status
-# Supabase Storage answered them with; a code not here is no answer about the object (no status).
-_S3_ERROR_CODE = re.compile(r"An error occurred \(([^)]+)\)")
-_S3_STATUS_BY_CODE = {
-  "NoSuchKey": 404,
-  "NotFound": 404,
-  "404": 404,
-  "NoSuchBucket": 404,
-  "InvalidKey": 400,
-  "KeyTooLongError": 400,
-  "AccessDenied": 403,
-  "AllAccessDisabled": 403,
-  "Forbidden": 403,
-  "403": 403,
-  "InvalidAccessKeyId": 401,
-  "SignatureDoesNotMatch": 401,
-  "ExpiredToken": 401,
-  "RequestTimeout": 408,
-  "SlowDown": 503,
-  "ServiceUnavailable": 503,
-  "503": 503,
-  "InternalError": 500,
-  "500": 500,
-}
-
-
-def storage_error_shape(message: str | None) -> dict[str, Any]:
-  """The storage-js error a documents-bucket error message stands for: a StorageApiError (HTTP status, Storage's
-  statusCode) when storage answered, a StorageUnknownError (no status) when it did not."""
-  from api.bookkeeping.documents_bucket import NOT_FOUND_MESSAGE
-
-  if not message:
-    return {"message": "download returned no data"}
-  if message == NOT_FOUND_MESSAGE:
-    return {"message": message, "status": 400, "statusCode": "404"}
-  if message == KEY_OUTSIDE_COMPANY:
-    return {"message": message, "status": 403}
-  code = _S3_ERROR_CODE.search(message)
-  if code is None:
-    return {"message": message}
-  status = _S3_STATUS_BY_CODE.get(code.group(1))
-  if status is None:
-    return {"message": message, "statusCode": code.group(1)}
-  return {"message": message, "status": status, "statusCode": "InvalidKey" if status == 400 else str(status)}
-
-
-async def download_document_object_of_company(storage_path: str, company_id: UUID | str | None) -> DocumentObjectDownload:
-  """storage-key.ts downloadDocumentObject: the object at the stored pointer, else at its company-scoped copy. When
-  every candidate fails, the FIRST error, and `errors` holds every candidate's; a key outside the company is not
-  fetched at all and answers the 403."""
-  from api.bookkeeping.document_service import bucket
-
-  candidates = document_storage_path_candidates_of_company(storage_path, company_id)
-  if not candidates:
-    return DocumentObjectDownload(None, KEY_OUTSIDE_COMPANY, errors=(storage_error_shape(KEY_OUTSIDE_COMPANY),))
-  store = bucket()
-  errors: list[str] = []
-  for candidate in candidates:
-    blob, error = await store.download(candidate)
-    if error is None and blob is not None:
-      return DocumentObjectDownload(blob.data, None, candidate, blob.type)
-    errors.append(error or "download returned no data")
-  return DocumentObjectDownload(None, errors[0], None, errors=tuple(storage_error_shape(e) for e in errors))
-
-
-def to_same_origin_storage_request(signed_url: str, app_base_url: str | None = None) -> dict[str, Any]:
-  """storage-proxy.ts toSameOriginStorageRequest ({url, headers}: the proxy URL without the token, the token as a Bearer
-  header). Stub (PLAN 4.10) until bookkeeping.delta.28 ports it; document_actions hands it to a document-detail reader."""
-  raise PortStub("src/lib/core/documents/storage-proxy.ts:toSameOriginStorageRequest")

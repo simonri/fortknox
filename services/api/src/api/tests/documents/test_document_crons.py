@@ -16,7 +16,7 @@ from uuid import uuid4
 
 import pytest
 from api.ai.call_limit import current_ai_deadline
-from api.bookkeeping import document_service
+from api.bookkeeping import documents_bucket
 from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.documents_bucket import NOT_FOUND_MESSAGE, StoredBlob
 from api.common.cron_context import CronContext, generate_request_id
@@ -84,7 +84,7 @@ class Objects:
 @pytest.fixture
 def objects(monkeypatch: pytest.MonkeyPatch) -> Objects:
   fake = Objects()
-  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  monkeypatch.setattr(documents_bucket, "documents_bucket", lambda: fake)
   # The 0.5 s pause before the one retry of a failed download.
   monkeypatch.setattr(jobs, "DOWNLOAD_RETRY_PAUSE_MS", 0)
   return fake

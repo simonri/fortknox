@@ -16,7 +16,6 @@ from api.bookkeeping.document_content import (
   validate_document_magic_bytes,
 )
 from api.bookkeeping.document_service import document_storage_path_candidates
-from api.tests.port_manifest import behind_pin
 
 BOM = "﻿"
 
@@ -168,7 +167,6 @@ class TestStorageKeyLayoutHelpers:
     assert build_pending_document_storage_path(COMPANY, USER, UPLOAD_ID, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/pending/{UPLOAD_ID}_faktura_1.pdf"
     assert build_reserved_document_storage_path(COMPANY, USER, UPLOAD_ID, "faktura 1.pdf") == f"documents/{COMPANY}/{USER}/{UPLOAD_ID}_faktura_1.pdf"
 
-  @behind_pin("files", "src/lib/core/documents/document-service.ts", "only an issued upload id names a key")
   @pytest.mark.parametrize("given", ["upload-1", "", f"{UPLOAD_ID} ", f"{UPLOAD_ID}_x", f"{UPLOAD_ID}/x", f"x{UPLOAD_ID}"])
   def test_builds_a_pending_or_permanent_key_only_for_an_upload_id_in_the_form_the_server_issues(self, given: str) -> None:
     for build in (build_pending_document_storage_path, build_reserved_document_storage_path):
@@ -176,7 +174,6 @@ class TestStorageKeyLayoutHelpers:
         build(COMPANY, USER, given, "faktura.pdf")
       assert getattr(refused.value, "code", None) == "DOCUMENT_UPLOAD_NOT_FOUND"
 
-  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the stored-key rule of storage-key.ts")
   def test_re_exports_the_stored_key_rule_of_storage_key(self) -> None:
     legacy = f"documents/{USER}/1_a.pdf"
     scoped = f"documents/{COMPANY}/{USER}/1_a.pdf"

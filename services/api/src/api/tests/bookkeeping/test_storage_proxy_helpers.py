@@ -13,7 +13,6 @@ from api.bookkeeping.service import to_same_origin_storage_request
 from api.bookkeeping.storage_proxy import StorageProxyResolution, read_body_with_cap, resolve_upstream_storage_url, storage_token_from_authorization
 from api.common.whatwg_url import url_pathname, url_search
 from api.settings import settings
-from api.tests.port_manifest import behind_pin
 
 STORAGE = "https://pwxtzglxptnnvjrpixpg.supabase.co"
 APP = "https://app.accounted.se"
@@ -35,7 +34,6 @@ def q(query: str) -> list[tuple[str, str]]:
   return parse_qsl(query, keep_blank_values=True)
 
 
-@behind_pin("files", "src/lib/core/documents/storage-proxy.ts", "the token moves into the Authorization header")
 class TestToSameOriginStorageRequest:
   def test_moves_a_signed_upload_url_onto_the_app_origin_and_the_token_into_the_authorization_header(self) -> None:
     assert to_same_origin_storage_request(UPLOAD_URL, APP) == {
@@ -81,7 +79,6 @@ class TestToSameOriginStorageRequest:
       assert resolve_upstream_storage_url(path, query, token) == StorageProxyResolution(ok=True, url=signed)
 
 
-@behind_pin("files", "src/lib/core/documents/storage-proxy.ts", "storageTokenFromAuthorization is a stub")
 class TestStorageTokenFromAuthorization:
   def test_reads_the_token_of_a_bearer_credential_whatever_the_case_of_the_scheme(self) -> None:
     for header in (f"Bearer {TOKEN}", f"bearer {TOKEN}", f"  Bearer   {TOKEN} "):
@@ -92,7 +89,6 @@ class TestStorageTokenFromAuthorization:
       assert storage_token_from_authorization(header) is None, header
 
 
-@behind_pin("files", "src/lib/core/documents/storage-proxy.ts", "the resolver takes the header token")
 class TestResolveUpstreamStorageUrl:
   def test_rebuilds_the_upstream_signed_url_for_upload_and_download_paths_from_the_header_token(self) -> None:
     assert resolve_upstream_storage_url("upload/sign/documents/co-1/user-1/pending/up-1/faktura%20maj.pdf", [], "eyJ.sig") == StorageProxyResolution(

@@ -16,7 +16,6 @@ import pytest
 from api.bookkeeping import supplier_invoice_underlag as underlag
 from api.tests.bookkeeping.conftest import insert_period
 from api.tests.fixtures.pg import Seeded, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -201,7 +200,6 @@ class TestAnchorSupplierInvoiceDocument:
 
 
 class TestSweepFloatingSupplierInvoiceDocuments:
-  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
   async def test_anchors_every_floating_retained_document_it_finds_across_companies(self, session: AsyncSession) -> None:
     first, second = await seed_company(session), await seed_company(session)
     je1 = await insert_posted_journal_entry(session, first, voucher_number=1)
@@ -220,7 +218,6 @@ class TestSweepFloatingSupplierInvoiceDocuments:
     assert await anchored_to(session, doc1) == str(je1)
     assert await anchored_to(session, doc2) is None
 
-  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the scan has no order")
   async def test_reads_the_newest_invoices_first_in_a_fixed_order(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
     payment = await insert_posted_journal_entry(session, s, voucher_number=1)
@@ -240,7 +237,6 @@ class TestSweepFloatingSupplierInvoiceDocuments:
     await underlag.sweep_floating_supplier_invoice_documents(session, limit=1)
     assert swept == [min(same)]
 
-  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
   async def test_counts_an_anchor_write_that_failed_and_reports_the_run_as_one_error(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
     payment = await insert_posted_journal_entry(session, s, voucher_number=1)
@@ -254,7 +250,6 @@ class TestSweepFloatingSupplierInvoiceDocuments:
       {"event": "floating-document sweep could not anchor some documents", "log_level": "error", "candidates": 1, "anchored": 0, "failed": 1}
     ]
 
-  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
   async def test_returns_zeros_and_touches_nothing_when_no_document_is_floating(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     entry = await insert_posted_journal_entry(session, s, voucher_number=1)
@@ -262,7 +257,6 @@ class TestSweepFloatingSupplierInvoiceDocuments:
     await invoice(session, s, document_id=doc, payment=entry)
     assert await underlag.sweep_floating_supplier_invoice_documents(session) == {"candidates": 0, "anchored": 0, "failed": 0}
 
-  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "a failed scan reads as a clean night")
   async def test_throws_when_the_candidate_scan_fails_a_broken_scan_is_not_a_clean_night(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     intercept(monkeypatch, session, "FROM supplier_invoices si", fail_with("relation walk failed"))
     with pytest.raises(RuntimeError, match="floating-document sweep query failed: relation walk failed"):

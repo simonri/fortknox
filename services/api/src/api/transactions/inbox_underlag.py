@@ -26,6 +26,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.document_service import link_to_journal_entry
+from api.bookkeeping.link_basis import LinkBasisColumns, scope_free_link_basis_columns
 from api.common.js_error import error_message
 
 log = structlog.get_logger("transactions/inbox-underlag")
@@ -174,10 +175,10 @@ async def _resolve_locked_journal_entry_ids(session: AsyncSession, company_id: U
 
 
 async def _anchor_document_to_journal_entry(
-  session: AsyncSession, company_id: UUID | str, document_id: str, journal_entry_id: str, log_context: Mapping[str, Any]
+  session: AsyncSession, company_id: UUID | str, document_id: str, journal_entry_id: str, log_context: Mapping[str, Any], link_basis: LinkBasisColumns
 ) -> bool:
   """Anchor one document to the verifikat: already there is a no-op, anchored elsewhere is never stolen, a failed
-  link is reported. True when the document ends up referencing the verifikat."""
+  link is reported. True when the document ends up referencing the verifikat. `link_basis` is why it does."""
   try:
     async with session.begin_nested():
       current = (
@@ -200,7 +201,7 @@ async def _anchor_document_to_journal_entry(
     )
     return False
   try:
-    await link_to_journal_entry(session, company_id, document_id, journal_entry_id)
+    await link_to_journal_entry(session, company_id, document_id, journal_entry_id, link_basis)
   except Exception as err:
     log.error("Failed to link document to journal entry", **log_context, document_id=document_id, journal_entry_id=journal_entry_id, error=error_message(err))  # noqa: TRY400
     return False
@@ -220,7 +221,15 @@ async def propagate_underlag_for_booked_transaction(session: AsyncSession, compa
     except DBAPIError:
       pinned = None
     if pinned:
-      await _anchor_document_to_journal_entry(session, company_id, str(pinned), journal_entry_id, {"transaction_id": tx_id, "source": "transaction_pin"})
+      await _anchor_document_to_journal_entry(
+        session,
+        company_id,
+        str(pinned),
+        journal_entry_id,
+        {"transaction_id": tx_id, "source": "transaction_pin"},
+        # Follows from the document pinned to the bank row and the row's booking.
+        scope_free_link_basis_columns("system_derived", {"rule_id": "bank_row_document_pin"}),
+      )
 
     try:
       async with session.begin_nested():
@@ -240,7 +249,13 @@ async def propagate_underlag_for_booked_transaction(session: AsyncSession, compa
       settled = True
       if inbox.document_id:
         settled = await _anchor_document_to_journal_entry(
-          session, company_id, str(inbox.document_id), journal_entry_id, {"inbox_item_id": str(inbox.id), "source": "inbox_match"}
+          session,
+          company_id,
+          str(inbox.document_id),
+          journal_entry_id,
+          {"inbox_item_id": str(inbox.id), "source": "inbox_match"},
+          # Follows from the inbox item matched to the bank row and the row's booking.
+          scope_free_link_basis_columns("system_derived", {"rule_id": "inbox_item_bank_row_match"}),
         )
       if not settled:
         continue

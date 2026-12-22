@@ -10,14 +10,10 @@ from typing import Any
 import pytest
 from api.bookkeeping import document_service as svc
 from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/core/documents/document-service.ts", "linkToJournalEntry takes the link basis and checks the line"),
-]
+pytestmark = pytest.mark.asyncio
 
 CONFIRMED = {"link_basis": "user_confirmed", "link_evidence": None}
 

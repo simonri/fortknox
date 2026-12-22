@@ -170,8 +170,8 @@ async def emit_document_uploaded_after_commit(wire: dict[str, Any]) -> None:
 
 async def remove_deleted_document_objects(company_id: str, document_id: str, paths: list[str]) -> bool:
   """deleteDocument's object removal, after the row DELETE committed. A row that is still there (the request rolled
-  back after enqueueing) keeps its objects. Returns whether the objects were removed. A removal error is logged, not
-  raised, as the TS ignored remove()'s error."""
+  back after enqueueing) keeps its objects, and a file another row names stays (remove_unnamed_document_objects). Returns
+  whether the row was gone. A removal error is logged, not raised, as the TS ignored remove()'s error."""
   with db_context(_company_context(company_id, "event:document.deleted")):
     async with AsyncSessionMaker() as session:
       survived = (
@@ -180,10 +180,10 @@ async def remove_deleted_document_objects(company_id: str, document_id: str, pat
           {"id": document_id, "c": company_id},
         )
       ).first()
-  if survived is not None:
-    _documents_log.warn("document row survived its delete; storage objects kept", {"documentId": document_id, "companyId": company_id})
-    return False
-  error = await document_service.bucket().remove(paths)
+      if survived is not None:
+        _documents_log.warn("document row survived its delete; storage objects kept", {"documentId": document_id, "companyId": company_id})
+        return False
+      error = await document_service.remove_unnamed_document_objects(session, company_id, document_id, paths)
   if error:
     _documents_log.warn("failed to remove deleted document objects", {"documentId": document_id, "companyId": company_id, "error": error})
   return True

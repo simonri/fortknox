@@ -121,7 +121,7 @@ async def _extract_and_persist(session: AsyncSession, document: dict[str, Any], 
     return
 
   # The service session can read any key, so only a key inside the company is read (storage-key.ts).
-  stored = await bookkeeping.download_document_object_of_company(storage_path, company_id)
+  stored = await bookkeeping.download_document_object(storage_path, company_id)
   if stored.error is not None or stored.data is None:
     log.warn("storage download failed", {"doc": document_id, "err": stored.error})
     await _stamp(session, document_id, "failed:storage_download")

@@ -13,14 +13,13 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.bookkeeping import document_service
+from api.bookkeeping import documents_bucket
 from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.documents_bucket import StoredBlob
 from api.common.structured_errors import get_error_entry
 from api.documents import endpoints, link_document, repository
 from api.tests.documents.conftest import anonymous, insert_doc, make_viewer, row, seed
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, insert_transaction
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,7 +42,10 @@ class Linker:
     self.error: Exception | None = None
     monkeypatch.setattr(bookkeeping, "link_to_journal_entry", self)
 
-  async def __call__(self, session: Any, company_id: Any, document_id: str, journal_entry_id: str, journal_entry_line_id: str | None = None) -> dict[str, Any]:
+  async def __call__(
+    self, session: Any, company_id: Any, document_id: str, journal_entry_id: str, link_basis: Any, journal_entry_line_id: str | None = None
+  ) -> dict[str, Any]:
+    assert link_basis == {"link_basis": "user_confirmed", "link_evidence": None}
     self.calls.append((company_id, document_id, journal_entry_id, journal_entry_line_id))
     if self.error is not None:
       raise self.error
@@ -204,12 +206,9 @@ class TestLink:
     res = await client.post(f"/documents/{doc}/link", json={"journal_entry_id": str(entry)})
     assert res.json()["error"]["code"] == "DOC_LINK_ALREADY_LINKED"
 
-  @behind_pin("files", "src/lib/core/documents/document-service.ts", "link_to_journal_entry still raises the trigger's raw text")
   async def test_answers_409_doc_link_already_linked_not_a_500_when_the_immutability_trigger_refuses_a_raced_write(
     self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    """linkToJournalEntry types the immutability refusal as DocumentAlreadyLinkedError at f55bc8614 (bookkeeping's
-    delta of document-service.ts); Fortknox's link_to_journal_entry still raises the raw text."""
     entry = await self._entry(session, tenant)
     other = await self._entry(session, tenant, 2)
     doc = await insert_doc(session, tenant)
@@ -352,7 +351,7 @@ class StagedBucket:
 @pytest.fixture
 def staged(monkeypatch: pytest.MonkeyPatch) -> StagedBucket:
   fake = StagedBucket()
-  monkeypatch.setattr(document_service, "bucket", lambda: fake)
+  monkeypatch.setattr(documents_bucket, "documents_bucket", lambda: fake)
   return fake
 
 

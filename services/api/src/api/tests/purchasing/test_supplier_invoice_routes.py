@@ -240,7 +240,9 @@ async def test_post_stores_an_uploaded_document_and_links_it_to_the_registration
   invoice = await inserted_invoice(session, company)
   assert invoice is not None
   assert str(invoice["document_id"]) == str(document_id)
-  assert seams.link_calls == [(seams.link_calls[0][0], str(company), str(document_id), seams.entry_ids[0])]
+  assert seams.link_calls == [
+    (seams.link_calls[0][0], str(company), str(document_id), seams.entry_ids[0], {"link_basis": "user_created", "link_evidence": None})
+  ]
 
 
 async def test_post_rejects_a_document_that_is_missing_or_outside_the_active_company(
