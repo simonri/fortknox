@@ -15,11 +15,12 @@ import {
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, Lock, XCircle } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
+import { FormSubmitRow } from "@/components/common/FormSubmitRow";
 import { RegistryAutofillNote } from "@/components/parties/RegistryAutofillNote";
 import { useRegistryAutofill } from "@/components/parties/use-registry-autofill";
 import { AttnLine } from "@/components/ui/attn-line";
@@ -69,12 +70,15 @@ interface CustomerFormProps {
   onSubmit: (data: CreateCustomerInput) => Promise<void>;
   isLoading: boolean;
   initialData?: Partial<CreateCustomerInput>;
+  /** Set when a drawer hosts the form: its footer submits by this id. */
+  formId?: string;
 }
 
 export default function CustomerForm({
   onSubmit,
   isLoading,
   initialData,
+  formId,
 }: CustomerFormProps) {
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
@@ -408,7 +412,11 @@ export default function CustomerForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-6">
+    <form
+      id={formId}
+      onSubmit={handleSubmit(onFormSubmit)}
+      className="space-y-6"
+    >
       {/* Customer Type */}
       <div className="space-y-2">
         <Label>{t("type_label")}</Label>
@@ -772,26 +780,16 @@ export default function CustomerForm({
         />
       </div>
 
-      {/* Submit */}
-      <div className="flex justify-end gap-2">
-        <Button
-          type="submit"
-          disabled={!canWrite}
-          loading={isLoading}
-          title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-        >
-          {isLoading ? (
-            t("submit_saving")
-          ) : !canWrite ? (
-            <>
-              <Lock className="mr-2 h-4 w-4" />
-              {t("submit_save")}
-            </>
-          ) : (
-            t("submit_save")
-          )}
-        </Button>
-      </div>
+      {/* Submit; hosted in a drawer (formId), the drawer's footer carries it. */}
+      {!formId && (
+        <FormSubmitRow
+          canWrite={canWrite}
+          isLoading={isLoading}
+          label={t("submit_save")}
+          savingLabel={t("submit_saving")}
+          viewerTitle={t("viewer_disabled_tooltip")}
+        />
+      )}
     </form>
   );
 }

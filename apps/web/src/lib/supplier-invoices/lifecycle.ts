@@ -207,3 +207,32 @@ export function findLockedVerifikatFields(
   if (!existing.registration_journal_entry_id) return [];
   return findChangedVerifikatFields(update, existing);
 }
+
+// Fortknox: copied early by parties.delta.01 for the supplier page.
+/**
+ * True when attest is a step before payment for the company's supplier
+ * invoices: the company keeps faktureringsmetoden and has its attest policy
+ * on (company_attest_policies.enabled, attest-policy.ts). Everywhere else a
+ * registered invoice is ready to pay as it stands, and no page asks for
+ * Attestera.
+ *
+ * Kontantmetoden never attests: the debt is not booked before payment, so
+ * its ladder skips Attesterad (stages.ts). Without a policy nothing waits for
+ * the attest: the payment file and the Att betala tab take an unattested
+ * invoice, so the pages do not ask for it either. Attesting stays possible
+ * through the API and MCP (attest-service.ts), and an invoice that carries an
+ * attest keeps its mark (approved_at) and its status.
+ *
+ * One rule for the pages, the Att göra count
+ * (lib/worklist countSupplierInvoicesAwaitingApproval) and the payment
+ * paths' unattested warning (attest-policy-read.ts): while the count kept its
+ * own population, cash-method companies got an attest item nobody could
+ * clear (crm#1156). A company without a setting reads as faktureringsmetoden,
+ * as it always has on the pages.
+ */
+export function companyAttestsSupplierInvoices(
+  accountingMethod: string | null | undefined,
+  attestPolicyOn: boolean | null | undefined,
+): boolean {
+  return accountingMethod !== "cash" && attestPolicyOn === true;
+}

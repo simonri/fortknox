@@ -2911,7 +2911,7 @@ src/lib/customer-loss/__tests__/services.test.ts,test,invoicing,42,847,todo,
 src/lib/customer-loss/__tests__/text-summary.test.ts,test,invoicing,7,69,todo,
 src/lib/customer-loss/__tests__/text.test.ts,test,invoicing,1,14,todo,
 src/lib/customers/__tests__/address-state.test.ts,test,parties,4,79,todo,
-src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,parties,6,111,todo,
+src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,parties,6,111,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,7,56,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 5/5; services/api/src/api/tests/parties/test_customer_lib.py
 src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
 src/lib/customers/__tests__/invoice-marking.test.ts,test,parties,5,32,todo,
@@ -3787,7 +3787,7 @@ src/lib/parties/__tests__/ai-name.test.ts,test,parties,3,53,done,cases 3/3; serv
 src/lib/parties/__tests__/classify.test.ts,test,parties,6,60,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 6/6; services/api/src/api/tests/parties/test_party_lib.py
 src/lib/parties/__tests__/ledger-key.test.ts,test,parties,6,71,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 24/24; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
 src/lib/parties/__tests__/list-paging.test.ts,test,parties,2,82,todo,
-src/lib/parties/__tests__/list-type-suffix.test.ts,test,parties,7,44,todo,
+src/lib/parties/__tests__/list-type-suffix.test.ts,test,parties,7,44,done,apps/web/src/lib/parties/list-type-suffix.test.ts; cases 7/7
 src/lib/parties/__tests__/list.test.ts,test,parties,10,178,delta,delta b0b481b9d..f55bc8614: +0/-1; cases 10/10; services/api/src/api/tests/parties/test_register_and_list.py (ported early by parties.api.01)
 src/lib/parties/__tests__/name-extract.test.ts,test,parties,9,89,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 9/9; services/api/src/api/tests/parties/test_ledger_key_and_names.py (ported early by parties.api.01)
 src/lib/parties/__tests__/observed.test.ts,test,parties,5,96,delta,delta b0b481b9d..f55bc8614: +22/-1; cases 10/10; services/api/src/api/tests/parties/test_observed_parties.py (ported early by parties.api.01)

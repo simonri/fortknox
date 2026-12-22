@@ -161,6 +161,28 @@ async def create_customer(request: Request, ctx: RouteContext) -> Response:
   return JSONResponse({"data": safe_customer})
 
 
+# The status line columns: the customer card says what the invoice list says.
+CARD_INVOICE_COLUMNS = (
+  "id",
+  "invoice_number",
+  "external_invoice_number",
+  "invoice_date",
+  "due_date",
+  "status",
+  "total",
+  "currency",
+  "ore_rounding",
+  "remaining_amount",
+  "paid_at",
+  "document_type",
+  "credited_invoice_id",
+  "credit_undone_at",
+  "is_self_billed",
+  "quote_status",
+  "valid_until",
+)
+
+
 @router.get("/customers/{customer_id}", summary="Get one customer with its invoices", response_model=None)
 @with_route_context("customer.get")
 async def get_customer(ctx: RouteContext, customer_id: str) -> Response:
@@ -176,8 +198,8 @@ async def get_customer(ctx: RouteContext, customer_id: str) -> Response:
     ctx.session,
     "invoices",
     {"customer_id": customer_id, "company_id": ctx.company_id},
-    columns="id, invoice_number, invoice_date, due_date, status, total, currency",
-    order="invoice_date DESC",
+    columns=", ".join(CARD_INVOICE_COLUMNS),
+    order="invoice_date DESC, id ASC",
   )
   # The error was not read: `invoices || []`.
   linked_rows = json_rows(linked) if linked.error is None else []

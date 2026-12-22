@@ -504,3 +504,33 @@ class TestViewerGate:
     await client.post("/customers", json={"name": "Test customer", "customer_type": "company"})
     # The wrapper hands over the company it already resolved so the guard does not resolve it again.
     assert calls == [(user.id, company)]
+
+
+class TestCustomerInvoices:
+  async def test_the_card_reads_the_columns_the_invoice_status_line_needs(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id)
+    base = {"user_id": user.id, "company_id": company, "customer_id": customer, "invoice_date": date(2026, 3, 1), "due_date": date(2026, 3, 31)}
+    await insert_row(session, "invoices", {**base, "status": "sent", "invoice_number": "1001", "total": 1000, "remaining_amount": 400})
+    (invoice,) = (await client.get(f"/customers/{customer}")).json()["data"]["invoices"]
+    assert (invoice["invoice_number"], invoice["remaining_amount"], invoice["document_type"]) == ("1001", 400, "invoice")
+    assert set(invoice) == {
+      "id",
+      "invoice_number",
+      "external_invoice_number",
+      "invoice_date",
+      "due_date",
+      "status",
+      "total",
+      "currency",
+      "ore_rounding",
+      "remaining_amount",
+      "paid_at",
+      "document_type",
+      "credited_invoice_id",
+      "credit_undone_at",
+      "is_self_billed",
+      "quote_status",
+      "valid_until",
+    }

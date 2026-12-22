@@ -2,7 +2,7 @@ table,key,status,notes
 files,src/app/api/articles/[id]/route.ts,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
 files,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); parties.delta.01 already moved POST onto api.articles.commands.create_article: only verify and close
 files,src/app/api/customers/[id]/personal-number/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
-files,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id})
+files,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id}); parties.delta.01 already reads the head's invoice columns in GET (not paged yet)
 files,src/app/api/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +10/-89; services/api/src/api/customers/endpoints.py (GET/POST /customers)
 files,src/app/api/export/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +6/-10; services/api/src/api/articles/endpoints.py (GET /export/articles; build via import_export stub)
 files,src/app/api/export/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-11; services/api/src/api/customers/endpoints.py (GET /export/customers; build via import_export stub)
@@ -277,25 +277,25 @@ files,src/app/(dashboard)/articles/[id]/page.tsx,done,"apps/web/src/routes/_app/
 files,src/app/(dashboard)/articles/loading.tsx,done,apps/web/src/routes/_app/articles/index.tsx pendingComponent (ListPageSkeleton)
 files,src/app/(dashboard)/articles/page.tsx,done,apps/web/src/routes/_app/articles/index.tsx (useArticles from lib/reference-data; React.lazy + Suspense for next/dynamic; RegisterActionsMenu is import_export's non-throwing stub); tests apps/web/src/routes/_app/articles/-articles-pages.test.tsx
 files,src/app/(dashboard)/customers/[id]/loading.tsx,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
-files,src/app/(dashboard)/customers/[id]/page.tsx,delta,delta b0b481b9d..f55bc8614: +235/-180; apps/web/src/routes/_app/customers/$id.tsx (keyed by id; apiFetch for the customer and personal-number routes; invoice links go to the not yet routed /invoices/$id; getCountryName and invoiceNumberDisplay are web copies of vat's and invoicing's helpers)
-files,src/app/(dashboard)/customers/loading.tsx,delta,"delta b0b481b9d..f55bc8614: +2/-37; apps/web/src/routes/_app/customers/index.tsx pendingComponent (CustomersLoading, the loading.tsx skeleton verbatim)"
-files,src/app/(dashboard)/customers/page.tsx,delta,delta b0b481b9d..f55bc8614: +171/-201; apps/web/src/routes/_app/customers/index.tsx (useCustomers/useCompanySettings from lib/reference-data; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)
+files,src/app/(dashboard)/customers/[id]/page.tsx,done,"apps/web/src/routes/_app/customers/$id.tsx (keyed by id; collections, reminders and autogiro sections are null stubs of invoicing; merge and open items answer once parties.api.04 lands)"
+files,src/app/(dashboard)/customers/loading.tsx,done,apps/web/src/routes/_app/customers/index.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/customers/page.tsx,done,"apps/web/src/routes/_app/customers/index.tsx (CreateDrawer, URL sort, type suffix; tests in parties/-parties-pages.test.tsx)"
 files,src/app/(dashboard)/parties/loading.tsx,done,apps/web/src/routes/_app/parties/index.tsx pendingComponent (ListPageSkeleton)
-files,src/app/(dashboard)/parties/page.tsx,delta,delta b0b481b9d..f55bc8614: +86/-38; apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes; the refresh runs through lib/parties/refresh.ts with the same post helper)
+files,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx (apiFetch for the /parties routes)
 files,src/app/(dashboard)/suppliers/[id]/loading.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx pendingComponent (DetailPageSkeleton)
-files,src/app/(dashboard)/suppliers/[id]/page.tsx,delta,"delta b0b481b9d..f55bc8614: +174/-104; apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; apiFetch for the supplier routes; GET /supplier-invoices is purchasing's and not ported, so the invoice list stays empty until it lands)"
-files,src/app/(dashboard)/suppliers/loading.tsx,delta,"delta b0b481b9d..f55bc8614: +2/-37; apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
-files,src/app/(dashboard)/suppliers/page.tsx,delta,"delta b0b481b9d..f55bc8614: +149/-140; apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
+files,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx (keyed by id; the attest policy hook is a stub of purchasing.web.05: read as off)
+files,src/app/(dashboard)/suppliers/loading.tsx,done,apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (ListPageSkeleton)
+files,src/app/(dashboard)/suppliers/page.tsx,done,"apps/web/src/routes/_app/suppliers/index.tsx (useSuppliers, CreateDrawer, type suffix)"
 pages,src/app/(dashboard)/articles/[id]/page.tsx,done,apps/web/src/routes/_app/articles/$id.tsx
 pages,src/app/(dashboard)/articles/page.tsx,done,apps/web/src/routes/_app/articles/index.tsx
-pages,src/app/(dashboard)/customers/[id]/page.tsx,delta,delta b0b481b9d..f55bc8614: +235/-180; apps/web/src/routes/_app/customers/$id.tsx
-pages,src/app/(dashboard)/customers/page.tsx,delta,delta b0b481b9d..f55bc8614: +171/-201; apps/web/src/routes/_app/customers/index.tsx
-pages,src/app/(dashboard)/parties/page.tsx,delta,delta b0b481b9d..f55bc8614: +86/-38; apps/web/src/routes/_app/parties/index.tsx
-pages,src/app/(dashboard)/suppliers/[id]/page.tsx,delta,delta b0b481b9d..f55bc8614: +174/-104; apps/web/src/routes/_app/suppliers/$id.tsx
-pages,src/app/(dashboard)/suppliers/page.tsx,delta,delta b0b481b9d..f55bc8614: +149/-140; apps/web/src/routes/_app/suppliers/index.tsx
+pages,src/app/(dashboard)/customers/[id]/page.tsx,done,apps/web/src/routes/_app/customers/$id.tsx
+pages,src/app/(dashboard)/customers/page.tsx,done,apps/web/src/routes/_app/customers/index.tsx
+pages,src/app/(dashboard)/parties/page.tsx,done,apps/web/src/routes/_app/parties/index.tsx
+pages,src/app/(dashboard)/suppliers/[id]/page.tsx,done,apps/web/src/routes/_app/suppliers/$id.tsx
+pages,src/app/(dashboard)/suppliers/page.tsx,done,apps/web/src/routes/_app/suppliers/index.tsx
 files,src/components/articles/ArticleForm.tsx,delta,"delta b0b481b9d..f55bc8614: +40/-35; ported early by parties.web.01: apps/web/src/components/articles/ArticleForm.tsx (currencies from the new GET /currencies; UnitPicker is invoicing's stub, a plain text input; the inline 'Skapa konto' dialog (AddAccountDialog, ported by bookkeeping) throws on vat's account-vat-treatment stubs once opened (RULINGS 14); web copies of invoicing's posting-account.ts, units.ts and part of rot-rut-rules.ts); parties.delta.01 brought formId, the icons and classes to head: left are computeLineVat/roundOre for round2 (lib/bookkeeping/invoice-line-amounts) and the lib/bookkeeping/rot-rut-rules path"
-files,src/components/customers/CustomerForm.tsx,delta,delta b0b481b9d..f55bc8614: +161/-38; ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts)
-files,src/components/suppliers/SupplierForm.tsx,delta,delta b0b481b9d..f55bc8614: +190/-34; ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx
+files,src/components/customers/CustomerForm.tsx,delta,delta b0b481b9d..f55bc8614: +161/-38; ported early by parties.web.01: apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's and not ported: the VIES check lands on the form's failed-check toast; web copy of vat's country-codes.ts); parties.delta.01 added only formId and FormSubmitRow: port the rest and empty FIELDS_THE_FORM_LACKS in customer-form-initial-data.test.ts
+files,src/components/suppliers/SupplierForm.tsx,delta,delta b0b481b9d..f55bc8614: +190/-34; ported early by parties.web.01: apps/web/src/components/suppliers/SupplierForm.tsx; parties.delta.01 added only formId and FormSubmitRow: port the rest
 files,src/components/parties/AccountChip.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/AccountChip.tsx
 files,src/components/parties/AccountNub.tsx,delta,delta b0b481b9d..f55bc8614: +1/-1; ported early by parties.web.01: apps/web/src/components/parties/AccountNub.tsx
 files,src/components/parties/BrandMark.tsx,delta,delta b0b481b9d..f55bc8614: +124/-10; ported early by parties.web.01: apps/web/src/components/parties/BrandMark.tsx
@@ -350,3 +350,13 @@ files,src/lib/articles/article-commands.ts,done,services/api/src/api/articles/co
 files,src/lib/articles/article-refusal-response.ts,done,services/api/src/api/articles/commands.py (article_refusal_response); ported early by parties.delta.01
 files,src/lib/articles/__tests__/article-commands.test.ts,done,api/tests/parties/test_article_commands.py; cases 19/19; ported early by parties.delta.01
 tests,src/lib/articles/__tests__/article-commands.test.ts,done,api/tests/parties/test_article_commands.py; cases 19/19
+files,src/components/customers/EditCustomerDialog.tsx,done,apps/web/src/components/customers/EditCustomerDialog.tsx; ported early by parties.delta.01
+files,src/components/customers/CustomerMergeDialog.tsx,done,apps/web/src/components/customers/CustomerMergeDialog.tsx; ported early by parties.delta.01
+files,src/components/parties/CounterpartyRoleLink.tsx,done,apps/web/src/components/parties/CounterpartyRoleLink.tsx; ported early by parties.delta.01
+files,src/components/parties/counterparty-client.ts,done,apps/web/src/components/parties/counterparty-client.ts; ported early by parties.delta.01
+files,src/lib/parties/list-type-suffix.ts,done,apps/web/src/lib/parties/list-type-suffix.ts; ported early by parties.delta.01
+files,src/lib/customers/customer-form-initial-data.ts,done,apps/web/src/lib/customers/customer-form-initial-data.ts; ported early by parties.delta.01
+files,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/parties/list-type-suffix.test.ts; cases 7/7; ported early by parties.delta.01
+tests,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/parties/list-type-suffix.test.ts; cases 7/7
+files,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
+tests,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
