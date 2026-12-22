@@ -56,3 +56,10 @@ api.reports.general_ledger.generate_general_ledger,reports,reconciliation.api.05
 api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,reports,reconciliation.api.05,"src/lib/reports/invoice-register-coverage.ts:INVOICE_ENGINE_SOURCE_TYPES (owner-value stub, RULINGS 1, pinned by tests/reconciliation/test_owner_stub_values.py)"
 api.reports.measures.explain.ties_out,reports,reconciliation.api.05,"src/lib/measures/explain.ts:tiesOut (whole body ported ahead; the unexplained checks)"
 api.reports.measures.params.fiscal_period_containing,reports,reconciliation.api.05,"src/lib/measures/params.ts:fiscalPeriodContaining (whole body ported ahead; the unexplained checks)"
+api.reports.vat_settlement.build_vat_settlement_proposal,reports,reconciliation.api.06,src/lib/reports/vat-settlement.ts:buildVatSettlementProposal (reports.api.09; the unexplained VAT check)
+api.reports.vat_settlement.find_posted_vat_settlement,reports,reconciliation.api.06,"src/lib/reports/vat-settlement.ts: VAT_SETTLEMENT_ACCOUNT, VAT_REFUND_ACCOUNT, VAT_ROUNDING_ACCOUNT, the proposal types, postedVatSettlements, findPostedVatSettlement, findDraftVatSettlement and proposalBalance (reports.api.09; whole bodies ported ahead)"
+api.reports.vat_settlement_match.settlements_dated,reports,reconciliation.api.06,src/lib/reports/vat-settlement-match.ts:settlementsDated (reports.api.15; the unexplained VAT check)
+api.reports.vat_settlement_match.settles_period,reports,reconciliation.api.06,"src/lib/reports/vat-settlement-match.ts: FILED_ROUNDING, LATE_LOOKAHEAD_DAYS, nearFiled, settlesPeriod and lateSettlementLookupEnd (reports.api.15; whole bodies ported ahead)"
+api.reports.period_dates.format_period_label,reports,reconciliation.api.06,src/lib/reports/period-dates.ts:formatPeriodLabel (reports.api.06; whole body ported ahead)
+api.reports.measures.explain.page_of,reports,reconciliation.api.06,src/lib/measures/explain.ts:pageOf (reports.api.11; whole body ported ahead)
+api.operations.unexplained.CHECK_ID_LIST,agent,reconciliation.api.06,src/lib/operations/unexplained.ts:CHECK_ID_LIST (agent.api.23; needs_stub case of test_unexplained_registry.py)

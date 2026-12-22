@@ -244,3 +244,13 @@ files,src/lib/unexplained/shared.ts,done,services/api/src/api/reconciliation/une
 files,src/lib/unexplained/types.ts,done,services/api/src/api/reconciliation/unexplained/types.py; ported early by reconciliation.api.05
 stubs,api.reconciliation.voucher_bank_link.link_other_account_rows,done,ported: services/api/src/api/reconciliation/voucher_bank_link.py
 chunks,reconciliation.api.05,done,"every file row closed (2 parts); parity fixtures tests/parity/reconciliation/unexplained_checks and unexplained_definitions; unexplained/shared.ts and types.ts (reconciliation.api.06) ported early"
+files,src/lib/unexplained/__tests__/checks.test.ts,done,"services/api/src/api/tests/reconciliation/test_db_parity_unexplained_checks.py and test_unexplained_registry.py (with test_unexplained_checks.py); cases 31/31"
+files,src/lib/unexplained/__tests__/refusals.test.ts,done,"services/api/src/api/tests/reconciliation/test_unexplained_registry.py (with test_db_parity_unexplained_checks.py and test_unexplained_checks.py); cases 18/18, the CHECK_ID_LIST one needs_stub until agent.api.23"
+files,src/lib/unexplained/checks/unbooked-bank.ts,done,services/api/src/api/reconciliation/unexplained/checks/unbooked_bank.py
+files,src/lib/unexplained/checks/vat-settlement.ts,done,"services/api/src/api/reconciliation/unexplained/checks/vat_settlement.py (the proposal, the filings and the late settlements are reports' and vat's stubs)"
+files,src/lib/unexplained/index.ts,done,services/api/src/api/reconciliation/unexplained/__init__.py
+files,src/lib/unexplained/registry.ts,done,services/api/src/api/reconciliation/unexplained/registry.py
+tests,src/lib/unexplained/__tests__/checks.test.ts,done,"services/api/src/api/tests/reconciliation/test_db_parity_unexplained_checks.py and test_unexplained_registry.py (with test_unexplained_checks.py); cases 31/31"
+tests,src/lib/unexplained/__tests__/refusals.test.ts,done,"services/api/src/api/tests/reconciliation/test_unexplained_registry.py (with test_db_parity_unexplained_checks.py and test_unexplained_checks.py); cases 18/18, the CHECK_ID_LIST one needs_stub until agent.api.23"
+tests,src/lib/unexplained/__tests__/fixtures.ts,done,services/api/src/api/tests/reconciliation/unexplained_world.py; cases 0/0
+chunks,reconciliation.api.06,done,every file row closed; parity fixture tests/parity/reconciliation/unexplained_checks now holds the six checks and the registry answers

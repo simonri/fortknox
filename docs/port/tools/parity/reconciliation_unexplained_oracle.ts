@@ -14,6 +14,7 @@
  * definitions(): the checks' definitions without their functions.
  */
 import "./vitest_stand_in";
+import { addDaysIso } from "@/lib/dates/iso";
 import { createFakeLedger } from "@/lib/measures/__tests__/fake-ledger";
 import { generateARLedger } from "@/lib/reports/ar-ledger";
 import { generateARReconciliation } from "@/lib/reports/ar-reconciliation";
@@ -40,8 +41,6 @@ import {
   unbookedRow,
   withCarriedForwardIb,
 } from "@/lib/unexplained/__tests__/fixtures";
-import { addDaysIso } from "@/lib/dates/iso";
-import { listVatFilings } from "@/lib/vat/filing-record-store";
 import { bankBalanceVsBank } from "@/lib/unexplained/checks/bank-balance";
 import {
   payablesVsLedger,
@@ -57,6 +56,7 @@ import {
   summarizeUnexplained,
 } from "@/lib/unexplained/registry";
 import type { AnyCheckDefinition, CheckContext } from "@/lib/unexplained/types";
+import { listVatFilings } from "@/lib/vat/filing-record-store";
 
 const CHECKS: AnyCheckDefinition[] = [
   receivablesVsLedger,
@@ -356,7 +356,10 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   vat_possible_late_settlements: {
     extraEntries: [
-      q2Settlement("2026-08-12", [line("2611", 2500, 0), line("2650", 0, 2500)]),
+      q2Settlement("2026-08-12", [
+        line("2611", 2500, 0),
+        line("2650", 0, 2500),
+      ]),
       entry(E(803), "2026-09-12", 62, "Moms", "manual", [
         line("2611", 0.5, 0),
         line("2650", 0, 0.5),
@@ -466,7 +469,10 @@ async function vatReports(supabase: CheckContext["supabase"]) {
     );
     proposals[`${period_type}:${year}:${period}`] = proposal;
     const from = addDaysIso(proposal.period.end, 1);
-    const to = lateSettlementLookupEnd(proposal.period.end, proposal.entry_date);
+    const to = lateSettlementLookupEnd(
+      proposal.period.end,
+      proposal.entry_date,
+    );
     settlements[`${from}..${to}`] = await settlementsDated(
       supabase,
       CO,

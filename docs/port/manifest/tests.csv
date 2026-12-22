@@ -4751,9 +4751,9 @@ src/lib/transactions/__tests__/voucher-bank-leg.test.ts,test,banking,23,238,todo
 src/lib/ui-state/__tests__/client.test.ts,test,auth,8,80,done,delta b0b481b9d..f55bc8614: +20/-1; apps/web/src/lib/ui-state/client.test.ts; cases 8/8 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/ui-state/__tests__/fab-preference.test.ts,test,auth,4,51,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 src/lib/ui-state/__tests__/ordered-save.test.ts,test,auth,10,193,done,apps/web/src/lib/ui-state/ordered-save.test.ts; cases 10/10
-src/lib/unexplained/__tests__/checks.test.ts,test,reconciliation,31,497,todo,
-src/lib/unexplained/__tests__/fixtures.ts,test,reconciliation,0,271,todo,
-src/lib/unexplained/__tests__/refusals.test.ts,test,reconciliation,18,188,todo,
+src/lib/unexplained/__tests__/checks.test.ts,test,reconciliation,31,497,done,services/api/src/api/tests/reconciliation/test_db_parity_unexplained_checks.py and test_unexplained_registry.py (with test_unexplained_checks.py); cases 31/31
+src/lib/unexplained/__tests__/fixtures.ts,test,reconciliation,0,271,done,services/api/src/api/tests/reconciliation/unexplained_world.py; cases 0/0
+src/lib/unexplained/__tests__/refusals.test.ts,test,reconciliation,18,188,done,"services/api/src/api/tests/reconciliation/test_unexplained_registry.py (with test_db_parity_unexplained_checks.py and test_unexplained_checks.py); cases 18/18, the CHECK_ID_LIST one needs_stub until agent.api.23"
 src/lib/usage/__tests__/bank-accounts.test.ts,test,billing,3,43,todo,
 src/lib/usage/__tests__/byra-billing.test.ts,test,billing,5,66,todo,
 src/lib/usage/__tests__/close-period.test.ts,test,billing,22,405,todo,

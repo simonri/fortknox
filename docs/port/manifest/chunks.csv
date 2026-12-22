@@ -414,7 +414,7 @@ parties.api.04,parties,api,2,32,3426,src/app/api/customers/[id]/collections-excl
 parties.api.05,parties,api,2,10,1457,src/lib/vendor-logos/image.ts,src/lib/vendor-marks/monograms.ts,done,10 of 10 file rows closed (7 ported early by parties.api.04 part 2)
 parties.web.04,parties,web,2,7,860,src/components/customers/CustomerMergeDialog.tsx,src/components/parties/region-name.ts,done,"7 of 7 file rows closed (all ported early by parties.delta.01/.02, checked against the pin here); Accounted had no tests of these components (0 cases); 20 new vitest cases"
 reconciliation.api.05,reconciliation,api,2,16,3478,src/lib/reconciliation/account-links.ts,src/lib/unexplained/checks/skattekonto.ts,done,every file row closed (2 parts); parity fixtures tests/parity/reconciliation/unexplained_checks and unexplained_definitions; unexplained/shared.ts and types.ts (reconciliation.api.06) ported early
-reconciliation.api.06,reconciliation,api,2,6,1477,src/lib/unexplained/checks/unbooked-bank.ts,src/lib/unexplained/types.ts,todo,
+reconciliation.api.06,reconciliation,api,2,6,1477,src/lib/unexplained/checks/unbooked-bank.ts,src/lib/unexplained/types.ts,done,every file row closed; parity fixture tests/parity/reconciliation/unexplained_checks now holds the six checks and the registry answers
 reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/verdict.ts,src/components/reconciliation/verdict.ts,done,"ported early by reconciliation.delta.01 (its one file, verdict.ts)"
 assets.api.02,assets,api,3,8,271,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,src/app/api/assets/car-benefits/route.ts,todo,
 invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,todo,
