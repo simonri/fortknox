@@ -42,27 +42,21 @@ describe("/settings/banking", () => {
 });
 
 describe("TransactionsLoading", () => {
-  it("renders the status bar, the three toolbar controls and a header plus six table rows", () => {
+  it("is the shared register page silhouette, faded in late", () => {
     // The kit's top bar reads the common catalog (web_shell.delta.02).
     const { container } = render(
       <IntlProvider locale="sv" messages={sv}>
         <TransactionsLoading />
       </IntlProvider>,
     );
-    const header = container.querySelector(".page-header");
-    expect(header).not.toBeNull();
-    // Title and the pill split-button placeholder.
-    expect(header?.querySelector(".h-4.w-44")).not.toBeNull();
-    expect(header?.querySelector(".h-9.w-32.rounded-full")).not.toBeNull();
-
-    const toolbar = container.querySelector(
-      ".flex.flex-wrap.items-center.gap-2",
+    const skeleton = container.firstElementChild;
+    expect(skeleton?.className).toContain("animate-late");
+    expect(skeleton?.getAttribute("aria-busy")).toBe("true");
+    expect(skeleton?.querySelector(".page-header .h-4.w-40")).not.toBeNull();
+    // Toolbar, table head and six 44px rows.
+    expect(skeleton?.querySelectorAll(".flex-wrap .h-8")).toHaveLength(3);
+    expect(skeleton?.querySelectorAll(".h-11.border-b-hairline")).toHaveLength(
+      6,
     );
-    expect(toolbar?.children).toHaveLength(3);
-    expect(toolbar?.children[1]?.className).toContain("flex-1");
-
-    const table = toolbar?.nextElementSibling;
-    expect(table?.querySelector(".h-10.border-b")).not.toBeNull();
-    expect(table?.querySelectorAll(".py-3.last\\:border-b-0")).toHaveLength(6);
   });
 });
