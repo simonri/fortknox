@@ -1,14 +1,17 @@
 /**
- * Oracle for reconciliation.api.05's checks (record_reconciliation_unexplained.py): the receivables, payables, bank and
- * skattekonto checks of src/lib/unexplained/checks, run and explained over the unexplained tests' in-memory company
+ * Oracle for the unexplained checks and their registry (record_reconciliation_unexplained.py): the six checks of
+ * src/lib/unexplained/checks, run and explained over the unexplained tests' in-memory company
  * (src/lib/unexplained/__tests__/fixtures.ts over lib/measures/__tests__/fake-ledger.ts).
  *
- * checkScenario(name): {data, reports, checks}. `data` is the company as rows, which the Python test writes to the
+ * checkScenario(name): {data, reports, checks, registry}. `data` is the company as rows, which the Python test writes to the
  * database; `reports` what the reports the checks read answered (reports' chunks port them; the Python test hands
- * these answers in): the two reconciliation cards, the two reskontra ledgers, the control accounts' huvudbok and the
- * trial balance at each bank day; `checks` each check's results without their source, each with its breakdown.
+ * these answers in): the two reconciliation cards, the two reskontra ledgers, the control accounts' huvudbok, the
+ * trial balance at each bank day, the filed momsdeklarationer, each filed period's momsredovisning proposal and the
+ * momsredovisningar dated after it; `checks` each check's results without their source, each with its breakdown;
+ * `registry` what registry.ts answers: the queue, the briefing, each check, and each result's explanation, whole and as
+ * a page of one.
  *
- * definitions(): the four checks' definitions without their functions.
+ * definitions(): the checks' definitions without their functions.
  */
 import "./vitest_stand_in";
 import { createFakeLedger } from "@/lib/measures/__tests__/fake-ledger";
@@ -18,6 +21,11 @@ import { generateGeneralLedger } from "@/lib/reports/general-ledger";
 import { generateSupplierLedger } from "@/lib/reports/supplier-ledger";
 import { generateReconciliation as generateSupplierReconciliation } from "@/lib/reports/supplier-reconciliation";
 import { generateTrialBalance } from "@/lib/reports/trial-balance";
+import { buildVatSettlementProposal } from "@/lib/reports/vat-settlement";
+import {
+  lateSettlementLookupEnd,
+  settlementsDated,
+} from "@/lib/reports/vat-settlement-match";
 import {
   type CheckFixtureOptions,
   CO,
@@ -32,12 +40,22 @@ import {
   unbookedRow,
   withCarriedForwardIb,
 } from "@/lib/unexplained/__tests__/fixtures";
+import { addDaysIso } from "@/lib/dates/iso";
+import { listVatFilings } from "@/lib/vat/filing-record-store";
 import { bankBalanceVsBank } from "@/lib/unexplained/checks/bank-balance";
 import {
   payablesVsLedger,
   receivablesVsLedger,
 } from "@/lib/unexplained/checks/reskontra";
 import { skattekontoVsSkatteverket } from "@/lib/unexplained/checks/skattekonto";
+import { unbookedBankLinesOverdue } from "@/lib/unexplained/checks/unbooked-bank";
+import { vatDeclaredNotSettled } from "@/lib/unexplained/checks/vat-settlement";
+import {
+  explainUnexplained,
+  getUnexplainedCheck,
+  listUnexplained,
+  summarizeUnexplained,
+} from "@/lib/unexplained/registry";
 import type { AnyCheckDefinition, CheckContext } from "@/lib/unexplained/types";
 
 const CHECKS: AnyCheckDefinition[] = [
@@ -45,6 +63,8 @@ const CHECKS: AnyCheckDefinition[] = [
   payablesVsLedger,
   bankBalanceVsBank,
   skattekontoVsSkatteverket,
+  vatDeclaredNotSettled,
+  unbookedBankLinesOverdue,
 ];
 
 const E = (n: number) =>
@@ -81,6 +101,16 @@ type Data = ReturnType<typeof checkFixture>;
 type Scenario = CheckFixtureOptions & { patch?: (data: Data) => Data };
 
 const base = checkFixture();
+
+const LATE = E(801);
+/** Q2 2026 holds 2611 1 250 (credit) and 2641 100 (debit): ruta 49 is 1 150. */
+const q2Settlement = (
+  date = "2026-08-12",
+  lines = [line("2611", 1250, 0), line("2641", 0, 100), line("2650", 0, 1150)],
+  extra = {},
+) => entry(LATE, date, 60, "Momsomföring Q2", "manual", lines, extra);
+const THREE_QUARTERS = ["2026-Q1", "2026-Q2", "2026-Q3"];
+const FP_2027 = "f0000000-0000-4000-8000-000000002027";
 const interest = skvRow({
   id: SKV_ROW2,
   transaktionsdatum: "2026-06-01",
@@ -278,6 +308,128 @@ const SCENARIOS: Record<string, Scenario> = {
     skvRows: [skvRow()],
     skvDisconnected: true,
   },
+  vat_not_registered: { vatRegistered: false },
+  vat_nothing_declared: { declared: [] },
+  /** Eight declared periods, the newest six read; the 2024 and 2025 ones have nothing to clear. */
+  vat_many_declared: {
+    declared: [
+      "2024-Q3",
+      "2024-Q4",
+      "2025-Q1",
+      "2025-Q2",
+      "2025-Q3",
+      "2025-Q4",
+      "2026-Q1",
+      "2026-Q2",
+    ],
+  },
+  vat_settled_after_the_period: {
+    extraEntries: [q2Settlement()],
+    vatShapedEntryIds: [LATE],
+  },
+  vat_settled_against_the_skattekonto: {
+    extraEntries: [
+      q2Settlement("2026-10-15", [
+        line("2611", 1250, 0),
+        line("2641", 0, 100),
+        line("1630", 0, 1150),
+      ]),
+    ],
+    vatShapedEntryIds: [LATE],
+  },
+  vat_settled_inside_a_later_declared_period: {
+    declared: THREE_QUARTERS,
+    extraEntries: [q2Settlement()],
+    vatShapedEntryIds: [LATE],
+  },
+  vat_later_period_settles_itself: {
+    declared: THREE_QUARTERS,
+    extraEntries: [
+      entry(E(802), "2026-07-15", 61, "Försäljning juli", "manual", [
+        line("1930", 1150, 0),
+        line("2641", 100, 0),
+        line("2611", 0, 1250),
+      ]),
+      q2Settlement(),
+    ],
+    vatShapedEntryIds: [LATE],
+  },
+  vat_possible_late_settlements: {
+    extraEntries: [
+      q2Settlement("2026-08-12", [line("2611", 2500, 0), line("2650", 0, 2500)]),
+      entry(E(803), "2026-09-12", 62, "Moms", "manual", [
+        line("2611", 0.5, 0),
+        line("2650", 0, 0.5),
+      ]),
+    ],
+    vatShapedEntryIds: [LATE, E(803)],
+  },
+  vat_settled_after_the_window: {
+    extraEntries: [
+      q2Settlement("2027-08-05", undefined, { fiscal_period_id: FP_2027 }),
+    ],
+    vatShapedEntryIds: [LATE],
+    patch: (d) => ({
+      ...d,
+      fiscalPeriods: [
+        ...d.fiscalPeriods,
+        {
+          ...d.fiscalPeriods[0],
+          id: FP_2027,
+          name: "Räkenskapsår 2027",
+          period_start: "2027-01-01",
+          period_end: "2027-12-31",
+          opening_balance_entry_id: null,
+        },
+      ],
+    }),
+  },
+  vat_draft_settlement: {
+    extraEntries: [
+      {
+        ...q2Settlement("2026-06-30"),
+        description: "Momsredovisning Kvartal 2 2026",
+        source_type: "vat_settlement",
+        status: "draft",
+      },
+    ],
+  },
+  /** More input than output VAT, with öre the whole-krona filing drops. */
+  vat_refund_with_ore: {
+    extraEntries: [
+      entry(E(804), "2026-06-15", 63, "Maskin", "manual", [
+        line("5410", 8003, 0),
+        line("2641", 2000.75, 0),
+        line("1930", 0, 10003.75),
+      ]),
+    ],
+  },
+  /** Two overdue, one of them triaged; an ignored, a private and a recent row are not counted. */
+  overdue_bank_rows: {
+    transactions: [
+      unbookedRow(),
+      unbookedRow({
+        id: "d0000000-0000-4000-8000-000000000002",
+        date: "2026-02-10",
+        description: null,
+        amount: -49.5,
+        is_business: true,
+      }),
+      unbookedRow({
+        id: "d0000000-0000-4000-8000-000000000003",
+        is_ignored: true,
+      }),
+      unbookedRow({
+        id: "d0000000-0000-4000-8000-000000000004",
+        is_business: false,
+      }),
+      unbookedRow({
+        id: "d0000000-0000-4000-8000-000000000005",
+        date: "2026-09-01",
+      }),
+    ],
+  },
+  one_recent_bank_row: { transactions: [unbookedRow({ date: "2026-09-01" })] },
 };
 
 /** A reskontra ledger without its aging, which counts from the day of the recording. */
@@ -298,6 +450,65 @@ function unaged(ledger: { entries: Array<{ invoices?: object[] }> }) {
 
 export function scenarioNames(): string[] {
   return Object.keys(SCENARIOS);
+}
+
+async function vatReports(supabase: CheckContext["supabase"]) {
+  const filings = await listVatFilings(supabase, CO);
+  const proposals: Record<string, unknown> = {};
+  const settlements: Record<string, unknown> = {};
+  for (const { period_type, year, period } of filings) {
+    const proposal = await buildVatSettlementProposal(
+      supabase,
+      CO,
+      period_type,
+      year,
+      period,
+    );
+    proposals[`${period_type}:${year}:${period}`] = proposal;
+    const from = addDaysIso(proposal.period.end, 1);
+    const to = lateSettlementLookupEnd(proposal.period.end, proposal.entry_date);
+    settlements[`${from}..${to}`] = await settlementsDated(
+      supabase,
+      CO,
+      from,
+      to,
+    );
+  }
+  return {
+    vat_filings: filings,
+    vat_proposals: proposals,
+    settlements_dated: settlements,
+  };
+}
+
+async function registryAnswers(supabase: CheckContext["supabase"]) {
+  const company = { supabase, companyId: CO };
+  const today = { today: TODAY };
+  const list = await listUnexplained(company, today);
+  const checks: Record<string, unknown> = {};
+  const explanations = [];
+  for (const { id } of CHECKS) {
+    const outcome = await getUnexplainedCheck(company, id, today);
+    if (!outcome.ok) throw new Error(outcome.code);
+    checks[id] = outcome.data;
+    for (const { explain } of outcome.data.results) {
+      const { check_id, ...params } = explain.arguments;
+      for (const page of [{ limit: 200 }, { limit: 1 }]) {
+        explanations.push({
+          check_id,
+          params,
+          limit: page.limit,
+          outcome: await explainUnexplained(company, id, params, page, today),
+        });
+      }
+    }
+  }
+  return {
+    list,
+    briefing: await summarizeUnexplained(company, today),
+    checks,
+    explanations,
+  };
 }
 
 export async function checkScenario(name: string) {
@@ -367,8 +578,10 @@ export async function checkScenario(name: string) {
         "2440",
       ),
       trial_balances: trialBalances,
+      ...(await vatReports(supabase)),
     },
     checks,
+    registry: await registryAnswers(supabase),
   };
 }
 

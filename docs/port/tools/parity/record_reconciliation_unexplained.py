@@ -1,7 +1,7 @@
-"""Records reconciliation.api.05's unexplained checks against Node (reconciliation_unexplained_oracle.ts):
+"""Records the unexplained checks and their registry (reconciliation.api.05, .06) against Node (reconciliation_unexplained_oracle.ts):
 
   unexplained_checks.expected.json.gz       each scenario's rows, the reports the checks read, and every check's results
-                                            and breakdowns
+                                            and breakdowns, and what the registry answers
   unexplained_definitions.expected.json.gz  the checks' definitions
 
 Usage: python3 docs/port/tools/parity/record_reconciliation_unexplained.py (after setup.sh)

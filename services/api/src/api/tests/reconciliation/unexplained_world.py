@@ -6,8 +6,8 @@ they built for each scenario, with what the reports the checks read answered on 
 to the database under the fixture's own ids, and `answer_reports` hands the checks the recorded report answers while
 reports' chunks have not ported them.
 
-The base state is ok for every check that can run, except receivables_vs_ledger: invoice 1002 (3 000 open) has no
-verifikat.
+The base state is ok for every check that can run, except receivables_vs_ledger (invoice 1002, 3 000 open, has no
+verifikat) and vat_declared_not_settled (Q2 2026 is declared but not settled).
 """
 
 import json
@@ -18,11 +18,12 @@ from typing import Any
 
 import pytest
 from api.reconciliation.unexplained.types import CheckContext
-from api.reports import general_ledger, ledgers
+from api.reports import general_ledger, ledgers, vat_settlement, vat_settlement_match
 from api.reports import service as reports
 from api.skatteverket import service as skatteverket
 from api.tests.fixtures.pg import commit_checks, insert_company_member, insert_user
 from api.tests.parity.conftest import load_parity
+from api.vat import service as vat
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -177,8 +178,8 @@ async def _bank_and_skattekonto(session: AsyncSession, user_id: Any, data: Mappi
     await _run(
       session,
       """
-      INSERT INTO transactions (id, company_id, user_id, cash_account_id, date, description, amount, currency, is_ignored, category)
-      VALUES (:id, :c, :u, :cash, :on, :description, :amount, :currency, false, 'uncategorized')
+      INSERT INTO transactions (id, company_id, user_id, cash_account_id, date, description, amount, currency, is_ignored, is_business, category)
+      VALUES (:id, :c, :u, :cash, :on, :description, :amount, :currency, :ignored, :business, 'uncategorized')
       """,
       id=t["id"],
       c=CO,
@@ -188,6 +189,8 @@ async def _bank_and_skattekonto(session: AsyncSession, user_id: Any, data: Mappi
       description=t["description"] or "",
       amount=t["amount"],
       currency=t["currency"],
+      ignored=t["is_ignored"],
+      business=t["is_business"],
     )
   for r in tables["skattekonto_transactions"]:
     await _run(
@@ -276,6 +279,15 @@ def answer_reports(monkeypatch: pytest.MonkeyPatch, scenario: str = "base") -> N
 
     return answer
 
+  async def filings(_session: Any, _company: Any) -> Any:
+    return answers["vat_filings"]
+
+  async def proposal(_session: Any, _company: Any, period_type: str, year: int, period: int) -> Any:
+    return answers["vat_proposals"][f"{period_type}:{year}:{period}"]
+
+  async def settlements(_session: Any, _company: Any, from_: str, to: str) -> Any:
+    return answers["settlements_dated"][f"{from_}..{to}"]
+
   async def connection(_session: Any, _company: Any) -> str:
     return "connected" if tables["skatteverket_tokens"] else "not_connected"
 
@@ -288,5 +300,8 @@ def answer_reports(monkeypatch: pytest.MonkeyPatch, scenario: str = "base") -> N
   monkeypatch.setattr(ledgers, "generate_supplier_ledger", answering("supplier_ledger"))
   monkeypatch.setattr(general_ledger, "generate_general_ledger", huvudbok)
   monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
+  monkeypatch.setattr(vat, "list_vat_filings", filings)
+  monkeypatch.setattr(vat_settlement, "build_vat_settlement_proposal", proposal)
+  monkeypatch.setattr(vat_settlement_match, "settlements_dated", settlements)
   monkeypatch.setattr(skatteverket, "read_skatteverket_connection", connection)
   monkeypatch.setattr(skatteverket, "load_imported_storno_pairs", no_storno_pairs)
