@@ -417,3 +417,51 @@ stubs,api.customers.personal_number_shape.is_org_number_refused_on_individual,do
 files,src/lib/parties/resolver/__tests__/run-model-failure.test.ts,done,new at f55bc8614; services/api/src/api/tests/parties/test_resolver.py TestResolveCompanyCounterpartsWithTheModel (parties.delta.03 part 2)
 tests,src/lib/parties/resolver/__tests__/run-model-failure.test.ts,done,new at f55bc8614; cases 1/1; services/api/src/api/tests/parties/test_resolver.py (parties.delta.03 part 2)
 chunks,parties.delta.03,done,52 of 52 rows closed (2 parts); one case waits on bookkeeping for list_verifikat_missing_underlag
+files,src/app/api/customers/[id]/collections-exclusion/route.ts,done,services/api/src/api/customers/card_action_endpoints.py (PATCH /customers/{id}/collections-exclusion; the gate is the api.invoices.collections stub)
+routes,src/app/api/customers/[id]/collections-exclusion/route.ts,done,PATCH /customers/{id}/collections-exclusion; the gate is the api.invoices.collections stub
+files,src/app/api/customers/[id]/reminders-exclusion/route.ts,done,services/api/src/api/customers/card_action_endpoints.py (PATCH /customers/{id}/reminders-exclusion)
+routes,src/app/api/customers/[id]/reminders-exclusion/route.ts,done,PATCH /customers/{id}/reminders-exclusion
+files,src/app/api/customers/merge/route.ts,done,services/api/src/api/customers/card_action_endpoints.py (POST /customers/merge)
+routes,src/app/api/customers/merge/route.ts,done,POST /customers/merge
+files,src/app/api/customers/merge/undo/route.ts,done,services/api/src/api/customers/card_action_endpoints.py (POST /customers/merge/undo)
+routes,src/app/api/customers/merge/undo/route.ts,done,POST /customers/merge/undo
+files,src/app/api/customers/personal-number-repair/cron/route.ts,done,"services/api/src/api/customers/jobs.py (actor customers.personal_number_repair, no schedule: every Fortknox database has customers_individual_no_org_number validated)"
+routes,src/app/api/customers/personal-number-repair/cron/route.ts,replaced,"actor customers.personal_number_repair in services/api/src/api/customers/jobs.py (enqueued by an operator, no schedule)"
+files,src/app/api/parties/[id]/open-items/route.ts,done,services/api/src/api/parties/setoff_endpoints.py (GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub)
+routes,src/app/api/parties/[id]/open-items/route.ts,done,GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub
+files,src/app/api/parties/[id]/setoffs/route.ts,done,services/api/src/api/parties/setoff_endpoints.py (POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub)
+routes,src/app/api/parties/[id]/setoffs/route.ts,done,POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub
+files,src/app/api/vendor-logos/cron/route.ts,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos; the run is a stub until parties.api.05)
+routes,src/app/api/vendor-logos/cron/route.ts,replaced,actor parties.vendor_logos in services/api/src/api/parties/jobs.py
+files,src/lib/articles/line-name.ts,done,services/api/src/api/articles/line_name.py
+files,src/lib/customers/customer-record.ts,done,services/api/src/api/customers/record.py
+files,src/lib/customers/invoice-marking.ts,done,services/api/src/api/customers/invoice_defaults.py
+files,src/lib/customers/invoice-reference.ts,done,services/api/src/api/customers/invoice_defaults.py
+files,src/lib/customers/merge-customers.ts,done,"services/api/src/api/customers/merge.py (with the customer_merge_preview, merge_customers and undo_customer_merge RPCs)"
+files,src/lib/vendor-logos/flag.ts,done,services/api/src/api/parties/vendor_logos/flag.py; ported early by parties.api.04 part 1
+files,src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_customer_exclusions.py
+tests,src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,done,cases 6/6; services/api/src/api/tests/parties/test_customer_exclusions.py
+files,src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_customer_exclusions.py
+tests,src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,done,cases 4/4; services/api/src/api/tests/parties/test_customer_exclusions.py
+files,src/app/api/customers/merge/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_customer_merge.py
+tests,src/app/api/customers/merge/__tests__/route.test.ts,done,cases 10/10; services/api/src/api/tests/parties/test_customer_merge.py
+files,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+tests,src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,done,"cases 6/6; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+files,src/app/api/parties/[id]/open-items/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
+tests,src/app/api/parties/[id]/open-items/__tests__/route.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_party_setoff_routes.py
+files,src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
+tests,src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,done,cases 7/7; services/api/src/api/tests/parties/test_party_setoff_routes.py
+files,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+tests,src/app/api/vendor-logos/cron/__tests__/route.test.ts,done,"cases 5/5; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
+files,src/lib/articles/__tests__/line-name.test.ts,done,services/api/src/api/tests/parties/test_card_values.py
+tests,src/lib/articles/__tests__/line-name.test.ts,done,cases 10/10; services/api/src/api/tests/parties/test_card_values.py
+files,src/lib/customers/__tests__/invoice-marking.test.ts,done,services/api/src/api/tests/parties/test_card_values.py
+tests,src/lib/customers/__tests__/invoice-marking.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_card_values.py
+files,src/lib/customers/__tests__/invoice-reference.test.ts,done,services/api/src/api/tests/parties/test_card_values.py
+tests,src/lib/customers/__tests__/invoice-reference.test.ts,done,cases 5/5; services/api/src/api/tests/parties/test_card_values.py
+files,src/lib/customers/__tests__/merge-customers.test.ts,done,services/api/src/api/tests/parties/test_customer_merge.py
+tests,src/lib/customers/__tests__/merge-customers.test.ts,done,cases 11/11; services/api/src/api/tests/parties/test_customer_merge.py
+db_objects,function:undo_customer_merge,done,services/api/src/api/customers/merge.py undo_customer_merge
+stubs,api.worker.cron_placeholders.parties_vendor_logos,done,closed by parties.api.04: actor parties.vendor_logos in services/api/src/api/parties/jobs.py; placeholder row deleted
+stubs,api.customers.merge.customer_merge_preview,done,closed by parties.api.04: services/api/src/api/customers/merge.py; test_pg_org_number_key.py runs its cases
+env,VENDOR_LOGOS_FETCH,done,"FORTKNOX_VENDOR_LOGOS_FETCH (settings.py, .env.example)"

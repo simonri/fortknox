@@ -631,7 +631,7 @@ api.worker.cron_placeholders.invoices_reminders_batch,invoicing,events.delta.03,
 api.worker.cron_placeholders.reports_ledger_account_days_build,reports,events.delta.03,src/app/api/reports/ledger-account-days/build/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.supplier_invoices_attest_mail,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.supplier_invoices_attest_mail_follow_up,purchasing,events.delta.03,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.parties_vendor_logos,parties,events.delta.03,src/app/api/vendor-logos/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.parties_vendor_logos,parties,events.delta.03,src/app/api/vendor-logos/cron/route.ts:GET,done,closed by parties.api.04: actor parties.vendor_logos in services/api/src/api/parties/jobs.py; placeholder row deleted
 api.worker.cron_placeholders.bookkeeping_delete_expired_rattelse_actor_names,bookkeeping,events.delta.03,supabase/migrations/20261123180000_rattelse_actor_names.sql:delete_expired_rattelse_actor_names,todo,
 api.reports.service.realise_forecast_rows,reports,events.api.03,src/lib/forecast/realise.ts:realiseForecastRows,todo,
 api.agent.service.propose_bank_matches_for_arrived_rows,agent,events.api.03,src/lib/operations/inbox-bank-match.ts:proposeBankMatchesForArrivedRows,todo,
@@ -973,6 +973,10 @@ web:apps/web/src/components/payments/payments-client.ts lookupCreditorName,banki
 web:apps/web/src/components/rules/BookingBlockNotice.tsx,bookkeeping,parties.delta.03,"src/components/rules/BookingBlockNotice.tsx:BookingBlockNotice (bookkeeping.web.11; renders nothing, markPortStub: the supplier-invoice review renders it over every registration preview)",todo,
 api.workspace.service.companies_with_pooling_off,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:companiesWithPoolingOff,todo,
 api.workspace.service.is_pooling_on,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:isPoolingOn,todo,
+api.parties.vendor_logos.run.run_vendor_logos,parties,parties.api.04,src/lib/vendor-logos/run.ts:runVendorLogos (parties.api.05; the parties.vendor_logos actor),todo,
+api.invoices.counterparty_setoff.load_counterparty_balance,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/open-items.ts:loadCounterpartyBalance (GET /parties/{id}/open-items),todo,
+api.invoices.counterparty_setoff.resolve_canonical_parties,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/state.ts:resolveCanonicalParties (POST /parties/{id}/setoffs),todo,
+api.invoices.counterparty_setoff.book_counterparty_setoff,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/book.ts:bookCounterpartySetoff with BookSetoffInput (POST /parties/{id}/setoffs),todo,
 api.bookkeeping.service.get_audit_log,bookkeeping,platform.api.01,src/lib/core/audit/audit-service.ts:getAuditLog,done,ported: services/api/src/api/bookkeeping/audit_service.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.inline_safe_mime_type,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:inlineSafeMimeType,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
 api.bookkeeping.service.document_key_from_proxy_path,bookkeeping,platform.api.01,src/lib/core/documents/storage-proxy.ts:documentKeyFromProxyPath,done,ported: services/api/src/api/bookkeeping/storage_proxy.py (re-exported from api.bookkeeping.service)
@@ -1401,7 +1405,7 @@ api.bookkeeping.vat_entries.chart_vat_treatments_of,bookkeeping,platform.tests.0
 api.bookkeeping.fx_settlement.fx_deviation_too_large,bookkeeping,platform.tests.09,src/lib/bookkeeping/fx-settlement.ts:fxDeviationTooLarge (FX_SAME_DOCUMENT_LIMIT beside it as a typed owner value),todo,
 api.closing.ne_declaration_inputs.save_ne_declaration_inputs,closing,platform.tests.09,src/lib/bokslut/enskild-firma/declaration-inputs.ts:saveNeDeclarationInputs (carries the insert/update policies' updated_by = auth.uid(): a user_id other than the acting user is refused),todo,
 api.migration_providers.service.resolve_provider_migration_party,import_export,platform.tests.09,function:resolve_provider_migration_party (helper of commit_provider_migration_records; tests/pg/org-number-key),todo,
-api.customers.merge.customer_merge_preview,parties,platform.tests.09,function:customer_merge_preview (RPC; src/lib/customers/merge-customers.ts; tests/pg/org-number-key),todo,
+api.customers.merge.customer_merge_preview,parties,platform.tests.09,function:customer_merge_preview (RPC; src/lib/customers/merge-customers.ts; tests/pg/org-number-key),done,closed by parties.api.04: services/api/src/api/customers/merge.py; test_pg_org_number_key.py runs its cases
 api.companies.package_choice.set_company_package_choice,tenancy,platform.tests.09,function:set_company_package_choice (RPC; tests/pg/package-winding-down),todo,
 api.companies.module_capabilities.load_company_capabilities,tenancy,platform.tests.09,src/lib/modules/capabilities.ts:loadCompanyCapabilities,todo,
 api.companies.packages.packages,tenancy,platform.tests.09,src/lib/modules/packages.ts:PACKAGES (a raising function until tenancy.api.07 ports the registry),todo,

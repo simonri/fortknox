@@ -266,8 +266,8 @@ src/app/api/connector/status/__tests__/route.test.ts,test,mcp,6,70,todo,
 src/app/api/connector/sync/__tests__/route.test.ts,test,mcp,6,91,todo,
 src/app/api/connector/sync/cron/__tests__/route.test.ts,test,mcp,3,54,todo,
 src/app/api/currency/rate/__tests__/route.test.ts,test,ledger,9,175,done,services/api/src/api/tests/ledger/test_account_prune_and_currency.py; cases 9/9
-src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,test,parties,6,120,todo,
-src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,test,parties,4,56,todo,
+src/app/api/customers/[id]/collections-exclusion/__tests__/route.test.ts,test,parties,6,120,done,cases 6/6; services/api/src/api/tests/parties/test_customer_exclusions.py
+src/app/api/customers/[id]/reminders-exclusion/__tests__/route.test.ts,test,parties,4,56,done,cases 4/4; services/api/src/api/tests/parties/test_customer_exclusions.py
 src/app/api/customers/__tests__/country.test.ts,test,parties,11,245,done,cases 11/11; services/api/src/api/tests/parties/test_customer_fields.py
 src/app/api/customers/__tests__/customer-number.test.ts,test,parties,12,297,done,services/api/src/api/tests/parties/test_customer_fields.py; the uuid ids upstream changed are real rows here; cases 12/12
 src/app/api/customers/__tests__/delete.test.ts,test,parties,7,141,done,cases 7/7; services/api/src/api/tests/parties/test_customer_personal_number.py
@@ -281,8 +281,8 @@ src/app/api/customers/__tests__/personal-number.test.ts,test,parties,30,788,done
 src/app/api/customers/__tests__/reveal-personal-number.test.ts,test,parties,8,175,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 8/8
 src/app/api/customers/__tests__/vies-unavailable.test.ts,test,parties,5,154,done,services/api/src/api/tests/parties/test_customer_personal_number.py; cases 5/5
 src/app/api/customers/__tests__/viewer.test.ts,test,parties,2,91,done,cases 2/2; services/api/src/api/tests/parties/test_customer_personal_number.py
-src/app/api/customers/merge/__tests__/route.test.ts,test,parties,10,159,todo,
-src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,todo,
+src/app/api/customers/merge/__tests__/route.test.ts,test,parties,10,159,done,cases 10/10; services/api/src/api/tests/parties/test_customer_merge.py
+src/app/api/customers/personal-number-repair/cron/__tests__/route.test.ts,test,parties,6,97,done,"cases 6/6; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
 src/app/api/deadlines/[id]/__tests__/route.test.ts,test,tax,10,168,todo,
 src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,test,tax,13,275,todo,
 src/app/api/deadlines/status/cron/__tests__/route.test.ts,test,tax,3,44,todo,
@@ -491,8 +491,8 @@ src/app/api/onboarding/findings/__tests__/route.test.ts,test,onboarding,4,64,tod
 src/app/api/onboarding/state/__tests__/route.test.ts,test,onboarding,10,200,todo,
 src/app/api/packages/[packageId]/__tests__/route.test.ts,test,tenancy,6,115,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestPackageSwitch; cases 6/6 (PACKAGE_NOT_SWITCHABLE and PACKAGE_NOT_IN_PLAN behind the pin of structured-errors.ts)
 src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,parties,21,358,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
-src/app/api/parties/[id]/open-items/__tests__/route.test.ts,test,parties,3,70,todo,
-src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,test,parties,7,133,todo,
+src/app/api/parties/[id]/open-items/__tests__/route.test.ts,test,parties,3,70,done,cases 3/3; services/api/src/api/tests/parties/test_party_setoff_routes.py
+src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,test,parties,7,133,done,cases 7/7; services/api/src/api/tests/parties/test_party_setoff_routes.py
 src/app/api/parties/__tests__/counterparts.test.ts,test,parties,10,141,done,"cases 10/10; services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
 src/app/api/parties/__tests__/route.test.ts,test,parties,21,272,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
 src/app/api/parties/aliases/__tests__/route.test.ts,test,parties,5,101,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
@@ -966,7 +966,7 @@ src/app/api/v1/operations/[id]/__tests__/route.test.ts,test,agent,11,227,todo,
 src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,done,"delta b0b481b9d..f55bc8614: +18/-4; services/api/src/api/tests/tenancy/test_portfolio_overview.py; cases 13/13 (the 401/401/403 auth cases needs_stub on api.public_v1.service.with_api_v1, the envelope cases, including the team handle withApiV1 adds, on v1_validation_error and ok)"
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,todo,
-src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,todo,
+src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,"cases 5/5; services/api/src/api/tests/parties/test_party_crons.py (the CRON_SECRET case has no counterpart, PLAN 4.5)"
 src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
@@ -2128,7 +2128,7 @@ src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
 src/lib/articles/__tests__/article-commands.test.ts,test,parties,19,181,done,api/tests/parties/test_article_commands.py; cases 19/19
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
-src/lib/articles/__tests__/line-name.test.ts,test,parties,10,107,todo,
+src/lib/articles/__tests__/line-name.test.ts,test,parties,10,107,done,cases 10/10; services/api/src/api/tests/parties/test_card_values.py
 src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,done,cases 8/8; vitest apps/web/src/lib/articles/sort.test.ts
 src/lib/attribution/__tests__/acting-byra.test.ts,test,tenancy,3,37,done,services/api/src/api/tests/tenancy/test_attribution.py TestActingByraName; cases 3/3
 src/lib/attribution/__tests__/format-actor.test.ts,test,tenancy,23,167,done,services/api/src/api/tests/tenancy/test_attribution.py (credentialActor's labels written out until auth ports it); cases 23/23
@@ -2914,10 +2914,10 @@ src/lib/customers/__tests__/address-state.test.ts,test,parties,4,79,todo,
 src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,parties,6,111,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,parties,7,56,done,delta b0b481b9d..f55bc8614: +14/-0; cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py; at the pin (parties.delta.03 part 1)
 src/lib/customers/__tests__/delete-guard.test.ts,test,parties,7,91,done,cases 7/7; services/api/src/api/tests/parties/test_customer_lib.py
-src/lib/customers/__tests__/invoice-marking.test.ts,test,parties,5,32,todo,
-src/lib/customers/__tests__/invoice-reference.test.ts,test,parties,5,32,todo,
+src/lib/customers/__tests__/invoice-marking.test.ts,test,parties,5,32,done,cases 5/5; services/api/src/api/tests/parties/test_card_values.py
+src/lib/customers/__tests__/invoice-reference.test.ts,test,parties,5,32,done,cases 5/5; services/api/src/api/tests/parties/test_card_values.py
 src/lib/customers/__tests__/mask-personal-number.test.ts,test,parties,11,96,done,delta b0b481b9d..f55bc8614: +36/-2; cases 11/11; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/mask-personal-number.test.ts; at the pin (parties.delta.03 part 1)
-src/lib/customers/__tests__/merge-customers.test.ts,test,parties,11,182,todo,
+src/lib/customers/__tests__/merge-customers.test.ts,test,parties,11,182,done,cases 11/11; services/api/src/api/tests/parties/test_customer_merge.py
 src/lib/customers/__tests__/org-number-repair.test.ts,test,parties,13,150,done,services/api/src/api/tests/parties/test_org_number_repair.py; cases 13/13; ported early by parties.delta.01
 src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
 src/lib/customers/__tests__/search.test.ts,test,parties,21,185,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts

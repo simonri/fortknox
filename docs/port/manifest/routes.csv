@@ -310,13 +310,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/connector/sync/cron,GET,src/app/api/connector/sync/cron/route.ts,mcp,,custom,,37,todo,
 /api/connector/sync,POST,src/app/api/connector/sync/route.ts,mcp,,route_context,,55,todo,
 /api/currency/rate,GET,src/app/api/currency/rate/route.ts,ledger,,route_context,,60,done,"services/api/src/api/currency/endpoints.py (GET /currency/rate); delta b0b481b9d..f55bc8614: no date reads the Swedish day (today_iso_stockholm, riksbanken.ts exchangeRateDate); riksbanken.ts exchangeRateDate and fetchExchangeRate's Swedish day were ported early by ledger.delta.01 (riksbanken.exchange_rate_date, used by fetch_exchange_rate), so ledger.delta.02 did not port them again"
-/api/customers/[id]/collections-exclusion,PATCH,src/app/api/customers/[id]/collections-exclusion/route.ts,parties,,route_context,,54,todo,
+/api/customers/[id]/collections-exclusion,PATCH,src/app/api/customers/[id]/collections-exclusion/route.ts,parties,,route_context,,54,done,PATCH /customers/{id}/collections-exclusion; the gate is the api.invoices.collections stub
 /api/customers/[id]/personal-number,GET,src/app/api/customers/[id]/personal-number/route.ts,parties,,route_context,,82,done,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number; at the pin: uuid_params CUSTOMER_NOT_FOUND
-/api/customers/[id]/reminders-exclusion,PATCH,src/app/api/customers/[id]/reminders-exclusion/route.ts,parties,,route_context,,42,todo,
+/api/customers/[id]/reminders-exclusion,PATCH,src/app/api/customers/[id]/reminders-exclusion/route.ts,parties,,route_context,,42,done,PATCH /customers/{id}/reminders-exclusion
 /api/customers/[id],DELETE GET PATCH,src/app/api/customers/[id]/route.ts,parties,,route_context,,139,done,"delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}; at the pin: PATCH on api.customers.commands.update_customer, a non-uuid id is 404 before any query, a failed invoice read raises"
-/api/customers/merge,POST,src/app/api/customers/merge/route.ts,parties,,route_context,,30,todo,
-/api/customers/merge/undo,POST,src/app/api/customers/merge/undo/route.ts,parties,,route_context,,23,todo,
-/api/customers/personal-number-repair/cron,GET,src/app/api/customers/personal-number-repair/cron/route.ts,parties,,custom,,59,todo,
+/api/customers/merge,POST,src/app/api/customers/merge/route.ts,parties,,route_context,,30,done,POST /customers/merge
+/api/customers/merge/undo,POST,src/app/api/customers/merge/undo/route.ts,parties,,route_context,,23,done,POST /customers/merge/undo
+/api/customers/personal-number-repair/cron,GET,src/app/api/customers/personal-number-repair/cron/route.ts,parties,,custom,,59,replaced,"actor customers.personal_number_repair in services/api/src/api/customers/jobs.py (enqueued by an operator, no schedule)"
 /api/customers,GET POST,src/app/api/customers/route.ts,parties,,route_context,,69,done,delta b0b481b9d..f55bc8614: +10/-89; GET/POST /customers; at the pin: POST on api.customers.commands.create_customer
 /api/deadlines/[id]/complete,POST,src/app/api/deadlines/[id]/complete/route.ts,tax,,route_context,,74,todo,
 /api/deadlines/[id],DELETE GET PUT,src/app/api/deadlines/[id]/route.ts,tax,,route_context,,115,todo,
@@ -548,9 +548,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/packages/[packageId],POST,src/app/api/packages/[packageId]/route.ts,tenancy,,route_context,,63,done,"services/api/src/api/companies/company_policy_endpoints.py (POST /packages/{package_id}); agent's packagesEnable/Disable, stageOperation and SWITCHABLE_PACKAGE_IDS are stubs (stubs/tenancy.csv)"
 /api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
 /api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,done,"delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up, foreign number refused), a refused rename leaves the supplier and customer names"
-/api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,todo,
+/api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,done,GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub
 /api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,22,done,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}; at the pin: ?period=12m
-/api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,todo,
+/api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,done,POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub
 /api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,103,done,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases; at the pin: require_write
 /api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,done,POST /parties/decide
 /api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,done,POST /parties/decide/undo
@@ -1286,7 +1286,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/portfolio/overview,GET,src/app/api/v1/portfolio/overview/route.ts,tenancy,yes,custom,,309,done,delta b0b481b9d..f55bc8614: +15/-30; services/api/src/api/teams/portfolio.py handle_portfolio_overview at the pin; mounted by public_api's with_api_v1 stub
 /api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,294,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py retry_delivery, behind the public_v1.run_v1 stub; claim_v1_idempotency_key and v1_request_hash stubs); closed by events.delta.01 at f55bc8614"
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,todo,
-/api/vendor-logos/cron,GET,src/app/api/vendor-logos/cron/route.ts,parties,,custom,,40,todo,
+/api/vendor-logos/cron,GET,src/app/api/vendor-logos/cron/route.ts,parties,,custom,,40,replaced,actor parties.vendor_logos in services/api/src/api/parties/jobs.py
 /api/verifiera,POST,src/app/api/verifiera/route.ts,corporate,,custom,,38,todo,
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
 /api/webhooks/billo,POST,src/app/api/webhooks/billo/route.ts,events,,custom,,91,done,POST /webhooks/billo (services/api/src/api/webhooks/mailbox_endpoints.py); after() is the webhooks.digital_mailbox_document actor (services/api/src/api/webhooks/jobs.py); the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py

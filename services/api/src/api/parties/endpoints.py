@@ -228,6 +228,6 @@ async def aliases(request: Request, ctx: RouteContext) -> Response:
 
 
 # The register, list, registry, suggest, resolver and enrich routes register on the same router.
-from api.parties import register_endpoints  # noqa: F401
+from api.parties import register_endpoints, setoff_endpoints  # noqa: F401
 
 __all__ = ["router"]

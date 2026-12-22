@@ -161,6 +161,9 @@ import type {
   BookRunData,
   BookRunErrors,
   BookRunResponses,
+  BookSetoffData,
+  BookSetoffErrors,
+  BookSetoffResponses,
   BookSupplierInvoiceData,
   BookSupplierInvoiceErrors,
   BookSupplierInvoiceResponses,
@@ -621,6 +624,9 @@ import type {
   GetOpeningBalancesData,
   GetOpeningBalancesErrors,
   GetOpeningBalancesResponses,
+  GetOpenItemsData,
+  GetOpenItemsErrors,
+  GetOpenItemsResponses,
   GetOrderData,
   GetOrderErrors,
   GetOrderResponses,
@@ -939,6 +945,8 @@ import type {
   MatchSupplierInvoicePreviewErrors,
   MatchSupplierInvoicePreviewResponses,
   MatchSupplierInvoiceResponses,
+  MergeCustomersData,
+  MergeCustomersResponses,
   MergeData,
   MergeResponses,
   MergeUndoData,
@@ -1189,6 +1197,9 @@ import type {
   SetByraTaskDoneData,
   SetByraTaskDoneErrors,
   SetByraTaskDoneResponses,
+  SetCollectionsExclusionData,
+  SetCollectionsExclusionErrors,
+  SetCollectionsExclusionResponses,
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
@@ -1211,6 +1222,9 @@ import type {
   SetQuoteStatusData,
   SetQuoteStatusErrors,
   SetQuoteStatusResponses,
+  SetRemindersExclusionData,
+  SetRemindersExclusionErrors,
+  SetRemindersExclusionResponses,
   SetSkattekontoAccountData,
   SetSkattekontoAccountResponses,
   SettlePayoutRequestData,
@@ -1286,6 +1300,8 @@ import type {
   UncreditSupplierInvoiceResponses,
   UnderlagStatusReadsData,
   UnderlagStatusReadsResponses,
+  UndoCustomerMergeData,
+  UndoCustomerMergeResponses,
   UnenrollMfaFactorData,
   UnenrollMfaFactorResponses,
   UnhideBookingTemplateData,
@@ -8159,6 +8175,86 @@ export const exportCustomers = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Merge duplicate customers into the one that stays
+ *
+ * The same service as v1 POST /customers/merge and the approval of gnubok_merge_customers.
+ */
+export const mergeCustomers = <ThrowOnError extends boolean = false>(
+  options?: Options<MergeCustomersData, ThrowOnError>,
+): RequestResult<MergeCustomersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MergeCustomersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/merge",
+    ...options,
+  });
+
+/**
+ * Undo a customer merge
+ */
+export const undoCustomerMerge = <ThrowOnError extends boolean = false>(
+  options?: Options<UndoCustomerMergeData, ThrowOnError>,
+): RequestResult<UndoCustomerMergeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    UndoCustomerMergeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/merge/undo",
+    ...options,
+  });
+
+/**
+ * Keep a customer out of collections
+ *
+ * The daily collections batch never proposes a marked customer's invoices, and a handover or a start from the invoice
+ * is refused (eligibility block debtor_excluded); cases already open carry on. Answers only while collections is
+ * offered to the company (the customer_exclusion start path), before activation too.
+ */
+export const setCollectionsExclusion = <ThrowOnError extends boolean = false>(
+  options: Options<SetCollectionsExclusionData, ThrowOnError>,
+): RequestResult<
+  SetCollectionsExclusionResponses,
+  SetCollectionsExclusionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    SetCollectionsExclusionResponses,
+    SetCollectionsExclusionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}/collections-exclusion",
+    ...options,
+  });
+
+/**
+ * Keep a customer out of payment reminders
+ *
+ * The reminder policy then skips every invoice of the customer, in the daily batch and when a person picks one.
+ */
+export const setRemindersExclusion = <ThrowOnError extends boolean = false>(
+  options: Options<SetRemindersExclusionData, ThrowOnError>,
+): RequestResult<
+  SetRemindersExclusionResponses,
+  SetRemindersExclusionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    SetRemindersExclusionResponses,
+    SetRemindersExclusionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/customers/{customer_id}/reminders-exclusion",
+    ...options,
+  });
+
+/**
  * List the supplier roster
  *
  * Archived rows (soft-deleted via the v1 API: archived_at + is_active=false) stay in the table for BFL retention but
@@ -10795,6 +10891,45 @@ export const enrichCandidates = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/parties/{party_id}/enrich/candidates",
+    ...options,
+  });
+
+/**
+ * A counterparty's open invoices and net balance
+ *
+ * Its open customer invoices, open supplier invoices, the net per currency and its set-offs, with setoff_enabled
+ * telling the dossier whether to offer Kvitta. A read of the invoices as they stand, served whatever
+ * COUNTERPARTY_SETOFF_ENABLED says.
+ */
+export const getOpenItems = <ThrowOnError extends boolean = false>(
+  options: Options<GetOpenItemsData, ThrowOnError>,
+): RequestResult<GetOpenItemsResponses, GetOpenItemsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetOpenItemsResponses,
+    GetOpenItemsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/open-items",
+    ...options,
+  });
+
+/**
+ * Set off a customer invoice against a supplier invoice
+ *
+ * dry_run answers the preview (what is booked, what each invoice is left with, the net) and writes nothing. Off unless
+ * COUNTERPARTY_SETOFF_ENABLED.
+ */
+export const bookSetoff = <ThrowOnError extends boolean = false>(
+  options: Options<BookSetoffData, ThrowOnError>,
+): RequestResult<BookSetoffResponses, BookSetoffErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookSetoffResponses,
+    BookSetoffErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/parties/{party_id}/setoffs",
     ...options,
   });
 

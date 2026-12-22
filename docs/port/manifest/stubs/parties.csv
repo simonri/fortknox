@@ -71,3 +71,7 @@ web:apps/web/src/components/payments/payments-client.ts lookupCreditorName,banki
 web:apps/web/src/components/rules/BookingBlockNotice.tsx,bookkeeping,parties.delta.03,"src/components/rules/BookingBlockNotice.tsx:BookingBlockNotice (bookkeeping.web.11; renders nothing, markPortStub: the supplier-invoice review renders it over every registration preview)"
 api.workspace.service.companies_with_pooling_off,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:companiesWithPoolingOff
 api.workspace.service.is_pooling_on,workspace,parties.delta.03,src/lib/legal/data-choices-store.ts:isPoolingOn
+api.parties.vendor_logos.run.run_vendor_logos,parties,parties.api.04,src/lib/vendor-logos/run.ts:runVendorLogos (parties.api.05; the parties.vendor_logos actor)
+api.invoices.counterparty_setoff.load_counterparty_balance,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/open-items.ts:loadCounterpartyBalance (GET /parties/{id}/open-items)
+api.invoices.counterparty_setoff.resolve_canonical_parties,invoicing,parties.api.04,src/lib/invoices/counterparty-setoff/state.ts:resolveCanonicalParties (POST /parties/{id}/setoffs)
+api.invoices.counterparty_setoff.book_counterparty_setoff,invoicing,parties.api.04,"src/lib/invoices/counterparty-setoff/book.ts:bookCounterpartySetoff with BookSetoffInput (POST /parties/{id}/setoffs)"
