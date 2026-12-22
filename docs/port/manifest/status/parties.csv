@@ -40,8 +40,8 @@ files,src/lib/parties/ai-name.ts,done,services/api/src/api/parties/ai_name.py
 files,src/lib/parties/classify.ts,delta,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/parties/classify.py
 files,src/lib/parties/resolver/directory-seed.ts,done,ported early by parties.api.01: services/api/src/api/parties/directory_seed.py (classify.ts needs it)
 files,src/lib/parties/resolver/directory.ts,delta,"delta b0b481b9d..f55bc8614: +12/-0; ported early by parties.api.01: services/api/src/api/parties/directory.py (matchSeedText, matchSeed, lookupDirectory, promoteIfShared)"
-files,src/app/api/articles/__tests__/id.test.ts,delta,delta b0b481b9d..f55bc8614: +46/-25; services/api/src/api/tests/parties/test_article_routes.py
-tests,src/app/api/articles/__tests__/id.test.ts,delta,delta b0b481b9d..f55bc8614: +46/-25; cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
+files,src/app/api/articles/__tests__/id.test.ts,done,services/api/src/api/tests/parties/test_article_routes.py
+tests,src/app/api/articles/__tests__/id.test.ts,done,services/api/src/api/tests/parties/test_article_routes.py; cases 11/11
 files,src/app/api/articles/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_article_routes.py
 tests,src/app/api/articles/__tests__/route.test.ts,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 files,src/app/api/customers/__tests__/country.test.ts,done,services/api/src/api/tests/parties/test_customer_fields.py
@@ -360,3 +360,7 @@ files,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/p
 tests,src/lib/parties/__tests__/list-type-suffix.test.ts,done,apps/web/src/lib/parties/list-type-suffix.test.ts; cases 7/7
 files,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
 tests,src/lib/customers/__tests__/customer-form-initial-data.test.ts,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02
+files,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,"services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)"
+tests,src/app/api/articles/__tests__/article-doors.parity.test.ts,done,"services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)"
+chunks,parties.delta.01,done,"19 of 19 rows closed (3 parts: 9, 8, 2); the doors parity test waits on agent for its approval half"
+stubs,web:source-pin suites waiting on parties.delta.01,done,"parties.delta.01 is done: the three ListPageSkeleton cases of -detail-loading-states.test.ts run and pass, and waitingFor no longer names it for -sales-purchasing-layout.test.ts (still waits on other chunks)"

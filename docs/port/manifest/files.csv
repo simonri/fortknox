@@ -352,8 +352,8 @@ src/app/api/arkiv/review/route.ts,route,api,126,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/search/__tests__/route.test.ts,test,api,124,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/search/route.ts,route,api,123,arkiv,arkiv.api.01,todo,
 src/app/api/articles/[id]/route.ts,route,api,145,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
-src/app/api/articles/__tests__/article-doors.parity.test.ts,test,api,170,parties,parties.delta.01,todo,
-src/app/api/articles/__tests__/id.test.ts,test,api,226,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +46/-25; services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/__tests__/article-doors.parity.test.ts,test,api,170,parties,parties.delta.01,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
+src/app/api/articles/__tests__/id.test.ts,test,api,226,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/route.ts,route,api,60,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); parties.delta.01 already moved POST onto api.articles.commands.create_article: only verify and close
 src/app/api/assets/[id]/components/[componentId]/replace/route.ts,route,api,51,assets,assets.api.02,todo,

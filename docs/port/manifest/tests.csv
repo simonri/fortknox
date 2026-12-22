@@ -83,8 +83,8 @@ src/app/api/arkiv/history/__tests__/route.test.ts,test,arkiv,3,45,todo,
 src/app/api/arkiv/lint/cron/__tests__/route.test.ts,test,arkiv,5,93,todo,
 src/app/api/arkiv/review/__tests__/route.test.ts,test,arkiv,4,104,todo,
 src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,5,124,todo,
-src/app/api/articles/__tests__/article-doors.parity.test.ts,test,parties,4,170,todo,
-src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,delta,delta b0b481b9d..f55bc8614: +46/-25; cases 10/10; services/api/src/api/tests/parties/test_article_routes.py
+src/app/api/articles/__tests__/article-doors.parity.test.ts,test,parties,4,170,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
+src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,done,services/api/src/api/tests/parties/test_article_routes.py; cases 11/11
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,todo,
 src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,todo,

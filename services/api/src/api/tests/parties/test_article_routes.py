@@ -1,7 +1,7 @@
 """Ports of the article route tests:
 
 - src/app/api/articles/__tests__/route.test.ts (8: GET/POST /articles)
-- src/app/api/articles/__tests__/id.test.ts (10: GET/PATCH/DELETE /articles/{id})
+- src/app/api/articles/__tests__/id.test.ts (11: GET/PATCH/DELETE /articles/{id})
 
 The routes run against the migrated database: a queued chart row or article is inserted, and the queued
 PGRST116 is a row that is not there.
