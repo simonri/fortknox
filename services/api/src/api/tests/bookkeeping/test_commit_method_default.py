@@ -3,23 +3,19 @@
 method follows from WHO is committing (default_commit_method).
 
 The TS asserted the commit_journal_entry / bulk_book_transactions payloads on a mocked client; here the doors run on
-real Postgres and the cases read the posted verifikat's commit_method and committed_actor_*. What waits on later
-chunks: commit_bulk_booking's two cases also need
-bulk_book_transactions to take the method and the actor (banking.delta.19). The three commit_entry cases whose answer
-the port already gives (a named method, cron, no scope) run unmarked.
+real Postgres and the cases read the posted verifikat's commit_method and committed_actor_*.
 """
 
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.actor_context import CommitActor, default_commit_method, run_with_actor
 from api.tests.fixtures.pg import Seeded, insert_balanced_lines, insert_draft_journal_entry, seed_company
+from api.tests.integrity.test_pg_sql_posting_business_events import Company, insert_tx, seed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-BULK_BOOK_ACTOR = "function:bulk_book_transactions p_commit_method/p_actor_type/p_actor_label (banking.delta.19)"
 
 
 class TestDefaultCommitMethod:
@@ -76,45 +72,34 @@ class TestCommitEntryMethodFollowsTheActor:
     assert await stamp(session, entry_id) == (None, None, None)
 
 
-async def bulk_input(session: AsyncSession, s: Seeded) -> dict[str, Any]:
+async def bulk_input(session: AsyncSession) -> tuple[Company, dict[str, Any]]:
   """Two bank rows for a new samlingsverifikat: the TS linked an existing voucher (its payload was the point), but only
   a verifikat the RPC posts shows the method and the actor it was handed."""
-  tx_ids = []
-  for amount in (-50, -75):
-    tx_id = uuid4()
-    await session.execute(
-      text("""
-        INSERT INTO transactions (id, company_id, user_id, date, description, amount, currency, category)
-        VALUES (:id, :c, :u, '2026-06-01', 'Bankrad', :a, 'SEK', 'uncategorized')
-      """),
-      {"id": tx_id, "c": s.company_id, "u": s.user_id, "a": amount},
-    )
-    tx_ids.append(str(tx_id))
+  c = await seed(session)
+  tx_ids = [str(await insert_tx(session, c, amount)) for amount in (-50, -75)]
   new_entry = {
     "description": "Bankavgifter",
     "lines": [{"account_number": "6570", "debit_amount": 125, "credit_amount": 0}, {"account_number": "1930", "debit_amount": 0, "credit_amount": 125}],
   }
-  return {"tx_ids": tx_ids, "existing_journal_entry_id": None, "new_entry": new_entry}
+  return c, {"tx_ids": tx_ids, "existing_journal_entry_id": None, "new_entry": new_entry}
 
 
 @pytest.mark.asyncio
 class TestCommitBulkBookingMethodAndActor:
-  @pytest.mark.needs_stub(BULK_BOOK_ACTOR)
   async def test_passes_the_method_the_caller_names_and_the_actor_in_scope(self, session: AsyncSession) -> None:
-    s = await seed_company(session)
-    data = await bulk_input(session, s)
+    c, data = await bulk_input(session)
     answer = await run_with_actor(
       CommitActor("user", None),
-      lambda: engine.commit_bulk_booking(session, s.company_id, s.user_id, {**data, "commit_method": "bulk_accept"}),  # type: ignore[attr-defined]
+      lambda: engine.commit_bulk_booking(session, c.company_id, c.user_id, {**data, "commit_method": "bulk_accept"}),
     )
+    assert (answer["ok"], answer["mode"]) == (True, "create_new"), answer
     assert await stamp(session, answer["journal_entry_id"]) == ("bulk_accept", "user", None)
 
-  @pytest.mark.needs_stub(BULK_BOOK_ACTOR)
   async def test_derives_the_method_from_the_actor_when_the_caller_names_none(self, session: AsyncSession) -> None:
-    s = await seed_company(session)
-    data = await bulk_input(session, s)
+    c, data = await bulk_input(session)
     answer = await run_with_actor(
       CommitActor("mcp_oauth", "MCP-klient (OAuth)"),
-      lambda: engine.commit_bulk_booking(session, s.company_id, s.user_id, data),  # type: ignore[attr-defined]
+      lambda: engine.commit_bulk_booking(session, c.company_id, c.user_id, data),
     )
+    assert (answer["ok"], answer["mode"]) == (True, "create_new"), answer
     assert await stamp(session, answer["journal_entry_id"]) == ("api_key", "mcp_oauth", "MCP-klient (OAuth)")

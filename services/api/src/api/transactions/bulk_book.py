@@ -109,17 +109,24 @@ async def _settlement_unchanged(bank_context: Sequence[Mapping[str, Any]], booke
 
 
 async def bulk_book_transactions_rpc(
-  session: AsyncSession, tx_ids: Sequence[Any], existing_journal_entry_id: Any | None, new_entry: Any | None, company_id: Any, user_id: Any | None = None
+  session: AsyncSession,
+  tx_ids: Sequence[Any],
+  existing_journal_entry_id: Any | None,
+  new_entry: Any | None,
+  company_id: Any,
+  user_id: Any | None = None,
+  commit_method: str | None = None,
 ) -> dict[str, Any]:
-  """`bulk_book_transactions(p_tx_ids, p_existing_journal_entry_id, p_new_entry, p_company_id, p_user_id)`: the RPC's
-  jsonb answer `{ok, code?, details?, mode?, journal_entry_id?, voucher_series?, voucher_number?, linked_tx_count?,
-  tx_sum?, docs_linked?}`. A RAISE (or any database or engine error) rolls the whole call back and raises."""
+  """`bulk_book_transactions(p_tx_ids, p_existing_journal_entry_id, p_new_entry, p_company_id, p_user_id,
+  p_commit_method)`; the method is stored on a new verifikat as given, None included. Returns the RPC's jsonb answer
+  `{ok, code?, details?, mode?, journal_entry_id?, voucher_series?, voucher_number?, linked_tx_count?, tx_sum?,
+  docs_linked?}`. A RAISE (or any database or engine error) rolls the whole call back and raises."""
   async with session.begin_nested():
-    return await _bulk_book(session, list(tx_ids), existing_journal_entry_id, new_entry, str(company_id), user_id)
+    return await _bulk_book(session, list(tx_ids), existing_journal_entry_id, new_entry, str(company_id), user_id, commit_method)
 
 
 async def _bulk_book(
-  session: AsyncSession, tx_ids: list[Any], existing_je: Any | None, new_entry: Any | None, company: str, user_id: Any | None
+  session: AsyncSession, tx_ids: list[Any], existing_je: Any | None, new_entry: Any | None, company: str, user_id: Any | None, commit_method: str | None
 ) -> dict[str, Any]:
   # The acting user. The SQL honoured p_user_id only for a service_role caller, as COALESCE(p_user_id, auth.uid()),
   # and pinned every other caller to its own auth.uid(). Fortknox has no service-role client: a signed-in session
@@ -355,7 +362,7 @@ async def _bulk_book(
       # The RPC never ran the registry validation: every door ran the dimension policy before calling it.
       replay_dimensions=True,
     )
-    committed = await engine.commit_entry(session, company, caller, draft["id"], function_commit=True)
+    committed = await engine.commit_entry(session, company, caller, draft["id"], commit_method, function_commit=True)
     voucher_number = committed["voucher_number"]
     await insert_links(draft["id"])
     await mark_booked(draft["id"], reconciliation_method=None)

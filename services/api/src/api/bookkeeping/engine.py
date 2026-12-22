@@ -782,7 +782,8 @@ def get_swedish_local_date() -> str:
 # journal_entry.committed. Fortknox's ports of the functions commit through commit_entry(function_commit=True), which
 # stamps the actor of the scope and announces the verifikat already, so a door calls the port and returns its answer
 # unchanged (announcing again would emit the event twice). The parameters the functions gain in their own deltas
-# (business events, fee/cash/debt lines, a stated share, a link basis) refuse until those ports land.
+# (business events, fee/cash/debt lines, a stated share, a link basis) refuse until those ports land: each guard has a
+# row in docs/port/manifest/stubs/bookkeeping.csv naming the chunk that drops it.
 
 
 def _unported_door_params(door: str, input_: Mapping[str, Any], *keys: str) -> None:
@@ -797,7 +798,16 @@ async def commit_bulk_booking(session: AsyncSession, company_id: UUID | str, use
   from api.transactions.bulk_book import bulk_book_transactions_rpc
 
   _unported_door_params("commitBulkBooking", input_, "business_events")
-  return await bulk_book_transactions_rpc(session, input_["tx_ids"], input_.get("existing_journal_entry_id"), input_.get("new_entry"), company_id, user_id)
+  method = input_.get("commit_method")
+  return await bulk_book_transactions_rpc(
+    session,
+    input_["tx_ids"],
+    input_.get("existing_journal_entry_id"),
+    input_.get("new_entry"),
+    company_id,
+    user_id,
+    commit_method=method if method is not None else default_commit_method(get_actor()),
+  )
 
 
 async def commit_match_batch_allocation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
