@@ -889,8 +889,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/transactions/[id]/uncategorize,POST,src/app/api/transactions/[id]/uncategorize/route.ts,banking,,route_context,,86,delta,delta b0b481b9d..f55bc8614: +15/-6; POST /transactions/{transaction_id}/uncategorize
 /api/transactions/[id]/underlag,GET,src/app/api/transactions/[id]/underlag/route.ts,banking,,route_context,,83,delta,delta b0b481b9d..f55bc8614: +18/-3; GET /transactions/{transaction_id}/underlag
 /api/transactions/bulk-book,POST,src/app/api/transactions/bulk-book/route.ts,banking,,route_context,,67,delta,delta b0b481b9d..f55bc8614: +33/-10; POST /transactions/bulk-book
-/api/transactions/migration-coverage,GET,src/app/api/transactions/migration-coverage/route.ts,banking,,route_context,,45,todo,
-/api/transactions/previous-system,GET POST,src/app/api/transactions/previous-system/route.ts,banking,,route_context,,73,todo,
+/api/transactions/migration-coverage,GET,src/app/api/transactions/migration-coverage/route.ts,banking,,route_context,,45,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET /transactions/migration-coverage)
+/api/transactions/previous-system,GET POST,src/app/api/transactions/previous-system/route.ts,banking,,route_context,,73,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET and POST /transactions/previous-system)
 /api/transactions,GET POST,src/app/api/transactions/route.ts,banking,,route_context,,183,delta,delta b0b481b9d..f55bc8614: +51/-40; GET/POST /transactions
 /api/transactions/suggest-categories,POST,src/app/api/transactions/suggest-categories/route.ts,banking,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +28/-5; POST /transactions/suggest-categories
 /api/user/analytics-consent,GET PUT,src/app/api/user/analytics-consent/route.ts,auth,,custom,,57,done,services/api/src/api/users/endpoints.py GET and PUT /user/analytics-consent (workspace stub store_analytics_consent)

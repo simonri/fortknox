@@ -6392,6 +6392,48 @@ export type MatchRotRutPayoutResponses = {
   200: unknown;
 };
 
+export type MigrationCoverageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/migration-coverage";
+};
+
+export type MigrationCoverageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviousSystemRowsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/previous-system";
+};
+
+export type PreviousSystemRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MarkPreviousSystemData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/previous-system";
+};
+
+export type MarkPreviousSystemResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type BankSyncCountData = {
   body?: never;
   path?: never;

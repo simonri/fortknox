@@ -9940,6 +9940,79 @@
         }
       }
     },
+    "/transactions/migration-coverage": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Open rows the imported bookkeeping already explains",
+        "description": "The open rows dated on or before the end of the imported bookkeeping that the ledger already explains: one to\nfour posted vouchers with no bank link whose bank legs add up to the row to the \u00f6re within \u00b17 days (crm#1239).\n\nThe marker tells the user to match the row instead of booking it, so it may only appear where there is something to\nmatch. The answer comes from the detector the booking doors refuse a double booking with. Read-only and advisory: the\ndetector fails open (no ids), and the booking doors keep their own guard.",
+        "operationId": "migration_coverage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/previous-system": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Count the rows the previous system already booked",
+        "description": "How many open rows lie on or before the last day the SIE import covers, linked to nothing (crm#1954).",
+        "operationId": "previous_system_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Mark the rows the previous system already booked",
+        "description": "Set the ignore flag on those rows, given the cut-off the person saw: one that has moved since (an import undone or\nreplaced) writes nothing and answers 409.",
+        "operationId": "mark_previous_system",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/transactions/bank-sync-count": {
       "get": {
         "tags": [

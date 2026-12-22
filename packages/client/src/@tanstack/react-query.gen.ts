@@ -368,6 +368,7 @@ import {
   markInvoicePaid,
   markInvoiceSent,
   markOpeningBalance,
+  markPreviousSystem,
   markRunPaid,
   markSupplierInvoicePaid,
   matchBatchRoute,
@@ -379,6 +380,7 @@ import {
   matchSupplierInvoicePreview,
   merge,
   mergeUndo,
+  migrationCoverage,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -416,6 +418,7 @@ import {
   previewPaymentBatch,
   previewRun,
   previewSupplierInvoicePayment,
+  previousSystemRows,
   promote,
   promoteUndo,
   proposeInvoicePayment,
@@ -1122,6 +1125,7 @@ import type {
   MarkInvoiceSentData,
   MarkInvoiceSentError,
   MarkOpeningBalanceData,
+  MarkPreviousSystemData,
   MarkRunPaidData,
   MarkRunPaidError,
   MarkSupplierInvoicePaidData,
@@ -1142,6 +1146,7 @@ import type {
   MatchSupplierInvoicePreviewError,
   MergeData,
   MergeUndoData,
+  MigrationCoverageData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -1190,6 +1195,7 @@ import type {
   PreviewRunError,
   PreviewSupplierInvoicePaymentData,
   PreviewSupplierInvoicePaymentError,
+  PreviousSystemRowsData,
   PromoteData,
   PromoteUndoData,
   ProposeInvoicePaymentData,
@@ -9806,6 +9812,101 @@ export const matchRotRutPayoutMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await matchRotRutPayout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const migrationCoverageQueryKey = (
+  options?: Options<MigrationCoverageData>,
+) => createQueryKey("migrationCoverage", options);
+
+/**
+ * Open rows the imported bookkeeping already explains
+ *
+ * The open rows dated on or before the end of the imported bookkeeping that the ledger already explains: one to
+ * four posted vouchers with no bank link whose bank legs add up to the row to the öre within ±7 days (crm#1239).
+ *
+ * The marker tells the user to match the row instead of booking it, so it may only appear where there is something to
+ * match. The answer comes from the detector the booking doors refuse a double booking with. Read-only and advisory: the
+ * detector fails open (no ids), and the booking doors keep their own guard.
+ */
+export const migrationCoverageOptions = (
+  options?: Options<MigrationCoverageData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof migrationCoverageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await migrationCoverage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: migrationCoverageQueryKey(options),
+  });
+
+export const previousSystemRowsQueryKey = (
+  options?: Options<PreviousSystemRowsData>,
+) => createQueryKey("previousSystemRows", options);
+
+/**
+ * Count the rows the previous system already booked
+ *
+ * How many open rows lie on or before the last day the SIE import covers, linked to nothing (crm#1954).
+ */
+export const previousSystemRowsOptions = (
+  options?: Options<PreviousSystemRowsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof previousSystemRowsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previousSystemRows({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previousSystemRowsQueryKey(options),
+  });
+
+/**
+ * Mark the rows the previous system already booked
+ *
+ * Set the ignore flag on those rows, given the cut-off the person saw: one that has moved since (an import undone or
+ * replaced) writes nothing and answers 409.
+ */
+export const markPreviousSystemMutation = (
+  options?: Partial<Options<MarkPreviousSystemData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MarkPreviousSystemData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MarkPreviousSystemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markPreviousSystem({
         ...options,
         ...fnOptions,
         throwOnError: true,

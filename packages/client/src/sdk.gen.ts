@@ -912,6 +912,8 @@ import type {
   MarkInvoiceSentResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
+  MarkPreviousSystemData,
+  MarkPreviousSystemResponses,
   MarkRunPaidData,
   MarkRunPaidErrors,
   MarkRunPaidResponses,
@@ -943,6 +945,8 @@ import type {
   MergeResponses,
   MergeUndoData,
   MergeUndoResponses,
+  MigrationCoverageData,
+  MigrationCoverageResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -1027,6 +1031,8 @@ import type {
   PreviewSupplierInvoicePaymentData,
   PreviewSupplierInvoicePaymentErrors,
   PreviewSupplierInvoicePaymentResponses,
+  PreviousSystemRowsData,
+  PreviousSystemRowsResponses,
   PromoteData,
   PromoteResponses,
   PromoteUndoData,
@@ -6886,6 +6892,66 @@ export const matchRotRutPayout = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/{transaction_id}/match-rot-rut-payout",
+    ...options,
+  });
+
+/**
+ * Open rows the imported bookkeeping already explains
+ *
+ * The open rows dated on or before the end of the imported bookkeeping that the ledger already explains: one to
+ * four posted vouchers with no bank link whose bank legs add up to the row to the öre within ±7 days (crm#1239).
+ *
+ * The marker tells the user to match the row instead of booking it, so it may only appear where there is something to
+ * match. The answer comes from the detector the booking doors refuse a double booking with. Read-only and advisory: the
+ * detector fails open (no ids), and the booking doors keep their own guard.
+ */
+export const migrationCoverage = <ThrowOnError extends boolean = false>(
+  options?: Options<MigrationCoverageData, ThrowOnError>,
+): RequestResult<MigrationCoverageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    MigrationCoverageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/migration-coverage",
+    ...options,
+  });
+
+/**
+ * Count the rows the previous system already booked
+ *
+ * How many open rows lie on or before the last day the SIE import covers, linked to nothing (crm#1954).
+ */
+export const previousSystemRows = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviousSystemRowsData, ThrowOnError>,
+): RequestResult<PreviousSystemRowsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PreviousSystemRowsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/previous-system",
+    ...options,
+  });
+
+/**
+ * Mark the rows the previous system already booked
+ *
+ * Set the ignore flag on those rows, given the cut-off the person saw: one that has moved since (an import undone or
+ * replaced) writes nothing and answers 409.
+ */
+export const markPreviousSystem = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkPreviousSystemData, ThrowOnError>,
+): RequestResult<MarkPreviousSystemResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkPreviousSystemResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/previous-system",
     ...options,
   });
 

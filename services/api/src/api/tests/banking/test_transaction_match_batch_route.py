@@ -862,3 +862,24 @@ class TestCustomerReceivableRows:
     assert (str(call["transaction_id"]), call["allocations"]) == (str(t), allocations)
     assert call["debt_lines"] == self.RECEIVABLES
     assert not call.get("fee_lines")
+
+
+class TestExtraRowsBeforeTheLibBooksThem:
+  """Not a case of route.test.ts: until match-batch.ts is at f55bc8614 (banking.delta.19, which removes this class with
+  the route's guard) the lib reads the allocations only. Invoices that meet the bank row by themselves would book and
+  silently drop the fee, debt or receivable rows, so the route refuses them."""
+
+  @pytest.mark.parametrize("query", ["", "?dry_run=true"])
+  @pytest.mark.parametrize("side", ["fees", "supplier_debts", "customer_receivables"])
+  async def test_501_when_the_invoices_alone_meet_the_row_and_nothing_is_written(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, recorder: Recorder, side: str, query: str
+  ) -> None:
+    supplier_side = side == "supplier_debts"
+    t = await tx(session, company, user, -10000 if supplier_side else 10000)
+    allocations = await (two_supplier_invoices if supplier_side else two_invoices)(session, company, user)
+    account = {"fees": "6570", "supplier_debts": "2440", "customer_receivables": "1510"}[side]
+    seams.rpc_answer = envelope(tx_id=str(t), allocations=[], total_allocated=10000)
+    res = await post(client, t, {"allocations": allocations, side: [{"account": account, "amount": 500}]}, query)
+    assert res.status_code == 501
+    assert res.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    await assert_nothing_written(session, t, seams, recorder)

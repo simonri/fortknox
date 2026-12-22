@@ -444,7 +444,7 @@ db_objects,function:bind_bank_transaction,delta,delta b0b481b9d..f55bc8614: +2/-
 stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
 chunks,banking.api.08,done,"all 13 file rows closed (7 lib: 4 early, 3 here; 6 test: 1 early, 5 here), plus transaction-method.ts and its test ported early from banking.api.09"
 files,src/lib/transactions/unbooked.ts,delta,delta b0b481b9d..f55bc8614: +37/-112; services/api/src/api/transactions/unbooked.py (count_unbooked_bank_transactions; fetch_anchored_transaction_ids); api.transactions.service.count_unbooked_bank_transactions delegates
-files,src/lib/transactions/migration-coverage.ts,delta,delta b0b481b9d..f55bc8614: +121/-24; services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end; no caller until banking.web.02's transactions page)
+files,src/lib/transactions/migration-coverage.ts,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end, pre_migration_scan_account, fetch_open_pre_migration_rows)"
 files,src/lib/receipt-hunt/purchases-without-underlag.ts,delta,"delta b0b481b9d..f55bc8614: +18/-32; renamed upstream from src/lib/transactions/purchases-without-underlag.ts (b0b481b9d..f55bc8614, similarity 67%); services/api/src/api/transactions/purchases_without_underlag.py (fetch_purchases_without_underlag; lookback_since reproduces Date#setMonth rollover)"
 files,src/lib/transactions/period-filter.ts,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
 files,src/lib/transactions/split-match.ts,delta,delta b0b481b9d..f55bc8614: +96/-0; apps/web/src/lib/transactions/split-match.ts (verbatim; browser-only: TransactionInboxCard)
@@ -452,7 +452,7 @@ files,src/lib/transactions/underlag-status.ts,done,apps/web/src/lib/transactions
 files,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f55bc8614: +476/-43; services/api/src/api/tests/banking/test_is_booked_lib.py
 files,src/lib/transactions/__tests__/origin.test.ts,done,services/api/src/api/tests/banking/test_origin_lib.py
 files,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; services/api/src/api/tests/banking/test_unbooked_lib.py
-files,src/lib/transactions/__tests__/migration-coverage.test.ts,delta,delta b0b481b9d..f55bc8614: +118/-2; services/api/src/api/tests/banking/test_migration_coverage_lib.py
+files,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/tests/banking/test_migration_coverage_lib.py
 files,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py
 files,src/lib/transactions/__tests__/period-filter.test.ts,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
 files,src/lib/transactions/__tests__/split-match.test.ts,delta,delta b0b481b9d..f55bc8614: +84/-1; apps/web/src/lib/transactions/split-match.test.ts (vitest)
@@ -460,7 +460,7 @@ files,src/lib/transactions/__tests__/underlag-status.test.ts,done,apps/web/src/l
 tests,src/lib/transactions/__tests__/is-booked.test.ts,delta,delta b0b481b9d..f55bc8614: +476/-43; cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 tests,src/lib/transactions/__tests__/origin.test.ts,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
 tests,src/lib/transactions/__tests__/unbooked.test.ts,delta,delta b0b481b9d..f55bc8614: +50/-110; cases 9/9 (services/api/src/api/tests/banking/test_unbooked_lib.py; plus one case on the service entry point)
-tests,src/lib/transactions/__tests__/migration-coverage.test.ts,delta,delta b0b481b9d..f55bc8614: +118/-2; cases 5/5 (services/api/src/api/tests/banking/test_migration_coverage_lib.py)
+tests,src/lib/transactions/__tests__/migration-coverage.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: cases 11/11 (tests/banking/test_migration_coverage_lib.py)
 tests,src/lib/transactions/__tests__/purchases-without-underlag.test.ts,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
 tests,src/lib/transactions/__tests__/period-filter.test.ts,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
 tests,src/lib/transactions/__tests__/split-match.test.ts,delta,delta b0b481b9d..f55bc8614: +84/-1; cases 5/5 (apps/web/src/lib/transactions/split-match.test.ts)
@@ -694,3 +694,14 @@ files,src/app/api/transactions/[id]/match-batch/__tests__/max-duration.test.ts,d
 tests,src/app/api/transactions/[id]/match-batch/__tests__/max-duration.test.ts,dropped,"reads each Next.js route source for maxDuration, the platform function budget; Fortknox runs uvicorn, which has no request time limit, so there is nothing to set"
 chunks,banking.delta.01,done,16 rows closed in three parts
 stubs,web:source-pin suites waiting on banking.delta.01,done,the suites run at f55bc8614 now that banking.delta.01 is closed
+files,src/app/api/transactions/migration-coverage/route.ts,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET /transactions/migration-coverage)
+routes,src/app/api/transactions/migration-coverage/route.ts,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET /transactions/migration-coverage)
+files,src/app/api/transactions/migration-coverage/__tests__/route.test.ts,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_transaction_migration_coverage_route.py
+tests,src/app/api/transactions/migration-coverage/__tests__/route.test.ts,done,ported early by banking.delta.01: cases 5/5 (tests/banking/test_transaction_migration_coverage_route.py)
+files,src/app/api/transactions/previous-system/route.ts,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET and POST /transactions/previous-system)
+routes,src/app/api/transactions/previous-system/route.ts,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET and POST /transactions/previous-system)
+files,src/app/api/transactions/previous-system/__tests__/route.test.ts,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_transaction_previous_system_route.py
+tests,src/app/api/transactions/previous-system/__tests__/route.test.ts,done,ported early by banking.delta.01: cases 9/9 (tests/banking/test_transaction_previous_system_route.py)
+files,src/lib/transactions/previous-system-rows.ts,done,ported early by banking.delta.01: services/api/src/api/transactions/previous_system_rows.py
+files,src/lib/transactions/__tests__/previous-system-rows.test.ts,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_previous_system_rows_lib.py
+tests,src/lib/transactions/__tests__/previous-system-rows.test.ts,done,ported early by banking.delta.01: cases 10/10 (tests/banking/test_previous_system_rows_lib.py)

@@ -1913,10 +1913,10 @@ src/app/api/transactions/[id]/underlag/route.ts,route,api,83,banking,banking.api
 src/app/api/transactions/__tests__/route.test.ts,test,api,486,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +259/-16; services/api/src/api/tests/banking/test_transactions_list_route.py
 src/app/api/transactions/bulk-book/__tests__/route.test.ts,test,api,1439,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +765/-2; services/api/src/api/tests/banking/test_transactions_bulk_book_route.py
 src/app/api/transactions/bulk-book/route.ts,route,api,67,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +33/-10; services/api/src/api/transactions/batch_endpoints.py (POST /transactions/bulk-book over api.transactions.bulk_book)
-src/app/api/transactions/migration-coverage/__tests__/route.test.ts,test,api,166,banking,banking.api.10,todo,
-src/app/api/transactions/migration-coverage/route.ts,route,api,45,banking,banking.api.10,todo,
-src/app/api/transactions/previous-system/__tests__/route.test.ts,test,api,189,banking,banking.api.10,todo,
-src/app/api/transactions/previous-system/route.ts,route,api,73,banking,banking.api.10,todo,
+src/app/api/transactions/migration-coverage/__tests__/route.test.ts,test,api,166,banking,banking.api.10,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_transaction_migration_coverage_route.py
+src/app/api/transactions/migration-coverage/route.ts,route,api,45,banking,banking.api.10,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET /transactions/migration-coverage)
+src/app/api/transactions/previous-system/__tests__/route.test.ts,test,api,189,banking,banking.api.10,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_transaction_previous_system_route.py
+src/app/api/transactions/previous-system/route.ts,route,api,73,banking,banking.api.10,done,ported early by banking.delta.01: services/api/src/api/transactions/migration_endpoints.py (GET and POST /transactions/previous-system)
 src/app/api/transactions/route.ts,route,api,183,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +51/-40; services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
 src/app/api/transactions/suggest-categories/__tests__/route.test.ts,test,api,389,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/tests/banking/test_transactions_suggest_categories_route.py
 src/app/api/transactions/suggest-categories/route.ts,route,api,59,banking,banking.api.02,delta,delta b0b481b9d..f55bc8614: +28/-5; services/api/src/api/transactions/batch_endpoints.py (POST /transactions/suggest-categories over api.transactions.propose)
@@ -10757,14 +10757,14 @@ src/lib/transactions/__tests__/match-batch-fx.test.ts,test,api,172,banking,banki
 src/lib/transactions/__tests__/match-batch-registration-first.test.ts,test,api,231,banking,banking.delta.14,todo,
 src/lib/transactions/__tests__/match-batch-sale-first.test.ts,test,api,272,banking,banking.delta.14,todo,
 src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,test,api,270,banking,banking.delta.15,todo,
-src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,224,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +118/-2; services/api/src/api/tests/banking/test_migration_coverage_lib.py
+src/lib/transactions/__tests__/migration-coverage.test.ts,test,api,224,banking,banking.api.09,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/tests/banking/test_migration_coverage_lib.py
 src/lib/transactions/__tests__/origin.test.ts,test,api,52,banking,banking.api.09,done,services/api/src/api/tests/banking/test_origin_lib.py
 src/lib/transactions/__tests__/outgoing-transaction-search.test.ts,test,api,62,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/parts-apply.test.ts,test,api,160,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/parts-read-large-split.test.ts,test,api,99,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/parts-read.test.ts,test,api,88,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/period-filter.test.ts,test,api,114,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.test.ts (vitest)
-src/lib/transactions/__tests__/previous-system-rows.test.ts,test,api,232,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/previous-system-rows.test.ts,test,api,232,banking,banking.api.19,done,ported early by banking.delta.01: services/api/src/api/tests/banking/test_previous_system_rows_lib.py
 src/lib/transactions/__tests__/propose-auto-learned.test.ts,test,api,296,banking,banking.delta.15,todo,
 src/lib/transactions/__tests__/propose-box-dispute.test.ts,test,api,238,banking,banking.delta.15,todo,
 src/lib/transactions/__tests__/propose-clearing.test.ts,test,api,93,banking,banking.delta.15,todo,
@@ -10835,7 +10835,7 @@ src/lib/transactions/link-learning.ts,lib,api,594,banking,banking.api.19,todo,
 src/lib/transactions/manage.ts,lib,api,500,banking,banking.api.09,delta,"delta b0b481b9d..f55bc8614: +72/-5; ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 src/lib/transactions/managed-payments.ts,lib,api,36,banking,banking.api.19,todo,
 src/lib/transactions/match-batch.ts,lib,api,859,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +601/-77; ported early by banking.api.02: services/api/src/api/transactions/match_batch.py (whole file)
-src/lib/transactions/migration-coverage.ts,lib,api,168,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +121/-24; services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end; no caller until banking.web.02's transactions page)
+src/lib/transactions/migration-coverage.ts,lib,api,168,banking,banking.api.09,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.01: services/api/src/api/transactions/migration_coverage.py (fetch_migration_coverage_end, pre_migration_scan_account, fetch_open_pre_migration_rows)"
 src/lib/transactions/open-invoices.ts,lib,api,40,banking,banking.api.19,todo,
 src/lib/transactions/origin.ts,lib,api,63,banking,banking.api.09,done,"ported early by banking.api.01: services/api/src/api/transactions/origin.py; also web: apps/web/src/lib/transactions/origin.ts (verbatim, banking.web.02)"
 src/lib/transactions/outgoing-transaction-search.ts,lib,api,48,banking,banking.api.19,todo,
@@ -10844,7 +10844,7 @@ src/lib/transactions/parts-apply.ts,lib,api,122,banking,banking.api.19,todo,
 src/lib/transactions/parts-read.ts,lib,api,182,banking,banking.api.19,todo,
 src/lib/transactions/parts-store.ts,lib,api,59,banking,banking.api.19,todo,
 src/lib/transactions/period-filter.ts,lib,api,68,banking,banking.api.09,done,apps/web/src/lib/transactions/period-filter.ts (verbatim; browser-only: the transactions page). Its addDaysIso import: platform's src/lib/dates/iso.ts copied whole to apps/web/src/lib/dates/iso.ts (DECISIONS)
-src/lib/transactions/previous-system-rows.ts,lib,api,171,banking,banking.api.19,todo,
+src/lib/transactions/previous-system-rows.ts,lib,api,171,banking,banking.api.19,done,ported early by banking.delta.01: services/api/src/api/transactions/previous_system_rows.py
 src/lib/transactions/propose.ts,lib,api,506,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 src/lib/transactions/read-with-vouchers.ts,lib,api,286,banking,banking.api.19,todo,
 src/lib/transactions/reverse-charge-box-evidence.ts,lib,api,172,banking,banking.api.19,todo,
