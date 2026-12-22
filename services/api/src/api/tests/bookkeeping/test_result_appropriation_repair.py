@@ -186,7 +186,7 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_engine_owner_stubs(monkeypatch)
 
 
-async def _opening_year(session: AsyncSession, *, amount: int = 125_000, label_number: int = 1) -> tuple[Seeded, Any]:
+async def _opening_year(session: AsyncSession, *, amount: int = 125_000, label_number: int = 1, series: str = "A") -> tuple[Seeded, Any]:
   """An aktiebolag's open 2026 with an explicit opening balance carrying `amount` on 2099 (credit = profit)."""
   s = await seed_company(session)
   await session.execute(
@@ -201,6 +201,7 @@ async def _opening_year(session: AsyncSession, *, amount: int = 125_000, label_n
     session,
     s,
     number=label_number,
+    series=series,
     entry_date="2026-01-01",
     source_type="opening_balance",
     description="Ingående balans",
@@ -219,6 +220,13 @@ class TestAssessAndPostOnRealRows:
     assert (result.status, result.reason, result.opening_net, result.current_net) == ("safe", "ready", 125_000, 125_000)
     assert result.plan is not None
     assert (result.plan.opening_balance_entry_id, result.plan.opening_balance_voucher_label, result.plan.period_start) == (str(opening), "A1", "2026-01-01")
+
+  @pytest.mark.parametrize(("series", "number", "label"), [("b", 7, "B7"), ("", 7, "A7"), ("A", 0, "-")])
+  async def test_assess_labels_the_opening_verifikat_with_format_voucher(self, session: AsyncSession, series: str, number: int, label: str) -> None:
+    s, _ = await _opening_year(session, series=series, label_number=number)
+    result = await repair.assess_historical_result_repair(session, s.company_id, s.fiscal_period_id)
+    assert result.plan is not None
+    assert result.plan.opening_balance_voucher_label == label
 
   async def test_assess_skips_a_company_without_a_settings_form(self, session: AsyncSession) -> None:
     s, _ = await _opening_year(session)

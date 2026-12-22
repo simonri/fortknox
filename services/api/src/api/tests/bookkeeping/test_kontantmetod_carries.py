@@ -9,8 +9,7 @@ keys off (session_replication_role), since several cases need a state no flow wr
 that is not there, a posted entry without lines). An id is the uuid5 of the TS's name, so 'inv-1' stays readable; uuid
 order is not the TS's order, so lists compare sorted.
 
-All wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27, behind_pin), except the one that holds the legacy
-statuses.
+All wait for kontantmetod-cutoff.ts at the pin (bookkeeping.delta.27, behind_pin).
 """
 
 from collections.abc import AsyncIterator

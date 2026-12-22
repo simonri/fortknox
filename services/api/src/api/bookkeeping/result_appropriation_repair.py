@@ -20,6 +20,7 @@ from api.bookkeeping import engine
 from api.bookkeeping.entry_lines import fetch_entry_lines
 from api.bookkeeping.result_appropriation import PRIOR_RESULT_ACCOUNT, RESULT_ACCOUNT
 from api.bookkeeping.rows import pg_error_message, pg_value
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.companies.entity_type import is_entity_type, result_closing_accounts
 from api.money import equal_ore, is_zero_ore, round_ore, sum_ore, to_double
 
@@ -289,7 +290,7 @@ async def assess_historical_result_repair(session: AsyncSession, company_id: UUI
     replace(
       base,
       opening_balance_entry_valid=entry is not None and entry["status"] == "posted" and entry["source_type"] == "opening_balance",
-      opening_balance_voucher_label=f"{entry['voucher_series']}{entry['voucher_number']}"
+      opening_balance_voucher_label=format_voucher(entry)
       if entry is not None and entry["voucher_series"] is not None and entry["voucher_number"] is not None
       else None,
       required_accounts_active=RESULT_ACCOUNT in active and PRIOR_RESULT_ACCOUNT in active,
