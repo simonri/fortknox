@@ -8,7 +8,7 @@ the connection no longer holds, or older than one already stored, is refused ins
 
 import json
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
 from sqlalchemy import text
@@ -33,6 +33,14 @@ def is_bank_routing_conflict(error: object) -> bool:
 def is_bank_route_unresolved(error: object) -> bool:
   """The one routing conflict a retry never fixes: the account selection no longer matches the bound cash account."""
   return is_bank_routing_conflict(error) and str(error) == "BANK_INGEST_ROUTE_UNRESOLVED"
+
+
+class BankBalanceReference(TypedDict):
+  """The bank's own day (YYYY-MM-DD) and type for a balance."""
+
+  date: str
+  type: str | None
+  fetched_at: NotRequired[str]
 
 
 class BankSyncResultObsoleteError(Exception):

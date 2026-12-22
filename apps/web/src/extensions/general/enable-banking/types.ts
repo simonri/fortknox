@@ -4,6 +4,13 @@
 
 // Enable Banking extension types
 
+/** The bank's own day (YYYY-MM-DD) and type for a balance (src/lib/bank-sync/persist-sync-result.ts). */
+export interface BankBalanceReference {
+  date: string;
+  type: string | null;
+  fetched_at?: string;
+}
+
 export interface StoredAccount {
   uid: string;
   iban?: string;
@@ -18,6 +25,11 @@ export interface StoredAccount {
   // `balance` (booked). Absent when the ASPSP returns no available type.
   available_balance?: number;
   balance_updated_at?: string;
+  // The bank's own day and type for `balance` (reference_date, balance_type),
+  // null when it gave no day. Set only by a balance refresh and sent to
+  // persist_bank_sync_result, which keeps it on the cash account (stamped
+  // with balance_updated_at as fetched_at), never in accounts_data.
+  balance_reference?: BankBalanceReference | null;
   // When false, the account is part of the PSD2 consent but the user has
   // chosen not to sync transactions from it. Treated as true if missing
   // (back-compat with rows that predate the per-account toggle).

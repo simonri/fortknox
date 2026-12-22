@@ -9,6 +9,7 @@ from typing import NotRequired, TypedDict
 
 # Re-exported from the client for the sync, as types.ts did.
 from api.open_banking.api_client import TransactionsFetchStrategy as TransactionsFetchStrategy
+from api.open_banking.bank_sync import BankBalanceReference
 
 
 class StoredAccount(TypedDict):
@@ -24,6 +25,10 @@ class StoredAccount(TypedDict):
   """Bank-reported available balance from the same BALANCES response as `balance` (booked). Absent when the ASPSP
   returns no available type."""
   balance_updated_at: NotRequired[str]
+  balance_reference: NotRequired[BankBalanceReference | None]
+  """The bank's own day and type for `balance`, None when it gave no day. Set only by a balance refresh and sent to
+  persist_bank_sync_result, which keeps it on the cash account (stamped with balance_updated_at as fetched_at), never in
+  accounts_data."""
   enabled: NotRequired[bool]
   """When False the account is part of the PSD2 consent but not synced. Treated as True if missing (rows that predate
   the per-account toggle)."""

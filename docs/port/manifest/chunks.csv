@@ -665,7 +665,7 @@ banking.delta.04,banking,delta,2,10,2924,src/components/transactions/BulkBookDia
 banking.delta.05,banking,delta,2,7,3458,src/components/transactions/MatchAllocationDialog.tsx,src/components/transactions/SuggestionReviewList.tsx,done,7 of 7 file rows closed in two parts
 banking.delta.06,banking,delta,2,29,3328,src/components/transactions/SupplierInvoicePicker.tsx,src/components/transactions/transaction-types.ts,done,29 of 29 file rows closed in three parts
 banking.delta.07,banking,delta,2,23,3131,src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,src/extensions/general/enable-banking/index.ts,done,all 23 file rows closed
-banking.delta.08,banking,delta,2,30,3488,src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,src/extensions/general/enable-banking/types.ts,todo,
+banking.delta.08,banking,delta,2,30,3488,src/extensions/general/enable-banking/lib/__tests__/api-client.test.ts,src/extensions/general/enable-banking/types.ts,done,all 30 file rows closed in three parts
 banking.delta.09,banking,delta,2,33,2522,src/lib/bank-sync/__tests__/bank-search.test.ts,src/lib/payments/__tests__/batch-eligibility.test.ts,todo,
 banking.delta.10,banking,delta,2,15,3377,src/lib/payments/__tests__/batch-service.test.ts,src/lib/transactions/__tests__/batch-duplicates.test.ts,todo,
 banking.delta.11,banking,delta,2,14,3218,src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,src/lib/transactions/__tests__/categorize-core.reverse-charge-account.test.ts,todo,
