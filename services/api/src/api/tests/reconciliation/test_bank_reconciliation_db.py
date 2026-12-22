@@ -5,6 +5,7 @@ unlink. The other modules' stubbed helpers run their TS bodies (tests/reconcilia
 
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -84,6 +85,26 @@ class TestManualLink:
     assert await pointer(session, tx) == str(je)
     again = await bank.manual_link(session, tenant.company_id, str(tx), str(other), tenant.user_id)
     assert again["code"] == "TRANSACTION_ALREADY_LINKED"
+
+  async def test_a_chosen_link_records_its_basis_and_carries_the_rows_underlag(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    """crm#1101: the document pinned on the row goes onto the verifikat; without anchor_underlag it stays off."""
+    for number, chosen in ((1, True), (2, False)):
+      je = await voucher(session, tenant, number, -200, date(2026, 6, 1))
+      tx = await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-200)
+      doc = uuid4()
+      await session.execute(
+        text("""
+          INSERT INTO document_attachments (id, company_id, user_id, uploaded_by, file_name, storage_path, mime_type, file_size_bytes, sha256_hash)
+          VALUES (:id, :c, :u, :u, 'kvitto.pdf', :path, 'application/pdf', 4, :sha)
+        """),
+        {"id": doc, "c": tenant.company_id, "u": tenant.user_id, "path": f"documents/{tenant.company_id}/{doc}.pdf", "sha": doc.hex * 2},
+      )
+      await session.execute(text("UPDATE transactions SET document_id = :d WHERE id = :t"), {"d": doc, "t": tx})
+      options: dict[str, Any] = {"anchor_underlag": True, "link_basis": "user_confirmed"} if chosen else {}
+      assert await bank.manual_link(session, tenant.company_id, str(tx), str(je), tenant.user_id, **options) == {"success": True}
+      basis = (await session.execute(text("SELECT link_basis FROM transactions WHERE id = :t"), {"t": tx})).scalar_one()
+      anchored = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE id = :d"), {"d": doc})).scalar_one()
+      assert (basis == "user_confirmed", anchored) == (chosen, je if chosen else None)
 
   async def test_refusal_codes(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     je = await voucher(session, tenant, 1, -200, date(2026, 6, 1), account="1931")

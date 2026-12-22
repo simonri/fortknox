@@ -10,6 +10,7 @@ Amounts are Decimals: a transaction's `amount` and the line amounts as ledger_li
 dicts shaped like PostgREST's JSON (ids and dates as text).
 """
 
+import json
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -20,6 +21,7 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.ledger_line_amount import ledger_line_amount_in as ledger_line_amount_in
 from api.cash_accounts import service as cash_accounts
 from api.common.gl_lines import get_unlinked_gl_lines
@@ -32,6 +34,7 @@ from api.invoices import service as invoicing
 from api.money import from_double, js_round2, round_ore, round_ore_double, to_double
 from api.reconciliation import db
 from api.reconciliation.gl_lines import get_account_gl_lines_for_matching
+from api.transactions import inbox_underlag
 from api.transactions import service as transactions_service
 
 log = create_logger("reconciliation.bank")
@@ -899,10 +902,21 @@ async def _ledger_of(session: AsyncSession, company_id: Any, cash_account_id: st
 
 
 async def manual_link(
-  session: AsyncSession, company_id: Any, transaction_id: str, journal_entry_id: str, user_id: Any, account_number: str = "1930"
+  session: AsyncSession,
+  company_id: Any,
+  transaction_id: str,
+  journal_entry_id: str,
+  user_id: Any,
+  account_number: str = "1930",
+  *,
+  anchor_underlag: bool = False,
+  link_basis: str | None = None,
 ) -> dict[str, Any]:
   """manualLink: link a transaction to an existing posted verifikat with a line on the account (or on a sibling ledger
-  of the same physical account, re-pointing the row there, #1643). `{success, error?, code?}`."""
+  of the same physical account, re-pointing the row there, #1643). `{success, error?, code?}`.
+
+  `anchor_underlag`: someone chose the link, so the row's pinned document and the inkorg items matched to it go onto
+  the verifikat (crm#1101), best-effort. `link_basis`: why the row is linked (transactions.link_basis)."""
   tx, junction_rows = await _transaction_with_junction(session, company_id, transaction_id)
   if tx is None:
     return _refused("TRANSACTION_NOT_FOUND", "Transaktionen kunde inte hittas.")
@@ -976,6 +990,11 @@ async def manual_link(
   if repoint_cash_account_id:
     sets += ", cash_account_id = CAST(:ca AS uuid)"
     params["ca"] = repoint_cash_account_id
+  if link_basis:
+    basis = bookkeeping.link_basis_columns(link_basis)
+    sets += ", link_basis = :basis, link_evidence = CAST(:evidence AS jsonb)"
+    params["basis"] = basis["link_basis"]
+    params["evidence"] = None if basis["link_evidence"] is None else json.dumps(basis["link_evidence"])
   lock = "journal_entry_id IS NULL" if previous is None else "journal_entry_id = CAST(:prev AS uuid)"
   if previous is not None:
     params["prev"] = previous
@@ -988,6 +1007,8 @@ async def manual_link(
   if not updated:
     return _refused("LINK_RACE", "Transaktionen är redan kopplad till en verifikation.")
 
+  if anchor_underlag:
+    await inbox_underlag.propagate_underlag_for_booked_transaction(session, company_id, transaction_id, journal_entry_id)
   await _emit_reconciled(session, tx, journal_entry_id, "manual", user_id, company_id)
   return {"success": True}
 

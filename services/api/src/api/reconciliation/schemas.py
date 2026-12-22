@@ -15,7 +15,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
-from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, regex, uuid, zod_refine
+from pydantic import Field
+
+from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, refine, regex, uuid, zod_refine
+from api.reconciliation.limits import MAX_BANK_ROW_SPLIT, MAX_LINK_REQUEST_ENTRIES
 
 ACCOUNT_KEY_REGEX = r"^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$"
 _ACCOUNT_KEY = compile_js_regex(ACCOUNT_KEY_REGEX)
@@ -39,13 +42,36 @@ class ReconciliationAllocation(ZodModel):
 
 
 class ReconciliationPairSchema(ZodModel):
-  """One link request: outside rows against verifikat (N:1), or a bank 1:N with allocations."""
+  """One link request: outside rows against verifikat (N:1, on the skattekonto optionally with a remainder), one row
+  against several verifikat (1:N: bank with optional allocations, skattekonto at the open amounts), or, on a bank
+  account, NO outside rows and two or more verifikat that take each other out on the account (a wrong verifikat and the
+  rättelse booked by hand)."""
 
-  external_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
-  journal_entry_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
-  # Bank 1:N only: the signed slice per verifikat (transaction sign convention). Omitted: each slice defaults to the
-  # voucher's bank line.
-  allocations: Annotated[list[ReconciliationAllocation], min_len(2), max_len(50)] = OMIT
+  # Empty or omitted only for the ledger-only shape.
+  external_ids: Annotated[list[_Uuid], max_len(50)] = Field(default_factory=list)
+  # Up to MAX_BANK_ROW_SPLIT for a bank 1:N split; the other shapes carry one verifikat, or are capped by their engine.
+  journal_entry_ids: Annotated[list[_Uuid], min_len(1), max_len(MAX_BANK_ROW_SPLIT)]
+  # 1:N only: the signed slice per verifikat (the row's sign convention). Bank, omitted: each slice defaults to the
+  # voucher's bank line. Skattekonto: must equal each verifikat's open amount on 1630.
+  allocations: Annotated[list[ReconciliationAllocation], min_len(2), max_len(MAX_BANK_ROW_SPLIT)] = OMIT
+  # Skattekonto only: link although the rows do not settle the verifikat's 1630 movement; what they do not explain
+  # stays on the verifikat as its remainder.
+  allow_remainder: ZBool = OMIT
+
+  @zod_refine
+  def _refine(self) -> "ReconciliationPairSchema":
+    ctx = RefineCtx()
+    if not self.external_ids and len(self.journal_entry_ids) < 2:
+      ctx.add("Ange minst en händelse i external_ids, eller minst två verifikat i journal_entry_ids som tar ut varandra på kontot.", ["external_ids"])
+    ctx.done()
+    return self
+
+
+def _within_link_request_entries(pairs: list[Any]) -> bool:
+  # A pair that failed its own validation arrives here raw; the count is only asked of a body that parsed, as in Zod.
+  if not all(isinstance(p, ReconciliationPairSchema) for p in pairs):
+    return True
+  return sum(len(p.journal_entry_ids) for p in pairs) <= MAX_LINK_REQUEST_ENTRIES
 
 
 LINKS_BODY_REFINEMENT_MESSAGE = "Ange pairs eller use_proposals: true."
@@ -55,7 +81,11 @@ class ReconciliationLinksBodyFields(ZodModel):
   """`reconciliationLinksBodyFields` with `reconciliationLinksBodyRefinement`: the links body must carry explicit pairs
   or opt into the persisted proposals."""
 
-  pairs: Annotated[list[ReconciliationPairSchema], max_len(200)] = OMIT
+  pairs: Annotated[
+    list[ReconciliationPairSchema],
+    max_len(200),
+    refine(_within_link_request_entries, f"Högst {MAX_LINK_REQUEST_ENTRIES} verifikat per anrop, sammanlagt över alla par."),
+  ] = OMIT
   use_proposals: ZBool = OMIT
   confidence_threshold: Annotated[ZNumber, gte(0), lte(1)] = OMIT
 

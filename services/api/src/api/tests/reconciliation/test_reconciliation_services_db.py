@@ -209,12 +209,3 @@ class TestRoutesEndToEnd:
     # reports' trial balance is a stub: the manual group is absent, the bank account is listed.
     assert [a["account_key"] for a in listed] == [f"bank:{cash}"]
     assert listed[0]["status"]["open_counts"]["unmatched_external"] == 1
-
-  async def test_get_bank_status(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
-    cash = await primary_cash_account(session, tenant)
-    await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-75, transaction_date=date(2026, 6, 10), cash_account_id=UUID(cash))
-    res = await client.get("/reconciliation/bank/status?date_from=2026-01-01&date_to=2026-12-31")
-    assert res.status_code == 200
-    data = res.json()["data"]
-    assert (data["bank_transaction_total"], data["unmatched_transaction_count"], data["is_reconciled"]) == (-75, 1, False)
-    assert (await client.get("/reconciliation/bank/status?account_number=1932")).status_code == 400

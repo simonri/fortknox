@@ -3,7 +3,6 @@
 POST   /reconciliation/bank/confirm-suggestions   confirm or reject the sweep's match suggestions
 POST   /reconciliation/bank/link                  link a transaction to one verifikat, or split it over several
 POST   /reconciliation/bank/run                   auto-reconcile one account, or sweep every account (all_accounts)
-GET    /reconciliation/bank/status                the bank-vs-ledger status of one account
 GET    /reconciliation/bank/unmatched-entries     match candidates, ranked for one transaction when asked
 
 mark-opening-balance stays in api.reconciliation.endpoints with the account routes. Both modules share one router.
@@ -15,18 +14,26 @@ from typing import Any
 from fastapi import Request
 from starlette.responses import Response
 
+from api.bookkeeping import entry_lines, fx_settlement
 from api.cash_accounts import service as cash_accounts
 from api.common.api_schemas.periods import BankLinkSchema, ConfirmJeSuggestionsSchema, RunReconciliationSchema
+from api.common.dates import days_between_iso
 from api.common.invariants.uuid import is_uuid
+from api.common.logger import create_logger
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
+from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db, suggestions, unattended_sweep
+from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
 from api.reconciliation.routing import error_response as _error
 from api.reconciliation.routing import json_response as _json
 from api.reconciliation.routing import router, search_param
+from api.transactions.bank_link import is_bank_movement_entry
 
 __all__ = ["router"]
+
+log = create_logger("reconciliation.unmatched-entries")
 
 
 @router.post("/reconciliation/bank/confirm-suggestions", summary="Confirm or reject bank match suggestions", response_model=None)
@@ -53,14 +60,24 @@ async def confirm_suggestions(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("reconciliation.bank.link", require_write=True)
 async def bank_link(request: Request, ctx: RouteContext) -> Response:
   """One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the
-  transaction."""
+  transaction. The person picked the verifikat (Matcha mot verifikat, the duplicate guard's match), so the row's
+  underlag goes onto it (crm#1101)."""
   try:
     body = await validate_body(request, BankLinkSchema, log=ctx.log, operation="reconciliation.bank.link")
   except ValidationFailed as failed:
     return failed.response
-  account_number = body.account_number or "1930"
+  account_number = body.account_number or DEFAULT_SETTLEMENT_ACCOUNT
   if body.journal_entry_id:
-    result = await bank.manual_link(ctx.session, ctx.company_id, str(body.transaction_id), str(body.journal_entry_id), ctx.user.id, account_number)
+    result = await bank.manual_link(
+      ctx.session,
+      ctx.company_id,
+      str(body.transaction_id),
+      str(body.journal_entry_id),
+      ctx.user.id,
+      account_number,
+      anchor_underlag=True,
+      link_basis="user_confirmed",
+    )
   else:
     result = await bank.link_transaction_to_vouchers(
       ctx.session,
@@ -115,10 +132,10 @@ async def bank_run(request: Request, ctx: RouteContext) -> Response:
       }
     )
 
-  account_number = body.account_number or "1930"
+  account_number = body.account_number or DEFAULT_SETTLEMENT_ACCOUNT
   # The default 1930 is exempt: without a row it falls back to currency-only scoping.
   cash_account = await _cash_account_row(ctx, account_number, "id, currency, is_primary")
-  if not cash_account and account_number != "1930":
+  if not cash_account and account_number != DEFAULT_SETTLEMENT_ACCOUNT:
     return _error("Okänt kassakonto för det här företaget", 400)
   row = cash_account or {}
   selected = body.selected_matches
@@ -173,22 +190,24 @@ async def bank_run(request: Request, ctx: RouteContext) -> Response:
   )
 
 
-@router.get("/reconciliation/bank/status", summary="Bank reconciliation status", response_model=None)
-@with_route_context("reconciliation.bank.status")
-async def bank_status(request: Request, ctx: RouteContext) -> Response:
-  """?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.
-  Only the primary account claims unassigned rows."""
-  date_from = search_param(request, "date_from") or None
-  date_to = search_param(request, "date_to") or None
-  account_number = search_param(request, "account_number") or "1930"
-  cash_account = await _cash_account_row(ctx, account_number, "id, currency, is_primary")
-  if not cash_account and account_number != "1930":
-    return _error("Okänt kassakonto för det här företaget", 400)
-  row = cash_account or {}
-  status = await bank.get_reconciliation_status(
-    ctx.session, ctx.company_id, date_from, date_to, account_number, row.get("currency") or "SEK", row.get("id"), bool(row.get("is_primary"))
-  )
-  return _json({"data": status})
+async def _with_line_currency(ctx: RouteContext, lines: list[dict[str, Any]], ledgers: list[str]) -> list[dict[str, Any]]:
+  """The candidates with their lines' own currency and amount in it, read on the ledgers the candidates sit on. The
+  candidate RPC projects neither, so on a foreign account no line could be expressed in the account's currency. A
+  failed read leaves the lines as they are: they are then listed unscored, as lines in kronor."""
+  entry_ids = list(dict.fromkeys(str(line["journal_entry_id"]) for line in lines))
+  try:
+    async with ctx.session.begin_nested():
+      stated = await entry_lines.fetch_lines_by_entry_ids(
+        ctx.session, entry_ids, "id, currency, amount_in_currency", lambda query: query.in_("account_number", ledgers)
+      )
+  except Exception as err:
+    log.warn("candidate lines listed in kronor: their currency could not be read", {"error": str(err)})
+    return lines
+  by_id = {str(line["id"]): line for line in stated}
+  return [
+    {**line, "currency": own["currency"], "amount_in_currency": own["amount_in_currency"]} if (own := by_id.get(str(line.get("line_id")))) else line
+    for line in lines
+  ]
 
 
 @router.get("/reconciliation/bank/unmatched-entries", summary="Bank match candidates", response_model=None)
@@ -197,11 +216,11 @@ async def unmatched_entries(request: Request, ctx: RouteContext) -> Response:
   """Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,
   ?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for
   that bank transaction (no candidates when it does not resolve in the company), widened to the account's
-  same-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the
-  account's currency cannot express, come with a not_rankable_reason."""
+  same-currency sibling ledgers the row may move to (#1643). A transaction in another currency gets no candidates, and
+  lines booked in kronor only on a foreign account are listed last without a score: both with a not_rankable_reason."""
   date_from = search_param(request, "date_from") or None
   date_to = search_param(request, "date_to") or None
-  account_number = search_param(request, "account_number") or "1930"
+  account_number = search_param(request, "account_number") or DEFAULT_SETTLEMENT_ACCOUNT
   transaction_id = search_param(request, "transaction_id") or None
   include_matched = search_param(request, "include_matched") == "true"
 
@@ -210,30 +229,42 @@ async def unmatched_entries(request: Request, ctx: RouteContext) -> Response:
     return _error("Okänt kassakonto för det här företaget", 400)
   account_currency = cash_account.get("currency") or "SEK"
 
-  lines = await bank.fetch_gl_lines_for_matching(ctx.session, ctx.company_id, account_number, date_from, date_to, include_matched)
+  # Both pickers link what they offer: a verifikat no link may name (a label of opening_balance off a year start) is no
+  # candidate.
+  lines = [
+    line
+    for line in await bank.fetch_gl_lines_for_matching(ctx.session, ctx.company_id, account_number, date_from, date_to, include_matched)
+    if is_bank_movement_entry(line)
+  ]
   if not transaction_id:
     return _json({"data": lines})
 
+  # The ledgers the candidates sit on: the account's, and its siblings' below.
+  ledgers = [account_number]
   own_iban = cash_accounts.normalize_iban(cash_account.get("iban"))
   sibling_info = await cash_accounts.describe_cash_account_siblings(ctx.session, ctx.company_id, cash_account["id"]) if own_iban else None
   if sibling_info and sibling_info.get("siblings"):
-    ledgers = list(dict.fromkeys(r["ledger_account"] for r in sibling_info["siblings"] if cash_accounts.should_repoint_to_sibling(sibling_info, r)))
-    if ledgers:
+    sibling_ledgers = list(dict.fromkeys(r["ledger_account"] for r in sibling_info["siblings"] if cash_accounts.should_repoint_to_sibling(sibling_info, r)))
+    if sibling_ledgers:
       merged = list(lines)
       seen = {line.get("line_id") for line in lines}
-      for ledger in ledgers:
+      for ledger in sibling_ledgers:
         for line in await bank.fetch_gl_lines_for_matching(ctx.session, ctx.company_id, ledger, date_from, date_to, include_matched):
-          if line.get("line_id") in seen:
+          if line.get("line_id") in seen or not is_bank_movement_entry(line):
             continue
           seen.add(line.get("line_id"))
           merged.append(line)
       lines = merged
+      ledgers.extend(sibling_ledgers)
 
   tx = None
   if is_uuid(transaction_id):
     tx = await db.one(
       ctx.session,
-      "SELECT id, amount, date, currency, reference FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+      """
+      SELECT id, amount, date, currency, reference, amount_sek, exchange_rate FROM transactions
+       WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
+      """,
       {"id": transaction_id, "c": str(ctx.company_id)},
     )
   if not tx:
@@ -242,18 +273,37 @@ async def unmatched_entries(request: Request, ctx: RouteContext) -> Response:
     return _json({"data": [], "not_rankable_reason": "transaction_currency_mismatch"})
 
   # The cash account's currency, never the transaction's, is the unit the lines are ranked in.
-  rankable = [line for line in lines if bank.ledger_line_amount_in(line, account_currency) is not None]
-  tx_ms = bank.epoch_ms(tx.get("date"))
+  # On a SEK account every line can be expressed in it, so SEK-only companies see exactly the list they always did. A
+  # line in kronor only on a foreign account is not ranked: 1 150 SEK would pass for the settlement of 1 150 EUR.
+  if not is_kronor_currency(account_currency):
+    lines = await _with_line_currency(ctx, lines, ledgers)
+  rankable: list[dict[str, Any]] = []
+  kronor_only: list[dict[str, Any]] = []
+  for line in lines:
+    (kronor_only if bank.ledger_line_amount_in(line, account_currency) is None else rankable).append(line)
+
+  tx_date = str(tx.get("date"))
+
+  def days_from(line: dict[str, Any]) -> float:
+    d = abs(days_between_iso(tx_date, str(line.get("entry_date"))))
+    return 0.0 if math.isnan(d) else d
+
   ranked: list[dict[str, Any]] = []
   for line in rankable:
     match = bank.try_reconcile_transaction(tx, [line], account_currency)
     ranked.append({**line, "confidence": match.confidence if match else 0})
+  ranked.sort(key=lambda line: (-line["confidence"], days_from(line)))
+  if not kronor_only:
+    return _json({"data": ranked})
 
-  def distance(line: dict[str, Any]) -> float:
-    d = abs(bank.epoch_ms(line.get("entry_date")) - tx_ms)
-    return 0.0 if math.isnan(d) else d
+  # A verifikat booked in kronor only on the account (an own transfer booked from the SEK row) cannot be scored, but it
+  # can be the verifikat the row belongs to. Listed after the scored ones with no score, so the dialog never picks it by
+  # itself: the ones whose kronor are the row's at another rate and in its direction first, then the nearest date.
+  row_kronor = resolve_sek_amount_or_null(tx["amount"], tx.get("amount_sek"), tx.get("currency") or "SEK", tx.get("exchange_rate"))
 
-  ranked.sort(key=lambda line: (-line["confidence"], distance(line)))
-  if len(rankable) != len(lines):
-    return _json({"data": ranked, "not_rankable_reason": "gl_lines_missing_currency_amount"})
-  return _json({"data": ranked})
+  def near(line: dict[str, Any]) -> bool:
+    # Signed: a line the other way is too far by the limit's own measure.
+    return row_kronor is not None and not fx_settlement.fx_deviation_too_large(row_kronor, bank.ledger_line_amount_in(line, "SEK") or 0)
+
+  listed = sorted(kronor_only, key=lambda line: (not near(line), days_from(line)))
+  return _json({"data": [*ranked, *listed], "not_rankable_reason": "gl_lines_missing_currency_amount"})

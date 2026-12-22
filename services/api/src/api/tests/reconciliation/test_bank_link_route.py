@@ -57,8 +57,10 @@ class TestBankLinkRoute:
     res = await client.post(URL, json={"transaction_id": TX_ID, "journal_entry_id": JE_ID})
     assert res.status_code == 200
     assert res.json()["data"]["success"] is True
-    args, _ = mocks.manual_link.calls[0]
+    args, kwargs = mocks.manual_link.calls[0]
     assert (args[1], args[2], args[3], args[4], args[5]) == (tenant.company_id, TX_ID, JE_ID, tenant.user_id, "1930")
+    # The person picked the verifikat, so the row's underlag goes onto it (crm#1101).
+    assert kwargs == {"anchor_underlag": True, "link_basis": "user_confirmed"}
 
   async def test_splits_the_transaction_over_several_verifikat_when_allocations_are_given(
     self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks

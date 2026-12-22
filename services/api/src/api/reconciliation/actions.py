@@ -78,11 +78,13 @@ def _bank_skip_code(code: str | None) -> PairSkipCode:
 class MatchPairsResult:
   dry_run: bool
   applied: list[dict[str, Any]] = field(default_factory=list)
+  # Ledger-only pairs: verifikat settled against each other ({settlement_id, account_number, entries}).
+  settled: list[dict[str, Any]] = field(default_factory=list)
   skipped: list[dict[str, Any]] = field(default_factory=list)
   considered: int = 0
 
   def as_dict(self) -> dict[str, Any]:
-    return {"dry_run": self.dry_run, "applied": self.applied, "skipped": self.skipped, "considered": self.considered}
+    return {"dry_run": self.dry_run, "applied": self.applied, "settled": self.settled, "skipped": self.skipped, "considered": self.considered}
 
 
 def _pair_dict(pair: Mapping[str, Any]) -> dict[str, Any]:
@@ -444,9 +446,10 @@ async def unmatch_link(session: AsyncSession, company_id: Any, user_id: Any, acc
   return {"external_id": link_id, "previous_journal_entry_id": previous}
 
 
-async def set_item_ignored(session: AsyncSession, company_id: Any, account_key: str, item_id: str, ignored: bool) -> dict[str, Any] | None:
+async def set_item_ignored(session: AsyncSession, company_id: Any, account_key: str, item_id: str, ignored: bool, user_id: Any = None) -> dict[str, Any] | None:
   """setItemIgnored: ignore / restore one outside row. A bank row that is booked (pointer or junction anchor) cannot be
-  ignored. `{external_id, is_ignored}`; None for an unknown or manual account key."""
+  ignored. `user_id` is who decided; it is recorded with the dismissed suggestions once banking's set_transaction_ignored
+  takes it (reconciliation.delta.04). `{external_id, is_ignored}`; None for an unknown or manual account key."""
   parsed = parse_account_key(account_key)
   if not parsed or parsed.kind == "manual":
     return None
