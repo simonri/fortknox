@@ -3,12 +3,13 @@
 Each slot has its own Postgres databases and its own block of 16 Redis databases. The slot is held with a file
 lock for the whole run and handed to the xdist workers through the environment. Redis normally has 16 databases,
 which makes one slot: test runs then take turns. Start Redis with more (the compose file asks
-for 128) and up to FORTKNOX_TEST_SLOTS (default 3) run side by side.
+for 128) and up to FORTKNOX_TEST_SLOTS (default 2) run side by side.
 
 Memory, not Redis, is the real limit: every xdist worker is a Python process of ~300 MB plus its own Postgres
 database, and eight runs of eight workers each (several port agents testing at once) ran a 32 GB machine out of
 memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 4), not one per CPU, and at most
-FORTKNOX_TEST_SLOTS runs share the machine.
+FORTKNOX_TEST_SLOTS runs share the machine. Those caps can't see other work on the machine (another project's tests, a
+browser), so a run also waits, up to MEMORY_WAIT_SECONDS, until FORTKNOX_TEST_MIN_FREE_MB (default 6000) is available.
 """
 
 import fcntl
@@ -23,8 +24,10 @@ import pytest
 SLOT_ENV = "FORTKNOX_TEST_SLOT"
 REDIS_DATABASES_PER_SLOT = 16
 MAX_SLOTS = 8
-SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_SLOTS", "3"))))
+SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_SLOTS", "2"))))
 AUTO_WORKERS = max(1, int(os.environ.get("FORTKNOX_TEST_WORKERS", "4")))
+MIN_FREE_MB = int(os.environ.get("FORTKNOX_TEST_MIN_FREE_MB", "0" if os.environ.get("CI") else "6000"))
+MEMORY_WAIT_SECONDS = 600
 LOCK_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "fortknox" / "test-slots"
 
 _held: IO[str] | None = None
@@ -42,6 +45,26 @@ def _redis_databases() -> int:
     return int(client.config_get("databases")["databases"])
   except Exception:
     return REDIS_DATABASES_PER_SLOT
+
+
+def _available_mb() -> int | None:
+  """MemAvailable, or None where /proc/meminfo doesn't exist (macOS)."""
+  try:
+    lines = Path("/proc/meminfo").read_text().splitlines()
+  except OSError:
+    return None
+  return next((int(line.split()[1]) // 1024 for line in lines if line.startswith("MemAvailable:")), None)
+
+
+def _wait_for_memory() -> None:
+  """Called with the slot held, so waiting runs queue up. Goes ahead after the limit: a slow run beats a stuck one."""
+  deadline = time.monotonic() + MEMORY_WAIT_SECONDS
+  waiting = False
+  while (free := _available_mb()) is not None and free < MIN_FREE_MB and time.monotonic() < deadline:
+    if not waiting:
+      print(f"Waiting for memory: {free} MB available, a test run wants {MIN_FREE_MB} MB.", file=sys.stderr)
+      waiting = True
+    time.sleep(5)
 
 
 def _take_slot() -> int:
@@ -70,6 +93,7 @@ def _take_slot() -> int:
 # xdist workers inherit the slot their controller took.
 if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:
   os.environ[SLOT_ENV] = str(_take_slot())
+  _wait_for_memory()
 
 
 def pytest_xdist_auto_num_workers(config: object) -> int:
