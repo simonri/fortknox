@@ -1,5 +1,6 @@
-"""src/lib/invoices/apply-supplier-payment.ts (invoicing.api.03): the single source of truth for applying a payment
-to a SUPPLIER invoice, the supplier-side mirror of `plan_invoice_payment` (api.invoices.apply_invoice_payment).
+"""src/lib/invoices/apply-supplier-payment.ts (invoicing.api.03, at f55bc8614 by banking.delta.02): applying a payment to
+a SUPPLIER invoice, `plan_invoice_payment` (api.invoices.apply_invoice_payment) under the supplier ledger's refusal code,
+and the whole plan of matching a bank row to a supplier invoice.
 
 `plan_supplier_payment` computes the new paid/remaining/status and REJECTS an overpayment before the caller creates any
 journal entry, so a doomed match never burns a voucher number. With `absorbOreRounding` (callers pass it only for
@@ -8,7 +9,9 @@ residual is booked on BAS 3740 by the line builder.
 
 `plan_supplier_bank_match` is the whole plan of matching one bank row to one supplier invoice: the 6570 bank fee
 split, the overshoot guard, öresavrundning, the SEK and kursdifferens resolution and the kontantmetoden refusals, so
-every door (the dashboard POST, its preview and the v1 POST) plans the same way.
+every door (the dashboard POST, its preview and the v1 POST) plans the same way. A row in another currency than the
+invoice says how much of the remainder it pays through fx_settlement_outcome, at `paymentRate`: a payment far short of it
+is a part payment. 2440 is cleared at `carriedSek` when the ledger can say, so nothing is stranded.
 
 As in apply_invoice_payment, the math runs in the TS's doubles; amounts come back as Decimals, and the result dicts keep
 the TS's camelCase keys, as the bank-match callers read them.
@@ -18,7 +21,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from api.bookkeeping.booking_mode import cash_partial_block_reason
-from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, from_double, js_math_round, round_ore_double, to_double
+from api.bookkeeping.fx_settlement import fx_settlement_outcome
+from api.bookkeeping.ledger_carried_sek import cleared_sek
+from api.currency.currency_utils import is_kronor_currency, sek_of_foreign
+from api.invoices.apply_invoice_payment import plan_invoice_payment
+from api.money import ORE_ROUNDING_SETTLEMENT_MAX, ORE_TOLERANCE, from_double, round_ore_double, to_double
 from api.reconciliation.residual import RESIDUAL_MAX_AMOUNT
 
 _ORE_MAX = to_double(ORE_ROUNDING_SETTLEMENT_MAX)
@@ -33,78 +40,12 @@ def _dec(value: float | None) -> Any:
   return None if value is None else from_double(value)
 
 
-def _round2(x: float) -> float:
-  """`Math.round(x * 100) / 100`."""
-  return js_math_round(x * 100) / 100
-
-
-def _plan_supplier_payment(invoice: Mapping[str, Any], payment: float, absorb_ore: bool) -> dict[str, Any]:
-  """planSupplierPayment on doubles: the plan's amounts stay doubles for plan_supplier_bank_match's own math."""
-  paid = _num(invoice.get("paid_amount")) or 0.0
-  stored_remaining = _num(invoice.get("remaining_amount"))
-  current_remaining = stored_remaining if stored_remaining is not None else to_double(invoice["total"]) - paid
-
-  # With öre absorption the band is open at one krona (a rounded-up whole-krona payment is not an overpayment, but an
-  # excess of exactly one krona is); otherwise the strict half-öre tolerance.
-  overshoots = round_ore_double(payment - current_remaining) >= _ORE_MAX if absorb_ore else payment > current_remaining + _ORE_TOL
-  if overshoots:
-    return {
-      "ok": False,
-      "code": "MATCH_SI_AMOUNT_EXCEEDS_REMAINING",
-      "details": {
-        "transaction_amount": payment,
-        "remaining_amount": round_ore_double(current_remaining),
-        "excess": round_ore_double(payment - current_remaining),
-      },
-    }
-
-  diff = round_ore_double(current_remaining - payment)
-  if absorb_ore and abs(diff) < _ORE_MAX:
-    return {
-      "ok": True,
-      "plan": {
-        "newPaidAmount": round_ore_double(paid + current_remaining),
-        "newRemaining": 0.0,
-        "isFullyPaid": True,
-        "newStatus": "paid",
-        # Only an actual residual needs a 3740 line; an exact payment does not.
-        "oreSettled": abs(diff) >= _ORE_TOL,
-      },
-    }
-
-  new_paid_amount = round_ore_double(paid + payment)
-  new_remaining = max(0.0, round_ore_double(current_remaining - payment))
-  is_fully_paid = new_remaining <= 0
-  return {
-    "ok": True,
-    "plan": {
-      "newPaidAmount": new_paid_amount,
-      "newRemaining": new_remaining,
-      "isFullyPaid": is_fully_paid,
-      "newStatus": "paid" if is_fully_paid else "partially_paid",
-      "oreSettled": False,
-    },
-  }
-
-
-def _decimal_plan(result: dict[str, Any]) -> dict[str, Any]:
-  if not result["ok"]:
-    details = result["details"]
-    return {
-      "ok": False,
-      "code": result["code"],
-      "details": {key: from_double(details[key]) for key in ("transaction_amount", "remaining_amount", "excess")},
-    }
-  plan = result["plan"]
-  return {"ok": True, "plan": {**plan, "newPaidAmount": from_double(plan["newPaidAmount"]), "newRemaining": from_double(plan["newRemaining"])}}
-
-
 def plan_supplier_payment(invoice: Mapping[str, Any], payment_amount_in_invoice_currency: Any, opts: Mapping[str, Any] | None = None) -> dict[str, Any]:
-  """planSupplierPayment: {ok: True, plan: {newPaidAmount, newRemaining, isFullyPaid, newStatus, oreSettled}} or {ok:
-  False, code: 'MATCH_SI_AMOUNT_EXCEEDS_REMAINING', details: {transaction_amount, remaining_amount, excess}}.
-  `payment_amount_in_invoice_currency` must already be in the invoice's currency."""
-  absorb_ore = bool(opts) and opts.get("absorbOreRounding") is True  # type: ignore[union-attr]
-  return _decimal_plan(_plan_supplier_payment(invoice, to_double(payment_amount_in_invoice_currency), absorb_ore))
+  """planSupplierPayment: plan_invoice_payment under the supplier ledger's refusal code
+  (MATCH_SI_AMOUNT_EXCEEDS_REMAINING), the same math on either ledger. `payment_amount_in_invoice_currency` must already
+  be in the invoice's currency."""
+  planned = plan_invoice_payment(invoice, payment_amount_in_invoice_currency, opts)
+  return planned if planned["ok"] else {**planned, "code": "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"}
 
 
 def _split_supplier_bank_fee(payment_amount: float, remaining: float, bank_sek: float | None, invoice_rate: float | None, absorb: bool) -> dict[str, Any]:
@@ -119,7 +60,7 @@ def _split_supplier_bank_fee(payment_amount: float, remaining: float, bank_sek: 
   if bank_sek is not None:
     fee_sek: float | None = round_ore_double((bank_sek * excess) / payment_amount)
   elif invoice_rate is not None and invoice_rate > 0:
-    fee_sek = round_ore_double(excess * invoice_rate)
+    fee_sek = to_double(sek_of_foreign(excess, invoice_rate))
   else:
     fee_sek = None
   if fee_sek is None or fee_sek <= 0 or fee_sek > RESIDUAL_MAX_AMOUNT:
@@ -150,12 +91,15 @@ def split_supplier_bank_fee(args: Mapping[str, Any]) -> dict[str, Any]:
 def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   """planSupplierBankMatch: the whole payment plan of matching one bank row (`args.transaction` {amount (negative),
   currency, amount_sek?}) to one supplier invoice (`args.invoice` {total, paid_amount?, remaining_amount?, currency,
-  exchange_rate?, registration_journal_entry_id?}) under `args.accountingMethod`. Pure, and it refuses up front what
-  the generator would refuse mid-booking, so no voucher number is burnt.
+  exchange_rate?, registration_journal_entry_id?}) under `args.accountingMethod`. `args.paymentRate` is SEK per unit of
+  the invoice's currency on the payment day (None reads the band at the invoice's own rate), `args.carriedSek` what 244x
+  carries for the invoice (None when the ledger cannot say). Pure, and it refuses up front what the generator would refuse
+  mid-booking, so no voucher number is burnt.
 
   {ok: True, plan: {newPaidAmount, newRemaining, isFullyPaid, newStatus, oreSettled, settledAmount, bankFeeSek,
   booking}} (booking {kind: 'cash', settledBankSek, bankFeeSek} | {kind: 'clearing', paymentAmount,
-  exchangeRateDifference?, sekClearingDebt?, bankFeeSek}; settledBankSek is None where the TS left it undefined) or
+  exchangeRateDifference?, sekClearingDebt?, bankFeeSek, apInInvoiceCurrency? (a foreign invoice: the units of its
+  currency cleared off 2440)}; settledBankSek is None where the TS left it undefined) or
   {ok: False, code, details}."""
   invoice, transaction = args["invoice"], args["transaction"]
   accounting_method = args.get("accountingMethod") or "accrual"
@@ -177,7 +121,7 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
     bank_sek_row = abs(amount_sek) if amount_sek is not None else None
 
   # A same-currency row that pays MORE than the remaining settles the invoice in full with the excess on 6570; a
-  # cross-currency match settles whatever remains.
+  # cross-currency match reads the band below.
   invoice_fx_rate = _num(invoice.get("exchange_rate"))
   fee_split = (
     _split_supplier_bank_fee(tx_amount_abs, remaining, bank_sek_row, 1.0 if invoice_currency == "SEK" else invoice_fx_rate, is_pure_sek)
@@ -187,19 +131,41 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   bank_fee_sek = fee_split["feeSek"] if fee_split else 0.0
   payment_amount_invoice_currency = fee_split["paymentAmount"] if fee_split else remaining
 
-  ledger = _plan_supplier_payment(
+  # A row in another currency states kronor, so its share of the remainder is read at the payment-day rate. A foreign row
+  # with no SEK on file states neither: it settles at the booked SEK with no kursdifferens, as below.
+  if not same_currency and bank_sek_row is not None:
+    payment_rate = _num(args.get("paymentRate"))
+    band_rate = 1.0 if is_kronor_currency(invoice_currency) else payment_rate if payment_rate is not None else invoice_fx_rate
+    if not band_rate or band_rate <= 0:
+      return {"ok": False, "code": "SI_FX_RATE_MISSING", "details": {"transaction_currency": transaction_currency, "invoice_currency": invoice_currency}}
+    fx = fx_settlement_outcome(bank_sek_row, band_rate, remaining, "supplier")
+    if fx.outcome == "refused":
+      return {
+        "ok": False,
+        "code": "MATCH_SI_AMOUNT_EXCEEDS_REMAINING",
+        "details": {
+          "transaction_amount": from_double(fx.paid_in_invoice_currency),
+          "remaining_amount": from_double(round_ore_double(remaining)),
+          "excess": from_double(round_ore_double(fx.paid_in_invoice_currency - remaining)),
+        },
+      }
+    payment_amount_invoice_currency = fx.paid_in_invoice_currency
+
+  ledger = plan_supplier_payment(
     {"total": invoice["total"], "paid_amount": invoice.get("paid_amount"), "remaining_amount": remaining},
     payment_amount_invoice_currency,
-    is_pure_sek,
+    {"absorbOreRounding": is_pure_sek},
   )
   if not ledger["ok"]:
-    return _decimal_plan(ledger)
+    return ledger
 
-  # SEK the invoice was booked at for this portion, rounded as the registration entry rounded it.
+  # SEK the invoice was booked at for this portion: face value for a SEK invoice; for a foreign one what 244x carries, so a
+  # full settlement clears exactly what the registration left, else portion x rate; else unknown.
+  carried = args.get("carriedSek")
   if invoice_currency == "SEK":
     booked_sek: float | None = payment_amount_invoice_currency
-  elif invoice_fx_rate and invoice_fx_rate > 0:
-    booked_sek = _round2(payment_amount_invoice_currency * invoice_fx_rate)
+  elif carried is not None or (invoice_fx_rate is not None and invoice_fx_rate > 0):
+    booked_sek = to_double(cleared_sek(amount=payment_amount_invoice_currency, remaining=remaining, carried=carried, rate=invoice_fx_rate or 0))
   else:
     booked_sek = None
 
@@ -210,9 +176,9 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
     return {"ok": False, "code": "SI_FX_RATE_MISSING", "details": {"transaction_currency": transaction_currency, "invoice_currency": invoice_currency}}
   original_booked_sek = booked_sek if booked_sek is not None else actual_bank_sek
   # Positive = kursvinst, negative = kursförlust.
-  exchange_rate_difference = _round2(original_booked_sek - actual_bank_sek)
+  exchange_rate_difference = round_ore_double(original_booked_sek - actual_bank_sek)
 
-  full_settlement = not same_currency or ledger["plan"]["isFullyPaid"]
+  full_settlement = ledger["plan"]["isFullyPaid"]
 
   # Route on the invoice's booking state: only a true kontantmetoden invoice (no registration verifikat) books expense
   # and VAT at payment.
@@ -243,6 +209,7 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
       "details": {"reason": cash_block, "payment_amount": from_double(tx_amount_abs), "remaining_amount": from_double(remaining)},
     }
 
+  settled_amount = from_double(round_ore_double(to_double(ledger["plan"]["newPaidAmount"]) - (paid or 0.0)))
   booking: dict[str, Any]
   if use_cash_entry:
     settled_bank_sek = actual_bank_sek if is_pure_sek or exchange_rate_difference != 0 else None
@@ -267,13 +234,15 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
     }
   else:
     booking = {"kind": "clearing", "paymentAmount": from_double(actual_bank_sek), "bankFeeSek": from_double(bank_fee_sek)}
+  if booking["kind"] == "clearing" and not is_pure_sek and not is_kronor_currency(invoice_currency):
+    # A foreign invoice's 2440 line also carries the units it clears.
+    booking["apInInvoiceCurrency"] = settled_amount
 
-  plan = _decimal_plan(ledger)["plan"]
   return {
     "ok": True,
     "plan": {
-      **plan,
-      "settledAmount": from_double(round_ore_double(ledger["plan"]["newPaidAmount"] - (paid or 0.0))),
+      **ledger["plan"],
+      "settledAmount": settled_amount,
       "bankFeeSek": from_double(bank_fee_sek),
       "booking": booking,
     },

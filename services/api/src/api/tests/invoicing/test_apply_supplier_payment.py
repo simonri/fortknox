@@ -211,7 +211,7 @@ class TestPlanSupplierBankMatchFaktureringsmetodenForeignCurrency:
   def test_clears_2440_at_the_booked_sek_and_books_the_kursvinst_against_the_bank_sek(self) -> None:
     r = plan(eur(), tx(-100, "EUR", -1050))
     assert matches(r, {"ok": True, "plan": {"newStatus": "paid", "settledAmount": 100}})
-    assert r["plan"]["booking"] == {"kind": "clearing", "paymentAmount": 1100, "exchangeRateDifference": 50, "bankFeeSek": 0}
+    assert r["plan"]["booking"] == {"kind": "clearing", "paymentAmount": 1100, "exchangeRateDifference": 50, "bankFeeSek": 0, "apInInvoiceCurrency": 100}
 
   def test_a_sek_row_paying_a_foreign_invoice_settles_what_remains_with_the_kursforlust(self) -> None:
     r = plan(eur(), tx(-1150))
@@ -221,12 +221,19 @@ class TestPlanSupplierBankMatchFaktureringsmetodenForeignCurrency:
   def test_a_foreign_row_without_amount_sek_books_at_the_invoice_rate_with_no_kursdifferens(self) -> None:
     r = plan(eur(), tx(-100, "EUR"))
     assert r["ok"] is True
-    assert r["plan"]["booking"] == {"kind": "clearing", "paymentAmount": 1100, "bankFeeSek": 0}
+    assert r["plan"]["booking"] == {"kind": "clearing", "paymentAmount": 1100, "bankFeeSek": 0, "apInInvoiceCurrency": 100}
 
   def test_splits_a_eur_card_fee_on_top_at_the_bank_row_rate(self) -> None:
     r = plan(eur(total=1739.43, remaining_amount=1739.43, exchange_rate=11.055), tx(-1749.7, "EUR", -19382.3))
     assert matches(r, {"ok": True, "plan": {"newStatus": "paid", "newPaidAmount": D("1739.43"), "bankFeeSek": D("113.77")}})
-    assert r["plan"]["booking"] == {"kind": "clearing", "paymentAmount": D("19229.4"), "exchangeRateDifference": D("-39.13"), "bankFeeSek": D("113.77")}
+    # apInInvoiceCurrency is the invoice's EUR, not the row's: the fee is not 2440's.
+    assert r["plan"]["booking"] == {
+      "kind": "clearing",
+      "paymentAmount": D("19229.4"),
+      "exchangeRateDifference": D("-39.13"),
+      "bankFeeSek": D("113.77"),
+      "apInInvoiceCurrency": D("1739.43"),
+    }
 
   def test_refuses_when_neither_the_bank_row_nor_the_invoice_yields_a_sek_figure(self) -> None:
     assert plan(eur(exchange_rate=None), tx(-100, "EUR")) == {

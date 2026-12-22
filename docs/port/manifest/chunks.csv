@@ -659,7 +659,7 @@ documents.delta.03,documents,delta,1,17,924,src/lib/documents/voucher-ref-resolv
 ledger.delta.01,ledger,delta,1,59,3050,scripts/generate-taxonomy-registry.ts,src/lib/currency/__tests__/currencies.test.ts,done,all 59 rows closed; the tagging routes' lock verdict waits on bookkeeping's period_lock_verdict stub (RULINGS 14)
 ledger.delta.02,ledger,delta,1,33,3048,src/lib/currency/__tests__/riksbanken.test.ts,policy:projects.projects_update,done,"all 33 rows closed in three parts (the tests rows that follow a file closed with it); cases ported at head: account-usage-counts 6/6, dimensions-substrate 22/22, dimension-retag 17/17 (comment only)"
 banking.delta.01,banking,delta,2,16,3175,scripts/heal-twin-cash-accounts.ts,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,16 rows closed in three parts
-banking.delta.02,banking,delta,2,11,3348,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,todo,
+banking.delta.02,banking,delta,2,11,3348,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done,11 of 11 file rows closed in three parts
 banking.delta.03,banking,delta,2,21,3083,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,src/components/transactions/BatchDuplicateDialog.tsx,todo,
 banking.delta.04,banking,delta,2,10,2924,src/components/transactions/BulkBookDialog.tsx,src/components/transactions/JournalEntryPreview.tsx,todo,
 banking.delta.05,banking,delta,2,7,3458,src/components/transactions/MatchAllocationDialog.tsx,src/components/transactions/SuggestionReviewList.tsx,todo,

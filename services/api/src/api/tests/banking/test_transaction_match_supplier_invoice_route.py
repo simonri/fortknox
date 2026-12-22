@@ -552,7 +552,6 @@ class TestNonFxPaths:
     t, inv = await happy(si, amount=-2400, currency_of_invoice="EUR", remaining=200, exchange_rate=11.5)
     assert (await post(client, t, inv)).status_code == 200
 
-  @AT_PIN
   async def test_refuses_a_sek_row_past_the_limit_of_a_foreign_remainder_never_a_kursforlust_of_7_700_kr(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
   ) -> None:
@@ -562,7 +561,6 @@ class TestNonFxPaths:
     assert res.json()["error"]["code"] == "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"
     assert si.payment_entries == []
 
-  @AT_PIN
   async def test_asks_for_the_payment_day_rate_of_the_invoice_currency_on_a_cross_currency_row_and_only_then(
     self, client: httpx.AsyncClient, si: SI, recorder: Recorder
   ) -> None:
@@ -575,7 +573,6 @@ class TestNonFxPaths:
     await post(client, t, inv)
     assert si.rate_calls == []
 
-  @AT_PIN
   async def test_reads_a_part_of_the_remainder_at_the_payment_day_rate_half_a_payment_is_a_partial_not_a_gain(
     self, client: httpx.AsyncClient, session: AsyncSession, si: SI, recorder: Recorder
   ) -> None:
@@ -590,7 +587,6 @@ class TestNonFxPaths:
     row = await fetch_row(session, "supplier_invoices", inv)
     assert (row["status"], float(row["remaining_amount"])) == ("partially_paid", 500)
 
-  @AT_PIN
   async def test_clears_what_2440_carries_on_a_full_settlement_not_the_rate(self, client: httpx.AsyncClient, si: SI, recorder: Recorder) -> None:
     registration = await posted_entry(si.session, si.company, si.user, [("6110", 1965.44, 0), ("2440", 0, 1965.44)])
     t, inv = await happy(si, amount=-1965.43, currency_of_invoice="EUR", remaining=176.7, exchange_rate=11.123, registration_journal_entry_id=registration)

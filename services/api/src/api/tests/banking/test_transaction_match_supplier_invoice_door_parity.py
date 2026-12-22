@@ -23,7 +23,6 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_transaction, replica
 from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, insert_supplier_items, recorder
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -115,12 +114,6 @@ def shape(lines: list[dict[str, Any]]) -> list[list[Any]]:
   return [[row["account_number"], float(row["debit_amount"]), float(row["credit_amount"])] for row in lines]
 
 
-AT_PIN = behind_pin(
-  "files",
-  "src/app/api/transactions/[id]/match-supplier-invoice/route.ts",
-  "the payment-day rate and what 2440 carries (banking.delta.03)",
-)
-
 CASES = [
   pytest.param(Fixture({"amount": -1000}), [["2440", 1000, 0], ["1930", 0, 1000]], ("paid", 1000, 0), 1000, id="an exact SEK payment"),
   pytest.param(
@@ -174,7 +167,6 @@ CASES = [
     ("partially_paid", 50, 50),
     50,
     id="a SEK row of half a EUR invoice: a part payment at the payment-day rate",
-    marks=AT_PIN,
   ),
   pytest.param(
     Fixture(
@@ -184,7 +176,6 @@ CASES = [
     ("paid", 176.7, 0),
     176.7,
     id="a full settlement of a EUR invoice clears what 2440 carries",
-    marks=AT_PIN,
   ),
   pytest.param(
     Fixture({"amount": -1010}, {"registration_journal_entry_id": None}, "cash"),

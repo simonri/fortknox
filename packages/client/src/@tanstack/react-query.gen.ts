@@ -10848,7 +10848,9 @@ export const matchSupplierInvoicePreviewQueryKey = (
  *
  * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
  * builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
- * dimensions on every leg), so it refuses exactly where the commit refuses.
+ * dimensions on every leg), so it refuses exactly where the commit refuses. A deferring company's unbooked invoice
+ * (defer_invoice_booking) is booked first by the Bokför step: `registration_entry` is that verifikat as its dry run builds
+ * it, and `lines` the payment that clears it.
  */
 export const matchSupplierInvoicePreviewOptions = (
   options: Options<MatchSupplierInvoicePreviewData>,

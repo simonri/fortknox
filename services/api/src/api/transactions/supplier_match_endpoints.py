@@ -21,9 +21,12 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
+from api.accounts.ops import attempt
+from api.agent.service import session_failure_response
 from api.bookkeeping import engine
 from api.bookkeeping import supplier_bank_match_entry as bank_match
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import is_bookkeeping_error
@@ -36,11 +39,14 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import ZodModel, zod_output
+from api.companies.accounting_method import SettingsRead, require_accounting_method
 from api.dimensions.resolver import coerce_dimensions_bag
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
+from api.invoices.book_supplier_bank_match import supplier_bank_match_fx
 from api.money import from_double, js_math_round, to_double
+from api.supplier_invoices import registration_first
 from api.transactions.endpoints import router as transactions_router
 
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
@@ -103,6 +109,11 @@ async def _accounting_method(session: AsyncSession, company_id: Any) -> str:
   return (settings or {}).get("accounting_method") or "accrual"
 
 
+async def _settings_read(session: AsyncSession, company_id: Any) -> SettingsRead:
+  read = await attempt(session, "SELECT accounting_method FROM company_settings WHERE company_id = :c", {"c": company_id})
+  return SettingsRead(data=read.first, error=read.error)
+
+
 # ── preview ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -111,7 +122,9 @@ async def _accounting_method(session: AsyncSession, company_id: Any) -> str:
 async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
   builder with the same inputs (the 3740 öresavrundning, the 6570 bank fee, the kursdifferens and the invoice's
-  dimensions on every leg), so it refuses exactly where the commit refuses."""
+  dimensions on every leg), so it refuses exactly where the commit refuses. A deferring company's unbooked invoice
+  (defer_invoice_booking) is booked first by the Bokför step: `registration_entry` is that verifikat as its dry run builds
+  it, and `lines` the payment that clears it."""
   log = ctx.log
   supplier_invoice_id = request.query_params.get("supplier_invoice_id")
   if not _valid_uuid(supplier_invoice_id):
@@ -133,11 +146,28 @@ async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, tr
   if invoice is None:
     return error_response_from_code("MATCH_INVOICE_NOT_FOUND", log, request_id=ctx.request_id)
 
-  accounting_method = await _accounting_method(ctx.session, ctx.company_id)
+  # The preview shows the verifikat the match will post: an unreadable method refuses rather than show a shape it may not
+  # book (accounted#58).
+  accounting_method = require_accounting_method(await _settings_read(ctx.session, ctx.company_id))
   payment_account = await resolve_settlement_account(ctx.session, ctx.company_id, transaction["cash_account_id"], log)
   si_already_booked = bool(invoice.get("registration_journal_entry_id"))
 
-  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method})
+  registration_plan = await registration_first.plan_registration_before_settlement(
+    OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=log), invoice, {"settlementDate": transaction["date"]}
+  )
+  if not registration_plan["ok"]:
+    return session_failure_response(registration_plan, log, ctx.request_id)
+  books_registration_first = registration_plan["required"]
+
+  fx = await supplier_bank_match_fx(
+    ctx.session,
+    ctx.company_id,
+    invoice,
+    transaction,
+    pending_payable_sek=registration_plan["payableSek"] if books_registration_first else None,
+    dry_run=True,
+  )
+  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method, **fx})
   if not planned["ok"]:
     return error_response_from_code(planned["code"], log, request_id=ctx.request_id, details=planned["details"])
   plan = planned["plan"]
@@ -169,6 +199,9 @@ async def match_supplier_invoice_preview(request: Request, ctx: RouteContext, tr
     "lines": lines,
     "invoice_already_booked": si_already_booked,
     "accounting_method": accounting_method,
+    # The registration verifikat the POST books before the payment, or null.
+    "books_registration_first": books_registration_first,
+    "registration_entry": registration_plan["entry"] if books_registration_first else None,
     # Drives the dialog's "markeras som betald" / öresavrundning copy.
     "is_fully_paid": plan["isFullyPaid"],
     "ore_rounding": built["oreDiffSek"] != 0,
@@ -220,7 +253,8 @@ async def match_supplier_invoice(request: Request, ctx: RouteContext, transactio
   payment_account = await resolve_settlement_account(session, company_id, transaction["cash_account_id"], tx_log)
 
   # The one payment plan, refused here BEFORE any verifikat so a doomed match never burns a voucher number.
-  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method})
+  fx = await supplier_bank_match_fx(session, company_id, invoice, transaction)
+  planned = invoices.plan_supplier_bank_match({"invoice": invoice, "transaction": transaction, "accountingMethod": accounting_method, **fx})
   if not planned["ok"]:
     return error_response_from_code(planned["code"], tx_log, request_id=request_id, details=planned["details"])
   plan = planned["plan"]

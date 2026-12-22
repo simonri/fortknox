@@ -10931,7 +10931,7 @@
           "transactions"
         ],
         "summary": "Preview a supplier-invoice match",
-        "description": "Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line\nbuilder with the same inputs (the 3740 \u00f6resavrundning, the 6570 bank fee, the kursdifferens and the invoice's\ndimensions on every leg), so it refuses exactly where the commit refuses.",
+        "description": "Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line\nbuilder with the same inputs (the 3740 \u00f6resavrundning, the 6570 bank fee, the kursdifferens and the invoice's\ndimensions on every leg), so it refuses exactly where the commit refuses. A deferring company's unbooked invoice\n(defer_invoice_booking) is booked first by the Bokf\u00f6r step: `registration_entry` is that verifikat as its dry run builds\nit, and `lines` the payment that clears it.",
         "operationId": "match_supplier_invoice_preview",
         "security": [
           {
