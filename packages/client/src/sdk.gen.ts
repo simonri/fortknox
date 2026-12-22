@@ -124,8 +124,6 @@ import type {
   BasCatalogResponses,
   BasLookupData,
   BasLookupResponses,
-  BatchMatchInvoicesData,
-  BatchMatchInvoicesResponses,
   BatchNoDocumentRequiredData,
   BatchNoDocumentRequiredResponses,
   BatchWorkedHoursData,
@@ -7512,7 +7510,8 @@ export const uncategorizeTransaction = <ThrowOnError extends boolean = false>(
  *
  * The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
  * the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
- * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction.
+ * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row
+ * itself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids.
  */
 export const transactionUnderlag = <ThrowOnError extends boolean = false>(
   options: Options<TransactionUnderlagData, ThrowOnError>,
@@ -7558,25 +7557,6 @@ export const duplicatePaymentCheck = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Suggest invoice matches for income rows
- *
- * Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
- * are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).
- */
-export const batchMatchInvoices = <ThrowOnError extends boolean = false>(
-  options?: Options<BatchMatchInvoicesData, ThrowOnError>,
-): RequestResult<BatchMatchInvoicesResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    BatchMatchInvoicesResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/batch-match-invoices",
-    ...options,
-  });
-
-/**
  * Preview a supplier-invoice match
  *
  * Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line
@@ -7607,8 +7587,12 @@ export const matchSupplierInvoicePreview = <
 /**
  * Match a transaction to a supplier invoice
  *
- * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
- * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ * Match a negative transaction (expense) to a supplier invoice: a person confirms a suggestion. The booking itself (the
+ * booked-row gate, plan, verifikat, ledger update, payment row, link, log, events) is book_supplier_bank_match, shared with the
+ * v1 door, the Inkorg and the debit of a bank payment order. A row that is already booked answers 409
+ * MATCH_SI_TX_ALREADY_BOOKED; the dialog then offers to reverse the row's own categorization and resends with
+ * storno_existing. A verifikat that already books the payment answers 409 MATCH_SI_POSSIBLE_DUPLICATE; "Skapa ny verifikation
+ * ändå" resends with force bound to it.
  */
 export const matchSupplierInvoice = <ThrowOnError extends boolean = false>(
   options: Options<MatchSupplierInvoiceData, ThrowOnError>,

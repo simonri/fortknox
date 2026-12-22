@@ -10,12 +10,10 @@
   POST   /transactions/{id}/uncategorize                 storno the row's verifikat and reset its categorization
   GET    /transactions/{id}/underlag                     the document behind the row, from either door, and its facts
   GET    /transactions/{id}/duplicate-payment-check      the verifikat (or set) that may already book the row
-  POST   /transactions/batch-match-invoices              suggestion pointers for uncategorized income rows
 
 Success shapes and failure envelopes are those of the TS routes.
 """
 
-import contextlib
 import re
 from typing import Any
 
@@ -323,7 +321,8 @@ async def uncategorize_transaction(ctx: RouteContext, transaction_id: str) -> Re
   if entry["status"] != "posted":
     return JSONResponse({"error": "Journal entry is not posted"}, status_code=400)
 
-  # Storno reversal (legally compliant: never deletes).
+  # Storno reversal (legally compliant: never deletes). The posting port records ledger.storno of the bank line
+  # (user_created) while POSTING_EVENTS is on; it is off until bookkeeping.api.18, so the engine is called directly.
   try:
     await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, str(transaction["journal_entry_id"]))
   except Exception as err:
@@ -351,8 +350,16 @@ async def uncategorize_transaction(ctx: RouteContext, transaction_id: str) -> Re
 async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Response:
   """The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
   the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
-  off it: the inbox item's reading, or for a document that never went through the inbox its own extraction."""
-  tx = await _one(ctx, "SELECT id, document_id FROM transactions WHERE company_id = :c AND id = CAST(:id AS uuid)", {"c": ctx.company_id, "id": transaction_id})
+  off it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row
+  itself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids."""
+  tx = await _one(
+    ctx,
+    """
+      SELECT id, document_id, date, description, merchant_name, amount, currency FROM transactions
+      WHERE company_id = :c AND id = CAST(:id AS uuid)
+    """,
+    {"c": ctx.company_id, "id": transaction_id},
+  )
   if not tx:
     return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
@@ -385,11 +392,20 @@ async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Respon
   if facts and not facts["kind"] and item and item["kind_hint"]:
     facts["kind"] = item["kind_hint"]
 
+  row = pg_row(tx)
   data: TransactionUnderlag = {
     "source": source,
     "document": document,  # type: ignore[typeddict-item]
     "inbox_item_id": str(item["id"]) if item else None,
     "facts": facts,
+    "row": {
+      "date": row["date"],
+      # The text the proposals name a bank row by (the counterparty, else the title).
+      "text": row["merchant_name"] or row["description"] or None,
+      "amount": row["amount"],
+      # NULL is the legacy spelling of the column default.
+      "currency": row["currency"] if row["currency"] is not None else "SEK",
+    },
   }
   return _json({"data": data})
 
@@ -466,69 +482,3 @@ async def duplicate_payment_check(request: Request, ctx: RouteContext, transacti
     ctx.log.warning("explaining-voucher-set detection failed", error=str(err))
 
   return _json({"candidate": candidate, "candidate_set": candidate_set})
-
-
-# ── batch-match-invoices ───────────────────────────────────────────────────────────────────────────────────────────
-
-
-@router.post("/transactions/batch-match-invoices", summary="Suggest invoice matches for income rows", response_model=None)
-@with_route_context("transaction.batch_match_invoices", require_write=True)
-async def batch_match_invoices(ctx: RouteContext) -> Response:
-  """Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
-  are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning)."""
-  try:
-    async with ctx.session.begin_nested():
-      transactions = [
-        pg_row(r)
-        for r in (
-          await ctx.session.execute(
-            text("""
-              SELECT * FROM transactions
-              WHERE company_id = :c AND is_business IS NULL AND amount > 0 AND potential_invoice_id IS NULL AND invoice_id IS NULL
-              ORDER BY date DESC LIMIT 50
-            """),
-            {"c": ctx.company_id},
-          )
-        )
-        .mappings()
-        .all()
-      ]
-  except DBAPIError:
-    return JSONResponse({"error": "Failed to fetch transactions"}, status_code=500)
-
-  # Open begäran, loaded once: the matcher is pure and the table is tiny.
-  open_rot_rut_requests = await invoices.load_open_rot_rut_payout_requests(ctx.session, str(ctx.company_id))
-
-  matched = 0
-  matched_invoice_ids: set[str] = set()
-  for tx in transactions:
-    try:
-      best_match = await invoices.get_best_invoice_match(ctx.session, str(ctx.company_id), tx, 0.50)
-      if best_match and str(best_match["invoice"]["id"]) not in matched_invoice_ids:
-        # The TS did not read this update's error: a failed write still counts.
-        with contextlib.suppress(DBAPIError):
-          async with ctx.session.begin_nested():
-            await ctx.session.execute(
-              text("UPDATE transactions SET potential_invoice_id = :inv WHERE id = :id AND company_id = :c"),
-              {"inv": best_match["invoice"]["id"], "id": tx["id"], "c": ctx.company_id},
-            )
-        matched_invoice_ids.add(str(best_match["invoice"]["id"]))
-        matched += 1
-        continue
-
-      if open_rot_rut_requests and not tx.get("potential_rot_rut_payout_request_id"):
-        payout_match = invoices.find_rot_rut_payout_match(tx, open_rot_rut_requests)
-        if payout_match:
-          # A hint that never persisted must not drain the pool or count: a failed update raises.
-          async with ctx.session.begin_nested():
-            await ctx.session.execute(
-              text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :id AND company_id = :c"),
-              {"r": payout_match["request"]["id"], "id": tx["id"], "c": ctx.company_id},
-            )
-          # One payout per begäran: drain so a same-amount sibling can't claim it.
-          open_rot_rut_requests = [r for r in open_rot_rut_requests if r["id"] != payout_match["request"]["id"]]
-          matched += 1
-    except Exception:
-      continue
-
-  return JSONResponse({"processed": len(transactions), "matched": matched})

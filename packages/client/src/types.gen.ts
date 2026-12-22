@@ -6960,20 +6960,6 @@ export type DuplicatePaymentCheckResponses = {
   200: unknown;
 };
 
-export type BatchMatchInvoicesData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/transactions/batch-match-invoices";
-};
-
-export type BatchMatchInvoicesResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type MatchSupplierInvoicePreviewData = {
   body?: never;
   path: {

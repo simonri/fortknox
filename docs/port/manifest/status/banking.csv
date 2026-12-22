@@ -108,37 +108,37 @@ files,src/lib/bank-sync/ingest-route.ts,done,"services/api/src/api/open_banking/
 db_objects,function:persist_bank_sync_result,delta,delta b0b481b9d..f55bc8614: +28/-3; services/api/src/api/open_banking/bank_sync.py persist_bank_sync_result_rpc
 db_objects,function:persist_bank_sync_failure,done,services/api/src/api/open_banking/bank_sync.py persist_bank_sync_failure
 files,src/app/api/transactions/route.ts,delta,delta b0b481b9d..f55bc8614: +51/-40; services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
-files,src/app/api/transactions/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +259/-16; services/api/src/api/tests/banking/test_transactions_list_route.py
+files,src/app/api/transactions/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transactions_list_route.py
 files,src/app/api/transactions/[id]/route.ts,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
 files,src/app/api/transactions/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_record_route.py
 files,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,done,services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/refresh-exchange-rate)
 files,src/app/api/transactions/[id]/ignore/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/transactions/records_endpoints.py (POST/DELETE /transactions/{id}/ignore, uuid path check; user_id is passed, recorded once banking.delta.18 brings ignore.ts)"
 files,src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_ignore_route.py
-files,src/app/api/transactions/[id]/uncategorize/route.ts,delta,delta b0b481b9d..f55bc8614: +15/-6; services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/uncategorize)
+files,src/app/api/transactions/[id]/uncategorize/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/records_endpoints.py (POST /transactions/{id}/uncategorize; the posting port is off until bookkeeping.api.18, so the engine is called directly)"
 files,src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_uncategorize_route.py
-files,src/app/api/transactions/[id]/underlag/route.ts,delta,delta b0b481b9d..f55bc8614: +18/-3; services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/underlag)
-files,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +20/-1; services/api/src/api/tests/banking/test_transaction_underlag_route.py
+files,src/app/api/transactions/[id]/underlag/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/underlag)
+files,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transaction_underlag_route.py
 files,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/transactions/records_endpoints.py (GET /transactions/{id}/duplicate-payment-check; hands the detector cashAccountId and skipClaimed for ?side=supplier; the detector reads both once invoicing.delta.14 lands)
 files,src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_duplicate_payment_check_route.py
-files,src/app/api/transactions/batch-match-invoices/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/transactions/records_endpoints.py (POST /transactions/batch-match-invoices; matchers are invoicing stubs)
-files,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/banking/test_transactions_batch_match_invoices_route.py
+files,src/app/api/transactions/batch-match-invoices/route.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
+files,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
 files,src/lib/transactions/ignore.ts,delta,delta b0b481b9d..f55bc8614: +89/-40; ported early by banking.api.02: services/api/src/api/transactions/ignore.py
 files,src/lib/transactions/underlag-read.ts,delta,delta b0b481b9d..f55bc8614: +9/-1; ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
 routes,src/app/api/transactions/route.ts,delta,delta b0b481b9d..f55bc8614: +51/-40; GET/POST /transactions
 routes,src/app/api/transactions/[id]/route.ts,done,DELETE/PATCH /transactions/{transaction_id}
 routes,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,done,POST /transactions/{transaction_id}/refresh-exchange-rate
 routes,src/app/api/transactions/[id]/ignore/route.ts,done,POST/DELETE /transactions/{transaction_id}/ignore
-routes,src/app/api/transactions/[id]/uncategorize/route.ts,delta,delta b0b481b9d..f55bc8614: +15/-6; POST /transactions/{transaction_id}/uncategorize
-routes,src/app/api/transactions/[id]/underlag/route.ts,delta,delta b0b481b9d..f55bc8614: +18/-3; GET /transactions/{transaction_id}/underlag
+routes,src/app/api/transactions/[id]/uncategorize/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/{transaction_id}/uncategorize
+routes,src/app/api/transactions/[id]/underlag/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET /transactions/{transaction_id}/underlag
 routes,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,GET /transactions/{transaction_id}/duplicate-payment-check
-routes,src/app/api/transactions/batch-match-invoices/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); POST /transactions/batch-match-invoices
-tests,src/app/api/transactions/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +259/-16; cases 9/9 (test_transactions_list_route.py)
+routes,src/app/api/transactions/batch-match-invoices/route.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
+tests,src/app/api/transactions/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 24/24 (test_transactions_list_route.py; 14 strict behind_pin on transactions/route.ts, banking.delta.03 part 2)"
 tests,src/app/api/transactions/[id]/__tests__/route.test.ts,done,"cases 20/20 (test_transaction_record_route.py; it.each parametrized, 21 pytest items)"
 tests,src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 13/13 (tests/banking/test_transaction_ignore_route.py)
 tests,src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
-tests,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +20/-1; cases 6/6 (test_transaction_underlag_route.py)
+tests,src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 7/7 (test_transaction_underlag_route.py)
 tests,src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 6/6 (tests/banking/test_transaction_duplicate_payment_check_route.py)
-tests,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 (test_transactions_batch_match_invoices_route.py)
+tests,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
 db_objects,function:release_reversed_entry_transactions,done,services/api/src/api/transactions/service.py release_reversed_entry_transactions (banking.api.02)
 stubs,api.transactions.service.release_reversed_entry_transactions,done,ported: services/api/src/api/transactions/service.py (banking.api.02)
 stubs,api.transactions.service.read_underlag_facts,done,"ported: services/api/src/api/transactions/underlag_read.py, delegated from service.py (banking.api.02); the documents extraction-status case keeps its needs_stub marker for wave 7 to lift"
@@ -160,7 +160,7 @@ files,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,d
 files,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_match_invoice_preview_parity.py
 files,src/app/api/transactions/[id]/match-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/transactions/invoice_match_endpoints.py (GET /transactions/{id}/match-invoice/preview)
 files,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_invoice_preview_route.py
-files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,delta,delta b0b481b9d..f55bc8614: +42/-308; services/api/src/api/transactions/supplier_match_endpoints.py (POST /transactions/{id}/match-supplier-invoice; planSupplierBankMatch and emitSupplierInvoicePaidIfSettled are invoicing stubs)
+files,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/supplier_match_endpoints.py (POST /transactions/{id}/match-supplier-invoice) over api.invoices.book_supplier_bank_match (invoicing.api.22, ported ahead)"
 files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_route.py
 files,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_door_parity.py
 files,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/transactions/supplier_match_endpoints.py (GET /transactions/{id}/match-supplier-invoice/preview) over api.supplier_invoices.registration_first, api.invoices.book_supplier_bank_match.supplier_bank_match_fx and plan_supplier_bank_match, ported ahead; the momskoder of a reverse-charge cash preview wait for bookkeeping.delta.22 (strict behind_pin)"
@@ -187,12 +187,12 @@ files,src/lib/transactions/__tests__/underlag-read.test.ts,done,ported early by 
 files,src/lib/transactions/__tests__/category-suggestions.test.ts,delta,delta b0b481b9d..f55bc8614: +171/-2; ported early by banking.api.02: services/api/src/api/tests/banking/test_category_suggestions_lib.py
 files,src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_bulk_book_dimension_policy.py
 files,tests/pg/release-reversed-entry-transactions.pg.test.ts,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_pg_release_reversed_entry_transactions.py
-routes,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,delta,delta b0b481b9d..f55bc8614: +42/-308; POST /transactions/{transaction_id}/match-supplier-invoice
+routes,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/{transaction_id}/match-supplier-invoice
 routes,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-supplier-invoice/preview
 routes,src/app/api/transactions/[id]/match-batch/route.ts,done,POST /transactions/{transaction_id}/match-batch
 routes,src/app/api/transactions/bulk-book/route.ts,delta,delta b0b481b9d..f55bc8614: +33/-10; POST /transactions/bulk-book
 routes,src/app/api/transactions/suggest-categories/route.ts,delta,delta b0b481b9d..f55bc8614: +28/-5; POST /transactions/suggest-categories
-tests,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 66/66 (test_transaction_match_supplier_invoice_route.py; 12 strict behind_pin on match-supplier-invoice/route.ts, banking.delta.03, and 2 it.each rows on bookkeeping/payment-sync.ts, bookkeeping.delta.21)"
+tests,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02 and .03: cases 66/66 (test_transaction_match_supplier_invoice_route.py plus 3 of its own on the unwind; 2 it.each rows strict behind_pin on bookkeeping/payment-sync.ts, bookkeeping.delta.21)"
 tests,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 2/2 (test_transaction_match_supplier_invoice_door_parity.py: 13 dashboard cases; the v1 equality half is needs_stub until public_api ports the v1 route)
 tests,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 23/23 (test_transaction_match_supplier_invoice_preview_route.py, plus 3 of its own, one strict behind_pin on bookkeeping/supplier-invoice-entries.ts)"
 tests,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 42/42 (tests/banking/test_transaction_match_batch_route.py (15 tests strict behind_pin on match-batch.ts, banking.delta.19; the preview ones also on batch-allocation-preview.ts, invoicing.delta.13))"
@@ -721,3 +721,7 @@ stubs,api.supplier_invoices.registration_first,done,implemented by banking.delta
 stubs,api.invoices.book_supplier_bank_match.supplier_bank_match_fx,done,implemented by banking.delta.02
 stubs,api.invoices.apply_supplier_payment.plan_supplier_bank_match,done,implemented by banking.delta.02
 chunks,banking.delta.02,done,11 of 11 file rows closed in three parts
+files,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.json,done,services/api/src/api/tests/banking/uncategorize.engine-input.json (verbatim)
+files,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/banking/test_transaction_uncategorize_engine_input.py
+tests,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.test.ts,done,"cases 5/5 (test_transaction_uncategorize_engine_input.py, each over the 2 doors; 1 live on the session door, the rest needs_stub: the posting port, bookkeeping.api.18, and the v1 uncategorize route)"
+stubs,api.invoices.service.book_supplier_bank_match,done,implemented by banking.delta.03

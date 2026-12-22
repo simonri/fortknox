@@ -52,7 +52,6 @@ import {
   bankSyncCount,
   basCatalog,
   basLookup,
-  batchMatchInvoices,
   batchNoDocumentRequired,
   batchWorkedHours,
   billoWebhook,
@@ -650,7 +649,6 @@ import type {
   BankSyncCountData,
   BasCatalogData,
   BasLookupData,
-  BatchMatchInvoicesData,
   BatchNoDocumentRequiredData,
   BatchWorkedHoursData,
   BatchWorkedHoursError,
@@ -10752,7 +10750,8 @@ export const transactionUnderlagQueryKey = (
  *
  * The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or
  * the inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read
- * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction.
+ * off it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row
+ * itself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids.
  */
 export const transactionUnderlagOptions = (
   options: Options<TransactionUnderlagData>,
@@ -10809,36 +10808,6 @@ export const duplicatePaymentCheckOptions = (
     queryKey: duplicatePaymentCheckQueryKey(options),
   });
 
-/**
- * Suggest invoice matches for income rows
- *
- * Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice
- * are tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).
- */
-export const batchMatchInvoicesMutation = (
-  options?: Partial<Options<BatchMatchInvoicesData>>,
-): UseMutationOptions<
-  unknown,
-  DefaultError,
-  Options<BatchMatchInvoicesData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<BatchMatchInvoicesData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await batchMatchInvoices({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
 export const matchSupplierInvoicePreviewQueryKey = (
   options: Options<MatchSupplierInvoicePreviewData>,
 ) => createQueryKey("matchSupplierInvoicePreview", options);
@@ -10876,8 +10845,12 @@ export const matchSupplierInvoicePreviewOptions = (
 /**
  * Match a transaction to a supplier invoice
  *
- * Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the
- * invoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.
+ * Match a negative transaction (expense) to a supplier invoice: a person confirms a suggestion. The booking itself (the
+ * booked-row gate, plan, verifikat, ledger update, payment row, link, log, events) is book_supplier_bank_match, shared with the
+ * v1 door, the Inkorg and the debit of a bank payment order. A row that is already booked answers 409
+ * MATCH_SI_TX_ALREADY_BOOKED; the dialog then offers to reverse the row's own categorization and resends with
+ * storno_existing. A verifikat that already books the payment answers 409 MATCH_SI_POSSIBLE_DUPLICATE; "Skapa ny verifikation
+ * ändå" resends with force bound to it.
  */
 export const matchSupplierInvoiceMutation = (
   options?: Partial<Options<MatchSupplierInvoiceData>>,

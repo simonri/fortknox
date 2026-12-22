@@ -10814,7 +10814,7 @@
           "transactions"
         ],
         "summary": "The underlag behind a transaction",
-        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction.",
+        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row\nitself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids.",
         "operationId": "transaction_underlag",
         "security": [
           {
@@ -10900,31 +10900,6 @@
         }
       }
     },
-    "/transactions/batch-match-invoices": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Suggest invoice matches for income rows",
-        "description": "Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice\nare tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).",
-        "operationId": "batch_match_invoices",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/transactions/{transaction_id}/match-supplier-invoice/preview": {
       "get": {
         "tags": [
@@ -10977,7 +10952,7 @@
           "transactions"
         ],
         "summary": "Match a transaction to a supplier invoice",
-        "description": "Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the\ninvoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.",
+        "description": "Match a negative transaction (expense) to a supplier invoice: a person confirms a suggestion. The booking itself (the\nbooked-row gate, plan, verifikat, ledger update, payment row, link, log, events) is book_supplier_bank_match, shared with the\nv1 door, the Inkorg and the debit of a bank payment order. A row that is already booked answers 409\nMATCH_SI_TX_ALREADY_BOOKED; the dialog then offers to reverse the row's own categorization and resends with\nstorno_existing. A verifikat that already books the payment answers 409 MATCH_SI_POSSIBLE_DUPLICATE; \"Skapa ny verifikation\n\u00e4nd\u00e5\" resends with force bound to it.",
         "operationId": "match_supplier_invoice",
         "security": [
           {

@@ -29,11 +29,12 @@ from api.bookkeeping import supplier_invoice_entries as entries
 from api.bookkeeping.payment_sync import PaymentEntryLinks, sync_invoice_status_from_payment_entry
 from api.bookkeeping.service import AccountsNotInChartError
 from api.currency import riksbanken
+from api.invoices import book_supplier_bank_match
 from api.invoices import service as invoices
 from api.models.user import User
 from api.reports import service as reports_service
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
-from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, replica
+from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, refuse, replica
 from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, recorder
 from api.tests.ledger import owner_fakes
 from api.tests.ledger.conftest import anonymous
@@ -1081,3 +1082,63 @@ class TestAVerifikatAlreadyBooksThePayment:
     assert res.status_code == 500
     assert (si.created, si.reversed) == ([], [])
     assert await unmatched(session, inv, t)
+
+
+class TestAMatchThatStopsAfterThePaymentVerifikatPosted:
+  """Fortknox's own (book-supplier-bank-match.booked-row.test.ts comes with invoicing.api.22): nothing the match wrote may
+  stay, and its verifikat is cancelled."""
+
+  @pytest.fixture
+  def cancelled(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    ids: list[str] = []
+
+    async def cancel(_session: Any, _company_id: Any, _user_id: Any, entry_id: str, _explanation: str) -> bool:
+      ids.append(entry_id)
+      return True
+
+    monkeypatch.setattr(book_supplier_bank_match, "cancel_orphaned_payment_entry", cancel)
+    return ids
+
+  async def expect_undone(self, si: SI, inv: UUID, t: UUID, cancelled: list[str]) -> None:
+    assert await unmatched(si.session, inv, t)
+    si_row = await fetch_row(si.session, "supplier_invoices", inv)
+    assert (si_row["paid_amount"], si_row["remaining_amount"], si_row["paid_at"], si_row["payment_journal_entry_id"]) == (0, 1000, None, None)
+    tx_row = await fetch_row(si.session, "transactions", t)
+    assert (tx_row["journal_entry_id"], tx_row["is_business"], tx_row["potential_supplier_invoice_id"]) == (None, None, inv)
+    assert cancelled == si.entry_ids
+
+  @pytest.mark.parametrize(
+    ("table", "operation", "errcode", "status", "code"),
+    [
+      ("supplier_invoice_payments", "INSERT", "23505", 409, "MATCH_SI_DUPLICATE_PAYMENT"),
+      ("supplier_invoice_payments", "INSERT", "42P01", 500, "MATCH_SI_RECORD_PAYMENT_FAILED"),
+    ],
+  )
+  async def test_a_payment_that_cannot_be_recorded_undoes_the_match(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder, cancelled: list[str], table: str, operation: str, errcode: str, status: int, code: str
+  ) -> None:
+    t, inv = await happy(si, amount=-1000, remaining=1000)
+    async with replica(si.session):
+      await si.session.execute(text("UPDATE transactions SET potential_supplier_invoice_id = :i WHERE id = :t"), {"i": inv, "t": t})
+    async with refuse(si.session, table, operation, errcode=errcode):
+      res = await post(client, t, inv)
+    assert (res.status_code, res.json()["error"]["code"]) == (status, code)
+    await self.expect_undone(si, inv, t, cancelled)
+
+  async def test_a_row_claimed_meanwhile_cancels_the_verifikat_and_answers_409(
+    self, client: httpx.AsyncClient, si: SI, recorder: Recorder, cancelled: list[str], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    t, inv = await happy(si, amount=-1000, remaining=1000)
+    create = engine.create_journal_entry
+
+    async def raced(*args: Any, **kwargs: Any) -> Any:
+      other = await posted_entry(si.session, si.company, si.user)
+      await si.session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :t"), {"je": other, "t": t})
+      return await create(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "create_journal_entry", raced)
+    res = await post(client, t, inv)
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "MATCH_SI_TX_ALREADY_BOOKED")
+    assert res.json()["error"]["details"] == {"journal_entry_id": None, "voucher": None, "via": "concurrent", "storno_allowed": False}
+    assert await unmatched(si.session, inv, t)
+    assert cancelled == si.entry_ids
