@@ -1,6 +1,6 @@
 "use client";
 
-// Port of Accounted's src/components/parties/SetoffDialog.tsx (parties.web.04), ported early by parties.delta.02 for CounterpartyOpenItems.
+// Port of Accounted's src/components/parties/SetoffDialog.tsx.
 
 import { Button } from "@fortknox/ui/components/button";
 import {

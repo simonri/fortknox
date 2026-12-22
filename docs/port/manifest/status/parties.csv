@@ -391,8 +391,8 @@ files,src/lib/suppliers/__tests__/update-supplier.test.ts,done,services/api/src/
 tests,src/lib/suppliers/__tests__/update-supplier.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 16/19; dropped 3: the missing-column retry; ported early by parties.delta.02
 files,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 tests,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
-files,src/components/parties/CounterpartyOpenItems.tsx,done,apps/web/src/components/parties/CounterpartyOpenItems.tsx; ported early by parties.delta.02; renders nothing until GET /parties/{id}/open-items (parties.api.04)
-files,src/components/parties/SetoffDialog.tsx,done,"apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; its POST is the set-off route's, not ported yet"
+files,src/components/parties/CounterpartyOpenItems.tsx,done,apps/web/src/components/parties/CounterpartyOpenItems.tsx; ported early by parties.delta.02; renders nothing until invoicing.api.22 fills the balance stub behind GET /parties/{id}/open-items
+files,src/components/parties/SetoffDialog.tsx,done,"apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; the booking behind POST /parties/{id}/setoffs is invoicing.api.22/.23's stub"
 files,src/components/parties/region-name.ts,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02
 files,src/lib/vendor-marks/index.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/index.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
 files,src/lib/vendor-marks/marks.ts,done,"services/api/src/api/parties/vendor_marks.py (match and titles) and apps/web/src/lib/vendor-marks/marks.ts (marks and colours, parties.delta.02); ported early by parties.api.04 part 2"
@@ -506,3 +506,5 @@ tests,src/lib/vendor-logos/__tests__/run.test.ts,done,cases 11/11; services/api/
 stubs,api.parties.vendor_logos.run.run_vendor_logos,done,closed by parties.api.05: services/api/src/api/parties/vendor_logos/run.py
 stubs,api.parties.vendor_logos.vendor_logo_urls,done,"closed by parties.api.05: services/api/src/api/parties/vendor_logos/read.py; it takes the caller's session, passed by GET /inkorg/expectations"
 chunks,parties.api.05,done,10 of 10 file rows closed (7 ported early by parties.api.04 part 2)
+chunks,parties.web.04,done,"7 of 7 file rows closed (all ported early by parties.delta.01/.02, checked against the pin here); Accounted had no tests of these components (0 cases); 20 new vitest cases"
+stubs,web:source-pin suites waiting on parties.web.04,done,"parties.web.04 is done, so waitingFor no longer names it for -sales-purchasing-layout.test.ts"

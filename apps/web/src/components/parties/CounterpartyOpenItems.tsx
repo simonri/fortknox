@@ -1,6 +1,6 @@
 "use client";
 
-// Port of Accounted's src/components/parties/CounterpartyOpenItems.tsx (parties.web.04), ported early by parties.delta.02 for PartyDossier. Until GET /parties/{id}/open-items lands (parties.api.04) the read answers nothing and the section does not render.
+// Port of Accounted's src/components/parties/CounterpartyOpenItems.tsx. GET /parties/{id}/open-items is up, but the balance behind it is a stub until invoicing.api.22: the read answers nothing and the section does not render.
 
 import { Button } from "@fortknox/ui/components/button";
 import { VTD_CLASS } from "@fortknox/ui/components/dry-table";
