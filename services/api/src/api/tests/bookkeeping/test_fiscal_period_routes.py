@@ -1,9 +1,7 @@
 """Ports of the fiscal-period create and edit route tests:
 
-- src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts (33; the pin's 8 long-gap cases wait for createFiscalPeriod at
-  the pin, bookkeeping.delta.26)
-- src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts (30; the pin's 18 re-date cases wait for
-  redate_fiscal_period and fiscal-year-service.ts's delta, bookkeeping.delta.26)
+- src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts (33)
+- src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts (30)
 
 Accounted's tests queued Supabase results per call; here the periods, company settings and entity type are rows in the
 migrated database, and the fiscal-year service runs for real. The overlap cases put the colliding period in the
@@ -257,11 +255,8 @@ class TestCreateFiscalPeriod:
 
 # ── POST /bookkeeping/fiscal-periods: a gap longer than one räkenskapsår (crm#1982) ─────────────────────────────
 # An SIE import of an old year beside the year onboarding created leaves a hole of several years. One year can never
-# close it (the 18 month cap, BFL 3 kap.), so "reach the successor" refused every create. At the pin the rule lives in
-# createFiscalPeriod (fiscal-year-service.ts), whose delta is bookkeeping.delta.26: these cases wait for it. The TS ran
-# them against an in-memory fiscal_periods table; here the rows are real.
-
-GAP_FILL = "src/lib/core/bookkeeping/fiscal-year-service.ts:createFiscalPeriod (bookkeeping.delta.26)"
+# close it (the 18 month cap, BFL 3 kap.), so "reach the successor" refused every create. The TS ran these cases against an
+# in-memory fiscal_periods table; here the rows are real.
 
 
 async def gap_years(session: AsyncSession, company: UUID, user: User, *, linked: bool = False) -> tuple[UUID, UUID]:
@@ -282,7 +277,6 @@ async def created_id(client: httpx.AsyncClient, start: str, end: str) -> UUID:
 
 
 class TestCreateFiscalPeriodAcrossALongGap:
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_accepts_the_first_fill_year_without_it_reaching_the_successor_and_leaves_the_successor_alone(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -293,7 +287,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     # 24 months of the hole remain: nothing ends the day before the successor starts, so it gets no previous year yet.
     assert (await period_row(session, current))["previous_period_id"] is None
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_fills_the_hole_year_by_year_and_the_year_that_closes_it_becomes_the_successors_previous_year(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -311,7 +304,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     assert (await period_row(session, current))["previous_period_id"] == fill3
     assert (await period_row(session, old))["previous_period_id"] is None
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_once_18_months_or_less_remain_the_year_must_close_the_hole(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -325,7 +317,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     assert body["error"]["details"]["expected_end"] == "2026-09-30"
     assert await period_count(session, company) == 4
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_a_hole_of_exactly_18_months_keeps_the_rule_one_year_ending_the_day_before_the_successor(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -339,7 +330,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     fill = await created_id(client, "2025-01-01", "2026-06-30")
     assert (await period_row(session, current))["previous_period_id"] == fill
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_still_refuses_one_year_over_the_whole_hole_naming_where_to_start(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -360,7 +350,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     assert "börjar 2023-10-01" in body["error"]["message"]
     assert await period_count(session, company) == 2
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_still_refuses_a_fill_year_longer_than_18_months_that_stays_inside_the_hole(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -370,7 +359,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     assert body["error"]["code"] == "FISCAL_PERIOD_TOO_LONG"
     assert await period_count(session, company) == 2
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_refuses_a_year_in_the_middle_of_the_hole_saying_which_start_continues_the_chain(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -390,7 +378,6 @@ class TestCreateFiscalPeriodAcrossALongGap:
     assert "fylls ett räkenskapsår i taget" in body["error"]["message"]
     assert await period_count(session, company) == 2
 
-  @pytest.mark.needs_stub(GAP_FILL)
   async def test_still_refuses_a_fill_year_that_runs_into_the_successor(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -519,13 +506,8 @@ class TestUpdateFiscalPeriodContiguity:
 
 
 # ── the pin's re-date through redate_fiscal_period (crm#1982, crm#1010, crm#1140) ────────────────────────────
-# At the pin a re-date goes through the redate_fiscal_period RPC (python_service, still a stub) and the continuity
-# links follow the dates; the rules live in fiscal-year-service.ts, whose delta is bookkeeping.delta.26. These cases are
-# written against real rows; where the TS mocked the RPC's verdict, `redate_answers` fakes the service's verdict. It
-# patches the module attribute, so it intercepts only if the ported service calls
-# `fiscal_period_redate.redate_fiscal_period` through the module: adjust it to the port when the markers are lifted.
-
-REDATE = "api.bookkeeping.fiscal_period_redate.redate_fiscal_period"
+# A re-date goes through redate_fiscal_period and the continuity links follow the dates. These cases run against real
+# rows; where the TS mocked the RPC's verdict, `redate_answers` fakes it.
 
 
 def redate_answers(monkeypatch: pytest.MonkeyPatch, verdict: dict[str, Any] | None, *, raises: BaseException | None = None) -> list[tuple[Any, ...]]:
@@ -548,7 +530,6 @@ async def previous_of(session: AsyncSession, period_id: UUID) -> Any:
 
 
 class TestUpdateFiscalPeriodContinuityLinks:
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_year_moved_down_next_to_an_older_year_gets_it_as_its_previous_year(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -560,7 +541,6 @@ class TestUpdateFiscalPeriodContinuityLinks:
     assert res.json()["data"]["previous_period_id"] == str(old)
     assert await previous_of(session, later) == old
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_writes_nothing_when_the_links_already_say_what_the_dates_say(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -572,7 +552,6 @@ class TestUpdateFiscalPeriodContinuityLinks:
     assert await previous_of(session, year) == old
     assert await previous_of(session, old) is None
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_the_year_after_a_re_dated_year_follows_it(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     # The earliest year is moved up to end the day before the next one.
     first = await insert_period(session, company, user.id, "2022-01-01", "2022-12-31")
@@ -581,7 +560,6 @@ class TestUpdateFiscalPeriodContinuityLinks:
     assert res.status_code == 200
     assert await previous_of(session, following) == first
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_year_left_behind_by_a_moved_year_no_longer_points_at_it(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -595,7 +573,6 @@ class TestUpdateFiscalPeriodContinuityLinks:
     assert await previous_of(session, middle) == c
     assert await previous_of(session, c) is None
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_failed_link_write_does_not_fail_the_re_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     # The dates have moved. The TS failed the previous_period_id write ('connection reset'); here the database refuses
     # it, whichever code writes it.
@@ -607,7 +584,6 @@ class TestUpdateFiscalPeriodContinuityLinks:
     assert res.json()["data"]["period_start"] == "2023-10-01"
     assert res.json()["data"]["previous_period_id"] is None
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_refused_re_date_writes_no_link(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -631,7 +607,6 @@ async def first_year(session: AsyncSession, user: User, company: UUID) -> UUID:
 
 
 class TestUpdateFiscalPeriodHoldingVerifikat:
-  @pytest.mark.needs_stub(REDATE)
   async def test_moves_the_start_one_day_earlier_through_redate_fiscal_period(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -643,7 +618,6 @@ class TestUpdateFiscalPeriodHoldingVerifikat:
     # p_name null, p_dry_run false, p_user_id the caller.
     assert res.json()["data"]["period_end"] == "2026-08-31"
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_answers_409_fiscal_period_dates_blocked_naming_every_blocker_in_swedish(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -672,7 +646,6 @@ class TestUpdateFiscalPeriodHoldingVerifikat:
     )
     assert [b["code"] for b in error["details"]["blockers"]] == ["entries_outside", "company_lock_date"]
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_answers_403_when_the_rpc_does_not_recognise_the_caller_as_a_writing_member(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -682,7 +655,6 @@ class TestUpdateFiscalPeriodHoldingVerifikat:
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "FORBIDDEN"
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_answers_500_fiscal_period_update_failed_when_the_rpc_itself_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -692,7 +664,6 @@ class TestUpdateFiscalPeriodHoldingVerifikat:
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "FISCAL_PERIOD_UPDATE_FAILED"
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_rename_that_sends_the_unchanged_dates_never_runs_the_re_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -713,7 +684,6 @@ async def closed_first_year(session: AsyncSession, user: User, company: UUID, *,
 
 
 class TestUpdateFiscalPeriodFirstYearStartCorrection:
-  @pytest.mark.needs_stub(REDATE)
   async def test_moves_the_start_within_its_month_through_redate_fiscal_period(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -723,7 +693,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     assert res.json()["data"]["period_start"] == "2025-03-17"
     # The TS asserted the RPC got p_period_start '2025-03-17', p_period_end '2026-02-28', p_name null.
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_locked_not_closed_first_year_takes_the_same_path(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -733,7 +702,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     assert res.status_code == 200
     assert len(calls) == 1
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_passes_on_the_rpc_refusal_when_something_depends_on_the_start(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -753,7 +721,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     assert res.json()["error"]["code"] == "FISCAL_PERIOD_DATES_BLOCKED"
     assert "Årsredovisningen för räkenskapsåret är färdigställd" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_refuses_a_start_in_another_month_naming_the_month_that_is_allowed(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -774,7 +741,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     )
     assert calls == []
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_locked_year_in_another_month_is_told_to_unlock_first(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -784,7 +750,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     assert res.json()["error"]["code"] == "FISCAL_PERIOD_UPDATE_LOCKED"
     assert "Lås upp året först" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_refuses_an_end_move_a_rename_and_a_later_year_as_before(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -804,7 +769,6 @@ class TestUpdateFiscalPeriodFirstYearStartCorrection:
     assert "details" not in later.json()["error"]
     assert calls == []
 
-  @pytest.mark.needs_stub(REDATE)
   async def test_a_name_only_edit_of_a_closed_year_is_still_refused(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     period = await closed_first_year(session, user, company)
     res = await client.patch(f"{URL}/{period}", json={"name": "Nytt namn"})

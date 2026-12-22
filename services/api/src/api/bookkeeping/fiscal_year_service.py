@@ -1,16 +1,18 @@
 """Räkenskapsår (fiscal years) as operations: create, edit, unlock, and the klarmarkera pair (port of
-lib/core/bookkeeping/fiscal-year-service.ts, ported early by bookkeeping.api.01).
+lib/core/bookkeeping/fiscal-year-service.ts, ported early by bookkeeping.api.01; at f55bc8614 since bookkeeping.delta.26).
 
 One implementation behind the dashboard routes (/bookkeeping/fiscal-periods), the v1 operations and their MCP tools,
 answering an OperationOutcome with registry codes so every door says the same thing. unlock / close-external /
 reopen-external run period_service's own transitions (their audit_log rows and events stay as they are) and only
-translate the refusals into codes.
+translate the refusals, by the codes they carry, into failures.
 
 The rules (BFL 3 kap. for the shape of a year, BFNAR 2013:2 for the continuity chain):
   - a year is at most 18 months, ends on a month end, and starts on the 1st unless it is the company's earliest year;
   - years are contiguous: a new year chains onto its predecessor and, when it fills a gap, ends the day before its
-    successor; a year prepended before the earliest ends the day before it; years never overlap (409);
-  - a closed or locked year is never edited, and its dates never move while posted or reversed verifikat exist;
+    successor, unless the gap is longer than one year may be, which is filled one legal year at a time from its oldest
+    end; a year prepended before the earliest ends the day before it; years never overlap (409);
+  - a closed or locked year is never edited, except the first-year start correction (_closed_year_refusal), and an open
+    year's dates move only while nothing it holds would fall outside them (redate_fiscal_period);
   - an enskild firma uses the calendar year (BFL 3 kap.);
   - an open prior year is information, never a gate (the PRIOR_FISCAL_YEAR_STILL_OPEN warning).
 
@@ -21,7 +23,9 @@ A dry run reads and writes nothing: it is the MCP staging preview.
 
 import json
 import re
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -29,10 +33,22 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import period_service
+from api.bookkeeping import fiscal_period_redate, period_service
+from api.bookkeeping.fiscal_period_redate import ANNUAL_FILING_TYPES, blocker
+from api.bookkeeping.js_dates import last_day_of_month
 from api.bookkeeping.rows import pg_error_message, pg_row, pg_value
-from api.bookkeeping.validate_period_duration import PeriodDurationIssue, check_period_duration, parse_date_parts
+from api.bookkeeping.validate_period_duration import (
+  PeriodDurationIssue,
+  check_period_duration,
+  exceeds_fiscal_year_cap,
+  is_first_fiscal_period,
+  parse_date_parts,
+)
 from api.common.dates import add_days_iso
+from api.common.js_error import error_message
+from api.common.structured_errors import has_error_entry
+from api.common.user_facing import user_facing_code
+from api.companies.entity_type import fiscal_year_locked_to_calendar, resolve_company_entity_type
 from api.logging import Logger
 
 
@@ -76,6 +92,18 @@ def _duration_failure(issue: PeriodDurationIssue, start: str, end: str) -> Opera
       return _failure("FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH", {"period_start": start})
     case "end_not_month_end":
       return _failure("FISCAL_PERIOD_END_NOT_MONTH_END", {"period_end": end})
+    case "not_calendar_year_end":
+      return _failure(
+        "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
+        {"rule": "end_31_december", "period_end": end},
+        "Enskild firma måste ha slutdatum 31 december enligt BFL 3 kap.",
+      )
+    case "not_calendar_year_start":
+      return _failure(
+        "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
+        {"rule": "start_1_january", "period_start": start},
+        "Enskild firma måste använda kalenderår (1 januari till 31 december) enligt BFL 3 kap.",
+      )
     case "exceeds_18_months":
       return _failure(
         "FISCAL_PERIOD_TOO_LONG",
@@ -110,6 +138,45 @@ async def _overlapping(session: AsyncSession, company_id: UUID, start: str, end:
   return pg_row(rows[0]) if rows else None
 
 
+@dataclass(frozen=True, slots=True)
+class _WideGap:
+  """A hole between two recorded years that is longer than a räkenskapsår may be."""
+
+  # Its first day: where the next fill year starts.
+  start: str
+  # Its last day: the day before the following year starts.
+  end: str
+  following_period_id: str
+
+
+def _wide_gap_after(sorted_periods: Sequence[dict[str, Any]], predecessor: dict[str, Any] | None) -> _WideGap | None:
+  """The hole after `predecessor` when no single legal year can close it (BFL 3 kap.), else None. An SIE import that
+  adds an old year to a company with a later one leaves such a hole, filled one year at a time from its oldest end, as
+  the bank door fills it (missing_fiscal_years)."""
+  if predecessor is None:
+    return None
+  following = next((p for p in sorted_periods if p["period_start"] > predecessor["period_end"]), None)
+  if following is None:
+    return None
+  start = add_days_iso(predecessor["period_end"], 1)
+  end = add_days_iso(following["period_start"], -1)
+  return _WideGap(start, end, following["id"]) if exceeds_fiscal_year_cap(start, end) else None
+
+
+def _with_stepwise_fill(failure: OperationOutcome, gap: _WideGap) -> OperationOutcome:
+  """A refusal inside a wide gap, with the way forward: the date the next fill year starts on, and that the gap takes
+  one legal year at a time."""
+  way_forward = (
+    "Luckan fram till nästa räkenskapsår är längre än 18 månader och fylls ett räkenskapsår i taget: "
+    + f"skapa först ett år som börjar {gap.start} (normalt 12 månader), sedan nästa, tills det sista slutar {gap.end}."
+  )
+  return replace(
+    failure,
+    details={**(failure.details or {}), "expected_start": gap.start, "gap_end": gap.end, "following_period_id": gap.following_period_id},
+    message_sv=" ".join(part for part in (failure.message_sv, way_forward) if part),
+  )
+
+
 async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
   """Create a räkenskapsår (`input_`: name, period_start, period_end)."""
   session, company_id, user_id, log = ctx.session, ctx.company_id, ctx.user_id, ctx.log
@@ -132,20 +199,26 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
     log.error("fiscal period list failed", error=repr(e))
     return _failure("UNKNOWN_ERROR", error=e)
 
-  # "First" räkenskapsår = no existing period starts earlier (the enforce_first_of_month_for_subsequent_periods
-  # trigger's rule): a mid-month start is legal for the company's first year only.
-  is_first_period = not any(p["period_start"] < start for p in sorted_periods)
-
-  duration_issue = check_period_duration(start, end, is_first_period=is_first_period)
-  if duration_issue is not None:
-    return _duration_failure(duration_issue, start, end)
+  # A mid-month start is legal for the company's first year only (BFL 3 kap. 1 and 3 §§), also when that year is
+  # backfilled before the ones already recorded.
+  is_first_period = is_first_fiscal_period(start, [p["period_start"] for p in sorted_periods])
+  entity_type = await resolve_company_entity_type(session, company_id)
 
   # The new period's immediate neighbours (periods never overlap, so period_start order is period_end order).
   predecessor = next((p for p in reversed(sorted_periods) if p["period_end"] < start), None)
   successor = next((p for p in sorted_periods if p["period_start"] > end), None)
+  wide_gap = _wide_gap_after(sorted_periods, predecessor)
+  # Whether the new period ends the day before its successor starts, so the successor follows it directly.
+  successor_expected_end = add_days_iso(successor["period_start"], -1) if successor is not None else None
+  reaches_successor = successor_expected_end is not None and end == successor_expected_end
+
+  duration_issue = check_period_duration(start, end, is_first_period=is_first_period, calendar_year_only=fiscal_year_locked_to_calendar(entity_type))
+  if duration_issue is not None:
+    failure = _duration_failure(duration_issue, start, end)
+    # One year asked to close a gap longer than a year may be: the cap holds, and the refusal says how the gap is filled.
+    return _with_stepwise_fill(failure, wide_gap) if duration_issue.rule == "exceeds_18_months" and wide_gap is not None else failure
 
   open_prior_periods: list[dict[str, Any]] = []
-  is_prepend = False
 
   if sorted_periods:
     earliest = sorted_periods[0]
@@ -167,20 +240,21 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
       if predecessor is not None:
         expected_start = add_days_iso(predecessor["period_end"], 1)
         if start != expected_start:
-          return _failure(
+          failure = _failure(
             "FISCAL_PERIOD_NOT_CONTIGUOUS",
             {"expected_start": expected_start, "preceding_period_id": predecessor["id"]},
             f"Räkenskapsåret måste börja {expected_start}, dagen efter att föregående räkenskapsår slutar.",
           )
-      # Gap fill: also end the day before the successor, so the hole is filled completely.
-      if successor is not None:
-        expected_end = add_days_iso(successor["period_start"], -1)
-        if end != expected_end:
-          return _failure(
-            "FISCAL_PERIOD_NOT_CONTIGUOUS",
-            {"expected_end": expected_end, "following_period_id": successor["id"]},
-            f"Räkenskapsåret måste sluta {expected_end}, dagen innan nästa räkenskapsår börjar.",
-          )
+          return _with_stepwise_fill(failure, wide_gap) if wide_gap is not None else failure
+      # Gap fill: also end the day before the successor, so the hole is filled completely. Not in a hole longer than a
+      # year may be (crm#1982): there that rule and the 18 month cap exclude each other, so the year chains onto its
+      # predecessor and the rest of the hole waits for the next create.
+      if successor is not None and not reaches_successor and wide_gap is None:
+        return _failure(
+          "FISCAL_PERIOD_NOT_CONTIGUOUS",
+          {"expected_end": successor_expected_end, "following_period_id": successor["id"]},
+          f"Räkenskapsåret måste sluta {successor_expected_end}, dagen innan nästa räkenskapsår börjar.",
+        )
 
       # An open prior räkenskapsår is INFORMATION, never a gate (BFL 5 kap 2 § and 6 kap bind at once). A period
       # counts as effectively locked when its locked_at is set or bookkeeping_locked_through covers its end.
@@ -225,7 +299,10 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
     return _overlap_failure(overlapping)
 
   previous_period_id = predecessor["id"] if predecessor is not None else None
-  period_to_relink = None if not sorted_periods else (sorted_periods[0] if is_prepend else successor)
+  # The period that follows the new one directly. Append has none, and neither has a fill year that leaves the rest of a
+  # wide gap open: previous_period_id means the year ending the day before, so the successor keeps its link until the
+  # year that reaches it is created.
+  period_to_relink = successor if reaches_successor else None
 
   warnings: list[dict[str, str]] = []
   if open_prior_periods:
@@ -301,69 +378,84 @@ async def create_fiscal_period(ctx: OperationContext, input_: dict[str, Any], *,
   return OperationOutcome(ok=True, data={"fiscal_period": created_row}, created=True, warnings=warnings)
 
 
+def _closed_year_refusal(period: dict[str, Any], input_: dict[str, Any], new_start: str, new_end: str, *, is_first_period: bool) -> OperationOutcome | None:
+  """The refusal for editing a closed or locked räkenskapsår, or None when the request is the first-year start correction
+  (crm#1140): only the start of the company's earliest year moves, inside the month it already starts in, and the name
+  stays. That is how a first year recorded from the 1st of the registration month is moved to the registration day (an
+  aktiebolag is bokföringsskyldigt from its registration, and only the first year may start mid-month, BFL 2 and
+  3 kap.) after its bokslut has run. Nothing booked moves and every figure the bokslut computed in whole months stays
+  the same; redate_fiscal_period still refuses on whatever depends on the exact start."""
+  code = "FISCAL_PERIOD_UPDATE_CLOSED" if period["is_closed"] else "FISCAL_PERIOD_UPDATE_LOCKED"
+  start_only = new_start != period["period_start"] and new_end == period["period_end"] and (not input_.get("name") or input_["name"] == period["name"])
+  if not start_only or not is_first_period:
+    return _failure(code)
+
+  month = period["period_start"][:7]
+  if new_start[:7] == month:
+    return None
+
+  parts = parse_date_parts(period["period_start"])
+  month_start = f"{month}-01"
+  month_end = f"{month}-{last_day_of_month(parts.year, parts.month):02d}"
+  return _failure(
+    code,
+    {"rule": "start_correction_same_month", "allowed_from": month_start, "allowed_to": month_end},
+    f"Startdatumet för ett stängt räkenskapsår kan bara rättas inom samma månad ({month_start} till {month_end}): "
+    + "bokslutet är gjort på årets nuvarande antal månader."
+    if period["is_closed"]
+    else f"Startdatumet för ett låst räkenskapsår kan bara rättas inom samma månad ({month_start} till {month_end}). "
+    + "Lås upp året först om startdatumet ska flyttas till en annan månad.",
+  )
+
+
 async def update_fiscal_period(ctx: OperationContext, fiscal_period_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
-  """Rename or re-date an open, unlocked räkenskapsår. The name may change at any time on an open year; the dates
-  only while no posted or reversed verifikat exist in it. A request that changes nothing answers the period as is."""
+  """Rename or re-date an open, unlocked räkenskapsår. The name may change at any time on an open year. New dates must
+  keep the BFL 3 kap. shape and the chain to the neighbouring years (checked here first, with the codes every door
+  knows), and are then written by redate_fiscal_period, which re-checks all of that under a row lock together with
+  everything the year holds and names every blocker in Swedish. A request that changes nothing answers the period as is.
+
+  A closed or locked year is never edited, with one exception: the first-year start correction (_closed_year_refusal),
+  which redate_fiscal_period checks again under the row lock."""
   session, company_id, log = ctx.session, ctx.company_id, ctx.log
 
   period = await period_service.fetch_period(session, company_id, fiscal_period_id)
   if period is None:
     return _failure("PERIOD_NOT_FOUND")
-  if period["is_closed"]:
-    return _failure("FISCAL_PERIOD_UPDATE_CLOSED")
-  if period["locked_at"]:
-    return _failure("FISCAL_PERIOD_UPDATE_LOCKED")
 
   new_name = input_.get("name")
-  new_start_in = input_.get("period_start")
-  new_end_in = input_.get("period_end")
+  new_start: str = input_.get("period_start") or period["period_start"]
+  new_end: str = input_.get("period_end") or period["period_end"]
+  dates_move = new_start != period["period_start"] or new_end != period["period_end"]
 
-  if new_start_in or new_end_in:
-    entry_count = (
-      await session.execute(
-        text("SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(:p AS text)::uuid AND status IN ('posted', 'reversed')"),
-        {"c": company_id, "p": fiscal_period_id},
-      )
-    ).scalar_one()
-    if entry_count > 0:
-      return _failure(
-        "FISCAL_PERIOD_HAS_POSTED_ENTRIES",
-        {"entry_count": entry_count},
-        f"Datumen kan inte ändras: {entry_count} bokförda verifikationer finns i räkenskapsåret. Namnet kan fortfarande ändras.",
-      )
-
-    new_start: str = new_start_in or period["period_start"]
-    new_end: str = new_end_in or period["period_end"]
-
-    # The first period may start on any day (BFL 3 kap. 3 §).
-    earlier_count = (
-      await session.execute(
-        text("SELECT count(*) FROM fiscal_periods WHERE company_id = :c AND id <> CAST(:p AS text)::uuid AND period_start < CAST(:s AS text)::date"),
-        {"c": company_id, "p": fiscal_period_id, "s": new_start},
-      )
-    ).scalar_one()
-    is_first_period = earlier_count == 0
-
-    # An enskild firma must end on 31 december (BFL 3 kap.); subsequent years also start on 1 januari.
-    entity_type = (await session.execute(text("SELECT entity_type FROM companies WHERE id = :c"), {"c": company_id})).scalar_one_or_none()
-    if entity_type == "enskild_firma":
-      e = parse_date_parts(new_end)
-      if e.month != 12 or e.day != 31:
-        return _failure(
-          "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
-          {"rule": "end_31_december", "period_end": new_end},
-          "Enskild firma måste ha slutdatum 31 december enligt BFL 3 kap.",
+  others: list[dict[str, Any]] = []
+  is_first_period = False
+  if dates_move:
+    others = [
+      pg_row(r)
+      for r in (
+        await session.execute(
+          text(
+            "SELECT id, period_start, period_end, previous_period_id FROM fiscal_periods"
+            + " WHERE company_id = :c AND id <> CAST(:p AS text)::uuid ORDER BY period_start ASC"
+          ),
+          {"c": company_id, "p": fiscal_period_id},
         )
-      if not is_first_period:
-        s = parse_date_parts(new_start)
-        if s.month != 1 or s.day != 1:
-          return _failure(
-            "FISCAL_PERIOD_ENSKILD_FIRMA_CALENDAR_YEAR",
-            {"rule": "start_1_january", "period_start": new_start},
-            "Enskild firma måste använda kalenderår (1 januari till 31 december) enligt BFL 3 kap.",
-          )
+      )
+      .mappings()
+      .all()
+    ]
+    # The first period may start on any day (BFL 3 kap. 3 §); an enskild firma's first year may also run to 31 dec the
+    # next year (förlängt räkenskapsår, max 18 months).
+    is_first_period = is_first_fiscal_period(new_start, [p["period_start"] for p in others])
 
-    duration_issue = check_period_duration(new_start, new_end, is_first_period=is_first_period)
+  if period["is_closed"] or period["locked_at"]:
+    refusal = _closed_year_refusal(period, input_, new_start, new_end, is_first_period=is_first_period)
+    if refusal is not None:
+      return refusal
+
+  if dates_move:
+    entity_type = await resolve_company_entity_type(session, company_id)
+    duration_issue = check_period_duration(new_start, new_end, is_first_period=is_first_period, calendar_year_only=fiscal_year_locked_to_calendar(entity_type))
     if duration_issue is not None:
       return _duration_failure(duration_issue, new_start, new_end)
 
@@ -371,18 +463,8 @@ async def update_fiscal_period(ctx: OperationContext, fiscal_period_id: str, inp
     if overlapping is not None:
       return _overlap_failure(overlapping)
 
-    # Re-dating keeps the years contiguous (BFNAR 2013:2 continuity).
-    others = [
-      pg_row(r)
-      for r in (
-        await session.execute(
-          text("SELECT id, period_start, period_end FROM fiscal_periods WHERE company_id = :c AND id <> CAST(:p AS text)::uuid ORDER BY period_start ASC"),
-          {"c": company_id, "p": fiscal_period_id},
-        )
-      )
-      .mappings()
-      .all()
-    ]
+    # Re-dating keeps the year contiguous with the years around its new dates (BFNAR 2013:2 continuity). The links are
+    # made to say the same once the dates have moved (_relink_around_redated_year).
     predecessor = next((p for p in reversed(others) if p["period_end"] < new_start), None)
     successor = next((p for p in others if p["period_start"] > new_end), None)
     if predecessor is not None and new_start != add_days_iso(predecessor["period_end"], 1):
@@ -400,51 +482,111 @@ async def update_fiscal_period(ctx: OperationContext, fiscal_period_id: str, inp
         f"Räkenskapsåret måste sluta {expected_end}, dagen innan nästa räkenskapsår börjar.",
       )
 
-  updates: dict[str, str] = {}
-  if new_name:
-    updates["name"] = new_name
-  if new_start_in:
-    updates["period_start"] = new_start_in
-  if new_end_in:
-    updates["period_end"] = new_end_in
+    # What the year holds is checked in the same transaction that moves the dates, so nothing can land in between.
+    try:
+      async with session.begin_nested():
+        result = await fiscal_period_redate.redate_fiscal_period(
+          session, company_id, fiscal_period_id, date.fromisoformat(new_start), date.fromisoformat(new_end), new_name, dry_run, ctx.user_id
+        )
+    except Exception as err:
+      return _write_failure(err, log)
+    if not result["ok"]:
+      return _redate_failure(result)
 
-  if not updates:
+    if dry_run:
+      changes = {key: input_[key] for key in ("name", "period_start", "period_end") if input_.get(key)}
+      return OperationOutcome(ok=True, dry_run=True, preview={"fiscal_period_id": fiscal_period_id, "changes": changes})
+    link = await _relink_around_redated_year(ctx, period, others, predecessor, successor)
+    return OperationOutcome(ok=True, data={**result["period"], "previous_period_id": link})
+
+  # Name only (dates sent unchanged are not a change).
+  if not new_name:
     return OperationOutcome(ok=True, data=period)
 
   if dry_run:
-    return OperationOutcome(ok=True, dry_run=True, preview={"fiscal_period_id": fiscal_period_id, "changes": updates})
+    return OperationOutcome(ok=True, dry_run=True, preview={"fiscal_period_id": fiscal_period_id, "changes": {"name": new_name}})
 
-  casts = {"name": ":name", "period_start": "CAST(:period_start AS text)::date", "period_end": "CAST(:period_end AS text)::date"}
-  sets = ", ".join(f"{column} = {casts[column]}" for column in updates)
   try:
     async with session.begin_nested():
       updated = (
         (
           await session.execute(
-            text(f"UPDATE fiscal_periods SET {sets} WHERE id = CAST(:id AS text)::uuid AND company_id = :c RETURNING *"),
-            {**updates, "id": fiscal_period_id, "c": company_id},
+            text("UPDATE fiscal_periods SET name = :name WHERE id = CAST(:id AS text)::uuid AND company_id = :c RETURNING *"),
+            {"name": new_name, "id": fiscal_period_id, "c": company_id},
           )
         )
         .mappings()
         .one_or_none()
       )
   except DBAPIError as e:
-    msg = pg_error_message(e) or ""
-    # The enforce_period_start_day trigger (and the month-end CHECK) refuse boundaries the checks above let through
-    # only on a race.
-    if re.search(r"period_start|period_end|first of a month|1st of a month", msg):
-      return _failure(
-        "FISCAL_PERIOD_INVALID_DATES",
-        {"rule": "database_boundary"},
-        "Perioden måste sluta sista dagen i en månad. Efterföljande perioder måste börja den 1:a.",
-      )
-    log.error("fiscal period update failed", error=repr(e))
-    return _failure("FISCAL_PERIOD_UPDATE_FAILED", {"reason": msg or None})
+    return _write_failure(e, log)
   if updated is None:
-    log.error("fiscal period update failed", error="no row returned")
-    return _failure("FISCAL_PERIOD_UPDATE_FAILED", {"reason": None})
-
+    return _write_failure(None, log)
   return OperationOutcome(ok=True, data=pg_row(updated))
+
+
+async def _relink_around_redated_year(
+  ctx: OperationContext,
+  moved: dict[str, Any],
+  others: Sequence[dict[str, Any]],
+  predecessor: dict[str, Any] | None,
+  successor: dict[str, Any] | None,
+) -> str | None:
+  """Make the continuity links say what the dates say around a year that was just re-dated (redate_fiscal_period moves
+  the dates only):
+    - the year's own link is its predecessor, none for the earliest year (crm#1982);
+    - the successor's link is the moved year;
+    - any other year still pointing at the moved year no longer starts the day after it ends, so its link is cleared: a
+      link only ever names the year ending the day before (resolve_previous_fiscal_period).
+  Only links that are wrong are written. Best effort, like the relink after a create: the dates have moved, a failed
+  link is logged, and every reader falls back to the dates. Answers the link the moved year ended up with."""
+
+  async def set_link(period_id: str, previous_period_id: str | None) -> bool:
+    try:
+      async with ctx.session.begin_nested():
+        await ctx.session.execute(
+          text("UPDATE fiscal_periods SET previous_period_id = CAST(CAST(:p AS text) AS uuid) WHERE id = CAST(:id AS text)::uuid AND company_id = :c"),
+          {"p": previous_period_id, "id": period_id, "c": ctx.company_id},
+        )
+    except DBAPIError as e:
+      ctx.log.error("failed to relink continuity chain after a re-date", error=repr(e), movedPeriodId=moved["id"], relinkPeriodId=period_id)
+      return False
+    return True
+
+  link: str | None = moved["previous_period_id"]
+  own_link = predecessor["id"] if predecessor is not None else None
+  if link != own_link and await set_link(moved["id"], own_link):
+    link = own_link
+  for other in others:
+    follows_moved = successor is not None and other["id"] == successor["id"]
+    if follows_moved and other["previous_period_id"] != moved["id"]:
+      await set_link(other["id"], moved["id"])
+    if not follows_moved and other["previous_period_id"] == moved["id"]:
+      await set_link(other["id"], None)
+  return link
+
+
+def _write_failure(error: Exception | None, log: Logger) -> OperationOutcome:
+  """A failed fiscal_periods write as a code, for the update and the re-date."""
+  msg = (pg_error_message(error) if isinstance(error, DBAPIError) else error_message(error) if error is not None else "") or ""
+  # The enforce_period_start_day trigger (and the month-end CHECK) refuse boundaries the checks above let through only
+  # on a race.
+  if re.search(r"period_start|period_end|first of a month|1st of a month", msg):
+    return _failure(
+      "FISCAL_PERIOD_INVALID_DATES",
+      {"rule": "database_boundary"},
+      "Perioden måste sluta sista dagen i en månad. Efterföljande perioder måste börja den 1:a.",
+    )
+  log.error("fiscal period update failed", error=repr(error) if error is not None else "no row returned")
+  return _failure("FISCAL_PERIOD_UPDATE_FAILED", {"reason": msg or None})
+
+
+def _redate_failure(result: dict[str, Any]) -> OperationOutcome:
+  """redate_fiscal_period's refusal as a code, every blocker named in Swedish."""
+  if result.get("code") in ("PERIOD_NOT_FOUND", "FORBIDDEN"):
+    return _failure(result["code"])
+  blockers = result.get("blockers") or []
+  return _failure("FISCAL_PERIOD_DATES_BLOCKED", {"blockers": blockers}, " ".join(["Datumen kan inte ändras.", *(b["message_sv"] for b in blockers)]))
 
 
 async def _load_period(ctx: OperationContext, fiscal_period_id: str) -> dict[str, Any] | OperationOutcome:
@@ -459,19 +601,15 @@ async def _load_period(ctx: OperationContext, fiscal_period_id: str) -> dict[str
   return period
 
 
-def _message_of(err: BaseException) -> str:
-  return str(err) if isinstance(err, period_service.PeriodServiceError) else (str(err) if isinstance(err, Exception) else "")
-
-
-def _unlock_failure(err: Exception) -> OperationOutcome:
-  """unlock_period's refusals as codes."""
-  message = _message_of(err)
-  if re.search(r"not found", message, re.I):
-    return _failure("PERIOD_NOT_FOUND")
-  if re.search(r"closed", message, re.I):
-    return _failure("PERIOD_UNLOCK_CLOSED")
-  if re.search(r"not locked", message, re.I):
-    return _failure("PERIOD_UNLOCK_NOT_LOCKED")
+def _period_failure(err: Exception) -> OperationOutcome:
+  """A period_service refusal as a failure: the code it raised, and its sentence when it wrote one for the reader. An
+  uncoded raise is a failure nobody planned for (a database error), kept as UNKNOWN_ERROR with the error."""
+  spoken = user_facing_code(err)
+  if spoken:
+    return _failure(spoken, message_sv=error_message(err))
+  code = getattr(err, "code", None)
+  if isinstance(code, str) and has_error_entry(code):
+    return _failure(code)
   return _failure("UNKNOWN_ERROR", error=err)
 
 
@@ -488,36 +626,23 @@ async def unlock_fiscal_period(ctx: OperationContext, fiscal_period_id: str, *, 
     return OperationOutcome(
       ok=True,
       dry_run=True,
-      preview={"fiscal_period_id": loaded["id"], "name": loaded["name"], "locked_at": loaded["locked_at"], "will_set_locked_at": None},
+      preview={
+        "fiscal_period_id": loaded["id"],
+        "name": loaded["name"],
+        "period_start": loaded["period_start"],
+        "period_end": loaded["period_end"],
+        "locked_at": loaded["locked_at"],
+        "will_set_locked_at": None,
+      },
     )
   try:
     period = await period_service.unlock_period(ctx.session, ctx.company_id, ctx.user_id, fiscal_period_id)
     return OperationOutcome(ok=True, data=period)
   except Exception as err:
-    failure = _unlock_failure(err)
+    failure = _period_failure(err)
     if failure.code == "UNKNOWN_ERROR":
       ctx.log.error("failed to unlock period", error=repr(err))
     return failure
-
-
-def _close_external_failure(err: Exception) -> OperationOutcome:
-  """mark_period_closed_externally's refusals as codes."""
-  message = _message_of(err)
-  if re.search(r"not found", message, re.I):
-    return _failure("PERIOD_NOT_FOUND")
-  if re.search(r"already closed", message, re.I):
-    return _failure("FISCAL_PERIOD_CLOSE_EXTERNAL_ALREADY_CLOSED")
-  if re.search(r"closing entry in Accounted", message, re.I):
-    return _failure("FISCAL_PERIOD_CLOSE_EXTERNAL_HAS_CLOSING_ENTRY")
-  if re.search(r"not ended yet", message, re.I):
-    return _failure("FISCAL_PERIOD_CLOSE_EXTERNAL_NOT_ENDED")
-  if re.search(r"resultatkonton|saknar ingående balanser", message, re.I):
-    return _failure("FISCAL_PERIOD_CLOSE_EXTERNAL_NATIVE_BOOKKEEPING", message_sv=message)
-  if re.search(r"saknar bokföring", message, re.I):
-    return _failure("PERIOD_HAS_UNBOOKED_TRANSACTIONS", message_sv=message)
-  if re.search(r"Kunde inte kontrollera", message, re.I):
-    return _failure("FISCAL_PERIOD_CLOSE_EXTERNAL_CHECK_FAILED", message_sv=message)
-  return _failure("UNKNOWN_ERROR", error=err)
 
 
 async def close_fiscal_period_externally(ctx: OperationContext, fiscal_period_id: str, *, dry_run: bool = False) -> OperationOutcome:
@@ -529,7 +654,7 @@ async def close_fiscal_period_externally(ctx: OperationContext, fiscal_period_id
     try:
       await period_service.assert_period_externally_closable(ctx.session, ctx.company_id, loaded)
     except Exception as err:
-      return _close_external_failure(err)
+      return _period_failure(err)
     return OperationOutcome(
       ok=True,
       dry_run=True,
@@ -546,22 +671,10 @@ async def close_fiscal_period_externally(ctx: OperationContext, fiscal_period_id
     period = await period_service.mark_period_closed_externally(ctx.session, ctx.company_id, ctx.user_id, fiscal_period_id)
     return OperationOutcome(ok=True, data=period)
   except Exception as err:
-    failure = _close_external_failure(err)
+    failure = _period_failure(err)
     if failure.code == "UNKNOWN_ERROR":
       ctx.log.error("failed to mark period closed externally", error=repr(err))
     return failure
-
-
-def _reopen_external_failure(err: Exception) -> OperationOutcome:
-  """reopen_externally_closed_period's refusals as codes."""
-  message = _message_of(err)
-  if re.search(r"not found", message, re.I):
-    return _failure("PERIOD_NOT_FOUND")
-  if re.search(r"not closed", message, re.I):
-    return _failure("PERIOD_REOPEN_NOT_CLOSED")
-  if re.search(r"year-end run", message, re.I):
-    return _failure("PERIOD_REOPEN_NOT_EXTERNAL")
-  return _failure("UNKNOWN_ERROR", error=err)
 
 
 async def reopen_externally_closed_fiscal_period(ctx: OperationContext, fiscal_period_id: str, *, dry_run: bool = False) -> OperationOutcome:
@@ -579,7 +692,7 @@ async def reopen_externally_closed_fiscal_period(ctx: OperationContext, fiscal_p
     period = await period_service.reopen_externally_closed_period(ctx.session, ctx.company_id, ctx.user_id, fiscal_period_id)
     return OperationOutcome(ok=True, data=period)
   except Exception as err:
-    failure = _reopen_external_failure(err)
+    failure = _period_failure(err)
     if failure.code == "UNKNOWN_ERROR":
       ctx.log.error("failed to reopen externally closed period", error=repr(err))
     return failure
@@ -593,19 +706,6 @@ async def reopen_externally_closed_fiscal_period(ctx: OperationContext, fiscal_p
 # chain (fiscal_periods.previous_period_id, cleared on delete), and fiscal_period_frameworks: seeded with every year and
 # removed with it (ON DELETE CASCADE), the year's framework, not something it holds.
 _FK_CHECKED_ELSEWHERE = ("journal_entries", "voucher_sequences", "sie_imports", "fiscal_periods", "fiscal_period_frameworks")
-_ANNUAL_FILING_TYPES = (
-  "moms_yearly",
-  "inkomstdeklaration_ab",
-  "inkomstdeklaration_ef",
-  "inkomstdeklaration_ekonomisk_forening",
-  "inkomstdeklaration_ideell_forening",
-  "arsredovisning",
-  "arsredovisning_ekonomisk_forening",
-)
-
-
-def _blocker(code: str, message_sv: str, **extra: Any) -> dict[str, Any]:
-  return {"code": code, "message_sv": message_sv, **extra}
 
 
 async def _exists(session: AsyncSession, sql: str, params: dict[str, Any]) -> bool:
@@ -643,25 +743,25 @@ async def delete_empty_fiscal_period_preview(session: AsyncSession, company_id: 
   # 1. Only the first year, and never the only one.
   others = "SELECT 1 FROM fiscal_periods o WHERE o.company_id = CAST(:c AS uuid) AND o.id <> CAST(:id AS uuid)"
   if await _exists(session, others + " AND o.period_start < :start", {**params, "start": row["period_start"]}):
-    blockers.append(_blocker("not_first_year", "Bara företagets första räkenskapsår kan tas bort."))
+    blockers.append(blocker("not_first_year", "Bara företagets första räkenskapsår kan tas bort."))
   if not await _exists(session, others, params):
-    blockers.append(_blocker("only_year", "Företaget måste ha minst ett räkenskapsår."))
+    blockers.append(blocker("only_year", "Företaget måste ha minst ett räkenskapsår."))
 
   # 2. The year's own state.
   if row["is_closed"] or row["closed_externally"] or row["closing_entry_id"] is not None:
-    blockers.append(_blocker("period_closed", "Räkenskapsåret är stängt."))
+    blockers.append(blocker("period_closed", "Räkenskapsåret är stängt."))
   if row["locked_at"] is not None:
-    blockers.append(_blocker("period_locked", "Räkenskapsåret är låst. Lås upp det först."))
+    blockers.append(blocker("period_locked", "Räkenskapsåret är låst. Lås upp det först."))
   if row["import_hold"] is not None:
-    blockers.append(_blocker("sie_import_hold", "En SIE-import pågår i räkenskapsåret. Slutför eller ångra importen först."))
+    blockers.append(blocker("sie_import_hold", "En SIE-import pågår i räkenskapsåret. Slutför eller ångra importen först."))
   if row["opening_balance_review_import_id"] is not None:
-    blockers.append(_blocker("opening_balance_review", "Ingående balanser från en SIE-import väntar på granskning."))
+    blockers.append(blocker("opening_balance_review", "Ingående balanser från en SIE-import väntar på granskning."))
   lock_through = (
     await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = CAST(:c AS uuid)"), params)
   ).scalar_one_or_none()
   if lock_through is not None and lock_through >= row["period_start"]:
     day = lock_through.isoformat()
-    blockers.append(_blocker("company_lock_date", f"Bokföringen är låst t.o.m. {day} och låset täcker räkenskapsåret.", locked_through=day))
+    blockers.append(blocker("company_lock_date", f"Bokföringen är låst t.o.m. {day} och låset täcker räkenskapsåret.", locked_through=day))
 
   # 3. Nothing booked, drafted or numbered.
   count = (await session.execute(text("SELECT count(*) FROM journal_entries WHERE fiscal_period_id = CAST(:id AS uuid)"), params)).scalar_one()
@@ -671,11 +771,11 @@ async def delete_empty_fiscal_period_preview(session: AsyncSession, company_id: 
       if count == 1
       else f"Räkenskapsåret har {count} verifikationer eller utkast. Bara ett tomt räkenskapsår kan tas bort."
     )
-    blockers.append(_blocker("has_entries", message, count=count))
+    blockers.append(blocker("has_entries", message, count=count))
   if await _exists(session, "SELECT 1 FROM voucher_sequences WHERE fiscal_period_id = CAST(:id AS uuid) AND last_number > 0", params):
-    blockers.append(_blocker("voucher_numbers_issued", "Verifikationsnummer har redan delats ut i räkenskapsåret."))
+    blockers.append(blocker("voucher_numbers_issued", "Verifikationsnummer har redan delats ut i räkenskapsåret."))
   if await _exists(session, "SELECT 1 FROM sie_imports WHERE fiscal_period_id = CAST(:id AS uuid)", params):
-    blockers.append(_blocker("sie_import", "En SIE-import hör till räkenskapsåret i importhistoriken."))
+    blockers.append(blocker("sie_import", "En SIE-import hör till räkenskapsåret i importhistoriken."))
 
   # 4. Every other row that points at the year, read from the catalog.
   foreign_keys = (
@@ -693,7 +793,7 @@ async def delete_empty_fiscal_period_preview(session: AsyncSession, company_id: 
   ).all()
   linked = [tbl for tbl, col in foreign_keys if await _exists(session, f"SELECT 1 FROM {tbl} WHERE {col} = CAST(:id AS uuid)", params)]
   if linked:
-    blockers.append(_blocker("linked_records", f"Räkenskapsåret har kopplade uppgifter ({', '.join(linked)}).", tables=linked))
+    blockers.append(blocker("linked_records", f"Räkenskapsåret har kopplade uppgifter ({', '.join(linked)}).", tables=linked))
 
   # 5. A filed annual return for the year's label (getFiscalYearLabel).
   end = row["period_end"]
@@ -705,11 +805,11 @@ async def delete_empty_fiscal_period_preview(session: AsyncSession, company_id: 
          WHERE company_id = CAST(:c AS uuid) AND tax_period = :label
            AND status IN ('submitted', 'confirmed') AND tax_deadline_type = ANY(:types)
       """),
-      {**params, "label": label, "types": list(_ANNUAL_FILING_TYPES)},
+      {**params, "label": label, "types": list(ANNUAL_FILING_TYPES)},
     )
   ).scalar_one()
   if filed is not None:
-    blockers.append(_blocker("annual_filing", "En deklaration eller årsredovisning för räkenskapsåret är redan inlämnad.", tax_period=label))
+    blockers.append(blocker("annual_filing", "En deklaration eller årsredovisning för räkenskapsåret är redan inlämnad.", tax_period=label))
 
   if blockers:
     return {
@@ -751,7 +851,7 @@ async def delete_empty_fiscal_period_rpc(session: AsyncSession, company_id: UUID
     if getattr(getattr(e, "orig", None), "sqlstate", None) != "23503":
       raise
     # A row pointing at the year arrived after the reads above.
-    return {"ok": False, "code": "FISCAL_PERIOD_DELETE_BLOCKED", "blockers": [_blocker("linked_records", "Räkenskapsåret har kopplade uppgifter.")]}
+    return {"ok": False, "code": "FISCAL_PERIOD_DELETE_BLOCKED", "blockers": [blocker("linked_records", "Räkenskapsåret har kopplade uppgifter.")]}
 
   await session.execute(
     text("""

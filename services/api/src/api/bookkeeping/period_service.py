@@ -2,12 +2,12 @@
 status for a date, and the next period's creation (port of lib/core/bookkeeping/period-service.ts, whole; ported early
 by bookkeeping.api.01, createNextPeriod with the year-end service).
 
-The functions raise a plain error with the TS's message on a refusal; the fiscal-year service matches on those
-messages, so their wording is load-bearing. lock_period is at the f55bc8614 pin (brought there early by
-bookkeeping.delta.03 for the lock route): its refusals carry their codes, as codedRefusal/userFacing did. So are,
+The functions raise a plain error with the TS's message on a refusal. At the f55bc8614 pin the refusals of lock_period
+(brought there early by bookkeeping.delta.03 for the lock route) and of unlock, klarmarkera and its undo
+(bookkeeping.delta.26, whose fiscal-year service reads them) carry their codes, as codedRefusal/userFacing did. So are,
 brought by bookkeeping.delta.24 with their tests: the SIE import hold in close_period and klarmarkera, the audit row's
-error-level report, create_next_period's Swedish name and chain healing, and the previous-year lookup. The other
-refusals' codes and hasEnded wait for bookkeeping.delta.28.
+error-level report, create_next_period's Swedish name and chain healing, and the previous-year lookup.
+close_period's and create_next_period's codes and hasEnded wait for bookkeeping.delta.28.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
@@ -228,11 +228,11 @@ async def unlock_period(session: AsyncSession, company_id: UUID | str, user_id: 
   company, is currently locked, not closed. Written to the immutable audit_log (BFNAR 2013:2 p. 9.16)."""
   period = await fetch_period(session, company_id, fiscal_period_id)
   if period is None:
-    raise PeriodServiceError("Fiscal period not found")
+    raise _coded("PERIOD_NOT_FOUND", "Fiscal period not found")
   if period["is_closed"]:
-    raise PeriodServiceError("Cannot unlock a closed period")
+    raise _coded("PERIOD_UNLOCK_CLOSED", "Cannot unlock a closed period")
   if not period["locked_at"]:
-    raise PeriodServiceError("Period is not locked")
+    raise _coded("PERIOD_UNLOCK_NOT_LOCKED", "Period is not locked")
 
   prior_locked_at = period["locked_at"]
   updated = await _update_period(session, company_id, str(fiscal_period_id), {"locked_at": None}, failure="Failed to unlock period")
@@ -324,14 +324,14 @@ async def assert_period_externally_closable(session: AsyncSession, company_id: U
   fiscal_period_id = period["id"]
 
   if period["is_closed"]:
-    raise PeriodServiceError("Period is already closed")
+    raise _coded("FISCAL_PERIOD_CLOSE_EXTERNAL_ALREADY_CLOSED", "Period is already closed")
   if period["closing_entry_id"]:
-    raise PeriodServiceError("Period has a closing entry in Accounted: use the normal year-end close instead")
+    raise _coded("FISCAL_PERIOD_CLOSE_EXTERNAL_HAS_CLOSING_ENTRY", "Period has a closing entry in Accounted: use the normal year-end close instead")
 
   assert_no_unfinished_sie_import(period, "mark_closed")
 
   if period["period_end"] > today_iso_utc():
-    raise PeriodServiceError("Cannot mark a period that has not ended yet as closed")
+    raise _coded("FISCAL_PERIOD_CLOSE_EXTERNAL_NOT_ENDED", "Cannot mark a period that has not ended yet as closed")
 
   # Klarmarkera exists for MIGRATED years: SIE-imported verifikat, no verifikat at all, or native balance-sheet-only
   # verifikat whose next period already carries the IB.
@@ -347,24 +347,30 @@ async def assert_period_externally_closable(session: AsyncSession, company_id: U
         )
       ).scalar_one()
   except Exception as err:
-    raise PeriodServiceError("Kunde inte kontrollera periodens verifikat. Försök igen.") from err
+    raise user_facing(PeriodServiceError("Kunde inte kontrollera periodens verifikat. Försök igen."), "FISCAL_PERIOD_CLOSE_EXTERNAL_CHECK_FAILED") from err
   if imported_count == 0:
     try:
       async with session.begin_nested():
         ledger = await _inspect_period_ledger(session, company_id, period["period_start"], period["period_end"])
     except Exception as err:
-      raise PeriodServiceError("Kunde inte kontrollera periodens verifikat. Försök igen.") from err
+      raise user_facing(PeriodServiceError("Kunde inte kontrollera periodens verifikat. Försök igen."), "FISCAL_PERIOD_CLOSE_EXTERNAL_CHECK_FAILED") from err
     if ledger.has_result_lines:
-      raise PeriodServiceError(
-        "Perioden innehåller resultatkonton (3000-8999) bokförda i Accounted och inga importerade verifikat. "
-        + "Använd det vanliga årsbokslutet i stället, så att årets resultat förs över."
+      raise user_facing(
+        PeriodServiceError(
+          "Perioden innehåller resultatkonton (3000-8999) bokförda i Accounted och inga importerade verifikat. "
+          + "Använd det vanliga årsbokslutet i stället, så att årets resultat förs över."
+        ),
+        "FISCAL_PERIOD_CLOSE_EXTERNAL_NATIVE_BOOKKEEPING",
       )
     if ledger.entry_count > 0:
       next_period = await find_next_period(session, company_id, fiscal_period_id)
       if not (next_period or {}).get("opening_balance_entry_id"):
-        raise PeriodServiceError(
-          "Perioden innehåller bokföring skapad i Accounted och nästa räkenskapsår saknar ingående balanser. "
-          + "Använd det vanliga årsbokslutet i stället, så förs balanserna över."
+        raise user_facing(
+          PeriodServiceError(
+            "Perioden innehåller bokföring skapad i Accounted och nästa räkenskapsår saknar ingående balanser. "
+            + "Använd det vanliga årsbokslutet i stället, så förs balanserna över."
+          ),
+          "FISCAL_PERIOD_CLOSE_EXTERNAL_NATIVE_BOOKKEEPING",
         )
 
   # Same stranding guard as lock_period; fail closed if it cannot run.
@@ -377,14 +383,20 @@ async def assert_period_externally_closable(session: AsyncSession, company_id: U
       fiscalPeriodId=str(fiscal_period_id),
       reason=str(err),
     )
-    raise PeriodServiceError("Kunde inte kontrollera obokförda banktransaktioner i perioden. Perioden lämnas öppen. Försök igen.") from err
+    raise user_facing(
+      PeriodServiceError("Kunde inte kontrollera obokförda banktransaktioner i perioden. Perioden lämnas öppen. Försök igen."),
+      "FISCAL_PERIOD_CLOSE_EXTERNAL_CHECK_FAILED",
+    ) from err
 
   blocking_count = unbooked.untriaged + unbooked.business_unbooked
   if blocking_count > 0:
-    raise PeriodServiceError(
-      f"Kan inte klarmarkera period: {blocking_count} banktransaktion(er) i perioden saknar bokföring "
-      + f"({_breakdown(unbooked)}). Alla affärstransaktioner måste vara bokförda innan perioden stängs. "
-      + "Gå till Transaktioner, bokför dem eller markera dem som privata eller ignorerade, och klarmarkera därefter."
+    raise user_facing(
+      PeriodServiceError(
+        f"Kan inte klarmarkera period: {blocking_count} banktransaktion(er) i perioden saknar bokföring "
+        + f"({_breakdown(unbooked)}). Alla affärstransaktioner måste vara bokförda innan perioden stängs. "
+        + "Gå till Transaktioner, bokför dem eller markera dem som privata eller ignorerade, och klarmarkera därefter."
+      ),
+      "PERIOD_HAS_UNBOOKED_TRANSACTIONS",
     )
 
 
@@ -393,7 +405,7 @@ async def mark_period_closed_externally(session: AsyncSession, company_id: UUID 
   missing) and writes the immutable audit_log entry (BFNAR 2013:2 p. 9.16)."""
   period = await fetch_period(session, company_id, fiscal_period_id)
   if period is None:
-    raise PeriodServiceError("Fiscal period not found")
+    raise _coded("PERIOD_NOT_FOUND", "Fiscal period not found")
 
   await assert_period_externally_closable(session, company_id, period)
 
@@ -433,11 +445,11 @@ async def reopen_externally_closed_period(session: AsyncSession, company_id: UUI
   still the klarmarkera one. Written to the immutable audit_log (BFNAR 2013:2 kap. 8)."""
   period = await fetch_period(session, company_id, fiscal_period_id)
   if period is None:
-    raise PeriodServiceError("Fiscal period not found")
+    raise _coded("PERIOD_NOT_FOUND", "Fiscal period not found")
   if not period["is_closed"]:
-    raise PeriodServiceError("Period is not closed")
+    raise _coded("PERIOD_REOPEN_NOT_CLOSED", "Period is not closed")
   if not period["closed_externally"] or period["closing_entry_id"]:
-    raise PeriodServiceError("Period was closed with a year-end run in Accounted and cannot be reopened here")
+    raise _coded("PERIOD_REOPEN_NOT_EXTERNAL", "Period was closed with a year-end run in Accounted and cannot be reopened here")
 
   updated = await _update_period(
     session,
