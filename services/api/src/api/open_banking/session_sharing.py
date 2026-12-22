@@ -1,7 +1,7 @@
 """One PSD2 session shared by several companies (port of src/extensions/general/enable-banking/lib/session-sharing.ts:
 fetchCrossCompanyAccountContext, fanOutSessionRenewal and the renew_shared_bank_connection RPC (db_objects:
 banking, python_service); ported early by banking.api.01 for the Enable Banking callback), findReusableSessions and
-unclaimedAccountsFor by banking.api.03, countLiveSiblings with banking.api.04.
+unclaimedAccountsFor by banking.api.03.
 
 These run across the user's companies (the TS used the service-role client): every query filters on the user's own
 rows explicitly (bank_connections.user_id, company_members).
