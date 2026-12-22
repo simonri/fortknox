@@ -1439,17 +1439,6 @@ def bookkeeping_error_response(err: Any) -> Any:
   return None
 
 
-async def import_sie_journal_entries(
-  session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: UUID, entries: list[dict[str, Any]]
-) -> dict[str, Any]:
-  """The `import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects:
-  bookkeeping, python_service): post a batch of imported verifikat. A caller without write access to the company (a
-  viewer) is refused with sqlstate 42501. Ported in api.bookkeeping.journal_rpc (the bookkeeping gate)."""
-  from api.bookkeeping import journal_rpc
-
-  return await journal_rpc.import_sie_journal_entries(session, company_id, user_id, fiscal_period_id, entries)
-
-
 async def correct_entry_lines_inline(
   session: AsyncSession,
   company_id: UUID,
@@ -1690,12 +1679,12 @@ async def count_underlag_for_journal_entries(session: AsyncSession, company_id: 
 
 
 async def verifikat_without_documents(
-  session: AsyncSession, company_id: Any, since: Any = None, min_amount: Any = 0, limit: int | None = 20, offset: int | None = 0
+  session: AsyncSession, company_id: Any, since: Any = None, min_amount: Any = 0, limit: int | None = 20, offset: int | None = 0, until: Any = None
 ) -> Any:
   """The `verifikat_without_documents` RPC (api.bookkeeping.verifikat_without_documents)."""
   from api.bookkeeping.verifikat_without_documents import verifikat_without_documents as port
 
-  return await port(session, company_id, since, min_amount, limit, offset)
+  return await port(session, company_id, since, min_amount, limit, offset, until)
 
 
 def cost_account_reports_rc_basis(account: str, account_vat_treatment: Any = None) -> bool:

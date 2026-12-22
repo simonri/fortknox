@@ -1,9 +1,8 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
-`commit_journal_entry` (migration 20260921173226, its latest body), `next_voucher_number` (20260702093000) and
-`cancel_orphaned_entry` (20260929220100); `delete_last_voucher` (20260920190000), `correct_entry_metadata`
-(20260723210000) and `correct_entry_lines_inline` (20260831150000 as patched by 20260921181008 and 20260922081830) by
-bookkeeping.api.02; `commit_accrual_installment` (20261113020117) and `commit_accrual_dissolution` (20261112181809) by
-bookkeeping.delta.18. Only api.bookkeeping.engine calls them (PLAN 4.3).
+`commit_journal_entry` (migration 20261031150000, its latest body), `next_voucher_number` (20260702093000) and
+`cancel_orphaned_entry` (20260929220100); `delete_last_voucher`, `correct_entry_metadata` and
+`correct_entry_lines_inline` by bookkeeping.api.02, all at f55bc8614; `commit_accrual_installment` (20261113020117) and
+`commit_accrual_dissolution` (20261112181809) by bookkeeping.delta.18. Only api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
 SQLSTATE, which the engine wraps in BookkeepingDatabaseError as it wrapped the PostgREST error.
@@ -16,7 +15,8 @@ service-role client was. The actor columns the SQL took from p_actor_type/p_acto
 import functools
 import json
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -26,10 +26,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.actor_context import get_actor
+from api.bookkeeping.actor_context import CommitActor, get_actor
+from api.bookkeeping.booking_review import booking_review_entry_matches
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.db import current_db_context, sanctioned
-from api.common.db.statement_timeout import apply_rpc_statement_timeout
 
 
 class RpcError(Exception):
@@ -80,6 +80,45 @@ async def _guard_member(session: AsyncSession, company_id: UUID | str) -> None:
     raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
 
 
+@asynccontextmanager
+async def _audit_actor(session: AsyncSession) -> AsyncIterator[CommitActor | None]:
+  """p_actor_type / p_actor_label: the run_with_actor() scope (api.bookkeeping.actor_context), None outside one. The SQL
+  set the audit GUCs for its own transaction only, so the audit rows written inside the block carry the actor and
+  nothing after it: on success the request's own actor is back, on a refusal the savepoint takes the GUCs with it."""
+  actor = get_actor()
+  if actor is None:
+    yield None
+    return
+  set_actor = text("SELECT set_config('app.actor_type', :t, true), set_config('app.actor_label', :l, true)")
+  await session.execute(set_actor, {"t": actor.type, "l": actor.label or ""})
+  yield actor
+  ctx = current_db_context(session)
+  await session.execute(set_actor, {"t": (ctx.actor_type if ctx is not None else None) or "", "l": (ctx.actor_label if ctx is not None else None) or ""})
+
+
+async def _refuse_unreviewed_commit(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str, commit_method: str | None) -> None:
+  """Hard blocks (accounted#130, migration 20261031150000): a draft a booking_review_rules row matches is posted only by
+  a person's reviewed commit, which stamps it in this same transaction (commit_reviewed_journal_entry). An API key, an
+  agent, a grant, cron, a bulk accept, a one click and the posting functions are refused, before a voucher number is
+  drawn."""
+  if not await booking_review_entry_matches(session, company_id, entry_id):
+    return
+  actor = get_actor()
+  if actor is not None and actor.type == "user" and commit_method == "user_accept":
+    stamped = (
+      await session.execute(
+        text("""
+          SELECT EXISTS (SELECT 1 FROM booking_review_stamps s
+                          WHERE s.journal_entry_id = CAST(CAST(:id AS text) AS uuid) AND s.company_id = :c AND s.reviewed_at = now())
+        """),
+        {"id": str(entry_id), "c": str(company_id)},
+      )
+    ).scalar_one()
+    if stamped:
+      return
+  raise RpcError("BOOKING_REVIEW_REQUIRED: a booking review rule matches this booking, so a person books it from its review", hint="booking_review_required")
+
+
 @as_rpc_error
 async def commit_journal_entry(
   session: AsyncSession,
@@ -89,11 +128,12 @@ async def commit_journal_entry(
   rubric_version: str | None = None,
 ) -> dict[str, int]:
   """`commit_journal_entry(...)`: post a draft with the next number of its series, atomically (the sequence row and
-  the entry update in one transaction; a refused post rolls the sequence back with it). Returns {voucher_number}.
+  the entry update in one transaction; a refused post rolls the sequence back with it), and write its
+  journal_entry.committed event in the same transaction. A draft a booking review rule matches is refused unless a
+  person's reviewed commit stamped it. Returns {voucher_number}.
 
   The SQL's JWT tenant guard has no Fortknox counterpart (no JWT); the company lock below is the gate, refusing a
   caller who may not write to the company (CASH_ACCOUNT_COMPANY_WRITE_DENIED, 42501)."""
-  ctx = current_db_context(session)
   # The same first lock as cash-account promotion, before the draft row.
   await session.execute(text("SELECT public.lock_cash_account_company(:c)"), {"c": str(company_id)})
   draft = (
@@ -112,6 +152,8 @@ async def commit_journal_entry(
   if draft is None:
     raise RpcError(f"Draft journal entry not found: {entry_id}")
 
+  await _refuse_unreviewed_commit(session, company_id, entry_id, commit_method)
+
   user_id = await context_user(session) or draft["user_id"]
   next_number = (
     await session.execute(
@@ -126,35 +168,40 @@ async def commit_journal_entry(
     )
   ).scalar_one()
 
-  # p_actor_type / p_actor_label: the run_with_actor() scope (api.bookkeeping.actor_context), NULL outside one. The
-  # SQL set the audit GUCs for its own statement only, so the COMMIT audit row carries the actor and nothing after it.
-  actor = get_actor()
-  if actor is not None:
+  async with _audit_actor(session) as actor:
     await session.execute(
-      text("SELECT set_config('app.actor_type', :t, true), set_config('app.actor_label', :l, true)"), {"t": actor.type, "l": actor.label or ""}
+      text("""
+        UPDATE journal_entries
+           SET voucher_number = :n, status = 'posted', commit_method = :method, rubric_version = :rubric,
+               committed_actor_type = :actor_type, committed_actor_label = :actor_label
+         WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
+      """),
+      {
+        "n": next_number,
+        "method": commit_method,
+        "rubric": rubric_version,
+        "actor_type": actor.type if actor is not None else None,
+        "actor_label": actor.label if actor is not None else None,
+        "id": str(entry_id),
+        "c": str(company_id),
+      },
     )
-  await session.execute(
-    text("""
-      UPDATE journal_entries
-         SET voucher_number = :n, status = 'posted', commit_method = :method, rubric_version = :rubric,
-             committed_actor_type = :actor_type, committed_actor_label = :actor_label
-       WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c
-    """),
-    {
-      "n": next_number,
-      "method": commit_method,
-      "rubric": rubric_version,
-      "actor_type": actor.type if actor is not None else None,
-      "actor_label": actor.label if actor is not None else None,
-      "id": str(entry_id),
-      "c": str(company_id),
-    },
-  )
-  # A refused UPDATE rolls the savepoint back, and the GUCs with it; on success the request's own actor is back.
-  if actor is not None:
+    # journal_entry.committed, in the transaction that posts the verifikat (20261016001100): the payload the event-bus
+    # handler stores under the same dedupe_key (api.events.dedupe_key), so its later write is a no-op.
     await session.execute(
-      text("SELECT set_config('app.actor_type', :t, true), set_config('app.actor_label', :l, true)"),
-      {"t": (ctx.actor_type if ctx is not None else None) or "", "l": (ctx.actor_label if ctx is not None else None) or ""},
+      text("""
+        INSERT INTO event_log (user_id, company_id, event_type, entity_id, data, dedupe_key)
+        SELECT :u, :c, 'journal_entry.committed', je.id,
+               jsonb_build_object('entry', to_jsonb(je) || jsonb_build_object('lines', COALESCE(
+                 (SELECT jsonb_agg(to_jsonb(l) ORDER BY l.sort_order, l.created_at, l.id)
+                    FROM journal_entry_lines l WHERE l.journal_entry_id = je.id),
+                 '[]'::jsonb))),
+               'journal_entry.committed:' || je.id::text
+          FROM journal_entries je
+         WHERE je.id = CAST(CAST(:id AS text) AS uuid) AND je.company_id = :c
+        ON CONFLICT (dedupe_key) DO NOTHING
+      """),
+      {"u": str(user_id), "c": str(company_id), "id": str(entry_id)},
     )
   return {"voucher_number": next_number}
 
@@ -477,7 +524,84 @@ async def cancel_orphaned_entry(
   }
 
 
-# ── delete_last_voucher (migration 20260920190000, its latest body; ported by bookkeeping.api.02) ─────────────
+# ── delete_last_voucher (its latest body at f55bc8614; ported by bookkeeping.api.02) ──────────────────────────
+
+
+async def _restore_stornoed_original(session: AsyncSession, c: str, original_id: UUID) -> dict[str, str]:
+  """Deleting a storno brings its original back as posted, and the record it books names it again: the bank row that was
+  released when it was un-booked (left alone when the user ignored it, and the delete refused when it is booked again:
+  the money would be booked twice), the skattekonto row, or the supplier invoice's registration pointer. Returns the
+  register_effects entries of what it reanchored. Runs under gnubok.allow_delete."""
+  key: dict[str, Any] = {"c": c, "o": original_id}
+  original = (await session.execute(text("SELECT source_type, source_id FROM journal_entries WHERE id = :o AND company_id = :c"), key)).mappings().one_or_none()
+  source_type = original["source_type"] if original is not None else None
+  key["s"] = original["source_id"] if original is not None else None
+  bank_row = None
+  if source_type == "bank_transaction" and key["s"] is not None:
+    bank_row = (
+      (await session.execute(text("SELECT id, journal_entry_id, is_ignored FROM transactions WHERE id = :s AND company_id = :c FOR UPDATE"), key))
+      .mappings()
+      .one_or_none()
+    )
+  if bank_row is not None:
+    elsewhere = (
+      await session.execute(
+        text("""
+          SELECT EXISTS (SELECT 1 FROM transactions t WHERE t.id = :s AND t.journal_entry_id <> :o)
+              OR EXISTS (SELECT 1 FROM transaction_voucher_links l WHERE l.transaction_id = :s AND l.journal_entry_id <> :o)
+              OR EXISTS (SELECT 1 FROM invoice_payments ip WHERE ip.transaction_id = :s AND ip.journal_entry_id IS DISTINCT FROM :o)
+              OR EXISTS (SELECT 1 FROM supplier_invoice_payments sp WHERE sp.transaction_id = :s AND sp.journal_entry_id IS DISTINCT FROM :o)
+        """),
+        key,
+      )
+    ).scalar_one()
+    if elsewhere:
+      raise RpcError(
+        "Verifikatet kan inte raderas: bankraden som det makulerade verifikatet bokade är bokförd igen. Radera eller makulera den nya bokningen först."
+      )
+
+  await session.execute(text("UPDATE journal_entries SET status = 'posted', reversed_by_id = NULL WHERE id = :o AND company_id = :c"), key)
+
+  if bank_row is not None and bank_row["journal_entry_id"] is None and not bank_row["is_ignored"]:
+    # The state the booking flows leave the row in: 'uncategorized' is the column default, the verifikat the truth.
+    await session.execute(
+      text("""
+        UPDATE transactions SET journal_entry_id = :o, is_business = true, category = 'uncategorized'
+         WHERE id = :s AND company_id = :c AND journal_entry_id IS NULL
+      """),
+      key,
+    )
+    return {"reanchored_transaction_id": str(bank_row["id"])}
+
+  # A tax account booking ('tax_account', or 'system' from before that type) names its skattekonto row in source_id. A
+  # row linked elsewhere or ignored since stays as it is; another 'system' verifikat names no tax row.
+  if source_type in ("tax_account", "system") and key["s"] is not None:
+    tax_row = (
+      await session.execute(
+        text("""
+          UPDATE skattekonto_transactions SET journal_entry_id = :o, suggested_journal_entry_id = NULL, suggested_at = NULL
+           WHERE id = :s AND company_id = :c AND journal_entry_id IS NULL AND is_ignored = false
+          RETURNING id::text
+        """),
+        key,
+      )
+    ).scalar_one_or_none()
+    return {"reanchored_tax_account_row_id": tax_row} if tax_row is not None else {}
+
+  # An invoice booked on another verifikat since, or retired ('reversed': the undo of a failed registration), stays.
+  if source_type == "supplier_invoice_registered" and key["s"] is not None:
+    invoice = (
+      await session.execute(
+        text("""
+          UPDATE supplier_invoices SET registration_journal_entry_id = :o
+           WHERE id = :s AND company_id = :c AND registration_journal_entry_id IS NULL AND status <> 'reversed' AND reversed_at IS NULL
+          RETURNING id::text
+        """),
+        key,
+      )
+    ).scalar_one_or_none()
+    return {"reanchored_supplier_invoice_id": invoice} if invoice is not None else {}
+  return {}
 
 
 @as_rpc_error
@@ -485,8 +609,9 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   """`delete_last_voucher(p_company_id, p_entry_id)`: delete a draft, or the LAST posted verifikat of its series in an
   open period, for an owner/admin. A posted delete first reverts the registers that hang on the verifikat in the same
   transaction (refusing while an utlägg carries payout state or sits on a payslip): the utlägg, the supplier payment
-  rows and the supplier invoice's paid state, and the bank lines tied to them; it restores a storno's original, hands
-  a correction's bank anchors back to the corrected original (#2364), clears an opening-balance pointer, unlinks the
+  rows and the supplier invoice's paid state, and the bank lines tied to them; it restores a storno's original with the
+  bank row, tax account row or supplier invoice it booked (refusing when that bank row is booked again), hands a
+  correction's bank anchors (#2364), tax rows and record pointers back to the corrected original, clears an opening-balance pointer, unlinks the
   documents, deletes the entry, steps the voucher sequence back and writes the audit row."""
   c = str(company_id)
   caller = await context_user(session)
@@ -572,6 +697,12 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   ).scalar_one()
   if ref_count > 0:
     raise RpcError(f"Cannot delete: other entries reference this voucher ({ref_count} references)")
+
+  # A correction carries the pointer of the utlägg correct_entry moved off the original. Returned here, ahead of the
+  # register checks: they read a claim that names this verifikat as its own, and this claim's is the original again.
+  anchor = {"c": c, "id": eid, "orig": entry["correction_of_id"]}
+  if entry["correction_of_id"] is not None:
+    await session.execute(text("UPDATE expense_claims SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
 
   # Registers that hang on this verifikat: refusals first, mutations after.
   claim_ids = [
@@ -665,25 +796,21 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   if claim_ids:
     await session.execute(text("DELETE FROM expense_claims WHERE company_id = :c AND id = ANY(:ids)"), {"c": c, "ids": claim_ids})
 
-  snapshot = {
-    **snapshot,
-    "register_effects": {
-      "removed_expense_claim_ids": [str(i) for i in claim_ids],
-      "removed_supplier_payments": removed_payments,
-      "reverted_supplier_invoice_ids": [str(i) for i in touched],
-    },
+  effects: dict[str, Any] = {
+    "removed_expense_claim_ids": [str(i) for i in claim_ids],
+    "removed_supplier_payments": removed_payments,
+    "reverted_supplier_invoice_ids": [str(i) for i in touched],
   }
+  snapshot = {**snapshot, "register_effects": effects}
 
   async with sanctioned(session, "gnubok.allow_delete"):
     if entry["reverses_id"] is not None:
-      await session.execute(
-        text("UPDATE journal_entries SET status = 'posted', reversed_by_id = NULL WHERE id = :o AND company_id = :c"), {"o": entry["reverses_id"], "c": c}
-      )
+      effects.update(await _restore_stornoed_original(session, c, entry["reverses_id"]))
 
     # #2364: a correction carries the bank anchors correctEntry moved off the original; return them before the FKs
-    # drop them with the row.
+    # drop them with the row. It carries the pointers of the records it books the same way: the invoice, the supplier
+    # invoice and the inbox item it was booked from (the utlägg went back above), and the tax account rows it took over.
     if entry["correction_of_id"] is not None:
-      anchor = {"c": c, "id": eid, "orig": entry["correction_of_id"]}
       await session.execute(text("UPDATE transactions SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
       await session.execute(
         text("""
@@ -694,6 +821,18 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
         anchor,
       )
       await session.execute(text("UPDATE transaction_voucher_links SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
+      await session.execute(text("UPDATE invoices SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id"), anchor)
+      await session.execute(
+        text("UPDATE supplier_invoices SET registration_journal_entry_id = :orig WHERE company_id = :c AND registration_journal_entry_id = :id"), anchor
+      )
+      await session.execute(
+        text("UPDATE invoice_inbox_items SET created_journal_entry_id = :orig WHERE company_id = :c AND created_journal_entry_id = :id"), anchor
+      )
+      returned = await session.execute(
+        text("UPDATE skattekonto_transactions SET journal_entry_id = :orig WHERE company_id = :c AND journal_entry_id = :id RETURNING id::text"), anchor
+      )
+      if returned_ids := list(returned.scalars()):
+        effects["returned_tax_account_row_ids"] = returned_ids
 
     is_period_ib = period is not None and period["opening_balance_entry_id"] == eid
     if is_period_ib:
@@ -713,7 +852,55 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   return {"deleted": True, "voucher_series": entry["voucher_series"], "voucher_number": entry["voucher_number"], "was_period_ib": is_period_ib}
 
 
-# ── correct_entry_metadata (migration 20260723210000; ported by bookkeeping.api.02) ──────────────────────────
+# ── correct_entry_metadata (latest body: migration 20261128170000; ported by bookkeeping.api.02) ─────────────
+
+
+async def _refuse_moved_storno(session: AsyncSession, c: str, entry_id: Any) -> None:
+  """A storno moved out of a locked year leaves its original 'posted': it stays as the storno reverses it, also once that
+  year is unlocked or reopened. The application refuses the same (journal_entry_corrections, stornoed refusal)."""
+  stornoed = (
+    await session.execute(
+      text("SELECT EXISTS (SELECT 1 FROM journal_entries s WHERE s.company_id = :c AND s.reverses_id = :id AND s.status = 'posted')"), {"c": c, "id": entry_id}
+    )
+  ).scalar_one()
+  if stornoed:
+    raise RpcError("Verifikationen är redan rättad med storno i en senare period. Rätta det rättade verifikatet i stället.")
+
+
+async def _refuse_booked_salary_run(session: AsyncSession, c: str, entry: Any, lock_date: date | None) -> None:
+  """A verifikat of a booked salary run is corrected with Korrigera lönekörning while that flow can act: the run's
+  pointers do not follow a rättelse. The run is the one the verifikat's source_id names in this company, booked, with
+  one of its four pointers on the verifikat. The flow reverses each posted verifikat of the run on its own date, so one
+  on another date in a closed or locked period, or on or before the company lock date, stops it, and the rättelse goes
+  through. The application refuses the same (own_correction_flow, refuse_salary_run)."""
+  if entry["source_type"] != "salary_payment":
+    return
+  run_id = (
+    await session.execute(
+      text("""
+        SELECT sr.id::text
+          FROM journal_entries je JOIN salary_runs sr ON sr.company_id = :c AND sr.id = je.source_id
+         WHERE je.id = :id
+           AND sr.status = 'booked'
+           AND je.id IN (sr.salary_entry_id, sr.avgifter_entry_id, sr.vacation_entry_id, sr.pension_entry_id)
+           AND NOT EXISTS (
+             SELECT 1 FROM journal_entries o LEFT JOIN fiscal_periods ofp ON ofp.id = o.fiscal_period_id
+              WHERE o.company_id = :c
+                AND o.id IN (sr.salary_entry_id, sr.avgifter_entry_id, sr.vacation_entry_id, sr.pension_entry_id)
+                AND o.status = 'posted'
+                AND o.entry_date <> :entry_date
+                AND (ofp.is_closed OR ofp.locked_at IS NOT NULL OR o.entry_date <= CAST(:lock_date AS date))
+           )
+      """),
+      {"c": c, "id": entry["id"], "entry_date": entry["entry_date"], "lock_date": lock_date},
+    )
+  ).scalar_one_or_none()
+  if run_id is not None:
+    raise RpcError(
+      "Verifikatet hör till en bokförd lönekörning och rättas med Korrigera lönekörning på lönekörningen.",
+      hint="salary_run_correction_own_flow",
+      details=run_id,
+    )
 
 
 @as_rpc_error
@@ -763,6 +950,7 @@ async def correct_entry_metadata(
     raise RpcError("Verifikationen hittades inte.")
   if entry["status"] != "posted":
     raise RpcError("Endast bokförda verifikat kan rättas (utkast redigeras direkt).")
+  await _refuse_moved_storno(session, c, entry["id"])
 
   trimmed = description.strip(" ") if description is not None else None
   new_desc = trimmed or entry["description"]
@@ -787,33 +975,41 @@ async def correct_entry_metadata(
   lock_date = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": c})).scalar_one_or_none()
   if lock_date is not None and (entry["entry_date"] <= lock_date or new_date <= lock_date):
     raise RpcError(f"Bokföringen är låst t.o.m. {lock_date.isoformat()} — använd rättelseverifikat (storno).")
+  # Asked only when the date changes: a text rättelse changes no amount and no date.
+  if new_date != entry["entry_date"]:
+    await _refuse_booked_salary_run(session, c, entry, lock_date)
 
   if new_desc == entry["description"] and new_date == entry["entry_date"]:
     return {"changed": False, "log_id": None}
 
-  log_id = (
-    await session.execute(
-      text("""
-        INSERT INTO journal_entry_rattelse_log
-          (company_id, journal_entry_id, rattelse_type, old_description, new_description, old_entry_date, new_entry_date, actor)
-        VALUES (:c, :id, 'metadata', :old_desc, :new_desc, :old_date, :new_date, CAST(:actor AS uuid))
-        RETURNING id::text
-      """),
-      {
-        "c": c,
-        "id": entry["id"],
-        "old_desc": entry["description"],
-        "new_desc": new_desc,
-        "old_date": entry["entry_date"],
-        "new_date": new_date,
-        "actor": actor,
-      },
-    )
-  ).scalar_one()
-  async with sanctioned(session, "gnubok.allow_metadata_rattelse"):
-    await session.execute(
-      text("UPDATE journal_entries SET description = :d, entry_date = :dt WHERE id = :id"), {"d": new_desc, "dt": new_date, "id": entry["id"]}
-    )
+  # WHO beside the uuid: the credential that relayed this rättelse, as commit_journal_entry records it for a commit.
+  async with _audit_actor(session) as relay:
+    log_id = (
+      await session.execute(
+        text("""
+          INSERT INTO journal_entry_rattelse_log
+            (company_id, journal_entry_id, rattelse_type, old_description, new_description, old_entry_date, new_entry_date, actor,
+             actor_type, actor_label)
+          VALUES (:c, :id, 'metadata', :old_desc, :new_desc, :old_date, :new_date, CAST(:actor AS uuid), :actor_type, :actor_label)
+          RETURNING id::text
+        """),
+        {
+          "c": c,
+          "id": entry["id"],
+          "old_desc": entry["description"],
+          "new_desc": new_desc,
+          "old_date": entry["entry_date"],
+          "new_date": new_date,
+          "actor": actor,
+          "actor_type": relay.type if relay is not None else None,
+          "actor_label": relay.label if relay is not None else None,
+        },
+      )
+    ).scalar_one()
+    async with sanctioned(session, "gnubok.allow_metadata_rattelse"):
+      await session.execute(
+        text("UPDATE journal_entries SET description = :d, entry_date = :dt WHERE id = :id"), {"d": new_desc, "dt": new_date, "id": entry["id"]}
+      )
   return {
     "changed": True,
     "log_id": log_id,
@@ -825,8 +1021,7 @@ async def correct_entry_metadata(
 
 
 # ── correct_entry_lines_inline (ported by bookkeeping.api.02) ──────────────────────────────────────────────────────
-# Its latest body: migration 20260831150000, patched in place (pg_get_functiondef) by 20260921181008 (PERFORM
-# lock_cash_account_company before the line changes) and 20260922081830 (the v_bank_origin_unlinked guard).
+# Its latest body: the pinned schema's (docs/port/schema), last rebuilt by migration 20261128150000.
 
 _STORNO = "använd rättelseverifikat (storno)."
 _ANCHORED = "Raden mot konto {} kan inte ändras: verifikationen är kopplad till en banktransaktion eller betalning. Använd rättelseverifikat (storno)."
@@ -906,6 +1101,7 @@ async def correct_entry_lines_inline(
     raise RpcError("Verifikationen hittades inte.")
   if entry["status"] != "posted":
     raise RpcError("Endast bokförda verifikat kan rättas (utkast redigeras direkt).")
+  await _refuse_moved_storno(session, c, entry["id"])
   if entry["source_type"] in ("storno", "year_end", "vat_settlement"):
     raise RpcError("Den här verifikationstypen kan inte rättas radvis: använd dess egen rättelsefunktion.")
   is_ob = entry["source_type"] == "opening_balance"
@@ -920,6 +1116,7 @@ async def correct_entry_lines_inline(
   lock_date = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": c})).scalar_one_or_none()
   if lock_date is not None and entry["entry_date"] <= lock_date:
     raise RpcError(f"Bokföringen är låst t.o.m. {lock_date.isoformat()}: {_STORNO}")
+  await _refuse_booked_salary_run(session, c, entry, lock_date)
 
   if is_ob:
     linked_ob = period["opening_balance_entry_id"] if period is not None else None
@@ -1135,64 +1332,76 @@ async def correct_entry_lines_inline(
         raise RpcError(_ANCHORED.format(acc))
 
   added_ids: list[str] = []
-  async with sanctioned(session, "gnubok.allow_line_rattelse"):
-    await session.execute(text("DELETE FROM journal_entry_lines WHERE journal_entry_id = :e AND id = ANY (CAST(:ids AS uuid[]))"), params)
-    sort = (
-      await session.execute(text("SELECT COALESCE(max(jel.sort_order), 0) FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e"), params)
-    ).scalar_one()
-    for index in range(len(new_lines)):
-      sort += 1
-      # cost_center/project are GENERATED from dimensions: never inserted explicitly.
-      new_id = (
-        await session.execute(
-          text("""
-            INSERT INTO journal_entry_lines (journal_entry_id, account_number, account_id, debit_amount, credit_amount, line_description, sort_order,
-                                             dimensions, currency)
-            SELECT :e, btrim(l ->> 'account_number'),
-                   (SELECT coa.id FROM chart_of_accounts coa WHERE coa.company_id = :c AND coa.account_number = btrim(l ->> 'account_number')
-                     ORDER BY (coa.is_active IS TRUE) DESC, coa.created_at LIMIT 1),
-                   round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2),
-                   round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2),
-                   NULLIF(btrim(COALESCE(l ->> 'line_description', '')), ''),
-                   :sort,
-                   COALESCE(l -> 'dimensions', '{}'::jsonb),
-                   'SEK'
-              FROM (SELECT CAST(:nl AS jsonb) -> CAST(:i AS int) AS l) x
-            RETURNING id::text
-          """),
-          {**params, "i": index, "sort": sort},
-        )
+  # WHO beside the uuid: the credential that relayed this rättelse, as commit_journal_entry records it for a commit.
+  async with _audit_actor(session) as relay:
+    async with sanctioned(session, "gnubok.allow_line_rattelse"):
+      await session.execute(text("DELETE FROM journal_entry_lines WHERE journal_entry_id = :e AND id = ANY (CAST(:ids AS uuid[]))"), params)
+      sort = (
+        await session.execute(text("SELECT COALESCE(max(jel.sort_order), 0) FROM journal_entry_lines jel WHERE jel.journal_entry_id = :e"), params)
       ).scalar_one()
-      added_ids.append(new_id)
+      for index in range(len(new_lines)):
+        sort += 1
+        # cost_center/project are GENERATED from dimensions: never inserted explicitly.
+        new_id = (
+          await session.execute(
+            text("""
+              INSERT INTO journal_entry_lines (journal_entry_id, account_number, account_id, debit_amount, credit_amount, line_description, sort_order,
+                                               dimensions, currency)
+              SELECT :e, btrim(l ->> 'account_number'),
+                     (SELECT coa.id FROM chart_of_accounts coa WHERE coa.company_id = :c AND coa.account_number = btrim(l ->> 'account_number')
+                       ORDER BY (coa.is_active IS TRUE) DESC, coa.created_at LIMIT 1),
+                     round(COALESCE((l ->> 'debit_amount')::numeric, 0), 2),
+                     round(COALESCE((l ->> 'credit_amount')::numeric, 0), 2),
+                     NULLIF(btrim(COALESCE(l ->> 'line_description', '')), ''),
+                     :sort,
+                     COALESCE(l -> 'dimensions', '{}'::jsonb),
+                     'SEK'
+                FROM (SELECT CAST(:nl AS jsonb) -> CAST(:i AS int) AS l) x
+              RETURNING id::text
+            """),
+            {**params, "i": index, "sort": sort},
+          )
+        ).scalar_one()
+        added_ids.append(new_id)
 
-  # Authoritative post-state from the table: still balanced to the öre with two lines, or everything rolls back.
-  fin_debit, fin_credit, fin_count = (
-    await session.execute(
-      text("SELECT COALESCE(sum(debit_amount), 0), COALESCE(sum(credit_amount), 0), count(*) FROM journal_entry_lines WHERE journal_entry_id = :e"), params
+    # Authoritative post-state from the table: still balanced to the öre with two lines, or everything rolls back.
+    fin_debit, fin_credit, fin_count = (
+      await session.execute(
+        text("SELECT COALESCE(sum(debit_amount), 0), COALESCE(sum(credit_amount), 0), count(*) FROM journal_entry_lines WHERE journal_entry_id = :e"), params
+      )
+    ).one()
+    if abs(fin_debit - fin_credit) >= Decimal("0.005") or fin_count < 2 or fin_debit < Decimal("0.005"):
+      raise RpcError("Internt fel: verifikationen balanserar inte efter rättelsen: ändringen har återställts.")
+    # A lock or close that committed while this ran aborts it.
+    period = (
+      (await session.execute(text("SELECT is_closed, locked_at FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]}))
+      .mappings()
+      .one_or_none()
     )
-  ).one()
-  if abs(fin_debit - fin_credit) >= Decimal("0.005") or fin_count < 2 or fin_debit < Decimal("0.005"):
-    raise RpcError("Internt fel: verifikationen balanserar inte efter rättelsen: ändringen har återställts.")
-  # A lock or close that committed while this ran aborts it.
-  period = (
-    (await session.execute(text("SELECT is_closed, locked_at FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]})).mappings().one_or_none()
-  )
-  if period is not None and (period["is_closed"] or period["locked_at"] is not None):
-    raise RpcError(f"Perioden är stängd eller låst: {_STORNO}")
+    if period is not None and (period["is_closed"] or period["locked_at"] is not None):
+      raise RpcError(f"Perioden är stängd eller låst: {_STORNO}")
 
-  log_id = (
-    await session.execute(
-      text("""
-        INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, struck_lines, added_lines, actor)
-        SELECT :c, :e, 'lines', CAST(:struck AS jsonb),
-               (SELECT COALESCE(jsonb_agg(to_jsonb(jel) ORDER BY jel.sort_order), '[]'::jsonb) FROM journal_entry_lines jel
-                 WHERE jel.id = ANY (CAST(:added AS uuid[]))),
-               CAST(:actor AS uuid)
-        RETURNING id::text
-      """),
-      {"c": c, "e": entry["id"], "struck": struck_json, "added": added_ids, "actor": actor},
-    )
-  ).scalar_one()
+    log_id = (
+      await session.execute(
+        text("""
+          INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, struck_lines, added_lines, actor, actor_type, actor_label)
+          SELECT :c, :e, 'lines', CAST(:struck AS jsonb),
+                 (SELECT COALESCE(jsonb_agg(to_jsonb(jel) ORDER BY jel.sort_order), '[]'::jsonb) FROM journal_entry_lines jel
+                   WHERE jel.id = ANY (CAST(:added AS uuid[]))),
+                 CAST(:actor AS uuid), :actor_type, :actor_label
+          RETURNING id::text
+        """),
+        {
+          "c": c,
+          "e": entry["id"],
+          "struck": struck_json,
+          "added": added_ids,
+          "actor": actor,
+          "actor_type": relay.type if relay is not None else None,
+          "actor_label": relay.label if relay is not None else None,
+        },
+      )
+    ).scalar_one()
   return {
     "log_id": log_id,
     "struck_count": strike_count,
@@ -1202,7 +1411,7 @@ async def correct_entry_lines_inline(
   }
 
 
-# ── commit_asset_disposal (bookkeeping.api.05; its latest body, migration 20260923142743) ─────────────────────────────
+# ── commit_asset_disposal (bookkeeping.api.05; its latest body at f55bc8614) ─────────────────────────────
 
 
 def numeric(value: Any) -> Decimal | None:
@@ -1212,12 +1421,65 @@ def numeric(value: Any) -> Decimal | None:
   return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
+_UUID_TEXT = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+async def check_asset_component_split(session: AsyncSession, asset_id: str, components: Any, total: Decimal) -> list[tuple[str, Decimal]]:
+  """`check_asset_component_split(p_asset_id, p_components, p_total)` (assets; helper of commit_asset_disposal and
+  commit_asset_depreciation): the split names every active component of the asset once, on the opening snapshot it was
+  calculated from, with non-negative amounts that sum to the total; none for an asset without components. Returns the
+  (component_id, amount) pairs."""
+  active = {
+    str(r.id): r
+    for r in await session.execute(
+      text("""
+        SELECT id, opening_accumulated_depreciation, opening_depreciation_date FROM asset_components
+         WHERE asset_id = CAST(:a AS uuid) AND derecognised_at IS NULL
+      """),
+      {"a": asset_id},
+    )
+  }
+  if not active:
+    if isinstance(components, list) and components:
+      raise RpcError("ASSET_COMPONENTS_CHANGED", "PT409")
+    return []
+  if not isinstance(components, list):
+    raise RpcError("ASSET_COMPONENTS_CHANGED", "PT409")
+
+  split: list[tuple[str, Decimal]] = []
+  for item in components:
+    amount = item.get("amount") if isinstance(item, dict) else None
+    if (
+      not isinstance(amount, int | float | Decimal)
+      or isinstance(amount, bool)
+      or amount < 0
+      or _UUID_TEXT.fullmatch(str(item.get("component_id") or "")) is None
+    ):
+      raise RpcError("Invalid component split", "22023")
+    split.append((str(item["component_id"]).lower(), Decimal(str(amount))))
+
+  ids = [component_id for component_id, _ in split]
+  if len(ids) != len(set(ids)) or set(ids) != set(active):
+    raise RpcError("ASSET_COMPONENTS_CHANGED", "PT409")
+  for item, component_id in zip(components, ids, strict=True):
+    expected_date = item.get("expected_opening_date")
+    if active[component_id].opening_accumulated_depreciation != (numeric(item.get("expected_opening_amount")) or 0) or active[
+      component_id
+    ].opening_depreciation_date != (date.fromisoformat(str(expected_date)) if expected_date is not None else None):
+      raise RpcError("ASSET_OPENING_CHANGED", "PT409")
+
+  given = sum((amount for _, amount in split), Decimal(0))
+  if abs(given - total) > Decimal("0.005"):
+    raise RpcError(f"Component split {given:f} does not match the depreciation total {total:f}", "23514")
+  return split
+
+
 @as_rpc_error
 async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str | None, input_: dict[str, Any]) -> dict[str, Any]:
   """`commit_asset_disposal(p_company_id, p_asset_id, p_entry_id, p_fiscal_period_id, p_disposal_type, p_disposed_at,
   p_disposed_proceeds, p_proceeds_vat, p_vat_treatment, p_current_depreciation, p_jamkning_*, p_actor_type,
-  p_actor_label)`: atomically post a fixed-asset disposal voucher (through commit_journal_entry, 'user_accept'), the
-  disposal-date depreciation schedule and the immutable asset-register state. `input_` is CommitAssetDisposalInput.
+  p_actor_label, p_components)`: atomically post a fixed-asset disposal voucher (through commit_journal_entry,
+  'user_accept'), the disposal-date depreciation schedule split over the active components, and the immutable asset-register state. `input_` is CommitAssetDisposalInput.
   Returns {voucher_number} (None without a draft).
 
   The SQL's JWT guard (an end user must be a member who may write) is the session's acting user here: with a user in
@@ -1311,7 +1573,8 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
   elif abs(current_depreciation or 0) > Decimal("0.005"):
     raise RpcError("Current depreciation requires a disposal voucher", "23514")
 
-  if (current_depreciation or 0) > Decimal("0.005"):
+  if current_depreciation is not None and current_depreciation > Decimal("0.005"):
+    split = await check_asset_component_split(session, asset_id, input_.get("components"), current_depreciation)
     schedule = (
       (
         await session.execute(
@@ -1325,27 +1588,40 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
     if schedule is not None and schedule["journal_entry_id"] is not None:
       raise RpcError(f"Depreciation was posted concurrently for asset {asset_id}", "23514")
     if schedule is not None:
+      schedule_id = schedule["id"]
+      await session.execute(text("DELETE FROM depreciation_schedule_components WHERE schedule_id = :id"), {"id": schedule_id})
       await session.execute(
         text(
           "UPDATE depreciation_schedules SET planned_depreciation = :p, journal_entry_id = CAST(CAST(:e AS text) AS uuid), posted_at = now()"
           + " WHERE id = :id"
         ),
-        {"p": current_depreciation, "e": str(entry_id) if entry_id is not None else None, "id": schedule["id"]},
+        {"p": current_depreciation, "e": str(entry_id) if entry_id is not None else None, "id": schedule_id},
       )
     else:
+      schedule_id = (
+        await session.execute(
+          text("""
+            INSERT INTO depreciation_schedules (user_id, company_id, asset_id, fiscal_period_id, planned_depreciation, journal_entry_id, posted_at)
+            VALUES (:u, :c, CAST(:a AS uuid), CAST(:fp AS uuid), :p, CAST(CAST(:e AS text) AS uuid), now())
+            RETURNING id
+          """),
+          {
+            "u": entry_user_id or asset_user_id,
+            "c": c,
+            "a": asset_id,
+            "fp": fiscal_period_id,
+            "p": current_depreciation,
+            "e": str(entry_id) if entry_id is not None else None,
+          },
+        )
+      ).scalar_one()
+    if split:
       await session.execute(
         text("""
-          INSERT INTO depreciation_schedules (user_id, company_id, asset_id, fiscal_period_id, planned_depreciation, journal_entry_id, posted_at)
-          VALUES (:u, :c, CAST(:a AS uuid), CAST(:fp AS uuid), :p, CAST(CAST(:e AS text) AS uuid), now())
+          INSERT INTO depreciation_schedule_components (schedule_id, component_id, company_id, amount)
+          VALUES (:s, CAST(:component AS uuid), :c, :amount)
         """),
-        {
-          "u": entry_user_id or asset_user_id,
-          "c": c,
-          "a": asset_id,
-          "fp": fiscal_period_id,
-          "p": current_depreciation,
-          "e": str(entry_id) if entry_id is not None else None,
-        },
+        [{"s": schedule_id, "component": component_id, "c": c, "amount": amount} for component_id, amount in split],
       )
 
   voucher_number = None
@@ -1388,210 +1664,3 @@ async def commit_asset_disposal(session: AsyncSession, company_id: UUID | str, e
   if updated is None:
     raise RpcError(f"Asset disposal lost concurrent update: {asset_id}", "40001")
   return {"voucher_number": voucher_number}
-
-
-# ── import_sie_journal_entries (migration 20260910135510, set-based) ─────────────────────────────────────────
-
-
-def _sie_correction_snapshots(entry_id_sql: str, rows_sql: str) -> str:
-  """public.sie_correction_snapshots(p_entry_id, p_rows), inlined (its callers are the SIE RPCs): the rättelselogg
-  line snapshots of #BTRANS/#RTRANS rows, in the shape correct_entry_lines_inline writes."""
-  return f"""
-    (SELECT COALESCE(
-       jsonb_agg(
-         jsonb_build_object(
-           'id', gen_random_uuid(),
-           'journal_entry_id', {entry_id_sql},
-           'account_number', btrim(r.value->>'account_number'),
-           'debit_amount', round(COALESCE((r.value->>'debit_amount')::numeric, 0), 2),
-           'credit_amount', round(COALESCE((r.value->>'credit_amount')::numeric, 0), 2),
-           'currency', 'SEK',
-           'line_description', NULLIF(btrim(COALESCE(r.value->>'line_description', '')), ''),
-           'sort_order', COALESCE((r.value->>'sort_order')::integer, r.ord::integer - 1),
-           'signature', NULLIF(btrim(COALESCE(r.value->>'signature', '')), '')
-         )
-         ORDER BY r.ord
-       ),
-       '[]'::jsonb
-     )
-     FROM jsonb_array_elements({rows_sql}) WITH ORDINALITY AS r(value, ord)
-     WHERE jsonb_typeof(r.value) = 'object')"""
-
-
-_IMPORT_SIE_ENTRIES = f"""
-  WITH src AS (
-    SELECT e.ord, e.value AS entry, COALESCE(NULLIF(e.value->>'series', ''), 'A') AS series
-    FROM jsonb_array_elements(CAST(:entries AS jsonb)) WITH ORDINALITY AS e(value, ord)
-  ),
-  counts AS (
-    SELECT series, count(*)::integer AS cnt, min(ord) AS first_ord FROM src GROUP BY series
-  ),
-  reserved AS (
-    INSERT INTO voucher_sequences (company_id, user_id, fiscal_period_id, voucher_series, last_number)
-    SELECT CAST(:c AS uuid), CAST(:u AS uuid), CAST(:fp AS uuid), c.series, c.cnt
-    FROM counts c
-    ORDER BY c.first_ord
-    ON CONFLICT (company_id, fiscal_period_id, voucher_series)
-    DO UPDATE SET last_number = voucher_sequences.last_number + EXCLUDED.last_number, updated_at = now()
-    RETURNING voucher_series, last_number
-  ),
-  numbered AS (
-    SELECT s.ord, s.entry, s.series,
-           (r.last_number - c.cnt + row_number() OVER (PARTITION BY s.series ORDER BY s.ord))::integer AS voucher_number
-    FROM src s
-    JOIN counts c ON c.series = s.series
-    JOIN reserved r ON r.voucher_series = s.series
-  ),
-  headers AS (
-    INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
-                                 source_type, source_voucher_series, source_voucher_number, status, committed_at)
-    SELECT CAST(:u AS uuid), CAST(:c AS uuid), CAST(:fp AS uuid), n.voucher_number, n.series, (n.entry->>'date')::date,
-           n.entry->>'description', COALESCE(NULLIF(n.entry->>'sourceType', ''), 'import'), NULLIF(n.entry->>'sourceSeries', ''),
-           CASE WHEN n.entry ? 'sourceNumber' AND n.entry->>'sourceNumber' IS NOT NULL THEN (n.entry->>'sourceNumber')::integer END,
-           'posted', now()
-    FROM numbered n
-    ORDER BY n.ord
-    RETURNING id, voucher_series, voucher_number
-  ),
-  placed AS (
-    SELECT n.ord, n.entry, n.series, n.voucher_number, h.id
-    FROM numbered n
-    JOIN headers h ON h.voucher_series = n.series AND h.voucher_number = n.voucher_number
-  ),
-  lines AS (
-    INSERT INTO journal_entry_lines (journal_entry_id, account_number, account_id, debit_amount, credit_amount, currency, line_description,
-                                     sort_order, dimensions)
-    SELECT p.id, l.value->>'account_number',
-           CASE WHEN l.value ? 'account_id' AND l.value->>'account_id' IS NOT NULL THEN (l.value->>'account_id')::uuid END,
-           COALESCE((l.value->>'debit_amount')::numeric, 0), COALESCE((l.value->>'credit_amount')::numeric, 0),
-           COALESCE(NULLIF(l.value->>'currency', ''), 'SEK'), NULLIF(l.value->>'line_description', ''),
-           COALESCE((l.value->>'sort_order')::integer, 0), COALESCE(l.value->'dimensions', '{{}}'::jsonb)
-    FROM placed p
-    CROSS JOIN LATERAL jsonb_array_elements(p.entry->'lines') WITH ORDINALITY AS l(value, ord)
-    ORDER BY p.ord, l.ord
-    RETURNING journal_entry_id
-  ),
-  corrected AS (
-    SELECT p.id, p.entry,
-           CASE WHEN jsonb_typeof(p.entry->'corrections'->'struck') = 'array' THEN p.entry->'corrections'->'struck' ELSE '[]'::jsonb END AS struck,
-           CASE WHEN jsonb_typeof(p.entry->'corrections'->'added') = 'array' THEN p.entry->'corrections'->'added' ELSE '[]'::jsonb END AS added
-    FROM placed p
-    WHERE jsonb_typeof(p.entry->'corrections') = 'object'
-  ),
-  history AS (
-    INSERT INTO journal_entry_rattelse_log (company_id, journal_entry_id, rattelse_type, struck_lines, added_lines, actor, source,
-                                            sie_import_id, external_signature)
-    SELECT CAST(:c AS uuid), c.id, 'lines',
-           {_sie_correction_snapshots("c.id", "c.struck")},
-           {_sie_correction_snapshots("c.id", "c.added")},
-           NULL, 'sie_import',
-           NULLIF(btrim(COALESCE(c.entry->>'sieImportId', '')), '')::uuid,
-           NULLIF(btrim(COALESCE(c.entry->'corrections'->>'signature', '')), '')
-    FROM corrected c
-    WHERE jsonb_array_length(c.struck) > 0 OR jsonb_array_length(c.added) > 0
-    RETURNING journal_entry_id
-  )
-  SELECT jsonb_agg(
-    jsonb_build_object('id', p.id, 'sourceId', p.entry->>'sourceId', 'series', p.series, 'voucherNumber', p.voucher_number,
-                       'sourceType', COALESCE(NULLIF(p.entry->>'sourceType', ''), 'import'))
-    ORDER BY p.ord
-  )
-  FROM placed p
-"""
-
-_FIRST_UNBALANCED = """
-  SELECT h."sourceId" AS source_id, COALESCE(sum(l.debit_amount), 0) AS debit, COALESCE(sum(l.credit_amount), 0) AS credit
-  FROM jsonb_to_recordset(CAST(:inserted AS jsonb)) AS h(id uuid, "sourceId" text, "voucherNumber" integer)
-  JOIN journal_entry_lines l ON l.journal_entry_id = h.id
-  GROUP BY h.id, h."sourceId", h."voucherNumber"
-  HAVING round(COALESCE(sum(l.debit_amount), 0), 2) <> round(COALESCE(sum(l.credit_amount), 0), 2)
-      OR round(COALESCE(sum(l.debit_amount), 0), 2) <= 0
-  ORDER BY h."voucherNumber"
-  LIMIT 1
-"""
-
-_FOREIGN_SIE_IMPORT = """
-  SELECT c.sie_import_id
-  FROM (
-    SELECT NULLIF(btrim(COALESCE(e.value->>'sieImportId', '')), '')::uuid AS sie_import_id
-    FROM jsonb_array_elements(CAST(:entries AS jsonb)) AS e(value)
-    WHERE jsonb_typeof(e.value->'corrections') = 'object'
-      AND ((jsonb_typeof(e.value->'corrections'->'struck') = 'array' AND jsonb_array_length(e.value->'corrections'->'struck') > 0)
-        OR (jsonb_typeof(e.value->'corrections'->'added') = 'array' AND jsonb_array_length(e.value->'corrections'->'added') > 0))
-  ) c
-  WHERE c.sie_import_id IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM sie_imports si WHERE si.id = c.sie_import_id AND si.company_id = CAST(:c AS uuid))
-  LIMIT 1
-"""
-
-
-def _payload_json(value: Any) -> str:
-  """The p_entries jsonb as PostgREST sent it: a Decimal goes in as its exact numeric text (the SQL reads every
-  amount through ->> and ::numeric), any other non-JSON value as its string."""
-
-  def default(v: Any) -> Any:
-    return str(v)
-
-  return json.dumps(value, default=default)
-
-
-def _numeric_text_of(value: Any) -> str:
-  """A numeric as Postgres prints it in a RAISE (numeric's text form)."""
-  return format(Decimal(value), "f") if value is not None else ""
-
-
-@as_rpc_error
-async def import_sie_journal_entries(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, fiscal_period_id: UUID | str, entries: Any
-) -> dict[str, Any]:
-  """`import_sie_journal_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)`: post a batch of SIE #VER
-  verifikat atomically. Each series reserves a contiguous block of numbers from voucher_sequences, the headers go in
-  as posted with their lines, #BTRANS/#RTRANS correction history lands as one sie_import rättelselogg row per
-  voucher, and every inserted voucher must balance (debit = credit > 0), else the whole batch rolls back naming the
-  source voucher. Returns {inserted_entries, skipped_duplicates: [], validation_errors: []}.
-
-  The SQL's JWT guard maps onto the session's acting user: a signed-in caller must be a member and be p_user_id; a
-  backend session without one is trusted (the service-role path). The write-role gate is the database's (a viewer's
-  voucher_sequences write is refused with 42501), as it was for the definer function."""
-  if not isinstance(entries, list):
-    raise RpcError("p_entries must be a JSON array")
-  await apply_rpc_statement_timeout(session, "import_sie_journal_entries")
-  c, u, fp = str(company_id), str(user_id), str(fiscal_period_id)
-
-  session_user = await context_user(session)
-  if session_user is not None:
-    member = (await session.execute(text("SELECT public.caller_is_company_member(:c)"), {"c": c})).scalar_one()
-    if not member:
-      raise RpcError(f"unauthorized: caller is not a member of company {company_id}", "42501")
-    if str(session_user) != u:
-      raise RpcError("unauthorized: p_user_id must match auth.uid()", "42501")
-
-  owned = (await session.execute(text("SELECT 1 FROM fiscal_periods WHERE id = CAST(:fp AS uuid) AND company_id = :c"), {"fp": fp, "c": c})).first()
-  if owned is None:
-    raise RpcError(f"fiscal period {fiscal_period_id} does not belong to company {company_id}", "42501")
-
-  if len(entries) == 0:
-    return {"inserted_entries": [], "skipped_duplicates": [], "validation_errors": []}
-
-  # Shape check before any write: every entry carries a non-empty lines array (the first offender, in payload order).
-  for entry in entries:
-    lines = entry.get("lines") if isinstance(entry, dict) else None
-    if not isinstance(lines, list) or len(lines) == 0:
-      source = entry.get("sourceId") if isinstance(entry, dict) else None
-      raise RpcError(f"SIE journal entry {source if source is not None else '<unknown>'} has no lines")
-
-  payload = _payload_json(entries)
-  # Correction provenance is caller-supplied: every sieImportId on an entry with #BTRANS/#RTRANS rows must be this
-  # company's own sie_imports row (a malformed uuid raises on the cast, rolling the batch back).
-  foreign = (await session.execute(text(_FOREIGN_SIE_IMPORT), {"entries": payload, "c": c})).first()
-  if foreign is not None:
-    raise RpcError(f"sie import {foreign[0]} does not belong to company {company_id}", "42501")
-
-  inserted = (await session.execute(text(_IMPORT_SIE_ENTRIES), {"entries": payload, "c": c, "u": u, "fp": fp})).scalar_one()
-
-  bad = (await session.execute(text(_FIRST_UNBALANCED), {"inserted": json.dumps(inserted or [])})).first()
-  if bad is not None:
-    source = bad.source_id if bad.source_id is not None else "<unknown>"
-    raise RpcError(f"SIE journal entry {source} is unbalanced (debit {_numeric_text_of(bad.debit)}, credit {_numeric_text_of(bad.credit)})")
-
-  return {"inserted_entries": inserted or [], "skipped_duplicates": [], "validation_errors": []}

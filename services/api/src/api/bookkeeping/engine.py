@@ -1589,8 +1589,6 @@ async def commit_asset_disposal(
   over_ceiling = await entry_unattended_ceiling_refusal(session, entry_id, get_actor()) if entry_id else None
   if over_ceiling is not None:
     raise over_ceiling
-  # p_components (the component split) comes with the function's own delta, bookkeeping.delta.29.
-  _unported_door_params("commitAssetDisposal", input_, "components")
   try:
     await journal_rpc.commit_asset_disposal(session, company_id, entry_id, input_)
   except journal_rpc.RpcError as e:

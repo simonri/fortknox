@@ -14,21 +14,6 @@ from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.port_stub import PortStub
 from api.common.zod import OMIT, ZInt, ZMoney, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid
 
-# src/lib/worklist/types.ts NEEDS_DOC_SOURCE_TYPES: the journal source types whose posted entries need underlag (the
-# missing-document surfaces verifikat_without_documents and transactions_without_documents share this list). A value
-# stub (RULINGS ruling 1): agent owns the worklist and replaces this line when it ports types.ts.
-NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
-  "manual",
-  "bank_transaction",
-  "supplier_invoice_registered",
-  "supplier_invoice_paid",
-  "supplier_invoice_cash_payment",
-  "import",
-  "webshop_order",
-  "inbox_item",
-)
-
-
 # src/lib/operations/access.ts COMPANY_ADMIN_ROLES: the roles that manage a company (owner/admin). A value stub
 # (RULINGS ruling 1; pinned by tests/tenancy/test_owner_value_stubs.py): agent replaces this line when it ports access.ts.
 COMPANY_ADMIN_ROLES: tuple[str, ...] = ("owner", "admin")
@@ -93,7 +78,7 @@ async def community_item_stats(session: AsyncSession) -> list[dict[str, Any]]:
 
 
 # src/lib/worklist/types.ts:NEEDS_DOC_SOURCE_TYPES (stub: value copied verbatim, order kept, RULINGS ruling 1; pinned
-# by tests/parity/bookkeeping/test_parity_owner_values.py): the source types whose posted verifikat need an underlag.
+# by tests/documents/test_agent_stub_values.py): the source types whose posted verifikat need an underlag.
 NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "manual",
   "bank_transaction",
@@ -102,6 +87,7 @@ NEEDS_DOC_SOURCE_TYPES: tuple[str, ...] = (
   "supplier_invoice_cash_payment",
   "import",
   "webshop_order",
+  "pos_daily_sales",
   "inbox_item",
 )
 

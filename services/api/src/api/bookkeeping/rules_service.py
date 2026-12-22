@@ -3,14 +3,14 @@ early by bookkeeping.api.02 for /rules). The rows are categorization_templates; 
 the MCP surface read the same columns and match query.
 
 The TS read the pre-ladder columns (is_active) when the ladder migration had not run (42703); Fortknox's schema has
-the ladder columns from its baseline, so that fallback has nothing to do and is not ported.
+the ladder columns from its baseline, so that fallback has nothing to do and is not ported. The same holds for the always_review fallback.
 """
 
 import re
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -19,6 +19,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.dates import stockholm_year_month
 from api.common.zod import js_trim
 
 type RuleMode = Literal["proposed", "propose", "auto", "paused"]
@@ -91,9 +92,9 @@ def alias_patterns(row: dict[str, Any]) -> list[str]:
 
 
 async def list_rules(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """Every rule of the company, most used first."""
+  """Every rule of the company, most used first; id breaks the occurrence_count/updated_at ties."""
   rows = await session.execute(
-    text(f"SELECT {RULE_COLUMNS} FROM categorization_templates WHERE company_id = :c ORDER BY occurrence_count DESC, updated_at DESC"),
+    text(f"SELECT {RULE_COLUMNS} FROM categorization_templates WHERE company_id = :c ORDER BY occurrence_count DESC, updated_at DESC, id"),
     {"c": company_id},
   )
   return [pg_row(r) for r in rows.mappings()]
@@ -120,7 +121,7 @@ async def list_rule_matches(
   patterns = alias_patterns(rule)
   if not patterns:
     return []
-  year_start = f"{(now or datetime.now(UTC)).year}-01-01"
+  year_start = f"{stockholm_year_month(now)['year']}-01-01"
   rows = await session.execute(
     text("""
       SELECT id, date, description, amount, currency, journal_entry_id FROM transactions
@@ -150,10 +151,6 @@ async def update_rule(session: AsyncSession, company_id: UUID, rule_id: str, cha
   )
   return pg_row(row) if row is not None else None
 
-
-# counterpartyTemplateKey and renameCounterpartyTemplate (the pin's lib/rules/service.ts), ported ahead by
-# tenancy.delta.02 for PATCH /settings/counterparty-templates (stubs/tenancy.csv): upstream moved the route's own
-# rename here, its logic unchanged.
 
 type RenameRefusal = Literal["NAME_TOO_SHORT", "NOT_FOUND", "NAME_TAKEN"]
 
