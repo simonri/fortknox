@@ -11,7 +11,7 @@ contract, which carries no field for a feature that is still dark.
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -23,10 +23,9 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import OMIT, ZBool, ZodModel, zod_output
 from api.customers.merge import MergeCustomersSchema, merge_customer_cards, undo_customer_card_merge
+from api.customers.router import router
 from api.invoices import collections
 from api.parties.rows import update_returning
-
-router = APIRouter(tags=["customers"])
 
 CUSTOMER_ID_PARAMS = {"customer_id": "VALIDATION_ERROR"}
 

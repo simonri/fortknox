@@ -12,7 +12,6 @@ from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
 from api.currency.endpoints import router as currency_router
-from api.customers.card_action_endpoints import router as customer_card_actions_router
 from api.customers.endpoints import router as customers_router
 from api.dimensions.endpoints import router as dimensions_router
 from api.documents import inkorg_endpoints  # noqa: F401 - registers the Inkorg routes on the documents router
@@ -94,7 +93,6 @@ router.include_router(transactions_router)
 router.include_router(open_banking_router)
 router.include_router(reconciliation_router)
 router.include_router(customers_router)
-router.include_router(customer_card_actions_router)
 router.include_router(suppliers_router)
 router.include_router(supplier_invoices_router)
 router.include_router(expenses_router)

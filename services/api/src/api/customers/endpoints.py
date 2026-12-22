@@ -14,7 +14,7 @@ reveal route is the one drill-in.
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -31,12 +31,11 @@ from api.customers.delete_guard import check_customer_deletable
 from api.customers.mask_personal_number import mask_customer_personal_number
 from api.customers.personal_number_shape import org_number_is_personal_identifier
 from api.customers.protect_personal_number import mask_customer_row, mask_stored_customer_personal_number, reveal_stored_customer_personal_number
+from api.customers.router import router
 from api.parties.exports import export_response, register_export
 from api.parties.rows import attempt, json_rows, select_rows, sqlstate
 from api.reports import service as xlsx
 from api.sie import service as register
-
-router = APIRouter(tags=["customers"])
 
 # A non-uuid id (the browser on /customers/new) can never match a row: 404 before any query.
 CUSTOMER_ID_PARAMS = {"customer_id": "CUSTOMER_NOT_FOUND"}
@@ -259,3 +258,9 @@ async def export_customers(request: Request, ctx: RouteContext) -> Response:
   except Exception as err:
     log.error("customer export failed", error=str(err))  # noqa: TRY400 (the TS's log.error, no traceback)
     return error_response(err, log, request_id=ctx.request_id)
+
+
+# The merge and exclusion routes register on the same router.
+from api.customers import card_action_endpoints  # noqa: F401
+
+__all__ = ["router"]
