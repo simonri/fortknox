@@ -24,13 +24,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { CompanySettings, JournalEntrySourceType } from "@/types";
 
-/**
- * Every letter a series can be. The pin's buildVoucherSeriesOptions(labels) lists the presets, then every other
- * letter A-Z; the web copy (bookkeeping.delta.23 brings it to the pin) still takes the letters to add, and given all
- * of them answers the same list.
- */
-const ALL_SERIES_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
 // Subset of source_types presented to the user. The DB column accepts every
 // JournalEntrySourceType, but several values (storno, correction, etc.) are
 // derived from the original entry's series and would surprise the user if
@@ -61,7 +54,9 @@ const VISIBLE_SOURCE_TYPES: Array<{
   { key: "bank_transaction", labelKey: "bank_transaction" },
   { key: "reminder_fee", labelKey: "reminder_fee" },
   { key: "webshop_order", labelKey: "webshop_order" },
+  { key: "pos_daily_sales", labelKey: "pos_daily_sales" },
   { key: "vat_settlement", labelKey: "vat_settlement" },
+  { key: "tax_account", labelKey: "tax_account" },
   { key: "opening_balance", labelKey: "opening_balance" },
   { key: "year_end", labelKey: "year_end" },
 ];
@@ -101,7 +96,9 @@ const SV_LABELS: Record<string, string> = {
   bank_transaction: "Banktransaktioner",
   reminder_fee: "Påminnelseavgifter",
   webshop_order: "Webshopordrar",
+  pos_daily_sales: "Dagskassor (kassasystem)",
   vat_settlement: "Momsredovisning",
+  tax_account: "Skattekonto",
   opening_balance: "Ingående balanser",
   year_end: "Bokslut",
 };
@@ -135,11 +132,7 @@ export function VoucherSeriesPerSourceTypeForm({
   // Swedish presets, then every other letter A-Z. Names come from the
   // company's own voucher_series_labels, presets as fallback.
   const seriesOptions = useMemo(
-    () =>
-      buildVoucherSeriesOptions(
-        settings.voucher_series_labels,
-        ALL_SERIES_LETTERS,
-      ),
+    () => buildVoucherSeriesOptions(settings.voucher_series_labels),
     [settings.voucher_series_labels],
   );
 

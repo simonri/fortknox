@@ -5,9 +5,8 @@
   predicates (is_reverse_charge_basis_account, is_reverse_charge_basis_leg, is_reverse_charge_vat_account,
   is_generated_vat_account) over a dense account corpus, is_reverse_charge_kind,
   reverse_charge_kind_ruta, reverse_charge_kind_for_supplier_type, get_vat_rate, resolve_reverse_charge_rate,
-  cost_account_reports_rc_basis (with and without the chart row), generate_sales_vat_lines,
-  generate_reverse_charge_purchase_lines, generate_reverse_charge_basis_lines, generate_input_vat_line,
-  extract_net_amount, extract_vat_amount;
+  cost_account_reports_rc_basis (with and without the chart row, recorded at
+  b0b481b9d, where it last existed), generate_reverse_charge_purchase_lines, generate_input_vat_line;
 - api.bookkeeping.vat_registration: NO_VAT_TREATMENT, is_not_vat_registered, vat_treatment_for_registration, seller_vat_is_cost,
   fold_seller_vat_into_cost, seller_vat_as_cost_note;
 - api.bookkeeping.voucher_series_resolver: VOUCHER_SERIES_PRESETS, voucher_series_label,
@@ -20,7 +19,6 @@ parse_voucher's int is the exact value of the double parseInt produced, so it is
 1e+25 for the double whose exact value is 10000000000000000905969664).
 """
 
-import dataclasses
 from decimal import Decimal
 from typing import Any
 
@@ -34,12 +32,8 @@ from api.bookkeeping.vat_entries import (
   REVERSE_CHARGE_TREATMENT_KINDS,
   REVERSE_CHARGE_VAT_ACCOUNTS,
   cost_account_reports_rc_basis,
-  extract_net_amount,
-  extract_vat_amount,
   generate_input_vat_line,
-  generate_reverse_charge_basis_lines,
   generate_reverse_charge_purchase_lines,
-  generate_sales_vat_lines,
   get_vat_rate,
   is_generated_vat_account,
   is_reverse_charge_basis_account,
@@ -160,7 +154,10 @@ def test_apply_default_series_to_map_matches_ts(parity_fixture, assert_parity) -
 
 
 def test_format_voucher_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(lambda entry: format_voucher({k: _defined(v) for k, v in entry.items()}), parity_fixture("bookkeeping/api09_format_voucher.expected.json.gz"))
+  def fmt(entry: dict[str, Any], options: Any = None) -> str:
+    return format_voucher({k: _defined(v) for k, v in entry.items()}, **(options or {}))
+
+  assert_parity(fmt, parity_fixture("bookkeeping/api09_format_voucher.expected.json.gz"))
 
 
 def _floats_in_out(fn: Any) -> Any:
@@ -192,15 +189,6 @@ def test_cost_account_reports_rc_basis_with_row_matches_ts(parity_fixture, asser
   assert_parity(cost_account_reports_rc_basis, parity_fixture("bookkeeping/api09_cost_account_reports_rc_basis_row.expected.json.gz"))
 
 
-def test_generate_sales_vat_lines_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(
-    _floats_in_out(
-      lambda config: generate_sales_vat_lines(vat_treatment=config["vatTreatment"], base_amount=config["baseAmount"], direction=config["direction"])
-    ),
-    parity_fixture("bookkeeping/api09_sales_vat_lines.expected.json.gz"),
-  )
-
-
 def test_generate_reverse_charge_purchase_lines_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(
     _floats_in_out(lambda p: generate_reverse_charge_purchase_lines(base=p["base"], kind=p["kind"], rate=p.get("rate"), basis_base=p.get("basisBase"))),
@@ -208,27 +196,9 @@ def test_generate_reverse_charge_purchase_lines_matches_ts(parity_fixture, asser
   )
 
 
-def test_generate_reverse_charge_basis_lines_matches_ts(parity_fixture, assert_parity) -> None:
-  # An undefined rate is the TS `vatRate = 0.25` default, which the port reads from None. The export is gone at
-  # f55bc8614, so the recording stays at b0b481b9d without its base of half an öre (1.005), which the pin's basis pair
-  # rounds up (api09_rc_purchase_lines holds that).
-  fixture = parity_fixture("bookkeeping/api09_rc_basis_lines.expected.json.gz")
-  fixture = dataclasses.replace(fixture, cases=[case for case in fixture.cases if case.args[0] != Decimal("1.005")])
-  assert len(fixture.cases) > 300
-  assert_parity(_floats_in_out(lambda base, rate, supplier_type: generate_reverse_charge_basis_lines(base, _defined(rate), supplier_type)), fixture)
-
-
 def test_generate_input_vat_line_matches_ts(parity_fixture, assert_parity) -> None:
   # A one-arg case is the call with the rate left out (the 25 % default).
   assert_parity(_floats_in_out(generate_input_vat_line), parity_fixture("bookkeeping/api09_input_vat_line.expected.json.gz"))
-
-
-def test_extract_net_amount_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(_floats_in_out(extract_net_amount), parity_fixture("bookkeeping/api09_extract_net_amount.expected.json.gz"))
-
-
-def test_extract_vat_amount_matches_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(_floats_in_out(extract_vat_amount), parity_fixture("bookkeeping/api09_extract_vat_amount.expected.json.gz"))
 
 
 def test_is_not_vat_registered_matches_ts(parity_fixture, assert_parity) -> None:

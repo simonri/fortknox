@@ -54,6 +54,12 @@ def import_basis_accounts() -> list[str]:
   return [account for account, kind, _ in BASIS_ACCOUNTS if kind == "import"]
 
 
+def vat_basis_account(kind: VatBasisKind, rate: float) -> str | None:
+  """vatBasisAccount: the basis account for a purchase type at a sats (EU goods at 12 % is 4516); None for any other
+  sats. An owner-module value like the rest, copied by bookkeeping.delta.23."""
+  return next((account for account, k, r in BASIS_ACCOUNTS if k == kind and r == rate), None)
+
+
 _BOOKING_REVERSE_CHARGE_ACCOUNTS = frozenset({"2614", "2615", "2624", "2625", "2634", "2635", "2645", "2647"})
 _ASCII_DIGIT = "[0-9]"
 

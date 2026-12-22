@@ -2500,8 +2500,8 @@ export type JournalEntrySourceType =
   | "correction"
   | "import"
   | "system"
-  // Fortknox web copy: held at b0b481b9d until bookkeeping.delta.23 (voucher-series-resolver.ts)
-  // brings its Record<JournalEntrySourceType> to the pin: 'tax_account' and the five types below are left out.
+  // A verifikat booked from a Skatteverket skattekonto row.
+  | "tax_account"
   | "inbox_item"
   | "supplier_invoice_registered"
   | "supplier_invoice_paid"
@@ -2521,7 +2521,26 @@ export type JournalEntrySourceType =
   // Skatteverket refused (part of) a ROT/RUT begäran: the refused share moves
   // from 1513 back onto the customer (debit 1510 / credit 1513) and the
   // invoice reopens for that amount. lib/invoices/rot-rut-reclaim.ts.
-  | "rot_rut_reclaim";
+  | "rot_rut_reclaim"
+  // One point-of-sale business day booked as its daily takings voucher
+  // (gemensam verifikation, BFL 5 kap 6 §). lib/pos-sales/book-day.ts.
+  | "pos_daily_sales"
+  // A collections provider's payout: the payout account against the clearing
+  // account the collected payments were booked to, plus the provider's
+  // deductions. lib/collections/settlements.ts.
+  | "collection_settlement"
+  // Kundförlust: befarad reserve (6352/1519) and its release, konstaterad
+  // write-off (6351 + 26xx / 1510) and a recovery (3950 + 26xx).
+  // lib/customer-loss.
+  | "customer_loss"
+  // Kvittning: a customer invoice settled against a supplier invoice of the
+  // same counterparty (Dr 244x / Cr 151x, VAT untouched).
+  // lib/invoices/counterparty-setoff.
+  | "counterparty_setoff"
+  // A migrated invoice's household deduction moved from 1510 onto 1513
+  // (debit 1513 / credit 1510), the claim on Skatteverket an invoice issued
+  // here books on day one. lib/invoices/migrated-deduction-apply.ts.
+  | "rot_rut_reclassification";
 
 // Journal entry status
 export type JournalEntryStatus = "draft" | "posted" | "reversed" | "cancelled";

@@ -1,29 +1,69 @@
+// Web copy of Accounted's src/lib/bookkeeping/vat-entries.ts at f55bc8614 (bookkeeping.delta.23); the server port is
+// services/api/src/api/bookkeeping/vat_entries.py. costAccountReportsRcBasis is gone upstream and stays for
+// computeProposalLines, which books without the company's chart until its callers move to the server preview.
+
+import {
+  PINNED_JURISDICTION,
+  resolveAccountRole,
+} from "@/lib/bookkeeping/account-roles";
+import { grossVat, netVat } from "@/lib/bookkeeping/gross-split";
+import { getOutputVatAccount } from "@/lib/bookkeeping/invoice-accounts";
+import { isRateBearing } from "@/lib/bookkeeping/vat-registration";
 import { roundOre } from "@/lib/money";
+import { rcBasisAccountRate } from "@/lib/reports/vat-filing-gate";
+import {
+  defaultRateForVatTreatment,
+  isAccountVatTreatment,
+  resolveVatTreatmentRuta,
+} from "@/lib/vat/account-vat-treatment";
+import {
+  bookingVatRole,
+  importBasisAccounts,
+  reverseChargeBasisAccounts,
+  vatBasisAccount,
+} from "@/lib/vat/moms-box-mapping";
 import type {
   CreateJournalEntryLineInput,
   VatJournalLine,
   VatTreatment,
 } from "@/types";
-import { PINNED_JURISDICTION, resolveAccountRole } from "./account-roles";
-import { grossVat, netVat } from "./gross-split";
-import { getOutputVatAccount } from "./invoice-accounts";
-import { isRateBearing } from "./vat-registration";
 
 /**
- * Copy of Accounted's src/lib/bookkeeping/vat-entries.ts, in part: REVERSE_CHARGE_VAT_ACCOUNTS and
- * isReverseChargeVatAccount, which the template library and template families need in the browser (copied by
- * bookkeeping.api.08; the server-side port is services/api/src/api/bookkeeping/vat_entries.py), and what the
- * static-template kontering (proposal-lines.ts staticTemplateToFormLines, TemplateBookDialog) needs (copied by
- * bookkeeping.web.01): the reverse-charge basis accounts, the generated moms accounts and the complete
- * reverse-charge purchase line set; and resolveReverseChargeRate, which the supplier-invoice review preview
- * (SupplierInvoiceReviewContent) needs (copied by parties.web.03); and getVatRate, DEFAULT_REVERSE_CHARGE_KIND and
- * generateInputVatLine, which the booking-template catalogue and category-mapping.ts need (copied by banking.web.02);
- * and REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS, isReverseChargeKind, reverseChargeKindRuta,
- * reverseChargeKindForBasisAccount, RC_BASIS_BOXES and ChartVatTreatments at the f55bc8614 pin, which the voucher
- * form's momskod (voucher-line-vat-code.ts, LineVatCodeMenu) needs (copied by bookkeeping.delta.06);
- * and BankRowNature and bankRowVatLines, with the fiktiv moms on netVat, at the same pin, for category-mapping.ts and
- * booking-templates.ts (bookkeeping.delta.18).
+ * Generate VAT journal entry lines based on VAT treatment
+ *
+ * Swedish VAT scenarios:
+ * - Domestic 25%: Credit 2611 (utgående moms)
+ * - Domestic 12%: Credit 2621
+ * - Domestic 6%: Credit 2631
+ * - Input VAT deduction: Debit 2641 (ingående moms)
+ * - EU reverse charge (fiktiv moms): Debit 2645, Credit 2614 (offsetting)
+ * - Export (non-EU): No VAT lines
  */
+
+/**
+ * Get VAT rate from treatment
+ */
+export function getVatRate(treatment: VatTreatment): number {
+  // The web's VatTreatment gains the two members named here with invoicing.delta.18 (vat-rules.ts).
+  switch (
+    treatment as VatTreatment | "reverse_charge_domestic" | "outside_scope"
+  ) {
+    case "standard_25":
+      return 0.25;
+    case "reduced_12":
+      return 0.12;
+    case "reduced_6":
+      return 0.06;
+    case "reverse_charge":
+    case "reverse_charge_domestic":
+    case "export":
+    case "exempt":
+    case "outside_scope":
+      return 0;
+    default:
+      return 0.25;
+  }
+}
 
 /**
  * Expense/basis accounts that already populate momsdeklaration ruta 20-24
@@ -36,24 +76,12 @@ import { isRateBearing } from "./vat-registration";
  *   ruta 22  non-EU services      4531/4532/4533
  *   ruta 23  domestic goods RC    4415/4416/4417
  *   ruta 24  domestic services RC 4425/4426/4427
+ *
+ * Derived from VAT_ACCOUNT_TABLE (lib/vat/moms-box-mapping.ts).
  */
-export const RC_BASIS_ACCOUNTS: ReadonlySet<string> = new Set([
-  "4515",
-  "4516",
-  "4517",
-  "4535",
-  "4536",
-  "4537",
-  "4531",
-  "4532",
-  "4533",
-  "4415",
-  "4416",
-  "4417",
-  "4425",
-  "4426",
-  "4427",
-]);
+export const RC_BASIS_ACCOUNTS: ReadonlySet<string> = new Set(
+  reverseChargeBasisAccounts(),
+);
 
 export function isReverseChargeBasisAccount(account: string): boolean {
   return RC_BASIS_ACCOUNTS.has(account);
@@ -74,10 +102,25 @@ export function isReverseChargeBasisLeg(account: string): boolean {
   );
 }
 
+/** The import basis accounts (4545-4547, ruta 50), derived from VAT_ACCOUNT_TABLE. */
+const IMPORT_BASIS_ACCOUNTS: ReadonlySet<string> = new Set(
+  importBasisAccounts(),
+);
+
+/** True for an import basis account (4545-4547): import VAT in ruta 50, not a reverse-charge basis. */
+export function isImportBasisAccount(account: string): boolean {
+  return IMPORT_BASIS_ACCOUNTS.has(account);
+}
+
 /**
- * Fiktiv-moms VAT accounts: self-assessed output VAT for reverse charge (2614/2624/2634) and import (2615/2625/2635),
- * plus the offsetting calculated input legs (2645 EU/non-EU, 2647 domestic RC). The transaction total IS the tax
- * base, so the amount booked here is total × rate added on top, never rate/(1+rate) extracted.
+ * Fiktiv-moms VAT accounts: self-assessed output VAT for reverse charge
+ * (2614/2624/2634) and import (2615/2625/2635), plus the offsetting calculated
+ * input legs (2645 EU/non-EU, 2647 domestic RC). The foreign supplier charged
+ * no VAT, so the transaction total IS the tax base (beskattningsunderlag), and
+ * the amount booked on these accounts is the self-assessed VAT: total * rate
+ * added on top, never rate/(1+rate) extracted out of the total. Mirrors the
+ * private set in counterparty-templates.ts used to keep these legs out of
+ * learned patterns.
  */
 export const REVERSE_CHARGE_VAT_ACCOUNTS: ReadonlySet<string> = new Set([
   "2614",
@@ -182,20 +225,20 @@ export type ReverseChargeKind =
   | "non_eu_services"
   | "domestic_services";
 
-export function reverseChargeKindForSupplierType(
-  supplierType: ReverseChargeSupplierType,
-): ReverseChargeKind {
-  if (supplierType === "non_eu_business") return "non_eu_services";
-  if (supplierType === "swedish_business") return "domestic_services";
-  return "eu_services";
-}
-
 export const REVERSE_CHARGE_KINDS: readonly ReverseChargeKind[] = [
   "eu_goods",
   "eu_services",
   "non_eu_services",
   "domestic_services",
 ];
+
+/**
+ * The kind a producer books when nothing tells it which one applies: EU
+ * services, the most common reverse-charge purchase. The same default the
+ * mapping rules, booking templates without a supplier type and the
+ * rc-basis-gaps repair (4535) already use.
+ */
+export const DEFAULT_REVERSE_CHARGE_KIND: ReverseChargeKind = "eu_services";
 
 /**
  * vat_treatment spellings that name the basis box of a reverse-charge
@@ -217,6 +260,30 @@ export function isReverseChargeKind(
     typeof value === "string" &&
     (REVERSE_CHARGE_KINDS as readonly string[]).includes(value)
   );
+}
+
+export function reverseChargeKindForSupplierType(
+  supplierType: ReverseChargeSupplierType,
+): ReverseChargeKind {
+  if (supplierType === "non_eu_business") return "non_eu_services";
+  if (supplierType === "swedish_business") return "domestic_services";
+  return "eu_services";
+}
+
+/**
+ * The kind a supplier invoice's reverse charge books. An EU supplier's
+ * invoice says goods (ruta 20) in reverse_charge_kind (crm#1323); NULL, and
+ * every other supplier type, books what the type books. Every builder of a
+ * supplier invoice's reverse-charge lines reads it here, so the registration,
+ * the cash and cut-off entries and the credit note can never disagree.
+ */
+export function supplierInvoiceReverseChargeKind(
+  supplierType: ReverseChargeSupplierType,
+  invoiceKind: string | null | undefined,
+): ReverseChargeKind {
+  if (supplierType === "eu_business" && invoiceKind === "eu_goods")
+    return "eu_goods";
+  return reverseChargeKindForSupplierType(supplierType);
 }
 
 /** The momsdeklaration box the basis pair of a kind lands in. */
@@ -274,18 +341,188 @@ export interface ChartVatCode {
  */
 export type ChartVatTreatments = ReadonlyMap<string, ChartVatCode>;
 
+/** A ChartVatTreatments from chart rows (a query result, the reference-data accounts). */
+export function chartVatTreatmentsOf(
+  rows: ReadonlyArray<{
+    account_number: string;
+    default_vat_treatment?: string | null;
+    default_vat_rate?: number | string | null;
+  }>,
+): ChartVatTreatments {
+  return new Map(
+    rows.map((row) => {
+      // PostgREST can serialise the numeric column as a string.
+      const rate =
+        row.default_vat_rate == null ? null : Number(row.default_vat_rate);
+      return [
+        row.account_number,
+        {
+          default_vat_treatment: row.default_vat_treatment ?? null,
+          default_vat_rate:
+            rate !== null && Number.isFinite(rate) ? rate : null,
+        },
+      ];
+    }),
+  );
+}
+
 /**
- * Whether a debit on `account` already reports the reverse-charge basis in
- * ruta 20-24 by itself, so a producer must not add the 44xx/45xx / 4598 pair
- * on top of it (the pair would count the purchase twice).
- *
- * Copied in part: the form without the account's chart row (`accountVatTreatment` undefined), where the 44xx/45xx
- * range stands in, as it always has for the pure producers (mapping rules, booking templates): it covers the
- * static accounts and the company-numbered basis accounts (4518, 4534, 4538) that carry a configured treatment in
- * practice. The chart-row branch reads the vat module's account-vat-treatment rules and stays the API's.
+ * Whether a debit on `account` already reports the reverse-charge basis in ruta 20-24 by itself, read off its number
+ * alone: the 44xx/45xx range. Fortknox only, for computeProposalLines; anything that has the company's chart asks
+ * costAccountRcBasisRate.
  */
 export function costAccountReportsRcBasis(account: string): boolean {
   return /^4[45]\d{2}$/.test(account);
+}
+
+/** The momssatser the declaration buckets a reverse-charge basis at (ruta 30, 31, 32). */
+const RC_BASIS_RATES: readonly number[] = [0.25, 0.12, 0.06];
+
+/**
+ * The momssats at which a debit on `account` reports a reverse-charge
+ * purchase's basis in ruta 20-24 by itself, or null when it reports none, so a
+ * producer books the 44xx/45xx / 4598 pair beside it. A pair on top of an
+ * account that reports would count the purchase twice (crm#1096).
+ *
+ * This is the declaration's own rule, the one the filing gate buckets the
+ * basis by (fetchDynamicVatAccounts' rcBasisRateByAccount, the static rates of
+ * rcBasisTotalsByRate):
+ *  - a configured momskod decides: a class 4-6 account whose momskod is a
+ *    reverse-charge purchase reports its own box (resolveVatTreatmentRuta) at
+ *    its momssats, the configured one or else the momskod's default (25 %).
+ *    Only 25, 12 and 6 % count: the gate buckets a basis at no other sats,
+ *    so an account at 0 % gets the pair like any other account. Its box
+ *    still counts in the declaration, so that configuration double-counts
+ *    ruta 20-24 whatever is booked; it is a configuration error the gate
+ *    flags (RC_OUTPUT_MISSING), and the fix is to set the account's momssats;
+ *  - an unconfigured account reports only when it is one of the static BAS
+ *    basis accounts, at that account's sats (4536 is 12 %).
+ *
+ * `code` is the account's entry in the company's ChartVatTreatments
+ * (`chart.get(account)`, undefined when it has none). It is required on
+ * purpose: there is no answer without reading the chart. A 44xx/45xx stand-in
+ * used to answer for callers that had no row, and it gave every configured
+ * cost account outside that range (4056, 5420, 6540) a second basis pair.
+ */
+export function costAccountRcBasisRate(
+  account: string,
+  code: ChartVatCode | undefined,
+): number | null {
+  const treatment = code?.default_vat_treatment ?? null;
+  if (isAccountVatTreatment(treatment)) {
+    const accountClass = Number(account.charAt(0));
+    const mapping = resolveVatTreatmentRuta(treatment, accountClass, account);
+    if (!mapping || !RC_BASIS_BOXES.has(mapping.box)) return null;
+    const rate =
+      code?.default_vat_rate ??
+      defaultRateForVatTreatment(treatment, accountClass);
+    return rate !== null && RC_BASIS_RATES.includes(rate) ? rate : null;
+  }
+  return rcBasisAccountRate(account);
+}
+
+/**
+ * How a reverse-charge purchase booked on `account` is self-assessed, by
+ * costAccountRcBasisRate. On an account that reports ruta 20-24 itself: at
+ * that account's momssats and without a basis pair, since the account carries
+ * the basis and the per-rate identity the filing gate checks needs the fiktiv
+ * moms at the sats the basis is bucketed at (the manual verifikat's fixed
+ * momskod, vatCodeRuleForAccount, does the same). On any other account: at
+ * the purchase's own rate, with the pair.
+ */
+export function reverseChargeOnAccount(
+  account: string,
+  purchaseRate: number,
+  chart: ChartVatTreatments,
+): { rate: number; basisPair: boolean } {
+  const own = costAccountRcBasisRate(account, chart.get(account));
+  return own === null
+    ? { rate: purchaseRate, basisPair: true }
+    : { rate: own, basisPair: false };
+}
+
+const KIND_BY_ACCOUNT_TREATMENT: Partial<Record<string, ReverseChargeKind>> = {
+  reverse_charge_eu_goods: "eu_goods",
+  reverse_charge_eu_services: "eu_services",
+  reverse_charge_non_eu_services: "non_eu_services",
+  reverse_charge_domestic: "domestic_services",
+};
+
+/**
+ * The kind and box of a reverse-charge purchase booked on `account` when the
+ * account reports ruta 20-24 itself (costAccountRcBasisRate), or null when it
+ * does not and the basis pair books the box (crm#1454). A configured momskod
+ * decides, otherwise the BAS basis account's number (4531 is non-EU services,
+ * ruta 22). Domestic goods (4415-4417, ruta 23) answer domestic_services, the
+ * kind whose input leg (2647) they take.
+ */
+export function reverseChargeKindOnOwnAccount(
+  account: string,
+  code: ChartVatCode | undefined,
+): { kind: ReverseChargeKind; ruta: string } | null {
+  if (costAccountRcBasisRate(account, code) === null) return null;
+  const treatment = code?.default_vat_treatment ?? null;
+  if (isAccountVatTreatment(treatment)) {
+    const kind = KIND_BY_ACCOUNT_TREATMENT[treatment];
+    const box = resolveVatTreatmentRuta(
+      treatment,
+      Number(account.charAt(0)),
+      account,
+    )?.box;
+    return kind && box ? { kind, ruta: box } : null;
+  }
+  const basis = reverseChargeKindForBasisAccount(account);
+  if (basis)
+    return { kind: basis.kind, ruta: reverseChargeKindRuta(basis.kind) };
+  return { kind: "domestic_services", ruta: "ruta23" };
+}
+
+/**
+ * A reverse-charge purchase settled against the cost lines it is booked on
+ * (crm#1096), as the purchases generateReverseChargePurchaseLines books. Each
+ * cost line is assessed by reverseChargeOnAccount: a line on an account that
+ * reports ruta 20-24 itself takes its share out of the basis pair and is
+ * self-assessed at that account's momssats; the rest stays at the purchase's
+ * rate with the pair. With no such line it is the purchase itself, pair whole.
+ */
+export function reverseChargePurchasesOn(
+  purchase: { base: number; rate: number; kind: ReverseChargeKind },
+  costLines: ReadonlyArray<{ account: string; amount: number }>,
+  chart: ChartVatTreatments,
+): ReverseChargePurchase[] {
+  let reported = 0;
+  const reRated = new Map<number, number>();
+  for (const line of costLines) {
+    const { rate, basisPair } = reverseChargeOnAccount(
+      line.account,
+      purchase.rate,
+      chart,
+    );
+    if (basisPair) continue;
+    reported = roundOre(reported + line.amount);
+    if (rate !== purchase.rate)
+      reRated.set(rate, roundOre((reRated.get(rate) ?? 0) + line.amount));
+  }
+  const reRatedBase = roundOre(
+    [...reRated.values()].reduce((sum, base) => sum + base, 0),
+  );
+  const ownRateBase =
+    reRatedBase === 0
+      ? purchase.base
+      : Math.max(0, roundOre(purchase.base - reRatedBase));
+  const purchases: ReverseChargePurchase[] = [];
+  if (ownRateBase > 0) {
+    purchases.push({
+      ...purchase,
+      base: ownRateBase,
+      basisBase: Math.max(0, roundOre(purchase.base - reported)),
+    });
+  }
+  for (const [rate, base] of reRated) {
+    if (base > 0)
+      purchases.push({ base, rate, kind: purchase.kind, basisBase: 0 });
+  }
+  return purchases;
 }
 
 /** One reverse-charge purchase (or one rate group of one). */
@@ -298,7 +535,7 @@ export interface ReverseChargePurchase {
   /**
    * The part of `base` that still needs the basis pair. Defaults to all of
    * it. Pass 0, or the share booked elsewhere, when the cost line already sits
-   * on an account that reports ruta 20-24 itself (costAccountReportsRcBasis).
+   * on an account that reports ruta 20-24 itself (reverseChargeOnAccount).
    */
   basisBase?: number;
 }
@@ -364,37 +601,21 @@ function basisPairLines(
   ];
 }
 
+const BASIS_LABEL: Record<ReverseChargeKind, string> = {
+  eu_goods: "Inköp varor från annat EU-land",
+  eu_services: "Inköp tjänster annat EU-land",
+  non_eu_services: "Inköp tjänster land utanför EU",
+  // domestic_services: domestic RC (byggtjänster m.m.)
+  domestic_services: "Inköp tjänster i Sverige omvänd skattskyldighet",
+};
+
+/** The basis account for a kind at a sats, from VAT_ACCOUNT_TABLE; null for any other sats. */
 function pickBasisAccount(
   vatRate: number,
   kind: ReverseChargeKind,
 ): { account: string; label: string } | null {
-  const rateIdx =
-    vatRate === 0.25 ? 0 : vatRate === 0.12 ? 1 : vatRate === 0.06 ? 2 : -1;
-  if (rateIdx < 0) return null;
-
-  if (kind === "eu_goods") {
-    return {
-      account: ["4515", "4516", "4517"][rateIdx],
-      label: "Inköp varor från annat EU-land",
-    };
-  }
-  if (kind === "eu_services") {
-    return {
-      account: ["4535", "4536", "4537"][rateIdx],
-      label: "Inköp tjänster annat EU-land",
-    };
-  }
-  if (kind === "non_eu_services") {
-    return {
-      account: ["4531", "4532", "4533"][rateIdx],
-      label: "Inköp tjänster land utanför EU",
-    };
-  }
-  // domestic_services: domestic RC (byggtjänster m.m.)
-  return {
-    account: ["4425", "4426", "4427"][rateIdx],
-    label: "Inköp tjänster i Sverige omvänd skattskyldighet",
-  };
+  const account = vatBasisAccount(kind, vatRate);
+  return account ? { account, label: BASIS_LABEL[kind] } : null;
 }
 
 /**
@@ -448,38 +669,36 @@ function fiktivMomsLines(
   ];
 }
 
-// Copied by banking.web.02.
+/** What a bank row's business line is: a purchase or a sale. */
+export type BankRowNature = "expense" | "income";
 
 /**
- * Get VAT rate from treatment
+ * The treatment of an utgående moms account (2611 is 25 %, 2621 12 %, 2631
+ * 6 %, and their siblings), read off bookingVatRole, the declaration's own
+ * classification. Null for any other account, reverse-charge legs included.
  */
-export function getVatRate(treatment: VatTreatment): number {
-  switch (treatment) {
-    case "standard_25":
-      return 0.25;
-    case "reduced_12":
-      return 0.12;
-    case "reduced_6":
-      return 0.06;
-    case "reverse_charge":
-    case "export":
-    case "exempt":
-      return 0;
-    default:
-      return 0.25;
-  }
+export function outputVatTreatmentOfAccount(
+  account: string,
+): "standard_25" | "reduced_12" | "reduced_6" | null {
+  const role = bookingVatRole(account);
+  return role === "standard_25" || role === "reduced_12" || role === "reduced_6"
+    ? role
+    : null;
 }
 
 /**
- * The kind a producer books when nothing tells it which one applies: EU
- * services, the most common reverse-charge purchase. The same default the
- * mapping rules, booking templates without a supplier type and the
- * rc-basis-gaps repair (4535) already use.
+ * Which kind of booking a moms account belongs to: utgående moms is a sale's,
+ * ingående moms (264x) and the reverse-charge legs a purchase's. Null for no
+ * account or any other account.
  */
-export const DEFAULT_REVERSE_CHARGE_KIND: ReverseChargeKind = "eu_services";
-
-/** What a bank row's business line is: a purchase or a sale. */
-export type BankRowNature = "expense" | "income";
+export function vatAccountNature(
+  account: string | null | undefined,
+): BankRowNature | null {
+  if (!account) return null;
+  if (outputVatTreatmentOfAccount(account)) return "income";
+  const role = bookingVatRole(account);
+  return role === "input" || role === "reverse_charge" ? "expense" : null;
+}
 
 /**
  * The moms lines of a bank row booked by a category or a catalog template, so
@@ -572,8 +791,7 @@ export function generateInputVatLine(
   if (vatRate === 0) return null;
 
   // Extract VAT from total amount (VAT-inclusive)
-  const vatAmount =
-    Math.round(((totalAmount * vatRate) / (1 + vatRate)) * 100) / 100;
+  const vatAmount = grossVat(totalAmount, vatRate);
 
   return {
     account_number: "2641", // Debiterad ingående moms

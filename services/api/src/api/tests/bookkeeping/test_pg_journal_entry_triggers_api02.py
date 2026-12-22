@@ -30,7 +30,6 @@ from api.tests.fixtures.pg import (
   refused,
   seed_company,
 )
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -242,7 +241,6 @@ class TestVoucherSeriesDefaults:
     for needle in ("jsonb", "manual", "supplier_invoice_registered", "salary_payment"):
       assert needle in value
 
-  @behind_pin("files", "src/lib/bookkeeping/voucher-series-resolver.ts", "the default series map changed")
   async def test_a_freshly_inserted_company_settings_row_gets_the_standard_series_set(self, session: AsyncSession) -> None:
     company_id = await settings_company(session)
     mapping = (

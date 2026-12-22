@@ -46,6 +46,12 @@ const SOURCE_TYPES = [
   "vat_settlement",
   "expense_claim",
   "expense_payout",
+  "tax_account",
+  "pos_daily_sales",
+  "collection_settlement",
+  "customer_loss",
+  "counterparty_setoff",
+  "rot_rut_reclassification",
 ] as const satisfies readonly JournalEntrySourceType[];
 const _sourceTypesExhaustive: [
   Exclude<JournalEntrySourceType, (typeof SOURCE_TYPES)[number]>,
@@ -53,19 +59,6 @@ const _sourceTypesExhaustive: [
   ? true
   : false = true;
 void _sourceTypesExhaustive;
-
-// A source type the web's JournalEntrySourceType gains when its types come to f55bc8614.
-const TAX_ACCOUNT = "tax_account" as unknown as JournalEntrySourceType;
-
-// The head signatures (bookkeeping.delta.23 brings voucher-series-resolver.ts to f55bc8614): the it.fails cases below
-// lose their .fails, and the cases with extra letters go, when it lands.
-const headOptions = buildVoucherSeriesOptions as unknown as (
-  labels: Record<string, string> | null,
-) => Array<{ letter: string; label: string }>;
-const headFormat = formatVoucher as unknown as (
-  entry: { voucher_series?: string | null; voucher_number?: number | null },
-  options: { separator?: "" | "-" },
-) => string;
 
 describe("resolveDefaultSeriesForSource", () => {
   it("returns A when settings is null", () => {
@@ -125,27 +118,30 @@ describe("resolveDefaultSeriesForSource", () => {
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { tax_account: "S" } },
-        TAX_ACCOUNT,
+        "tax_account",
       ),
     ).toBe("S");
-    expect(resolveDefaultSeriesForSource(null, TAX_ACCOUNT)).toBe("A");
+    expect(resolveDefaultSeriesForSource(null, "tax_account")).toBe("A");
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { manual: "B" } },
-        TAX_ACCOUNT,
+        "tax_account",
       ),
     ).toBe("A");
   });
 
-  it.fails("resolves tax_account to the system letter for a map saved before tax_account existed", () => {
+  it("resolves tax_account to the system letter for a map saved before tax_account existed", () => {
     // Skattekonto bookings were 'system' until #172: a company that moved
     // system to S keeps its skattekonto in S after the deploy.
     const legacy = {
       default_voucher_series_per_source_type: { manual: "A", system: "S" },
     };
-    expect(resolveDefaultSeriesForSource(legacy, TAX_ACCOUNT)).toBe("S");
+    expect(resolveDefaultSeriesForSource(legacy, "tax_account")).toBe("S");
     expect(
-      resolveDefaultSeriesForSource({ manual: "A", system: "S" }, TAX_ACCOUNT),
+      resolveDefaultSeriesForSource(
+        { manual: "A", system: "S" },
+        "tax_account",
+      ),
     ).toBe("S");
     // An own Skattekonto letter wins over the system one.
     expect(
@@ -156,7 +152,7 @@ describe("resolveDefaultSeriesForSource", () => {
             tax_account: "T",
           },
         },
-        TAX_ACCOUNT,
+        "tax_account",
       ),
     ).toBe("T");
     // An invalid own letter falls through to system, an invalid system letter to A.
@@ -168,13 +164,13 @@ describe("resolveDefaultSeriesForSource", () => {
             tax_account: "x",
           },
         },
-        TAX_ACCOUNT,
+        "tax_account",
       ),
     ).toBe("S");
     expect(
       resolveDefaultSeriesForSource(
         { default_voucher_series_per_source_type: { system: "ss" } },
-        TAX_ACCOUNT,
+        "tax_account",
       ),
     ).toBe("A");
   });
@@ -304,21 +300,21 @@ describe("formatVoucher", () => {
     );
   });
 
-  it.fails('gives the hyphenated form only when asked, for the v1 fields documented as "A-12"', () => {
+  it('gives the hyphenated form only when asked, for the v1 fields documented as "A-12"', () => {
     expect(
-      headFormat(
+      formatVoucher(
         { voucher_series: "A", voucher_number: 12 },
         { separator: "-" },
       ),
     ).toBe("A-12");
     expect(
-      headFormat(
+      formatVoucher(
         { voucher_series: null, voucher_number: 7 },
         { separator: "-" },
       ),
     ).toBe("A-7");
     expect(
-      headFormat(
+      formatVoucher(
         { voucher_series: "A", voucher_number: 0 },
         { separator: "-" },
       ),
@@ -417,67 +413,15 @@ describe("voucherSeriesLabel", () => {
 
 describe("buildVoucherSeriesOptions", () => {
   it("offers the presets first, in their fixed order, with preset labels", () => {
-    const options = buildVoucherSeriesOptions(null, []);
-    expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLM");
-    expect(options[0]).toEqual({ letter: "A", label: "Redovisning" });
-  });
-
-  it("appends extra letters once, sorted, after the presets", () => {
-    const options = buildVoucherSeriesOptions(null, ["Z", "N", "N", "A"]);
-    expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLMNZ");
-    expect(options.find((o) => o.letter === "N")).toEqual({
-      letter: "N",
-      label: "",
-    });
-  });
-
-  it("drops anything that is not a single uppercase letter", () => {
-    const options = buildVoucherSeriesOptions(null, [
-      "",
-      null,
-      undefined,
-      "ab",
-      "n",
-      7,
-      " ",
-    ]);
-    expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLM");
-  });
-
-  it("applies company names to presets in place and lists named non-preset letters", () => {
-    const options = buildVoucherSeriesOptions({ L: "Lön", N: "Utlägg" }, []);
-    expect(options.find((o) => o.letter === "L")).toEqual({
-      letter: "L",
-      label: "Lön",
-    });
-    expect(options.find((o) => o.letter === "K")).toEqual({
-      letter: "K",
-      label: "Lön",
-    });
-    expect(options.find((o) => o.letter === "N")).toEqual({
-      letter: "N",
-      label: "Utlägg",
-    });
-    expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLMN");
-  });
-
-  it("ignores malformed keys in the label map", () => {
-    const options = buildVoucherSeriesOptions({ ab: "x", n: "y", "": "z" }, []);
-    expect(options.map((o) => o.letter).join("")).toBe("ABCDEFGHIJKLM");
-  });
-});
-
-describe("buildVoucherSeriesOptions at f55bc8614", () => {
-  it.fails("offers the presets first, in their fixed order, with preset labels", () => {
-    const options = headOptions(null);
+    const options = buildVoucherSeriesOptions(null);
     expect(options.slice(0, VOUCHER_SERIES_PRESETS.length)).toEqual(
       VOUCHER_SERIES_PRESETS.map((p) => ({ letter: p.letter, label: p.label })),
     );
     expect(options[0]).toEqual({ letter: "A", label: "Redovisning" });
   });
 
-  it.fails("then offers every other single letter A-Z, once each, in alphabetical order", () => {
-    const letters = headOptions(null).map((o) => o.letter);
+  it("then offers every other single letter A-Z, once each, in alphabetical order", () => {
+    const letters = buildVoucherSeriesOptions(null).map((o) => o.letter);
     expect(letters).toHaveLength(26);
     expect(new Set(letters).size).toBe(26);
     expect(letters.slice(VOUCHER_SERIES_PRESETS.length).join("")).toBe(
@@ -486,8 +430,8 @@ describe("buildVoucherSeriesOptions at f55bc8614", () => {
     for (const letter of letters) expect(letter).toMatch(/^[A-Z]$/);
   });
 
-  it.fails("leaves a letter without preset or company name unlabelled", () => {
-    const options = headOptions(null);
+  it("leaves a letter without preset or company name unlabelled", () => {
+    const options = buildVoucherSeriesOptions(null);
     expect(options.find((o) => o.letter === "S")).toEqual({
       letter: "S",
       label: "",
@@ -498,8 +442,8 @@ describe("buildVoucherSeriesOptions at f55bc8614", () => {
     });
   });
 
-  it.fails("applies company names to presets and to the other letters in place", () => {
-    const options = headOptions({ L: "Lön", S: "Skatteverket" });
+  it("applies company names to presets and to the other letters in place", () => {
+    const options = buildVoucherSeriesOptions({ L: "Lön", S: "Skatteverket" });
     expect(options.find((o) => o.letter === "L")).toEqual({
       letter: "L",
       label: "Lön",
@@ -514,14 +458,19 @@ describe("buildVoucherSeriesOptions at f55bc8614", () => {
     });
     // A name never moves a letter: the order stays presets first, then A-Z.
     expect(options.map((o) => o.letter)).toEqual(
-      headOptions(null).map((o) => o.letter),
+      buildVoucherSeriesOptions(null).map((o) => o.letter),
     );
   });
 
-  it.fails("never offers anything but a single uppercase letter, whatever the label map holds", () => {
-    const options = headOptions({ ab: "x", n: "y", "": "z", SKV: "w" });
+  it("never offers anything but a single uppercase letter, whatever the label map holds", () => {
+    const options = buildVoucherSeriesOptions({
+      ab: "x",
+      n: "y",
+      "": "z",
+      SKV: "w",
+    });
     expect(options.map((o) => o.letter)).toEqual(
-      headOptions(null).map((o) => o.letter),
+      buildVoucherSeriesOptions(null).map((o) => o.letter),
     );
     expect(options.find((o) => o.letter === "N")).toEqual({
       letter: "N",
@@ -529,8 +478,8 @@ describe("buildVoucherSeriesOptions at f55bc8614", () => {
     });
   });
 
-  it.fails("offers every letter the resolver accepts as a series", () => {
-    for (const { letter } of headOptions(null)) {
+  it("offers every letter the resolver accepts as a series", () => {
+    for (const { letter } of buildVoucherSeriesOptions(null)) {
       expect(resolveDefaultSeriesForSource({ manual: letter }, "manual")).toBe(
         letter,
       );

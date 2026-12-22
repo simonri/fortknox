@@ -158,8 +158,6 @@ import {
  * next/link is the TanStack Router Link, next-intl is use-intl (same keys).
  */
 
-const ALL_SERIES_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = CURRENCIES.map(
   (c) => ({ value: c, label: c }),
 );
@@ -547,10 +545,8 @@ export default function JournalEntryForm({
   // A-Z. Names come from the company's own voucher_series_labels, preset
   // text as fallback.
   const seriesLabels = companySettings?.voucher_series_labels ?? null;
-  // Fortknox: the web copy of buildVoucherSeriesOptions still takes the letters to add (bookkeeping.delta.23 brings
-  // it to the pin); given every letter it answers the pin's list, presets then the rest of A-Z.
   const seriesOptions = useMemo(
-    () => buildVoucherSeriesOptions(seriesLabels, ALL_SERIES_LETTERS),
+    () => buildVoucherSeriesOptions(seriesLabels),
     [seriesLabels],
   );
 

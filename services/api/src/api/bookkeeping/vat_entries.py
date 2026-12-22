@@ -1,19 +1,7 @@
-"""Reverse-charge VAT lines (port of lib/bookkeeping/vat-entries.ts).
+"""VAT lines of a booking, reverse charge above all (port of lib/bookkeeping/vat-entries.ts, whole, at f55bc8614).
 
-Ported early by bookkeeping.api.01 for the kontantmetoden cut-off the year-end readiness check assesses:
-RC_BASIS_ACCOUNTS / isReverseChargeBasisAccount, RC_BASIS_OFFSET_ACCOUNT, resolveReverseChargeRate,
-reverseChargeKindForSupplierType and generateReverseChargePurchaseLines with its private basisPairLines,
-pickBasisAccount and fiktivMomsLines. Ported early by bookkeeping.api.03 for the booking templates: getVatRate,
-costAccountReportsRcBasis and generateInputVatLine. Ported early by bookkeeping.api.07 for the proposal lines:
-GENERATED_VAT_ACCOUNTS / isGeneratedVatAccount and isReverseChargeBasisLeg. Ported early by bookkeeping.api.08
-for the supplier credit note and buildDomesticExpenseLines: generateReverseChargeBasisLines, extractNetAmount and
-extractVatAmount. bookkeeping.api.09 completes the file: REVERSE_CHARGE_KINDS, REVERSE_CHARGE_TREATMENT_KINDS,
-isReverseChargeKind and reverseChargeKindRuta. bookkeeping.delta.18 ports bankRowVatLines early, with the fiktiv moms on
-netVat and getVatRate's two treatments of the f55bc8614 pin, for the category and template builders. bookkeeping.delta.19
-ports isImportBasisAccount, reverseChargeKindForBasisAccount, costAccountRcBasisRate, reverseChargeOnAccount,
-reverseChargePurchasesOn, outputVatTreatmentOfAccount and vatAccountNature early for the counterparty templates;
-bookkeeping.delta.21 chartVatTreatmentsOf for the chart the mapping engine settles a reverse charge with. The
-rest of the file reaches that pin with bookkeeping.delta.23.
+cost_account_reports_rc_basis is gone from vat-entries.ts there: it stays for the ledger account override's
+reconcile_rc_basis_with_cost_account until banking.delta.17 moves its last callers to rc_basis_reconcile.
 
 Amounts are the TS's doubles (floats) and the lines carry them as the engine's CreateJournalEntryLineInput dicts.
 """
@@ -54,8 +42,7 @@ type ReverseChargeKind = Literal["eu_goods", "eu_services", "non_eu_services", "
 
 # Fiktiv-moms VAT accounts: self-assessed output VAT for reverse charge (2614/2624/2634) and import (2615/2625/2635),
 # plus the offsetting calculated input legs (2645 EU/non-EU, 2647 domestic RC). The transaction total IS the tax base,
-# so the amount booked here is total * rate added on top, never rate/(1+rate) extracted. Ported early by
-# bookkeeping.api.04 for the counterparty templates.
+# so the amount booked here is total * rate added on top, never rate/(1+rate) extracted.
 REVERSE_CHARGE_VAT_ACCOUNTS: frozenset[str] = frozenset({"2614", "2624", "2634", "2615", "2625", "2635", "2645", "2647"})
 
 
@@ -64,8 +51,7 @@ def is_reverse_charge_vat_account(account: str) -> bool:
 
 
 # Every moms account a generated verifikat can carry: the domestic output legs, the fiktiv-moms and import legs, the
-# deductible input leg 2641 and the clearing account 2650. Tells a proposal's moms lines apart from its business line
-# (ported early by bookkeeping.api.07 for proposal-lines.ts).
+# deductible input leg 2641 and the clearing account 2650. Tells a proposal's moms lines apart from its business line.
 GENERATED_VAT_ACCOUNTS: frozenset[str] = frozenset(
   {
     "2610",
@@ -97,29 +83,12 @@ def is_generated_vat_account(account: str) -> bool:
 
 
 # The reverse-charge kind a purchase books when nothing says which: EU services, the most common reverse-charge
-# purchase (ported early by bookkeeping.api.04).
+# purchase.
 DEFAULT_REVERSE_CHARGE_KIND: "ReverseChargeKind" = "eu_services"
 
-# Expense/basis accounts that already populate momsdeklaration ruta 20-24 directly when debited.
-RC_BASIS_ACCOUNTS: frozenset[str] = frozenset(
-  {
-    "4515",
-    "4516",
-    "4517",
-    "4535",
-    "4536",
-    "4537",
-    "4531",
-    "4532",
-    "4533",
-    "4415",
-    "4416",
-    "4417",
-    "4425",
-    "4426",
-    "4427",
-  }
-)
+# Expense/basis accounts that already populate momsdeklaration ruta 20-24 directly when debited, so the engine must not
+# add the parallel basis pair (ruta 20 4515-4517, 21 4535-4537, 22 4531-4533, 23 4415-4417, 24 4425-4427).
+RC_BASIS_ACCOUNTS: frozenset[str] = frozenset(moms_box_mapping.reverse_charge_basis_accounts())
 
 # The offsetting credit of the basis pair (45xx debited for the statistic, 4598 credited).
 RC_BASIS_OFFSET_ACCOUNT = "4598"
@@ -130,12 +99,12 @@ def is_reverse_charge_basis_account(account: str) -> bool:
 
 
 def is_reverse_charge_basis_leg(account: str) -> bool:
-  """Either leg of the basis pair: a 44xx/45xx basis account or the 4598 offset (ported early by bookkeeping.api.07)."""
+  """Either leg of the basis pair: a 44xx/45xx basis account or the 4598 offset."""
   return is_reverse_charge_basis_account(account) or account == RC_BASIS_OFFSET_ACCOUNT
 
 
 # The momsdeklaration boxes a reverse-charge purchase's basbelopp lands in.
-_RC_BASIS_BOXES = frozenset({"ruta20", "ruta21", "ruta22", "ruta23", "ruta24"})
+RC_BASIS_BOXES = frozenset({"ruta20", "ruta21", "ruta22", "ruta23", "ruta24"})
 _RC_BASIS_RANGE = re.compile(r"4[45][0-9]{2}")
 
 
@@ -148,10 +117,8 @@ def cost_account_reports_rc_basis(account: str, account_vat_treatment: Any = UND
   if account_vat_treatment is UNDEFINED:
     return _RC_BASIS_RANGE.fullmatch(account) is not None
   if vat.is_account_vat_treatment(account_vat_treatment):
-    from api.common.js_json import js_to_number
-
     mapping = vat.resolve_vat_treatment_ruta(account_vat_treatment, js_to_number(account[:1]), account)  # type: ignore[arg-type]
-    return mapping is not None and mapping.get("box") in _RC_BASIS_BOXES
+    return mapping is not None and mapping.get("box") in RC_BASIS_BOXES
   return is_reverse_charge_basis_account(account)
 
 
@@ -205,9 +172,8 @@ def reverse_charge_kind_for_supplier_type(supplier_type: ReverseChargeSupplierTy
 
 
 def supplier_invoice_reverse_charge_kind(supplier_type: ReverseChargeSupplierType, invoice_kind: str | None) -> ReverseChargeKind:
-  """supplierInvoiceReverseChargeKind (ported early by bookkeeping.delta.18 for booking_mode): the kind a supplier
-  invoice's reverse charge books. An EU supplier's invoice says goods (ruta 20) in reverse_charge_kind (crm#1323);
-  None, and every other supplier type, books what the type books."""
+  """supplierInvoiceReverseChargeKind: the kind a supplier invoice's reverse charge books. An EU supplier's invoice says
+  goods (ruta 20) in reverse_charge_kind (crm#1323); None, and every other supplier type, books what the type books."""
   if supplier_type == "eu_business" and invoice_kind == "eu_goods":
     return "eu_goods"
   return reverse_charge_kind_for_supplier_type(supplier_type)
@@ -247,7 +213,7 @@ def cost_account_rc_basis_rate(account: str, code: dict[str, Any] | None) -> flo
   if treatment is not None and vat.is_account_vat_treatment(treatment):
     account_class = js_to_number(account[:1])
     mapping = vat.resolve_vat_treatment_ruta(treatment, account_class, account)  # type: ignore[arg-type]
-    if not mapping or mapping.get("box") not in _RC_BASIS_BOXES:
+    if not mapping or mapping.get("box") not in RC_BASIS_BOXES:
       return None
     rate = code.get("default_vat_rate") if code else None
     if rate is None:
@@ -262,6 +228,33 @@ def reverse_charge_on_account(account: str, purchase_rate: float, chart: Mapping
   with the pair."""
   own = cost_account_rc_basis_rate(account, chart.get(account))
   return {"rate": purchase_rate, "basisPair": True} if own is None else {"rate": own, "basisPair": False}
+
+
+_KIND_BY_ACCOUNT_TREATMENT: dict[str, ReverseChargeKind] = {
+  "reverse_charge_eu_goods": "eu_goods",
+  "reverse_charge_eu_services": "eu_services",
+  "reverse_charge_non_eu_services": "non_eu_services",
+  "reverse_charge_domestic": "domestic_services",
+}
+
+
+def reverse_charge_kind_on_own_account(account: str, code: dict[str, Any] | None) -> dict[str, Any] | None:
+  """reverseChargeKindOnOwnAccount: the {kind, ruta} of a reverse-charge purchase booked on `account` when the account
+  reports ruta 20-24 itself (cost_account_rc_basis_rate), None when the basis pair books the box (crm#1454). A
+  configured momskod decides, otherwise the BAS basis account's number (4531 is non-EU services, ruta 22). Domestic
+  goods (4415-4417, ruta 23) answer domestic_services, the kind whose input leg (2647) they take."""
+  if cost_account_rc_basis_rate(account, code) is None:
+    return None
+  treatment = code.get("default_vat_treatment") if code else None
+  if treatment is not None and vat.is_account_vat_treatment(treatment):
+    kind = _KIND_BY_ACCOUNT_TREATMENT.get(treatment)
+    mapping = vat.resolve_vat_treatment_ruta(treatment, js_to_number(account[:1]), account)  # type: ignore[arg-type]
+    box = mapping.get("box") if mapping else None
+    return {"kind": kind, "ruta": box} if kind and box else None
+  basis = reverse_charge_kind_for_basis_account(account)
+  if basis is not None:
+    return {"kind": basis["kind"], "ruta": reverse_charge_kind_ruta(basis["kind"])}
+  return {"kind": "domestic_services", "ruta": "ruta23"}
 
 
 def reverse_charge_purchases_on(
@@ -292,22 +285,19 @@ def reverse_charge_purchases_on(
   return purchases
 
 
-def _round2(value: float) -> float:
-  """`Math.round(x * 100) / 100` in doubles."""
-  return js_math_round(value * 100) / 100
+_BASIS_LABEL: dict[ReverseChargeKind, str] = {
+  "eu_goods": "Inköp varor från annat EU-land",
+  "eu_services": "Inköp tjänster annat EU-land",
+  "non_eu_services": "Inköp tjänster land utanför EU",
+  # Domestic RC (byggtjänster m.m.).
+  "domestic_services": "Inköp tjänster i Sverige omvänd skattskyldighet",
+}
 
 
 def _pick_basis_account(vat_rate: float, kind: ReverseChargeKind) -> tuple[str, str] | None:
-  rate_idx = 0 if vat_rate == 0.25 else 1 if vat_rate == 0.12 else 2 if vat_rate == 0.06 else -1
-  if rate_idx < 0:
-    return None
-  if kind == "eu_goods":
-    return (["4515", "4516", "4517"][rate_idx], "Inköp varor från annat EU-land")
-  if kind == "eu_services":
-    return (["4535", "4536", "4537"][rate_idx], "Inköp tjänster annat EU-land")
-  if kind == "non_eu_services":
-    return (["4531", "4532", "4533"][rate_idx], "Inköp tjänster land utanför EU")
-  return (["4425", "4426", "4427"][rate_idx], "Inköp tjänster i Sverige omvänd skattskyldighet")
+  """The (account, label) of a kind's basis at a sats; None for any other sats."""
+  account = moms_box_mapping.vat_basis_account(kind, vat_rate)
+  return (account, _BASIS_LABEL[kind]) if account else None
 
 
 def _basis_pair_lines(base_amount: float, vat_rate: float, kind: ReverseChargeKind) -> list[dict[str, Any]]:
@@ -454,63 +444,17 @@ def _vat_journal_line(account_number: str, debit: float, credit: float, descript
   return {"account_number": account_number, "debit_amount": from_double(float(debit)), "credit_amount": from_double(float(credit)), "description": description}
 
 
-def generate_reverse_charge_basis_lines(base_amount: float, vat_rate: float | None, supplier_type: ReverseChargeSupplierType) -> list[dict[str, Any]]:
-  """generateReverseChargeBasisLines (ported early by bookkeeping.api.08 for the supplier credit note): only the
-  basis pair (44xx|45xx D / 4598 K) of a reverse-charge purchase, for the supplier type's kind. None is the TS
-  `vatRate = 0.25` default (an `undefined` passed in the middle of the arguments)."""
-  rate = 0.25 if vat_rate is None else vat_rate
-  return _basis_pair_lines(base_amount, rate, reverse_charge_kind_for_supplier_type(supplier_type))
-
-
 def generate_input_vat_line(total_amount: float, vat_rate: float = 0.25) -> dict[str, Any] | None:
   """The input VAT deduction line of a domestic purchase (D 2641 Debiterad ingående moms): the VAT inside a
-  VAT-inclusive total, `Math.round(total * rate / (1 + rate) * 100) / 100`. None at rate 0."""
+  VAT-inclusive total (gross_vat). None at rate 0."""
   if vat_rate == 0:
     return None
-  vat_amount = js_math_round((total_amount * vat_rate) / (1 + vat_rate) * 100) / 100
   return {
     "account_number": "2641",
-    "debit_amount": vat_amount,
+    "debit_amount": gross_vat(total_amount, vat_rate),
     "credit_amount": 0,
     "line_description": f"Ingående moms {js_number(vat_rate * 100)}%",
   }
-
-
-def generate_sales_vat_lines(*, vat_treatment: Any, base_amount: float, direction: str = "sales") -> list[dict[str, Any]]:
-  """generateSalesVatLines (ported early by bookkeeping.api.06 for the invoice line builders): the output VAT line of a
-  sale, Cr 2611/2621/2631 for `base * rate` rounded to the öre; no line at rate 0 or for a treatment without an output
-  account. `direction` is carried as the TS config carried it and not read."""
-  vat_rate = get_vat_rate(vat_treatment)
-  if vat_rate == 0:
-    return []
-  vat_amount = js_math_round(float(base_amount) * vat_rate * 100) / 100
-  account = {"standard_25": "2611", "reduced_12": "2621", "reduced_6": "2631"}.get(vat_treatment)
-  if account is None:
-    return []
-  return [
-    {
-      "account_number": account,
-      "debit_amount": 0,
-      "credit_amount": vat_amount,
-      "line_description": f"Utgående moms {js_number(vat_rate * 100)}%",
-    }
-  ]
-
-
-def extract_net_amount(total_amount: float, vat_rate: float) -> float:
-  """extractNetAmount (ported early by bookkeeping.api.08 for buildDomesticExpenseLines): the net of a VAT-inclusive
-  total, `Math.round(total / (1 + rate) * 100) / 100`; the total itself at rate 0."""
-  if vat_rate == 0:
-    return total_amount
-  return js_math_round((total_amount / (1 + vat_rate)) * 100) / 100
-
-
-def extract_vat_amount(total_amount: float, vat_rate: float) -> float:
-  """extractVatAmount (ported early by bookkeeping.api.08): the VAT inside a VAT-inclusive total,
-  `Math.round((total - total / (1 + rate)) * 100) / 100`; 0 at rate 0."""
-  if vat_rate == 0:
-    return 0
-  return js_math_round((total_amount - total_amount / (1 + vat_rate)) * 100) / 100
 
 
 def chart_vat_treatments_of(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
