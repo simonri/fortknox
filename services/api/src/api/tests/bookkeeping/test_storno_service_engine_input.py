@@ -16,9 +16,6 @@ The TS read the calls off a supabase mock. Here the correction runs on real rows
 session sends (refused ones included), with the three RPCs recorded as calls and their own statements left out; the
 answers the TS queued (a refused line insert, a lost compare-and-set, a refused link) are temporary triggers. This run's
 ids are mapped to the fixture's. Each scenario is rolled back after it has run.
-
-All five wait for storno-service.ts at the pin (bookkeeping.delta.28): the port at the previous pin draws the number
-before the draft, carries no note, moves only the bank rows and takes no business_events.
 """
 
 import json
@@ -39,17 +36,12 @@ from api.documents import service as documents
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import insert_draft_journal_entry, insert_fiscal_period, post, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import event as sa_event
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "drafts without a number, the carried note, the record relinks and business_events"),
-]
+pytestmark = pytest.mark.asyncio
 
-# The head module, untyped: the port at the previous pin takes no business_events.
 storno: Any = storno_service
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "storno_service.engine-input.json").read_text(encoding="utf-8"))

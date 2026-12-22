@@ -17,8 +17,6 @@ they were (a None one is the TS's absent argument), then the keyword arguments t
 object with the TS's camelCase keys. reverse, correct and recordate always pass that object in the TS, so it is
 recorded even when empty. The company and user ids of this run are mapped to the fixture's.
 
-The correct door's `inFirstOpenPeriodWhenLocked` option arrives with storno-service's delta (bookkeeping.delta.28), so
-the first case compares the correct calls without it and a second case, needs_stub on that delta, compares them whole.
 The TS's other cases run the scenarios with POSTING_EVENTS=shadow and strict. The posting port and its mode are
 bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """
@@ -47,7 +45,6 @@ COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-FIRST_OPEN_PERIOD = "api.bookkeeping.storno_service.correct_entry in_first_open_period_when_locked (bookkeeping.delta.28)"
 TODAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # (the TS name, the module, the Python name, whether the TS always passes its options object)
@@ -235,31 +232,14 @@ def view(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return [{k: run[k] for k in ("name", "calls", "outcome")} for run in runs]
 
 
-def _without_first_open_period(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  """The runs with the correct door's inFirstOpenPeriodWhenLocked option taken out (bookkeeping.delta.28)."""
-  out = json.loads(json.dumps(runs))
-  for run in out:
-    for call in run["calls"].get("correctEntry", []):
-      call[-1].pop("inFirstOpenPeriodWhenLocked", None)
-  return out
-
-
 class TestDashboardVoucherDoorsEngineInput:
   async def test_hands_the_engine_and_the_storno_service_exactly_what_they_got_before_the_port(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.setenv("POSTING_EVENTS", "")
     runs = await run_scenarios(client, session, user, company, monkeypatch)
-    assert view(runs) == _without_first_open_period(json.loads(FIXTURE.read_text(encoding="utf-8")))
-    assert [e for run in runs for e in run["events"]] == []
-
-  @pytest.mark.needs_stub(FIRST_OPEN_PERIOD)
-  async def test_hands_the_correct_door_its_first_open_period_option(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
-    runs = await run_scenarios(client, session, user, company, monkeypatch)
     assert view(runs) == json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert [e for run in runs for e in run["events"]] == []
 
   @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_calls_the_engine_the_same_plus_only_one_event_link_per_new_verifikat(

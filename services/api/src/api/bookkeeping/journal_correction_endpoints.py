@@ -125,8 +125,7 @@ async def correct_journal_entry(request: Request, ctx: RouteContext, entry_id: s
   if not voucher_guard["ok"]:
     return error_response_from_code(voucher_guard["code"], ctx.log, request_id=ctx.request_id, details=voucher_guard["details"])
 
-  # Posting port off path (the TS default until bookkeeping.api.18): the plain correct_entry. Its head options
-  # sidesSwapped and inFirstOpenPeriodWhenLocked arrive with storno-service's delta (bookkeeping.delta.28).
+  # Posting port off path (the TS default until bookkeeping.api.18): the plain correct_entry.
   result = await storno_service.correct_entry(
     ctx.session,
     ctx.company_id,
@@ -135,8 +134,13 @@ async def correct_journal_entry(request: Request, ctx: RouteContext, entry_id: s
     body["lines"],
     description=body.get("description"),
     allow_deep_chain=body.get("allow_deep_chain"),
+    # The "Debet och kredit var omkastade" confirm (crm#1397).
+    **({"sides_swapped": True} if body.get("sides_swapped") else {}),
     # The rättelse's own date; the storno keeps the original's. correct_entry finds its period (crm#1368).
     **({"new_entry_date": body["entry_date"]} if body.get("entry_date") else {}),
+    # A locked or closed original: the storno (and, without a date of its own, the rättelse) is dated in the first open
+    # period.
+    in_first_open_period_when_locked=True,
   )
   corrected_id = ((result or {}).get("corrected") or {}).get("id")
   if corrected_id:

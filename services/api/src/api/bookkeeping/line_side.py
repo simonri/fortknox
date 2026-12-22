@@ -58,12 +58,12 @@ def build_storno_lines(lines: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
   out = []
   for line in lines:
     foreign = amount_in_currency_to_store(line.get("currency"), line.get("amount_in_currency"))
-    net = _js_number(line.get("debit_amount")) - _js_number(line.get("credit_amount"))
+    net = js_number_or_zero(line.get("debit_amount")) - js_number_or_zero(line.get("credit_amount"))
     out.append({"line": line, **credit_natural(from_double(net)), "amount_in_currency": None if foreign is None else 0 - foreign})
   return out
 
 
-def _js_number(value: Any) -> float:
+def js_number_or_zero(value: Any) -> float:
   """`Number(value) || 0`."""
   if value is None:
     return 0.0

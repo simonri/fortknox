@@ -4,9 +4,8 @@ The räkenskapsår rules hold the same at every door: a year has ended only when
 räkenskapsår is at most 18 months counted one way, an enskild firma keeps the calendar year, and a year after a gap
 is not a first year. The doors are real Postgres rows; the TS's Date faking is today moved in api.common.dates.
 
-Owners: the year-end and period services are bookkeeping's ports at the previous pin (year-end-service.ts and
-period-service.ts in bookkeeping.delta.28): the cases they do not yet answer as at f55bc8614 are strict xfails behind
-those rows. The iXBRL preflight (closing.api.08, with
+Owners: the year-end service is bookkeeping's port at the previous pin (year-end-service.ts in bookkeeping.delta.28):
+the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The iXBRL preflight (closing.api.08, with
 closing.api.06's makeInput), the VAT filing record (vat.api.01), the imported years to klarmarkera (onboarding.api.02)
 and the SIE precheck (import_export.api.10) are not ported: their cases are needs_stub, and a TS case that walks a
 ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
@@ -38,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 YEAR_END_HEAD = behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "the year-end law doors (calendar year, overlap, Swedish day)")
-PERIOD_HEAD = behind_pin("files", "src/lib/core/bookkeeping/period-service.ts", "klarmarkera only after the last day has passed")
 
 PREFLIGHT = "api.closing.service.run_preflight_checks"
 VAT_FILING = "api.vat.filing_record.vat_filing_date_problem"
@@ -123,7 +121,7 @@ class TestAYearHasEndedOnlyWhenItsLastDayHasPassedInSweden:
     result = await readiness(await company(session, "aktiebolag", [fy2026()]), "fy2026")
     assert ("PERIOD_NOT_ENDED" in blocker_codes(result)) is refused
 
-  @pytest.mark.parametrize(("day", "code"), [pytest.param(LAST_DAY, "FISCAL_PERIOD_CLOSE_EXTERNAL_NOT_ENDED", marks=PERIOD_HEAD), (DAY_AFTER, None)])
+  @pytest.mark.parametrize(("day", "code"), [(LAST_DAY, "FISCAL_PERIOD_CLOSE_EXTERNAL_NOT_ENDED"), (DAY_AFTER, None)])
   async def test_klarmarkera_on(self, session: AsyncSession, on_day: Any, day: str, code: str | None) -> None:
     on_day(day)
     books = await company(session, "aktiebolag", [fy2026()])

@@ -1346,21 +1346,21 @@ def build_line_values(lines: list[LineInput], account_ids: dict[str, str]) -> li
 
 
 def storno_line_values(original_lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  """correctEntry's reversal lines: each original line with debit and credit swapped (öre-rounded), its account_id,
-  currency facts (amount_in_currency negated), tax code and dimensions bag kept, text prefixed 'Storno: '."""
+  """correctEntry's reversal lines: the storno of each original line (build_storno_lines: the opposite side, swapped on
+  the net, so a legacy negative-side line reverses to a well-formed one), its account_id, currency, rate, tax code and
+  dimensions bag kept, text prefixed 'Storno: '."""
   out = []
-  for index, line in enumerate(original_lines):
-    amount_in_currency = line.get("amount_in_currency")
+  for index, storno in enumerate(build_storno_lines(original_lines)):
+    line, amount_in_currency = storno["line"], storno["amount_in_currency"]
     out.append(
       {
         "account_number": line["account_number"],
         "account_id": line.get("account_id") or None,
-        "debit_amount": js_round2(to_double(line.get("credit_amount")) if line.get("credit_amount") else 0),
-        "credit_amount": js_round2(to_double(line.get("debit_amount")) if line.get("debit_amount") else 0),
+        "debit_amount": storno["debit_amount"],
+        "credit_amount": storno["credit_amount"],
         "currency": line.get("currency") or "SEK",
-        # A Decimal end to end (PLAN 4.3): the lines arrive as PostgREST JSON (pg_row: a numeric as a double), and
-        # the TS wrote String(-x) of that double, which is from_double's digits.
-        "amount_in_currency": -from_double(to_double(amount_in_currency)) if amount_in_currency else None,
+        # A Decimal end to end (PLAN 4.3): from_double gives the digits the TS's String(-x) wrote.
+        "amount_in_currency": None if amount_in_currency is None else from_double(amount_in_currency),
         "exchange_rate": line.get("exchange_rate") or None,
         "line_description": f"Storno: {line.get('line_description') or ''}",
         "tax_code": line.get("tax_code") or None,
@@ -1379,12 +1379,12 @@ async def insert_correction_entry_header(session: AsyncSession, values: dict[str
       await session.execute(
         text("""
           INSERT INTO journal_entries (company_id, user_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
-                                       source_type, reverses_id, correction_of_id, status)
+                                       source_type, reverses_id, correction_of_id, notes, status)
           VALUES (:company_id, :user_id, CAST(:fiscal_period_id AS uuid), :voucher_number, :voucher_series, CAST(:entry_date AS text)::date,
-                  :description, :source_type, CAST(:reverses_id AS uuid), CAST(:correction_of_id AS uuid), 'draft')
+                  :description, :source_type, CAST(:reverses_id AS uuid), CAST(:correction_of_id AS uuid), :notes, 'draft')
           RETURNING id::text
         """),
-        {"reverses_id": None, "correction_of_id": None, **values},
+        {"reverses_id": None, "correction_of_id": None, "notes": None, **values},
       )
     ).scalar_one()
 
@@ -1396,11 +1396,6 @@ async def insert_entry_lines(session: AsyncSession, entry_id: str, values: list[
   except DBAPIError as e:
     return e
   return None
-
-
-async def post_entry(session: AsyncSession, entry_id: str) -> DBAPIError | None:
-  """`.update({ status: 'posted' }).eq('id', id)`: the error, if any."""
-  return await _set_status(session, entry_id, "posted")
 
 
 async def mark_entry_reversed(session: AsyncSession, entry_id: str, reversal_id: str) -> bool:

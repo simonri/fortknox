@@ -23,13 +23,13 @@ from api.bookkeeping import storno_service
 from api.bookkeeping.service import CannotReverseStornoError, CorrectionChainTooDeepError
 from api.common.shared_types import JournalEntrySourceType
 from api.tests.bookkeeping.reverse_entry_harness import LINKS, Reversal, insert_entry, make_reversal, replica
+from api.tests.bookkeeping.test_customer_invoice_underlag import insert_invoice
+from api.tests.bookkeeping.test_pg_voucher_delete_registers import insert_supplier
 from api.tests.fixtures.pg import scalar
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-STORNO_SERVICE_HEAD = behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry announces both commits before the correction")
 
 SOURCE_TYPES: tuple[str, ...] = get_args(JournalEntrySourceType.__value__)
 PAYMENT_SYNC = "sync_invoice_status_from_payment_entry"
@@ -242,7 +242,6 @@ class TestCorrectEntryRunsNoReversalHook:
     assert rec.calls == {}
     assert rec.trace[-1] == "emit journal_entry.corrected [reversed/posted]"
 
-  @STORNO_SERVICE_HEAD
   async def test_announces_both_commits_before_the_correction_once_the_original_is_reversed(self, rec: Reversal) -> None:
     """The snapshots' last three steps, the same for every source type."""
     await self.correct(rec, "invoice_paid")
@@ -252,11 +251,13 @@ class TestCorrectEntryRunsNoReversalHook:
       "emit journal_entry.corrected [reversed/posted]",
     ]
 
-  @pytest.mark.needs_stub("api.bookkeeping.correction_payment_relink.relink_payment_rows_to_entry")
   async def test_moves_the_payment_rows_of_an_original_that_no_payment_source_type_names(self, rec: Reversal, monkeypatch: pytest.MonkeyPatch) -> None:
     """A privately paid supplier invoice is paid by the verifikat of its utlägg, source_type 'expense_claim': its rows
     used to stay on the reversed original."""
     session, s = rec.session, rec.s
+    # Real parents: the relink's UPDATE has the foreign keys checked again on a row inserted in the same transaction.
+    invoice = await insert_invoice(session, s)
+    supplier = await insert_supplier(session, s)
     supplier_invoice = str(uuid4())
     pointers = {
       "invoice_payments": "journal_entry_id",
@@ -271,14 +272,16 @@ class TestCorrectEntryRunsNoReversalHook:
       await replica(
         session,
         "INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, journal_entry_id)"
-        + " VALUES (:u, :c, gen_random_uuid(), DATE '2026-03-10', 100, :je)",
+        + " VALUES (:u, :c, :i, DATE '2026-03-10', 100, :je)",
+        i=invoice,
         **ids,
       )
       await replica(
         session,
         "INSERT INTO supplier_invoices (id, user_id, company_id, supplier_id, arrival_number, invoice_date, due_date, payment_journal_entry_id)"
-        + " VALUES (:si, :u, :c, gen_random_uuid(), 1, DATE '2026-03-01', DATE '2026-04-01', :je)",
+        + " VALUES (:si, :u, :c, :s, 1, DATE '2026-03-01', DATE '2026-04-01', :je)",
         si=supplier_invoice,
+        s=supplier,
         **ids,
       )
       await replica(

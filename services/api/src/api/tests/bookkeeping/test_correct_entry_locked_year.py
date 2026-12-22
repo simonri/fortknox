@@ -20,17 +20,11 @@ from api.bookkeeping.storno_target import correction_date_in_first_open_period
 from api.common.dates import today_iso_stockholm
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-STORNO_SERVICE_HEAD = behind_pin(
-  "files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry's target check and inFirstOpenPeriodWhenLocked (bookkeeping.delta.28)"
-)
-# The head signature, untyped: the port at the previous pin takes no in_first_open_period_when_locked.
-head_correct_entry: Any = correct_entry
 
 CORRECTED_LINES = [
   {"account_number": "5460", "debit_amount": 1250, "credit_amount": 0},
@@ -68,7 +62,6 @@ def _subset(row: dict[str, Any], expected: dict[str, Any]) -> dict[str, Any]:
   return {key: str(row[key]) if isinstance(row[key], UUID) else row[key] for key in expected}
 
 
-@STORNO_SERVICE_HEAD
 async def test_posts_the_storno_and_the_corrected_verifikat_in_the_first_open_year_and_leaves_the_original_as_booked(
   session: AsyncSession, locked: Locked
 ) -> None:
@@ -84,7 +77,7 @@ async def test_posts_the_storno_and_the_corrected_verifikat_in_the_first_open_ye
     ],
   )
 
-  result = await head_correct_entry(session, s.company_id, s.user_id, original_id, CORRECTED_LINES, in_first_open_period_when_locked=True)
+  result = await correct_entry(session, s.company_id, s.user_id, original_id, CORRECTED_LINES, in_first_open_period_when_locked=True)
 
   reversal = {
     "status": "posted",
@@ -110,12 +103,11 @@ async def test_posts_the_storno_and_the_corrected_verifikat_in_the_first_open_ye
 
   # Done once: a second correction or a storno of the original is refused.
   with pytest.raises(EntryAlreadyReversedError):
-    await head_correct_entry(session, s.company_id, s.user_id, original_id, CORRECTED_LINES, in_first_open_period_when_locked=True)
+    await correct_entry(session, s.company_id, s.user_id, original_id, CORRECTED_LINES, in_first_open_period_when_locked=True)
   with pytest.raises(EntryAlreadyReversedError):
     await reverse_entry(session, s.company_id, s.user_id, original_id)
 
 
-@STORNO_SERVICE_HEAD
 async def test_refuses_without_the_option_and_writes_nothing(session: AsyncSession, locked: Locked) -> None:
   s = locked.seeded
   with pytest.raises(TargetPeriodLockedError):

@@ -6,7 +6,7 @@ from datetime import date
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping.period_service import PeriodServiceError, create_next_period
+from api.bookkeeping.period_service import PeriodServiceError, create_next_period, fiscal_year_in_the_way, insert_fiscal_year_after
 from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_user
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,8 +54,26 @@ class TestCreateNextPeriod:
 
   async def test_refuses_a_missing_current_period(self, session: AsyncSession) -> None:
     s = await company(session, "2024-01-01", "2024-12-31")
-    with pytest.raises(PeriodServiceError, match="^Current fiscal period not found$"):
+    with pytest.raises(PeriodServiceError, match="^Current fiscal period not found$") as refused:
       await create_next_period(session, s.company_id, s.user_id, uuid4())
+    assert getattr(refused.value, "code", None) == "PERIOD_NOT_FOUND"
+
+
+class TestInsertFiscalYearAfter:
+  """The half of createNextPeriod other doors create a year through (f55bc8614; no TS case of its own)."""
+
+  async def test_inserts_a_companys_only_year_without_a_predecessor(self, session: AsyncSession) -> None:
+    user_id = await insert_user(session)
+    company_id = await insert_company(session, user_id)
+    await insert_company_member(session, company_id, user_id, "owner")
+    created = await insert_fiscal_year_after(session, company_id, user_id, None, {"start": "2025-01-01", "end": "2025-12-31"})
+    assert (created["name"], created["previous_period_id"]) == ("Räkenskapsår 2025", None)
+
+  async def test_names_the_earliest_year_in_the_way(self, session: AsyncSession) -> None:
+    s = await company(session, "2024-01-01", "2024-12-31")
+    await period(session, s, "2025-01-01", "2025-12-31", previous=s.fiscal_period_id)
+    assert await fiscal_year_in_the_way(session, s.company_id, {"start": "2024-07-01", "end": "2025-06-30"}) == "2024-01-01"
+    assert await fiscal_year_in_the_way(session, s.company_id, {"start": "2026-01-01", "end": "2026-12-31"}) is None
 
 
 class TestCreateNextPeriodChainHealing:

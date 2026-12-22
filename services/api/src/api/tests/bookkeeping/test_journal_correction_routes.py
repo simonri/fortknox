@@ -378,7 +378,6 @@ class TestCorrectSecondReversalAndDate:
     # What the app shows for the envelope (getErrorMessage reads the reason).
     assert "Återför (storno)" in str(get_error_message(body))
 
-  @pytest.mark.needs_stub("api.bookkeeping.storno_service.correct_entry sides_swapped, in_first_open_period_when_locked (bookkeeping.delta.28)")
   async def test_hands_sides_swapped_to_correct_entry_as_sides_swapped(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = replace(monkeypatch, storno_service, "correct_entry", returns={"reversal": {"id": "reversal-1"}, "corrected": {"id": "corrected-1"}})
     res = await client.post(f"{URL}/{uuid4()}/correct", json={"lines": SWAPPED, "sides_swapped": True})

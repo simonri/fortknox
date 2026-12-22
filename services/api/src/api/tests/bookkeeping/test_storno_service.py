@@ -10,10 +10,6 @@ trigger that raises the TS's message (the DDL rolls back with the test). cancel_
 record its calls; where the TS mocked a refusal, the wrapper returns that refusal. "No number drawn" is read off the
 voucher counters. Other modules' stubs (dimensions, documents' relink, account backfill) run as engine_fakes while they
 are PortStubs.
-
-The cases marked HEAD wait for storno-service.ts at the pin (bookkeeping.delta.28), which brings the storno target, the
-register, bank account and importmoms checks, the carried note, the currency rules, sides_swapped,
-in_first_open_period_when_locked and keep_learned_templates.
 """
 
 import importlib
@@ -48,7 +44,6 @@ from api.tests.bookkeeping.journal_fixtures import entry
 from api.tests.bookkeeping.test_customer_invoice_underlag import insert_invoice, insert_payment
 from api.tests.bookkeeping.test_storno_service_engine_input import Recorder
 from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_document, insert_draft_journal_entry, insert_transaction, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import event as sa_event
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -56,8 +51,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-HEAD = behind_pin("files", "src/lib/core/bookkeeping/storno-service.ts", "correctEntry at the pin (bookkeeping.delta.28)")
-# The head signature, untyped: the port at the previous pin takes none of the head's keyword arguments.
 correct_entry: Any = storno_service.correct_entry
 
 CORRECTED_LINES = [
@@ -203,7 +196,7 @@ def meaningless(refusal: Any) -> tuple[str, str]:
 
 
 def head_module(name: str) -> Any:
-  """A module storno-service.ts imports at the pin, not ported yet."""
+  """A module storno_service imports from, by name."""
   return importlib.import_module(f"api.bookkeeping.{name}")
 
 
@@ -278,7 +271,6 @@ def spy_release(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 class TestCorrectEntry:
-  @HEAD
   async def test_posts_the_storno_and_then_the_rattelse_through_the_commit_rpc_as_unnumbered_drafts(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -607,7 +599,6 @@ class TestCorrectEntry:
       await correct_entry(session, s.company_id, s.user_id, orig, CORRECTED_LINES, keep_learned_templates=True)
     assert [payload.keep_learned_templates for _, payload in seen] == [True]
 
-  @HEAD
   async def test_emits_journal_entry_committed_for_the_storno_and_the_corrected_verifikat_before_corrected(self, session: AsyncSession) -> None:
     """accounted#58: the correction posts two verifikat and announced neither, so committed webhooks missed them."""
     s = await seeded(session)
@@ -618,7 +609,6 @@ class TestCorrectEntry:
     for (_, payload), key in zip(seen, ("reversal", "corrected"), strict=False):
       assert (payload.entry, str(payload.user_id), str(payload.company_id)) == (result[key], str(s.user_id), str(s.company_id))
 
-  @HEAD
   async def test_refuses_a_correction_in_a_locked_year_before_drawing_a_voucher_number(self, session: AsyncSession) -> None:
     """The period-lock trigger refused the storno insert only after the counter had moved on: an undocumented gap (BFNAR
     2013:2). 2026 is open, but without in_first_open_period_when_locked the storno is never moved there."""
@@ -626,7 +616,6 @@ class TestCorrectEntry:
     orig = await locked_original(session, s)
     assert isinstance(await refused_untouched(session, s, orig, CORRECTED_LINES), TargetPeriodLockedError)
 
-  @HEAD
   async def test_asks_the_register_check_with_the_original_and_where_its_storno_lands(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session)
     orig = await original_entry(session, s)
@@ -635,7 +624,6 @@ class TestCorrectEntry:
     [(company_id, original, target)] = asked
     assert (str(company_id), original["id"], original["source_type"], target.moved) == (str(s.company_id), orig, "manual", False)
 
-  @HEAD
   async def test_refuses_an_opening_balance_verifikat_its_register_corrects_before_anything_is_written(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await original_entry(session, s, source_type="opening_balance", entry_date="2026-01-01")
@@ -647,7 +635,6 @@ class TestCorrectEntry:
     assert isinstance(refusal, OpeningBalanceCorrectionOwnFlowError)
     assert str(cast(Any, refusal).fiscalPeriodId) == str(s.fiscal_period_id)
 
-  @HEAD
   async def test_refuses_a_salary_payment_verifikat_its_register_corrects_before_anything_is_written(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig, run = await booked_salary_run(session, s)
@@ -655,7 +642,6 @@ class TestCorrectEntry:
     assert isinstance(refusal, SalaryRunCorrectionOwnFlowError)
     assert str(cast(Any, refusal).salaryRunId) == str(run)
 
-  @HEAD
   async def test_writes_the_storno_of_a_legacy_negative_side_line_as_a_positive_line_on_the_opposite_side(self, session: AsyncSession) -> None:
     """A line booked before the non-negative CHECK (debit -0.25) was swapped as is into the storno, which the CHECK
     refuses: the rättelse failed where a plain storno worked. The CHECK keeps such a row out of the test database too, so
@@ -672,7 +658,6 @@ class TestCorrectEntry:
     assert [ln[:3] for ln in storno] == [("5410", 0, 1000.25), ("3740", 0.25, 0), ("1930", 1000, 0)]
     assert all(ln[3].startswith("Storno: ") for ln in storno)
 
-  @HEAD
   async def test_keeps_amount_in_currency_0_on_foreign_lines_of_the_storno_and_the_rattelse(self, session: AsyncSession) -> None:
     """#3517: a revaluation leg on a USD cash account keeps 0 on both new verifikat; NULL made it unconvertible in the
     account's reconciliation."""
@@ -746,7 +731,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
   async def _correct(self, session: AsyncSession, s: Seeded, orig: str, lines: list[dict[str, Any]] | None = None, **options: Any) -> dict[str, Any]:
     return await correct_entry(session, s.company_id, s.user_id, orig, lines or CORRECTED_LINES, in_first_open_period_when_locked=True, **options)
 
-  @HEAD
   async def test_dates_both_new_verifikat_in_the_first_open_period_names_the_original_and_writes_nothing_to_it(self, session: AsyncSession) -> None:
     s = await seeded(session)
     p2025 = await insert_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31", name="2025")
@@ -772,7 +756,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
     assert (result["reversal"]["id"], result["corrected"]["id"]) == (storno["id"], corrected["id"])
     assert set(result) == {"reversal", "corrected"}
 
-  @HEAD
   async def test_corrects_a_booked_payroll_runs_verifikat_here_with_no_register_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """Korrigera lönekörning reverses on the original's own date, which takes no write here: the moved rättelse is the
     way, and the register is not read."""
@@ -798,7 +781,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
     assert [q for q in statements if "salary_runs" in q] == []
     assert result["corrected"]["correction_of_id"] == orig
 
-  @HEAD
   async def test_keeps_the_persons_own_text_and_puts_the_reference_after_it(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await locked_original(session, s)
@@ -813,7 +795,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
 
     replace_everywhere(monkeypatch, storno_target, "is_standing_storno", lost)
 
-  @HEAD
   async def test_cancels_its_storno_and_posts_no_rattelse_when_another_storno_stands_for_the_original(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -827,7 +808,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
     assert cancel.calls == [reversal["id"]]
     assert reversal["status"] == "cancelled"
 
-  @HEAD
   async def test_says_so_when_the_storno_that_does_not_stand_cannot_be_cancelled(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seeded(session)
     orig = await locked_original(session, s)
@@ -838,7 +818,6 @@ class TestAnOriginalWhoseOwnDateIsLocked:
     (reversal,) = await written(session, s)
     assert reversal["id"] in str(cast(Any, err.value).cause)
 
-  @HEAD
   async def test_refuses_the_same_lines_again_the_original_still_stands_in_its_year(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await locked_original(session, s)
@@ -884,7 +863,6 @@ class TestBankAnchorsFollowTheCorrection:
     # Everything moved: nothing is left on the original to release.
     assert released == []
 
-  @HEAD
   async def test_moves_the_payment_rows_of_the_original_to_the_corrected_entry(self, session: AsyncSession) -> None:
     """PH 227: they stayed on the reversed original."""
     s = await seeded(session)
@@ -895,7 +873,6 @@ class TestBankAnchorsFollowTheCorrection:
     assert await scalar(session, "SELECT journal_entry_id::text FROM invoice_payments WHERE invoice_id = :id", id=UUID(invoice)) == result["corrected"]["id"]
     assert "recordRelinkError" not in result
 
-  @HEAD
   async def test_moves_the_records_the_original_books_to_the_corrected_entry(self, session: AsyncSession) -> None:
     """Each by its own verifikat pointer: the corrected verifikat is the one that books them now."""
     s = await seeded(session)
@@ -912,7 +889,6 @@ class TestBankAnchorsFollowTheCorrection:
     assert await scalar(session, "SELECT journal_entry_id::text FROM invoices WHERE id = :id", id=UUID(invoice)) == corrected
     assert await scalar(session, "SELECT created_journal_entry_id::text FROM invoice_inbox_items WHERE id = :id", id=item) == corrected
 
-  @HEAD
   async def test_keeps_the_posted_correction_when_the_relink_of_the_records_it_books_fails(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await original_entry(session, s)
@@ -926,7 +902,6 @@ class TestBankAnchorsFollowTheCorrection:
     # The underlag still follows: the relinks do not depend on each other.
     assert await scalar(session, "SELECT journal_entry_id::text FROM document_attachments WHERE id = :id", id=document) == result["corrected"]["id"]
 
-  @HEAD
   async def test_surfaces_a_payment_row_relink_failure_on_the_result_the_same_way(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await original_entry(session, s)
@@ -936,7 +911,6 @@ class TestBankAnchorsFollowTheCorrection:
     assert result["corrected"]["status"] == "posted"
     assert result["recordRelinkError"] == "permission denied for table invoice_payments"
 
-  @HEAD
   async def test_surfaces_a_junction_relink_failure_on_the_result_instead_of_throwing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     """The correction chain stays traceable."""
     released = spy_release(monkeypatch)
@@ -959,7 +933,6 @@ class TestBankAnchorsFollowTheCorrection:
     assert result["transactionRelinkError"] == "pointer relink failed"
     assert await scalar(session, "SELECT journal_entry_id::text FROM transaction_voucher_links WHERE id = :id", id=link) == result["corrected"]["id"]
 
-  @HEAD
   async def test_releases_the_bank_row_back_to_att_bokfora_when_the_correction_no_longer_books_its_bank_leg(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -978,7 +951,6 @@ class TestBankAnchorsFollowTheCorrection:
     assert await scalar(session, "SELECT journal_entry_id FROM transactions WHERE id = :id", id=tx) is None
     assert await scalar(session, "SELECT count(*) FROM transaction_voucher_links WHERE transaction_id = :id", id=tx) == 0
 
-  @HEAD
   async def test_refuses_a_correction_that_moves_the_bank_leg_to_another_bank_account_before_anything_is_written(self, session: AsyncSession) -> None:
     # 1930 to 1931: the bank row says the money moved on 1930. Released, the row would invite booking the same money twice.
     s = await seeded(session, "1931")
@@ -1080,13 +1052,11 @@ class TestTheCorrectionKeepsWhatTheUserSaidAboutTheEvent:
     await engine.set_entry_notes(session, s.company_id, orig, notes)
     return orig
 
-  @HEAD
   async def test_carries_the_note_of_the_corrected_verifikat_onto_the_correction(self, session: AsyncSession) -> None:
     s = await seeded(session)
     result = await correct_entry(session, s.company_id, s.user_id, await self._noted(session, s, self.NOTE), CORRECTED_LINES)
     assert (result["corrected"]["source_type"], result["corrected"]["notes"]) == ("correction", self.NOTE)
 
-  @HEAD
   async def test_keeps_the_note_when_the_caller_rewrites_the_verifikationstext(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await self._noted(session, s, self.NOTE)
@@ -1103,7 +1073,6 @@ class TestTheCorrectionKeepsWhatTheUserSaidAboutTheEvent:
     result = await correct_entry(session, s.company_id, s.user_id, await self._noted(session, s, None), CORRECTED_LINES)
     assert result["corrected"]["notes"] is None
 
-  @HEAD
   async def test_carries_the_note_from_an_original_the_caller_already_loaded_the_recordate_path(self, session: AsyncSession) -> None:
     s = await seeded(session)
     p2027 = await insert_period(session, s.company_id, s.user_id, "2027-01-01", "2027-12-31", name="2027")
@@ -1126,7 +1095,6 @@ class TestTheCorrectionKeepsWhatTheUserSaidAboutTheEvent:
     policy = head_module("correction_column_policy").CORRECTION_COLUMN_POLICY
     return sorted(column for column, p in policy.items() if p in policies)
 
-  @HEAD
   async def test_builds_the_correction_header_from_exactly_the_written_and_carried_columns_of_the_policy(self, session: AsyncSession) -> None:
     s = await seeded(session)
     orig = await self._noted(session, s, self.NOTE)
@@ -1146,7 +1114,6 @@ class TestTheCorrectionKeepsWhatTheUserSaidAboutTheEvent:
     _, (_, _, correction) = recorder.writes
     assert sorted(correction) == self._columns_with_policy("written", "carried")
 
-  @HEAD
   async def test_carries_every_column_the_policy_marks_as_carried_whatever_it_holds(self, session: AsyncSession) -> None:
     carried = self._columns_with_policy("carried")
     assert "notes" in carried
@@ -1176,14 +1143,12 @@ class TestCurrencyOnlyCorrections:
     s = await seeded(session, "1510", "2999", "1932", "3960")
     return s, await foreign_original(session, s, *lines)
 
-  @HEAD
   async def test_accepts_a_correction_that_only_gives_a_line_its_currency_and_stores_it(self, session: AsyncSession) -> None:
     s, orig = await self._seed(session, self.SEK_ORIGINAL)
     result = await correct_entry(session, s.company_id, s.user_id, orig, self.WITH_EUR)
     lines = await stored_lines(session, result["corrected"]["id"], "account_number", "currency", "amount_in_currency", "exchange_rate")
     assert lines[1] == ("1510", "EUR", 100, 11.29)
 
-  @HEAD
   async def test_accepts_a_correction_that_only_changes_the_amount_in_the_currency(self, session: AsyncSession) -> None:
     s, orig = await self._seed(session, (debit("2999", 1129), credit("1510", 1129, **EUR_90)))
     assert (await correct_entry(session, s.company_id, s.user_id, orig, self.WITH_EUR))["corrected"] is not None
@@ -1198,13 +1163,11 @@ class TestCurrencyOnlyCorrections:
     dialog = [debit("2999", 1129, line_description="Kundbetalning"), credit("1510", 1129)]
     assert meaningless(await refused_untouched(session, s, orig, dialog)) == ("MEANINGLESS_CORRECTION", "identical_to_original")
 
-  @HEAD
   async def test_accepts_a_correction_that_explicitly_sets_a_foreign_line_back_to_kronor(self, session: AsyncSession) -> None:
     s, orig = await self._seed(session, self.EUR_ORIGINAL)
     result = await correct_entry(session, s.company_id, s.user_id, orig, [debit("2999", 1129), credit("1510", 1129, currency="SEK")])
     assert result["corrected"] is not None
 
-  @HEAD
   async def test_refuses_a_currency_only_correction_that_leaves_out_the_currency_of_a_foreign_line_no_silent_strip(self, session: AsyncSession) -> None:
     # A currency stated on the 2999 line makes the correction a change; the 1510 line, restated without its EUR, would
     # post in kronor.
@@ -1212,7 +1175,6 @@ class TestCurrencyOnlyCorrections:
     one_left_out = [debit("2999", 1129, **EUR), credit("1510", 1129)]
     assert meaningless(await refused_untouched(session, s, orig, one_left_out)) == ("MEANINGLESS_CORRECTION", "currency_incomplete")
 
-  @HEAD
   async def test_refuses_a_new_rate_on_one_of_two_foreign_lines_when_the_other_leaves_out_its_currency(self, session: AsyncSession) -> None:
     s, orig = await self._seed(session, (debit("2999", 2258), credit("1510", 1129, **EUR), credit("1510", 1129, **EUR)))
     proposed = [debit("2999", 2258), credit("1510", 1129, **EUR_90), credit("1510", 1129)]
@@ -1225,20 +1187,17 @@ class TestCurrencyOnlyCorrections:
     refusal = await refused_untouched(session, s, orig, [debit("2999", 1129, **zeros), credit("1510", 1129, **zeros)])
     assert meaningless(refusal) == ("MEANINGLESS_CORRECTION", "identical_to_original")
 
-  @HEAD
   async def test_refuses_a_bare_line_when_a_same_amount_original_is_foreign_even_if_another_one_is_kronor(self, session: AsyncSession) -> None:
     # Which original the bare 1510 restates cannot be told: it may be the EUR one.
     s, orig = await self._seed(session, (debit("2999", 2258), credit("1510", 1129), credit("1510", 1129, **EUR)))
     proposed = [debit("2999", 2258), credit("1510", 1129, **EUR_90), credit("1510", 1129)]
     assert meaningless(await refused_untouched(session, s, orig, proposed)) == ("MEANINGLESS_CORRECTION", "currency_incomplete")
 
-  @HEAD
   async def test_refuses_a_currency_only_correction_that_names_a_foreign_currency_without_its_amount_and_rate(self, session: AsyncSession) -> None:
     s, orig = await self._seed(session, self.SEK_ORIGINAL)
     refusal = await refused_untouched(session, s, orig, [debit("2999", 1129), credit("1510", 1129, currency="EUR")])
     assert meaningless(refusal) == ("MEANINGLESS_CORRECTION", "currency_incomplete")
 
-  @HEAD
   async def test_accepts_the_currency_on_1510_when_a_foreign_revaluation_leg_is_restated_as_it_was(self, session: AsyncSession) -> None:
     leg = debit("1932", 1179, currency="USD", amount_in_currency=0)
     s, orig = await self._seed(session, (leg, credit("3960", 50), credit("1510", 1129)))
@@ -1280,18 +1239,15 @@ class TestARattelseThatReversesTheOriginalAgain:
     monkeypatch.setattr(storno_service, "resolve_period_status_for_date", recorded)
     return asked
 
-  @HEAD
   async def test_refuses_the_original_with_debit_and_credit_swapped_before_anything_is_written(self, session: AsyncSession) -> None:
     s, orig = await self._fee(session)
     assert meaningless(await refused_untouched(session, s, orig, self.SWAPPED)) == ("MEANINGLESS_CORRECTION", "negates_original")
 
-  @HEAD
   async def test_refuses_it_however_the_swapped_amounts_are_split_or_tagged(self, session: AsyncSession) -> None:
     s, orig = await self._fee(session)
     split = [credit("6570", 60, dimensions={"6": "P001"}), credit("6570", 40), debit("1930", 100)]
     assert meaningless(await refused_untouched(session, s, orig, split)) == ("MEANINGLESS_CORRECTION", "negates_original")
 
-  @HEAD
   async def test_refuses_it_on_another_date_too_a_second_reversal_is_not_made_right_by_its_date(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -1301,14 +1257,12 @@ class TestARattelseThatReversesTheOriginalAgain:
     assert meaningless(refusal) == ("MEANINGLESS_CORRECTION", "negates_original")
     assert asked == []
 
-  @HEAD
   async def test_posts_the_swapped_lines_when_the_caller_says_the_original_had_the_sides_swapped(self, session: AsyncSession) -> None:
     s, orig = await self._fee(session)
     result = await correct_entry(session, s.company_id, s.user_id, orig, self.SWAPPED, sides_swapped=True)
     lines = await stored_lines(session, result["corrected"]["id"], "account_number", "debit_amount", "credit_amount")
     assert lines == [("6570", 0, 100), ("1930", 100, 0)]
 
-  @HEAD
   async def test_moves_the_rattelse_to_the_date_the_user_gives_in_the_period_that_covers_it_the_storno_keeps_the_original_date(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -1321,7 +1275,6 @@ class TestARattelseThatReversesTheOriginalAgain:
       ("correction", "2026-07-27", str(s.fiscal_period_id)),
     ]
 
-  @HEAD
   async def test_refuses_a_rattelse_date_in_a_locked_period_before_anything_is_written(self, session: AsyncSession) -> None:
     s, orig = await self._fee(session)
     await session.execute(
@@ -1333,7 +1286,6 @@ class TestARattelseThatReversesTheOriginalAgain:
     )
     assert isinstance(await refused_untouched(session, s, orig, self.AS_BOOKED, new_entry_date="2026-07-27"), TargetPeriodLockedError)
 
-  @HEAD
   async def test_refuses_a_rattelse_date_in_a_closed_year(self, session: AsyncSession) -> None:
     s, orig = await self._fee(session)
     await insert_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31", name="2025", is_closed=True, locked=True)
@@ -1380,7 +1332,6 @@ class TestImportmomsWithoutItsRuta50Base:
       monkeypatch.setattr(guard, "fetch_dynamic_vat_accounts", bas_only)
     return reads
 
-  @HEAD
   async def test_refuses_corrected_lines_that_keep_2615_without_a_base_before_the_storno_is_written(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:

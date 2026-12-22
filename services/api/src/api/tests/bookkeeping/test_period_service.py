@@ -561,12 +561,14 @@ class TestClosePeriod:
   async def test_rejects_if_not_locked(self, session: AsyncSession) -> None:
     s = await company(session, "2024-01-01", "2024-12-31")
     await set_period(session, s.fiscal_period_id, closing_entry_id=uuid4())
-    assert "must be locked" in str(await refused(lambda: close_period(session, s.company_id, s.user_id, s.fiscal_period_id)))
+    err = await refused(lambda: close_period(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert ("must be locked" in str(err), getattr(err, "code", None)) == (True, "PERIOD_NOT_LOCKED")
 
   async def test_rejects_if_no_closing_entry_id(self, session: AsyncSession) -> None:
     s = await company(session, "2024-01-01", "2024-12-31")
     await set_period(session, s.fiscal_period_id, locked_at=date(2024, 12, 31))
-    assert "Year-end closing must be executed" in str(await refused(lambda: close_period(session, s.company_id, s.user_id, s.fiscal_period_id)))
+    err = await refused(lambda: close_period(session, s.company_id, s.user_id, s.fiscal_period_id))
+    assert ("Year-end closing must be executed" in str(err), getattr(err, "code", None)) == (True, "YEAR_END_NOT_RUN")
 
 
 # ── markPeriodClosedExternally ─────────────────────────────────────────────────────────────────────────────────
