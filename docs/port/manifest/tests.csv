@@ -1194,12 +1194,12 @@ src/components/support/__tests__/composer-fit.test.ts,test,workspace,21,237,todo
 src/components/support/__tests__/support-ask-render.test.ts,test,workspace,5,119,todo,
 src/components/support/__tests__/support-ask-trigger.test.ts,test,workspace,6,61,todo,
 src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,todo,
-src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,todo,
-src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,todo,
+src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,done,apps/web/src/components/transactions/bankrader-bokfor-door.test.ts; cases 5/5 (banking.delta.06)
+src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,done,apps/web/src/components/transactions/booking-dialog-underlag.test.ts; cases 31/31; the BookingScreen.tsx (bookkeeping.web.09) and SupplierPaymentDialog.tsx (purchasing.web.05) assertions are 3 skipIf cases that switch on when those files land (banking.delta.06)
 src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,todo,
 src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,16,221,done,"cases 16/16 (apps/web/src/components/transactions/booking-feedback-parity.test.ts, vitest)"
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
-src/components/transactions/__tests__/history-correction-affordance.test.ts,test,banking,7,132,todo,
+src/components/transactions/__tests__/history-correction-affordance.test.ts,test,banking,7,132,done,apps/web/src/components/transactions/history-correction-affordance.test.ts; cases 7/7 (banking.delta.06)
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,done,cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the source pins read InvoicePicker.tsx); ported early by banking.delta.04
 src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,test,banking,10,155,done,"apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts; cases 10/10; at the new pin, ported early by banking.delta.04"
 src/components/transactions/__tests__/invoice-match-dialog-fx.test.ts,test,banking,21,274,done,"cases 21/21 (apps/web/src/components/transactions/invoice-match-dialog-fx.test.ts; the dialog pin reads the ported InvoiceMatchDialog.tsx, the locale pin apps/web/src/messages/{sv,en}.json)"
@@ -1211,7 +1211,7 @@ src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,1
 src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
 src/components/transactions/__tests__/review-underlag.test.ts,test,banking,36,389,done,apps/web/src/components/transactions/review-underlag.test.ts; cases 36/36; ported early by banking.delta.05
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
-src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,todo,
+src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,done,apps/web/src/components/transactions/transactions-layout.test.ts; cases 8/8 (banking.delta.06)
 src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,done,apps/web/src/components/transactions/underlag-controller.test.ts; cases 15/15 blocks; ported early by banking.delta.05
 src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,done,"cases 11/11 (apps/web/src/components/transactions/view-mode-storage.test.ts, vitest)"
 src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
