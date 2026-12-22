@@ -1,4 +1,4 @@
-"""Port of src/lib/cash-accounts/__tests__/configuration.test.ts (11 cases, 21 rows): the checked bank configuration
+"""Port of src/lib/cash-accounts/__tests__/configuration.test.ts (16 cases, 26 rows) and configuration-usage.test.ts (3): the checked bank configuration
 calls (readBankConfiguration, saveBankAccountSelection, readBankCallbackConfiguration, finalizeBankCallback;
 api.cash_accounts.configuration, ported early by banking.api.01/.03).
 
@@ -6,17 +6,31 @@ The TS mocked `supabase.rpc`; here each RPC port (read_bank_configuration_rpc, s
 finalize_bank_callback_rpc) is replaced on the module, answering `data` or raising its refusal. The
 read_bank_callback_configuration RPC's attempt check (this user's pending OAuth attempt, a writer of the company) is
 SQL in the port, so those cases insert the pending attempt row; the snapshot it then reads is the replaced RPC. The
-chart rows come from import_export's buildSIEAccountRows (a stub), faked with its TS behavior.
+"saves the selection without the window while the database still has the old function" is a PostgREST deploy-window
+fallback (PGRST202) with no counterpart: the port has no separately deployed function. The usage gate is billing's stub,
+replaced. The chart rows come from import_export's buildSIEAccountRows (a stub), faked with its TS behavior.
 """
 
+import json
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import structlog
+from api.billing import service as billing_service
 from api.cash_accounts import configuration
-from api.cash_accounts.configuration import finalize_bank_callback, read_bank_callback_configuration, read_bank_configuration, save_bank_account_selection
+from api.cash_accounts.configuration import (
+  BankAccountsLimitError,
+  finalize_bank_callback,
+  read_bank_callback_configuration,
+  read_bank_configuration,
+  save_bank_account_selection,
+)
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.errors import error_response
+from api.common.structured_errors import get_error_entry
 from api.models.user import User
+from api.settings import settings
 from api.sie import service as sie_service
 from api.tests.banking.test_enable_banking_callback_e2e import build_sie_account_rows
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -45,6 +59,19 @@ class Rpc:
     fake_if_stubbed(monkeypatch, sie_service, "build_sie_account_rows", build_sie_account_rows)
 
 
+async def refused_save(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, error: CashAccountRpcError) -> Exception:
+  Rpc(monkeypatch, error=error)
+  with pytest.raises(CashAccountRpcError) as caught:
+    await save_bank_account_selection(session, "company", "user", "connection", "token", [])
+  return caught.value
+
+
+def answered(error: Exception) -> tuple[int, dict[str, Any]]:
+  """The route's errorResponse: status and the envelope's `error`."""
+  response = error_response(error, structlog.get_logger("test"))
+  return response.status_code, json.loads(bytes(response.body))["error"]
+
+
 class TestCheckedBankConfigurationCalls:
   async def test_reads_the_company_scoped_snapshot(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     receipt = {"token": "token", "connection": {"id": "connection", "status": "active", "session_id": "session", "bank_name": "Bank", "accounts_data": []}}
@@ -68,6 +95,13 @@ class TestCheckedBankConfigurationCalls:
     assert {k: chart[0][k] for k in ("company_id", "user_id", "account_type")} == {"company_id": "company", "user_id": "user", "account_type": "asset"}
     assert chart[1]["normal_balance"] == "debit"
     assert initial_sync is None
+
+  async def test_sends_the_first_sync_window_only_when_the_caller_has_one(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    rpc = Rpc(monkeypatch, {"status": "active", "accounts": []})
+    await save_bank_account_selection(session, "company", "user", "connection", "token", [], {"requestedFrom": "2026-01-01", "lookbackDays": 120})
+    assert rpc.calls[0][1][-1] == {"requested_from": "2026-01-01", "lookback_days": 120}
+    await save_bank_account_selection(session, "company", "user", "connection", "token", [])
+    assert rpc.calls[1][1][-1] is None
 
   @pytest.mark.parametrize("code", ["P0002", "PT409", "42501"])
   async def test_preserves_database_error_code(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, code: str) -> None:
@@ -95,12 +129,137 @@ class TestCheckedBankConfigurationCalls:
     unknown = await save(CashAccountRpcError("some_check_constraint", "23514"))
     assert getattr(unknown, "code", None) == "23514"
 
+  async def test_answers_a_refusal_with_its_own_code_instead_of_the_generic_validation_error(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # crm#1021: the move to 1930 was refused with this name, unregistered, and the picker said "Förfrågan innehåller
+    # ogiltiga uppgifter".
+    error = await refused_save(session, monkeypatch, CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514"))
+    status, body = answered(error)
+    assert (status, body["code"]) == (409, "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES")
+    assert "ogiltiga uppgifter" not in body["message"]
+
+  async def test_names_the_bank_account_a_refusal_is_about_when_the_database_says_which_one(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    detail = json.dumps(
+      {
+        "ledger_account": "1930",
+        "dependencies": ["invoice-configuration"],
+        "cash_account": {
+          "id": "cash-1",
+          "ledger_account": "1931",
+          "name": "Företagskonto",
+          "iban_last4": "7466",
+          "bank_name": "SEB",
+          "connection_live": True,
+        },
+      }
+    )
+    error = await refused_save(session, monkeypatch, CashAccountRpcError("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514", detail))
+    assert (getattr(error, "code", None), getattr(error, "pg_code", None)) == ("CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES", "23514")
+    status, body = answered(error)
+    assert (status, body["code"]) == (409, "CASH_ACCOUNT_RETIREMENT_HAS_DEPENDENCIES")
+    assert "Bankkontot Företagskonto (SEB ••7466) kan inte flyttas från 1931 till 1930 automatiskt" in body["message"]
+    assert "har betalningsuppgifter för fakturor" in body["message"]
+
+  async def test_keeps_the_registry_sentence_when_the_detail_is_not_one_it_can_read(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    error = await refused_save(session, monkeypatch, CashAccountRpcError("CASH_ACCOUNT_LEDGER_CLAIMED", "23505", "Key (company_id)=(...)"))
+    entry = get_error_entry("CASH_ACCOUNT_LEDGER_CLAIMED")
+    assert entry is not None
+    assert (answered(error)[1]["code"], answered(error)[1]["message"]) == ("CASH_ACCOUNT_LEDGER_CLAIMED", entry.message_sv)
+
   async def test_refuses_absent_read_and_write_receipts(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     Rpc(monkeypatch, None)
     with pytest.raises(Exception, match="snapshot missing"):
       await read_bank_configuration(session, "company", "connection")
     with pytest.raises(Exception, match="receipt missing"):
       await save_bank_account_selection(session, "company", "user", "connection", "token", [])
+
+
+class Gate:
+  """The mocked bankAccountsSelectionRefusal."""
+
+  def __init__(self, monkeypatch: pytest.MonkeyPatch, refusal: dict[str, Any] | None = None) -> None:
+    self.calls: list[tuple[Any, Any, list[dict[str, Any]]]] = []
+
+    async def gate(_session: Any, company_id: Any, connection_id: Any, accounts: list[dict[str, Any]]) -> dict[str, Any] | None:
+      self.calls.append((company_id, connection_id, accounts))
+      return refusal
+
+    monkeypatch.setattr(billing_service, "bank_accounts_selection_refusal", gate)
+
+
+class TestSaveBankAccountSelectionAndTheBankAccountsThePlanIncludes:
+  STORED = (
+    {"uid": "a", "iban": "SE11", "enabled": True},
+    {"uid": "b", "iban": "SE22", "enabled": False, "claimed_by_company_id": "other"},
+    {"uid": "c", "iban": "SE33", "enabled": False},
+  )
+
+  async def connection(self, session: AsyncSession, company: UUID, user: User) -> str:
+    connection_id = str(uuid4())
+    await session.execute(
+      text(
+        "INSERT INTO bank_connections (id, user_id, company_id, bank_name, status, accounts_data) VALUES (:id, :u, :c, 'Bank', 'active', CAST(:a AS jsonb))"
+      ),
+      {"id": connection_id, "u": user.id, "c": company, "a": json.dumps(self.STORED)},
+    )
+    return connection_id
+
+  async def test_reads_nothing_while_bank_accounts_are_not_billed(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = Gate(monkeypatch)
+    rpc = Rpc(monkeypatch, {"status": "active", "accounts": []})
+    await save_bank_account_selection(session, "company", "user", "connection", "token", [{"uid": "a", "currency": "SEK", "enabled": True}])
+    assert gate.calls == []
+    assert len(rpc.calls) == 1
+
+  async def test_counts_the_selection_with_its_ibans_an_account_switched_on_taken_over_from_another_company(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, company: UUID, user: User
+  ) -> None:
+    monkeypatch.setattr(settings, "USAGE_BILLING_KINDS", "bank_account")
+    gate = Gate(monkeypatch)
+    Rpc(monkeypatch, {"status": "active", "accounts": []})
+    connection_id = await self.connection(session, company, user)
+    selections = [{"uid": uid, "currency": "SEK", "enabled": enabled} for uid, enabled in (("a", True), ("b", True), ("c", False))]
+    await save_bank_account_selection(session, company, user.id, connection_id, "token", selections)
+    [(gated_company, gated_connection, accounts)] = gate.calls
+    assert (gated_company, gated_connection) == (company, connection_id)
+    assert [(a["uid"], a["iban"], a["enabled"]) for a in accounts] == [("a", "SE11", True), ("b", "SE22", True), ("c", "SE33", False)]
+    assert accounts[1]["claimed_by_company_id"] is None
+
+  async def test_refuses_before_the_save_with_the_sentence_the_picker_shows(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, company: UUID, user: User
+  ) -> None:
+    monkeypatch.setattr(settings, "USAGE_BILLING_KINDS", "*")
+    message = (
+      "De 2 kopplade bankkonton som ingår är använda. Fler kostar 20,00 kr st i månaden. Begär fler under Inställningar, Abonnemang, Användning, så öppnar vi."
+    )
+    details = {"kind": "bank_account", "used": 2, "included": 2, "requested": 1}
+    Gate(monkeypatch, {"ok": False, "code": "USAGE_LIMIT_REACHED", "details": details, "messageSv": message})
+    rpc = Rpc(monkeypatch, {"status": "active", "accounts": []})
+    connection_id = await self.connection(session, company, user)
+    with pytest.raises(BankAccountsLimitError) as caught:
+      await save_bank_account_selection(session, company, user.id, connection_id, "token", [{"uid": "c", "currency": "SEK", "enabled": True}])
+    assert rpc.calls == []
+    status, body = answered(caught.value)
+    assert (status, body["code"], body["message"]) == (409, "USAGE_LIMIT_REACHED", message)
+
+
+@pytest.mark.parametrize(
+  ("raw", "kinds"),
+  [
+    ("", set()),
+    (" ", set()),
+    ("bank_account, peppol_send", {"bank_account", "peppol_send"}),
+    ("ai_document,billo_send,nope", set()),
+    ("*", {"bank_payment", "peppol_send", "kivra_send", "signing", "bank_account"}),
+  ],
+)
+async def test_billed_usage_kinds_are_the_priced_ones_listed(monkeypatch: pytest.MonkeyPatch, raw: str, kinds: set[str]) -> None:
+  # Pins the value stub of src/lib/usage/kinds.ts (RULINGS ruling 1) until billing ports it.
+  monkeypatch.setattr(settings, "USAGE_BILLING_KINDS", raw)
+  assert billing_service.billed_usage_kinds() == kinds
 
 
 async def pending_attempt(session: AsyncSession, company: UUID, user: User) -> str:

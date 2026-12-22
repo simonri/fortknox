@@ -1,4 +1,4 @@
-"""Port of src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts (59 cases): the issue #1643 helpers that keep
+"""Port of src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts (60 cases): the issue #1643 helpers that keep
 orphaned cash_accounts rows (leftovers of a broken bank reconnect) out of counter-account proposals, and let a
 transaction stranded on an orphan match or link against the live ledger of the same physical account (by IBAN).
 The functions were ported early by banking.api.01/.02 (api.cash_accounts.service).
@@ -7,6 +7,7 @@ The TS queued the company's cash_accounts rows and the connection statuses; here
 labels kept). A queued `{ error }` on the row read is the table being unreadable (cash_world.hidden); "does not touch
 the database" and the read-count assertions count the statements the session sends (cash_world.statements)."""
 
+from collections.abc import Set as AbstractSet
 from typing import Any
 from uuid import UUID
 
@@ -16,11 +17,8 @@ from api.cash_accounts.service import (
   describe_cash_account_siblings,
   find_orphaned_counter_ledger,
   find_pairable_cash_account_by_iban,
-  get_orphaned_counter_ledgers,
   guard_booked_counter_lines,
   guard_counter_legs,
-  list_sibling_cash_accounts,
-  list_sibling_ledger_accounts,
   load_counter_leg_topology,
   should_repoint_to_sibling,
 )
@@ -69,19 +67,31 @@ async def given(w: World, rows: list[dict[str, Any]], statuses: dict[str, str] |
   await w.rows(*rows)
 
 
+async def orphaned_ledgers(w: World) -> AbstractSet[str]:
+  """The orphan set the live readers use (load_counter_leg_topology)."""
+  topology = await load_counter_leg_topology(w.session, w.company_id)
+  return topology.orphaned if topology else set()
+
+
+async def siblings_of(w: World, cash_account_id: str) -> list[dict[str, Any]]:
+  """The sibling rows the live readers use (describe_cash_account_siblings)."""
+  described = await describe_cash_account_siblings(w.session, w.company_id, cash_account_id)
+  return described["siblings"] if described else []
+
+
 def labelled(w: World, siblings: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return [{**s, "id": w.label(s["id"])} for s in siblings]
 
 
 @pytest.mark.asyncio
-class TestGetOrphanedCounterLedgers:
+class TestOrphanedCounterLedgers:
   async def test_flags_a_revoked_held_twin_of_an_actively_connected_row(self, w: World) -> None:
     await given(
       w,
       [row(id="ca-live", ledger_account="1940", bank_connection_id="conn-live"), row(id="ca-orphan", ledger_account="1931", bank_connection_id="conn-old")],
       {"conn-live": "active", "conn-old": "revoked"},
     )
-    orphaned = await get_orphaned_counter_ledgers(w.session, w.company_id)
+    orphaned = await orphaned_ledgers(w)
     assert "1931" in orphaned
     assert "1940" not in orphaned
 
@@ -96,7 +106,7 @@ class TestGetOrphanedCounterLedgers:
       ],
       {"conn-old": "revoked"},
     )
-    assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+    assert len(await orphaned_ledgers(w)) == 0
 
   async def test_flags_a_demoted_to_manual_twin_whose_iban_belongs_to_an_actively_connected_row(self, w: World) -> None:
     await given(
@@ -108,7 +118,7 @@ class TestGetOrphanedCounterLedgers:
       ],
       {"conn-live": "active"},
     )
-    assert "1931" in await get_orphaned_counter_ledgers(w.session, w.company_id)
+    assert "1931" in await orphaned_ledgers(w)
 
   async def test_flags_an_expired_connection_twin_of_an_actively_connected_row(self, w: World) -> None:
     await given(
@@ -119,13 +129,13 @@ class TestGetOrphanedCounterLedgers:
       ],
       {"conn-live": "active", "conn-expired": "expired"},
     )
-    orphaned = await get_orphaned_counter_ledgers(w.session, w.company_id)
+    orphaned = await orphaned_ledgers(w)
     assert "1931" in orphaned
     assert "1940" not in orphaned
 
   async def test_does_not_flag_a_lone_expired_connection(self, w: World) -> None:
     await given(w, [row(id="ca-expired", ledger_account="1930", bank_connection_id="conn-expired")], {"conn-expired": "expired"})
-    assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+    assert len(await orphaned_ledgers(w)) == 0
 
   async def test_does_not_flag_a_manual_account_without_a_live_iban_twin(self, w: World) -> None:
     await given(
@@ -138,12 +148,12 @@ class TestGetOrphanedCounterLedgers:
       ],
       {"conn-live": "active"},
     )
-    assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+    assert len(await orphaned_ledgers(w)) == 0
 
   async def test_returns_an_empty_set_on_lookup_failure(self, w: World) -> None:
     await given(w, [row(id="ca-orphan", ledger_account="1931", bank_connection_id=None), row(id="ca-live", ledger_account="1940")], {"conn-live": "active"})
     async with hidden(w.session, "cash_accounts"):
-      assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+      assert len(await orphaned_ledgers(w)) == 0
 
   async def test_does_not_flag_another_currency_pocket_of_a_live_row_that_shares_its_iban(self, w: World) -> None:
     # Two pockets on one IBAN were demoted by a disconnect; the reconnect picked only the SEK pocket, so 1935 is live
@@ -156,7 +166,7 @@ class TestGetOrphanedCounterLedgers:
       ],
       {"conn-live": "active"},
     )
-    assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+    assert len(await orphaned_ledgers(w)) == 0
 
 
 class TestFindOrphanedCounterLedger:
@@ -172,7 +182,7 @@ class TestFindOrphanedCounterLedger:
 
 
 @pytest.mark.asyncio
-class TestListSiblingCashAccounts:
+class TestSiblingRows:
   async def test_returns_the_same_currency_sibling_rows_with_id_ledger_currency_and_liveness(self, w: World) -> None:
     await given(
       w,
@@ -185,13 +195,13 @@ class TestListSiblingCashAccounts:
       ],
       {"conn-live": "active"},
     )
-    siblings = await list_sibling_cash_accounts(w.session, w.company_id, w.id("ca-orphan"))
+    siblings = await siblings_of(w, w.id("ca-orphan"))
     assert labelled(w, siblings) == [{"id": "ca-live", "ledger_account": "1940", "currency": "SEK", "live": True, "released": False}]
 
   async def test_returns_an_empty_list_on_a_lookup_failure(self, w: World) -> None:
     await given(w, [row(id="ca-orphan", ledger_account="1931", bank_connection_id=None), row(id="ca-live", ledger_account="1940")], {"conn-live": "active"})
     async with hidden(w.session, "cash_accounts"):
-      assert await list_sibling_cash_accounts(w.session, w.company_id, w.id("ca-orphan")) == []
+      assert await siblings_of(w, w.id("ca-orphan")) == []
 
 
 @pytest.mark.asyncio
@@ -207,7 +217,7 @@ class TestSameConnectionReRegistrationTwins:
       ],
       {"conn-live": "active"},
     )
-    assert len(await get_orphaned_counter_ledgers(w.session, w.company_id)) == 0
+    assert len(await orphaned_ledgers(w)) == 0
 
     await w.row(**row(id="ca-savings", ledger_account="1940", external_uid="uid-savings", iban=OTHER))
     paired = await find_pairable_cash_account_by_iban(w.session, w.company_id, IBAN, {"excludeCashAccountId": w.id("ca-savings")})
@@ -280,7 +290,7 @@ class TestShouldRepointToSibling:
 
 
 @pytest.mark.asyncio
-class TestListSiblingLedgerAccounts:
+class TestSiblingLedgers:
   async def test_returns_the_other_ledgers_sharing_the_rows_iban_normalized(self, w: World) -> None:
     await given(
       w,
@@ -292,14 +302,14 @@ class TestListSiblingLedgerAccounts:
       ],
       {"conn-live": "active"},
     )
-    assert await list_sibling_ledger_accounts(w.session, w.company_id, w.id("ca-orphan")) == ["1940"]
+    assert [r["ledger_account"] for r in await siblings_of(w, w.id("ca-orphan"))] == ["1940"]
 
   async def test_returns_an_empty_list_for_a_row_without_an_iban(self, w: World) -> None:
     await given(w, [row(id="ca-kassa", ledger_account="1910", iban=None, bank_connection_id=None)])
-    assert await list_sibling_ledger_accounts(w.session, w.company_id, w.id("ca-kassa")) == []
+    assert [r["ledger_account"] for r in await siblings_of(w, w.id("ca-kassa"))] == []
 
   async def test_returns_an_empty_list_when_the_row_cannot_be_found(self, w: World) -> None:
-    assert await list_sibling_ledger_accounts(w.session, w.company_id, w.id("missing")) == []
+    assert [r["ledger_account"] for r in await siblings_of(w, w.id("missing"))] == []
 
 
 async def pairable(w: World, exclude: str | None = None) -> Any:
@@ -430,6 +440,14 @@ class TestGuardCounterLegs:
     result = await guard(w, "1937", "1935", "1935", "ca-sek")
     assert result["refusedLedger"] is None
     assert result["mappingResult"]["debit_account"] == "1937"
+    # The GBP pocket's line is booked in kronor: the door says so.
+    assert result["currencyLegs"] == [{"account_number": "1937", "currency": "GBP"}]
+
+  async def test_names_no_currency_leg_for_a_transfer_between_two_sek_accounts_or_with_no_19xx_counter_leg(self, w: World) -> None:
+    await given(w, [row(id="ca-1930", iban=OTHER), row(id="ca-savings", ledger_account="1931", iban="SE9998887776665554443332")], {"conn-live": "active"})
+    transfer = await guard(w, "1931", "1930", "1930", "ca-1930")
+    assert (transfer["refusedLedger"], transfer["currencyLegs"]) == (None, [])
+    assert (await guard(w, "5010", "1930", "1930", "ca-1930"))["currencyLegs"] == []
 
   async def test_refuses_a_revoked_held_twin_of_a_live_row(self, w: World) -> None:
     await given(

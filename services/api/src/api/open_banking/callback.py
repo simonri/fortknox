@@ -500,6 +500,9 @@ async def prepare_bank_session(
     if row is not None and _compatible(row, account):
       own_rows[account["uid"]] = row
   assigned_ledgers = {row["ledger_account"] for row in own_rows.values()}
+  # The accounts placed below: the seeded row goes to the one its onboarding payment details name, not to whichever the
+  # bank lists first (crm#1498).
+  placed = [account for account in accounts_metadata if account["uid"] not in own_rows and account["uid"] not in guard_disabled_uids]
   mirrors: list[dict[str, Any]] = []
   for account in accounts_metadata:
     own = own_rows.get(account["uid"])
@@ -513,7 +516,15 @@ async def prepare_bank_session(
         session,
         pending["company_id"],
         user_id,
-        {"iban": account.get("iban"), "currency": account["currency"], "accountName": account.get("name"), "exclude": assigned_ledgers, "prepareOnly": True},
+        {
+          "iban": account.get("iban"),
+          "bban": account.get("bban"),
+          "currency": account["currency"],
+          "accountName": account.get("name"),
+          "consent": placed,
+          "exclude": assigned_ledgers,
+          "prepareOnly": True,
+        },
       )
     if not resolved:
       raise RuntimeError("Bank callback ledger allocation failed")

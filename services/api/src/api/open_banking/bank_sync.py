@@ -7,7 +7,9 @@ the connection no longer holds, or older than one already stored, is refused ins
 """
 
 import json
+import re
 from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
@@ -19,6 +21,8 @@ from api.cash_accounts.manage import CashAccountRpcError
 from api.cash_accounts.psd2 import as_array, jtext
 from api.common.db_error import db_error
 from api.common.structured_errors import get_error_entry
+
+_BALANCE_REFERENCE_DATE = re.compile(r"(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 
 _entry = get_error_entry("BANK_INGEST_ROUTE_UNRESOLVED")
 assert _entry is not None
@@ -36,7 +40,8 @@ def is_bank_route_unresolved(error: object) -> bool:
 
 
 class BankBalanceReference(TypedDict):
-  """The bank's own day (YYYY-MM-DD) and type for a balance."""
+  """The bank's own day (YYYY-MM-DD) and type for a balance. persist_bank_sync_result_rpc stores it with fetched_at = the
+  balance_updated_at it came with; anything but a real day is stored as no reference."""
 
   date: str
   type: str | None
@@ -50,6 +55,22 @@ class BankSyncResultObsoleteError(Exception):
 
 async def _clock_timestamp(session: AsyncSession) -> Any:
   return (await session.execute(text("SELECT clock_timestamp()"))).scalar_one()
+
+
+def _balance_reference(patch: Mapping[str, Any]) -> tuple[str | None, str | None]:
+  """The day and type the bank gave with this balance, `(None, None)` for anything but a real calendar date: it leaves no
+  reference and never fails the sync."""
+  reference = patch.get("balance_reference")
+  if "balance" not in patch or not isinstance(reference, dict):
+    return None, None
+  day = jtext(reference.get("date"))
+  if not day or not _BALANCE_REFERENCE_DATE.fullmatch(day):
+    return None, None
+  try:
+    date.fromisoformat(day)
+  except ValueError:
+    return None, None
+  return day, (jtext(reference.get("type")) or "")[:40] or None
 
 
 async def persist_bank_sync_result_rpc(
@@ -149,11 +170,18 @@ async def persist_bank_sync_result_rpc(
           account["balance"] = observed["balance_json"]
         account["available_balance"] = observed["available_json"]
         account["balance_updated_at"] = observed["at_json"]
+        reference_date, reference_type = _balance_reference(patch)
+        # The same observation sent again without its day (a sync that skipped the refresh) keeps the day it has.
         await session.execute(
           text("""UPDATE cash_accounts
                      SET balance = CASE WHEN :has_balance THEN CAST(CAST(:balance AS text) AS numeric) ELSE balance END,
                          available_balance = CAST(CAST(:available AS text) AS numeric),
-                         balance_updated_at = CAST(CAST(:at AS text) AS timestamptz)
+                         balance_updated_at = CAST(CAST(:at AS text) AS timestamptz),
+                         balance_reference = CASE
+                           WHEN NOT :has_reference AND balance_updated_at = CAST(CAST(:at AS text) AS timestamptz) THEN balance_reference
+                           WHEN CAST(:reference_date AS text) IS NOT NULL THEN jsonb_build_object('date', CAST(:reference_date AS text),
+                             'type', CAST(:reference_type AS text), 'fetched_at', CAST(CAST(:at AS text) AS timestamptz))
+                         END
                    WHERE company_id = :c AND bank_connection_id = :b AND external_uid = :u
                      AND (balance_updated_at IS NULL OR balance_updated_at <= CAST(CAST(:at AS text) AS timestamptz))"""),
           {
@@ -161,6 +189,9 @@ async def persist_bank_sync_result_rpc(
             "balance": jtext(patch.get("balance")),
             "available": jtext(patch.get("available_balance")),
             "at": jtext(patch.get("balance_updated_at")),
+            "has_reference": "balance_reference" in patch,
+            "reference_date": reference_date,
+            "reference_type": reference_type,
             "c": c,
             "b": cid,
             "u": jtext(account.get("uid")),
@@ -209,7 +240,7 @@ async def persist_bank_sync_result(session: AsyncSession, input_: Mapping[str, A
   accounts = []
   for account in input_["accounts"]:
     patch: dict[str, Any] = {"uid": account["uid"]}
-    for key in ("balance", "available_balance", "balance_updated_at", "accepted_history_days", "dedup_scope"):
+    for key in ("balance", "available_balance", "balance_updated_at", "balance_reference", "accepted_history_days", "dedup_scope"):
       if key in account:
         patch[key] = account[key]
     accounts.append(patch)

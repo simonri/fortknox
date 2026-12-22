@@ -22,8 +22,9 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_reference import get_bas_reference
-from api.cash_accounts.ledger_slots import bank_ledger_name
+from api.cash_accounts.ledger_slots import bank_ledger_name, physical_account_key
 from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
+from api.cash_accounts.twins import ledgers_with_posted_lines, pick_keeper
 from api.sie import service as sie_service
 from api.transactions.bank_booking_state import lock_cash_account_booking_state
 
@@ -324,41 +325,20 @@ async def promote_psd2_cash_account(
   return {"cashAccountId": target, "moved": moved, "retired": retirement}
 
 
-async def ledgers_with_posted_lines(session: AsyncSession, company_id: UUID | str, ledgers: Sequence[str]) -> set[str]:
-  """The subset of `ledgers` with at least one line on a posted or reversed verifikat."""
-  if not ledgers:
-    return set()
-  rows = await _rows(
-    session,
-    """SELECT DISTINCT l.account_number FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
-        WHERE e.company_id = :c AND e.status IN ('posted', 'reversed') AND l.account_number = ANY(:ledgers)""",
-    {"c": company_id, "ledgers": list(ledgers)},
-  )
-  return {r["account_number"] for r in rows}
-
-
-def pick_keeper[T: Mapping[str, Any]](rows: Sequence[T], posted_ledgers: AbstractSet[str]) -> T | None:
-  """Which of several rows for ONE physical account is the account going forward: the one whose ledger carries
-  posted lines, then the primary, then the oldest. None when more than one ledger carries posted lines."""
-  with_history = [r for r in rows if r["ledger_account"] in posted_ledgers]
-  if len(with_history) > 1:
-    return None
-  if len(with_history) == 1:
-    return with_history[0]
-  primary = next((r for r in rows if r.get("is_primary")), None)
-  if primary is not None:
-    return primary
-  ordered = sorted(rows, key=lambda r: (str(r["created_at"]), str(r["id"])))
-  return ordered[0] if ordered else None
-
-
 async def allocate_psd2_ledger_account(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> str | None:
   """allocatePsd2LedgerAccount: a free ledger slot for a new PSD2 account; outside prepareOnly the slot is also
   created in the chart (BAS name, else `Bankkonto <CUR>`)."""
   from api.cash_accounts.service import find_free_ledger_account
 
   ledger = await find_free_ledger_account(
-    session, company_id, input_["currency"], input_.get("exclude") or set(), strict_reads=bool(input_.get("prepareOnly")), iban=input_.get("iban")
+    session,
+    company_id,
+    input_["currency"],
+    input_.get("exclude") or set(),
+    strict_reads=bool(input_.get("prepareOnly")),
+    iban=input_.get("iban"),
+    bban=input_.get("bban"),
+    consent=input_.get("consent"),
   )
   if not ledger:
     return None
@@ -391,10 +371,10 @@ async def allocate_psd2_ledger_account(session: AsyncSession, company_id: UUID |
 
 async def resolve_psd2_ledger_account(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any] | None:
   """resolvePsd2LedgerAccount: the BAS account a PSD2 account books to, IBAN first (a known (IBAN, currency) keeps
-  its ledger and cash row), else a freshly allocated slot. `input_`: {iban, currency, accountName, exclude,
-  prepareOnly}. Returns `{ledgerAccount, reuseCashAccountId, source}`, None when allocation fails."""
-  from api.cash_accounts.service import physical_account_key
-
+  its ledger and cash row), else a freshly allocated slot. `input_`: {iban, bban, currency, consent, accountName, exclude,
+  prepareOnly}; `consent` is every account the caller places from the same consent, this one included: the seeded row then
+  goes to the account its onboarding payment details name, whichever order the bank lists them in. Returns
+  `{ledgerAccount, reuseCashAccountId, source}`, None when allocation fails."""
   exclude: AbstractSet[str] = input_.get("exclude") or set()
   prepare_only = bool(input_.get("prepareOnly"))
   wanted = physical_account_key({"iban": input_.get("iban"), "currency": input_["currency"]})
@@ -431,7 +411,15 @@ async def resolve_psd2_ledger_account(session: AsyncSession, company_id: UUID | 
     session,
     company_id,
     user_id,
-    {"currency": input_["currency"], "iban": input_.get("iban"), "accountName": input_.get("accountName"), "exclude": exclude, "prepareOnly": prepare_only},
+    {
+      "currency": input_["currency"],
+      "iban": input_.get("iban"),
+      "bban": input_.get("bban"),
+      "consent": input_.get("consent"),
+      "accountName": input_.get("accountName"),
+      "exclude": exclude,
+      "prepareOnly": prepare_only,
+    },
   )
   if not allocated:
     return None

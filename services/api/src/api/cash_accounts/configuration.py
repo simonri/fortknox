@@ -19,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.billing import service as billing_service
 from api.cash_accounts.ledger_slots import bank_ledger_name
 from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
 from api.cash_accounts.psd2 import as_array, jbool, jtext, niban, nospace, promote_psd2_cash_account, set_cash_account_primary, upper_or_none
@@ -769,6 +770,15 @@ async def save_bank_account_selection_rpc(
   return {"status": final[0], "accounts": final[1], "mirrors": mirrors, "yielded": yielded}
 
 
+class BankAccountsLimitError(Exception):
+  """A refusal of the usage gate, with its registry code and the numbers it names."""
+
+  def __init__(self, message: str, code: str, details: Any = None) -> None:
+    super().__init__(message)
+    self.code = code
+    self.details = details
+
+
 def selection_error(error: CashAccountRpcError) -> CashAccountRpcError:
   """The RPC raises its refusals by name under a generic SQLSTATE (23514, 23505, PT409). A registered name becomes the
   code so the route answers with that message instead of a generic validation or conflict error (`pg_code` keeps the
@@ -785,6 +795,32 @@ def selection_error(error: CashAccountRpcError) -> CashAccountRpcError:
   return out
 
 
+async def _refuse_accounts_above_included(
+  session: AsyncSession, company_id: UUID | str, connection_id: UUID | str, selections: Sequence[Mapping[str, Any]]
+) -> None:
+  """refuseAccountsAboveIncluded: the stop at the live bank accounts the plan includes (api.billing), before the
+  selection is saved: the connection's accounts with the selection's choices applied (an account switched on is taken
+  over here, so another company's claim no longer counts) against the company's other live accounts. A refusal is a
+  sentence the picker shows. Only while bank accounts are billed (FORTKNOX_USAGE_BILLING_KINDS)."""
+  if "bank_account" not in billing_service.billed_usage_kinds():
+    return
+  stored = (
+    await session.execute(
+      text("SELECT accounts_data FROM bank_connections WHERE id = :id AND company_id = :c"), {"id": str(connection_id), "c": str(company_id)}
+    )
+  ).scalar_one_or_none()
+  chosen = {s["uid"]: s["enabled"] for s in selections}
+  accounts: list[Mapping[str, Any]] = []
+  for account in stored if isinstance(stored, list) else []:
+    enabled = chosen.get(account.get("uid"))
+    if enabled is None:
+      enabled = account.get("enabled") is True
+    accounts.append({**account, "enabled": enabled, "claimed_by_company_id": None if enabled else account.get("claimed_by_company_id")})
+  refusal = await billing_service.bank_accounts_selection_refusal(session, company_id, connection_id, accounts)
+  if refusal:
+    raise user_facing(BankAccountsLimitError(refusal.get("messageSv") or "", refusal["code"], refusal.get("details")), refusal["code"])
+
+
 async def save_bank_account_selection(
   session: AsyncSession,
   company_id: UUID | str,
@@ -799,6 +835,7 @@ async def save_bank_account_selection(
   here: a refusal rolls every write back). `initial_sync` ({requestedFrom, lookbackDays}) is the first import's window the
   user picked, saved on activation so the cron takes it when the inline import is deferred or fails. Returns `{status,
   accounts, yielded}` (and the RPC's mirrors)."""
+  await _refuse_accounts_above_included(session, company_id, connection_id, selections)
   chart_accounts = build_bank_chart_accounts(company_id, user_id, selections)
   try:
     async with session.begin_nested():

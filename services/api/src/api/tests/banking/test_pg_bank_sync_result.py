@@ -155,6 +155,29 @@ class TestBankSyncResultPersistence:
     assert (await w.state())["accounts_data"][0]["balance"] == 80
     assert await w.balance() == Decimal("80")
 
+  async def test_stores_the_banks_day_with_its_balance(self, w: World) -> None:
+    # persist_bank_sync_result at the f55bc8614 pin: kept on the cash account only, stamped with the observation's time.
+    async def reference() -> Any:
+      return await scalar(w.session, "SELECT balance_reference FROM cash_accounts WHERE id = :id", id=w.cash_id)
+
+    async def observe(at: str, start: str = START, **patch: Any) -> Any:
+      await w.persist([{"uid": ACCOUNT["uid"], "balance": 25, "balance_updated_at": at, **patch}], start=start)
+      return await reference()
+
+    stored = await observe(COMPLETED, balance_reference={"date": "2026-01-01", "type": "closingBooked"})
+    assert (stored["date"], stored["type"]) == ("2026-01-01", "closingBooked")
+    assert stored["fetched_at"].startswith("2026-01-02T10:01:00")
+    assert "balance_reference" not in (await w.state())["accounts_data"][0]
+    # The same observation without its day keeps it; an explicit null clears it.
+    assert await observe(COMPLETED) == stored
+    assert await observe(COMPLETED, balance_reference=None) is None
+    # Anything but a real calendar date leaves no reference and never fails the sync.
+    for bad in ({"date": "2026-02-30"}, {"date": "1899-01-01"}, {"date": "20260101"}, "2026-01-01"):
+      assert await observe(COMPLETED, balance_reference=bad) is None
+    # A newer balance without a day drops the old day.
+    assert await observe(COMPLETED, balance_reference={"date": "2026-01-01", "type": ""}) == {**stored, "type": None}
+    assert await observe("2026-01-02T10:02:00Z") is None
+
   async def test_rolls_back_the_first_balance_write_when_a_later_account_observation_fails(self, w: World) -> None:
     await w.set_accounts([ACCOUNT, {"uid": "disabled", "dedup_scope": "fixed"}])
     before = await w.state()

@@ -2206,9 +2206,9 @@ src/lib/bank-sync/__tests__/bank-search.test.ts,test,banking,20,151,done,ported 
 src/lib/bank-sync/__tests__/books-start.test.ts,test,banking,11,96,todo,
 src/lib/bank-sync/__tests__/card-hold.test.ts,test,banking,2,20,todo,
 src/lib/bank-sync/__tests__/ingest-route.test.ts,test,banking,5,38,done,"cases 5/5 (8 rows; test_bank_sync_ingest_route.py, plus 16 rows of the resolve_bank_ingest_route RPC against real rows: each refusal, the Postgres md5 token, the FOR SHARE variant)"
-src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,6,44,delta,delta b0b481b9d..f55bc8614: +6/-0; cases 5/5 (test_bank_sync_small_libs.py)
-src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,8,54,delta,delta b0b481b9d..f55bc8614: +26/-3; cases 4/4 (test_bank_sync_small_libs.py)
-src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,12,135,delta,"delta b0b481b9d..f55bc8614: +12/-0; cases 11/11 (test_bank_sync_persist_result.py; the failure and advice writes on real rows; the failure half's non-boolean 'missing acknowledgement' has no Python counterpart, its error half is kept)"
+src/lib/bank-sync/__tests__/initial-sync-error.test.ts,test,banking,6,44,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_bank_sync_small_libs.py)
+src/lib/bank-sync/__tests__/mirror-card-account.test.ts,test,banking,8,54,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 8/8 (test_bank_sync_small_libs.py)
+src/lib/bank-sync/__tests__/persist-sync-result.test.ts,test,banking,12,135,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 12/12 (test_bank_sync_persist_result.py; +the balance reference on real rows in test_pg_bank_sync_result.py)
 src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,todo,
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,todo,
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,delta,delta b0b481b9d..f55bc8614: +172/-5; cases 9/9 services/api/src/api/tests/purchasing/test_bankgiro.py
@@ -2465,7 +2465,7 @@ src/lib/bookkeeping/__tests__/currency-revaluation.test.ts,test,bookkeeping,46,1
 src/lib/bookkeeping/__tests__/currency-utils.test.ts,test,bookkeeping,44,272,done,"delta b0b481b9d..f55bc8614: +66/-0; services/api/src/api/tests/ledger/test_currency_utils.py; ported early by ledger.api.08; ledger.delta.01: cases 44/44 (sekOfForeign, isKronorCurrency, isLedgerCurrency added)"
 src/lib/bookkeeping/__tests__/customer-receivable-lines.test.ts,test,bookkeeping,10,78,todo,
 src/lib/bookkeeping/__tests__/customer-share.test.ts,test,invoicing,14,110,done,"renamed upstream from src/lib/invoices/__tests__/customer-share.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 14/14 (test_api04_pure_libs.py)"
-src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,banking,4,253,delta,delta b0b481b9d..f55bc8614: +4/-0; services/api/src/api/tests/bookkeeping/test_pg_delete_correction_bank_anchors.py; cases 4/4
+src/lib/bookkeeping/__tests__/delete-correction-returns-bank-anchors.pg.test.ts,pg_test,banking,4,253,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 4/4 (test_pg_delete_correction_bank_anchors.py)
 src/lib/bookkeeping/__tests__/delete-last-voucher.pg.test.ts,pg_test,bookkeeping,9,293,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher.py; cases 9/9 (+1: the owner/admin gate)
 src/lib/bookkeeping/__tests__/dimension-resolver.test.ts,test,bookkeeping,29,337,done,services/api/src/api/tests/ledger/test_dimension_resolver.py; cases 29/29; ported early by ledger.api.08
 src/lib/bookkeeping/__tests__/dimension-rules.test.ts,test,bookkeeping,21,388,done,delta b0b481b9d..f55bc8614: +17/-10; services/api/src/api/tests/ledger/test_dimension_rules.py; cases 21/21; ported early by ledger.api.08; brought to head with its subject by ledger.delta.01 (its delta row is bookkeeping.delta.10's)
@@ -2665,31 +2665,31 @@ src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,6,136,todo,
 src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,banking,2,29,todo,
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)"
 src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,banking,12,83,todo,
-src/lib/cash-accounts/__tests__/configuration-usage.test.ts,test,banking,3,75,todo,
-src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,16,161,delta,"delta b0b481b9d..f55bc8614: +59/-0; cases 11/11 (21 rows; test_cash_account_configuration_lib.py; the RPC ports replaced, the callback attempt check on a real pending row)"
+src/lib/cash-accounts/__tests__/configuration-usage.test.ts,test,banking,3,75,done,"ported by banking.delta.09: cases 3/3 (test_cash_account_configuration_lib.py; the billing gate replaced, the connection a real row)"
+src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,16,161,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 15/16 (25 rows; test_cash_account_configuration_lib.py; the PGRST202 fallback to the old function is a PostgREST deploy window with no counterpart)
 src/lib/cash-accounts/__tests__/file-account.test.ts,test,banking,23,192,todo,
 src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row; plus non-TS cases for non-uuid report ids and a trailing-newline fingerprint)"
-src/lib/cash-accounts/__tests__/invoice-payee-candidates.test.ts,test,banking,7,91,todo,
-src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,18,282,delta,delta b0b481b9d..f55bc8614: +68/-10; cases 12/12 (test_cash_account_invoice_payee_lib.py; the write cases on real rows)
+src/lib/cash-accounts/__tests__/invoice-payee-candidates.test.ts,test,banking,7,91,done,ported by banking.delta.09: cases 7/7 (vitest apps/web/src/lib/cash-accounts/invoice-payee-candidates.test.ts)
+src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,18,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 18/18 (15 in test_cash_account_invoice_payee_lib.py on real rows, the 3 blankPrimaryPayeeAccount cases in vitest apps/web/src/lib/cash-accounts/invoice-payee-rules.test.ts)"
 src/lib/cash-accounts/__tests__/invoice-payment-accounts.test.ts,test,invoicing,22,365,delta,"delta b0b481b9d..f55bc8614: +17/-4; renamed upstream from src/lib/invoices/__tests__/payment-accounts.test.ts (b0b481b9d..f55bc8614, similarity 93%); cases 21/21 (test_api07_early_lib_tests.py)"
-src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,10,82,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 8/8 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
+src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,10,82,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
 src/lib/cash-accounts/__tests__/ledger-change-client.test.ts,test,banking,2,56,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-change-client.test.ts; cases 2/2
 src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,test,banking,4,139,todo,
 src/lib/cash-accounts/__tests__/ledger-change.test.ts,test,banking,27,563,todo,
 src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,test,banking,29,231,todo,
-src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,19,133,delta,delta b0b481b9d..f55bc8614: +85/-1; cases 7/7 (test_bank_sync_small_libs.py)
+src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,19,133,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 19/19 (test_bank_sync_small_libs.py)
 src/lib/cash-accounts/__tests__/ledger-suggestion-client.test.ts,test,banking,13,216,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-suggestion-client.test.ts; cases 13/13
 src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,banking,19,237,todo,
 src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,test,banking,12,285,todo,
 src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,banking,3,29,todo,
-src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,60,972,delta,"delta b0b481b9d..f55bc8614: +48/-22; cases 59/59 (test_cash_account_orphaned_ledgers.py; real rows via tests/banking/cash_world.py, lookup failures as an unreadable table, call-count assertions as counted statements)"
-src/lib/cash-accounts/__tests__/physical-account-key.test.ts,test,banking,12,89,todo,
-src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,10,104,delta,delta b0b481b9d..f55bc8614: +33/-1; cases 6/6 (10 rows; test_cash_account_primary_lib.py; the one-element-array PostgREST shape becomes the real RPC answering the row)
+src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,60,972,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 60/60 (test_cash_account_orphaned_ledgers.py; real rows; the removed readers are test helpers over load_counter_leg_topology and describe_cash_account_siblings, as upstream)"
+src/lib/cash-accounts/__tests__/physical-account-key.test.ts,test,banking,12,89,done,ported by banking.delta.09: cases 12/12 (test_cash_account_physical_account_key.py; plus the folded and failed-read answers)
+src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,10,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (6 in test_cash_account_primary_lib.py, the 4 paymentBankRow cases in vitest apps/web/src/lib/cash-accounts/primary.test.ts)"
 src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,test,banking,6,88,todo,
 src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,banking,8,109,todo,
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,banking,2,24,done,ported early by banking.delta.03: cases 2/2 (test_cash_account_resolve_default_lib.py)
 src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,banking,9,150,todo,
-src/lib/cash-accounts/__tests__/service.test.ts,test,banking,79,1196,delta,delta b0b481b9d..f55bc8614: +165/-8; cases 69/69 (76 rows; test_cash_account_service_lib.py; the onboarding-preview it.each (5 rows) is needs_stub on import_export's api.sie.service.allocate_ledgers / ledger_claims)
+src/lib/cash-accounts/__tests__/service.test.ts,test,banking,79,1196,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 79/79 (test_cash_account_service_lib.py; the onboarding-preview it.each is still needs_stub on import_export)
 src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,purchasing,27,356,todo,
 src/lib/categories/__tests__/invoice-words-account.test.ts,test,purchasing,13,103,todo,
 src/lib/categories/__tests__/propose-purchase-category.test.ts,test,purchasing,73,784,todo,
@@ -5470,13 +5470,13 @@ tests/pg/redate-fiscal-period-ink3.pg.test.ts,pg_test,bookkeeping,2,82,todo,
 tests/pg/redate-fiscal-period.pg.test.ts,pg_test,bookkeeping,26,617,todo,
 tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,todo,
 tests/pg/register-repair-progress.pg.test.ts,pg_test,platform,5,80,done,services/api/src/api/tests/integrity/test_pg_register_repair_progress.py; cases 4/5; dropped: the signed-in-user grant halves (PLAN 4.1 step 4)
-tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,20,588,delta,"delta b0b481b9d..f55bc8614: +30/-17; cases 19/19 (services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py; the escape hatch is sanctioned('gnubok.allow_delete'); reset_fiscal_year, delete_last_voucher and release_reversed_entry_transactions are the Python ports)"
+tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,20,588,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 20/20 (test_pg_release_bank_rows_on_entry_delete.py; early, with is_transaction_booked)"
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"
 tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,pg_test,import_export,11,683,todo,
 tests/pg/reminder-daily-batch.pg.test.ts,pg_test,invoicing,7,138,todo,
 tests/pg/reminders-automatic-mode.pg.test.ts,pg_test,invoicing,3,59,todo,
 tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,done,"cases 16/16 (services/api/src/api/tests/banking/test_pg_remove_cash_account.py, 17 rows; the anon half of 'a session caller cannot name another actor' is not ported, DECISIONS banking.tests.01)"
-tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 5/5 (test_pg_repair_stranded_transactions.py; ported early by banking.script.01; 'service_role only' becomes no route and no importer outside the operator command)
+tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 5/5 (test_pg_repair_stranded_transactions.py; early, with is_transaction_booked)"
 tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,todo,
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
 tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,todo,

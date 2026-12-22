@@ -1,4 +1,4 @@
-"""Port of src/lib/bank-sync/__tests__/persist-sync-result.test.ts (11 cases): persistBankSyncResult,
+"""Port of src/lib/bank-sync/__tests__/persist-sync-result.test.ts (12 cases): persistBankSyncResult,
 persistBankSyncFailure and persistBankRouteNeedsConfiguration (api.open_banking.bank_sync, ported early by
 banking.api.01).
 
@@ -83,6 +83,17 @@ class TestPersistBankSyncResult:
       session, {**INPUT, "accounts": [{"uid": "uid", "available_balance": None, "accepted_history_days": 90, "dedup_scope": "scope"}]}
     )
     assert rpc.calls[0]["p_accounts"] == [{"uid": "uid", "available_balance": None, "accepted_history_days": 90, "dedup_scope": "scope"}]
+
+  async def test_passes_the_banks_day_and_type_with_the_balance_and_an_explicit_null_that_clears_it(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    rpc = Rpc(monkeypatch, {"applied": True})
+    accounts = [
+      {**INPUT["accounts"][0], "balance_reference": {"date": "2026-09-20", "type": "closingBooked"}},
+      {"uid": "other", "balance": 5, "balance_updated_at": INPUT["completedAt"], "balance_reference": None},
+    ]
+    await persist_bank_sync_result(session, {**INPUT, "accounts": accounts})
+    assert rpc.calls[0]["p_accounts"] == accounts
 
   async def test_passes_initial_backfill_evidence_without_accepting_arbitrary_fields(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     rpc = Rpc(monkeypatch, {"applied": True})

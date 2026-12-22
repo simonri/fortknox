@@ -6,17 +6,16 @@
  *
  * Web copy of Accounted's src/lib/cash-accounts/invoice-payee-rules.ts (banking.api.13's row) by tenancy.delta.04,
  * for InvoicePaymentAccountsSettings at the pin. cashAccountPayee, isUsableInvoicePayee and isBankCashAccount are
- * the existing web copy in ./invoice-payee (re-exported here, where the pin keeps them). The three helpers the rules
- * read from other libs are copied privately at the bottom: isLedgerCurrency (lib/bookkeeping/currency-utils.ts),
- * paymentDetailsPointAt (lib/cash-accounts/ledger-slots.ts, banking) and resolveDomesticBankAccount
- * (lib/bankgiro/domestic-account.ts, purchasing).
+ * the existing web copy in ./invoice-payee (re-exported here, where the pin keeps them). The two helpers the rules
+ * read from other libs are copied privately at the bottom: isLedgerCurrency (lib/bookkeeping/currency-utils.ts) and
+ * resolveDomesticBankAccount (lib/bankgiro/domestic-account.ts, purchasing).
  */
 import {
   cashAccountPayee,
   isBankCashAccount,
   isUsableInvoicePayee,
 } from "@/lib/cash-accounts/invoice-payee";
-import { normalizeIban } from "@/lib/cash-accounts/ledger-slots";
+import { paymentDetailsPointAt } from "@/lib/cash-accounts/ledger-slots";
 import {
   hasUsableInvoicePaymentAccount,
   summarizeInvoicePaymentAccount,
@@ -239,52 +238,6 @@ export function blankPrimaryPayeeAccount(
 /** lib/bookkeeping/currency-utils.ts isLedgerCurrency. */
 function isLedgerCurrency(currency: string | null | undefined): boolean {
   return !currency || currency === "SEK";
-}
-
-/**
- * lib/cash-accounts/ledger-slots.ts paymentDetailRuns: the digit runs payment
- * details name: clearing plus account number, and the account number alone
- * (Handelsbanken's IBAN carries no clearing number). A clearing number typed
- * into the account field as well is taken out once. Short runs are dropped:
- * they would match some other account by chance.
- */
-function paymentDetailRuns(details: {
-  clearing_number?: string | null;
-  account_number?: string | null;
-}): string[] {
-  const clearing = digitsOf(details.clearing_number);
-  let account = digitsOf(details.account_number);
-  if (
-    clearing &&
-    account.length > clearing.length &&
-    account.startsWith(clearing)
-  ) {
-    account = account.slice(clearing.length);
-  }
-  const runs: string[] = [];
-  if (clearing && account && clearing.length + account.length >= 8)
-    runs.push(clearing + account);
-  if (account.length >= 7) runs.push(account);
-  return runs;
-}
-
-/**
- * lib/cash-accounts/ledger-slots.ts paymentDetailsPointAt: whether payment
- * details point at this bank account: one of their digit runs appears in the
- * account's IBAN (after country and check digits) or BBAN.
- */
-function paymentDetailsPointAt(
-  details: { clearing_number?: string | null; account_number?: string | null },
-  account: { iban?: string | null; bban?: string | null },
-): boolean {
-  const runs = paymentDetailRuns(details);
-  if (runs.length === 0) return false;
-  const iban = normalizeIban(account.iban);
-  const haystacks = [
-    iban ? digitsOf(iban.slice(4)) : "",
-    digitsOf(account.bban),
-  ].filter(Boolean);
-  return runs.some((run) => haystacks.some((digits) => digits.includes(run)));
 }
 
 /**

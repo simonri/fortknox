@@ -246,6 +246,9 @@ class Settings(BaseSettings):
   #   FORCE_PAYWALL               runs the real entitlement gate in development (wins over the dev bypass)
   #   DISABLE_PAYWALL             the explicit all-on escape hatch for a local production build; never hosted
   MULTI_USER_SEAT_GATE: str = ""
+  # The priced services the monthly statements bill (Accounted's USAGE_BILLING_KINDS): comma-separated usage kinds, or *
+  # for every priced one. Empty bills nothing (api.billing.service.billed_usage_kinds).
+  USAGE_BILLING_KINDS: str = ""
   # Former extensions (api.integrations, PLAN 4.8), Accounted's extensions.config.json: a comma-separated list of the
   # enabled integration ids. Unset: the 16 Accounted's config enabled; empty: none (the core-only build CI also runs).
   INTEGRATIONS_ENABLED: str | None = None
