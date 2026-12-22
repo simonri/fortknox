@@ -4,8 +4,7 @@ plan returns, and every input the plan carries reaches the builder. Runs the rea
 DB-touching functions are replaced (the `captured` fixture) with the company's momskoder (fetchChartVatTreatments, which
 supplier-invoice-entries.ts reads at f55bc8614), and the owner stubs are faked while they are PortStubs.
 
-The momskoder, the foreign amount on 2440 and the preview's chart argument are supplier-bank-match-entry.ts at f55bc8614
-(bookkeeping.delta.22): strict xfails until it lands."""
+The kontantmetod verifikat's momskoder are supplier-invoice-entries.ts at f55bc8614: a strict xfail until it lands."""
 
 from decimal import Decimal
 from typing import Any
@@ -21,7 +20,8 @@ from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
 
-HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-bank-match-entry.ts", "apInInvoiceCurrency on 2440, the company's momskoder for reverse charge")
+
+CASH_BUILDER_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the cash builder reads the company's momskoder")
 
 # The company's momskoder: 6540 carries a reverse-charge purchase code.
 MOMSKODER = {"6540": {"default_vat_treatment": "reverse_charge_eu_services", "default_vat_rate": None}}
@@ -114,7 +114,6 @@ async def test_foreign_clearing_books_the_kursdifferens_and_the_fee(captured: Ca
   assert input_["lines"] == preview["lines"]
 
 
-@HEAD
 async def test_foreign_clearing_2440_carries_the_eur_it_clears_the_sek_lines_none(captured: Captured) -> None:
   """crm#1590."""
   input_, preview = await book_and_preview(
@@ -144,7 +143,7 @@ async def test_kontantmetoden_books_expense_and_vat_at_payment_with_the_fee(capt
   assert input_["lines"] == preview["lines"]
 
 
-@HEAD
+@CASH_BUILDER_HEAD
 async def test_kontantmetoden_reverse_charge_on_an_account_whose_momskod_reports_ruta_20_24_books_no_basis_pair(captured: Captured) -> None:
   """crm#1096."""
   inv = invoice(
@@ -166,7 +165,7 @@ async def test_kontantmetoden_reverse_charge_on_an_account_whose_momskod_reports
   )
   assert entry is not None
   assert shape(captured.input["lines"]) == [["6540", 1000, 0], ["2645", 250, 0], ["2614", 0, 250], ["1930", 0, 1000]]
-  preview = build_supplier_bank_match_lines(inv, booking, "1930", MOMSKODER)  # type: ignore[call-arg]
+  preview = build_supplier_bank_match_lines(inv, booking, "1930", MOMSKODER)
   assert captured.input["lines"] == preview["lines"]
 
 

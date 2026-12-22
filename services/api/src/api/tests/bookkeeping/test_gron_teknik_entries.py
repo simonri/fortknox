@@ -11,7 +11,7 @@ The proposal and payout/reclaim cases exercise propose-send-lines.ts, propose-pa
 
 At f55bc8614 the kontantmetoden payment preview books only the customer's share (bokslutsmetoden: the grön teknik
 share and its moms wait for the payout) and the year-end carry, buildDeductionCarryLines (invoice-lines.ts), names
-Skatteverket's share. The preview case is a strict xfail behind propose-payment-lines.ts (bookkeeping.delta.22); vat-entries runs unmocked, as at head.
+Skatteverket's share. vat-entries runs unmocked, as at head.
 """
 
 from decimal import Decimal as D
@@ -24,11 +24,8 @@ from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.bookkeeping.rot_rut_entries import create_rot_rut_payout_entry, create_rot_rut_reclaim_entry
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
-
-PAYMENT_LINES_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash preview books the customer's share only")
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -215,7 +212,6 @@ async def test_the_send_preview_splits_the_receivable_the_same_way(captured: Cap
   assert next(line for line in lines if line["account_number"] == "1510")["debit_amount"] == "86250"
 
 
-@PAYMENT_LINES_HEAD
 async def test_the_cash_method_payment_preview_books_the_customers_share_only_the_gron_teknik_share_waits_for_the_payout(
   captured: Captured,
 ) -> None:

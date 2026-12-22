@@ -9,7 +9,9 @@ an unknown kind, so every 'ROT/RUT-avdrag' / 'skattereduktion' label and per-leg
 3740 below, at and past ORE_ROUNDING_SETTLEMENT_MAX * max(invoiceCount, 1), negative and tie roundings (the
 'Invalid öre rounding ...' message's number digits), bank accounts, no open period and an empty bundle;
 createRotRutPayoutEntry over single begäran; createRotRutReclaimEntry over seeded per-invoice legs including shares
-that round to 0 or below and are dropped, all-dropped sets, and invoiceNumber null (the invoice id in the text). The
+that round to 0 or below and are dropped, all-dropped sets, and invoiceNumber null (the invoice id in the text);
+payout legs with kontantmetoden's `recognition` (whole, partial, above the leg, and lines that do not add up);
+createMigratedDeductionEntry over seeded deductions, positive or not. The
 inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -143,11 +145,47 @@ def _reclaim(rng: random.Random) -> list[object]:
   return [_period(rng), params]
 
 
+def _recognition(rng: random.Random) -> list[object]:
+  """A payout set whose legs may carry a recognition: revenue and moms lines of a part of the leg."""
+  legs = []
+  for i in range(rng.choice((1, 1, 2, 3))):
+    amount = rng.randint(100, 5 * 10**6) / 100
+    leg: dict[str, object] = {"requestId": f"req-{i}", "requestName": f"B-{i}", "deductionType": rng.choice(KINDS), "amount": amount}
+    if rng.random() < 0.4:
+      leg["oreRounding"] = rng.randint(0, 99) / 100
+    if rng.random() < 0.8:
+      part = rng.choice((amount, amount, round(amount * rng.random(), 2), round(amount + 1, 2), 0))
+      moms = round(part * 0.2, 2)
+      lines = [
+        {"account_number": "3001", "debit_amount": 0, "credit_amount": round(part - moms, 2), "line_description": "Försäljning"},
+        {"account_number": rng.choice(("2611", "2621")), "debit_amount": 0, "credit_amount": moms, "line_description": "Utgående moms"},
+      ]
+      if rng.random() < 0.2:
+        lines.append({"account_number": "3740", "debit_amount": 0.5, "credit_amount": 0, "line_description": "Rabatt"})
+        part = round(part - 0.5, 2) if rng.random() < 0.5 else part
+      leg["recognition"] = {"amount": part, "lines": lines}
+    legs.append(leg)
+  return [_period(rng), {"paymentDate": rng.choice(DATES), "bankAccount": rng.choice(("1930", "1940")), "legs": legs}]
+
+
+def _migrated(rng: random.Random) -> list[object]:
+  params = {
+    "invoiceId": rng.choice(INVOICE_IDS),
+    "invoiceNumber": rng.choice((None, "1001", "F-2026-17", "")),
+    "deductionType": _kind(rng),
+    "amount": _reclaim_amount(rng),
+    "bookingDate": rng.choice(DATES),
+  }
+  return [_period(rng), params]
+
+
 def main() -> None:
   rng = random.Random(SEED)
   record("payoutSet", [_payout_set(rng) for _ in range(1500)], "rot_rut_payout_set_entry.expected.json.gz", ORACLE)
   record("payout", [_payout(rng) for _ in range(500)], "rot_rut_payout_entry.expected.json.gz", ORACLE)
   record("reclaim", [_reclaim(rng) for _ in range(800)], "rot_rut_reclaim_entry.expected.json.gz", ORACLE)
+  record("payoutSet", [_recognition(rng) for _ in range(500)], "rot_rut_payout_recognition.expected.json.gz", ORACLE)
+  record("migratedDeduction", [_migrated(rng) for _ in range(300)], "rot_rut_migrated_deduction.expected.json.gz", ORACLE)
 
 
 if __name__ == "__main__":

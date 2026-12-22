@@ -21,6 +21,7 @@ import {
 } from "@/lib/bookkeeping/suggest-fiscal-period";
 import { buildSupplierBankMatchLines } from "@/lib/bookkeeping/supplier-bank-match-entry";
 import { buildSupplierPaymentClearingLines } from "@/lib/bookkeeping/supplier-payment-lines";
+import type { ChartVatCode } from "@/lib/bookkeeping/vat-entries";
 import type { SupplierBankMatchBooking } from "@/lib/invoices/apply-supplier-payment";
 import { RESIDUAL_KINDS } from "@/lib/reconciliation/residual";
 import type { FiscalPeriod, SupplierInvoice } from "@/types";
@@ -66,11 +67,13 @@ export function bankMatch(
   invoice: SupplierInvoice,
   booking: SupplierBankMatchBooking,
   paymentAccount: string,
+  momskoder: Record<string, ChartVatCode>,
 ): unknown {
   return buildSupplierBankMatchLines(
     invoice,
     dropNulls(booking),
     paymentAccount,
+    new Map(Object.entries(momskoder)),
   );
 }
 

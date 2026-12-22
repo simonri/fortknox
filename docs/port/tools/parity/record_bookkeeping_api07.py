@@ -7,7 +7,7 @@ Covers, through bookkeeping_api07_oracle.ts: proposalLinesToFormLines over seede
 currency metadata and radtext (computeProposalLines and staticTemplateToFormLines are gone at f55bc8614);
 generateSlpLines; computeSuggestedPeriod, suggestSeedDate and
 resolveCurrentPeriodId over seeded period sets (month-end and leap-day starts); buildSupplierPaymentClearingLines;
-buildSupplierBankMatchLines over seeded supplier invoices and both plan kinds; and RESIDUAL_KINDS. The inputs are
+buildSupplierBankMatchLines over seeded supplier invoices, both plan kinds and the company's momskoder; and RESIDUAL_KINDS. The inputs are
 seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
@@ -144,7 +144,20 @@ def _booking(rng: random.Random, invoice: dict[str, object]) -> dict[str, object
       "sekClearingDebt": total,
       "bankFeeSek": fee,
     }
-  return {"kind": "clearing", "paymentAmount": round(total * 11, 2), "exchangeRateDifference": rng.choice((None, 0, 50, -12.34)), "bankFeeSek": fee}
+  return {
+    "kind": "clearing",
+    "paymentAmount": round(total * 11, 2),
+    "exchangeRateDifference": rng.choice((None, 0, 50, -12.34)),
+    "bankFeeSek": fee,
+    "apInInvoiceCurrency": rng.choice((None, total, round(total / 3, 3))),
+  }
+
+
+# The company's momskoder: 6212 reports its own reverse-charge basis, 5420 a Swedish rate, the rest none.
+MOMSKODER = {
+  "6212": {"default_vat_treatment": "reverse_charge_eu_services", "default_vat_rate": None},
+  "5420": {"default_vat_treatment": "standard_25", "default_vat_rate": 0.25},
+}
 
 
 def main() -> None:
@@ -174,7 +187,7 @@ def main() -> None:
   bank_cases = []
   for _ in range(600):
     invoice = _supplier_invoice(rng)
-    bank_cases.append([invoice, _booking(rng, invoice), rng.choice(("1930", "1940", ""))])
+    bank_cases.append([invoice, _booking(rng, invoice), rng.choice(("1930", "1940", "1910")), MOMSKODER])
   record("bankMatch", bank_cases, "supplier_bank_match_lines.expected.json.gz", ORACLE)
 
 

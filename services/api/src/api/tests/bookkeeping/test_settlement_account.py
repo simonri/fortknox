@@ -6,9 +6,6 @@ without ledger_account, which the NOT NULL / length >= 4 constraints forbid) rep
 TS queued a `{data, error}` result. The TS's filter assertions (findCalls) are covered by rows the filter must skip.
 
 banking's primaryIneligibleReason and paymentBankRow are faked with their TS bodies while they are PortStubs.
-
-resolvePrimaryBankAccountRow and the kind 'bank' candidates are settlement-account.ts at f55bc8614
-(bookkeeping.delta.22): strict xfails until it lands.
 """
 
 import re
@@ -24,7 +21,6 @@ from api.cash_accounts import service as cash_accounts
 from api.common.errors import error_response, get_structured_error
 from api.common.structured_errors import get_error_entry
 from api.tests.fixtures.pg import seed_company
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -32,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-HEAD = behind_pin("files", "src/lib/bookkeeping/settlement-account.ts", "resolvePrimaryBankAccountRow; only kind 'bank' rows are candidates")
 
 _BANK_ACCOUNT = re.compile(r"19[2-9][0-9]")
 
@@ -127,7 +122,6 @@ async def test_resolves_the_single_enabled_account_for_the_currency_instead_of_1
   assert await resolve_settlement_account(session, c, None, Log()) == "1920"
 
 
-@HEAD
 async def test_counts_bank_accounts_only_so_a_company_card_never_makes_the_only_bank_ambiguous(session: AsyncSession) -> None:
   # A company with one 1940 account and a SEK card on 2890: the card is not a second candidate (20261028090000).
   c = await company(session)
@@ -313,17 +307,15 @@ async def test_throws_on_a_failed_primary_lookup_instead_of_booking_on_1930(sess
 
 
 async def resolve_row(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
-  return await settlement_account.resolve_primary_bank_account_row(session, company_id, Log())  # type: ignore[attr-defined]
+  return await settlement_account.resolve_primary_bank_account_row(session, company_id, Log())
 
 
-@HEAD
 async def test_row_is_the_eligible_primarys_id_with_its_ledger_account(session: AsyncSession) -> None:
   c = await company(session)
   ca = await cash_row(session, c, "1931", is_primary=True)
   assert await resolve_row(session, c) == {"id": ca, "ledger_account": "1931"}
 
 
-@HEAD
 async def test_row_is_the_only_enabled_sek_account_with_its_id_when_the_primary_cannot_carry_a_payment(session: AsyncSession) -> None:
   c = await company(session)
   await cash_row(session, c, "1930", enabled=False, is_primary=True)
@@ -331,7 +323,6 @@ async def test_row_is_the_only_enabled_sek_account_with_its_id_when_the_primary_
   assert await resolve_row(session, c) == {"id": ca, "ledger_account": "1931"}
 
 
-@HEAD
 async def test_row_is_1930_with_no_id_when_nothing_answers_exactly_what_resolve_primary_bank_account_books_on(session: AsyncSession) -> None:
   c = await company(session)
   assert await resolve_row(session, c) == {"id": None, "ledger_account": "1930"}
@@ -357,7 +348,6 @@ _ROW_SETS: list[tuple[str, list[tuple[str, dict[str, Any]]], str | None]] = [
 ]
 
 
-@HEAD
 @pytest.mark.parametrize(("rows", "expected"), [(rows, expected) for _, rows, expected in _ROW_SETS], ids=[name for name, *_ in _ROW_SETS])
 async def test_payment_bank_row_mirrors_resolve_primary_bank_account_row(
   session: AsyncSession, rows: list[tuple[str, dict[str, Any]]], expected: str | None

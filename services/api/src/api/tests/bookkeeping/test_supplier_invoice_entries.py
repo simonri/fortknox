@@ -528,7 +528,6 @@ async def test_registration_description_falls_back_without_supplier_name(capture
   assert captured.input["description"] == "Leverantörsfaktura LF-100 (ankomstnr 5)"
 
 
-@HEAD
 async def test_registration_leaves_a_missing_supplier_number_out_of_the_verifikat_text(captured: Captured) -> None:
   """crm#1039."""
   await register([make_item()], "swedish_business", "Leverantör AB", supplier_invoice_number=None, arrival_number=5)
@@ -1436,7 +1435,6 @@ async def test_credit_note_description_includes_supplier_name_when_provided(capt
   assert captured.input["description"] == "Kreditfaktura leverantör LF-400, Leverantör AB (ankomstnr 7)"
 
 
-@HEAD
 async def test_credit_note_leaves_a_missing_number_out_of_the_verifikat_text(captured: Captured) -> None:
   """crm#1039."""
   items = [make_item(line_total=8000, account_number="6200", vat_rate=0.25)]

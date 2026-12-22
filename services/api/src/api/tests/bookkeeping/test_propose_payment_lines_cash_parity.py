@@ -8,11 +8,9 @@ from api.bookkeeping.invoice_lines import build_invoice_cash_lines
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
 
 # What a kontantmetod door books at head: buildInvoiceCashLines with overpaymentAccount and { deferDeductionShare }.
 cash_lines = cast(Any, build_invoice_cash_lines)
-PROPOSAL_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash proposal defers the ROT/RUT share to the payout")
 
 
 @pytest.fixture(autouse=True)
@@ -124,7 +122,6 @@ def test_items_tagged_differently_keep_their_own_revenue_lines_and_bags() -> Non
   assert [line.get("dimensions") for line in proposed if line["account_number"] == "3001"] == [{"6": "P1", "1": "K1"}, {"6": "P1", "1": "K2"}]
 
 
-@PROPOSAL_HEAD
 def test_rot_bank_gets_the_customer_share_revenue_and_moms_on_that_share_only_no_1513() -> None:
   # 1 000 labour + 25 % = 1 250; ROT 30 % = 375 (300 + 75 moms) waits for the payout.
   inv = invoice(deduction_total=375, items=[item(deduction_type="rot")])

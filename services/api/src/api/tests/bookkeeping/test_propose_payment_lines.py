@@ -9,10 +9,6 @@ from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.money import js_math_round
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.port_manifest import behind_pin
-
-PROPOSAL_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "1510 is cleared at what it carries (carried_sek)")
-CASH_ROT_HEAD = behind_pin("files", "src/lib/bookkeeping/propose-payment-lines.ts", "the cash proposal defers the ROT/RUT share to the payout")
 
 
 @pytest.fixture(autouse=True)
@@ -246,14 +242,12 @@ def test_partial_cash_method_keeps_the_legacy_full_invoice_proposal() -> None:
 CARRIED_EUR = {"currency": "EUR", "exchange_rate": 11.123, "total": 176.7, "total_sek": 1965.43, "carried_sek": 1965.44}
 
 
-@PROPOSAL_HEAD
 def test_partial_a_foreign_invoice_proposes_what_1510_carries_so_the_ore_the_rate_misses_is_not_stranded() -> None:
   lines = propose(make_invoice_input(**CARRIED_EUR), "accrual", "aktiebolag")
   assert find(lines, "1510")["credit_amount"] == "1965.44"
   assert find(lines, "1930")["debit_amount"] == "1965.44"
 
 
-@PROPOSAL_HEAD
 def test_partial_a_stated_difference_keeps_the_bank_at_what_arrived_the_ledger_gap_lands_on_3960_7960() -> None:
   lines = propose(make_invoice_input(**CARRIED_EUR), "accrual", "aktiebolag", exchangeRateDifference=13.61)
   assert find(lines, "1930")["debit_amount"] == "1979.04"
@@ -261,7 +255,6 @@ def test_partial_a_stated_difference_keeps_the_bank_at_what_arrived_the_ledger_g
   assert find(lines, "3960")["credit_amount"] == "13.6"
 
 
-@PROPOSAL_HEAD
 def test_partial_adds_no_zero_line_when_the_stated_difference_closes_the_ledger_gap() -> None:
   lines = propose(make_invoice_input(**CARRIED_EUR), "accrual", "aktiebolag", exchangeRateDifference=0.01)
   assert [line["account_number"] for line in lines] == ["1930", "1510"]
@@ -400,7 +393,6 @@ def test_rot_accrual_with_ore_rounding_bank_leg_is_the_rounded_att_betala() -> N
   assert find(lines, "3740")["debit_amount"] == "0.4"
 
 
-@CASH_ROT_HEAD
 def test_rot_cash_method_bank_gets_the_customer_share_revenue_and_moms_on_the_customers_share_only() -> None:
   # Bokslutsmetoden's first step (ML 2023:200 7 kap. 16 §; Skatteverket, "Så fungerar rotavdraget"): the 3 750 kr
   # avdrag (3 000 + 750 moms) is booked when Skatteverket pays, so no 1513 leg here.
@@ -449,25 +441,21 @@ def rows(lines: list[dict[str, Any]]) -> list[list[str]]:
   return [[line["account_number"], line["debit_amount"], line["credit_amount"]] for line in lines]
 
 
-@PROPOSAL_HEAD
 def test_issue_ore_proposes_the_rounded_payment_against_what_1510_carries_with_no_3740() -> None:
   lines = propose({**make_invoice_input(total=17176.25), "ore_rounding": True, "carried_sek": 17176}, "accrual", "aktiebolag", companyOreRounding=True)
   assert rows(lines) == [["1930", "17176", ""], ["1510", "", "17176"]]
 
 
-@PROPOSAL_HEAD
 def test_issue_ore_rounded_up_at_issue_the_same_3064_both_legs() -> None:
   lines = propose({**make_invoice_input(total=3063.75), "ore_rounding": True, "carried_sek": 3064}, "accrual", "aktiebolag", companyOreRounding=True)
   assert rows(lines) == [["1930", "3064", ""], ["1510", "", "3064"]]
 
 
-@PROPOSAL_HEAD
 def test_issue_ore_rounding_off_for_the_invoice_the_exact_total_arrives_and_3740_gives_the_issue_ore_back() -> None:
   lines = propose({**make_invoice_input(total=17176.25), "ore_rounding": False, "carried_sek": 17176}, "accrual", "aktiebolag")
   assert rows(lines) == [["1930", "17176.25", ""], ["1510", "", "17176"], ["3740", "", "0.25"]]
 
 
-@PROPOSAL_HEAD
 def test_issue_ore_the_rest_of_a_part_paid_invoice_1510_what_it_carries_the_bank_the_remaining_3740_the_difference() -> None:
   lines = propose({**make_invoice_input(total=17176.25), "paid_amount": 5000, "remaining_amount": 12176.25, "carried_sek": 12176}, "accrual", "aktiebolag")
   assert rows(lines) == [["1930", "12176.25", ""], ["1510", "", "12176"], ["3740", "", "0.25"]]

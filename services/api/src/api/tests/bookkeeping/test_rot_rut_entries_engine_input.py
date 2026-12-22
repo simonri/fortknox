@@ -8,10 +8,9 @@ back onto the customer, and create_migrated_deduction_entry the migrated invoice
 Every argument of every create_journal_entry call is recorded (record_engine_call), trailing absent ones dropped, with
 the seeded company and user as the fixture's ids.
 
-The door's posting context (`posting`, read only while the port is on) and create_migrated_deduction_entry are
-rot-rut-entries.ts at f55bc8614 (bookkeeping.delta.22), so the first case is behind the pin until that chunk lands. The
-other four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+The door's posting context (`posting`) is read only while the port is on. The other four cases run the
+scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are bookkeeping.api.18
+(api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
 """
 
 import json
@@ -29,7 +28,6 @@ from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
 from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, record_engine_call
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -41,9 +39,6 @@ PERIOD = "00000000-0000-4000-8000-00000000f001"
 OPERATION = "00000000-0000-4000-8000-00000000e002"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-ROT_RUT_ENTRIES_HEAD = behind_pin(
-  "files", "src/lib/bookkeeping/rot-rut-entries.ts", "the generators take the door's posting context; createMigratedDeductionEntry"
-)
 
 # What a door hands down for the event (read only while the port is on).
 HEADLESS: dict[str, Any] = {"linkBasis": {"link_basis": "user_created", "link_evidence": None}, "bankLine": False}
@@ -317,7 +312,6 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, 
 
 
 class TestRotRutGeneratorsEngineInput:
-  @ROT_RUT_ENTRIES_HEAD
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

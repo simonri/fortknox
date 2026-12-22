@@ -22,6 +22,7 @@ from api.bookkeeping.supplier_bank_match_entry import build_supplier_bank_match_
 from api.bookkeeping.supplier_payment_lines import build_supplier_payment_clearing_lines
 from api.reconciliation.service import RESIDUAL_KINDS
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
+from api.tests.port_manifest import behind_pin
 
 
 @pytest.fixture(autouse=True)
@@ -65,5 +66,6 @@ def test_build_supplier_payment_clearing_lines_matches_ts(parity_fixture, assert
   assert_parity(clearing, parity_fixture("bookkeeping/supplier_payment_clearing_lines.expected.json.gz"))
 
 
+@behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the cash builder reads the company's momskoder")
 def test_build_supplier_bank_match_lines_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(build_supplier_bank_match_lines, parity_fixture("bookkeeping/supplier_bank_match_lines.expected.json.gz"))

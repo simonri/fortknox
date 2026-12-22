@@ -1,9 +1,8 @@
 """lib/bookkeeping/__tests__/rot-rut-entries.test.ts: öre rounding on the rot/rut payout voucher (subject ported early by
 bookkeeping.api.06), with the engine's findFiscalPeriod / createJournalEntry replaced as the TS mocked them.
 
-A payout that names no account books on the company's primary bank account at f55bc8614, so those cases run for a real
-company with no cash accounts (the 1930 fallback). That read and a leg's `recognition` are rot-rut-entries.ts at
-f55bc8614 (bookkeeping.delta.22): strict xfails until it lands.
+A payout that names no account books on the company's primary bank account, so those cases run for a real company with no cash
+accounts (the 1930 fallback).
 """
 
 from decimal import Decimal as D
@@ -15,12 +14,10 @@ from api.bookkeeping.rot_rut_entries import create_rot_rut_payout_entry, create_
 from api.money import js_math_round, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.fixtures.pg import Seeded, insert_cash_account, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-HEAD = behind_pin("files", "src/lib/bookkeeping/rot-rut-entries.ts", "a payout naming no account books on the primary; a leg's revenue recognition")
 
 BASE: dict[str, Any] = {"requestId": "req-1", "requestName": "ROT 2026-07", "deductionType": "rot", "paymentDate": "2026-07-10"}
 
@@ -112,7 +109,6 @@ async def test_set_entry_rounds_per_leg_and_keeps_the_bank_leg_at_the_transfer(c
 LEGS = [{"requestId": "req-1", "requestName": "ROT A", "deductionType": "rot", "amount": 2500}]
 
 
-@HEAD
 async def test_books_on_the_primary_bank_account_when_told_none(captured: Captured, session: AsyncSession, seeded: Seeded) -> None:
   await insert_cash_account(session, seeded.company_id, "1931", is_primary=True)
   # Another account, and another company's primary, are not the answer.
@@ -144,7 +140,6 @@ RECOGNITION: dict[str, Any] = {
 }
 
 
-@HEAD
 async def test_books_revenue_and_moms_instead_of_1513_when_the_whole_leg_is_recognised(captured: Captured, session: AsyncSession, seeded: Seeded) -> None:
   await create_rot_rut_payout_entry(session, seeded.company_id, seeded.user_id, {**BASE, "amount": 3000, "recognition": RECOGNITION})
   assert booked_lines(captured) == [
@@ -155,7 +150,6 @@ async def test_books_revenue_and_moms_instead_of_1513_when_the_whole_leg_is_reco
   assert_balanced(captured)
 
 
-@HEAD
 async def test_clears_1513_with_the_rest_of_a_leg_that_also_pays_invoices_booked_on_1513(captured: Captured, session: AsyncSession, seeded: Seeded) -> None:
   await create_rot_rut_payout_set_entry(
     session,
@@ -173,7 +167,6 @@ async def test_clears_1513_with_the_rest_of_a_leg_that_also_pays_invoices_booked
   assert_balanced(captured)
 
 
-@HEAD
 async def test_refuses_a_recognition_above_the_leg_or_one_its_lines_do_not_carry_exactly(captured: Captured, session: AsyncSession, seeded: Seeded) -> None:
   for amount, recognition in ((2000, RECOGNITION), (3000, {**RECOGNITION, "amount": 2999})):
     with pytest.raises(ValueError, match="Invalid revenue recognition"):

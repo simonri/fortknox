@@ -42,8 +42,9 @@ from api.bookkeeping.vat_entries import (
   reverse_charge_kind_for_supplier_type,
 )
 from api.common.js_json import js_number
+from api.currency.currency_utils import build_currency_metadata, is_ledger_currency
 from api.dimensions import service as dimensions
-from api.money import from_double, js_math_round, round_ore_double, to_double
+from api.money import from_double, js_math_round, round_ore, round_ore_double, to_double
 from api.supplier_invoices import service as purchasing
 from api.vat import service as vat
 
@@ -54,6 +55,10 @@ SI_FX_RATE_MISSING = "SI_FX_RATE_MISSING"
 
 DEFAULT_SUPPLIER_PAYMENT_ACCOUNT = "1930"
 """BAS account credited for a supplier payment when the caller names none (1930 Företagskonto, #2550)."""
+
+type Posting = Callable[[], Mapping[str, Any]]
+"""What a door saw (its link basis, the debt settled), for the posting port's business event (bookkeeping.api.18): accepted
+and never called, as the port does with POSTING_EVENTS off."""
 
 _RC_SUPPLIER_TYPES = ("eu_business", "non_eu_business", "swedish_business")
 
@@ -332,7 +337,8 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
     with a kursdifferens: Debit 2440 [booked SEK] / Credit 1930 [SEK paid] / Credit 3960 or Debit 7960 [difference]
     SEK clearing of a matched bank row (`sekClearingDebt`): buildSupplierPaymentClearingLines (3740, 6570).
 
-  options: paymentAmount (SEK), exchangeRateDifference?, supplierName?, paymentAccount?, bankFeeSek?, sekClearingDebt?
+  options: paymentAmount (SEK), exchangeRateDifference?, supplierName?, paymentAccount?, bankFeeSek?, sekClearingDebt?,
+  apInInvoiceCurrency? (the units of a foreign invoice the 2440 leg clears)
   """
   payment_amount = _d(options["paymentAmount"])
   exchange_rate_difference = options.get("exchangeRateDifference")
@@ -376,6 +382,14 @@ def build_supplier_invoice_payment_lines(invoice: Mapping[str, Any], options: Ma
   if sek_clearing_debt is None:
     add_supplier_bank_fee_line(lines, credit_account, bank_fee_sek)
 
+  # The units of a foreign invoice the 2440 leg clears (the bank line's own figure is the engine's, from
+  # bank_booking_context).
+  ap_in_invoice_currency = options.get("apInInvoiceCurrency")
+  if ap_in_invoice_currency is not None and not is_ledger_currency(invoice.get("currency")):
+    ap_line = next((line for line in lines if line["account_number"] == "2440" and line["debit_amount"] > 0), None)
+    if ap_line is not None:
+      ap_line.update(build_currency_metadata(invoice.get("currency"), round_ore(ap_in_invoice_currency), invoice.get("exchange_rate")))
+
   if default_dimensions:
     # A copy per line: a shared bag would let one line's mutation leak into every other line.
     for line in lines:
@@ -397,6 +411,8 @@ async def create_supplier_invoice_payment_entry(
   bank_transaction: Mapping[str, Any] | None = None,
   bank_fee_sek: Any = None,
   sek_clearing_debt: Any = None,
+  posting: Posting | None = None,
+  ap_in_invoice_currency: Any = None,
 ) -> dict[str, Any] | None:
   """createSupplierInvoicePaymentEntry: the lines of build_supplier_invoice_payment_lines, booked in the open period
   of the payment date (source_type supplier_invoice_paid). None when no open period covers it."""
@@ -409,6 +425,7 @@ async def create_supplier_invoice_payment_entry(
       "paymentAccount": payment_account,
       "bankFeeSek": bank_fee_sek,
       "sekClearingDebt": sek_clearing_debt,
+      "apInInvoiceCurrency": ap_in_invoice_currency,
     },
   )
   fiscal_period_id = await engine.find_fiscal_period(session, company_id, payment_date)
@@ -555,6 +572,7 @@ async def create_supplier_invoice_cash_entry(
   settled_bank_sek: Any = None,
   bank_transaction: Mapping[str, Any] | None = None,
   bank_fee_sek: Any = None,
+  posting: Posting | None = None,
 ) -> dict[str, Any] | None:
   """createSupplierInvoiceCashEntry: the kontantmetoden payment verifikat (source_type supplier_invoice_cash_payment),
   lines from build_supplier_invoice_cash_lines. None when no open period covers the payment date."""

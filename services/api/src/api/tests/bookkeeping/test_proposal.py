@@ -1,9 +1,5 @@
 """lib/bookkeeping/__tests__/proposal.test.ts: booking proposals from templates and accounts, the person's own pick over
-the assistant's, the basis box of a reverse charge, the categorize body and an agent's arguments, the why key and text.
-
-The cases on head-only names (carriedCategory, categorizeArgsFor, slateAccount, reverseChargeKindOf,
-withReverseChargeKind, PROPOSAL_REVERSE_CHARGE_KINDS) reach them through the module, so the file collects while
-proposal.ts is behind the pin."""
+the assistant's, the basis box of a reverse charge, the categorize body and an agent's arguments, the why key and text."""
 
 from typing import Any, cast
 
@@ -25,17 +21,11 @@ from api.bookkeeping.proposal import (
 from api.bookkeeping.proposal_preview import to_proposal_lines
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
-from api.tests.port_manifest import behind_pin
 
-PROPOSAL_HEAD = behind_pin("files", "src/lib/bookkeeping/proposal.ts", "the person's pick, the basis box, proposal_id and categorizeArgsFor")
 TO_PROPOSAL_LINES = "api.bookkeeping.proposal_preview.to_proposal_lines"
 
 with_account = cast(Any, proposal_module.with_account)
 mapping_from_category = cast(Any, build_mapping_result_from_category)
-
-
-def head(name: str) -> Any:
-  return getattr(proposal_module, name)
 
 
 @pytest.fixture(autouse=True)
@@ -143,7 +133,6 @@ def test_with_account_turns_any_proposal_into_an_account_booking() -> None:
   assert p["debit_account"] == "6230"
 
 
-@PROPOSAL_HEAD
 def test_with_account_makes_the_booking_the_persons_own_named_by_the_account_they_picked() -> None:
   # PostHog 170: the review kept naming the machine's pick over an account the person had changed.
   picked = assistant(
@@ -176,7 +165,6 @@ def test_with_account_makes_the_booking_the_persons_own_named_by_the_account_the
   assert why_key_for(p) == {"key": "rec_why_manual"}
 
 
-@PROPOSAL_HEAD
 def test_with_account_keeps_the_name_when_only_the_vat_changes() -> None:
   picked = assistant(account="5410", label="Förbrukningsinventarier", category="expense_equipment", vat_treatment="standard_25", amount=-100)
   p = with_account(picked, "5410", "reduced_12", -100)
@@ -184,7 +172,6 @@ def test_with_account_keeps_the_name_when_only_the_vat_changes() -> None:
   assert p["booking"] == {"kind": "account", "account": "5410", "vat_treatment": "reduced_12", "category": "expense_equipment"}
 
 
-@PROPOSAL_HEAD
 def test_with_account_leaves_a_counterpart_rules_lines_and_evidence_behind() -> None:
   cp = counterpart(seen_count=4, rule_mode="auto", line_pattern=[{"account": "6211", "type": "business", "share": 1}])
   p = with_account(cp, "6230", "standard_25", -100, "Datakommunikation")
@@ -203,7 +190,6 @@ def private_pick() -> dict[str, Any]:
   return assistant(account="2893", label="Skuld till ägare", category="private", vat_treatment="exempt", amount=-1000)
 
 
-@PROPOSAL_HEAD
 def test_over_the_private_pick_books_a_cost_account_set_by_hand_as_a_cost_with_the_moms_the_review_shows() -> None:
   p = with_account(private_pick(), "7699", "standard_25", -1000)
   assert p["booking"] == {"kind": "account", "account": "7699", "vat_treatment": "standard_25", "category": "expense_other"}
@@ -211,7 +197,6 @@ def test_over_the_private_pick_books_a_cost_account_set_by_hand_as_a_cost_with_t
 
 
 @pytest.mark.needs_stub(TO_PROPOSAL_LINES)
-@PROPOSAL_HEAD
 def test_over_the_private_pick_the_preview_books_the_body_the_override_on_the_business_side() -> None:
   body = categorize_body_for(with_account(private_pick(), "7699", "standard_25", -1000))
   tx = transaction()
@@ -226,7 +211,6 @@ def test_over_the_private_pick_the_preview_books_the_body_the_override_on_the_bu
     assert expected in lines
 
 
-@PROPOSAL_HEAD
 def test_over_the_private_pick_sends_a_category_the_server_books_moms_for() -> None:
   tx = transaction(amount_sek=None, exchange_rate=None)
   carried = mapping_from_category("private", tx, True, "aktiebolag", "standard_25", None, True)
@@ -243,31 +227,25 @@ def test_over_the_private_pick_stays_private_while_the_person_keeps_it_on_a_bala
 
 
 # ── carriedCategory ──────────────────────────────────────────────────────────────────────────────────────────────
-
-
-@PROPOSAL_HEAD
 def test_carried_category_carries_an_expense_or_income_category_over_to_the_new_account() -> None:
-  carried_category = head("carried_category")
+  carried_category = proposal_module.carried_category
   assert carried_category("expense_representation", "6072", -100) == "expense_representation"
   assert carried_category("income_services", "3002", 100) == "income_services"
 
 
-@PROPOSAL_HEAD
 def test_carried_category_does_not_carry_a_category_that_books_no_moms_onto_a_cost_or_revenue_account() -> None:
-  carried_category = head("carried_category")
+  carried_category = proposal_module.carried_category
   assert carried_category("private", "7699", -100) == "expense_other"
   assert carried_category("private", "3001", 100) == "income_other"
   assert carried_category("uncategorized", "5410", -100) == "expense_other"
 
 
-@PROPOSAL_HEAD
 def test_carried_category_keeps_it_on_a_balance_sheet_account() -> None:
-  carried_category = head("carried_category")
+  carried_category = proposal_module.carried_category
   assert carried_category("private", "2893", -100) == "private"
   assert carried_category("private", "2018", 100) == "private"
 
 
-@PROPOSAL_HEAD
 def test_carried_category_keeps_the_basis_box_of_a_reverse_charge_across_an_account_change_and_off_another_treatment() -> None:
   non_eu = account_proposal(
     {
@@ -305,9 +283,8 @@ def non_eu() -> dict[str, Any]:
   )
 
 
-@PROPOSAL_HEAD
 def test_basis_box_comes_back_with_the_box_the_review_last_held_when_reverse_charge_is_picked_again() -> None:
-  swedish = with_account(non_eu(), "5420", "standard_25", -200, None, head("reverse_charge_kind_of")(non_eu()))
+  swedish = with_account(non_eu(), "5420", "standard_25", -200, None, proposal_module.reverse_charge_kind_of(non_eu()))
   again = with_account(swedish, "5420", "reverse_charge", -200, None, "non_eu_services")
   assert again["booking"] == {
     "kind": "account",
@@ -318,26 +295,23 @@ def test_basis_box_comes_back_with_the_box_the_review_last_held_when_reverse_cha
   }
 
 
-@PROPOSAL_HEAD
 def test_basis_box_prefers_the_box_the_booking_has_over_the_one_remembered() -> None:
   p = with_account(non_eu(), "6540", "reverse_charge", -200, None, "eu_goods")
-  assert head("reverse_charge_kind_of")(p) == "non_eu_services"
+  assert proposal_module.reverse_charge_kind_of(p) == "non_eu_services"
 
 
-@PROPOSAL_HEAD
 def test_basis_box_names_no_box_when_none_was_ever_said() -> None:
   swedish = account_proposal(
     {"id": "a", "source": "assistant", "account": "6540", "label": "x", "category": "expense_software", "vat_treatment": "standard_25", "amount": -200}
   )
   rc = with_account(swedish, "6540", "reverse_charge", -200)
   assert "reverse_charge_kind" not in rc["booking"]
-  assert head("reverse_charge_kind_of")(rc) is None
+  assert proposal_module.reverse_charge_kind_of(rc) is None
 
 
-@PROPOSAL_HEAD
 def test_basis_box_lets_the_person_pick_each_box_on_the_account_the_booking_has_as_their_own_booking() -> None:
-  for kind in head("PROPOSAL_REVERSE_CHARGE_KINDS"):
-    p = head("with_reverse_charge_kind")(non_eu(), kind, -200)
+  for kind in proposal_module.PROPOSAL_REVERSE_CHARGE_KINDS:
+    p = proposal_module.with_reverse_charge_kind(non_eu(), kind, -200)
     assert p["booking"] == {
       "kind": "account",
       "account": "5420",
@@ -355,9 +329,8 @@ def test_basis_box_lets_the_person_pick_each_box_on_the_account_the_booking_has_
     }
 
 
-@PROPOSAL_HEAD
 def test_basis_box_turns_a_catalog_template_into_a_reverse_charge_on_its_business_account() -> None:
-  p = head("with_reverse_charge_kind")(proposal_from_template(MOBILE, "catalog"), "eu_services", -100)
+  p = proposal_module.with_reverse_charge_kind(proposal_from_template(MOBILE, "catalog"), "eu_services", -100)
   assert p["booking"] == {
     "kind": "account",
     "account": "6212",
@@ -367,9 +340,8 @@ def test_basis_box_turns_a_catalog_template_into_a_reverse_charge_on_its_busines
   }
 
 
-@PROPOSAL_HEAD
 def test_basis_box_carries_the_box_a_catalog_template_books_when_another_account_is_set_on_it() -> None:
-  reverse_charge_kind_of = head("reverse_charge_kind_of")
+  reverse_charge_kind_of = proposal_module.reverse_charge_kind_of
   saas_non_eu = proposal_from_template(template("it_saas_non_eu"), "catalog")
   assert reverse_charge_kind_of(saas_non_eu) == "non_eu_services"
   moved = with_account(saas_non_eu, "6540", "reverse_charge", -200)
@@ -377,15 +349,13 @@ def test_basis_box_carries_the_box_a_catalog_template_books_when_another_account
   assert reverse_charge_kind_of(proposal_from_template(MOBILE, "catalog")) is None
 
 
-@PROPOSAL_HEAD
 def test_basis_box_offers_the_three_boxes_the_categorize_body_takes_in_momsdeklaration_order() -> None:
-  assert list(head("PROPOSAL_REVERSE_CHARGE_KINDS")) == ["eu_goods", "eu_services", "non_eu_services"]
+  assert list(proposal_module.PROPOSAL_REVERSE_CHARGE_KINDS) == ["eu_goods", "eu_services", "non_eu_services"]
 
 
-@PROPOSAL_HEAD
 @pytest.mark.parametrize(("kind", "basis"), [("eu_goods", "4515"), ("eu_services", "4535"), ("non_eu_services", "4531")])
 def test_basis_box_books_its_basis_against_4598_fiktiv_moms_2645_2614(kind: str, basis: str) -> None:
-  body = categorize_body_for(head("with_reverse_charge_kind")(non_eu(), kind, -1000))
+  body = categorize_body_for(proposal_module.with_reverse_charge_kind(non_eu(), kind, -1000))
   tx = transaction()
   mapping = mapping_from_category(body["category"], tx, True, "aktiebolag", body["vat_treatment"], None, True, body.get("reverse_charge_kind"))
   vat_lines = mapping["vat_lines"]
@@ -397,9 +367,6 @@ def test_basis_box_books_its_basis_against_4598_fiktiv_moms_2645_2614(kind: str,
 
 
 # ── categorizeBodyFor ────────────────────────────────────────────────────────────────────────────────────────────
-
-
-@PROPOSAL_HEAD
 def test_categorize_body_sends_a_template_by_id() -> None:
   assert categorize_body_for(proposal_from_template(MOBILE, "catalog"), {"dimensions": {"1": "KS01"}}) == {
     "is_business": True,
@@ -410,12 +377,10 @@ def test_categorize_body_sends_a_template_by_id() -> None:
   }
 
 
-@PROPOSAL_HEAD
 def test_categorize_body_sends_a_counterpart_by_its_rule_id_and_nothing_else() -> None:
   assert categorize_body_for(counterpart(), {"vatAmount": 5}) == {"is_business": True, "counterparty_template_id": "abc", "proposal_id": "cp:abc"}
 
 
-@PROPOSAL_HEAD
 def test_categorize_body_sends_an_account_with_its_explicit_vat() -> None:
   p = account_proposal(
     {"id": "a", "source": "assistant", "account": "6570", "label": "x", "category": "expense_bank_fees", "vat_treatment": "reverse_charge", "amount": -5}
@@ -430,7 +395,6 @@ def test_categorize_body_sends_an_account_with_its_explicit_vat() -> None:
   }
 
 
-@PROPOSAL_HEAD
 def test_categorize_body_sends_the_basis_box_of_a_reverse_charge_that_names_one() -> None:
   p = account_proposal(
     {
@@ -462,14 +426,11 @@ def test_categorize_body_names_no_suggestion_for_an_account_the_person_picked() 
 
 
 # ── categorizeArgsFor ────────────────────────────────────────────────────────────────────────────────────────────
-
-
-@PROPOSAL_HEAD
 def test_categorize_args_hands_an_agent_the_booking_arguments_plus_the_proposal_id() -> None:
   p = account_proposal(
     {"id": "assistant:tx-1", "source": "assistant", "account": "6570", "label": "x", "category": "expense_bank_fees", "vat_treatment": "exempt", "amount": -5}
   )
-  assert head("categorize_args_for")(p) == {
+  assert proposal_module.categorize_args_for(p) == {
     "category": "expense_bank_fees",
     "account_override": "6570",
     "vat_treatment": "exempt",
@@ -477,9 +438,8 @@ def test_categorize_args_hands_an_agent_the_booking_arguments_plus_the_proposal_
   }
 
 
-@PROPOSAL_HEAD
 def test_categorize_args_spells_a_reverse_charge_with_a_basis_box_the_way_categorize_transaction_takes_it() -> None:
-  categorize_args_for = head("categorize_args_for")
+  categorize_args_for = proposal_module.categorize_args_for
   base = {
     "id": "assistant:tx-1",
     "source": "assistant",
@@ -494,9 +454,8 @@ def test_categorize_args_spells_a_reverse_charge_with_a_basis_box_the_way_catego
   assert categorize_args_for(account_proposal(base))["vat_treatment"] == "reverse_charge"
 
 
-@PROPOSAL_HEAD
 def test_categorize_args_hands_an_agent_no_arguments_for_a_counterpart_whose_moms_is_unknown() -> None:
-  categorize_args_for = head("categorize_args_for")
+  categorize_args_for = proposal_module.categorize_args_for
   p = counterpart(
     name_sv="Forradshyra",
     name_en="Forradshyra",
@@ -519,10 +478,9 @@ def test_categorize_args_hands_an_agent_no_arguments_for_a_counterpart_whose_mom
   )
 
 
-@PROPOSAL_HEAD
 def test_categorize_args_spells_the_box_a_catalog_template_books() -> None:
   # accounted#37: an agent books a non-EU template in ruta 22.
-  categorize_args_for = head("categorize_args_for")
+  categorize_args_for = proposal_module.categorize_args_for
   assert categorize_args_for(proposal_from_template(template("it_saas_non_eu"), "catalog"))["vat_treatment"] == "reverse_charge_non_eu_services"
   assert categorize_args_for(proposal_from_template(template("it_saas_eu"), "catalog"))["vat_treatment"] == "reverse_charge"
 
@@ -557,16 +515,14 @@ def test_why_key_names_the_evidence_per_source() -> None:
   assert why_key_for({"source": "manual"}) == {"key": "rec_why_manual"}
 
 
-@PROPOSAL_HEAD
 def test_why_text_sv_tells_an_agent_when_a_counterpart_match_is_contested() -> None:
   seen = {"source": "counterparty", "seen_count": 1}
   assert why_text_sv(seen) == "Bokförd så 1 gång tidigare"
   assert why_text_sv({**seen, "contested": True}) == "Bokförd så 1 gång tidigare, men matchningen är svag och assistentens läsning av raden bokför annorlunda"
 
 
-@PROPOSAL_HEAD
 def test_slate_account_is_the_first_business_line_of_a_learned_pattern_otherwise_the_leg_that_is_not_the_bank() -> None:
-  slate_account = head("slate_account")
+  slate_account = proposal_module.slate_account
   assert slate_account({"debit_account": "5420", "credit_account": "1930"}) == "5420"
   pattern = [{"account": "2641", "type": "vat", "side": "debit", "ratio": 0.2}, {"account": "6211", "type": "business", "side": "debit", "ratio": 0.8}]
   assert slate_account({"debit_account": "1930", "credit_account": "1930", "line_pattern": pattern}) == "6211"

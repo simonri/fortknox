@@ -6,10 +6,8 @@ from typing import Any
 
 import pytest
 from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
-from api.tests.port_manifest import behind_pin
 
 HEAD: Any = importlib.import_module("api.bookkeeping.supplier_invoice_description")
-NUMBER_LESS = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-description.ts", "a missing number is left out")
 
 
 class TestBuildSupplierDescription:
@@ -20,7 +18,6 @@ class TestBuildSupplierDescription:
   def test_keeps_a_stored_number_byte_for_byte(self) -> None:
     assert build_supplier_description("Leverantörsfaktura", " 4711", "Leverantör AB") == "Leverantörsfaktura  4711, Leverantör AB"
 
-  @NUMBER_LESS
   @pytest.mark.parametrize("missing", [None, "", "   "])
   def test_leaves_a_missing_number_out_instead_of_printing_a_placeholder(self, missing: str | None) -> None:
     build = HEAD.build_supplier_description
