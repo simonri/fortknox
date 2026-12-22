@@ -415,7 +415,7 @@ parties.api.05,parties,api,2,10,1457,src/lib/vendor-logos/image.ts,src/lib/vendo
 parties.web.04,parties,web,2,7,860,src/components/customers/CustomerMergeDialog.tsx,src/components/parties/region-name.ts,todo,
 reconciliation.api.05,reconciliation,api,2,16,3478,src/lib/reconciliation/account-links.ts,src/lib/unexplained/checks/skattekonto.ts,todo,
 reconciliation.api.06,reconciliation,api,2,6,1477,src/lib/unexplained/checks/unbooked-bank.ts,src/lib/unexplained/types.ts,todo,
-reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/verdict.ts,src/components/reconciliation/verdict.ts,todo,
+reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/verdict.ts,src/components/reconciliation/verdict.ts,done,"ported early by reconciliation.delta.01 (its one file, verdict.ts)"
 assets.api.02,assets,api,3,8,271,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,src/app/api/assets/car-benefits/route.ts,todo,
 invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,todo,
 invoicing.api.16,invoicing,api,3,11,3212,src/lib/collections/autopilot.ts,src/lib/collections/case-actions.ts,todo,

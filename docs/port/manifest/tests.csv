@@ -1147,7 +1147,7 @@ src/components/pending-operations/__tests__/spot-check.test.ts,test,agent,8,67,t
 src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,44,576,todo,
 src/components/questions/__tests__/question-items.test.ts,test,agent,38,408,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,agent,10,208,todo,
-src/components/reconciliation/__tests__/verdict.test.ts,test,reconciliation,4,47,todo,
+src/components/reconciliation/__tests__/verdict.test.ts,test,reconciliation,4,47,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
 src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,todo,
 src/components/reports/__tests__/general-ledger-export-query.test.ts,test,reports,3,102,todo,
 src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,reports,3,132,todo,
@@ -4127,7 +4127,7 @@ src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,reconciliation,
 src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,reconciliation,6,141,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_covering_set_candidate.py)
 src/lib/reconciliation/__tests__/covering-set.test.ts,test,reconciliation,8,61,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 8/8 (services/api/src/api/tests/reconciliation/test_covering_set.py; parity fixture find_exact_covering_set)
 src/lib/reconciliation/__tests__/gl-balance.test.ts,test,reconciliation,7,99,delta,delta b0b481b9d..f55bc8614: +13/-33; cases 8/8 (services/api/src/api/tests/reconciliation/test_gl_balance.py)
-src/lib/reconciliation/__tests__/item-sort.test.ts,test,reconciliation,10,140,todo,
+src/lib/reconciliation/__tests__/item-sort.test.ts,test,reconciliation,10,140,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.test.ts; cases 10/10
 src/lib/reconciliation/__tests__/items.test.ts,test,reconciliation,26,766,delta,delta b0b481b9d..f55bc8614: +576/-95; cases 8/8 (services/api/src/api/tests/reconciliation/test_items.py)
 src/lib/reconciliation/__tests__/ledger-settlement.test.ts,test,reconciliation,30,904,todo,
 src/lib/reconciliation/__tests__/link-limits.test.ts,test,reconciliation,8,74,todo,

@@ -3,14 +3,12 @@ import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import { ReconciliationWorkspace } from "@/components/reconciliation/ReconciliationWorkspace";
 
 /**
- * /reconciliation. Fiscal periods are loaded here so the period picker has
- * them on first paint (same as the focused reports); the page itself is a
- * client workspace over the reconciliation API.
+ * /reconciliation: a client workspace over the reconciliation API. The
+ * fiscal year is the app-wide one (the sidebar), already cached by the
+ * dashboard layout's reference-data seed.
  *
  * Port of Accounted's src/app/(dashboard)/reconciliation/page.tsx; its loading.tsx is the route's pendingComponent.
- * Fortknox: the server component read fiscal_periods for the picker's first paint and wrapped the workspace in a
- * Suspense for useSearchParams. Neither carries over: the route has no server read (FyPicker reads the company's
- * cached periods, the same list) and the router-state search params need no boundary.
+ * Fortknox: the Suspense for useSearchParams does not carry over, the router-state search params need no boundary.
  *
  * The Avstämning account list merged into Konton (2026-10-18): the bare
  * address lands on that list; ?account= still opens one account's

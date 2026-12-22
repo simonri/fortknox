@@ -16,6 +16,10 @@ import { Textarea } from "@fortknox/ui/components/textarea";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { roundOre } from "@/lib/money";
+import type {
+  SignoffBankBalance,
+  SignoffWarningCode,
+} from "@/lib/reconciliation/schemas";
 import { formatCurrency } from "@/lib/utils";
 
 /**
@@ -41,11 +45,21 @@ export interface SignoffSubmitInput {
   external_balance?: number | null;
 }
 
+/** The bank's balance against the books on the date, with the server's warning code (null when they agree). */
+export interface SignoffPreviewBank {
+  balance: SignoffBankBalance;
+  warning: SignoffWarningCode | null;
+}
+
 export type SignoffPreviewResult =
   /** The server would sign as-is; `unexplained` is what it would record. */
-  | { kind: "ok"; unexplained: number | null }
+  | { kind: "ok"; unexplained: number | null; bank?: SignoffPreviewBank | null }
   /** The server refuses without the override: an unexplained difference (null = the outside balance is unknown). */
-  | { kind: "needs_force"; unexplained: number | null }
+  | {
+      kind: "needs_force";
+      unexplained: number | null;
+      bank?: SignoffPreviewBank | null;
+    }
   /** Refused for a reason the override does not lift (already signed through a later date, date in the future, ...). */
   | { kind: "blocked"; message: string };
 
@@ -53,6 +67,8 @@ interface SignoffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accountName: string;
+  /** The ledger account the bank balance is compared with (bank accounts). */
+  accountNumber?: string;
   /** Default through-date (the window end, clamped to today). */
   defaultDate: string;
   /** Latest possible date (today, or the skattekonto snapshot date). */
@@ -62,6 +78,8 @@ interface SignoffDialogProps {
   currency: string;
   /** Ask for the balance per underlag (manual accounts without a system specification). */
   askExternalBalance?: boolean;
+  /** Offer the statement's balance (bank accounts without a bank connection); optional. */
+  askStatementBalance?: boolean;
   /** The booked balance the stated one is compared with. */
   ledgerBalance?: number | null;
   /** Dry-run the sign-off for a date; the verdict decides whether the override is asked for. */

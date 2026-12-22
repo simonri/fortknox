@@ -168,7 +168,7 @@ src/app/(dashboard)/questions/page.tsx,page,web,29,agent,agent.web.06,todo,
 src/app/(dashboard)/quotes/loading.tsx,layout,web,1,invoicing,invoicing.web.02,done,"apps/web/src/routes/_app/quotes/index.tsx (pendingComponent InvoicesLoading, the invoice list's loading.tsx it re-exported)"
 src/app/(dashboard)/quotes/page.tsx,page,web,17,invoicing,invoicing.web.02,done,apps/web/src/routes/_app/quotes/index.tsx (InvoicesPage inside InvoiceListVariantProvider)
 src/app/(dashboard)/reconciliation/loading.tsx,layout,web,5,reconciliation,reconciliation.web.01,done,apps/web/src/routes/_app/reconciliation.tsx (pendingComponent: ListPageSkeleton)
-src/app/(dashboard)/reconciliation/page.tsx,page,web,16,reconciliation,reconciliation.web.01,delta,"delta b0b481b9d..f55bc8614: +5/-16; apps/web/src/routes/_app/reconciliation.tsx (no server read: FyPicker reads the company's cached fiscal periods; no Suspense boundary, DECISIONS 2026-11-17)"
+src/app/(dashboard)/reconciliation/page.tsx,page,web,16,reconciliation,reconciliation.web.01,done,apps/web/src/routes/_app/reconciliation.tsx (a client workspace; no server read)
 src/app/(dashboard)/reports/[slug]/loading.tsx,layout,web,5,reports,reports.web.01,todo,
 src/app/(dashboard)/reports/[slug]/page.tsx,page,web,42,reports,reports.web.01,todo,
 src/app/(dashboard)/reports/kassaflodesanalys/KassaflodesanalysClient.tsx,component,web,320,reports,reports.web.01,todo,
@@ -3466,8 +3466,8 @@ src/components/questions/QuestionList.tsx,component,web,409,agent,agent.web.08,t
 src/components/questions/__tests__/question-items.test.ts,test,web,408,agent,agent.web.08,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,web,208,agent,agent.web.08,todo,
 src/components/questions/question-items.ts,component,web,239,agent,agent.web.08,todo,
-src/components/reconciliation/AccountOverview.tsx,component,web,1226,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +400/-98; apps/web/src/components/reconciliation/AccountOverview.tsx (apiFetch; next/dynamic dialogs as React.lazy + Suspense; SkattekontoBookDialog/SkattekontoMatchDialog are tax's markPortStub stubs; PATCH /transactions/{id}/cash-account and the bokfor-batch extension route are route stubs)
-src/components/reconciliation/ManualMatchMode.tsx,component,web,579,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +233/-51; apps/web/src/components/reconciliation/ManualMatchMode.tsx
+src/components/reconciliation/AccountOverview.tsx,component,web,1226,reconciliation,reconciliation.web.01,done,apps/web/src/components/reconciliation/AccountOverview.tsx
+src/components/reconciliation/ManualMatchMode.tsx,component,web,579,reconciliation,reconciliation.web.01,done,apps/web/src/components/reconciliation/ManualMatchMode.tsx
 src/components/reconciliation/MatchVerifikationPicker.tsx,component,web,263,reconciliation,reconciliation.web.01,delta,"delta b0b481b9d..f55bc8614: +46/-113; apps/web/src/components/reconciliation/MatchVerifikationPicker.tsx (its importer, banking's MatchVoucherDialog, lands with banking's web side; search reaches invoicing's parseAmountTerm web stub)"
 src/components/reconciliation/MatcherPreview.tsx,component,web,131,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +10/-10; apps/web/src/components/reconciliation/MatcherPreview.tsx
 src/components/reconciliation/ReconciliationPairs.tsx,component,web,339,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +101/-34; apps/web/src/components/reconciliation/ReconciliationPairs.tsx
@@ -3476,8 +3476,8 @@ src/components/reconciliation/ReconciliationSummary.tsx,component,web,133,reconc
 src/components/reconciliation/ReconciliationUnderlag.tsx,component,web,179,reconciliation,reconciliation.web.01,delta,"delta b0b481b9d..f55bc8614: +8/-8; apps/web/src/components/reconciliation/ReconciliationUnderlag.tsx (the file link opens a deferred tab on an apiFetch blob, DECISIONS 2026-11-17)"
 src/components/reconciliation/ReconciliationWorkspace.tsx,component,web,235,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +103/-116; apps/web/src/components/reconciliation/ReconciliationWorkspace.tsx
 src/components/reconciliation/SignoffDialog.tsx,component,web,369,reconciliation,reconciliation.web.01,delta,delta b0b481b9d..f55bc8614: +131/-22; apps/web/src/components/reconciliation/SignoffDialog.tsx
-src/components/reconciliation/__tests__/verdict.test.ts,test,web,47,reconciliation,reconciliation.web.02,todo,
-src/components/reconciliation/verdict.ts,component,web,31,reconciliation,reconciliation.web.02,todo,
+src/components/reconciliation/__tests__/verdict.test.ts,test,web,47,reconciliation,reconciliation.web.02,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
+src/components/reconciliation/verdict.ts,component,web,31,reconciliation,reconciliation.web.02,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.ts
 src/components/reminders/AutomaticRemindersControl.tsx,component,web,101,invoicing,invoicing.web.10,todo,
 src/components/reminders/CustomerRemindersExclusion.tsx,component,web,69,invoicing,invoicing.web.10,todo,
 src/components/reminders/InvoiceListReminders.tsx,component,web,115,invoicing,invoicing.web.10,todo,
@@ -9607,7 +9607,7 @@ src/lib/reconciliation/__tests__/cash-account-scope.test.ts,test,api,236,reconci
 src/lib/reconciliation/__tests__/covering-set-candidate.test.ts,test,api,141,reconciliation,reconciliation.api.02,done,services/api/src/api/tests/reconciliation/test_covering_set_candidate.py
 src/lib/reconciliation/__tests__/covering-set.test.ts,test,api,61,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/reconciliation/test_covering_set.py
 src/lib/reconciliation/__tests__/gl-balance.test.ts,test,api,99,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +13/-33; services/api/src/api/tests/reconciliation/test_gl_balance.py
-src/lib/reconciliation/__tests__/item-sort.test.ts,test,api,140,reconciliation,reconciliation.api.05,todo,
+src/lib/reconciliation/__tests__/item-sort.test.ts,test,api,140,reconciliation,reconciliation.api.05,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.test.ts; cases 10/10
 src/lib/reconciliation/__tests__/items.test.ts,test,api,766,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +576/-95; services/api/src/api/tests/reconciliation/test_items.py
 src/lib/reconciliation/__tests__/ledger-settlement.test.ts,test,api,904,reconciliation,reconciliation.api.05,todo,
 src/lib/reconciliation/__tests__/link-limits.test.ts,test,api,74,reconciliation,reconciliation.delta.03,todo,
@@ -9641,7 +9641,7 @@ src/lib/reconciliation/cash-account-scope.ts,lib,api,170,reconciliation,reconcil
 src/lib/reconciliation/covering-set-candidate.ts,lib,api,114,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/reconciliation/covering_set_candidate.py; ported early by reconciliation.api.01 (detectExplainingVoucherSets is invoicing's stub)
 src/lib/reconciliation/covering-set.ts,lib,api,107,reconciliation,reconciliation.api.02,done,services/api/src/api/reconciliation/covering_set.py; parity fixture tests/parity/reconciliation/find_exact_covering_set.expected.json.gz; also web: apps/web/src/lib/reconciliation/covering-set.ts (reconciliation.api.03; split-selection.ts uses it)
 src/lib/reconciliation/gl-balance.ts,lib,api,12,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +10/-156; services/api/src/api/reconciliation/gl_balance.py; ported early by reconciliation.api.01; parity fixtures tests/parity/reconciliation/gl_balance.expected.json.gz and opening_balance_floor.expected.json.gz (sums in doubles)
-src/lib/reconciliation/item-sort.ts,lib,api,105,reconciliation,reconciliation.api.05,todo,
+src/lib/reconciliation/item-sort.ts,lib,api,105,reconciliation,reconciliation.api.05,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.ts (web only: no server importer)
 src/lib/reconciliation/items.ts,lib,api,849,reconciliation,reconciliation.api.02,delta,delta b0b481b9d..f55bc8614: +633/-142; services/api/src/api/reconciliation/items.py; ported early by reconciliation.api.01; unmatched-ledger line amount subtracted in doubles (test_items.py)
 src/lib/reconciliation/ledger-settlement-store.ts,lib,api,258,reconciliation,reconciliation.api.05,todo,
 src/lib/reconciliation/ledger-settlement.ts,lib,api,252,reconciliation,reconciliation.api.05,todo,

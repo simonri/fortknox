@@ -47,6 +47,12 @@ export interface PairRowProps {
   onIgnore: () => void;
   onUnignore: () => void;
   onBook: () => void;
+  /**
+   * Skattekonto: opens the manual match view. A row the ledger already holds
+   * (covered_by_ledger) is linked there, so it becomes the row's main action
+   * and booking moves behind the menu.
+   */
+  onLinkInstead?: () => void;
   /** "Märk som IB" for a ledger row without a bank counterpart (bank accounts). */
   onMarkIb?: () => void;
   /** Other bank accounts a stray transaction can be moved to. */
