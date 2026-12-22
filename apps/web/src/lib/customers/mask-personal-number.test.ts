@@ -58,13 +58,28 @@ describe("customerListIdentifier", () => {
     ).toBe("********-1234");
   });
 
-  it("leaves a foreign business org_number alone even at ten digits", () => {
+  it("masks a legacy foreign-business row that carries a personnummer in org_number (#95)", () => {
     expect(
       customerListIdentifier({
         customer_type: "eu_business",
         org_number: "19900101-1234",
       }),
-    ).toBe("19900101-1234");
+    ).toBe("********-1234");
+    expect(
+      customerListIdentifier({
+        customer_type: "non_eu_business",
+        org_number: "199001011234",
+      }),
+    ).toBe("********-1234");
+  });
+
+  it("leaves a foreign business registration number alone", () => {
+    expect(
+      customerListIdentifier({
+        customer_type: "eu_business",
+        org_number: "923609016",
+      }),
+    ).toBe("923609016");
   });
 
   it("masks a legacy individual row that still carries its personnummer in org_number", () => {

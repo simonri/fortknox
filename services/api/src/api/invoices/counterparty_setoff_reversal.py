@@ -1,6 +1,7 @@
 """A kvittning voucher, reversed (src/lib/invoices/counterparty-setoff/reversal.ts).
 
 Stubs (PLAN 4.10), needed by platform.api.09 (api.common.composition.reversal_hooks); invoicing.api.22 ports them.
+The RPC the sync calls is ported: api.parties.setoff_rpc.reverse_counterparty_setoff.
 """
 
 from collections.abc import Mapping

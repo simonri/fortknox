@@ -64,6 +64,7 @@ import {
   bookMileage,
   bookResidual,
   bookRun,
+  bookSetoff,
   bookSupplierInvoice,
   bookTransaction,
   bulkBook,
@@ -244,6 +245,7 @@ import {
   getMe,
   getMfaStatus,
   getOpeningBalances,
+  getOpenItems,
   getOrder,
   getOwnBankidIdentity,
   getPaymentBatch,
@@ -378,6 +380,7 @@ import {
   matchSupplierInvoice,
   matchSupplierInvoicePreview,
   merge,
+  mergeCustomers,
   mergeUndo,
   migrationCoverage,
   migrationResetArchive,
@@ -481,6 +484,7 @@ import {
   sendPeppol,
   sendRunPayslips,
   setByraTaskDone,
+  setCollectionsExclusion,
   setExtensionData,
   setLocale,
   setNoDocumentRequired,
@@ -490,6 +494,7 @@ import {
   setPayeeDefault,
   setProfile,
   setQuoteStatus,
+  setRemindersExclusion,
   setSkattekontoAccount,
   settlePayoutRequest,
   setUiState,
@@ -524,6 +529,7 @@ import {
   uncategorizeTransaction,
   uncreditSupplierInvoice,
   underlagStatusReads,
+  undoCustomerMerge,
   unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
@@ -671,6 +677,8 @@ import type {
   BookResidualError,
   BookRunData,
   BookRunError,
+  BookSetoffData,
+  BookSetoffError,
   BookSupplierInvoiceData,
   BookSupplierInvoiceError,
   BookTransactionData,
@@ -951,6 +959,8 @@ import type {
   GetMfaStatusData,
   GetOpeningBalancesData,
   GetOpeningBalancesError,
+  GetOpenItemsData,
+  GetOpenItemsError,
   GetOrderData,
   GetOrderError,
   GetOwnBankidIdentityData,
@@ -1143,6 +1153,7 @@ import type {
   MatchSupplierInvoiceError,
   MatchSupplierInvoicePreviewData,
   MatchSupplierInvoicePreviewError,
+  MergeCustomersData,
   MergeData,
   MergeUndoData,
   MigrationCoverageData,
@@ -1292,6 +1303,8 @@ import type {
   SendRunPayslipsError,
   SetByraTaskDoneData,
   SetByraTaskDoneError,
+  SetCollectionsExclusionData,
+  SetCollectionsExclusionError,
   SetExtensionDataData,
   SetExtensionDataError,
   SetLocaleData,
@@ -1305,6 +1318,8 @@ import type {
   SetProfileData,
   SetQuoteStatusData,
   SetQuoteStatusError,
+  SetRemindersExclusionData,
+  SetRemindersExclusionError,
   SetSkattekontoAccountData,
   SettlePayoutRequestData,
   SettlePayoutRequestError,
@@ -1353,6 +1368,7 @@ import type {
   UncreditSupplierInvoiceData,
   UncreditSupplierInvoiceError,
   UnderlagStatusReadsData,
+  UndoCustomerMergeData,
   UnenrollMfaFactorData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
@@ -11863,6 +11879,118 @@ export const exportCustomersOptions = (
     queryKey: exportCustomersQueryKey(options),
   });
 
+/**
+ * Merge duplicate customers into the one that stays
+ *
+ * The same service as v1 POST /customers/merge and the approval of gnubok_merge_customers.
+ */
+export const mergeCustomersMutation = (
+  options?: Partial<Options<MergeCustomersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<MergeCustomersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MergeCustomersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await mergeCustomers({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a customer merge
+ */
+export const undoCustomerMergeMutation = (
+  options?: Partial<Options<UndoCustomerMergeData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UndoCustomerMergeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UndoCustomerMergeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoCustomerMerge({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Keep a customer out of collections
+ *
+ * The daily collections batch never proposes a marked customer's invoices, and a handover or a start from the invoice
+ * is refused (eligibility block debtor_excluded); cases already open carry on. Answers only while collections is
+ * offered to the company (the customer_exclusion start path), before activation too.
+ */
+export const setCollectionsExclusionMutation = (
+  options?: Partial<Options<SetCollectionsExclusionData>>,
+): UseMutationOptions<
+  unknown,
+  SetCollectionsExclusionError,
+  Options<SetCollectionsExclusionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetCollectionsExclusionError,
+    Options<SetCollectionsExclusionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setCollectionsExclusion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Keep a customer out of payment reminders
+ *
+ * The reminder policy then skips every invoice of the customer, in the daily batch and when a person picks one.
+ */
+export const setRemindersExclusionMutation = (
+  options?: Partial<Options<SetRemindersExclusionData>>,
+): UseMutationOptions<
+  unknown,
+  SetRemindersExclusionError,
+  Options<SetRemindersExclusionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetRemindersExclusionError,
+    Options<SetRemindersExclusionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setRemindersExclusion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listSuppliersQueryKey = (options?: Options<ListSuppliersData>) =>
   createQueryKey("listSuppliers", options);
 
@@ -15513,7 +15641,7 @@ export const promoteUndoMutation = (
  * The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,
  * disagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the
  * party that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads
- * strings without a live alias.
+ * strings without a live alias. A viewer is refused: the write policies on counterparty_aliases checked membership only.
  */
 export const aliasesMutation = (
   options?: Partial<Options<AliasesData>>,
@@ -15680,7 +15808,8 @@ export const getDossierQueryKey = (options: Options<GetDossierData>) =>
 /**
  * The dossier for one party
  *
- * Facts, identities, decisions, vouchers.
+ * Facts, identities, decisions, vouchers. ?period=12m reads its ledger stats for the last 12 months, as the Parter
+ * list it opens from; anything else is the whole history.
  */
 export const getDossierOptions = (options: Options<GetDossierData>) =>
   queryOptions<
@@ -15760,6 +15889,61 @@ export const enrichCandidatesOptions = (
     },
     queryKey: enrichCandidatesQueryKey(options),
   });
+
+export const getOpenItemsQueryKey = (options: Options<GetOpenItemsData>) =>
+  createQueryKey("getOpenItems", options);
+
+/**
+ * A counterparty's open invoices and net balance
+ *
+ * Its open customer invoices, open supplier invoices, the net per currency and its set-offs, with setoff_enabled
+ * telling the dossier whether to offer Kvitta. A read of the invoices as they stand, served whatever
+ * COUNTERPARTY_SETOFF_ENABLED says.
+ */
+export const getOpenItemsOptions = (options: Options<GetOpenItemsData>) =>
+  queryOptions<
+    unknown,
+    GetOpenItemsError,
+    unknown,
+    ReturnType<typeof getOpenItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOpenItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOpenItemsQueryKey(options),
+  });
+
+/**
+ * Set off a customer invoice against a supplier invoice
+ *
+ * dry_run answers the preview (what is booked, what each invoice is left with, the net) and writes nothing. Off unless
+ * COUNTERPARTY_SETOFF_ENABLED.
+ */
+export const bookSetoffMutation = (
+  options?: Partial<Options<BookSetoffData>>,
+): UseMutationOptions<unknown, BookSetoffError, Options<BookSetoffData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookSetoffError,
+    Options<BookSetoffData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookSetoff({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getKu10QueryKey = (options: Options<GetKu10Data>) =>
   createQueryKey("getKu10", options);

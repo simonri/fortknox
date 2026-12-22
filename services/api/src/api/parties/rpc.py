@@ -460,7 +460,9 @@ async def promote_parties(session: AsyncSession, company_id: UUID | str, user_id
       supplier_type = "eu_business"
     else:
       supplier_type = "swedish_business"
-    customer_type = "individual" if party["kind"] == "person" else supplier_type
+    # A party that holds an org number is a business, whatever its kind says: typically a sole trader, whose org number
+    # is the owner's personnummer. A private person's card holds none (customers_individual_no_org_number).
+    customer_type = "individual" if party["kind"] == "person" and party["org_number"] is None else supplier_type
 
     common = {"c": c, "u": u, "name": party["display_name"], "org": party["org_number"], "vat": vat, "p": str(party["id"])}
     if "supplier" in roles and supplier_id is None:

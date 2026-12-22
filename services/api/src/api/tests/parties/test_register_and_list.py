@@ -1,25 +1,43 @@
-"""Ports of src/lib/parties/__tests__/register.test.ts (5 cases) and list.test.ts (10 cases), the lib tests of
-register.ts and list.ts, ported early by parties.api.01.
+"""Ports of the lib tests of register.ts and list.ts (src/lib/parties/__tests__), ported early by parties.api.01:
+register.test.ts (9 cases), list.test.ts (10), list-paging.test.ts (2), register-bolaget-parties.test.ts (1),
+register-counts.test.ts (1) and register-past-observed-cap.test.ts (2).
 
 The getDossier cases queued Supabase answers; here the rows are real (a survivor the company cannot see stands in for
 "survivor lookup: absent"). compose_counterparts orders names with the ICU Swedish collation, ranked by the test
 session (api.parties.collation).
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 import pytest
 from api.models.user import User
+from api.parties import observed as observed_module
 from api.parties import register as register_module
 from api.parties.collation import sv_key
-from api.parties.list import alias_key_of, bank_stats_by_key, compose_counterparts
-from api.parties.register import default_roles, get_dossier
-from api.tests.parties.conftest import insert_party
+from api.parties.list import alias_key_of, bank_stats_by_key, compose_counterparts, get_counterpart_list
+from api.parties.register import default_roles, get_dossier, get_register, period_start
+from api.tests.parties.conftest import insert_customer, insert_party
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+
+def observed_rpc(monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+  """get_observed_parties_rpc answering from `rows` as the SQL does: the top min(limit, 1000) by money, none at 0 or
+  below, plus every key named. Returns the (from_date, limit, keys) of each call."""
+  calls: list[tuple[Any, ...]] = []
+
+  async def rpc(_s: Any, _company_id: Any, from_date: Any, limit: int, keys: list[str] | None) -> list[dict[str, Any]]:
+    calls.append((from_date, limit, keys))
+    ranked = sorted(rows, key=lambda r: -(r["expense_sek"] + r["revenue_sek"]))
+    return [r for i, r in enumerate(ranked) if i < max(0, min(limit, 1000)) or r["key"] in (keys or [])]
+
+  monkeypatch.setattr(observed_module, "get_observed_parties_rpc", rpc)
+  return calls
 
 
 class TestGetDossier:
@@ -42,6 +60,18 @@ class TestGetDossier:
     monkeypatch.setattr(register_module.rpc, "canonical_party_id", canonical)
     assert await get_dossier(session, company, str(party)) is None
     assert calls == [str(party)]
+
+  async def test_reads_the_ledger_stats_for_the_period_it_is_given_the_whole_history_by_default(
+    self, session: AsyncSession, company: Any, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    party = await insert_party(session, company, user.id, display_name="Loopia AB", alias_keys=["loopia"])
+    calls = observed_rpc(monkeypatch, [])
+    await get_dossier(session, company, str(party), period="12m")
+    # No ranked key: the RPC reads only the party's own vouchers.
+    assert calls == [(period_start("12m"), 0, ["loopia"])]
+    calls.clear()
+    await get_dossier(session, company, str(party))
+    assert calls == [(None, 0, ["loopia"])]
 
   async def test_returns_null_for_an_unknown_id_without_touching_anything_else(self, session: AsyncSession, company: Any) -> None:
     assert await get_dossier(session, company, str(uuid4())) is None
@@ -76,6 +106,158 @@ class TestDefaultRoles:
     assert default_roles(None) == ["supplier"]
 
 
+class TestPeriodStart:
+  """accounted#18: twelve months before the Swedish calendar day. 23:30 UTC is already the next day in Stockholm."""
+
+  @pytest.mark.parametrize(
+    ("instant", "expected"), [(datetime(2026, 7, 1, 23, 30, tzinfo=UTC), "2025-07-02"), (datetime(2026, 1, 15, 23, 30, tzinfo=UTC), "2025-01-16")]
+  )
+  async def test_the_12_month_period_starts_on_the_swedish_day(self, instant: datetime, expected: str) -> None:
+    assert period_start("12m", instant) == expected
+
+  async def test_has_no_start_for_all_time(self) -> None:
+    assert period_start("all", datetime(2026, 7, 1, 23, 30, tzinfo=UTC)) is None
+
+
+class TestGetRegister:
+  async def test_leaves_out_a_register_only_person_and_keeps_one_who_is_also_a_customer(self, session: AsyncSession, company: Any, user: User) -> None:
+    # Board members and shareholders entered in the Bolaget registers (origin 'bolaget') are not counterparties.
+    await insert_party(session, company, user.id, display_name="Anna Ek", kind="person", status="confirmed", origin="bolaget")
+    both = await insert_party(session, company, user.id, display_name="Bo Ek", kind="person", status="confirmed", origin="bolaget")
+    manual = await insert_party(session, company, user.id, display_name="Cia Ek", kind="person", status="confirmed", origin="manual")
+    await insert_customer(session, company, user.id, name="Bo Ek", customer_type="individual", party_id=both)
+    register = await get_register(session, company, view="all")
+    assert {r["id"] for r in register["rows"]} == {str(both), str(manual)}
+
+  async def test_reads_every_party_past_one_page_each_read_ordered_on_its_unique_id_and_no_invoice_register_at_all(
+    self, session: AsyncSession, company: Any, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await session.execute(
+      text("""
+        INSERT INTO parties (company_id, user_id, display_name, kind, status)
+        SELECT :c, :u, 'Kund ' || i || ' AB', 'company', 'confirmed' FROM generate_series(1, 1000) i
+      """),
+      {"c": company, "u": user.id},
+    )
+    p0 = await insert_party(session, company, user.id, display_name="Kund 0 AB", kind="company", status="confirmed")
+    customer = await insert_customer(session, company, user.id, name="Kund 0 AB", party_id=p0)
+    reads: list[str] = []
+    real = register_module._rows
+
+    async def rows(s: AsyncSession, sql: str, *args: Any) -> list[dict[str, Any]]:
+      reads.append(sql)
+      return await real(s, sql, *args)
+
+    monkeypatch.setattr(register_module, "_rows", rows)
+    register = await get_register(session, company, view="all")
+    assert len(register["rows"]) == 1001
+    assert next(r for r in register["rows"] if r["id"] == str(p0))["roles"]["customerId"] == str(customer)
+    for table in ("parties", "customers", "suppliers", "party_facts"):
+      [read] = [sql for sql in reads if f"FROM {table} " in sql]
+      assert "id" in read.split("ORDER BY")[1].replace(",", " ").split()
+    assert not [sql for sql in reads if "invoices" in sql]
+
+
+class TestPastTheObservedRankingCap:
+  """accounted#16: get_observed_parties ranks at most 1,000 keys by money, so a party whose keys rank below the cut is
+  read by naming them."""
+
+  @staticmethod
+  def rows() -> list[dict[str, Any]]:
+    def row(key: str, **over: Any) -> dict[str, Any]:
+      return {
+        "key": key,
+        "name": key,
+        "variants": [key],
+        "variant_count": 1,
+        "occurrences": 3,
+        "expense_sek": 0,
+        "revenue_sek": 0,
+        "first_seen": "2025-11-01",
+        "last_seen": "2026-09-01",
+        "cadence_days": 30,
+        "dominant_account_number": "4000",
+        "dominant_account_share": 0.8,
+        "dominant_account_count": 3,
+        "dominant_account_total": 3,
+        **over,
+      }
+
+    # 1,500 expense-side keys, each bigger than the one after it, then the customer-side key a party owns, last.
+    return [row(f"leverantor {i}", expense_sek=1_000_000 - i) for i in range(1500)] + [row("kund ab", revenue_sek=10, dominant_account_number="3011")]
+
+  async def test_the_register_gives_a_party_ranked_below_1000_its_ledger_stats_and_role(
+    self, session: AsyncSession, company: Any, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    kund = await insert_party(session, company, user.id, display_name="Kund AB", status="suggested", alias_keys=["kund ab"])
+    calls = observed_rpc(monkeypatch, self.rows())
+    register = await get_register(session, company, view="suggested", period="all")
+    found = next(r for r in register["rows"] if r["id"] == str(kund))
+    assert matches(found["stats"], {"revenueSek": 10, "expenseSek": 0, "dominantAccount": "3011"})
+    assert found["defaultRoles"] == ["customer"]
+    assert calls == [(None, 1000, ["kund ab"])]
+    # The observed queue is still the top 1,000 by money, the named key claimed.
+    assert register["counts"]["observed"] == 1000
+    assert register["observed"] == []
+
+  async def test_the_dossier_reads_its_party_by_key_whatever_the_rank(
+    self, session: AsyncSession, company: Any, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    kund = await insert_party(session, company, user.id, display_name="Kund AB", status="suggested", alias_keys=["kund ab"])
+    calls = observed_rpc(monkeypatch, self.rows())
+    dossier = await get_dossier(session, company, str(kund))
+    assert dossier is not None
+    assert matches(dossier["party"]["stats"], {"revenueSek": 10, "occurrences": 3})
+    assert dossier["party"]["defaultRoles"] == ["customer"]
+    assert calls == [(None, 0, ["kund ab"])]
+
+
+def shop_name(i: int) -> str:
+  """A made-up counterpart name per number, each its own alias key: "Butik aaaa", "Butik baaa", …"""
+  return "Butik " + "".join(chr(97 + i // 26**k % 26) for k in range(4))
+
+
+class TestPastOnePageOfBankRows:
+  """crm#2146. The TS paged PostgREST 1,000 rows at a time and needed a total order; here each read is one statement, so
+  the cases pin the same totals (and the same order) on more rows than a page held."""
+
+  @staticmethod
+  async def seed(session: AsyncSession, company: Any, user: User, names: list[str], bank: list[tuple[str, date, int]]) -> None:
+    await session.execute(
+      text("""
+        INSERT INTO counterparty_aliases (company_id, user_id, alias_key, sample_text, display_name, kind, band, source, confidence)
+        SELECT :c, :u, k, n, n, 'merchant', 'link', 'model', 1 FROM unnest(CAST(:keys AS text[]), CAST(:names AS text[])) AS a(k, n)
+      """),
+      {"c": company, "u": user.id, "keys": [alias_key_of({"original_description": n}) for n in names], "names": names},
+    )
+    await session.execute(
+      text("""
+        INSERT INTO transactions (company_id, user_id, currency, amount, date, description, original_description, is_ignored, category)
+        SELECT :c, :u, 'SEK', a, d, t, t, false, 'uncategorized'
+        FROM unnest(CAST(:texts AS text[]), CAST(:dates AS date[]), CAST(:amounts AS numeric[])) AS b(t, d, a)
+      """),
+      {"c": company, "u": user.id, "texts": [b[0] for b in bank], "dates": [b[1] for b in bank], "amounts": [Decimal(b[2]) for b in bank]},
+    )
+
+  async def test_counts_every_bank_row_once_when_rows_that_share_a_date_straddle_a_page_boundary(self, session: AsyncSession, company: Any, user: User) -> None:
+    # 2,400 bank rows of 12 counterparts, 30 a day.
+    names = [shop_name(i) for i in range(12)]
+    bank = [(names[i % 12], date(2026, 1, 1) + timedelta(days=i // 30), -(i + 1)) for i in range(2400)]
+    await self.seed(session, company, user, names, bank)
+    expected = {n: {"count": 200, "outSek": sum(-b[2] for b in bank if b[0] == n)} for n in names}
+    out = await get_counterpart_list(session, company, period="all")
+    assert {r["name"]: {"count": r["count"], "outSek": r["outSek"]} for r in out["rows"]} == expected
+    assert out["counts"]["unnamedTransactions"] == 0
+
+  async def test_reads_every_counterpart_reading_once_past_1000_of_them(self, session: AsyncSession, company: Any, user: User) -> None:
+    names = [shop_name(i) for i in range(1500)]
+    await self.seed(session, company, user, names, [(n, date(2022, 1, 1) + timedelta(days=i), -(i + 1)) for i, n in enumerate(names)])
+    out = await get_counterpart_list(session, company, period="all")
+    assert out["counts"]["read"] == 1500
+    assert [r for r in out["rows"] if r["count"] != 1] == []
+    assert out["counts"]["unnamedTransactions"] == 0
+
+
 def party(**over: Any) -> dict[str, Any]:
   return {
     "orgNumber": None,
@@ -83,7 +265,6 @@ def party(**over: Any) -> dict[str, Any]:
     "status": "confirmed",
     "roles": {"customerId": None, "supplierId": None},
     "stats": None,
-    "invoiceCount": 0,
     "reason": None,
     "similar": [],
     "defaultRoles": ["supplier"],

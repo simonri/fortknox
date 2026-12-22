@@ -8,10 +8,11 @@ signal's reason raised). `redirect` is 'follow' (the default), 'manual' (a 3xx c
 
 Callers look `fetch` up on this module at call time (`fetch_module.fetch(...)`), so a test replaces it the way the TS
 tests replace `globalThis.fetch`. The transport is one shared client without a timeout of its own: timeouts are the
-caller's, through the signal.
+caller's, through the signal. Like Node's fetch it keeps no cookies: a Set-Cookie is never sent back.
 """
 
 from collections.abc import AsyncIterator, Mapping, Sequence
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Literal, TypedDict
 
 import httpx
@@ -33,7 +34,7 @@ _client: httpx.AsyncClient | None = None
 def _shared_client() -> httpx.AsyncClient:
   global _client
   if _client is None or _client.is_closed:
-    _client = httpx.AsyncClient(timeout=None)
+    _client = httpx.AsyncClient(timeout=None, cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])))
   return _client
 
 

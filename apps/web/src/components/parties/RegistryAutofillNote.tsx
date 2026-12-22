@@ -3,9 +3,9 @@
 // Port of Accounted's src/components/parties/RegistryAutofillNote.tsx (parties.web.02), ported early by parties.web.01. Fortknox: next-intl is use-intl, fetch('/api/...') goes through apiFetch (the API path minus /api).
 
 import { useTranslations } from "use-intl";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import { describeFilledFields } from "@/lib/parties/registry-form-fill";
 import { listSv } from "@/lib/parties/registry-summary";
-import { formatOrgNumber } from "@/lib/utils";
 import type { RegistryAutofillState } from "./use-registry-autofill";
 
 /**
@@ -27,7 +27,9 @@ export function RegistryAutofillNote({
       text = t("autofill_looking");
       break;
     case "not_found":
-      text = t("autofill_not_found", { org: formatOrgNumber(state.orgNumber) });
+      text = t("autofill_not_found", {
+        org: formatOrgNumberDisplay(state.orgNumber),
+      });
       break;
     case "found":
       text = t("autofill_found", { name: state.name });

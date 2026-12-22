@@ -14,9 +14,12 @@ import {
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { Input } from "@fortknox/ui/components/input";
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { ToastAction } from "@fortknox/ui/components/toast";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -31,8 +34,12 @@ import {
 import { PartyDossier } from "@/components/parties/PartyDossier";
 import { ScbPickerDialog } from "@/components/parties/ScbPickerDialog";
 import { AttnLine } from "@/components/ui/attn-line";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
@@ -46,8 +53,18 @@ import type { ScbCandidate } from "@/lib/parties/scb/client";
 
 export const Route = createFileRoute("/_app/parties/")({
   component: PartiesPage,
-  pendingComponent: () => <ListPageSkeleton />,
+  pendingComponent: ListPageSkeleton,
 });
+
+/** A refused POST, with the route's body so the toast can say why (not only "Det gick inte"). */
+class PostRefused extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(String(status));
+  }
+}
 
 async function post<T>(url: string, body?: unknown): Promise<T> {
   const res = await apiFetch(url, {
@@ -55,7 +72,8 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(String(res.status));
+  if (!res.ok)
+    throw new PostRefused(res.status, await res.json().catch(() => null));
   const json = (await res.json()) as { data: T };
   return json.data;
 }
@@ -70,6 +88,7 @@ function CounterpartsPage() {
   const t = useTranslations("parties");
   const tCommon = useTranslations("common");
   const locale = useLocale();
+  const errorLocale = locale as ErrorLocale;
   const { toast } = useToast();
   const { canWrite } = useCanWrite();
 
@@ -145,8 +164,22 @@ function CounterpartsPage() {
   }, []);
 
   const fail = useCallback(
-    () => toast({ title: t("cp_action_failed"), variant: "destructive" }),
-    [toast, t],
+    (err?: unknown) =>
+      toast({
+        title:
+          err instanceof PostRefused
+            ? getErrorMessage(err.body, {
+                statusCode: err.status,
+                locale: errorLocale,
+                fallback: t("cp_action_failed"),
+              })
+            : getErrorMessage(err, {
+                locale: errorLocale,
+                fallback: t("cp_action_failed"),
+              }),
+        variant: "destructive",
+      }),
+    [toast, t, errorLocale],
   );
 
   // Read new ledger suggestions and bank strings on the explicit action.
@@ -207,8 +240,8 @@ function CounterpartsPage() {
         [partyId],
       );
       reload();
-    } catch {
-      fail();
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -222,8 +255,8 @@ function CounterpartsPage() {
         partyId,
       ]);
       reload();
-    } catch {
-      fail();
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -253,8 +286,8 @@ function CounterpartsPage() {
       });
       setMerge(null);
       reload();
-    } catch {
-      fail();
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -324,8 +357,8 @@ function CounterpartsPage() {
       toast({ title: t("cp_renamed") });
       setRename(null);
       reload();
-    } catch {
-      fail();
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -340,8 +373,8 @@ function CounterpartsPage() {
       });
       toast({ title: t("cp_not_same_done") });
       reload();
-    } catch {
-      fail();
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -369,44 +402,66 @@ function CounterpartsPage() {
         }
       />
 
+      {/* Toolbar: the period filter first, search at the right end (V7 list toolbars). */}
       <div className="flex flex-wrap items-center gap-2">
+        <ContextPicker
+          ariaLabel={t("period_label")}
+          triggerLabel={period === "12m" ? t("period_12m") : t("period_all")}
+          items={[
+            { id: "12m", label: t("period_12m") },
+            { id: "all", label: t("period_all") },
+          ]}
+          value={period}
+          onChange={(id) => setPeriod(id as RegisterPeriod)}
+        />
         <ToolbarSearch
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("cp_search")}
           aria-label={t("cp_search")}
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
         />
-        <div className="ml-auto">
-          <ContextPicker
-            ariaLabel={t("period_label")}
-            triggerLabel={period === "12m" ? t("period_12m") : t("period_all")}
-            items={[
-              { id: "12m", label: t("period_12m") },
-              { id: "all", label: t("period_all") },
-            ]}
-            value={period}
-            onChange={(id) => setPeriod(id as RegisterPeriod)}
-          />
-        </div>
       </div>
 
-      {failed ? (
-        <AttnLine action={{ label: t("cp_retry"), onClick: reload }}>
-          {t("cp_load_failed")}
+      {/* A failed reload keeps the rows on screen, with one line above them. */}
+      {failed && list && (
+        <AttnLine action={{ label: tCommon("retry"), onClick: reload }}>
+          {tCommon("refresh_failed")}
         </AttnLine>
+      )}
+
+      {failed && !list ? (
+        <LoadError title={t("cp_load_failed")} onRetry={reload} />
       ) : loading && !list ? (
-        <div className="space-y-2" aria-busy>
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="ml-auto h-3.5 w-24" />
+              <Skeleton className="h-3.5 w-20" />
+            </div>
+          ))}
+        </LateReveal>
+      ) : rows.length === 0 && debounced ? (
+        <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+          <span>{t("cp_empty_search")}</span>
+          <Button variant="link" onClick={() => setQuery("")}>
+            {tCommon("clear_search")}
+          </Button>
         </div>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && period === "12m" ? (
+        // The default view is the last 12 months: older counterparts may exist.
         <EmptyState
-          title={debounced ? t("cp_empty_search") : t("cp_empty_title")}
-          description={
-            debounced ? t("empty_search_description") : t("cp_empty")
-          }
+          title={t("cp_empty_12m_title")}
+          description={t("cp_empty")}
+          secondaryActionLabel={t("cp_empty_show_all")}
+          onSecondaryAction={() => setPeriod("all")}
         />
+      ) : rows.length === 0 ? (
+        <EmptyState title={t("cp_empty_title")} description={t("cp_empty")} />
       ) : (
         <CounterpartList
           rows={rows}
@@ -435,7 +490,7 @@ function CounterpartsPage() {
       )}
 
       {list && list.counts.unnamedTransactions > 0 ? (
-        <p className="text-[12.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t("cp_unnamed", { count: list.counts.unnamedTransactions })}
           {" · "}
           <Link to={"/transactions" as string} className={QUIET_LINK_CLASS}>

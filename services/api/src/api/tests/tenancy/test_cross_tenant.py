@@ -347,8 +347,7 @@ CROSS_TENANT_ROUTES: list[CrossTenantRoute] = [
   CrossTenantRoute("DELETE", "/customers/{id}", _customer_row, status=404),
   CrossTenantRoute("GET", "/customers/{id}/personal-number", _customer_row, status=404),
   CrossTenantRoute("GET", "/suppliers/{id}", _supplier_row, status=404),
-  # PUT does not tell PGRST116 apart from a failed update: SUPPLIER_UPDATE_FAILED (500), as in Accounted.
-  CrossTenantRoute("PUT", "/suppliers/{id}", _supplier_row, {"name": "Nytt namn"}, status=500),
+  CrossTenantRoute("PUT", "/suppliers/{id}", _supplier_row, {"name": "Nytt namn"}, status=404),
   CrossTenantRoute("DELETE", "/suppliers/{id}", _supplier_row, status=404),
   CrossTenantRoute("GET", "/articles/{id}", _article_row, status=404),
   CrossTenantRoute("PATCH", "/articles/{id}", _article_row, {"active": False}, status=404),

@@ -14,13 +14,14 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.invariants import is_legal_person_org_number, org_number_key
 from api.common.js_regex import js_re
 from api.common.observability.redact import iso_string
 from api.common.zod import js_trim
 from api.parties.collation import sv_key
 from api.parties.scb.config import ScbConfig
 from api.parties.scb.map import ScbCompanyRow, ScbFact, facts_from_scb_company, js_string
-from api.parties.scb.org_number import is_legal_person_org_number, to_pe_org_nr
+from api.parties.scb.org_number import to_pe_org_nr
 from api.parties.scb.transport import Method, scb_json
 
 SCB_ORG_VARIABLE = "OrgNr (10 siffror)"
@@ -183,9 +184,9 @@ class ScbClient:
     return await self.json(self.config, "GET", "/api/Je/KategorierMedKodtabeller", None)
 
   async def lookup_by_org_number(self, org_number: str) -> ScbLookupResult:
-    if not is_legal_person_org_number(org_number):
+    org10 = org_number_key(org_number)
+    if org10 is None or not is_legal_person_org_number(org_number):
       raise ValueError("SCB-uppslag görs bara på organisationsnummer för juridiska personer.")
-    org10 = _NON_DIGIT.sub("", org_number)
     pe_org_nr = to_pe_org_nr(org10)
     fetched_at = iso_string(datetime.now(UTC))
     rows = await self.json(self.config, "POST", "/api/Je/HamtaForetag", identity_lookup_body(org10))

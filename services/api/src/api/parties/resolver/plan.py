@@ -188,7 +188,7 @@ def plan_alias(i: PlanInput) -> AliasDecision:
     )
 
   # 3. The company booked this text before, under a party of its own. A suggested party is skipped when the
-  # classifier says the text names no counterpart, so a salary line never lands on a "Lön Jakob" suggestion.
+  # classifier says the text names no counterpart, so a salary line never lands on a "Lön Anna" suggestion.
   if i.ledger and (i.ledger.confirmed or pre.label not in _NO_COUNTERPART_LABELS):
     lg = i.ledger
     return _decision(

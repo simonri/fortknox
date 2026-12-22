@@ -94,7 +94,7 @@ async def get_expectations(ctx: RouteContext) -> Response:
   patterns = await expectations_read.load_expectations(ctx.session, ctx.company_id, today)
   open_purchases = await purchases_without_underlag.fetch_purchases_without_underlag(ctx.session, ctx.company_id)
   upcoming = await expectations.upcoming_expectations(ctx.session, patterns, today)
-  logos = await vendor_logos.vendor_logo_urls([{"key": e["key"], "name": e["counterparty"]} for e in upcoming])
+  logos = await vendor_logos.vendor_logo_urls([{"key": e["key"], "name": e["counterparty"]} for e in upcoming], session=ctx.session)
   data: expectations.ExpectationsResponse = {
     "horizon_days": expectations.HORIZON_DAYS,
     "expectations": [{**e, "logo_url": logos.get(e["key"])} for e in upcoming],

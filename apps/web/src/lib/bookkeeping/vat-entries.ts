@@ -6,7 +6,7 @@ import {
   PINNED_JURISDICTION,
   resolveAccountRole,
 } from "@/lib/bookkeeping/account-roles";
-import { grossVat } from "@/lib/bookkeeping/gross-split";
+import { grossVat, netVat } from "@/lib/bookkeeping/gross-split";
 import { getOutputVatAccount } from "@/lib/bookkeeping/invoice-accounts";
 import { isRateBearing } from "@/lib/bookkeeping/vat-registration";
 import { roundOre } from "@/lib/money";
@@ -629,9 +629,7 @@ function fiktivMomsLines(
   vatRate: number,
   isDomestic: boolean,
 ): CreateJournalEntryLineInput[] {
-  // Fortknox: the pin rounds with netVat; the API books Math.round until bookkeeping.delta.23 lands, and the lines the
-  // browser computes must be the ones it books.
-  const vatAmount = Math.round(baseAmount * vatRate * 100) / 100;
+  const vatAmount = netVat(baseAmount, vatRate);
 
   // Determine output account based on rate
   let outputAccount: string;

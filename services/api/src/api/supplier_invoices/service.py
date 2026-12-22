@@ -235,6 +235,31 @@ async def complete_bokio_supplier_invoice(
   return await complete(session, company_id, consent_id, invoice_id, run_id, source, expected, plan, dry_run)
 
 
+async def repair_fortnox_supplier_invoice_numbers(
+  session: AsyncSession,
+  company_id: UUID | None,
+  rows: Any,
+  actor: dict[str, Any] | None,
+  dry_run: bool = True,
+  correlation_id: UUID | None = None,
+) -> dict[str, Any]:
+  """The `repair_fortnox_supplier_invoice_numbers(p_company_id, p_rows, p_actor, p_dry_run, p_correlation_id)` RPC
+  (db_objects: purchasing, python_service): puts the supplier's own number on invoices the Fortnox import stored under
+  their löpnummer, reporting {company_id, dry_run, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`.
+  Stub (PLAN 4.10), needed by parties.tests.02."""
+  raise PortStub("function:repair_fortnox_supplier_invoice_numbers")
+
+
+async def revert_fortnox_supplier_invoice_numbers(
+  session: AsyncSession, company_id: UUID | None, correlation_id: UUID | None, actor: dict[str, Any] | None, dry_run: bool = True
+) -> dict[str, Any]:
+  """The `revert_fortnox_supplier_invoice_numbers(p_company_id, p_correlation_id, p_actor, p_dry_run)` RPC (db_objects:
+  purchasing, python_service): undoes one repair run in reverse write order, reporting {company_id, dry_run,
+  reverted_correlation_id, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`. Stub (PLAN 4.10), needed
+  by parties.tests.02."""
+  raise PortStub("function:revert_fortnox_supplier_invoice_numbers")
+
+
 async def load_attest_queues(session: AsyncSession, company_ids: list[str], today: str) -> dict[str, dict[str, Any]]:
   """src/lib/supplier-invoices/attest-queues.ts loadAttestQueues (purchasing.api.09), a stub (PLAN 4.10) for the byrå
   client list (tenancy.delta.01): each attesting company's AttestQueues {waiting, ready}, each an AttestQueue {count,

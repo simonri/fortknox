@@ -1,46 +1,32 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/articles/page.tsx; its loading.tsx is the route's pendingComponent (ArticlesLoading below). Fortknox: the register is GET /articles?include_inactive=1 (the browser Supabase read selected every article of the company, deactivated ones included; the route orders by name then id, the read by name), fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation is useAppRouter and the router-state useSearchParams/usePathname, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next/link is the router's Link, next-intl is use-intl. The export menu and the import button are reports' and import_export's stubs (render nothing).
+// Port of Accounted's src/app/(dashboard)/articles/page.tsx; its loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation is useAppRouter and the router-state useSearchParams/usePathname, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next/link is the router's Link, next-intl is use-intl. The import/export menu is import_export's stub (renders nothing).
 
-import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
+import { CreateDrawer } from "@fortknox/ui/components/create-drawer";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@fortknox/ui/components/dialog";
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
+  SHOW_MORE_STEP,
+  ShowMoreFooter,
+  SortableTh,
+  TD_CLASS,
+} from "@fortknox/ui/components/dry-table";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronUp,
-  Lock,
-  Package,
-  Plus,
-} from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ActivateAccountsDialog } from "@/components/bookkeeping/ActivateAccountsDialog";
 import { ContextPicker } from "@/components/common/ContextPicker";
-import { RegisterImportButton } from "@/components/import/RegisterImportButton";
-import { ReportExportMenu } from "@/components/reports/ReportExportMenu";
-import { EmptyState } from "@/components/ui/empty-state";
-import { useCompany } from "@/contexts/CompanyContext";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import { CubeIcon, LockClosedIcon, PlusIcon } from "@/components/icons";
+import { RegisterActionsMenu } from "@/components/import/RegisterActionsMenu";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import {
   ALL_CURRENCIES,
   listArticleCurrencies,
@@ -58,17 +44,20 @@ import {
   throwOnStructuredError,
   useSubmitWithAccountActivation,
 } from "@/lib/hooks/use-submit-with-account-activation";
+import { useUrlSort } from "@/lib/hooks/use-url-sort";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import {
   usePathname,
   useSearchParams,
 } from "@/lib/navigation/use-search-params";
-import { cn, formatCurrency } from "@/lib/utils";
+import { useArticles } from "@/lib/reference-data/hooks";
+import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
+import { cn, formatRowAmount } from "@/lib/utils";
 import type { Article, ArticleType, CreateArticleInput } from "@/types";
 
 export const Route = createFileRoute("/_app/articles/")({
   component: ArticlesPage,
-  pendingComponent: ArticlesLoading,
+  pendingComponent: ListPageSkeleton,
 });
 
 const ArticleForm = lazy(() => import("@/components/articles/ArticleForm"));
@@ -96,7 +85,6 @@ type SortColumn =
   | "unit"
   | "price_excl_vat"
   | "vat_rate";
-type SortDir = "asc" | "desc";
 
 const SORTABLE_COLUMNS: ReadonlyArray<SortColumn> = [
   "name",
@@ -106,19 +94,27 @@ const SORTABLE_COLUMNS: ReadonlyArray<SortColumn> = [
   "price_excl_vat",
   "vat_rate",
 ];
-const INITIAL_VISIBLE_ROWS = 100;
 
 function compareStrings(a: string, b: string): number {
   return a.localeCompare(b, "sv", { sensitivity: "base" });
 }
 
 function ArticlesPageInner() {
-  const { company } = useCompany();
   const { canWrite } = useCanWrite();
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // The register from the session cache (lib/reference-data), inactive
+  // articles included. A create refreshes every picker.
+  const {
+    articles,
+    isLoading,
+    error: articlesError,
+    refresh: refreshArticles,
+  } = useArticles({ includeInactive: true });
+  // A failed first load says so in place of the rows; a failed refresh keeps
+  // the rows on screen and says so in one line above them.
+  const loadFailed = Boolean(articlesError) && articles.length === 0;
+  const refreshFailed = Boolean(articlesError) && articles.length > 0;
   const [searchTerm, setSearchTerm] = useState("");
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
+  const [visibleCount, setVisibleCount] = useState(SHOW_MORE_STEP);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const { toast } = useToast();
@@ -130,64 +126,16 @@ function ArticlesPageInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const sortParam = searchParams.get("sort");
-  const dirParam = searchParams.get("dir");
   // Currency scope (#1189). In the URL like the sort, so a filtered register
   // survives opening an article and coming back, and can be linked to.
   const currencyParam = searchParams.get("currency");
   // Default to the user's own article numbering (numeric-aware), issue #1053.
-  const sortColumn: SortColumn = (
-    SORTABLE_COLUMNS as ReadonlyArray<string>
-  ).includes(sortParam ?? "")
-    ? (sortParam as SortColumn)
-    : "article_number";
-  const sortDir: SortDir = dirParam === "desc" ? "desc" : "asc";
-
-  const updateSort = useCallback(
-    (column: SortColumn) => {
-      setVisibleCount(INITIAL_VISIBLE_ROWS);
-      const params = new URLSearchParams(searchParams.toString());
-      let nextDir: SortDir = "asc";
-      if (column === sortColumn) {
-        nextDir = sortDir === "asc" ? "desc" : "asc";
-      }
-      params.set("sort", column);
-      params.set("dir", nextDir);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [searchParams, sortColumn, sortDir, router, pathname],
-  );
-
-  async function fetchArticles() {
-    if (!company) return;
-    setIsLoading(true);
-    // Every article of the active company, the deactivated ones too (the list marks them Inaktiv), by name.
-    let data: Article[] | null = null;
-    let error = false;
-    try {
-      const res = await apiFetch("/articles?include_inactive=1");
-      if (res.ok) data = ((await res.json()) as { data: Article[] }).data;
-      else error = true;
-    } catch {
-      error = true;
-    }
-
-    if (error) {
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
-    } else {
-      setArticles(data || []);
-    }
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    fetchArticles();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const resetVisible = useCallback(() => setVisibleCount(SHOW_MORE_STEP), []);
+  const {
+    column: sortColumn,
+    direction: sortDir,
+    toggle: updateSort,
+  } = useUrlSort(SORTABLE_COLUMNS, "article_number", resetVisible);
 
   // Create runs through useSubmitWithAccountActivation so an ACCOUNTS_NOT_IN_CHART
   // response (revenue account not yet activated) opens the standard
@@ -212,12 +160,12 @@ function ArticlesPageInner() {
     setIsCreating(true);
     pendingCreateRef.current = data;
     try {
-      const result = await runCreate();
+      await runCreate();
       toast({
         title: t("created_title"),
         description: t("created_description", { name: data.name }),
       });
-      setArticles([...articles, result.data]);
+      await invalidateReferenceData("ref:articles");
       setIsDialogOpen(false);
     } catch (err) {
       // The user closing the activation dialog is not an error worth toasting.
@@ -248,7 +196,7 @@ function ArticlesPageInner() {
 
   const updateCurrencyFilter = useCallback(
     (next: string) => {
-      setVisibleCount(INITIAL_VISIBLE_ROWS);
+      setVisibleCount(SHOW_MORE_STEP);
       const params = new URLSearchParams(searchParams.toString());
       if (next === ALL_CURRENCIES) params.delete("currency");
       else params.set("currency", next);
@@ -304,101 +252,53 @@ function ArticlesPageInner() {
   }, [filteredArticles, sortColumn, sortDir]);
   const visibleArticles = sortedArticles.slice(0, visibleCount);
 
-  // Sortable dry-table head: the button inherits the TH typography and only
-  // adds the direction affordance.
-  // biome-ignore lint/correctness/noComponentHookFactories: Accounted declares the header inside the register, where it reads the sort state; kept as ported (PLAN 1).
-  function SortableTh({
-    column,
-    label,
-    className,
-  }: {
-    column: SortColumn;
-    label: string;
-    className?: string;
-  }) {
-    const isActive = sortColumn === column;
-    const Icon = isActive
-      ? sortDir === "asc"
-        ? ChevronUp
-        : ChevronDown
-      : ChevronsUpDown;
-    return (
-      <th className={cn(TH_CLASS, className)}>
-        <button
-          type="button"
-          onClick={() => updateSort(column)}
-          className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground"
-        >
-          {label}
-          <Icon className="h-3 w-3 opacity-70" aria-hidden="true" />
-        </button>
-      </th>
-    );
-  }
-
   return (
     <div className="space-y-8">
-      {/* Page header (concept scene 27): title + import + export + Ny artikel */}
+      {/* Page header (concept scene 27): title + import/export menu + Ny artikel */}
       <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-          {t("title")}
-        </h1>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <RegisterImportButton entity="articles" />
-          <ReportExportMenu
-            size="sm"
-            items={[
-              { format: "xlsx", href: "/api/export/articles" },
-              { format: "csv", href: "/api/export/articles?format=csv" },
-            ]}
-          />
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button
-                size="sm"
-                disabled={!canWrite}
-                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-              >
-                {canWrite ? (
-                  <Plus className="mr-2 h-4 w-4" />
-                ) : (
-                  <Lock className="mr-2 h-4 w-4" />
-                )}
-                {t("new_article")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{t("add_article")}</DialogTitle>
-              </DialogHeader>
-              <Suspense fallback={<ArticleFormLoading />}>
-                <ArticleForm
-                  onSubmit={handleCreateArticle}
-                  isLoading={isCreating}
-                  onCancel={() => setIsDialogOpen(false)}
-                />
-              </Suspense>
-            </DialogContent>
-          </Dialog>
-        </div>
+        <h1 className="page-header-title">{t("title")}</h1>
+        <PageHeaderActions className="flex flex-wrap items-center justify-end gap-2">
+          <RegisterActionsMenu entity="articles" />
+          <Button
+            size="toolbar"
+            disabled={!canWrite}
+            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+            onClick={() => setIsDialogOpen(true)}
+          >
+            {canWrite ? (
+              <PlusIcon className="h-4 w-4" />
+            ) : (
+              <LockClosedIcon className="h-4 w-4" />
+            )}
+            {t("new_article")}
+          </Button>
+          {/* A small record is created in a drawer over its list (V7 creation
+              forms): the list stays in place behind it. */}
+          <CreateDrawer
+            open={isDialogOpen}
+            onOpenChange={setIsDialogOpen}
+            title={t("new_article")}
+            formId="create-article-form"
+            submitLabel={t("create_submit")}
+            submitting={isCreating}
+          >
+            <Suspense fallback={<ArticleFormLoading />}>
+              <ArticleForm
+                onSubmit={handleCreateArticle}
+                isLoading={isCreating}
+                formId="create-article-form"
+              />
+            </Suspense>
+          </CreateDrawer>
+        </PageHeaderActions>
       </div>
 
-      {/* Toolbar: search, plus the currency scope far right (convention 8) */}
+      {/* Toolbar: the currency filter, then search at the right end (V7 list toolbars) */}
       <div className="flex flex-wrap items-center gap-2">
-        <ToolbarSearch
-          containerClassName="min-w-[190px]"
-          placeholder={t("search_placeholder")}
-          value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setVisibleCount(INITIAL_VISIBLE_ROWS);
-          }}
-        />
         {/* A single-currency register needs no scope: the chip would be a
             control with one meaningful position. */}
         {availableCurrencies.length > 1 && (
           <ContextPicker
-            className="ml-auto"
             ariaLabel={t("currency_filter_aria")}
             value={currencyFilter}
             onChange={updateCurrencyFilter}
@@ -413,78 +313,118 @@ function ArticlesPageInner() {
             ]}
           />
         )}
+        <ToolbarSearch
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
+          placeholder={t("search_placeholder")}
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setVisibleCount(SHOW_MORE_STEP);
+          }}
+        />
       </div>
 
+      {refreshFailed && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void refreshArticles(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="ml-auto hidden h-3.5 w-20 md:block" />
+              <Skeleton className="hidden h-3.5 w-10 sm:block" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="hidden h-3.5 w-10 sm:block" />
+            </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void refreshArticles()}
+        />
       ) : sortedArticles.length === 0 ? (
         searchTerm ? (
-          <EmptyState
-            icon={Package}
-            title={t("no_search_results_title")}
-            description={
-              // The currency scope is part of why nothing matched, so it has to
-              // be named: otherwise the register reads as empty of the term
-              // when it is only empty inside the active scope.
-              // data-ph-mask: the search term is what the user typed.
-              <span data-ph-mask="">
-                {currencyFilter === ALL_CURRENCIES
-                  ? t("no_search_results_description", { term: searchTerm })
-                  : t("no_search_results_in_currency_description", {
-                      term: searchTerm,
-                      currency: currencyFilter,
-                    })}
-              </span>
-            }
-          />
+          <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+            {/* The currency scope is part of why nothing matched, so it has to
+                be named: otherwise the register reads as empty of the term
+                when it is only empty inside the active scope.
+                data-ph-mask: the search term is what the user typed. */}
+            <span data-ph-mask="">
+              {currencyFilter === ALL_CURRENCIES
+                ? t("no_search_results_description", { term: searchTerm })
+                : t("no_search_results_in_currency_description", {
+                    term: searchTerm,
+                    currency: currencyFilter,
+                  })}
+            </span>
+            <Button variant="link" onClick={() => setSearchTerm("")}>
+              {tCommon("clear_search")}
+            </Button>
+          </div>
         ) : (
           <EmptyState
-            icon={Package}
+            icon={CubeIcon}
             title={t("empty_title")}
             description={t("empty_description")}
-            actionLabel={canWrite ? t("empty_action") : undefined}
+            actionLabel={canWrite ? t("new_article") : undefined}
             onAction={canWrite ? () => setIsDialogOpen(true) : undefined}
           />
         )
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="-mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
-                  <SortableTh column="article_number" label={t("col_number")} />
                   <SortableTh
-                    column="name"
+                    direction={sortColumn === "article_number" ? sortDir : null}
+                    onSort={() => updateSort("article_number")}
+                    label={t("col_number")}
+                  />
+                  <SortableTh
+                    direction={sortColumn === "name" ? sortDir : null}
+                    onSort={() => updateSort("name")}
                     label={t("col_name")}
                     className="w-full"
                   />
                   <SortableTh
-                    column="type"
+                    direction={sortColumn === "type" ? sortDir : null}
+                    onSort={() => updateSort("type")}
                     label={t("col_type")}
                     className="hidden md:table-cell"
                   />
                   <SortableTh
-                    column="unit"
+                    direction={sortColumn === "unit" ? sortDir : null}
+                    onSort={() => updateSort("unit")}
                     label={t("col_unit")}
                     className="hidden text-right sm:table-cell"
                   />
                   <SortableTh
-                    column="price_excl_vat"
+                    direction={sortColumn === "price_excl_vat" ? sortDir : null}
+                    onSort={() => updateSort("price_excl_vat")}
                     label={t("col_price")}
                     className="text-right"
                   />
                   <SortableTh
-                    column="vat_rate"
+                    direction={sortColumn === "vat_rate" ? sortDir : null}
+                    onSort={() => updateSort("vat_rate")}
                     label={t("col_vat")}
                     className="hidden text-right sm:table-cell"
                   />
-                  <th className={cn(TH_CLASS, "text-right")}>
-                    {t("col_status")}
-                  </th>
                 </tr>
               </thead>
               <tbody className="stagger-enter">
@@ -502,14 +442,23 @@ function ArticlesPageInner() {
                     >
                       {article.article_number || "-"}
                     </td>
+                    {/* Active is the normal state and says nothing; an inactive
+                        article carries a muted suffix after its name. */}
                     <td className={cn(TD_CLASS, "max-w-0 w-full")}>
-                      <Link
-                        to={`/articles/${article.id}` as string}
-                        className="block truncate hover:underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {article.name}
-                      </Link>
+                      <span className="flex min-w-0 items-baseline gap-2">
+                        <Link
+                          to={`/articles/${article.id}` as string}
+                          className="truncate hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {article.name}
+                        </Link>
+                        {!article.active && (
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {t("status_inactive")}
+                          </span>
+                        )}
+                      </span>
                     </td>
                     <td
                       className={cn(
@@ -533,7 +482,10 @@ function ArticlesPageInner() {
                         "whitespace-nowrap text-right tabular-nums",
                       )}
                     >
-                      {formatCurrency(article.price_excl_vat, article.currency)}
+                      {formatRowAmount(
+                        article.price_excl_vat,
+                        article.currency,
+                      )}
                     </td>
                     <td
                       className={cn(
@@ -542,19 +494,6 @@ function ArticlesPageInner() {
                       )}
                     >
                       {article.vat_rate} %
-                    </td>
-                    <td
-                      className={cn(TD_CLASS, "whitespace-nowrap text-right")}
-                    >
-                      {article.active ? (
-                        <span className="text-muted-foreground">
-                          {t("status_active")}
-                        </span>
-                      ) : (
-                        <Badge variant="outline" className="font-normal">
-                          {t("status_inactive")}
-                        </Badge>
-                      )}
                     </td>
                   </tr>
                 ))}
@@ -567,19 +506,11 @@ function ArticlesPageInner() {
             {t("count_footer", { count: sortedArticles.length })}
           </p>
 
-          {visibleCount < sortedArticles.length && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setVisibleCount((count) => count + INITIAL_VISIBLE_ROWS)
-                }
-              >
-                {tCommon("load_more")}
-              </Button>
-            </div>
-          )}
+          <ShowMoreFooter
+            shown={visibleCount}
+            total={sortedArticles.length}
+            onMore={() => setVisibleCount((count) => count + SHOW_MORE_STEP)}
+          />
         </>
       )}
 
@@ -596,61 +527,8 @@ function ArticlesPageInner() {
 
 function ArticlesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Skeleton className="h-9 w-40" />
-            <Skeleton className="h-10 w-32" />
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton />}>
       <ArticlesPageInner />
     </Suspense>
-  );
-}
-
-/** src/app/(dashboard)/articles/loading.tsx: the route's pendingComponent. */
-function ArticlesLoading() {
-  return (
-    <div className="space-y-8">
-      {/* Title (24px) + export menu + "Ny artikel" action (pills) */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader title={<Skeleton className="h-4 w-32" />} />
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
-        </div>
-      </div>
-
-      {/* Search toolbar */}
-      <Skeleton className="h-9 w-full" />
-
-      {/* Borderless table: header row + single-line rows */}
-      <div>
-        <div className="flex h-10 items-center gap-4 border-b border-border px-4">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="ml-auto h-3 w-14" />
-        </div>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-40" />
-            <div className="flex items-center gap-6">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

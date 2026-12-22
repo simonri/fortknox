@@ -116,7 +116,7 @@ def catalog(db: str, normalize: bool) -> set[str]:
 
 
 def ref_sql(out: Path) -> None:
-  blocks = build_baseline.parse_dump(build_baseline.SCHEMA_SQL.read_text())
+  blocks = build_baseline.parse_dump(build_baseline.read_schema_sql())
   keep = [b["sql"] for b in blocks if b["type"] not in {"POLICY", "ROW SECURITY", "SCHEMA"} and not b["name"].startswith("SCHEMA ")]
   out.write_text("SET check_function_bodies = false;\n" + REF_PRELUDE + "\n\n".join(keep) + "\n")
 

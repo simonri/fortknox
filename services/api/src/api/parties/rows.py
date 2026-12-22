@@ -6,6 +6,7 @@ Ids are bound as text and cast by Postgres, so a malformed id is the database's 
 it. Column names come from the route code, never from the request.
 """
 
+import json
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
@@ -19,6 +20,7 @@ __all__ = ["DbResult", "bind", "insert_returning", "json_rows", "select_rows", "
 
 # Columns that are uuids: bound as text and cast, so a bad value is refused by Postgres (22P02).
 _UUID_COLUMNS = frozenset({"id", "company_id", "user_id", "party_id", "customer_id", "supplier_id", "article_id", "merged_into"})
+_JSONB_COLUMNS = frozenset({"default_dimensions"})
 
 
 def bind(value: Any) -> Any:
@@ -28,8 +30,18 @@ def bind(value: Any) -> Any:
   return value
 
 
-def _placeholder(column: str) -> str:
-  return f"CAST(CAST(:{column} AS text) AS uuid)" if column in _UUID_COLUMNS else f":{column}"
+def _placeholder(column: str, param: str) -> str:
+  if column in _JSONB_COLUMNS:
+    return f"CAST(:{param} AS jsonb)"
+  return f"CAST(CAST(:{param} AS text) AS uuid)" if column in _UUID_COLUMNS else f":{param}"
+
+
+def _bind_column(column: str, value: Any) -> Any:
+  if value is None:
+    return None
+  if column in _JSONB_COLUMNS:
+    return json.dumps(value)
+  return str(value) if column in _UUID_COLUMNS else bind(value)
 
 
 def _where(filters: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -57,10 +69,10 @@ async def select_rows(session: AsyncSession, table: str, filters: Mapping[str, A
 async def insert_returning(session: AsyncSession, table: str, values: Mapping[str, Any]) -> DbResult:
   """`.insert(values).select().single()`: the inserted row."""
   columns = list(values)
-  params = {c: (str(v) if c in _UUID_COLUMNS and v is not None else bind(v)) for c, v in values.items()}
+  params = {c: _bind_column(c, v) for c, v in values.items()}
   return await attempt(
     session,
-    f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(_placeholder(c) for c in columns)}) RETURNING *",
+    f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(_placeholder(c, c) for c in columns)}) RETURNING *",
     params,
   )
 
@@ -69,7 +81,6 @@ async def update_returning(session: AsyncSession, table: str, values: Mapping[st
   """`.update(values).eq(...)...select()`: the updated rows. An empty update rewrites nothing and still answers the
   matched rows, as PostgREST's empty PATCH did."""
   where, params = _where(filters)
-  assignments = ", ".join(f"{c} = {_placeholder('v_' + c) if c not in _UUID_COLUMNS else f'CAST(CAST(:v_{c} AS text) AS uuid)'}" for c in values) or "id = id"
-  for c, v in values.items():
-    params[f"v_{c}"] = str(v) if c in _UUID_COLUMNS and v is not None else bind(v)
+  assignments = ", ".join(f"{c} = {_placeholder(c, f'v_{c}')}" for c in values) or "id = id"
+  params |= {f"v_{c}": _bind_column(c, v) for c, v in values.items()}
   return await attempt(session, f"UPDATE {table} SET {assignments} WHERE {where} RETURNING *", params)

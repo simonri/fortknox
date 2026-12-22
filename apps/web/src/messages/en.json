@@ -11926,15 +11926,7 @@
     "col_price": "Price excl. VAT",
     "col_vat": "VAT",
     "activate_and_save": "Activate and save",
-    "count_footer": "{count, plural, one {1 article} other {# articles}}",
-    "add_article": "Add article",
-    "load_failed_description": "Check your connection and try again.",
-    "no_search_results_title": "No matches",
-    "empty_action": "Add article",
-    "status_active": "Active",
-    "per_unit": "per {unit}",
-    "vat_label_value": "{rate} % VAT",
-    "col_status": "Status"
+    "count_footer": "{count, plural, one {1 article} other {# articles}}"
   },
   "article_detail": {
     "edit": "Edit",
@@ -11976,10 +11968,7 @@
     "deleted_title": "Article deleted",
     "delete_failed_title": "Could not delete article",
     "activate_and_save": "Activate and save",
-    "not_found": "Article not found",
-    "status_active": "Active",
-    "no_details": "No additional details",
-    "load_failed_description": "Article not found."
+    "not_found": "Article not found"
   },
   "form_article": {
     "type_label": "Type",

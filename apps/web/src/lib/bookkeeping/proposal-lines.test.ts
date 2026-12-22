@@ -189,10 +189,9 @@ describe("staticTemplateToFormLines", () => {
     ]);
   });
 
-  it("uses the engine's plain rounding for fiktiv moms (no EPSILON nudge)", () => {
-    // 8.62 * 0.25 = 2.155 stored as 2.1549999...: the engine's
-    // Math.round(x*100)/100 gives 2.15; roundOre would give 2.16 and the
-    // prefill would diverge from the booked verifikat by 1 ore.
+  it("rounds a half öre of fiktiv moms with roundOre, as vat-entries.ts does at f55bc8614", () => {
+    // 8.62 * 0.25 = 2.155 stored as 2.1549999...: at b0b481b9d
+    // Math.round(x*100)/100 gave 2.15; netVat rounds it to 2.16.
     const lines = staticTemplateToFormLines(
       template({
         id: "rc_rounding",
@@ -206,10 +205,10 @@ describe("staticTemplateToFormLines", () => {
       8.62,
     );
     expect(lines.find((l) => l.account_number === "2645")?.debit_amount).toBe(
-      "2.15",
+      "2.16",
     );
     expect(lines.find((l) => l.account_number === "2614")?.credit_amount).toBe(
-      "2.15",
+      "2.16",
     );
   });
 

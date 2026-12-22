@@ -1,11 +1,11 @@
 """Ports of the party register, list, registry, resolver and enrichment route tests (parties.api.01):
 
 - src/app/api/parties/__tests__/route.test.ts, the GET /parties, GET /parties/[id] and POST /parties/suggest cases
-  (8 of 20; the decide/merge/promote cases are in test_party_routes.py)
+  (9 of 21; the decide/merge/promote cases are in test_party_routes.py)
 - src/app/api/parties/__tests__/counterparts.test.ts, the GET /parties/list and POST /parties/resolver/run cases (6 of
   10; the aliases cases are in test_party_routes.py)
 - src/app/api/parties/registry/__tests__/route.test.ts (9 cases)
-- src/app/api/parties/resolver/cron/__tests__/route.test.ts (4 cases; 3 ported, 1 dropped)
+- src/app/api/parties/resolver/cron/__tests__/route.test.ts (5 cases; 4 ported, 1 dropped)
 - src/app/api/parties/[id]/enrich/__tests__/route.test.ts (21 cases)
 
 The register, list, suggest and resolver cases mocked the lib function the route calls (getRegister, getDossier,
@@ -19,14 +19,14 @@ CRON_SECRET (PLAN 4.5). The listing failure, which the route answered 500 `{fail
 the worker record the failed run (the accrual cron's precedent).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 from api.models.user import User
-from api.parties import ai_name, jobs
+from api.parties import ai_name, jobs, register_endpoints
 from api.parties import list as list_module
 from api.parties import register as register_module
 from api.parties import suggest as suggest_module
@@ -37,7 +37,8 @@ from api.parties.scb import config as scb_config
 from api.parties.scb.client import ScbCandidate, ScbLookupResult, ScbSearchResult
 from api.parties.scb.map import ScbFact
 from api.settings import settings
-from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_party, insert_supplier, row
+from api.tests.parties.conftest import anonymous, as_viewer, insert_customer, insert_party, insert_supplier, refuse, row
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -118,7 +119,14 @@ class TestGetPartyDossier:
     res = await client.get(f"/parties/{PARTY}")
     assert res.status_code == 200
     assert res.json()["data"]["party"]["displayName"] == "Loopia AB"
-    assert get_dossier.args == [(company, PARTY, {})]
+    # No period named: the whole history.
+    assert get_dossier.args == [(company, PARTY, {"period": "all"})]
+
+  async def test_reads_the_stats_for_the_period_the_list_shows(self, client: httpx.AsyncClient, company: UUID, get_dossier: Calls) -> None:
+    get_dossier.result = {"party": {"id": PARTY}, "facts": [], "identities": [], "decisions": [], "vouchers": [], "similar": []}
+    await client.get(f"/parties/{PARTY}", params={"period": "12m"})
+    await client.get(f"/parties/{PARTY}", params={"period": "forever"})
+    assert get_dossier.args == [(company, PARTY, {"period": "12m"}), (company, PARTY, {"period": "all"})]
 
 
 class TestSuggest:
@@ -327,7 +335,7 @@ class TestResolverCron:
     async def resolve(_s: AsyncSession, company_id: Any, **_: Any) -> RunSummary:
       state["called"].append(company_id)
       return RunSummary(
-        company_id=company_id, strings=3, already_resolved=1, planned=2, by_band={"link": 1, "tentative": 0, "nil": 1}, model_lines=1, written=2
+        company_id=company_id, strings=3, already_resolved=1, planned=2, by_band={"link": 1, "tentative": 0, "nil": 1}, model_lines=2, model_failed=1, written=2
       )
 
     async def commit() -> None:
@@ -350,7 +358,38 @@ class TestResolverCron:
     cron["companies"] = ["a", "a", "b"]
     summary = (await jobs.resolve_counterparts()).to_dict()
     assert cron["called"] == ["a", "b"]
-    assert (summary["total"], summary["written"], summary["strings"]) == (2, 4, 6)
+    # Strings left unread by a failed model batch are counted, not hidden.
+    assert (summary["total"], summary["written"], summary["strings"], summary["modelLines"], summary["modelFailed"]) == (2, 4, 6, 4, 2)
+
+  async def test_a_company_behind_more_than_1000_recent_transactions_still_runs(
+    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    other = await make_company(session, user)
+
+    async def seed(company_id: UUID, count: int, days_ago: int) -> None:
+      await session.execute(
+        text("""
+          INSERT INTO transactions (user_id, company_id, date, description, amount, currency)
+          SELECT :u, :c, CURRENT_DATE - CAST(:days AS int), 'Köp ' || i, -1, 'SEK' FROM generate_series(1, CAST(:n AS int)) i
+        """),
+        {"u": user.id, "c": company_id, "days": days_ago, "n": count},
+      )
+
+    await seed(company, 1000, 1)
+    await seed(other, 1, 1)
+    await seed(await make_company(session, user), 1, 40)
+
+    class SessionContext:
+      async def __aenter__(self) -> AsyncSession:
+        return session
+
+      async def __aexit__(self, *args: Any) -> None:
+        return None
+
+    monkeypatch.setattr(jobs, "AsyncSessionMaker", SessionContext)
+    active = await jobs.active_company_ids()
+    assert len(active) == 2
+    assert set(active) == {company, other}
 
   async def test_reports_a_failed_company_listing_without_leaking_the_error_text(self, cron: dict[str, Any]) -> None:
     cron["companies"] = RuntimeError("relation missing")
@@ -367,6 +406,20 @@ async def facts(session: AsyncSession, party: UUID) -> list[dict[str, Any]]:
     text("SELECT field, value, source, reference, superseded_at FROM party_facts WHERE party_id = :p ORDER BY recorded_at, field"), {"p": party}
   )
   return [dict(r) for r in rows.mappings()]
+
+
+def read_party_as(monkeypatch: pytest.MonkeyPatch, org_number: str) -> None:
+  """The route reads the party with this number. parties_org_number_check stores ten digits only, so a written form
+  that column refuses is put in the answer, as the TS suite does with its queued rows."""
+  real = register_endpoints.attempt
+
+  async def read(session: AsyncSession, sql: str, params: Any = None) -> Any:
+    answer = await real(session, sql, params)
+    if sql.startswith("SELECT id::text AS id, display_name, org_number"):
+      return replace(answer, rows=[{**dict(r), "org_number": org_number} for r in answer.rows])
+    return answer
+
+  monkeypatch.setattr(register_endpoints, "attempt", read)
 
 
 class TestEnrich:
@@ -387,6 +440,35 @@ class TestEnrich:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb
   ) -> None:
     party = await insert_party(session, company, user.id, org_number="8001011234")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "SCB_NOT_A_LEGAL_PERSON"
+    assert scb.lookups == []
+
+  async def test_looks_up_a_number_stored_in_its_twelve_digit_form(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    sent: list[Any] = []
+
+    async def json_(_config: Any, _method: str, _path: str, body: Any) -> Any:
+      sent.append(body)
+      return [{"OrgNr": "5560125790", "Företagsnamn": "AKTIEBOLAGET VOLVO"}]
+
+    real = scb_client.ScbClient(scb_config.ScbConfig("https://scb.test", b"x", "p", 1), json=json_)
+    monkeypatch.setattr(scb_client, "create_scb_client", lambda *_a, **_k: real)
+    party = await insert_party(session, company, user.id, org_number="5560125790")
+    read_party_as(monkeypatch, "165560125790")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 200
+    assert res.json()["data"]["found"] is True
+    assert sent == [scb_client.identity_lookup_body("5560125790")]
+    assert {f["reference"]["pe_org_nr"] for f in await facts(session, party)} == {"165560125790"}
+
+  async def test_refuses_a_foreign_number_whose_digits_read_as_a_swedish_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    party = await insert_party(session, company, user.id, org_number="5560125790")
+    read_party_as(monkeypatch, "BE5560125790")
     res = await client.post(f"/parties/{party}/enrich")
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "SCB_NOT_A_LEGAL_PERSON"
@@ -464,6 +546,20 @@ class TestEnrich:
     assert (stored["display_name"], stored["legal_name"]) == ("Webhallen Sverige AB", "WEBHALLEN SVERIGE AB")
     assert (await row(session, "suppliers", supplier))["name"] == "Webhallen Sverige AB"
     assert (await row(session, "customers", customer))["name"] == "Webhallen Sverige AB"
+
+  async def test_keeps_the_supplier_and_customer_names_when_the_database_refuses_the_rename(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb
+  ) -> None:
+    # parties_share_register_guard refuses a member's rename of a party the aktiebok names (no upstream case).
+    party = await insert_party(session, company, user.id, display_name="Webhallen Oktober", org_number="5565588224")
+    supplier = await insert_supplier(session, company, user.id, name="Webhallen Oktober", party_id=party)
+    await refuse(session, "parties", when="BEFORE UPDATE OF display_name", message="SHARE_REGISTER_HOLDER_ADMIN_ONLY", errcode="42501")
+    scb.lookup_result = lookup("165565588224", [("legal_name", "WEBHALLEN SVERIGE AB")], "2026-09-05T10:00:00Z")
+    res = await client.post(f"/parties/{party}/enrich")
+    assert res.status_code == 200
+    assert res.json()["data"]["renamedTo"] is None
+    assert (await row(session, "parties", party))["display_name"] == "Webhallen Oktober"
+    assert (await row(session, "suppliers", supplier))["name"] == "Webhallen Oktober"
 
   async def test_keeps_a_display_name_that_already_is_the_registry_name_spelling_aside(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, scb: Scb

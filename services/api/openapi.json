@@ -12269,6 +12269,147 @@
         ]
       }
     },
+    "/customers/merge": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Merge duplicate customers into the one that stays",
+        "description": "The same service as v1 POST /customers/merge and the approval of gnubok_merge_customers.",
+        "operationId": "merge_customers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/customers/merge/undo": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Undo a customer merge",
+        "operationId": "undo_customer_merge",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/customers/{customer_id}/collections-exclusion": {
+      "patch": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Keep a customer out of collections",
+        "description": "The daily collections batch never proposes a marked customer's invoices, and a handover or a start from the invoice\nis refused (eligibility block debtor_excluded); cases already open carry on. Answers only while collections is\noffered to the company (the customer_exclusion start path), before activation too.",
+        "operationId": "set_collections_exclusion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{customer_id}/reminders-exclusion": {
+      "patch": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Keep a customer out of payment reminders",
+        "description": "The reminder policy then skips every invoice of the customer, in the daily batch and when a person picks one.",
+        "operationId": "set_reminders_exclusion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/suppliers": {
       "get": {
         "tags": [
@@ -16856,7 +16997,7 @@
           "parties"
         ],
         "summary": "Correct what bank strings mean",
-        "description": "The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,\ndisagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the\nparty that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads\nstrings without a live alias.",
+        "description": "The live rows for the keys are superseded and stamped with the outcome (agree when the person kept the name,\ndisagree otherwise), and one new row per key records the person's answer with confidence 1. A rename links to the\nparty that already carries the name, when there is one. The resolver never rewrites a person's row: it only reads\nstrings without a live alias. A viewer is refused: the write policies on counterparty_aliases checked membership only.",
         "operationId": "aliases",
         "responses": {
           "200": {
@@ -17006,7 +17147,7 @@
           "parties"
         ],
         "summary": "The dossier for one party",
-        "description": "Facts, identities, decisions, vouchers.",
+        "description": "Facts, identities, decisions, vouchers. ?period=12m reads its ledger stats for the last 12 months, as the Parter\nlist it opens from; anything else is the whole history.",
         "operationId": "get_dossier",
         "security": [
           {
@@ -17100,6 +17241,98 @@
         "summary": "SCB companies whose name matches the party",
         "description": "Without q the server plans the search itself from the party's name and voucher texts: the Swedish legal person\nnamed in the text first, the cleaned head last, and no SCB call at all when the text names a foreign company.\nNever chooses; the user does, and the choice lands through POST .../enrich.",
         "operationId": "enrich_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/open-items": {
+      "get": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "A counterparty's open invoices and net balance",
+        "description": "Its open customer invoices, open supplier invoices, the net per currency and its set-offs, with setoff_enabled\ntelling the dossier whether to offer Kvitta. A read of the invoices as they stand, served whatever\nCOUNTERPARTY_SETOFF_ENABLED says.",
+        "operationId": "get_open_items",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Party Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parties/{party_id}/setoffs": {
+      "post": {
+        "tags": [
+          "parties"
+        ],
+        "summary": "Set off a customer invoice against a supplier invoice",
+        "description": "dry_run answers the preview (what is booked, what each invoice is left with, the net) and writes nothing. Off unless\nCOUNTERPARTY_SETOFF_ENABLED.",
+        "operationId": "book_setoff",
         "security": [
           {
             "HTTPBearer": []

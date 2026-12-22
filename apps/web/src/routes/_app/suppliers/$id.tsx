@@ -1,9 +1,8 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/suppliers/[id]/page.tsx; its loading.tsx is the route's pendingComponent (DetailPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's useParams is the route's id (the page is keyed by it) and its router useAppRouter, next/link is the router's Link, next-intl is use-intl. GET /supplier-invoices is purchasing's and not ported yet: the invoice list stays empty (the 404 body carries no data), as it did for a supplier without invoices.
+// Port of Accounted's src/app/(dashboard)/suppliers/[id]/page.tsx; its loading.tsx is the route's pendingComponent (DetailPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router is useAppRouter, next/link is the router's Link, next-intl is use-intl, and the page is keyed by the id from the URL.
 
 import { Badge } from "@fortknox/ui/components/badge";
-import { Button } from "@fortknox/ui/components/button";
 import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
@@ -20,25 +19,42 @@ import {
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
+import { PageHeader } from "@fortknox/ui/components/page-header";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
+import { TrashIcon } from "@/components/icons";
+import { CounterpartyRoleLink } from "@/components/parties/CounterpartyRoleLink";
 import { PartyFactsSection } from "@/components/parties/PartyFactsSection";
 import { usePartyDossier } from "@/components/parties/use-party-dossier";
+import { useCompanySettings } from "@/components/settings/useSettings";
+import { useAttestPolicyOn } from "@/components/supplier-invoices/use-attest-policy-on";
 import SupplierForm from "@/components/suppliers/SupplierForm";
+import { AttnLine } from "@/components/ui/attn-line";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
+import { RecordAction, RecordHeader } from "@/components/ui/record-header";
 import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import {
   addressRowsFromRegistry,
   fromRegistry,
   listSv,
 } from "@/lib/parties/registry-summary";
-import { formatAmount, formatDate, formatOrgNumber } from "@/lib/utils";
+import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
+import { companyAttestsSupplierInvoices } from "@/lib/supplier-invoices/lifecycle";
+import {
+  OPEN_PAYMENT_MARKER_LABEL_KEYS,
+  type OpenPaymentInstruction,
+  openPaymentMarker,
+} from "@/lib/supplier-invoices/stages";
+import { supplierInvoiceStatusDisplay } from "@/lib/supplier-invoices/status-display";
+import { formatAmount, formatDate } from "@/lib/utils";
 import type {
   CreateSupplierInput,
   Supplier,
@@ -46,27 +62,10 @@ import type {
   SupplierType,
 } from "@/types";
 
-export const Route = createFileRoute("/_app/suppliers/$id")({
-  component: SupplierDetailRoute,
-  pendingComponent: DetailPageSkeleton,
-});
-
 // Supplier invoices carry their own currency; "kr" is only correct for SEK.
 function amountWithCurrency(amount: number, currency?: string | null): string {
   return `${formatAmount(amount)} ${!currency || currency === "SEK" ? "kr" : currency}`;
 }
-
-// Chips mark exceptions (design.md convention 5), the same states as the
-// supplier-invoice list: approved and paid render as muted text.
-const EXCEPTION_STATUS_VARIANTS: Record<
-  string,
-  "outline" | "secondary" | "warning" | "destructive"
-> = {
-  registered: "outline",
-  partially_paid: "warning",
-  overdue: "destructive",
-  credited: "secondary",
-};
 
 interface SupplierCurrencyStats {
   currency: string;
@@ -79,6 +78,11 @@ interface SupplierStats {
   by_currency: SupplierCurrencyStats[];
 }
 
+export const Route = createFileRoute("/_app/suppliers/$id")({
+  component: SupplierDetailRoute,
+  pendingComponent: DetailPageSkeleton,
+});
+
 function SupplierDetailRoute() {
   const { id } = Route.useParams();
   return <SupplierDetailPage key={id} id={id} />;
@@ -89,12 +93,30 @@ function SupplierDetailPage({ id }: { id: string }) {
   const router = useAppRouter();
   const { toast } = useToast();
   const t = useTranslations("supplier_detail");
+  const tSuppliers = useTranslations("suppliers");
+  const tCommon = useTranslations("common");
   const tParties = useTranslations("parties");
+  const tInvoices = useTranslations("supplier_invoices");
+  // Without an attest step (kontantmetoden, or no attest policy on)
+  // 'registered' reads "Att betala".
+  const { settings: companySettings } = useCompanySettings();
+  const attestPolicyOn = useAttestPolicyOn();
+  const attests = companyAttestsSupplierInvoices(
+    companySettings?.accounting_method,
+    attestPolicyOn,
+  );
   const [supplier, setSupplier] = useState<
     (Supplier & { stats?: SupplierStats }) | null
   >(null);
   const partyId =
     (supplier as { party_id?: string | null } | null)?.party_id ?? null;
+  // The codes its new invoices are tagged with, in dimension-number order.
+  const defaultDimensionsLabel = Object.entries(
+    supplier?.default_dimensions ?? {},
+  )
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([, code]) => code)
+    .join(" · ");
   const party = usePartyDossier(partyId);
   const registryAddress = party.registry?.contact.address
     ? addressRowsFromRegistry(party.registry.contact.address)
@@ -124,8 +146,22 @@ function SupplierDetailPage({ id }: { id: string }) {
       })}
     </p>
   ) : null;
-  const [invoices, setInvoices] = useState<SupplierInvoice[]>([]);
+  // Each row carries the payment instruction that already covers it (GET /api/supplier-invoices).
+  const [invoices, setInvoices] = useState<
+    Array<SupplierInvoice & { open_payment?: OpenPaymentInstruction | null }>
+  >([]);
+  // Whether the invoice list is read: a failed read must never show "Inga
+  // fakturor registrerade", which is only true after a real answer.
+  const [invoicesState, setInvoicesState] = useState<
+    "loading" | "loaded" | "failed"
+  >("loading");
   const [isLoading, setIsLoading] = useState(true);
+  // What the last read left: nothing wrong, the supplier is gone, or the read
+  // failed. A failure with no supplier on screen says so in place of it; a
+  // supplier already on screen stays, with one line above it.
+  const [loadError, setLoadError] = useState<
+    { kind: "not_found" } | { kind: "failed"; description: string } | null
+  >(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { dialogProps: confirmDialogProps, confirm: confirmAction } =
@@ -154,22 +190,25 @@ function SupplierDetailPage({ id }: { id: string }) {
       // the whole app on global-error. Route it through getErrorMessage, same
       // as every other call site in this file.
       if (!res.ok || body?.error) {
-        toast({
-          title: t("load_failed_title"),
-          description: getErrorMessage(body, {
-            statusCode: res.status,
-            context: "supplier",
-          }),
-          variant: "destructive",
-        });
+        setLoadError(
+          res.status === 404
+            ? { kind: "not_found" }
+            : {
+                kind: "failed",
+                description: getErrorMessage(body, {
+                  statusCode: res.status,
+                  context: "supplier",
+                }),
+              },
+        );
       } else {
         setSupplier(body.data);
+        setLoadError(null);
       }
     } catch (err) {
-      toast({
-        title: t("load_failed_title"),
+      setLoadError({
+        kind: "failed",
         description: getErrorMessage(err, { context: "supplier" }),
-        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -177,12 +216,23 @@ function SupplierDetailPage({ id }: { id: string }) {
   }
 
   async function fetchInvoices() {
-    const res = await apiFetch(
-      `/supplier-invoices?status=all&supplier_id=${encodeURIComponent(String(id))}`,
-    );
-    const { data } = await res.json();
-    if (data) {
-      setInvoices(data as SupplierInvoice[]);
+    try {
+      const res = await apiFetch(
+        `/supplier-invoices?status=all&supplier_id=${encodeURIComponent(id)}`,
+      );
+      if (!res.ok) {
+        setInvoicesState("failed");
+        return;
+      }
+      const { data } = await res.json();
+      setInvoices(
+        (data ?? []) as Array<
+          SupplierInvoice & { open_payment?: OpenPaymentInstruction | null }
+        >,
+      );
+      setInvoicesState("loaded");
+    } catch {
+      setInvoicesState("failed");
     }
   }
 
@@ -193,24 +243,41 @@ function SupplierDetailPage({ id }: { id: string }) {
 
   async function handleUpdate(data: CreateSupplierInput) {
     setIsSaving(true);
-    const res = await apiFetch(`/suppliers/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const result = await res.json();
-    if (!res.ok) {
+    // try/finally: a dropped connection or a non-JSON error page threw out of
+    // here and left Spara spinning with nothing said.
+    try {
+      const res = await apiFetch(`/suppliers/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast({
+          title: t("update_failed_title"),
+          description: getErrorMessage(result, {
+            context: "supplier",
+            statusCode: res.status,
+          }),
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: t("saved_title"), description: t("saved_description") });
+        // Every supplier picker reads the cached roster: refresh it now, not
+        // after the dedupe window, so a renamed supplier shows renamed.
+        void invalidateReferenceData("ref:suppliers");
+        setSupplier({ ...result.data, stats: supplier?.stats });
+        setIsEditOpen(false);
+      }
+    } catch (err) {
       toast({
         title: t("update_failed_title"),
-        description: getErrorMessage(result, { context: "supplier" }),
+        description: getErrorMessage(err, { context: "supplier" }),
         variant: "destructive",
       });
-    } else {
-      toast({ title: t("saved_title"), description: t("saved_description") });
-      setSupplier({ ...result.data, stats: supplier?.stats });
-      setIsEditOpen(false);
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   }
 
   async function handleDelete() {
@@ -237,6 +304,7 @@ function SupplierDetailPage({ id }: { id: string }) {
         title: t("deleted_title"),
         description: t("deleted_description"),
       });
+      void invalidateReferenceData("ref:suppliers");
       router.push("/suppliers");
     }
   }
@@ -247,27 +315,24 @@ function SupplierDetailPage({ id }: { id: string }) {
 
   if (!supplier) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">{t("not_found")}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => router.push("/suppliers")}
-        >
-          {t("back")}
-        </Button>
+      <div className="space-y-8">
+        <PageHeader title={tSuppliers("title")} />
+        {loadError?.kind === "failed" ? (
+          <LoadError
+            title={t("load_failed_title")}
+            description={loadError.description}
+            onRetry={() => void fetchSupplier()}
+          />
+        ) : (
+          <NotFoundState
+            title={t("not_found")}
+            backHref="/suppliers"
+            backLabel={t("back")}
+          />
+        )}
       </div>
     );
   }
-
-  const statusLabels: Record<string, string> = {
-    registered: t("status_registered"),
-    approved: t("status_approved"),
-    paid: t("status_paid"),
-    partially_paid: t("status_partially_paid"),
-    overdue: t("status_overdue"),
-    credited: t("status_credited"),
-  };
 
   // One fallback row keeps the figures band composed for a supplier that has
   // no invoices yet: zeros in the supplier's own default currency.
@@ -285,50 +350,55 @@ function SupplierDetailPage({ id }: { id: string }) {
     <div className="space-y-8 stagger-enter">
       {/* Header: serif name over a quiet type/org kicker, quiet actions right */}
       <div>
-        <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="page-header-lead min-w-0">
-            <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-              {supplier.name}
-            </h1>
-            <p className="page-header-meta mt-1 text-sm text-muted-foreground">
+        <RecordHeader
+          parent={{ label: tSuppliers("title"), href: "/suppliers" }}
+          title={supplier.name}
+          facts={
+            <>
               {supplierTypeLabels[supplier.supplier_type]}
               {supplier.org_number
-                ? ` · ${t("kicker_org", { number: formatOrgNumber(supplier.org_number) })}`
+                ? ` · ${t("kicker_org", { number: formatOrgNumberDisplay(supplier.org_number) })}`
                 : ""}
-            </p>
-          </div>
-
-          <div className="page-header-action flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditOpen(true)}
-              className="text-muted-foreground hover:text-foreground"
-              disabled={!canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {!canWrite && <Lock className="h-4 w-4 mr-1" />}
-              {t("edit")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDelete}
-              className="text-muted-foreground hover:text-destructive"
-              disabled={!canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {!canWrite && <Lock className="h-4 w-4 mr-1" />}
-              {t("delete")}
-            </Button>
-          </div>
-        </div>
+            </>
+          }
+          actions={
+            <>
+              <RecordAction
+                canWrite={canWrite}
+                lockedTitle={t("viewer_disabled_tooltip")}
+                onClick={() => setIsEditOpen(true)}
+              >
+                {t("edit")}
+              </RecordAction>
+              <RecordAction
+                canWrite={canWrite}
+                lockedTitle={t("viewer_disabled_tooltip")}
+                onClick={handleDelete}
+                destructive
+                icon={<TrashIcon className="h-4 w-4" />}
+              >
+                {t("delete")}
+              </RecordAction>
+            </>
+          }
+        />
       </div>
+
+      {loadError && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchSupplier(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
 
       {/* Figures band: the three headline numbers, flat on the page */}
       <div className="grid gap-6 sm:grid-cols-3">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("outstanding")}
           </p>
           <div className="mt-1">
@@ -343,7 +413,7 @@ function SupplierDetailPage({ id }: { id: string }) {
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("total_paid")}
           </p>
           <div className="mt-1">
@@ -358,7 +428,7 @@ function SupplierDetailPage({ id }: { id: string }) {
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             {t("invoice_count")}
           </p>
           <p className="mt-1 font-display text-xl tabular-nums">
@@ -367,8 +437,11 @@ function SupplierDetailPage({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-x-12">
-        <div className="space-y-8">
+      {/* The invoices fill the left; the facts sit in a capped column on the
+          right (V7 register detail: label-value rows do not stretch). Below
+          lg the facts come first, as in the markup. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-12">
+        <div className="min-w-0 space-y-8 lg:order-2">
           {partyId && party.dossier ? (
             <PartyFactsSection
               partyId={partyId}
@@ -383,10 +456,22 @@ function SupplierDetailPage({ id }: { id: string }) {
               }}
             />
           ) : null}
+          {partyId && party.dossier ? (
+            // biome-ignore lint/a11y/useValidAriaRole: which of the party's two roles the page shows, not an ARIA role.
+            <CounterpartyRoleLink
+              partyId={partyId}
+              dossier={party.dossier}
+              role="supplier"
+            />
+          ) : null}
 
           <DetailSection kicker={t("contact_section_title")}>
             <DefRow label={t("def_email")}>
-              {supplier.email || <DefEmpty />}
+              {supplier.email ? (
+                <span className="break-all">{supplier.email}</span>
+              ) : (
+                <DefEmpty />
+              )}
             </DefRow>
             <DefRow label={t("def_phone")}>
               {supplier.phone || <DefEmpty />}
@@ -452,22 +537,46 @@ function SupplierDetailPage({ id }: { id: string }) {
                 <DefEmpty />
               )}
             </DefRow>
+            {companySettings?.dimensions_enabled === true && (
+              <DefRow label={t("def_default_dimensions")}>
+                {defaultDimensionsLabel ? (
+                  <span data-ph-mask="">{defaultDimensionsLabel}</span>
+                ) : (
+                  <DefEmpty />
+                )}
+              </DefRow>
+            )}
           </DetailSection>
         </div>
-        <div className="space-y-8">
+        <div className="min-w-0 space-y-8 lg:order-1">
           <DetailSection
             kicker={t("invoices_section_title")}
             aside={
-              <Link
-                to={"/supplier-invoices" as string}
-                search={{ new: 1 }}
-                className={QUIET_LINK_CLASS}
-              >
-                {t("new_invoice")}
-              </Link>
+              canWrite ? (
+                <Link
+                  to={"/supplier-invoices?new=1" as string}
+                  className={QUIET_LINK_CLASS}
+                >
+                  {t("new_invoice")}
+                </Link>
+              ) : undefined
             }
           >
-            {invoices.length === 0 ? (
+            {invoicesState === "failed" ? (
+              <LoadError
+                title={t("invoices_load_failed")}
+                onRetry={() => {
+                  setInvoicesState("loading");
+                  void fetchInvoices();
+                }}
+                className="pt-4"
+              />
+            ) : invoicesState === "loading" ? (
+              <LateReveal className="space-y-3 py-4">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-4 w-1/2" />
+              </LateReveal>
+            ) : invoices.length === 0 ? (
               <p className="text-muted-foreground text-sm py-4">
                 {t("no_invoices")}
               </p>
@@ -478,9 +587,17 @@ function SupplierDetailPage({ id }: { id: string }) {
                Chips mark exceptions: paid and approved render as muted text. */
               <div className="divide-y divide-border">
                 {invoices.map((inv) => {
-                  const exceptionVariant =
-                    EXCEPTION_STATUS_VARIANTS[inv.status];
-                  const label = statusLabels[inv.status] || inv.status;
+                  // The same status as the supplier-invoice list and detail
+                  // (lib/supplier-invoices/status-display.ts).
+                  const statusDisplay = supplierInvoiceStatusDisplay(
+                    inv.status,
+                    { attests },
+                  );
+                  const exceptionVariant = statusDisplay?.chip ?? undefined;
+                  const label = statusDisplay
+                    ? tInvoices(statusDisplay.labelKey)
+                    : inv.status;
+                  const openPayment = openPaymentMarker(inv);
                   return (
                     <Link
                       key={inv.id}
@@ -488,7 +605,11 @@ function SupplierDetailPage({ id }: { id: string }) {
                       className="flex items-center gap-3 py-3 text-sm transition-colors duration-150 hover:bg-secondary/35"
                     >
                       <span className="min-w-0 truncate">
-                        {inv.supplier_invoice_number}
+                        {inv.supplier_invoice_number ?? (
+                          <span className="text-muted-foreground">
+                            {tInvoices("number_missing")}
+                          </span>
+                        )}
                       </span>
                       <span className="hidden shrink-0 text-muted-foreground tabular-nums sm:inline">
                         {formatDate(inv.due_date)}
@@ -520,6 +641,16 @@ function SupplierDetailPage({ id }: { id: string }) {
                           {label}
                         </span>
                       )}
+                      {openPayment && (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 font-normal"
+                        >
+                          {tInvoices(
+                            OPEN_PAYMENT_MARKER_LABEL_KEYS[openPayment],
+                          )}
+                        </Badge>
+                      )}
                     </Link>
                   );
                 })}
@@ -533,7 +664,7 @@ function SupplierDetailPage({ id }: { id: string }) {
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
+        <DialogContent size="wide">
           <DialogHeader>
             <DialogTitle>{t("edit_dialog_title")}</DialogTitle>
           </DialogHeader>
@@ -556,9 +687,19 @@ function SupplierDetailPage({ id }: { id: string }) {
               plusgiro: supplier.plusgiro || "",
               iban: supplier.iban || "",
               bic: supplier.bic || "",
+              // Every field the form submits starts from the stored value: one
+              // left out here was written back as empty on the next save
+              // (clearing and account number, the self-billing agreement and
+              // autogiro were reset that way).
+              clearing_number: supplier.clearing_number || "",
+              account_number: supplier.account_number || "",
               default_expense_account: supplier.default_expense_account || "",
               default_payment_terms: supplier.default_payment_terms,
               default_currency: supplier.default_currency || "SEK",
+              self_billing_agreement_ref:
+                supplier.self_billing_agreement_ref || "",
+              auto_debit: supplier.auto_debit ?? false,
+              default_dimensions: supplier.default_dimensions ?? {},
               notes: supplier.notes || "",
             }}
           />

@@ -8,7 +8,7 @@ from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_reference import get_bas_reference
@@ -20,11 +20,28 @@ from api.parties.rpc import RpcError
 type RevenueAccountStatus = Literal["ok", "activatable", "invalid"]
 
 
+async def _claim_article_number(session: AsyncSession, company_id: UUID | str, article_id: UUID | str, number: str) -> bool:
+  """Give the article `number` unless another article of the company has it."""
+  params = {"n": number, "a": str(article_id), "c": str(company_id)}
+  taken = await session.execute(text("SELECT 1 FROM articles WHERE company_id = CAST(:c AS uuid) AND article_number = :n"), params)
+  if taken.first() is not None:
+    return False
+  try:
+    async with session.begin_nested():
+      await session.execute(text("UPDATE articles SET article_number = :n WHERE id = CAST(:a AS uuid) AND company_id = CAST(:c AS uuid)"), params)
+  except IntegrityError as e:
+    if pg_error_code(e) != "23505":
+      raise
+    return False
+  return True
+
+
 async def generate_article_number(session: AsyncSession, company_id: UUID | str, article_id: UUID | str) -> str:
   """`generate_article_number(p_company_id, p_article_id)`: the article's number, assigned from
   company_settings.next_article_number when it has none. Idempotent (a numbered article keeps its number without
-  consuming one) and race-safe: the article row is locked and the counter advances atomically, so two callers on the
-  same article both get the same number. The caller must be a member of the company (42501); a session without an
+  consuming one) and race-safe: the article row and the counter are locked, so two callers on the same article both get
+  the same number. Numbers already taken in the company (typed by hand or imported) are skipped.
+  The caller must be a member of the company (42501); a session without an
   acting user is the trusted service path."""
   try:
     async with session.begin_nested():
@@ -49,24 +66,23 @@ async def generate_article_number(session: AsyncSession, company_id: UUID | str,
       if found.article_number is not None:
         return found.article_number
 
+      # Lock the counter row: concurrent callers in the same company serialize here.
       number = (
-        await session.execute(
-          text("""
-            UPDATE company_settings SET next_article_number = next_article_number + 1, updated_at = now()
-            WHERE company_id = CAST(:c AS uuid) RETURNING next_article_number - 1
-          """),
-          {"c": str(company_id)},
-        )
+        await session.execute(text("SELECT next_article_number FROM company_settings WHERE company_id = CAST(:c AS uuid) FOR UPDATE"), {"c": str(company_id)})
       ).scalar_one_or_none()
       if number is None:
         raise RpcError(f"Company settings not found for company {company_id}")
 
-      final = str(number)
+      # Walk to the first number not taken in this company. The unique index still guards the write: a manual insert of
+      # the same number that lands between the check and the UPDATE only rolls back the savepoint, and the walk moves on.
+      while not await _claim_article_number(session, company_id, article_id, str(number)):
+        number += 1
+
       await session.execute(
-        text("UPDATE articles SET article_number = :n WHERE id = CAST(:a AS uuid) AND company_id = CAST(:c AS uuid)"),
-        {"n": final, "a": str(article_id), "c": str(company_id)},
+        text("UPDATE company_settings SET next_article_number = :n, updated_at = now() WHERE company_id = CAST(:c AS uuid)"),
+        {"n": number + 1, "c": str(company_id)},
       )
-      return final
+      return str(number)
   except DBAPIError as e:
     raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e
 
@@ -109,18 +125,3 @@ async def check_revenue_account(session: AsyncSession, company_id: UUID | str, a
 
   ref = get_bas_reference(account)
   return "activatable" if ref and 1 <= ref["account_class"] <= 3 else "invalid"
-
-
-async def is_valid_revenue_account(session: AsyncSession, company_id: UUID | str, account: str) -> bool:
-  """True when `account` is an ACTIVE class 1-3 account in the company's chart (isValidRevenueAccount)."""
-  result = await attempt(
-    session,
-    """
-      SELECT account_number FROM chart_of_accounts
-      WHERE company_id = CAST(:c AS uuid) AND account_class >= 1 AND account_class <= 3 AND is_active = true AND account_number = :n
-    """,
-    {"c": str(company_id), "n": account},
-  )
-  if result.error is not None:
-    raise result.error
-  return bool(result.rows)
