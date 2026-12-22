@@ -54,7 +54,7 @@ def _code_point(n: int) -> str:
 def _decode_entities(s: str) -> str:
   s = _HEX_ENTITY.sub(lambda m: _code_point(int(m[1], 16)), s)
   s = _DECIMAL_ENTITY.sub(lambda m: _code_point(int(m[1])), s)
-  for entity, char in (("&quot;", '"'), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")):
+  for entity, char in (("&quot;", '"'), ("&apos;", "'"), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")):
     s = s.replace(entity, char)
   return s
 

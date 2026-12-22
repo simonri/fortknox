@@ -213,7 +213,8 @@ class _Session:
       if self._now() > self._deadline:
         return _Failed("budget")
       # The serialized form is what the check reads and what is requested: httpx and WHATWG agree on it.
-      url = url_href(url) or url
+      if url_protocol(url) == "https:":
+        url = url_href(url) or url
       refused = _refused_url(url)
       if refused:
         return _Refused(refused)
@@ -331,7 +332,7 @@ async def fetch_vendor_icon(domain: str, deps: FetchDeps | None = None) -> Fetch
       links = icon_links(home.body.decode("utf-8", "replace"), home.url)
 
   for url, source in icon_candidates(links, root):
-    if url[:5].lower() == "data:":
+    if url.startswith("data:"):
       data = decode_data_url(url)
     else:
       res = await session.get(url, accept="image/*", max_bytes=MAX_ICON_BYTES, overflow="refuse", robots=True)

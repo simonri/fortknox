@@ -250,6 +250,16 @@ class TestFetchVendorIcon:
     assert found(await fetch_vendor_icon("q.se", web.deps)) == "apple-touch-icon"
     assert web.urls == ["https://q.se/robots.txt", "https://q.se/"]
 
+  async def test_skips_a_data_icon_whose_scheme_is_not_lower_case(self) -> None:
+    data_url = f"DATA:image/png;base64,{base64.b64encode(TILE).decode()}"
+    web = Web({"https://q.se/": html(f'<link rel="apple-touch-icon" href="{data_url}">')})
+    assert await fetch_vendor_icon("q.se", web.deps) == FetchOutcome("missing", "no_usable_icon")
+
+  async def test_refuses_a_redirect_to_another_scheme(self) -> None:
+    web = Web({"https://q.se/": httpx.Response(302, headers={"location": "mailto:info@q.se"})})
+    assert (await fetch_vendor_icon("q.se", web.deps)).status != "found"
+    assert web.urls[:2] == ["https://q.se/robots.txt", "https://q.se/"]
+
 
 class TestHelpers:
   async def test_truncates_a_page_at_the_cap_and_refuses_an_icon_over_it(self) -> None:

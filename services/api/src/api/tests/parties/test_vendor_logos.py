@@ -127,6 +127,10 @@ class TestIconLinks:
     html = '<head><base href="https://static.example.com/assets/"><link rel="apple-touch-icon" href="touch.png"></head>'
     assert icon_links(html, "https://example.com/")[0].url == "https://static.example.com/assets/touch.png"
 
+  def test_decodes_an_apostrophe_reference_that_the_decimal_pass_wrote(self) -> None:
+    html = '<head><link rel="icon" href="&#38;#39;a.png"></head>'
+    assert icon_links(html, "https://ex.se/")[0].url == "https://ex.se/'a.png"
+
   def test_drops_hrefs_that_are_not_web_or_data_urls(self) -> None:
     html = '<head><link rel="icon" href="javascript:alert(1)"><link rel="icon" href="file:///etc/passwd"></head>'
     assert icon_links(html, "https://example.com/") == []
