@@ -306,8 +306,8 @@ files,src/components/parties/PartyFactsSection.tsx,done,delta b0b481b9d..f55bc86
 files,src/components/parties/RegistryAutofillNote.tsx,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/parties/RegistryAutofillNote.tsx; at the pin
 files,src/components/parties/RegistryFacts.tsx,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
 files,src/components/parties/ScbPickerDialog.tsx,done,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/parties/ScbPickerDialog.tsx; at the pin
-files,src/components/parties/SuggestionQueue.tsx,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); ported early by parties.web.01: apps/web/src/components/parties/SuggestionQueue.tsx
-files,src/components/parties/format.ts,delta,delta b0b481b9d..f55bc8614: +4/-20; ported early by parties.web.01: apps/web/src/components/parties/format.ts
+files,src/components/parties/SuggestionQueue.tsx,dropped,deleted upstream: apps/web/src/components/parties/SuggestionQueue.tsx removed (nothing rendered it since CounterpartList; regionName lives in apps/web/src/components/parties/region-name.ts)
+files,src/components/parties/format.ts,done,"delta b0b481b9d..f55bc8614: +4/-20; apps/web/src/components/parties/format.ts; at the pin (formatOrgNumberDisplay; rolesLabel, isDuplicateCandidate and hasHardKey gone); tested in apps/web/src/components/parties/parties-components.test.tsx"
 files,src/components/parties/use-party-dossier.ts,done,ported early by parties.web.01: apps/web/src/components/parties/use-party-dossier.ts
 files,src/components/parties/use-registry-autofill.ts,done,ported early by parties.web.01: apps/web/src/components/parties/use-registry-autofill.ts (registryLookupKey goes through the web copies of normalizeOrgNumber and luhnValidate)
 chunks,parties.web.01,done,14 of 14 file rows closed (all done) and 7 of 7 pages; 17 web.02/web.03 components ported early; Accounted had no tests of these pages (0 cases); 1 new case (GET /currencies)
@@ -393,7 +393,7 @@ files,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/s
 tests,src/lib/suppliers/__tests__/default-dimensions.test.ts,done,services/api/src/api/tests/parties/test_supplier_commands.py; cases 8/10; dropped 2: the missing-column retry; ported early by parties.delta.02
 files,src/components/parties/CounterpartyOpenItems.tsx,done,apps/web/src/components/parties/CounterpartyOpenItems.tsx; ported early by parties.delta.02; renders nothing until GET /parties/{id}/open-items (parties.api.04)
 files,src/components/parties/SetoffDialog.tsx,done,"apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; its POST is the set-off route's, not ported yet"
-files,src/components/parties/region-name.ts,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02 (SuggestionQueue keeps its own copy until its deletion)
+files,src/components/parties/region-name.ts,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02
 files,src/lib/vendor-marks/index.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/index.ts; the Python half (api.parties.vendor_marks) is still a stub
 files,src/lib/vendor-marks/marks.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/marks.ts; the Python half (api.parties.vendor_marks) is still a stub
 files,src/lib/vendor-marks/match.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.ts; the Python half (api.parties.vendor_marks) is still a stub
@@ -402,3 +402,5 @@ files,src/lib/vendor-marks/__tests__/match.test.ts,todo,web half ported early by
 tests,src/lib/vendor-marks/__tests__/match.test.ts,todo,web half ported early by parties.delta.02: apps/web/src/lib/vendor-marks/match.test.ts; the Python cases are open
 stubs,web:apps/web/src/lib/vendor-marks/index.ts,done,ported by parties.delta.02
 stubs,web:apps/web/src/components/parties/BrandMark.tsx GlyphMark and mark props,done,ported by parties.delta.02
+chunks,parties.delta.02,done,"44 of 44 rows closed (3 parts: 24, 18, 2)"
+stubs,web:source-pin suites waiting on parties.delta.02,done,parties.delta.02 is done: use-combobox-navigation.test.ts runs CustomerCombobox's case (pass)

@@ -9,8 +9,10 @@ import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CustomerForm from "@/components/customers/CustomerForm";
 import type { Dossier } from "@/lib/parties/register";
+import type { SuggestionReason } from "@/lib/parties/suggest";
 import sv from "@/messages/sv.json";
 import { BrandMark, GlyphMark } from "./BrandMark";
+import { reasonText } from "./format";
 import { PartyDossier } from "./PartyDossier";
 import { PartyFactsSection } from "./PartyFactsSection";
 
@@ -90,6 +92,21 @@ const dossier = (orgNumber: string | null): Dossier => ({
   decisions: [],
   vouchers: [],
   similar: [],
+});
+
+describe("reasonText", () => {
+  const t = (key: string, values?: Record<string, string | number>) =>
+    `${key}(${Object.values(values ?? {}).join(",")})`;
+  const reason = { occurrences: 12, docs: 3 } as SuggestionReason;
+
+  it("writes a twelve-digit org number in its ten-digit form", () => {
+    expect(
+      reasonText(t, { ...reason, org_number: "165560160680" }, null),
+    ).toContain("reason_org(556016-0680,3)");
+    expect(reasonText(t, reason, null, "165560160680")).toContain(
+      "reason_org_picked(556016-0680)",
+    );
+  });
 });
 
 describe("PartyFactsSection with nothing from the register", () => {
