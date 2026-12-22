@@ -5,7 +5,7 @@ suggestPartiesForCompany's cases stubbed supabase.rpc; here the observed RPC, re
 and apply_party_suggestions are replaced the same way, and the existing-party reads run on the company's real rows.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -331,6 +331,23 @@ class TestSuggestPartiesForCompany:
     monkeypatch.setattr(suggest_module, "plan_duplicate_merges", lambda parties: seen.append([str(p["id"]) for p in parties]) or [])
     await suggest_parties_for_company(session, company, "user")
     assert seen == [sorted(ids)]
+
+  async def test_hands_the_archived_holders_of_an_org_number_to_the_builder(
+    self, session: AsyncSession, company: Any, user: User, stub: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # Fortknox: the oracle covers the archived holder in build_suggestions only; this holds the read that feeds it.
+    archived = await insert_party(session, company, user.id, display_name="Beijer AB", org_number=ORG, archived_at=datetime(2026, 1, 1, tzinfo=UTC))
+    stub["observed"] = [raw_observed("beijer byggmaterial", "BEIJER", 3, 3000, "2026-01-10", "2026-03-10", 30, "4000", 0.6, 2, 3)]
+    stub["evidence"] = [evidence(key="beijer byggmaterial", docs=1, orgs=[{"org": ORG, "n": 1}])]
+    sent: list[dict[str, Any]] = []
+
+    async def apply(_s: Any, _company_id: Any, _user_id: Any, items: Any) -> Any:
+      sent.extend(items)
+      return {}
+
+    monkeypatch.setattr(rpc, "apply_party_suggestions", apply)
+    await suggest_parties_for_company(session, company, "user")
+    assert [str(i["party_id"]) for i in sent] == [str(archived)]
 
   async def test_does_not_ask_to_merge_a_party_into_itself_when_a_read_lists_it_twice(self) -> None:
     twice = [dup("p-1", "Kontoret AB", None, "suggested", date(2026, 10, 1))] * 2
