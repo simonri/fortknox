@@ -171,7 +171,7 @@ async def run_scenario(session: AsyncSession, patch: pytest.MonkeyPatch, s: Seed
   except Exception as err:
     outcome = {"error": type(err).__name__}
 
-  ids = {str(s.company_id): COMPANY, str(s.user_id): USER, str(s.fiscal_period_id): PERIOD, str(main): MAIN, **{b: f"residual-{index}" for b in booked}}
+  ids = {str(s.company_id): COMPANY, str(s.user_id): USER, str(s.fiscal_period_id): PERIOD, str(main): MAIN, **dict.fromkeys(booked, f"residual-{index}")}
   run.postings = normalised(calls, ids)
   run.outcome = normalised(outcome, ids)
   junction = """

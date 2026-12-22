@@ -72,9 +72,7 @@ class TestBookResidualAndLink:
     monkeypatch.setattr(actions, "match_pairs", match)
     monkeypatch.setattr(engine, "create_journal_entry", create)
     with pytest.raises(ReconciliationResidualError) as refused:
-      await book_residual_and_link(
-        session, tenant.company_id, tenant.user_id, f"bank:{cash}", body(str(uuid4()), str(uuid4()), "rounding"), dry_run=True
-      )
+      await book_residual_and_link(session, tenant.company_id, tenant.user_id, f"bank:{cash}", body(str(uuid4()), str(uuid4()), "rounding"), dry_run=True)
     assert refused.value.code == "RESIDUAL_FOREIGN_CURRENCY"
     assert refused.value.message == (
       "Restbelopp bokförs bara på bankkonton i kronor. Kontot är i EUR: bokför avgiften eller räntan som ett eget verifikat med "
