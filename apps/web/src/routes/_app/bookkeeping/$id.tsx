@@ -125,9 +125,10 @@ interface UnderlagReference {
   id: string;
   /**
    * invoice_number / supplier_invoice_number, or the salary run's period as
-   * `YYYY-MM`: the UI builds the label from this.
+   * `YYYY-MM`: the UI builds the label from this. NULL for a supplier invoice
+   * without the supplier's number.
    */
-  number: string;
+  number: string | null;
 }
 
 /**

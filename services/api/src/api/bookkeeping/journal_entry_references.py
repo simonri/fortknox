@@ -19,6 +19,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.read_in_slices import ID_READ_CHUNK
 from api.bookkeeping.correction_chain import MAX_CHAIN_WALK
 from api.invoices.service import NON_ISSUED_INVOICE_STATUSES
 
@@ -28,7 +29,8 @@ type UnderlagReferenceType = Literal["invoice", "supplier_invoice", "salary_run"
 class UnderlagReference(TypedDict, total=False):
   type: UnderlagReferenceType
   id: str
-  number: str
+  # NULL for a supplier invoice without the supplier's number.
+  number: str | None
   document_id: str
 
 
@@ -79,7 +81,7 @@ async def get_journal_entry_underlag_references(session: AsyncSession, company_i
     ):
       invoices[str(inv["id"])] = inv["invoice_number"]
 
-  supplier_invoices: dict[str, tuple[str, str | None]] = {}
+  supplier_invoices: dict[str, tuple[str | None, str | None]] = {}
 
   def keep(si: Any) -> None:
     doc = si["anchored_document_id"]
@@ -160,8 +162,8 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
 # `rot_rut_payout` is deliberately absent: its source_id is the ROT/RUT request, not an invoice.
 INVOICE_SOURCED_ENTRY_TYPES: frozenset[str] = frozenset({"invoice_created", "invoice_paid", "invoice_cash_payment", "credit_note", "reminder_fee"})
 
-# Ids per lookup (Accounted's PostgREST `.in()` URL-length convention, kept so the batching is the same).
-LINK_LOOKUP_CHUNK = 100
+# Ids per lookup: Accounted's one slice size, kept so the batching is the same.
+LINK_LOOKUP_CHUNK = ID_READ_CHUNK
 
 
 class ExplainableJournalEntry(TypedDict, total=False):

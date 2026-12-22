@@ -25,7 +25,6 @@ from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import Calls, entry, ledger, replace
 from api.tests.fixtures.pg import Line, Seeded, insert_document
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -364,12 +363,12 @@ class TestMissingUnderlag:
     assert ids(res) == [str(e[2]), str(e[3])]
     assert res.json()["count"] == 2
 
-  @behind_pin("files", "src/lib/core/bookkeeping/journal-entry-references.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat")
   async def test_treats_a_customer_invoice_pointing_at_the_entry_as_underlag(self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession) -> None:
     e = await three(session, s)
     await invoice_payment(session, s, await invoice(session, s), e[1])
-    # A draft invoice is no document: e[3] stays missing.
-    await invoice(session, s, journal_entry_id=e[3], status="draft", number="1002")
+    # A draft invoice is no document: e[3] stays missing (invoices_draft_has_no_verifikat leaves the payment row as a
+    # draft's only link).
+    await invoice_payment(session, s, await invoice(session, s, status="draft", number="1002"), e[3])
     res = await client.get(URL, params=MISSING)
     assert ids(res) == [str(e[2]), str(e[3])]
 

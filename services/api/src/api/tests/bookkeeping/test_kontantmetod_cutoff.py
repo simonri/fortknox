@@ -46,6 +46,13 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_supplier_owner_stubs(monkeypatch)
 
 
+@behind_pin("files", "src/lib/core/bookkeeping/year-end-service.ts", "the readiness check still reads the suspension switch")
+def test_the_interim_suspension_is_gone() -> None:
+  """kontantmetod-cutoff-suspension.ts is deleted upstream with the per-invoice carry (#3440): the switch goes with its
+  last reader, the year-end readiness check."""
+  assert not [name for name in dir(kontantmetod_cutoff) if "suspended" in name.lower()]
+
+
 def total(lines: list[dict[str, Any]]) -> dict[str, float]:
   debit = 0.0
   credit = 0.0

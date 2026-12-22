@@ -334,7 +334,6 @@ class TestNotes:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "JOURNAL_ENTRY_NOT_FOUND"
 
-  @pytest.mark.needs_stub("journal_entry_edits.set_journal_entry_note period-lock refusal (bookkeeping.delta.26, journal-entry-edits.ts)")
   async def test_returns_409_with_a_sentence_about_the_note_when_the_period_is_closed_or_locked(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
