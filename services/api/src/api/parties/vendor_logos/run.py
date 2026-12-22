@@ -128,7 +128,7 @@ async def run_vendor_logos(
       if outcome.icon is not None:
         await public_files.upload(LOGO_BUCKET, storage_path_for(outcome.icon.sha256), outcome.icon.png, "image/png")
       await write(row, outcome)
-      summary[outcome.status] += 1
+      summary[outcome.status] += 1  # type: ignore[literal-required]
     except Exception:
       # Our side failed (storage, the database): count it as an attempt so the row waits a day.
       summary["failed"] += 1

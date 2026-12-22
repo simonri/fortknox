@@ -82,7 +82,7 @@ def next_state(row: DueLogo, outcome: FetchOutcome, now: datetime) -> VendorLogo
       return without_icon(VendorLogoStatus.MISSING, MISSING_RETRY_DAYS)
     case "blocked":
       return without_icon(VendorLogoStatus.BLOCKED, BLOCKED_RETRY_DAYS)
-    case "retry":
+    case _:  # retry
       attempts = row.attempts + 1
       if attempts >= MAX_ATTEMPTS:
         return without_icon(VendorLogoStatus.MISSING, MISSING_RETRY_DAYS)
