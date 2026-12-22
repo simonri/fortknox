@@ -184,7 +184,7 @@ class TestBaselineSchema:
       ("currencies", 8),
       ("collection_sync_state", 1),
       ("ai_model_prices", 3),
-      ("salary_payroll_config", 1),
+      ("salary_payroll_config", 2),
     ],
   )
   async def test_reference_data_is_seeded(self, session: AsyncSession, table: str, rows: int) -> None:
