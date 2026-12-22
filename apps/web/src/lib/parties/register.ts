@@ -46,7 +46,6 @@ export interface RegisterRow {
   roles: PartyRoleLink;
   stats: LedgerStats | null;
   /** Sales invoices for a customer role; supplier invoices for a supplier role. */
-  invoiceCount: number;
   reason: SuggestionReason | null;
   /** Live parties sharing this party's core name: a merge question, never a merge. */
   similar: Array<{ id: string; displayName: string }>;

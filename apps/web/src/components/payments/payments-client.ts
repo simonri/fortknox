@@ -7,8 +7,8 @@ export type { VerificationState };
  * The parts of Accounted's src/components/payments/payments-client.ts (banking.web.11's row) the settings read,
  * copied ahead with their TS bodies: the company's registered giro numbers (GET /api/payments/giro-numbers) by
  * tenancy.delta.04 for the payment accounts, and the availability, the company's verification (read and started),
- * the monthly usage and withIncludedPayments by tenancy.web.09 for BankPaymentsSettingsContent. The rest of the
- * client (payment orders, batches, packs, creditor lookups) comes with banking's port of the file.
+ * the monthly usage and withIncludedPayments by tenancy.web.09 for BankPaymentsSettingsContent, and the creditor
+ * lookup by parties.delta.03 for SupplierForm. The rest of the client (payment orders, batches, packs) comes with banking's port of the file.
  * Fortknox: the routes are the API's /payments/... through apiFetch; until banking serves them the reads fail, which
  * the settings treat as no picks (giro numbers) or show as the section's load-failed line (bank payments).
  */
@@ -19,6 +19,17 @@ export type CreditorLookupReason =
   | "not_found"
   | "invalid_number"
   | "org_number_missing";
+
+/** GET /payments/creditor-lookup with a giro: flat, `enabled` false means the installation never asks. */
+export interface CreditorLookupResult {
+  enabled: boolean;
+  available: boolean;
+  reason: CreditorLookupReason | null;
+  creditor_name: string | null;
+  /** With an OCR: whether the creditor accepts it; null when nothing was checked. */
+  ocr_valid: boolean | null;
+  warnings: Array<{ code: string; text: string | null }>;
+}
 
 export interface RegisteredGiroNumber {
   number: string;
@@ -204,4 +215,24 @@ export function startCompanyVerification(
     method: "POST",
     body: JSON.stringify({ handoff: options.handoff === true }),
   });
+}
+
+/** Whether the premium lookups are switched on, without asking anything: the probe form of the route. */
+export async function probeCreditorLookup(): Promise<boolean> {
+  const answer = await send<{ enabled: boolean }>("/payments/creditor-lookup");
+  return answer.enabled === true;
+}
+
+export function lookupCreditorName(input: {
+  giro: string;
+  type: "bankgiro" | "plusgiro";
+  ocr?: string | null;
+  invoiceRef?: string | null;
+}): Promise<CreditorLookupResult> {
+  const search = new URLSearchParams({ giro: input.giro, type: input.type });
+  if (input.ocr) search.set("ocr", input.ocr);
+  else if (input.invoiceRef) search.set("invoice_ref", input.invoiceRef);
+  return send<CreditorLookupResult>(
+    `/payments/creditor-lookup?${search.toString()}`,
+  );
 }

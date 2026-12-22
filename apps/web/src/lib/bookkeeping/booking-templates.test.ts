@@ -116,7 +116,11 @@ function guarded(fn: () => unknown): unknown {
   }
 }
 
-function replay(name: string, fn: (...args: never[]) => unknown): void {
+function replay(
+  name: string,
+  fn: (...args: never[]) => unknown,
+  settle: (actual: unknown, expected: unknown) => unknown = (actual) => actual,
+): void {
   const rec = load(name);
   expect(rec.cases.length).toBeGreaterThan(0);
   for (const [i, c] of rec.cases.entries()) {
@@ -133,8 +137,8 @@ function replay(name: string, fn: (...args: never[]) => unknown): void {
     } catch (err) {
       throw new Error(`${where} threw: ${String(err)}`);
     }
-    const actual = json(result);
     const expected = json(want);
+    const actual = settle(json(result), expected);
     if (JSON.stringify(actual) !== JSON.stringify(expected)) {
       expect(actual, where).toEqual(expected);
     }
@@ -257,15 +261,35 @@ describe("category-mapping.ts web copy against the API's recording", () => {
   });
 });
 
+/**
+ * vat-entries.ts is at f55bc8614 (parties.delta.03) and rounds fiktiv moms with roundOre, the recording is at
+ * b0b481b9d and has the float rounding: a half öre may sit one öre apart on 264x and 26x4, nowhere else. Goes with
+ * the recording when port/bookkeeping's proposal-lines.ts lands.
+ */
+function halfOreFiktivMoms(actual: unknown, expected: unknown): unknown {
+  if (!Array.isArray(actual) || !Array.isArray(expected)) return actual;
+  return actual.map((line, i) => {
+    const want = expected[i];
+    const oneOre =
+      want?.account === line.account &&
+      /^(264[57]|26[123]4)$/.test(line.account) &&
+      Math.round(Math.abs(want.amount - line.amount) * 100) === 1;
+    return oneOre ? { ...line, amount: want.amount } : line;
+  });
+}
+
 describe("proposal-lines.ts web copy against the API's recording", () => {
   it("computeProposalLines", () => {
     // The oracle (docs/port/tools/parity/bookkeeping_api07_oracle.ts proposalLines) drops null keys first.
-    replay("proposal_lines", (input: never) =>
-      computeProposalLines(
-        Object.fromEntries(
-          Object.entries(input as object).filter(([, v]) => v !== null),
-        ) as never,
-      ),
+    replay(
+      "proposal_lines",
+      (input: never) =>
+        computeProposalLines(
+          Object.fromEntries(
+            Object.entries(input as object).filter(([, v]) => v !== null),
+          ) as never,
+        ),
+      halfOreFiktivMoms,
     );
   });
 });

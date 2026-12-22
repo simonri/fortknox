@@ -1,6 +1,7 @@
 /**
  * Copy of Accounted's src/lib/bookkeeping/line-side.ts (bookkeeping; the server port is
- * services/api/src/api/bookkeeping/line_side.py), copied whole by parties.web.03 for SupplierInvoiceReviewContent.
+ * services/api/src/api/bookkeeping/line_side.py), copied by parties.web.03 for SupplierInvoiceReviewContent.
+ * amountInCurrencyToStore and buildStornoLines have no web caller and live only in the server port.
  *
  * Signed amount → one-sided journal line amounts.
  *
@@ -15,13 +16,11 @@
  * (issue: "Kto 3740 visar noll, och Debit/Kredit summerar inte").
  */
 
+import { roundOre } from "@/lib/money";
+
 export interface LineSides {
   debit_amount: number;
   credit_amount: number;
-}
-
-function roundOre(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /**

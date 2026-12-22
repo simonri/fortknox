@@ -151,7 +151,6 @@ class TestThisYear:
     captured = await vat_review_capture({}, {"session": session, "company_id": COMPANY_ID})
     assert captured["period"]["year"] == 2027
 
-  @pytest.mark.needs_stub("api.customers.personal_number_shape.expand_personnummer_to_12")
   def test_a_ten_digit_redovisare_born_in_the_two_digit_year_we_are_in_is_this_century(self) -> None:
     from api.common.invariants.org_number import to_redovisare12
 

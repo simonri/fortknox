@@ -51,3 +51,21 @@ web:apps/web/src/components/invoices/send-order/use-send-order.ts,invoicing,part
 web:apps/web/src/lib/invoices/counterparty-setoff/plan.ts setoffDefaultAmount,invoicing,parties.delta.02,src/lib/invoices/counterparty-setoff/plan.ts:setoffDefaultAmount (verbatim)
 web:apps/web/src/components/bookkeeping/use-anchored-dropdown.ts,bookkeeping,parties.delta.02,src/components/bookkeeping/use-anchored-dropdown.ts:whole file (verbatim)
 api.invoices.due_date.invoice_terms_for,invoicing,parties.delta.03,src/lib/invoices/due-date.ts:invoiceTermsFor (TS body)
+web:apps/web/src/lib/bookkeeping/supplier-invoice-registration-lines.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/supplier-invoice-registration-lines.ts:whole file, bookkeeping.api.15 (verbatim)"
+web:apps/web/src/lib/vat/document-vat.ts,vat,parties.delta.03,src/lib/vat/document-vat.ts:whole file (verbatim)
+web:apps/web/src/lib/supplier-invoices/reverse-charge-rate.ts,purchasing,parties.delta.03,src/lib/supplier-invoices/reverse-charge-rate.ts:whole file (verbatim)
+web:apps/web/src/lib/payments/creditor-name-match.ts,banking,parties.delta.03,src/lib/payments/creditor-name-match.ts:whole file (verbatim)
+web:apps/web/src/lib/bookkeeping/vat-entries.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/vat-entries.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/gross-split.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/gross-split.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/line-side.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/line-side.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/voucher-line-vat-code.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/voucher-line-vat-code.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/vat-registration.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/vat-registration.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/invoice-accounts.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/invoice-accounts.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/accruals/account-suggestions.ts,bookkeeping,parties.delta.03,"src/lib/bookkeeping/accruals/account-suggestions.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/vat/account-vat-treatment.ts,vat,parties.delta.03,"src/lib/vat/account-vat-treatment.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/vat/moms-box-mapping.ts,vat,parties.delta.03,"src/lib/vat/moms-box-mapping.ts:whole file (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/reports/vat-filing-gate.ts,reports,parties.delta.03,"src/lib/reports/vat-filing-gate.ts:RC_BASIS_ACCOUNTS_BY_RATE,rcBasisAccountRate (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/errors/refusal.ts,platform,parties.delta.03,"src/lib/errors/refusal.ts:FieldIssue (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text)"
+web:apps/web/src/lib/bookkeeping/dimension-resolver.ts,ledger,parties.delta.03,"src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions,mergeDimensionBags (taken as it is on port/bookkeeping, at f55bc8614, so both branches hold one text) with coerceDimensionsBag,dimensionsBagKey (verbatim)"
+web:apps/web/src/components/payments/payments-client.ts lookupCreditorName,banking,parties.delta.03,"src/components/payments/payments-client.ts:CreditorLookupResult,probeCreditorLookup,lookupCreditorName (verbatim)"
+web:apps/web/src/components/rules/BookingBlockNotice.tsx,bookkeeping,parties.delta.03,"src/components/rules/BookingBlockNotice.tsx:BookingBlockNotice (bookkeeping.web.11; renders nothing, markPortStub: the supplier-invoice review renders it over every registration preview)"
