@@ -1,7 +1,6 @@
 """src/lib/reconciliation/__tests__/bank-reconciliation.test.ts, part 1: the pure functions (ledgerLineAmountIn,
-scopeTransactionsToAccount, tryReconcileTransaction). The database-backed suites (runReconciliation, manualLink,
-linkTransactionToVouchers, unlinkReconciliation, getReconciliationStatus, the #1290 diagnostic, fetchJunctionLinkMap)
-are in test_bank_reconciliation_flows.py.
+scopeTransactionsToAccount, tryReconcileTransaction, isUnlinkableBankLink, openAmountByEntry). The database-backed
+suites are in test_bank_reconciliation_flows.py.
 
 scopeTransactionsToAccount built PostgREST filters (an eq and a flat two-term or); the port returns the SQL condition,
 so its shape is asserted on the text and, for the NULL fallback, on real rows."""
@@ -11,7 +10,13 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from api.reconciliation.bank_reconciliation import ledger_line_amount_in, scope_transactions_to_account, try_reconcile_transaction
+from api.reconciliation.bank_reconciliation import (
+  is_unlinkable_bank_link,
+  ledger_line_amount_in,
+  open_amount_by_entry,
+  scope_transactions_to_account,
+  try_reconcile_transaction,
+)
 from api.tests.fixtures.pg import Seeded
 from api.tests.reconciliation.rows import cash_account, transaction
 from sqlalchemy import text
@@ -233,3 +238,36 @@ class TestTryReconcileTransaction:
     line = make_gl_line(debit_amount=1000, entry_date="2024-06-15")
     assert try_reconcile_transaction(make_transaction(id="tx-1", amount=1000, date="2024-06-15"), [line]) is not None
     assert try_reconcile_transaction(make_transaction(id="tx-2", amount=1000, date="2024-06-15"), [line]) is not None
+
+
+# ── isUnlinkableBankLink ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_is_unlinkable_bank_link_a_link_records_its_method_a_booking_from_the_row_has_none() -> None:
+  assert is_unlinkable_bank_link({"reconciliation_method": "manual"}) is True
+  assert is_unlinkable_bank_link({"reconciliation_method": "auto_exact"}) is True
+  assert is_unlinkable_bank_link({"reconciliation_method": None}) is False
+  assert is_unlinkable_bank_link({}) is False
+
+
+# ── openAmountByEntry ───────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestOpenAmountByEntry:
+  def test_nets_several_lines_of_one_verifikat_and_keeps_verifikat_apart(self) -> None:
+    lines = [
+      make_gl_line(journal_entry_id="e-1", debit_amount=100),
+      make_gl_line(journal_entry_id="e-1", credit_amount=30),
+      make_gl_line(journal_entry_id="e-2", credit_amount=Decimal("45.5")),
+    ]
+    assert list(open_amount_by_entry(lines, "SEK").items()) == [("e-1", 70), ("e-2", Decimal("-45.5"))]
+
+  def test_uses_the_remainder_of_a_partially_allocated_verifikat_instead_of_its_lines(self) -> None:
+    lines = [
+      make_gl_line(journal_entry_id="e-part", credit_amount=2000, remaining_amount="-1750.00"),
+      make_gl_line(journal_entry_id="e-part", credit_amount=500, remaining_amount="-1750.00"),
+    ]
+    assert open_amount_by_entry(lines, "SEK")["e-part"] == -1750
+
+  def test_stays_none_on_a_foreign_account_whose_lines_carry_no_amount_in_its_currency(self) -> None:
+    assert open_amount_by_entry([make_gl_line(journal_entry_id="e-1", debit_amount=100)], "EUR") == {"e-1": None}

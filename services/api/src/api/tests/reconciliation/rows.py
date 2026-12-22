@@ -2,7 +2,9 @@
 real rows (foreign-currency transactions and lines, primary / IBAN-carrying cash accounts, reversed and corrected
 verifikat), plus a real database error for the failure paths."""
 
-from collections.abc import Sequence
+import re
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -10,7 +12,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_fiscal_period, post
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -219,9 +221,31 @@ async def supplier_invoice(session: AsyncSession, s: Seeded, total: int = 1000) 
   return invoice_id
 
 
-async def raise_db_error(session: AsyncSession, message: str = "boom") -> None:
-  """A real database error (a DBAPIError carrying `message`), as a failed PostgREST read answered."""
-  await session.execute(text(f"DO $$ BEGIN RAISE EXCEPTION '{message}'; END $$"))
+async def raise_db_error(session: AsyncSession, message: str = "boom", code: str = "P0001") -> None:
+  """A real database error (a DBAPIError carrying `message` and the SQLSTATE `code`), as a failed PostgREST read
+  answered."""
+  await session.execute(text(_raise(message, code)))
+
+
+def _raise(message: str, code: str) -> str:
+  return f"DO $$ BEGIN RAISE EXCEPTION '{message}' USING ERRCODE = '{code}'; END $$"
+
+
+@asynccontextmanager
+async def failing_statements(session: AsyncSession, pattern: str, message: str, code: str) -> AsyncIterator[None]:
+  """While open, every statement whose SQL matches `pattern` fails in the database with `message` and `code` instead of
+  running, whatever helper sends it."""
+  connection = (await session.connection()).sync_connection
+  assert connection is not None
+
+  def fail(_conn: Any, _cursor: Any, statement: str, parameters: Any, _context: Any, _executemany: bool) -> tuple[str, Any]:
+    return (_raise(message, code), ()) if re.search(pattern, statement) else (statement, parameters)
+
+  event.listen(connection, "before_cursor_execute", fail, retval=True)
+  try:
+    yield
+  finally:
+    event.remove(connection, "before_cursor_execute", fail)
 
 
 async def tx_row(session: AsyncSession, transaction_id: UUID) -> dict[str, Any]:

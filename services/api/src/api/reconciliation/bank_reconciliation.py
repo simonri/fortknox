@@ -322,6 +322,25 @@ async def fetch_gl_lines_for_matching(
   return found
 
 
+def open_amount_by_entry(lines: Sequence[Mapping[str, Any]], currency: str) -> dict[str, Decimal | None]:
+  """openAmountByEntry: what each verifikat of a candidate list leaves unexplained on the account, in `currency`.
+  Several lines of one verifikat net. A verifikat that 1:N bank_line slices settle in part carries remaining_amount on
+  its lines and counts only that remainder; the read computes it in SEK, so a foreign account keeps the per-line rule.
+  None for a verifikat with a line that has no amount in `currency` (see ledger_line_amount_in). Netted in doubles per
+  line, as the TS does (see resolve_voucher_allocations)."""
+  out: dict[str, float | None] = {}
+  remainders: dict[str, float] = {}
+  for line in lines:
+    entry_id = str(line["journal_entry_id"])
+    if currency == "SEK" and line.get("remaining_amount") is not None:
+      remainders[entry_id] = round_ore_double(to_double(db.num(line["remaining_amount"])))
+    amount = ledger_line_amount_in(line, currency)
+    prev = out.get(entry_id, 0.0)
+    out[entry_id] = None if prev is None or amount is None else round_ore_double(prev + to_double(amount))
+  out.update(remainders)
+  return {entry_id: None if amount is None else from_double(amount) for entry_id, amount in out.items()}
+
+
 async def fetch_junction_linked_tx_ids(session: AsyncSession, company_id: Any, transaction_ids: Sequence[str]) -> set[str]:
   """fetchJunctionLinkedTxIds: the ids among `transaction_ids` anchored through transaction_voucher_links. Read in
   chunks of 150; a failed chunk ends the read with what it had."""
@@ -1290,6 +1309,13 @@ def _js_num(value: Decimal) -> str:
   return js_number(float(value))
 
 
+def is_unlinkable_bank_link(row: Mapping[str, Any]) -> bool:
+  """isUnlinkableBankLink: whether koppla-bort may undo a bank row's link. A link records how the row was paired with a
+  verifikat that already existed (reconciliation_method: the matcher's auto_* or 'manual'); a row without one was booked
+  from itself, so its verifikat is its booking, undone by storno and never by unlinking."""
+  return bool(row.get("reconciliation_method"))
+
+
 async def unlink_reconciliation(session: AsyncSession, company_id: Any, transaction_id: str, user_id: Any) -> dict[str, Any]:
   """unlinkReconciliation: clear the pointer and every junction anchor of a reconciliation-linked row (a 1:N split
   row has no pointer). Refused for a categorization-created entry. `{success, error?, previousJournalEntryIds?}`."""
@@ -1316,7 +1342,7 @@ async def unlink_reconciliation(session: AsyncSession, company_id: Any, transact
     if not previous:
       return {"success": False, "error": "Transaction is not linked to any journal entry"}
 
-  if not tx.get("reconciliation_method"):
+  if not is_unlinkable_bank_link(tx):
     return {"success": False, "error": "Cannot unlink a categorization-created entry. Use storno to reverse it instead."}
 
   _, error = await db.attempt(
