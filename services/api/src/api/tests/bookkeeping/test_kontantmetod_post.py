@@ -1,5 +1,7 @@
-"""The postKontantmetodCutoff cases of src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts, against the
-database.
+"""The postKontantmetodCutoff cases of src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts at the previous
+pin, against the database: the aggregate pair with its vändning, which post_kontantmetod_cutoff posts until
+bookkeeping.delta.27 lands. The test at the pin has no such case (#3440); its writer cases are in
+test_kontantmetod_post_carries.py, and this file's cases go when that chunk replaces the writer.
 
 The TS mocked createJournalEntry / reverseEntry and the marker insert; here the real engine posts the verifikat and
 the markers are real kontantmetod_cutoff_entries rows. The failure cases wrap the engine functions (delegating until

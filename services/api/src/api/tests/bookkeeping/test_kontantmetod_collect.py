@@ -1,10 +1,13 @@
 """The marker-inspection and collectKontantmetodCutoff cases of
-src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts, against the database.
+src/lib/core/bookkeeping/__tests__/kontantmetod-cutoff.test.ts, against the database. The per-invoice årsomföring
+(#3440) is in test_kontantmetod_carries.py.
 
 The TS fed fixture rows through a PostgREST stand-in; here they are real invoices, supplier invoices, payments,
 verifikat and kontantmetod_cutoff_entries markers. reports' as-of helpers (fetchPaymentsAsOf, fetchCreditedAfter,
 resolveOutstandingAsOf) and invoicing's customer share run as their TS bodies (year_end_fakes) until those modules
 land. Ids are uuids, so where the TS relied on its fixture order the cases compare sorted.
+
+The TS's paging case (1001 invoices past PostgREST's 1000-row page) has no counterpart: these reads have no page limit.
 """
 
 from datetime import UTC, date, datetime
@@ -24,17 +27,22 @@ from api.bookkeeping.kontantmetod_cutoff import (
 from api.money import round_ore_double
 from api.reports import service as reports
 from api.tests.bookkeeping.engine_fakes import insert_accounts
+from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user, scalar
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
+at_pin = behind_pin("files", "src/lib/core/bookkeeping/kontantmetod-cutoff.ts", "written-off invoices as of period end; basis box and momskod per item")
+
 
 @pytest.fixture(autouse=True)
 def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
   install_year_end_fakes(monkeypatch)
+  fake_supplier_owner_stubs(monkeypatch)
 
 
 def total(lines: list[dict[str, Any]]) -> dict[str, float]:
@@ -122,6 +130,7 @@ async def supplier_invoice(
     "remaining_amount": None,
     "paid_at": None,
     "credited_invoice_id": None,
+    "reverse_charge_kind": None,
     **cols,
   }
   if values["remaining_amount"] is None:
@@ -131,9 +140,10 @@ async def supplier_invoice(
     """
       INSERT INTO supplier_invoices (user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status, total,
                                      total_sek, vat_amount, vat_amount_sek, reverse_charge, is_credit_note, currency, exchange_rate, paid_amount,
-                                     remaining_amount, paid_at, credited_invoice_id)
+                                     remaining_amount, paid_at, credited_invoice_id, reverse_charge_kind)
       VALUES (:u, :c, :s, :a, :supplier_invoice_number, :invoice_date, :invoice_date, :status, :total, :total_sek, :vat_amount, :vat_amount_sek,
-              :reverse_charge, :is_credit_note, :currency, :exchange_rate, :paid_amount, :remaining_amount, :paid_at, :credited_invoice_id)
+              :reverse_charge, :is_credit_note, :currency, :exchange_rate, :paid_amount, :remaining_amount, :paid_at, :credited_invoice_id,
+              :reverse_charge_kind)
       RETURNING id
     """,
     u=s.user_id,
@@ -345,6 +355,24 @@ class TestCollectKontantmetodCutoff:
     result = await collect(session, s)
     assert (result.receivables[0].outstanding, result.receivables[0].vat) == (9200, 1840)
     assert (result.payables[0].outstanding, result.payables[0].vat) == (9200, 1840)
+
+  @at_pin
+  async def test_counts_an_invoice_written_off_after_period_end_and_not_one_written_off_by_then(self, session: AsyncSession) -> None:
+    s, _ = await company(session)
+    # The write-off's own guards (its verifikat, its evidence) are not what this case is about.
+    await session.execute(text("SET LOCAL session_replication_role = replica"))
+    for number, amount, written_off in (("101", 12500, date(2027, 2, 1)), ("102", 6250, date(2026, 11, 15))):
+      cols = {"invoice_number": number, "invoice_date": date(2026, 9, 1), "status": "written_off", "total": amount, "vat_amount": amount / 5}
+      invoice = await customer_invoice(session, s, **cols)
+      await session.execute(
+        text("""
+          INSERT INTO invoice_write_offs (id, company_id, invoice_id, kind, entry_date, amount, net_amount, vat_amount, evidence_document_id, reason)
+          VALUES (gen_random_uuid(), :c, :i, 'confirmed', :d, :amount, :net, :vat, gen_random_uuid(), 'Konkurs')
+        """),
+        {"c": s.company_id, "i": invoice, "d": written_off, "amount": amount, "net": amount * 0.8, "vat": amount * 0.2},
+      )
+    result = await collect(session, s)
+    assert [(r.reference, r.outstanding, r.vat) for r in result.receivables] == [("101", 12500, 2500)]
 
   async def test_treats_a_transaction_less_manual_payment_as_settling_the_fordran(self, session: AsyncSession) -> None:
     s, _ = await company(session)
@@ -659,6 +687,7 @@ class TestRotRutDeduction:
 
 
 class TestCollectReverseChargeAndCredits:
+  @at_pin
   async def test_collects_reverse_charge_rate_supplier_type_and_scaled_declaration_basis(self, session: AsyncSession) -> None:
     s, _ = await company(session)
     invoice = await supplier_invoice(
@@ -680,11 +709,68 @@ class TestCollectReverseChargeAndCredits:
     result = await collect(session, s)
     payable = result.payables[0]
     assert (payable.outstanding, payable.vat, payable.reverse_charge) == (9200, 0, True)
-    assert payable.reverse_charge_groups == [{"rate": 0.12, "base": 9200, "nonBasisBase": 9200, "supplierType": "eu_business"}]
+    assert payable.reverse_charge_groups == [{"rate": 0.12, "base": 9200, "nonBasisBase": 9200, "kind": "eu_services"}]
     lines = {l["account_number"]: l for l in build_cutoff_lines([], result.payables, "aktiebolag").payable_lines}
     assert lines["2624"]["credit_amount"] == 1104
     assert lines["2645"]["debit_amount"] == 1104
     assert lines["4536"]["debit_amount"] == 9200
+
+  async def reverse_charge_invoice(self, session: AsyncSession, s: Seeded, *accounts: tuple[str, int], **cols: Any) -> None:
+    items = [{"account_number": account, "line_total": amount, "vat_rate": 0} for account, amount in accounts]
+    await supplier_invoice(session, s, supplier_type="eu_business", total=1000, vat_amount=0, reverse_charge=True, items=items, **cols)
+
+  async def set_momskod(self, session: AsyncSession, s: Seeded, account: str, rate: str | None) -> None:
+    await insert_accounts(session, s.company_id, s.user_id, account)
+    await session.execute(
+      text("""
+        UPDATE chart_of_accounts SET default_vat_treatment = 'reverse_charge_eu_goods', default_vat_rate = CAST(:rate AS numeric)
+         WHERE company_id = :c AND account_number = :account
+      """),
+      {"c": s.company_id, "account": account, "rate": rate},
+    )
+
+  @at_pin
+  async def test_carries_an_eu_goods_purchase_to_its_own_basis_box_apart_from_eu_services(self, session: AsyncSession) -> None:
+    # crm#1323.
+    s, _ = await company(session)
+    await self.reverse_charge_invoice(session, s, ("4010", 1000), supplier_invoice_number="si-goods", reverse_charge_kind="eu_goods")
+    await self.reverse_charge_invoice(session, s, ("4010", 1000), supplier_invoice_number="si-services")
+    result = await collect(session, s)
+    assert {p.reference: p.reverse_charge_groups[0]["kind"] for p in result.payables} == {"si-goods": "eu_goods", "si-services": "eu_services"}
+    lines = build_cutoff_lines([], result.payables, "aktiebolag").payable_lines
+    debits = {l["account_number"]: l["debit_amount"] for l in lines}
+    assert (debits["4515"], debits["4535"]) == (1000, 1000)
+    assert sum(l["credit_amount"] for l in lines if l["account_number"] == "2614") == 500
+
+  @at_pin
+  async def test_takes_no_basis_pair_for_an_item_on_an_account_whose_momskod_reports_the_ruta_itself(self, session: AsyncSession) -> None:
+    # crm#1096: rutor 20 to 24.
+    s, _ = await company(session)
+    await self.set_momskod(session, s, "4056", None)
+    await self.reverse_charge_invoice(session, s, ("4056", 600), ("6540", 400))
+    result = await collect(session, s)
+    assert result.payables[0].reverse_charge_groups == [{"rate": 0.25, "base": 1000, "nonBasisBase": 400, "kind": "eu_services"}]
+    lines = {l["account_number"]: l for l in build_cutoff_lines([], result.payables, "aktiebolag").payable_lines}
+    assert lines["2614"]["credit_amount"] == 250
+    assert lines["4535"]["debit_amount"] == 400
+    assert lines["4598"]["credit_amount"] == 400
+
+  @at_pin
+  async def test_self_assesses_an_item_on_an_account_at_12_percent_at_that_sats_without_a_pair(self, session: AsyncSession) -> None:
+    # crm#1096.
+    s, _ = await company(session)
+    await self.set_momskod(session, s, "4057", "0.12")
+    await self.reverse_charge_invoice(session, s, ("4057", 600), ("6540", 400))
+    result = await collect(session, s)
+    assert result.payables[0].reverse_charge_groups == [
+      {"rate": 0.12, "base": 600, "nonBasisBase": 0, "kind": "eu_services"},
+      {"rate": 0.25, "base": 400, "nonBasisBase": 400, "kind": "eu_services"},
+    ]
+    lines = {l["account_number"]: l for l in build_cutoff_lines([], result.payables, "aktiebolag").payable_lines}
+    assert lines["2624"]["credit_amount"] == 72
+    assert lines["2614"]["credit_amount"] == 100
+    assert lines["4535"]["debit_amount"] == 400
+    assert "4516" not in lines
 
   async def test_nets_customer_and_supplier_credits_to_zero_as_of_period_end(self, session: AsyncSession) -> None:
     s, _ = await company(session)
