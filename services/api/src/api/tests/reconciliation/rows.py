@@ -196,7 +196,7 @@ async def invoice(session: AsyncSession, s: Seeded, total: int = 1000) -> UUID:
   return invoice_id
 
 
-async def supplier_invoice(session: AsyncSession, s: Seeded, total: int = 1000) -> UUID:
+async def supplier_invoice(session: AsyncSession, s: Seeded, total: int = 1000, *, arrival: int = 1) -> UUID:
   """An approved supplier invoice (and its supplier)."""
   supplier_id = uuid4()
   await session.execute(
@@ -216,7 +216,7 @@ async def supplier_invoice(session: AsyncSession, s: Seeded, total: int = 1000) 
       VALUES (:id, :u, :c, :supplier, :arrival, :number, DATE '2026-04-01', DATE '2026-05-01', DATE '2026-04-01',
               'approved', 'SEK', :total, 0, :total, 0, :total, 'standard_25', false, false)
     """),
-    {"id": invoice_id, "u": s.user_id, "c": s.company_id, "supplier": supplier_id, "arrival": 1, "number": "LF-1", "total": total},
+    {"id": invoice_id, "u": s.user_id, "c": s.company_id, "supplier": supplier_id, "arrival": arrival, "number": f"LF-{arrival}", "total": total},
   )
   return invoice_id
 

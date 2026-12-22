@@ -11,7 +11,7 @@ holds it gets the invoice tag. reconciliation.delta.04 brings that code: the cas
 
 from datetime import date
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from api.reconciliation import db
@@ -64,13 +64,53 @@ async def tags(session: AsyncSession, tx: UUID) -> dict[str, Any]:
   row = await db.one(
     session,
     """
-    SELECT journal_entry_id, invoice_id, supplier_invoice_id, potential_invoice_id, potential_supplier_invoice_id
+    SELECT journal_entry_id, invoice_id, supplier_invoice_id, potential_invoice_id, potential_supplier_invoice_id,
+           potential_rot_rut_payout_request_id
       FROM transactions WHERE id = CAST(:t AS uuid)
     """,
     {"t": str(tx)},
   )
   assert row is not None
   return row
+
+
+async def seed_hints(session: AsyncSession, s: Seeded, tx: UUID) -> dict[str, str]:
+  """Point every invoice match hint of a row at a real document. Returns what was written."""
+  request_id = uuid4()
+  await session.execute(
+    text("""
+      INSERT INTO rot_rut_payout_requests (id, company_id, user_id, deduction_type, name, status, requested_total, file_name)
+      VALUES (:id, :c, :u, 'rot', 'ROT 2026-05', 'submitted', 1000, 'rot.xml')
+    """),
+    {"id": request_id, "c": s.company_id, "u": s.user_id},
+  )
+  hints = {
+    "potential_invoice_id": await invoice(session, s),
+    "potential_supplier_invoice_id": await supplier_invoice(session, s, arrival=2),
+    "potential_rot_rut_payout_request_id": request_id,
+  }
+  await session.execute(
+    text("""
+      UPDATE transactions
+         SET potential_invoice_id = :potential_invoice_id, potential_supplier_invoice_id = :potential_supplier_invoice_id,
+             potential_rot_rut_payout_request_id = :potential_rot_rut_payout_request_id
+       WHERE id = :t
+    """),
+    {**hints, "t": tx},
+  )
+  return {k: str(v) for k, v in hints.items()}
+
+
+def tagged(je: UUID, hints: dict[str, str], *, inv: UUID | None = None, si: UUID | None = None) -> dict[str, Any]:
+  """The row after the TS's tag payload: a customer tag leaves the supplier hint, which is not in its payload."""
+  return {
+    "journal_entry_id": str(je),
+    "invoice_id": None if inv is None else str(inv),
+    "supplier_invoice_id": None if si is None else str(si),
+    "potential_invoice_id": None,
+    "potential_supplier_invoice_id": hints["potential_supplier_invoice_id"] if si is None else None,
+    "potential_rot_rut_payout_request_id": None,
+  }
 
 
 class TestAutoReconcileTransactionForLinkedVoucher:
@@ -81,12 +121,12 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     je = await entry(session, tenant, 1, (L("1930", debit_amount=1000), L("1510", credit_amount=1000)), on=ON)
     tx = await transaction(session, tenant, 1000, ON)
     inv = await invoice(session, tenant)
+    hints = await seed_hints(session, tenant, tx)
 
     assert await run(session, tenant, je, invoice_id=inv) == {"linkedTransactionId": str(tx)}
     row = await tx_row(session, tx)
     assert (row["journal_entry_id"], row["reconciliation_method"]) == (str(je), "manual")
-    invoice_id = (await session.execute(text("SELECT invoice_id FROM transactions WHERE id = :t"), {"t": tx})).scalar()
-    assert str(invoice_id) == str(inv)
+    assert await tags(session, tx) == tagged(je, hints, inv=inv)
     assert [c[2] for c in match_log.calls] == ["linked_to_existing_voucher"]
 
   async def test_skips_a_row_booked_through_a_bank_line_link(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
@@ -133,8 +173,10 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     je = await entry(session, tenant, 1, (L("2440", debit_amount=1000), L("1930", credit_amount=1000)), on=ON)
     tx = await transaction(session, tenant, -1000, ON)
     si = await supplier_invoice(session, tenant)
+    hints = await seed_hints(session, tenant, tx)
 
     assert await run(session, tenant, je, supplier_invoice_id=si) == {"linkedTransactionId": str(tx)}
+    assert await tags(session, tx) == tagged(je, hints, si=si)
 
   # A row already holds the voucher (a sweep, a typed verifikat linked at posting): never a second link, but the holder
   # gets the invoice tag the link writes, when that is unambiguous (#204).
@@ -151,17 +193,11 @@ class TestAutoReconcileTransactionForLinkedVoucher:
     free = await transaction(session, tenant, amount, ON, cash_account_id=cash)
     inv = await invoice(session, tenant) if kind == "customer" else None
     si = await supplier_invoice(session, tenant) if kind == "supplier" else None
-    await session.execute(text("UPDATE transactions SET potential_invoice_id = :i WHERE id = :t"), {"i": await invoice(session, tenant), "t": held})
+    hints = await seed_hints(session, tenant, held)
 
     # Nothing was linked by this call: the caller does not report a reconciled row.
     assert await run(session, tenant, je, invoice_id=inv, supplier_invoice_id=si) is None
-    assert await tags(session, held) == {
-      "journal_entry_id": str(je),
-      "invoice_id": None if inv is None else str(inv),
-      "supplier_invoice_id": None if si is None else str(si),
-      "potential_invoice_id": None,
-      "potential_supplier_invoice_id": None,
-    }
+    assert await tags(session, held) == tagged(je, hints, inv=inv, si=si)
     row = await tags(session, free)
     assert (row["journal_entry_id"], row["invoice_id"], row["supplier_invoice_id"]) == (None, None, None)
     assert [c[1:3] for c in match_log.calls] == [(str(held), "linked_to_existing_voucher")]
