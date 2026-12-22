@@ -4,7 +4,8 @@
 The TS mocked logMatchEvent, clearSettledInvoiceSuggestions and the event bus (recorded here by `recorder`) and
 queued every Supabase answer; here the transaction, verifikat, invoice and payment rows are database rows, a lost
 optimistic lock is a trigger skipping the invoice UPDATE, and a failed invoice_payments insert a trigger refusing
-it with the queued code.
+it with the queued code. The verifikat books the row's bank leg, and the 1510 credit where an invoice is settled, as
+the TS queues them (enqueueBankLinkLeg, invoice_settlement_side).
 """
 
 from collections.abc import AsyncIterator
@@ -19,6 +20,7 @@ from api.models.user import User
 from api.tests.banking.conftest import fetch_row, insert_transaction, refuse, replica
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.transactions import match_endpoints
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,10 +32,12 @@ def link(client: httpx.AsyncClient, tx_id: Any, body: Any) -> Any:
   return client.post(f"/transactions/{tx_id}/link-journal-entry", json=body)
 
 
-async def entry(session: AsyncSession, company: UUID, user: User, *, status: str = "posted", voucher_number: int = 12) -> UUID:
+async def entry(
+  session: AsyncSession, company: UUID, user: User, *, status: str = "posted", voucher_number: int = 12, amount: int = 1000, credit: str = "3001"
+) -> UUID:
   period = (await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c"), {"c": company})).scalar()
   period = period or await insert_period(session, company, user.id)
-  je, _ = await insert_entry(session, company, user.id, period, [("1930", 1000, 0), ("3001", 0, 1000)], status=status, voucher_number=voucher_number)
+  je, _ = await insert_entry(session, company, user.id, period, [("1930", amount, 0), (credit, 0, amount)], status=status, voucher_number=voucher_number)
   return je
 
 
@@ -119,6 +123,7 @@ class TestLinkJournalEntry:
     assert body["voucher_label"] == "A-12"
     assert body["invoice_id"] is None
     assert body["invoice_status"] is None
+    assert "sale_journal_entry_id" not in body
     entries_after = (await session.execute(text("SELECT count(*) FROM journal_entries WHERE company_id = :c"), {"c": company})).scalar_one()
     assert entries_after == entries_before
     assert [e[2] for e in recorder.match_log] == ["linked_to_existing_voucher"]
@@ -126,7 +131,7 @@ class TestLinkJournalEntry:
   async def test_happy_path_with_invoice_links_tx_flips_invoice_to_paid_inserts_invoice_payments(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user, voucher_number=1)
+    target = await entry(session, company, user, voucher_number=1, credit="1510")
     t = await tx(session, company, user)
     inv = await insert_invoice(session, company, user.id, status="sent", total=1000, remaining_amount=1000, paid_amount=0, stripe_payment_link_id="plink_1")
     res = await link(client, t, {"journal_entry_id": str(target), "invoice_id": str(inv)})
@@ -168,7 +173,7 @@ class TestLinkJournalEntry:
   async def test_leaves_the_suggestions_alone_on_a_partial_payment(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user, voucher_number=1)
+    target = await entry(session, company, user, voucher_number=1, credit="1510", amount=400)
     t = await tx(session, company, user, amount=400)
     inv = await insert_invoice(session, company, user.id, status="sent", total=1000, remaining_amount=1000, paid_amount=0)
     res = await link(client, t, {"journal_entry_id": str(target), "invoice_id": str(inv)})
@@ -182,7 +187,7 @@ class TestLinkJournalEntry:
   async def test_returns_404_when_invoice_id_supplied_but_invoice_not_found(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user)
+    target = await entry(session, company, user, credit="1510")
     t = await tx(session, company, user)
     res = await link(client, t, {"journal_entry_id": str(target), "invoice_id": str(uuid4())})
     assert res.status_code == 404
@@ -191,7 +196,7 @@ class TestLinkJournalEntry:
   async def test_returns_400_when_supplied_invoice_is_not_in_an_open_state(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user)
+    target = await entry(session, company, user, credit="1510")
     t = await tx(session, company, user)
     inv = await insert_invoice(session, company, user.id, status="paid")
     res = await link(client, t, {"journal_entry_id": str(target), "invoice_id": str(inv)})
@@ -201,7 +206,7 @@ class TestLinkJournalEntry:
   async def test_returns_400_before_linking_when_supplied_invoice_is_a_credit_note(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user)
+    target = await entry(session, company, user, credit="1510")
     t = await tx(session, company, user)
     original = await insert_invoice(session, company, user.id, invoice_number="F-0")
     credit = await insert_invoice(session, company, user.id, status="sent", total=-1000, remaining_amount=-1000, credited_invoice_id=original)
@@ -213,7 +218,7 @@ class TestLinkJournalEntry:
   async def test_returns_409_link_tx_invoice_race_when_optimistic_lock_loses_and_rolls_back_the_tx_link(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user)
+    target = await entry(session, company, user, credit="1510")
     t = await tx(session, company, user)
     inv = await insert_invoice(session, company, user.id, status="sent", total=1000, remaining_amount=1000)
     async with invoice_update_matches_nothing(session):
@@ -226,7 +231,7 @@ class TestLinkJournalEntry:
   async def test_rolls_back_both_the_tx_link_and_the_invoice_update_when_invoice_payments_insert_fails(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, recorder: Recorder
   ) -> None:
-    target = await entry(session, company, user)
+    target = await entry(session, company, user, credit="1510")
     t = await tx(session, company, user)
     inv = await insert_invoice(session, company, user.id, status="sent", total=1000, remaining_amount=1000, paid_amount=0)
     async with refuse(session, "invoice_payments", "INSERT", message="unexpected", errcode="XX000"):
@@ -236,3 +241,23 @@ class TestLinkJournalEntry:
     invoice_row = await fetch_row(session, "invoices", inv)
     assert (invoice_row["status"], float(invoice_row["paid_amount"]), float(invoice_row["remaining_amount"])) == ("sent", 0.0, 1000.0)
     assert (await fetch_row(session, "transactions", t))["journal_entry_id"] is None
+
+  async def test_names_the_sale_verifikat_the_link_booked_first(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fortknox's own case: the TS suite mocks the sale-first rule away, so nothing there reads the route's field."""
+    result = {
+      "journalEntryId": "je-1",
+      "voucherLabel": "A-12",
+      "invoiceId": "inv-1",
+      "invoiceStatus": "paid",
+      "paidAmount": 1000,
+      "remainingAmount": 0,
+      "saleJournalEntryId": "je-sale",
+    }
+
+    async def linked(*_args: Any) -> dict[str, Any]:
+      return {"ok": True, "result": result}
+
+    monkeypatch.setattr(match_endpoints, "link_transaction_to_journal_entry", linked)
+    res = await link(client, uuid4(), {"journal_entry_id": str(uuid4())})
+    assert res.status_code == 200
+    assert res.json()["sale_journal_entry_id"] == "je-sale"

@@ -31,7 +31,7 @@ async def ignored(session: AsyncSession, tx_id: UUID) -> Any:
 
 class TestIgnore:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    res = await anonymous(app, "POST", "/transactions/tx-1/ignore")
+    res = await anonymous(app, "POST", f"/transactions/{uuid4()}/ignore")
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 
@@ -93,9 +93,19 @@ class TestIgnore:
     assert res.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}
 
 
+class TestMalformedId:
+  """uuidParams: a path id that is not a uuid names no row, so the route answers its 404 before it reads."""
+
+  @pytest.mark.parametrize("method", ["POST", "DELETE"])
+  async def test_answers_the_routes_404_to_an_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, company: UUID, method: str) -> None:
+    res = await client.request(method, "/transactions/tx-1/ignore")
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "TX_CATEGORIZE_TX_NOT_FOUND"
+
+
 class TestUnignore:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
-    res = await anonymous(app, "DELETE", "/transactions/tx-1/ignore")
+    res = await anonymous(app, "DELETE", f"/transactions/{uuid4()}/ignore")
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 

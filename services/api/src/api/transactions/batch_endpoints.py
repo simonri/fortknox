@@ -93,12 +93,18 @@ async def bulk_book(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("transaction.match_batch", require_write=True)
 async def match_batch_route(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
-  through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door."""
+  through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+
+  ?dry_run=true answers the verifikat the request would post (expected_lines, the bank leg on the row's own account)
+  and writes nothing, as v1's dry run does: the dialog's voucher preview for fee rows."""
   try:
     body = zod_output(await validate_body(request, MatchBatchSchema, log=ctx.log, operation="transaction.match_batch"))
   except ValidationFailed as failed:
     return failed.response
-  outcome = await match_batch.match_transaction_batch(ctx.session, ctx.company_id, ctx.user.id, ctx.log, transaction_id, body, via="dashboard_force")
+  dry_run = request.query_params.get("dry_run") == "true"
+  outcome = await match_batch.match_transaction_batch(
+    ctx.session, ctx.company_id, ctx.user.id, ctx.log, transaction_id, body, dry_run=dry_run, via="dashboard_force"
+  )
   if not outcome.ok:
     return operations.session_failure_response(outcome, ctx.log.bind(transactionId=transaction_id), ctx.request_id)
   if outcome.dry_run:

@@ -52,7 +52,7 @@ async def _rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list
 
 
 async def set_transaction_ignored(
-  session: AsyncSession, company_id: Any, transaction_id: str, ignored: bool, *, dry_run: bool = False
+  session: AsyncSession, company_id: Any, transaction_id: str, ignored: bool, *, dry_run: bool = False, user_id: Any = None
 ) -> SetTransactionIgnoredOutcome:
   """Set or clear the ignore flag on one bank transaction.
 
@@ -60,7 +60,10 @@ async def set_transaction_ignored(
   - ignored=True on a booked row (any of the three anchors): TX_IGNORE_ALREADY_BOOKED (409). Restoring needs no such
     check: the DB CHECK transactions_is_ignored_no_journal_entry already guarantees an ignored row is unbooked.
   - Same state as requested: ok with changed=False (idempotent).
-  - Database failures raise (db_error); callers map them through api.common.errors."""
+  - Database failures raise (db_error); callers map them through api.common.errors.
+
+  `user_id`: who decided. ignore.ts at f55bc8614 records it with the dismissal in suggestion_log and with a released
+  stale pointer; banking.delta.18 brings both, and until then nothing reads it."""
   try:
     async with session.begin_nested():
       found = (

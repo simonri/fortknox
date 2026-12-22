@@ -9670,7 +9670,7 @@
           "transactions"
         ],
         "summary": "Allocate a transaction across several invoices",
-        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.",
+        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.\n\n?dry_run=true answers the verifikat the request would post (expected_lines, the bank leg on the row's own account)\nand writes nothing, as v1's dry run does: the dialog's voucher preview for fee rows.",
         "operationId": "match_batch_route",
         "security": [
           {
@@ -10787,7 +10787,7 @@
           "transactions"
         ],
         "summary": "Duplicate-payment pre-flight",
-        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:\nnothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
+        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. `?side=supplier` asks for the supplier match's reading\n(skipClaimed, accounted#58), which the supplier match refuses with. Both fail open. The selected columns stay\nnarrow: nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
         "operationId": "duplicate_payment_check",
         "security": [
           {

@@ -49,6 +49,8 @@ from api.transactions.underlag_read import TransactionUnderlag, read_underlag_fa
 router = transactions_router  # the module's one router: its routes register on api.transactions.endpoints.router
 
 MAX_ROWS = 500
+# The ignore pair answers its own 404 to a path id that is not a uuid, before it reads (with_route_context).
+TRANSACTION_ID_PARAMS = {"transaction_id": "TX_CATEGORIZE_TX_NOT_FOUND"}
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
 
 
@@ -260,13 +262,13 @@ async def refresh_exchange_rate(ctx: RouteContext, transaction_id: str) -> Respo
 
 
 @router.post("/transactions/{transaction_id}/ignore", summary="Ignore a bank transaction", response_model=None)
-@with_route_context("transaction.ignore", require_write=True)
+@with_route_context("transaction.ignore", require_write=True, uuid_params=TRANSACTION_ID_PARAMS)
 async def ignore_transaction(ctx: RouteContext, transaction_id: str) -> Response:
   """Take a row that is not an affärshändelse off the unmatched lists without a verifikation (ränteintäkter noise,
   PSD2 ghost rows). No verifikat is written, so a locked period does not block it (#1661). Refused once the row is
   booked through any anchor: /uncategorize (storno) is the way back then."""
   try:
-    outcome = await set_transaction_ignored(ctx.session, ctx.company_id, transaction_id, True)
+    outcome = await set_transaction_ignored(ctx.session, ctx.company_id, transaction_id, True, user_id=ctx.user.id)
   except Exception as err:
     return JSONResponse({"error": get_error_message(err)}, status_code=500)
   if not outcome.ok:
@@ -280,7 +282,7 @@ async def ignore_transaction(ctx: RouteContext, transaction_id: str) -> Response
 
 
 @router.delete("/transactions/{transaction_id}/ignore", summary="Stop ignoring a bank transaction", response_model=None)
-@with_route_context("transaction.unignore", require_write=True)
+@with_route_context("transaction.unignore", require_write=True, uuid_params=TRANSACTION_ID_PARAMS)
 async def unignore_transaction(ctx: RouteContext, transaction_id: str) -> Response:
   """Reverse an ignore: the row returns to the unmatched list. Nothing to storno, no verifikation was made."""
   try:
@@ -397,11 +399,13 @@ async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Respon
 
 @router.get("/transactions/{transaction_id}/duplicate-payment-check", summary="Duplicate-payment pre-flight", response_model=None)
 @with_route_context("transaction.duplicate_payment_check")
-async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Response:
+async def duplicate_payment_check(request: Request, ctx: RouteContext, transaction_id: str) -> Response:
   """The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers
   whose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same
-  detectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:
-  nothing here may leak description or counterparty fields (GDPR Art.5(1)(c))."""
+  detectors as the match-invoice and match-batch pre-flights. `?side=supplier` asks for the supplier match's reading
+  (skipClaimed, accounted#58), which the supplier match refuses with. Both fail open. The selected columns stay
+  narrow: nothing here may leak description or counterparty fields (GDPR Art.5(1)(c))."""
+  supplier_side = request.query_params.get("side") == "supplier"
   try:
     transaction = await _one(
       ctx,
@@ -433,7 +437,11 @@ async def duplicate_payment_check(ctx: RouteContext, transaction_id: str) -> Res
         "transactionCurrency": tx["currency"],
         "transactionAmountSek": tx["amount_sek"],
         "transactionExchangeRate": tx["exchange_rate"],
+        # Scoped to the account the money landed on, like the set detector below: a 1686 row is never a duplicate of a
+        # 1930 voucher.
+        "cashAccountId": tx["cash_account_id"],
       },
+      {"skipClaimed": supplier_side},
     )
   except Exception as err:
     ctx.log.warning("duplicate-payment-voucher detection failed", error=str(err))

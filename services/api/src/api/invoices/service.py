@@ -543,12 +543,13 @@ def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek:
 # ── Stubs for banking.api.02 (the /transactions routes) ──
 
 
-async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any]) -> dict[str, Any] | None:
+async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any], opts: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
   """src/lib/invoices/duplicate-payment-detection.ts detectDuplicatePaymentVoucher: the posted, unlinked verifikat
   whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
   transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
-  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection)."""
+  unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection). The f55bc8614
+  detector also reads args.cashAccountId and `opts` {skipClaimed}: invoicing.delta.14 brings both."""
   from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
 
   return cast(dict[str, Any] | None, await impl(session, args))

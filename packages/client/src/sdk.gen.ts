@@ -6750,6 +6750,9 @@ export const bulkBook = <ThrowOnError extends boolean = false>(
  *
  * Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows
  * through the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.
+ *
+ * ?dry_run=true answers the verifikat the request would post (expected_lines, the bank leg on the row's own account)
+ * and writes nothing, as v1's dry run does: the dialog's voucher preview for fee rows.
  */
 export const matchBatchRoute = <ThrowOnError extends boolean = false>(
   options: Options<MatchBatchRouteData, ThrowOnError>,
@@ -7462,8 +7465,9 @@ export const transactionUnderlag = <ThrowOnError extends boolean = false>(
  *
  * The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers
  * whose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same
- * detectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:
- * nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).
+ * detectors as the match-invoice and match-batch pre-flights. `?side=supplier` asks for the supplier match's reading
+ * (skipClaimed, accounted#58), which the supplier match refuses with. Both fail open. The selected columns stay
+ * narrow: nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).
  */
 export const duplicatePaymentCheck = <ThrowOnError extends boolean = false>(
   options: Options<DuplicatePaymentCheckData, ThrowOnError>,
