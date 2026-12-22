@@ -97,6 +97,18 @@ def _number_or_zero(value: Any) -> float:
   return to_double(value)
 
 
+def refuse_foreign_currency(currency: str) -> None:
+  """The residual is the rows' sum minus the verifikat's bank leg. On a foreign account the rows are in its currency and
+  the lines in kronor, so the difference mixes the two, and a fee there is an amount in that currency, not a kronor
+  line. Refused before anything is read or booked (accounted#58)."""
+  if not is_kronor_currency(currency):
+    raise ReconciliationResidualError(
+      f"Restbelopp bokförs bara på bankkonton i kronor. Kontot är i {currency}: "  # noqa: ISC002
+      "bokför avgiften eller räntan som ett eget verifikat med beloppet i kronor och koppla transaktionerna till verifikaten.",
+      "RESIDUAL_FOREIGN_CURRENCY",
+    )
+
+
 def residual_preview(
   account_key: str,
   input_: dict[str, Any],
@@ -216,15 +228,7 @@ async def book_residual_and_link(
   ledger_account = account["ledger_account"]
   # `account.currency ?? 'SEK'`: only a missing currency is SEK.
   currency = account["currency"] if account.get("currency") is not None else "SEK"
-  # The residual is the rows' sum minus the verifikat's bank leg. On a foreign account the rows are in its currency and
-  # the lines in kronor, so the difference mixes the two, and a fee there is an amount in that currency, not a kronor
-  # line. Refused before anything is read or booked (accounted#58).
-  if not is_kronor_currency(currency):
-    raise ReconciliationResidualError(
-      f"Restbelopp bokförs bara på bankkonton i kronor. Kontot är i {currency}: "  # noqa: ISC002
-      "bokför avgiften eller räntan som ett eget verifikat med beloppet i kronor och koppla transaktionerna till verifikaten.",
-      "RESIDUAL_FOREIGN_CURRENCY",
-    )
+  refuse_foreign_currency(currency)
 
   ids = list(dict.fromkeys(input_.get("external_ids") or []))
   if not ids or len(ids) > 50:

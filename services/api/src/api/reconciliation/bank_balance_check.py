@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -123,7 +123,7 @@ async def get_bank_balance_facts(
     },
   )
   assert found is not None
-  return found  # ty: ignore[invalid-return-type]
+  return cast(BankBalanceFacts, found)
 
 
 def _less(a: Any, *others: Any) -> Decimal:

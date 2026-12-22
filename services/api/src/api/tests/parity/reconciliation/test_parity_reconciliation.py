@@ -46,7 +46,7 @@ from api.reconciliation.bank_reconciliation import (
   try_reconcile_transaction,
 )
 from api.reconciliation.covering_set import find_exact_covering_set
-from api.reconciliation.residual import ReconciliationResidualError, residual_preview
+from api.reconciliation.residual import ReconciliationResidualError, refuse_foreign_currency, residual_preview
 from api.reconciliation.skattekonto_reconciliation import net_ledger_lines
 from api.transactions.voucher_bank_leg import BankLegHolder
 
@@ -70,7 +70,9 @@ def _residual_dry_run(tables: dict[str, list[dict[str, Any]]], company_id: str, 
   tx_rows = [t for t in tables["transactions"] if t["company_id"] == company_id and t["id"] in ids]
   entry = next(e for e in tables["journal_entries"] if e["id"] == input_["journal_entry_id"])
   try:
-    preview = residual_preview(account_key, input_, account["ledger_account"], account.get("currency") or "SEK", tx_rows, entry, entry["lines"])
+    currency = account.get("currency") or "SEK"
+    refuse_foreign_currency(currency)
+    preview = residual_preview(account_key, input_, account["ledger_account"], currency, tx_rows, entry, entry["lines"])
   except ReconciliationResidualError as refusal:
     return {"refused": {"code": refusal.code, "message": refusal.message}}
   return {"dry_run": True, "would_book": preview}

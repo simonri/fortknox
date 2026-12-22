@@ -383,7 +383,8 @@ class TestListAccountItemsWithSettledVerifikat:
     assert ledger_ids(await listed(t, BOTH, "unmatched_ledger"), "unmatched_ledger") == [t.open_item]
 
     matched = await listed(t, BOTH, "matched")
-    assert ledger_ids(matched, "matched") == [t.wrong, t.correction]
+    # The settlement rows are read without an order, as in the TS.
+    assert sorted(ledger_ids(matched, "matched")) == sorted([t.wrong, t.correction])
     wrong = next(i for i in matched if i["item_id"] == t.wrong)
     assert (wrong["item_type"], wrong["amount"], wrong["date"], wrong["actions"]) == ("journal_entry", -1250, "2026-03-18", ["unmatch"])
     settlement = wrong["settlement"]
