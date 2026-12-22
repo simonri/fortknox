@@ -111,7 +111,7 @@ async def attachment_file(ctx: RouteContext, accountKey: str, attachmentId: str)
   # A row whose key is not in the company's folder of the documents bucket has no file here.
   if not row or not bookkeeping.is_company_folder_object(row["storage_bucket"], row["storage_path"], ctx.company_id):
     return _error("Okänt underlag", 404)
-  blob, error = await attachments.download_underlag(row)
+  blob, error = await attachments.download_underlag(row, ctx.company_id)
   if error or blob is None:
     ctx.log.error("underlag download failed", error, {"companyId": str(ctx.company_id), "accountKey": accountKey, "attachmentId": attachmentId})
     return _error("Kunde inte hämta underlaget. Försök igen om en stund.", 500)

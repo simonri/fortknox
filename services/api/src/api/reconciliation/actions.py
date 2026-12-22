@@ -28,11 +28,31 @@ from api.reconciliation.schemas import parse_account_key
 from api.skatteverket import service as skatteverket
 from api.skatteverket.service import SkattekontoLinkError
 from api.transactions import service as transactions_service
+from api.transactions.ignore import set_transaction_ignored
 
 log = create_logger("reconciliation/actions")
 
 type PairSkipCode = Literal[
-  "UNSUPPORTED_PAIR_SHAPE", "ALREADY_LINKED", "ENTRY_NOT_FOUND", "ENTRY_REVERSED", "PAIR_NOT_CLOSED", "ROW_IGNORED", "NOT_FOUND", "LINK_RACE", "UNKNOWN"
+  "UNSUPPORTED_PAIR_SHAPE",
+  "ALREADY_LINKED",
+  "ENTRY_NOT_FOUND",
+  "ENTRY_REVERSED",
+  "PAIR_NOT_CLOSED",
+  # Skattekonto: a row goes the opposite way to everything the verifikat books on the account; no remainder turns a
+  # pair around (crm#1846). The remedy is another verifikat, or booking the row.
+  "WRONG_DIRECTION",
+  "ROW_IGNORED",
+  "NOT_FOUND",
+  "LINK_RACE",
+  "BANK_ANCHOR_REFUSED",
+  # Ledger-only pair: a verifikat is not in the account's list of verifikat without a bank row.
+  "ENTRY_NOT_OPEN",
+  # Ledger-only pair: a verifikat is already settled against another verifikat.
+  "ALREADY_SETTLED",
+  # Bank: other rows already hold the verifikat's bank leg in the row's direction (GitHub #3507): book the row, or
+  # unlink the other one first.
+  "VOUCHER_BANK_LEG_CONSUMED",
+  "UNKNOWN",
 ]
 
 FACT_READ_CHUNK = 100
@@ -44,6 +64,7 @@ _SKATTEKONTO_SKIP: dict[str, PairSkipCode] = {
   "ENTRY_NOT_FOUND": "ENTRY_NOT_FOUND",
   "ENTRY_ALREADY_LINKED": "ALREADY_LINKED",
   "INVALID_CANDIDATE": "PAIR_NOT_CLOSED",
+  "WRONG_DIRECTION": "WRONG_DIRECTION",
   "NOT_LINKED": "UNKNOWN",
   "LINK_RACE": "LINK_RACE",
 }
@@ -53,21 +74,35 @@ BANK_SKIP_CODE: dict[str, PairSkipCode] = {
   "TRANSACTION_OTHER_ACCOUNT": "NOT_FOUND",
   "TRANSACTION_IGNORED": "ROW_IGNORED",
   "TRANSACTION_ALREADY_LINKED": "ALREADY_LINKED",
+  # Only the row's-own-account link asks it; the bank-anchor guard refuses the same row at the write.
+  "CURRENCY_MISMATCH": "BANK_ANCHOR_REFUSED",
   "ENTRY_NOT_FOUND": "ENTRY_NOT_FOUND",
   "ENTRY_NOT_POSTED": "ENTRY_NOT_FOUND",
   "ENTRY_REVERSED": "ENTRY_REVERSED",
+  "ENTRY_NOT_BANK_MOVEMENT": "ENTRY_NOT_OPEN",
   "NOT_SETTLED": "PAIR_NOT_CLOSED",
   "INVALID_SPLIT": "UNSUPPORTED_PAIR_SHAPE",
   "LINK_RACE": "LINK_RACE",
+  # Its own code, not UNKNOWN: that one invited retries of a refusal that repeats (feedback seq 853921, 877706).
+  "BANK_ANCHOR_REFUSED": "BANK_ANCHOR_REFUSED",
+  # The verifikat has less left than the slice asks for.
+  "OVER_ALLOCATED": "PAIR_NOT_CLOSED",
+  # Its own code, not PAIR_NOT_CLOSED: the remedy is a verifikat of the row's own, not a residual (GitHub #3507).
+  "VOUCHER_BANK_LEG_CONSUMED": "VOUCHER_BANK_LEG_CONSUMED",
   "WRITE_FAILED": "UNKNOWN",
 }
 """The bank engine's refusals in this surface's vocabulary. PAIR_NOT_CLOSED is the amounts only (feedback seq 740266)."""
 
 
-def _skip_code_for(err: BaseException) -> tuple[PairSkipCode, str]:
+def _skip_for(err: BaseException) -> dict[str, Any]:
+  """skipCodeFor: `{code, message, linked_external_ids?}`; a verifikat held by other rows names them."""
   if isinstance(err, SkattekontoLinkError):
-    return _SKATTEKONTO_SKIP.get(err.code, "UNKNOWN"), err.message
-  return "UNKNOWN", str(err)
+    return {
+      "code": _SKATTEKONTO_SKIP.get(err.code, "UNKNOWN"),
+      "message": err.message,
+      **({"linked_external_ids": err.linked_row_ids} if err.linked_row_ids else {}),
+    }
+  return {"code": "UNKNOWN", "message": str(err)}
 
 
 def _bank_skip_code(code: str | None) -> PairSkipCode:
@@ -88,10 +123,12 @@ class MatchPairsResult:
 
 
 def _pair_dict(pair: Mapping[str, Any]) -> dict[str, Any]:
-  """The pair as the caller sent it (allocations only when given)."""
+  """The pair as the caller sent it (allocations and allow_remainder only when given)."""
   out: dict[str, Any] = {"external_ids": list(pair.get("external_ids") or []), "journal_entry_ids": list(pair.get("journal_entry_ids") or [])}
   if pair.get("allocations") is not None:
     out["allocations"] = pair["allocations"]
+  if pair.get("allow_remainder") is not None:
+    out["allow_remainder"] = pair["allow_remainder"]
   return out
 
 
@@ -239,6 +276,11 @@ async def proposals_as_pairs(session: AsyncSession, company_id: Any, account_key
   return []
 
 
+def _remainder_of(link: Mapping[str, Any]) -> dict[str, Any]:
+  """What the verifikat holds on the skattekonto account beyond the rows linked to it, only when it holds something."""
+  return {"remainder_amount": link["remainder"]} if link.get("remainder") else {}
+
+
 async def match_pairs(
   session: AsyncSession,
   company_id: Any,
@@ -263,6 +305,8 @@ async def match_pairs(
   if input_.get("use_proposals"):
     pairs.extend(await proposals_as_pairs(session, company_id, account_key, float(input_.get("confidence_threshold") or 0)))
 
+  # The skattekonto's ledger account (1630, or 2012 for an enskild firma that runs it there), once for every pair.
+  skattekonto_account = await skatteverket.resolve_skattekonto_account(session, company_id) if kind == "skattekonto" else None
   result = MatchPairsResult(dry_run=dry_run)
   facts = await _read_pair_facts(session, company_id, kind, pairs) if dry_run else None
   method: Literal["manual", "proposal"] = "proposal" if input_.get("use_proposals") else "manual"
@@ -303,19 +347,19 @@ async def match_pairs(
   for pair in pairs:
     if len(pair["journal_entry_ids"]) != 1:
       journal_entry_ids = list(dict.fromkeys(pair["journal_entry_ids"]))
-      is_bank_split = kind == "bank" and len(pair["external_ids"]) == 1 and len(journal_entry_ids) >= 2
-      if not is_bank_split:
+      is_split = len(pair["external_ids"]) == 1 and len(journal_entry_ids) >= 2
+      if not is_split or kind != "bank":
         skip(
           pair,
           "UNSUPPORTED_PAIR_SHAPE",
           "Ett par är en eller flera händelser mot ett verifikat, eller en händelse mot flera verifikat."
-          if kind == "bank"
+          if kind == "bank" or not is_split
+          else "allow_remainder hör till ett samlingsverifikat: en händelse mot flera verifikat kopplas bara när de tillsammans är exakt händelsens belopp."
+          if pair.get("allow_remainder") is True
           else "Flera verifikat i samma par stöds inte på skattekontot: ett par är en eller flera händelser mot ett verifikat.",
         )
         continue
-      if len(journal_entry_ids) > 50:
-        skip(pair, "UNSUPPORTED_PAIR_SHAPE", "En händelse kan delas på högst 50 verifikat.")
-        continue
+      # How many verifikat one row may split across is the engine's rule (refused as INVALID_SPLIT), not repeated here.
       given = pair.get("allocations")
       if given is not None:
         named = [a["journal_entry_id"] for a in given]
@@ -342,8 +386,7 @@ async def match_pairs(
           if not dry_run:
             await emit_matched(external_id, a["journal_entry_id"])
       except Exception as err:
-        code, message = _skip_code_for(err)
-        skip(pair, code, message)
+        result.skipped.append({"pair": dict(pair), **_skip_for(err)})
       continue
 
     external_ids = list(dict.fromkeys(pair["external_ids"]))
@@ -375,16 +418,18 @@ async def match_pairs(
 
     try:
       if kind == "skattekonto":
+        # Only an explicit allow_remainder allows a remainder.
+        link_options: dict[str, Any] = {"account": skattekonto_account, **({"allow_remainder": True} if pair.get("allow_remainder") is True else {})}
         if len(external_ids) == 1:
           async with session.begin_nested():
-            r = await skatteverket.link_skattekonto_row(session, company_id, external_ids[0], journal_entry_id)
-          result.applied.append({"external_id": external_ids[0], "journal_entry_id": journal_entry_id, "via": r.get("via")})
+            r = await skatteverket.link_skattekonto_row(session, company_id, external_ids[0], journal_entry_id, **link_options)
+          result.applied.append({"external_id": external_ids[0], "journal_entry_id": journal_entry_id, "via": r.get("via"), **_remainder_of(r)})
           await emit_matched(external_ids[0], journal_entry_id)
         else:
           async with session.begin_nested():
-            r = await skatteverket.link_skattekonto_rows(session, company_id, external_ids, journal_entry_id)
+            r = await skatteverket.link_skattekonto_rows(session, company_id, external_ids, journal_entry_id, **link_options)
           for external_id in r["skattekonto_transaction_ids"]:
-            result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id, "via": r.get("via")})
+            result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id, "via": r.get("via"), **_remainder_of(r)})
             await emit_matched(external_id, journal_entry_id)
       else:
         account = await resolve_ledger_account()
@@ -400,8 +445,7 @@ async def match_pairs(
           result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id})
           await emit_matched(external_id, journal_entry_id)
     except Exception as err:
-      code, message = _skip_code_for(err)
-      skip(pair, code, message)
+      result.skipped.append({"pair": dict(pair), **_skip_for(err)})
 
   if not dry_run and result.applied:
     log.info(
@@ -433,7 +477,7 @@ async def unmatch_link(session: AsyncSession, company_id: Any, user_id: Any, acc
     )
     r = await bank.unlink_reconciliation(session, company_id, link_id, user_id)
     if not r["success"]:
-      raise RuntimeError(r.get("error") or "Kunde inte koppla bort")
+      raise _bank_unlink_refusal(r)
     previous = (tx or {}).get("journal_entry_id") or (r.get("previousJournalEntryIds") or [None])[0]
   await event_bus.emit(
     event(
@@ -446,42 +490,49 @@ async def unmatch_link(session: AsyncSession, company_id: Any, user_id: Any, acc
   return {"external_id": link_id, "previous_journal_entry_id": previous}
 
 
+def _bank_unlink_refusal(r: Mapping[str, Any]) -> Exception:
+  """bankUnlinkRefusal: the engine's refusal as the surface's typed one; a failed write stays a database error."""
+  match r.get("code"):
+    case "TRANSACTION_NOT_FOUND":
+      return SkattekontoLinkError("Transaktionen hittades inte.", "TRANSACTION_NOT_FOUND")
+    case "NOT_LINKED":
+      return SkattekontoLinkError("Transaktionen är inte kopplad till något verifikat.", "NOT_LINKED")
+    case "LINK_IS_BOOKING":
+      return SkattekontoLinkError(
+        "Transaktionen är bokförd med verifikatet, inte bara kopplad till det, så kopplingen kan inte tas bort. "
+        + "Återför verifikatet med storno i stället, så kommer transaktionen tillbaka till Att bokföra.",
+        "LINK_IS_BOOKING",
+      )
+    case _:
+      return db_error(r.get("cause") or {"message": r.get("error") or "Kunde inte koppla bort transaktionen"})
+
+
+def reconciliation_refusal_code(err: SkattekontoLinkError) -> str | None:
+  """reconciliationRefusalCode: the registered code the v1 API answers a refusal of this surface with, or None for one
+  that is no business refusal (a failed write), which stays a server error."""
+  return {
+    "TRANSACTION_NOT_FOUND": "NOT_FOUND",
+    "NOT_LINKED": "RECONCILIATION_NOT_LINKED",
+    "LINK_IS_BOOKING": "RECONCILIATION_UNLINK_IS_BOOKING",
+    "ALREADY_BOOKED": "TX_IGNORE_ALREADY_BOOKED",
+  }.get(err.code)
+
+
 async def set_item_ignored(session: AsyncSession, company_id: Any, account_key: str, item_id: str, ignored: bool, user_id: Any = None) -> dict[str, Any] | None:
-  """setItemIgnored: ignore / restore one outside row. A bank row that is booked (pointer or junction anchor) cannot be
-  ignored. `user_id` is who decided; it is recorded with the dismissed suggestions once banking's set_transaction_ignored
-  takes it (reconciliation.delta.04). `{external_id, is_ignored}`; None for an unknown or manual account key."""
+  """setItemIgnored: ignore / restore one outside row. A bank row goes through the one ignore rule every other door uses
+  (set_transaction_ignored), which refuses a row booked through any of the three anchors: journal_entry_id, a voucher
+  link or a payment allocation (crm#1183). `user_id` is who decided; it is recorded with the dismissed suggestions once
+  set_transaction_ignored takes it (banking.delta.18). `{external_id, is_ignored}`; None for an unknown or manual
+  account key."""
   parsed = parse_account_key(account_key)
   if not parsed or parsed.kind == "manual":
     return None
   if parsed.kind == "skattekonto":
     r = await skatteverket.set_skattekonto_row_ignored(session, company_id, item_id, ignored)
     return {"external_id": r["skattekonto_transaction_id"], "is_ignored": r["is_ignored"]}
-  tx, error = await db.attempt(
-    session,
-    lambda: db.one(
-      session,
-      "SELECT id, journal_entry_id, is_ignored FROM transactions WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid)",
-      {"c": str(company_id), "id": item_id},
-    ),
-  )
-  if error is not None:
-    raise RuntimeError(f"Kunde inte hämta transaktionen: {error.orig}")
-  if not tx:
-    raise SkattekontoLinkError("Transaktionen hittades inte.", "TRANSACTION_NOT_FOUND")
-  if ignored and tx.get("journal_entry_id"):
-    raise SkattekontoLinkError("En bokförd transaktion kan inte ignoreras.", "ALREADY_BOOKED")
-  if ignored and not tx.get("journal_entry_id"):
-    if item_id in await bank.fetch_junction_linked_tx_ids(session, company_id, [item_id]):
+  outcome = await set_transaction_ignored(session, company_id, item_id, ignored)
+  if not outcome.ok:
+    if outcome.code == "TX_IGNORE_ALREADY_BOOKED":
       raise SkattekontoLinkError("En bokförd transaktion kan inte ignoreras.", "ALREADY_BOOKED")
-  if bool(tx.get("is_ignored")) != ignored:
-    _, update_error = await db.attempt(
-      session,
-      lambda: db.execute(
-        session,
-        "UPDATE transactions SET is_ignored = :v WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid)",
-        {"v": ignored, "c": str(company_id), "id": item_id},
-      ),
-    )
-    if update_error is not None:
-      raise RuntimeError(f"Kunde inte uppdatera: {update_error.orig}")
+    raise SkattekontoLinkError("Transaktionen hittades inte.", "TRANSACTION_NOT_FOUND")
   return {"external_id": item_id, "is_ignored": ignored}

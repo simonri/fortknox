@@ -4116,9 +4116,9 @@ src/lib/receipt-hunt/__tests__/purchases-without-underlag.test.ts,test,purchasin
 src/lib/receipt-hunt/__tests__/select.test.ts,test,purchasing,44,502,delta,delta b0b481b9d..f55bc8614: +77/-5; services/api/src/api/tests/purchasing/test_receipt_hunt_select.py; cases 37/37
 src/lib/receipt-hunt/__tests__/underlag-elsewhere.test.ts,test,purchasing,7,248,todo,
 src/lib/reconciliation/__tests__/account-links.test.ts,test,reconciliation,4,33,todo,
-src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,65,1616,delta,delta b0b481b9d..f55bc8614: +994/-36; cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
-src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,8,123,delta,"delta b0b481b9d..f55bc8614: +12/-0; cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
-src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,10,212,delta,"delta b0b481b9d..f55bc8614: +55/-1; cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
+src/lib/reconciliation/__tests__/actions.test.ts,test,reconciliation,65,1616,done,"delta b0b481b9d..f55bc8614: +994/-36; cases 65/65 (services/api/src/api/tests/reconciliation/test_actions.py): 38 run whole, 3 run in part, 17 behind_pin on actions.ts (reconciliation.delta.04), 7 needs_stub evaluate_skattekonto_link (skatteverket.api.06)"
+src/lib/reconciliation/__tests__/attachments-store.test.ts,test,reconciliation,8,123,done,"delta b0b481b9d..f55bc8614: +12/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
+src/lib/reconciliation/__tests__/attachments.test.ts,test,reconciliation,10,212,done,"delta b0b481b9d..f55bc8614: +55/-1; cases 13/13 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a display-name case)"
 src/lib/reconciliation/__tests__/auto-reconcile-linked-voucher.test.ts,test,reconciliation,19,545,delta,delta b0b481b9d..f55bc8614: +265/-20; cases 12/12 (services/api/src/api/tests/reconciliation/test_auto_reconcile_linked_voucher.py)
 src/lib/reconciliation/__tests__/bank-balance-check.test.ts,test,reconciliation,21,455,todo,
 src/lib/reconciliation/__tests__/bank-history.test.ts,test,reconciliation,11,294,todo,

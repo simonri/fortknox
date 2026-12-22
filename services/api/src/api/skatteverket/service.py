@@ -63,33 +63,60 @@ async def resolve_skattekonto_account(session: Any, company_id: Any) -> str:
 
 
 type SkattekontoLinkErrorCode = Literal[
-  "TRANSACTION_NOT_FOUND", "ALREADY_BOOKED", "ROW_IGNORED", "ENTRY_NOT_FOUND", "ENTRY_ALREADY_LINKED", "INVALID_CANDIDATE", "NOT_LINKED", "LINK_RACE"
+  "TRANSACTION_NOT_FOUND",
+  "ALREADY_BOOKED",
+  "ROW_IGNORED",
+  "ENTRY_NOT_FOUND",
+  "ENTRY_ALREADY_LINKED",
+  "INVALID_CANDIDATE",
+  # A row goes the opposite way to everything the verifikat books on the account: no remainder makes it one event.
+  "WRONG_DIRECTION",
+  "NOT_LINKED",
+  "LINK_RACE",
+  # Bank rows on the account-keyed surface: the row's verifikat is its booking, not a link.
+  "LINK_IS_BOOKING",
 ]
 
 
 class SkattekontoLinkError(Exception):
-  """src/lib/skatteverket/skattekonto-link.ts SkattekontoLinkError: a refused skattekonto link, with its stable code.
-  Owner-value stub (RULINGS 1) for reconciliation.api.01's actions and routes, pinned by
+  """src/lib/skatteverket/skattekonto-link.ts SkattekontoLinkError: a refused skattekonto link, with its stable code
+  and, for ENTRY_ALREADY_LINKED, the rows that hold the verifikat. Owner-value stub (RULINGS 1) for reconciliation.api.01's actions and routes, pinned by
   tests/reconciliation/test_owner_stub_values.py; reconciliation's bank paths raise it too, as the TS did."""
 
-  def __init__(self, message: str, code: SkattekontoLinkErrorCode) -> None:
+  def __init__(self, message: str, code: SkattekontoLinkErrorCode, linked_row_ids: list[str] | None = None) -> None:
     super().__init__(message)
     self.message = message
     self.code = code
+    self.linked_row_ids = linked_row_ids
 
 
-async def link_skattekonto_row(session: Any, company_id: Any, transaction_id: str, journal_entry_id: str) -> dict[str, Any]:
+async def link_skattekonto_row(
+  session: Any, company_id: Any, transaction_id: str, journal_entry_id: str, *, allow_remainder: bool = False, account: str | None = None
+) -> dict[str, Any]:
   """src/lib/skatteverket/skattekonto-link.ts linkSkattekontoRow: link one skattekonto row to a verifikat whose 1630
-  movement settles it; `{skattekonto_transaction_id, journal_entry_id, via}`. Raises SkattekontoLinkError. Stub
+  movement settles it, or with allow_remainder one that books more; `{skattekonto_transaction_id, journal_entry_id, via,
+  remainder}`. Raises SkattekontoLinkError. Stub
   (PLAN 4.10) for reconciliation.api.01."""
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRow")
 
 
-async def link_skattekonto_rows(session: Any, company_id: Any, transaction_ids: list[str], journal_entry_id: str) -> dict[str, Any]:
+async def link_skattekonto_rows(
+  session: Any, company_id: Any, transaction_ids: list[str], journal_entry_id: str, *, allow_remainder: bool = False, account: str | None = None
+) -> dict[str, Any]:
   """src/lib/skatteverket/skattekonto-link.ts linkSkattekontoRows: link 1-50 rows to one verifikat, all or nothing, the
-  group's sum settling it; `{skattekonto_transaction_ids, journal_entry_id, via}`. Raises SkattekontoLinkError. Stub
+  group's sum settling it or allow_remainder; `{skattekonto_transaction_ids, journal_entry_id, via, remainder}`. Raises SkattekontoLinkError. Stub
   (PLAN 4.10) for reconciliation.api.01."""
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRows")
+
+
+def evaluate_skattekonto_link(
+  lines: list[dict[str, Any]] | None, linked_amounts: list[Any], new_amounts: list[Any], *, allow_remainder: bool = False, account: str
+) -> Any:
+  """src/lib/skatteverket/skattekonto-link.ts evaluateSkattekontoLink: whether rows settle a verifikat on the
+  skattekonto account, how, and what they leave on it; the amount half of matchPairs' dry run asks it with
+  skattekontoLinkRefusal, skattekontoEntryNet and fetchRowsLinkedToEntries of the same file. Stub (tests only:
+  reconciliation.delta.01's actions test; reconciliation.delta.04 calls it)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:evaluateSkattekontoLink")
 
 
 async def unlink_skattekonto_row(session: Any, company_id: Any, transaction_id: str) -> dict[str, Any]:

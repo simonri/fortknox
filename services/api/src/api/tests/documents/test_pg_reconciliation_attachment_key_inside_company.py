@@ -11,7 +11,6 @@ from uuid import UUID, uuid4
 import pytest
 from api.reconciliation.attachments import attachment_storage_path
 from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, refused, scalar, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,9 +58,7 @@ class TestGuardReconciliationAttachmentStoragePath:
       "kontoutdrag.pdf",
       "Skattekontoutdrag från Byrån.pdf",
       "../../x.pdf",
-      pytest.param(
-        "%2e%2e?#.pdf", marks=behind_pin("files", "src/lib/reconciliation/attachments.ts", "the storage key goes through the archive's key sanitiser")
-      ),
+      "%2e%2e?#.pdf",
       ".pdf",
     ],
   )

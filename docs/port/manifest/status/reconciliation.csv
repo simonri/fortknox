@@ -1,19 +1,19 @@
 table,key,status,notes
 files,src/lib/cash-accounts/bank-logos.ts,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/reconciliation/bank_logos.py and apps/web/src/lib/reconciliation/bank-logos.ts (only a comment changed; both keep their Fortknox location)
-files,src/lib/reconciliation/attachments-store.ts,delta,delta b0b481b9d..f55bc8614: +24/-14; services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id())
-files,src/lib/reconciliation/attachments.ts,delta,delta b0b481b9d..f55bc8614: +0/-0; services/api/src/api/reconciliation/attachments.py
+files,src/lib/reconciliation/attachments-store.ts,done,delta b0b481b9d..f55bc8614: +24/-14; services/api/src/api/reconciliation/attachments_store.py (INSERT/UPDATE policies as writer checks on app.current_user_id()); ported early by reconciliation.delta.01
+files,src/lib/reconciliation/attachments.ts,done,delta b0b481b9d..f55bc8614: +0/-0; services/api/src/api/reconciliation/attachments.py; ported early by reconciliation.delta.01
 files,src/lib/reconciliation/schemas.ts,delta,"delta b0b481b9d..f55bc8614: +183/-17; services/api/src/api/reconciliation/schemas.py; ported early by reconciliation.api.01; also web: apps/web/src/lib/reconciliation/schemas.ts (the inferred types, reconciliation.api.03 and reconciliation.web.01)"
 files,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/POST /reconciliation/accounts/{accountKey}/attachments)
 files,src/app/api/reconciliation/accounts/[accountKey]/attachments/[attachmentId]/route.ts,done,services/api/src/api/reconciliation/endpoints.py (GET/DELETE /reconciliation/accounts/{accountKey}/attachments/{attachmentId})
 files,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,done,services/api/src/api/reconciliation/endpoints.py (POST /reconciliation/bank/mark-opening-balance; RPC is import_export's api.sie.service stub)
 files,src/lib/cash-accounts/__tests__/bank-logos.test.ts,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); services/api/src/api/tests/reconciliation/test_bank_logos.py"
-files,src/lib/reconciliation/__tests__/attachments-store.test.ts,delta,delta b0b481b9d..f55bc8614: +12/-0; services/api/src/api/tests/reconciliation/test_attachments_store.py
-files,src/lib/reconciliation/__tests__/attachments.test.ts,delta,delta b0b481b9d..f55bc8614: +55/-1; services/api/src/api/tests/reconciliation/test_attachments.py
+files,src/lib/reconciliation/__tests__/attachments-store.test.ts,done,delta b0b481b9d..f55bc8614: +12/-0; services/api/src/api/tests/reconciliation/test_attachments_store.py
+files,src/lib/reconciliation/__tests__/attachments.test.ts,done,delta b0b481b9d..f55bc8614: +55/-1; services/api/src/api/tests/reconciliation/test_attachments.py
 files,src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,done,services/api/src/api/tests/reconciliation/test_attachment_routes.py
 files,src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py
 tests,src/lib/cash-accounts/__tests__/bank-logos.test.ts,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)"
-tests,src/lib/reconciliation/__tests__/attachments-store.test.ts,delta,"delta b0b481b9d..f55bc8614: +12/-0; cases 7/7 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
-tests,src/lib/reconciliation/__tests__/attachments.test.ts,delta,"delta b0b481b9d..f55bc8614: +55/-1; cases 6/6 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a sanitize case)"
+tests,src/lib/reconciliation/__tests__/attachments-store.test.ts,done,"delta b0b481b9d..f55bc8614: +12/-0; cases 8/8 (services/api/src/api/tests/reconciliation/test_attachments_store.py, plus 3 writer-policy cases)"
+tests,src/lib/reconciliation/__tests__/attachments.test.ts,done,"delta b0b481b9d..f55bc8614: +55/-1; cases 13/13 (services/api/src/api/tests/reconciliation/test_attachments.py, plus a display-name case)"
 tests,src/app/api/reconciliation/accounts/__tests__/attachments-route.test.ts,done,cases 6/6 (services/api/src/api/tests/reconciliation/test_attachment_routes.py)
 tests,src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts,done,"cases 9/9 (services/api/src/api/tests/reconciliation/test_mark_opening_balance_route.py, plus the message ladder); the RPC is faked while import_export's stub raises"
 routes,src/app/api/reconciliation/accounts/[accountKey]/attachments/route.ts,done,GET POST /reconciliation/accounts/{accountKey}/attachments (services/api/src/api/reconciliation/endpoints.py)
@@ -35,8 +35,8 @@ files,src/app/api/reconciliation/bank/link/route.ts,done,services/api/src/api/re
 files,src/app/api/reconciliation/bank/run/route.ts,done,"services/api/src/api/reconciliation/bank_endpoints.py (POST /reconciliation/bank/run, all_accounts through unattended_sweep.py)"
 files,src/app/api/reconciliation/bank/status/route.ts,dropped,removed upstream: GET /reconciliation/bank/status dropped with its test and client; get_reconciliation_status stays (the account status reads it)
 files,src/app/api/reconciliation/bank/unmatched-entries/route.ts,done,services/api/src/api/reconciliation/bank_endpoints.py (GET /reconciliation/bank/unmatched-entries)
-files,src/lib/reconciliation/actions.ts,delta,delta b0b481b9d..f55bc8614: +627/-116; services/api/src/api/reconciliation/actions.py (skattekonto-link calls are skatteverket's stubs)
-files,src/lib/reconciliation/__tests__/actions.test.ts,delta,delta b0b481b9d..f55bc8614: +994/-36; services/api/src/api/tests/reconciliation/test_actions.py
+files,src/lib/reconciliation/actions.ts,delta,"delta b0b481b9d..f55bc8614: +627/-116; services/api/src/api/reconciliation/actions.py (skattekonto-link calls are skatteverket's stubs); the parts that need no unported module are at the pin since reconciliation.delta.01: the skip codes, the split cap left to the engine, allow_remainder on live skattekonto links, the typed unlink refusals, reconciliation_refusal_code and the shared ignore rule"
+files,src/lib/reconciliation/__tests__/actions.test.ts,done,delta b0b481b9d..f55bc8614: +994/-36; services/api/src/api/tests/reconciliation/test_actions.py (the cases of code reconciliation.delta.04 brings are behind_pin on actions.ts)
 files,src/app/api/reconciliation/accounts/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
 files,src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
 files,src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,done,services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py
@@ -44,7 +44,7 @@ files,src/app/api/reconciliation/bank/confirm-suggestions/__tests__/route.test.t
 files,src/app/api/reconciliation/bank/link/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_link_route.py
 files,src/app/api/reconciliation/bank/run/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_run_route.py
 files,src/app/api/reconciliation/bank/unmatched-entries/__tests__/route.test.ts,done,services/api/src/api/tests/reconciliation/test_bank_unmatched_entries_route.py
-tests,src/lib/reconciliation/__tests__/actions.test.ts,delta,delta b0b481b9d..f55bc8614: +994/-36; cases 25/25 (services/api/src/api/tests/reconciliation/test_actions.py)
+tests,src/lib/reconciliation/__tests__/actions.test.ts,done,"delta b0b481b9d..f55bc8614: +994/-36; cases 65/65 (services/api/src/api/tests/reconciliation/test_actions.py): 38 run whole, 3 run in part, 17 behind_pin on actions.ts (reconciliation.delta.04), 7 needs_stub evaluate_skattekonto_link (skatteverket.api.06)"
 tests,src/app/api/reconciliation/accounts/__tests__/route.test.ts,done,cases 14/14 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestDashboardReconciliationRoutes)
 tests,src/app/api/reconciliation/accounts/__tests__/residual-route.test.ts,done,cases 4/4 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestResidualRoute)
 tests,src/app/api/reconciliation/accounts/__tests__/signoff-route.test.ts,done,cases 9/9 (services/api/src/api/tests/reconciliation/test_reconciliation_account_routes.py TestSignoffRoutes)
@@ -188,6 +188,7 @@ files,src/components/reconciliation/verdict.ts,done,ported early by reconciliati
 files,src/components/reconciliation/__tests__/verdict.test.ts,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
 tests,src/components/reconciliation/__tests__/verdict.test.ts,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
 chunks,reconciliation.web.02,done,"ported early by reconciliation.delta.01 (its one file, verdict.ts)"
+chunks,reconciliation.delta.01,done,"38 of 38 rows closed (36 done, 2 dropped: bank/status route and ReconciliationTable, both gone upstream); attachments.ts and attachments-store.ts ported early from reconciliation.delta.04; 24 of actions.test.ts's 65 cases wait, behind_pin on actions.ts (17) or needs_stub on skatteverket (7)"
 files,src/lib/reconciliation/item-sort.ts,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.ts (web only: no server importer)
 files,src/lib/reconciliation/__tests__/item-sort.test.ts,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.test.ts; cases 10/10
 tests,src/lib/reconciliation/__tests__/item-sort.test.ts,done,ported early by reconciliation.delta.01: apps/web/src/lib/reconciliation/item-sort.test.ts; cases 10/10
