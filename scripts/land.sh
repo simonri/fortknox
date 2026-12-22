@@ -3,6 +3,9 @@
 # for the pull request's CI, merges it and waits for the deploy (when deploy.yml runs on pushes to master; it is
 # dispatch-only until switch-on). Run it only when asked to merge.
 #
+# When GitHub refuses to start the CI jobs over billing, and only then, scripts/ci_rest.sh runs the rest of CI here
+# instead and the pull request gets a comment saying so. A job that ran and failed always stops the landing.
+#
 #   scripts/land.sh    opens the pull request if there is none (title and body from the commits)
 set -euo pipefail
 
@@ -46,6 +49,18 @@ catch_up() {
   return 0
 }
 
+# Whether every failed check of a commit is a job GitHub never started because of billing.
+ci_blocked_by_billing() {
+  local ids id
+  ids="$("$GH" api "repos/{owner}/{repo}/commits/$1/check-runs?per_page=100" \
+    --jq '.check_runs[] | select(.conclusion != null and (.conclusion | IN("success", "skipped", "neutral") | not)) | .id')" || return 1
+  [ -n "$ids" ] || return 1
+  for id in $ids; do
+    "$GH" api "repos/{owner}/{repo}/check-runs/$id/annotations" --jq '.[].message' \
+      | grep -q "^The job was not started because recent account payments have failed" || return 1
+  done
+}
+
 catch_up || true
 step "Full checks"
 scripts/check.sh --full
@@ -66,7 +81,16 @@ fi
 while true; do
   step "Waiting for CI on #$PR"
   sleep 10
-  "$GH" pr checks "$PR" --watch --fail-fast || { echo "CI failed on #$PR." >&2; exit 1; }
+  if ! "$GH" pr checks "$PR" --watch --fail-fast; then
+    HEAD_SHA="$(git rev-parse HEAD)"
+    if ! ci_blocked_by_billing "$HEAD_SHA"; then
+      echo "CI failed on #$PR." >&2
+      exit 1
+    fi
+    step "GitHub did not start CI (billing): running the rest of it here"
+    scripts/ci_rest.sh
+    "$GH" pr comment "$PR" --body "GitHub Actions did not start CI for ${HEAD_SHA:0:9} (account billing). Its checks ran locally instead and passed: scripts/check.sh --full and scripts/ci_rest.sh."
+  fi
   # Master moved while CI ran: test the combination, not each half.
   if catch_up; then
     scripts/check.sh --full
