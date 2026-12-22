@@ -18,7 +18,8 @@ from api.common.errors import error_response_from_code
 from api.common.invariants.zod import IsoDateSchema
 from api.common.js_error import UNDEFINED
 from api.common.port_stub import PortStub
-from api.common.zod import ZMoney, ZNumber, ZodModel, ZString, email, gte, lte, max_len, min_len, trim, uuid
+from api.common.zod import ZMoney, ZNumber, ZodModel, ZString, gte, lte, max_len, min_len, trim, uuid
+from api.common.zod import email as zod_email
 
 STOCK_CATEGORIES: tuple[str, ...] = ("raw_materials", "supplies", "work_in_progress", "finished_goods", "goods_for_resale")
 
@@ -59,7 +60,7 @@ class SignStockCountSchema(ZodModel):
 
 class BankIdStockCountSchema(ZodModel):
   signer_name: Annotated[ZString, trim(), min_len(1), max_len(200)]
-  email: Annotated[ZString, trim(), email(), max_len(254)] | None = None
+  email: Annotated[ZString, trim(), zod_email(), max_len(254)] | None = None
 
 
 class StockCountError(Exception):

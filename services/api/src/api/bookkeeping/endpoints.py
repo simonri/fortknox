@@ -5,8 +5,10 @@ from api.bookkeeping import (
   journal_correction_endpoints,  # noqa: F401 - registers the rättelse, references and transactions routes
   journal_entry_endpoints,  # noqa: F401 - registers the verifikat, voucher-gap and voucher-sequence routes
   journal_list_endpoints,  # noqa: F401 - registers the verifikat list/create and "Inget underlag krävs" routes
+  k3_endpoints,  # noqa: F401 - registers the pågående arbeten, leasing, K3 transition and month-end valuta routes
   period_endpoints,  # noqa: F401 - registers the fiscal-period routes
   rules_endpoints,  # noqa: F401 - registers the Regler routes
+  stock_count_endpoints,  # noqa: F401 - registers the inventeringslista routes
   year_end_endpoints,  # noqa: F401 - registers the year-end routes
 )
 from api.bookkeeping.router import router

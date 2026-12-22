@@ -541,21 +541,21 @@ src/app/api/bookkeeping/accruals/post-due/route.ts,route,api,26,bookkeeping,book
 src/app/api/bookkeeping/accruals/route.ts,route,api,114,bookkeeping,bookkeeping.api.01,done,"delta b0b481b9d..f55bc8614: +55/-10; services/api/src/api/bookkeeping/accrual_endpoints.py; bookkeeping.delta.02: GET takes supplier_invoice_id/invoice_id and counts due by installment_due_date on the Stockholm day (installmentDueDate, deferralReleaseDate, lastOfMonth, isInterimBalanceAccount ported early); POST /bookkeeping/accruals over the agent stub ACCRUAL_SCHEDULES_CREATE (stubs/bookkeeping.csv)"
 src/app/api/bookkeeping/auto-lock/cron/__tests__/route.test.ts,test,api,239,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/tests/bookkeeping/test_auto_lock_cron.py; cases 10/10; the CRON_SECRET case is the actor's declaration (no HTTP door, PLAN 4.5)"
 src/app/api/bookkeeping/auto-lock/cron/route.ts,route,api,120,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/jobs.py actor bookkeeping.auto_lock (auto_lock_bookkeeping); no HTTP cron door (PLAN 4.5)
-src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,api,160,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/contracts/[id]/route.ts,route,api,52,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/contracts/__tests__/route.test.ts,test,api,113,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/contracts/route.ts,route,api,23,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/route.ts,route,api,78,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/year/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/contract-revenue/year/route.ts,route,api,65,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/currency-revaluation/monthly/__tests__/route.test.ts,test,api,104,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/currency-revaluation/monthly/route.ts,route,api,72,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/[id]/__tests__/route.test.ts,test,api,77,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/[id]/route.ts,route,api,43,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/__tests__/route.test.ts,test,api,138,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/book/__tests__/route.test.ts,test,api,86,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/book/route.ts,route,api,45,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/finance-leases/route.ts,route,api,53,bookkeeping,bookkeeping.api.13,todo,
+src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,api,160,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 14/14
+src/app/api/bookkeeping/contract-revenue/contracts/[id]/route.ts,route,api,52,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/k3_endpoints.py (PUT, DELETE /bookkeeping/contract-revenue/contracts/{contract_id})"
+src/app/api/bookkeeping/contract-revenue/contracts/__tests__/route.test.ts,test,api,113,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 7/7
+src/app/api/bookkeeping/contract-revenue/contracts/route.ts,route,api,23,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (POST /bookkeeping/contract-revenue/contracts)
+src/app/api/bookkeeping/contract-revenue/route.ts,route,api,78,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/k3_endpoints.py (GET, PUT, DELETE /bookkeeping/contract-revenue); the register is closing's (api.closing.contract_revenue stub)"
+src/app/api/bookkeeping/contract-revenue/year/__tests__/route.test.ts,test,api,126,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 10/10
+src/app/api/bookkeeping/contract-revenue/year/route.ts,route,api,65,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/k3_endpoints.py (GET, POST /bookkeeping/contract-revenue/year)"
+src/app/api/bookkeeping/currency-revaluation/monthly/__tests__/route.test.ts,test,api,104,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_currency_revaluation_monthly_route.py; cases 6/6
+src/app/api/bookkeeping/currency-revaluation/monthly/route.ts,route,api,72,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (POST /bookkeeping/currency-revaluation/monthly)
+src/app/api/bookkeeping/finance-leases/[id]/__tests__/route.test.ts,test,api,77,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 4/4
+src/app/api/bookkeeping/finance-leases/[id]/route.ts,route,api,43,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (GET /bookkeeping/finance-leases/{lease_id})
+src/app/api/bookkeeping/finance-leases/__tests__/route.test.ts,test,api,138,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 6/6
+src/app/api/bookkeeping/finance-leases/book/__tests__/route.test.ts,test,api,86,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 6/6
+src/app/api/bookkeeping/finance-leases/book/route.ts,route,api,45,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (POST /bookkeeping/finance-leases/book)
+src/app/api/bookkeeping/finance-leases/route.ts,route,api,53,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/k3_endpoints.py (GET, POST /bookkeeping/finance-leases); the register is closing's (api.closing.finance_lease stub)"
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,api,110,bookkeeping,bookkeeping.delta.02,done,"services/api/src/api/tests/bookkeeping/test_fiscal_period_delete_route.py; cases 4/4 (against the Python port of delete_empty_fiscal_period, real rows; plus 3 rule cases)"
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,api,708,bookkeeping,bookkeeping.api.01,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 30/30 against real rows (the redate cases run since bookkeeping.delta.26)
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-input.json,test,api,216,bookkeeping,bookkeeping.delta.02,done,services/api/src/api/tests/bookkeeping/fixtures/accruals_route.engine-input.json (verbatim)
@@ -627,14 +627,14 @@ src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts,test,api,1010,boo
 src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts,test,api,124,bookkeeping,bookkeeping.api.01,done,"services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 6/6 (filed_vat through the vat.filed_vat_periods_of_dates stub, patched)"
 src/app/api/bookkeeping/fiscal-periods/period-status/route.ts,route,api,73,bookkeeping,bookkeeping.api.01,done,"services/api/src/api/bookkeeping/period_endpoints.py; delta.03 at f55bc8614: filed_vat via vat.filed_vat_periods_of_dates (stub, vat.api.02) in a savepoint, a failure logged and answered null"
 src/app/api/bookkeeping/fiscal-periods/route.ts,route,api,54,bookkeeping,bookkeeping.api.01,done,"services/api/src/api/bookkeeping/period_endpoints.py; delta.03 at f55bc8614: only ensureInitialized() went, no Python counterpart"
-src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,test,api,188,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/[id]/bankid/route.ts,route,api,43,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/[id]/book/route.ts,route,api,38,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/[id]/pdf/route.ts,route,api,27,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/[id]/route.ts,route,api,68,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/[id]/sign/route.ts,route,api,56,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,test,api,105,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/inventory-counts/route.ts,route,api,42,bookkeeping,bookkeeping.api.13,todo,
+src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,test,api,188,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 17/17
+src/app/api/bookkeeping/inventory-counts/[id]/bankid/route.ts,route,api,43,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/stock_count_endpoints.py (POST /bookkeeping/inventory-counts/{count_id}/bankid)
+src/app/api/bookkeeping/inventory-counts/[id]/book/route.ts,route,api,38,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/stock_count_endpoints.py (POST /bookkeeping/inventory-counts/{count_id}/book)
+src/app/api/bookkeeping/inventory-counts/[id]/pdf/route.ts,route,api,27,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/stock_count_endpoints.py (GET /bookkeeping/inventory-counts/{count_id}/pdf)
+src/app/api/bookkeeping/inventory-counts/[id]/route.ts,route,api,68,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/stock_count_endpoints.py (GET, PUT, DELETE /bookkeeping/inventory-counts/{count_id})"
+src/app/api/bookkeeping/inventory-counts/[id]/sign/route.ts,route,api,56,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/stock_count_endpoints.py (POST /bookkeeping/inventory-counts/{count_id}/sign)
+src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,test,api,105,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 8/8
+src/app/api/bookkeeping/inventory-counts/route.ts,route,api,42,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/stock_count_endpoints.py (GET, POST /bookkeeping/inventory-counts); the register is closing's (api.closing.stock_count stub)"
 src/app/api/bookkeeping/journal-entries/[id]/__tests__/route.test.ts,test,api,306,bookkeeping,bookkeeping.api.02,done,delta b0b481b9d..f55bc8614: +106/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_edit_routes.py; cases 12/12 (the SIE DELETE cases against real imports and triggers)
 src/app/api/bookkeeping/journal-entries/[id]/chain/__tests__/route.test.ts,test,api,201,bookkeeping,bookkeeping.api.02,done,delta b0b481b9d..f55bc8614: +31/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
 src/app/api/bookkeeping/journal-entries/[id]/chain/route.ts,route,api,136,bookkeeping,bookkeeping.api.02,done,delta b0b481b9d..f55bc8614: +16/-1; services/api/src/api/bookkeeping/journal_entry_endpoints.py (delete_block via voucher_delete_guard.read_sie_delete_block)
@@ -679,10 +679,10 @@ src/app/api/bookkeeping/journal-entries/rattelse-flags/route.ts,route,api,40,boo
 src/app/api/bookkeeping/journal-entries/route.ts,route,api,550,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_list_endpoints.py (GET over verifikat_list_rpc, verifikat_search, underlag_counts; POST with the voucher-warnings guard and the reports vat-settlement stubs; engine called directly until the posting port, bookkeeping.api.18)"
 src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/__tests__/route.test.ts,test,api,141,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
 src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/route.ts,route,api,55,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (ledger stub api.dimensions.service.retag_line_dimensions)
-src/app/api/bookkeeping/k3-transition/__tests__/route.test.ts,test,api,142,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/k3-transition/commit/route.ts,route,api,26,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/k3-transition/preview/route.ts,route,api,21,bookkeeping,bookkeeping.api.13,todo,
-src/app/api/bookkeeping/k3-transition/route.ts,route,api,85,bookkeeping,bookkeeping.api.13,todo,
+src/app/api/bookkeeping/k3-transition/__tests__/route.test.ts,test,api,142,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_k3_transition_routes.py; cases 5/5
+src/app/api/bookkeeping/k3-transition/commit/route.ts,route,api,26,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (POST /bookkeeping/k3-transition/commit)
+src/app/api/bookkeeping/k3-transition/preview/route.ts,route,api,21,bookkeeping,bookkeeping.api.13,done,services/api/src/api/bookkeeping/k3_endpoints.py (POST /bookkeeping/k3-transition/preview)
+src/app/api/bookkeeping/k3-transition/route.ts,route,api,85,bookkeeping,bookkeeping.api.13,done,"services/api/src/api/bookkeeping/k3_endpoints.py (GET, POST, PATCH, DELETE /bookkeeping/k3-transition); the service is closing's (api.closing.k3_transition stub)"
 src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,api,84,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 6/6
 src/app/api/bookkeeping/no-doc-required/batch/route.ts,route,api,41,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_list_endpoints.py
 src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,api,138,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 9/9 (+3 extras)

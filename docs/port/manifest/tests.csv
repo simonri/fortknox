@@ -145,13 +145,13 @@ src/app/api/bookkeeping/accruals/__tests__/list.test.ts,test,bookkeeping,2,66,do
 src/app/api/bookkeeping/accruals/post-due/__tests__/route.test.ts,test,bookkeeping,2,64,done,services/api/src/api/tests/bookkeeping/test_accrual_routes.py TestPostDue; cases 2/2
 src/app/api/bookkeeping/accruals/post-due/cron/__tests__/route.test.ts,test,bookkeeping,9,224,done,"delta b0b481b9d..f55bc8614: +78/-9; services/api/src/api/tests/bookkeeping/test_accrual_routes.py TestAccrualPostingCron; cases 9/9, against the bookkeeping.accruals_post_due actor (the CRON_SECRET case is the schedule pin: no HTTP door, PLAN 4.5)"
 src/app/api/bookkeeping/auto-lock/cron/__tests__/route.test.ts,test,bookkeeping,10,239,done,"services/api/src/api/tests/bookkeeping/test_auto_lock_cron.py; cases 10/10; the CRON_SECRET case is the actor's declaration (no HTTP door, PLAN 4.5)"
-src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,bookkeeping,14,160,todo,
-src/app/api/bookkeeping/contract-revenue/contracts/__tests__/route.test.ts,test,bookkeeping,7,113,todo,
-src/app/api/bookkeeping/contract-revenue/year/__tests__/route.test.ts,test,bookkeeping,10,126,todo,
-src/app/api/bookkeeping/currency-revaluation/monthly/__tests__/route.test.ts,test,bookkeeping,6,104,todo,
-src/app/api/bookkeeping/finance-leases/[id]/__tests__/route.test.ts,test,bookkeeping,4,77,todo,
-src/app/api/bookkeeping/finance-leases/__tests__/route.test.ts,test,bookkeeping,6,138,todo,
-src/app/api/bookkeeping/finance-leases/book/__tests__/route.test.ts,test,bookkeeping,6,86,todo,
+src/app/api/bookkeeping/contract-revenue/__tests__/route.test.ts,test,bookkeeping,14,160,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 14/14
+src/app/api/bookkeeping/contract-revenue/contracts/__tests__/route.test.ts,test,bookkeeping,7,113,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 7/7
+src/app/api/bookkeeping/contract-revenue/year/__tests__/route.test.ts,test,bookkeeping,10,126,done,services/api/src/api/tests/bookkeeping/test_contract_revenue_routes.py; cases 10/10
+src/app/api/bookkeeping/currency-revaluation/monthly/__tests__/route.test.ts,test,bookkeeping,6,104,done,services/api/src/api/tests/bookkeeping/test_currency_revaluation_monthly_route.py; cases 6/6
+src/app/api/bookkeeping/finance-leases/[id]/__tests__/route.test.ts,test,bookkeeping,4,77,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 4/4
+src/app/api/bookkeeping/finance-leases/__tests__/route.test.ts,test,bookkeeping,6,138,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 6/6
+src/app/api/bookkeeping/finance-leases/book/__tests__/route.test.ts,test,bookkeeping,6,86,done,services/api/src/api/tests/bookkeeping/test_finance_lease_routes.py; cases 6/6
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,bookkeeping,4,110,done,"services/api/src/api/tests/bookkeeping/test_fiscal_period_delete_route.py; cases 4/4 (against the Python port of delete_empty_fiscal_period, real rows; plus 3 rule cases)"
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,30,708,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 30/30 against real rows (the redate cases run since bookkeeping.delta.26)
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-input.test.ts,test,bookkeeping,4,254,done,"services/api/src/api/tests/bookkeeping/test_accruals_route_engine_input.py; cases 1/4; 3 needs_stub(api.bookkeeping.posting_mode.posting_events_mode): the POSTING_EVENTS=shadow event link, refused event write and business terms; every case has a counterpart"
@@ -186,8 +186,8 @@ src/app/api/bookkeeping/fiscal-periods/__tests__/deferred-tax-route.test.ts,test
 src/app/api/bookkeeping/fiscal-periods/__tests__/forenklat-arsbokslut-route.test.ts,test,bookkeeping,5,133,todo,
 src/app/api/bookkeeping/fiscal-periods/__tests__/route.test.ts,test,bookkeeping,33,1010,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 33/33 (the crm#1982 long-gap fill cases run since bookkeeping.delta.26); COMPANY_ROW is the real companies row here
 src/app/api/bookkeeping/fiscal-periods/period-status/__tests__/route.test.ts,test,bookkeeping,6,124,done,"services/api/src/api/tests/bookkeeping/test_period_action_routes.py; cases 6/6 (filed_vat through the vat.filed_vat_periods_of_dates stub, patched)"
-src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,test,bookkeeping,17,188,todo,
-src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,test,bookkeeping,8,105,todo,
+src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,test,bookkeeping,17,188,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 17/17
+src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,test,bookkeeping,8,105,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 8/8
 src/app/api/bookkeeping/journal-entries/[id]/__tests__/route.test.ts,test,bookkeeping,12,306,done,delta b0b481b9d..f55bc8614: +106/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_edit_routes.py; cases 12/12 (the SIE DELETE cases against real imports and triggers)
 src/app/api/bookkeeping/journal-entries/[id]/chain/__tests__/route.test.ts,test,bookkeeping,6,201,done,delta b0b481b9d..f55bc8614: +31/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
 src/app/api/bookkeeping/journal-entries/[id]/commit/__tests__/route.test.ts,test,bookkeeping,13,326,done,"delta b0b481b9d..f55bc8614: +206/-11; services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 13/13 (2 needs_stub: AccrualDraftPostedByScheduleError and the BANK_BOOKING_CONTEXT_REQUIRED mapping, bookkeeping.delta.20; plausibility faked with the TS answer)"
@@ -213,7 +213,7 @@ src/app/api/bookkeeping/journal-entries/__tests__/route.voucher-warnings.test.ts
 src/app/api/bookkeeping/journal-entries/__tests__/total-amount.pg.test.ts,pg_test,platform,2,122,done,"services/api/src/api/tests/integrity/test_pg_total_amount.py; cases 2/2 (against api.common.journal_total.journal_entry_total_amount, the port of total_amount)"
 src/app/api/bookkeeping/journal-entries/rattelse-flags/__tests__/route.test.ts,test,bookkeeping,5,83,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 5/5
 src/app/api/bookkeeping/journal-entry-lines/[lineId]/retag/__tests__/route.test.ts,test,bookkeeping,6,141,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 6/6
-src/app/api/bookkeeping/k3-transition/__tests__/route.test.ts,test,bookkeeping,5,142,todo,
+src/app/api/bookkeeping/k3-transition/__tests__/route.test.ts,test,bookkeeping,5,142,done,services/api/src/api/tests/bookkeeping/test_k3_transition_routes.py; cases 5/5
 src/app/api/bookkeeping/no-doc-required/batch/__tests__/route.test.ts,test,bookkeeping,6,84,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 6/6
 src/app/api/bookkeeping/no-doc-required/bulk-missing/__tests__/route.test.ts,test,bookkeeping,9,138,done,services/api/src/api/tests/bookkeeping/test_journal_list_routes.py; cases 9/9 (+3 extras)
 src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,test,bookkeeping,6,118,todo,

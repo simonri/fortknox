@@ -53,6 +53,12 @@ async def company(session: AsyncSession, user: User) -> UUID:
   return await make_company(session, user)
 
 
+@pytest_asyncio.fixture
+async def viewer_company(session: AsyncSession, user: User) -> UUID:
+  """An active company in which the test user may only read."""
+  return await make_company(session, user, role="viewer")
+
+
 async def insert_period(
   session: AsyncSession,
   company_id: UUID,
@@ -120,3 +126,24 @@ def captured(monkeypatch: pytest.MonkeyPatch) -> Captured:
   """bookkeeping.api.06's invoice-entry tests: the engine's find_fiscal_period / create_journal_entry replaced as the TS
   mocked findFiscalPeriod / createJournalEntry, the inputs recorded."""
   return make_captured(monkeypatch)
+
+
+def answers(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, *results: Any) -> list[tuple[Any, ...]]:
+  """vi.mocked(fn): `module.name` replaced by one that returns (or raises, for an exception) the results in turn, the
+  last one from then on. The recorded calls are the positional arguments after the session, keyword ones as a last
+  dict."""
+  calls: list[tuple[Any, ...]] = []
+
+  async def fake(*args: Any, **kwargs: Any) -> Any:
+    calls.append((*args[1:], kwargs) if kwargs else args[1:])
+    result = results[min(len(calls), len(results)) - 1] if results else None
+    if isinstance(result, BaseException):
+      raise result
+    return result
+
+  monkeypatch.setattr(module, name, fake)
+  return calls
+
+
+def error_code(res: httpx.Response) -> str:
+  return str(res.json()["error"]["code"])
