@@ -1,6 +1,7 @@
 """Kvittning of a customer invoice against a supplier invoice of the same counterparty
 (src/lib/invoices/counterparty-setoff). Stubs (PLAN 4.10) for the party routes GET /parties/{id}/open-items and POST
-/parties/{id}/setoffs (parties.api.04): invoicing ports the library.
+/parties/{id}/setoffs (parties.api.04): invoicing ports the library. The RPC its booking commits through is ported:
+api.parties.setoff_rpc.book_counterparty_setoff.
 """
 
 from collections.abc import Mapping, Sequence
