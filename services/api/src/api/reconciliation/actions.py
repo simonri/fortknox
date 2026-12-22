@@ -613,8 +613,9 @@ async def match_pairs(
         for external_id in external_ids:
           result.applied.append({"external_id": external_id, "journal_entry_id": journal_entry_id, "via": amounts["via"], **_remainder_of(amounts)})
         # A later pair on the same verifikat sees these rows as linked.
-        facts.linked_amounts.setdefault(journal_entry_id, []).extend(facts.rows[i]["amount"] for i in external_ids)
-        facts.linked_ids.setdefault(journal_entry_id, []).extend(external_ids)
+        # New lists: an earlier refusal's linked_external_ids may be the old one.
+        facts.linked_amounts[journal_entry_id] = [*facts.linked_amounts.get(journal_entry_id, []), *(facts.rows[i]["amount"] for i in external_ids)]
+        facts.linked_ids[journal_entry_id] = [*facts.linked_ids.get(journal_entry_id, []), *external_ids]
         continue
       # Bank rows link one by one, so a bad row skips alone, reported the way the live run reports it, the room on the
       # verifikat's bank leg included.

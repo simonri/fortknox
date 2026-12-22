@@ -1031,6 +1031,36 @@ class TestMatchPairsAllowRemainder:
     assert result.skipped == []
     assert result.applied == [{"external_id": i, "journal_entry_id": e1, "via": "line"} for i in (R1, R2)]
 
+  async def test_dry_run_a_refused_pair_names_only_the_rows_linked_when_it_was_checked(
+    self, session: AsyncSession, tenant: Seeded, mocks: Mocks, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Not an original case: a later accepted pair on the same verifikat must not leak into an earlier refusal."""
+    entry = await posted(session, tenant, 1, Line("1630", debit_amount=1000), Line("1930", credit_amount=1000))
+    await skv_row(session, tenant, R1, 700, journal_entry_id=entry)
+    await skv_row(session, tenant, R2, 500)
+    await skv_row(session, tenant, R3, 300)
+    linked_seen: list[list[Any]] = []
+
+    def evaluate(lines: Any, linked: list[Any], new: list[Any], **_: Any) -> dict[str, Any]:
+      linked_seen.append([ore(a) for a in linked])
+      closes = sum(map(ore, [*linked, *new])) == 1000
+      return {"ok": closes, "via": "group" if closes else None, "remainder": Decimal(0), "reason": None if closes else "amount"}
+
+    async def rows_linked(*_: Any) -> list[dict[str, Any]]:
+      return [{"id": R1, "journal_entry_id": entry, "amount": Decimal(700)}]
+
+    monkeypatch.setattr(skatteverket, "evaluate_skattekonto_link", evaluate)
+    monkeypatch.setattr(skatteverket, "skattekonto_link_refusal", lambda *_, **__: {"message": "redan kopplat", "code": "ENTRY_ALREADY_LINKED"})
+    monkeypatch.setattr(skatteverket, "skattekonto_entry_net", lambda *_: {"net": Decimal(1000), "has_line": True})
+    monkeypatch.setattr(skatteverket, "fetch_rows_linked_to_entries", rows_linked)
+
+    pairs = [{"external_ids": [i], "journal_entry_ids": [entry]} for i in (R2, R3, R2)]
+    result = await match(session, tenant, "skattekonto", {"pairs": pairs}, dry_run=True)
+    assert result.applied == [{"external_id": R3, "journal_entry_id": entry, "via": "group"}]
+    assert [s["code"] for s in result.skipped] == ["ALREADY_LINKED", "ALREADY_LINKED"]
+    assert [s["linked_external_ids"] for s in result.skipped] == [[R1], [R1, R3]]
+    assert linked_seen == [[700], [700], [700, 300]]
+
 
 class TestMatchPairsSkattekontoSplit:
   """crm#1183: one skattekonto event over several verifikat."""
