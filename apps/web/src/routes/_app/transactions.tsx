@@ -1,4 +1,4 @@
-// Port of Accounted's src/app/(dashboard)/transactions/page.tsx (banking.web.02); its loading.tsx (TransactionsLoading, banking.web.01) is the route's pendingComponent.
+// Port of Accounted's src/app/(dashboard)/transactions/page.tsx (banking.web.02); its loading.tsx (ListPageSkeleton) is the route's pendingComponent.
 
 import { Button } from "@fortknox/ui/components/button";
 import { DataListEmpty } from "@fortknox/ui/components/data-list";
@@ -45,6 +45,7 @@ import {
 } from "@/components/common/ContextPicker";
 import { ALL_YEARS_VALUE } from "@/components/common/FiscalYearSelector";
 import { FyPicker } from "@/components/common/FyPicker";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import BankSyncNowButton from "@/components/transactions/BankSyncNowButton";
 import BankSyncSinceLastVisit from "@/components/transactions/BankSyncSinceLastVisit";
 import BankSyncStatusChip from "@/components/transactions/BankSyncStatusChip";
@@ -70,7 +71,6 @@ import TransactionHistoryList from "@/components/transactions/TransactionHistory
 import type { RowProposal } from "@/components/transactions/TransactionInboxCard";
 import TransactionInboxCard from "@/components/transactions/TransactionInboxCard";
 import TransactionStatusBar from "@/components/transactions/TransactionStatusBar";
-import { TransactionsLoading } from "@/components/transactions/TransactionsLoading";
 import type {
   CategorizeHandler,
   PotentialRotRutPayout,
@@ -606,13 +606,13 @@ interface QuickReviewState {
 }
 
 /**
- * /transactions. Fortknox: the client page is the route component and loading.tsx's skeleton (TransactionsLoading,
- * banking.web.01) is its pendingComponent (PLAN 4.7). Next wrapped nothing in a Suspense here; the router-state
+ * /transactions. Fortknox: the client page is the route component and loading.tsx's skeleton (ListPageSkeleton)
+ * is its pendingComponent (PLAN 4.7). Next wrapped nothing in a Suspense here; the router-state
  * search params need none.
  */
 export const Route = createFileRoute("/_app/transactions")({
   component: TransactionsPage,
-  pendingComponent: TransactionsLoading,
+  pendingComponent: () => <ListPageSkeleton />,
 });
 
 function TransactionsPage() {

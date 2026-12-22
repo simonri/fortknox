@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TransactionsLoading } from "@/components/transactions/TransactionsLoading";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import { Route } from "@/routes/_app/transactions";
@@ -113,10 +112,26 @@ afterEach(() => {
 });
 
 describe("/transactions", () => {
-  it("is routed, with the loading skeleton as its pendingComponent", () => {
+  it("is routed", () => {
     const router = createRouter({ routeTree });
     expect(Object.keys(router.routesByPath)).toContain("/transactions");
-    expect(Route.options.pendingComponent).toBe(TransactionsLoading);
+  });
+
+  it("paints the shared register silhouette while it loads", () => {
+    const Pending = Route.options.pendingComponent;
+    expect(Pending).toBeDefined();
+    if (!Pending) return;
+    const { container } = render(
+      <IntlProvider locale="sv" messages={sv}>
+        <Pending />
+      </IntlProvider>,
+    );
+    const skeleton = container.firstElementChild;
+    expect(skeleton?.className).toContain("animate-late");
+    expect(skeleton?.getAttribute("aria-busy")).toBe("true");
+    expect(skeleton?.querySelectorAll(".h-11.border-b-hairline")).toHaveLength(
+      6,
+    );
   });
 
   it("mounts and puts a pending row read through the API in the inbox", async () => {
