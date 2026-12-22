@@ -104,7 +104,7 @@ export function customerListIdentifier(row: {
     return maskCustomerPersonalNumber(row.personal_number) ?? "";
   }
   const orgNumber = row.org_number || "";
-  if (orgNumberIsPersonalIdentifier(row.customer_type, orgNumber)) {
+  if (orgNumberIsPersonalIdentifier(orgNumber)) {
     return maskCustomerPersonalNumber(orgNumber) ?? "";
   }
   if (row.customer_type !== "individual")

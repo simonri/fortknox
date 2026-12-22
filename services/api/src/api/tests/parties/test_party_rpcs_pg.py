@@ -2,11 +2,11 @@
 """Ports of the parties pg suites against the Python RPCs (api.parties.rpc, api.articles.service) on real Postgres:
 
 - tests/pg/party-merge-undo.pg.test.ts (4 cases): merge_parties, undo_party_merge, canonical_party_id
-- tests/pg/party-promotion.pg.test.ts (5 cases): promote_parties, undo_party_promotions
+- tests/pg/party-promotion.pg.test.ts (6 cases): promote_parties, undo_party_promotions
 - tests/pg/record-party-facts.pg.test.ts (2 cases)
 - tests/pg/party-suggestions.pg.test.ts (12 cases): apply_party_suggestions (5), decide_parties (2),
   undo_party_decisions (2); the 3 get_ledger_key_evidence cases are needs_stub on reports' RPC
-- tests/pg/articles.pg.test.ts (9 cases; 8 ported, 1 dropped): generate_article_number and the table's constraints
+- tests/pg/articles.pg.test.ts (12 cases; 11 ported, 1 dropped): generate_article_number and the table's constraints
 - tests/pg/customers-personal-number-ciphertext.pg.test.ts (9 cases)
 
 Accounted's writes ran on the service pool (auth.uid() NULL), each a committed transaction of its own; here they run
@@ -28,20 +28,24 @@ Dropped: articles' "isolates articles by company via RLS" asserted a policy on a
 user via RLS" is kept as the plain read it reduces to without roles.
 """
 
+import asyncio
 import json
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
 from api.articles.service import generate_article_number
 from api.parties import rpc
 from api.parties.rpc import RpcError
 from api.reports import service as reports_service
 from api.salary import service as salary_service
 from api.tests.fixtures.pg import Seeded, as_user, insert_posted_journal_entry, insert_user, refused, seed_company
+from api.tests.fixtures.scratch import scratch_database
 from api.tests.parties import owner_fakes
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 pytestmark = pytest.mark.asyncio
 
@@ -280,6 +284,13 @@ class TestPromoteParties:
     assert await scalar(session, "SELECT supplier_type FROM suppliers WHERE party_id = :p", p=eu) == "eu_business"
     k = (await session.execute(text("SELECT customer_type, org_number FROM customers WHERE party_id = :p"), {"p": person})).one()
     assert tuple(k) == ("individual", None)
+
+  async def test_makes_a_business_card_from_a_person_party_that_holds_an_org_number_never_an_individual_one(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    sole_trader = await suggested(session, c, "Exempel Enskild Firma", kind="person", org="9001011239")
+    assert await promote(session, c, [{"party_id": sole_trader, "roles": ["customer"]}]) == {"parties": 1, "suppliers": 0, "customers": 1}
+    k = (await session.execute(text("SELECT customer_type, org_number FROM customers WHERE party_id = :p"), {"p": sole_trader})).all()
+    assert [tuple(r) for r in k] == [("swedish_business", "9001011239")]
 
   async def test_undo_archives_the_rows_the_promotion_created_and_returns_the_party_to_the_queue_a_second_undo_is_a_no_op(self, session: AsyncSession) -> None:
     c = await seed_company(session)
@@ -761,6 +772,78 @@ class TestGenerateArticleNumber:
     article = await insert_article(session, c)
     with pytest.raises(RpcError):
       await generate_article_number(session, other.company_id, article)
+
+
+async def next_article_number(session: AsyncSession, c: Seeded) -> int:
+  return await scalar(session, "SELECT next_article_number FROM company_settings WHERE company_id = :c", c=c.company_id)
+
+
+@pytest.fixture(scope="module")
+def scratch_url(worker_id: str) -> Iterator[str]:
+  with scratch_database(worker_id, "article_numbering") as url:
+    yield url
+
+
+@pytest_asyncio.fixture
+async def scratch_engine(scratch_url: str) -> AsyncIterator[AsyncEngine]:
+  eng = create_async_engine(scratch_url)
+  yield eng
+  await eng.dispose()
+
+
+class TestGenerateArticleNumberSkipsTakenNumbers:
+  async def test_skips_numbers_typed_by_hand_and_moves_the_counter_past_the_one_it_hands_out(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await seed_settings(session, c)
+    for number in ("1", "2", "4"):
+      await insert_article(session, c, name=f"Manual {number}", article_number=number)
+    a = await insert_article(session, c, name="Auto A")
+    b = await insert_article(session, c, name="Auto B")
+
+    assert await generate_article_number(session, c.company_id, a) == "3"
+    assert await next_article_number(session, c) == 4
+    # The next walk starts at the counter, skips the taken 4, and does not re-walk from 1.
+    assert await generate_article_number(session, c.company_id, b) == "5"
+    assert await next_article_number(session, c) == 6
+
+  async def test_compares_numbers_as_text_padded_and_prefixed_numbers_do_not_block_the_plain_one(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await seed_settings(session, c)
+    await insert_article(session, c, name="Padded", article_number="0001")
+    await insert_article(session, c, name="Prefixed", article_number="A-1")
+    a = await insert_article(session, c, name="Auto")
+    assert await generate_article_number(session, c.company_id, a) == "1"
+    assert await next_article_number(session, c) == 2
+
+  async def test_takes_the_next_number_when_a_concurrent_manual_insert_claims_the_free_one_mid_call(self, scratch_engine: AsyncEngine) -> None:
+    """Two transactions that really overlap, so on a scratch database where each commits."""
+    sessions = async_sessionmaker(scratch_engine, expire_on_commit=False)
+    async with sessions() as seed, seed.begin():
+      c = await seed_company(seed)
+      await seed_settings(seed, c)
+      auto = await insert_article(seed, c, name="Auto")
+
+    async with sessions() as numberer, sessions() as manual, sessions() as observer:
+      # Uncommitted manual insert of "1": the existence check cannot see it, so the UPDATE waits on the unique index.
+      await insert_article(manual, c, name="Manual 1", article_number="1")
+      pid = await scalar(numberer, "SELECT pg_backend_pid()")
+      pending = asyncio.create_task(generate_article_number(numberer, c.company_id, auto))
+      for _ in range(150):
+        if await scalar(observer, "SELECT wait_event_type FROM pg_stat_activity WHERE pid = :pid", pid=pid) == "Lock":
+          break
+        await observer.rollback()
+        await asyncio.sleep(0.02)
+      else:
+        raise AssertionError("the numbering call never blocked on a lock")
+      await manual.commit()
+      # The unique violation is caught inside the call and the walk moves on.
+      assert await pending == "2"
+      await numberer.commit()
+
+    async with sessions() as s:
+      assert await next_article_number(s, c) == 3
+      numbers = await s.execute(text("SELECT article_number FROM articles WHERE company_id = :c ORDER BY article_number"), {"c": c.company_id})
+      assert numbers.scalars().all() == ["1", "2"]
 
 
 class TestArticlesConstraints:

@@ -1,16 +1,16 @@
 """Ports of the src/lib/customers tests that run server-side:
 
-- personal-number-shape.test.ts (17)
-- mask-personal-number.test.ts (7)
+- personal-number-shape.test.ts (23, src/lib/invariants)
+- mask-personal-number.test.ts (11)
 - protect-personal-number.test.ts (20)
 - delete-guard.test.ts (7)
-- default-payment-terms.test.ts (5)
+- default-payment-terms.test.ts (7)
 
 (The browser copies of personal-number-shape and mask-personal-number carry the same suites as vitest in
 apps/web/src/lib/customers.) Every personal-shaped fixture is synthetic.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 import pytest
@@ -21,17 +21,23 @@ from api.customers.mask_personal_number import (
   PERSONAL_NUMBER_INPUT_RE,
   PERSONAL_NUMBER_PLAINTEXT_RE,
   UNDECRYPTABLE_PERSONAL_NUMBER_MASK,
+  agent_customer_identifiers,
   customer_list_identifier,
   is_masked_personal_number,
   mask_customer_personal_number,
 )
 from api.customers.personal_number_shape import (
+  REDACTED_PERSONNUMMER,
+  expand_personnummer_to_12,
+  is_org_number_refused_on_individual,
   is_personal_number_org_number_disallowed,
   looks_like_swedish_personal_number,
+  mask_personnummer,
   normalize_rerouted_personal_number,
   org_number_holds_personal_number,
   org_number_is_personal_identifier,
   personal_number_digits,
+  vat_number_holds_personal_number,
 )
 from api.customers.protect_personal_number import (
   encrypt_customer_personal_number,
@@ -117,6 +123,17 @@ class TestOrgNumberIsPersonalIdentifier:
       assert not org_number_is_personal_identifier(value)
 
 
+class TestVatNumberHoldsPersonalNumber:
+  def test_is_true_for_an_enskild_firmas_vat_number_which_carries_the_owners_personnummer(self) -> None:
+    assert vat_number_holds_personal_number("SE900101123401")
+    assert vat_number_holds_personal_number("se 900101-1234 01")
+
+  def test_is_false_for_a_companys_vat_number_a_foreign_one_and_empty_values(self) -> None:
+    # SE9001011234 is not the SE...01 shape at all.
+    for value in ("SE556677889901", "DK12345678", "SE9001011234", "", None):
+      assert not vat_number_holds_personal_number(value)
+
+
 class TestOrgNumberHoldsPersonalNumber:
   def test_is_true_only_for_an_individual_whose_org_number_has_personnummer_shape(self) -> None:
     for value in ("19900101-1234", "9001011234", "19900101 1234"):
@@ -127,6 +144,41 @@ class TestOrgNumberHoldsPersonalNumber:
     for value in ("556677-8899", "", "   ", None):
       assert not org_number_holds_personal_number("individual", value)
     assert not org_number_holds_personal_number(None, "19900101-1234")
+
+
+class TestIsOrgNumberRefusedOnIndividual:
+  def test_refuses_a_legal_entity_or_unrecognised_org_number_on_an_individual(self) -> None:
+    assert is_org_number_refused_on_individual("individual", "556677-8899")
+    assert is_org_number_refused_on_individual("individual", "HRB 12345")
+
+  def test_passes_a_personnummer_an_empty_value_and_every_business_type(self) -> None:
+    for value in ("19900101-1234", "", "   ", None):
+      assert not is_org_number_refused_on_individual("individual", value)
+    assert not is_org_number_refused_on_individual("swedish_business", "556677-8899")
+    assert not is_org_number_refused_on_individual(None, "556677-8899")
+
+
+class TestExpandAndMaskPersonnummer:
+  """No case of personal-number-shape.test.ts: upstream covers these two through their callers."""
+
+  def test_infers_the_century_from_the_swedish_calendar_day(self) -> None:
+    # 23:30 UTC on New Year's Eve is already 2027 in Stockholm.
+    new_year_night = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
+    assert expand_personnummer_to_12("270101-1234", new_year_night) == "202701011234"
+    assert expand_personnummer_to_12("270102-1234", new_year_night) == "192701021234"
+    assert expand_personnummer_to_12("900101+1234", new_year_night) == "189001011234"
+    # The samordningsnummer's day keeps its offset in the result.
+    assert expand_personnummer_to_12("270161-1234", new_year_night) == "202701611234"
+
+  def test_passes_twelve_digits_through_and_refuses_other_shapes(self) -> None:
+    assert expand_personnummer_to_12(" 19900101-1234 ") == "199001011234"
+    assert expand_personnummer_to_12("12345") is None
+
+  def test_hides_the_last_four_digits_and_redacts_other_lengths_whole(self) -> None:
+    assert mask_personnummer("19900101-1234") == "19900101-XXXX"
+    assert mask_personnummer("900101+1234") == "900101-XXXX"
+    for value in ("9001011", "", None):
+      assert mask_personnummer(value) == REDACTED_PERSONNUMMER
 
 
 class TestNormalizeAndDigits:
@@ -177,6 +229,29 @@ def test_personal_number_plaintext_re_accepts_the_four_written_forms_and_nothing
     assert PLAINTEXT.search(value)
   for value in ("********-1234", "********-????", "19900101 1234", "abc", "1234"):
     assert not PLAINTEXT.search(value)
+
+
+class TestAgentCustomerIdentifiers:
+  def test_masks_an_enskild_firmas_org_number_and_nulls_the_vat_number_built_on_it(self) -> None:
+    assert agent_customer_identifiers(org_number="900101-1234", vat_number="SE900101123401", masked_personal_number=None) == {
+      "org_number": None,
+      "vat_number": None,
+      "personal_number_masked": "********-1234",
+    }
+
+  def test_keeps_a_companys_org_and_vat_numbers(self) -> None:
+    assert agent_customer_identifiers(org_number="556677-8899", vat_number="SE556677889901", masked_personal_number=None) == {
+      "org_number": "556677-8899",
+      "vat_number": "SE556677889901",
+      "personal_number_masked": None,
+    }
+
+  def test_passes_an_individuals_already_masked_personal_number_through(self) -> None:
+    assert agent_customer_identifiers(org_number=None, vat_number=None, masked_personal_number="********-1234") == {
+      "org_number": None,
+      "vat_number": None,
+      "personal_number_masked": "********-1234",
+    }
 
 
 PERSONAL_NUMBER = "19900101-1234"
@@ -342,6 +417,15 @@ class TestResolveDefaultPaymentTerms:
   async def test_returns_the_provided_value_without_touching_settings(self, session: AsyncSession, company: UUID) -> None:
     await session.execute(text("UPDATE company_settings SET invoice_default_days = 10 WHERE company_id = :c"), {"c": company})
     assert await resolve_default_payment_terms(session, company, 14) == 14
+
+  async def test_keeps_an_explicit_0_without_touching_settings(self, session: AsyncSession, company: UUID) -> None:
+    await session.execute(text("UPDATE company_settings SET invoice_default_days = 10 WHERE company_id = :c"), {"c": company})
+    assert await resolve_default_payment_terms(session, company, 0) == 0
+
+  async def test_falls_back_for_a_negative_or_non_integer_provided_value(self, session: AsyncSession, company: UUID) -> None:
+    await session.execute(text("UPDATE company_settings SET invoice_default_days = 10 WHERE company_id = :c"), {"c": company})
+    for provided in (-1, 2.5, float("nan")):
+      assert await resolve_default_payment_terms(session, company, provided) == 10
 
   async def test_falls_back_to_company_settings_invoice_default_days_when_nothing_is_provided(self, session: AsyncSession, company: UUID) -> None:
     await session.execute(text("UPDATE company_settings SET invoice_default_days = 10 WHERE company_id = :c"), {"c": company})
