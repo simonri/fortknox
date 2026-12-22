@@ -796,12 +796,12 @@ async def test_cash_entry_defaults_the_bank_leg_to_1930(captured: Captured) -> N
 
 @pytest.mark.asyncio
 async def test_cash_entry_books_the_bank_leg_to_the_resolved_account(captured: Captured) -> None:
-  await cash(make_invoice(subtotal=1000, vat_amount=198, total=1198), "2024-07-01", "enskild_firma", None, settlement_account_number="1940")
+  await cash(make_invoice(subtotal=1000, vat_amount=250, total=1250), "2024-07-01", "enskild_firma", None, settlement_account_number="1940")
   input_ = captured.input
-  assert find(input_, "1940")["debit_amount"] == 1198  # type: ignore[index]
+  assert find(input_, "1940")["debit_amount"] == 1250  # type: ignore[index]
   assert find(input_, "1930") is None
   assert find(input_, "3001")["credit_amount"] == 1000  # type: ignore[index]
-  assert find(input_, "2611")["credit_amount"] == 198  # type: ignore[index]
+  assert find(input_, "2611")["credit_amount"] == 250  # type: ignore[index]
 
 
 # ── ROT/RUT-avdrag ───────────────────────────────────────────────────────────────────────────────────────────────
