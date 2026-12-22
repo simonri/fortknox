@@ -1,13 +1,7 @@
 // Accounted's src/lib/bookkeeping/__tests__/template-library.test.ts (bookkeeping.api.08), run against the web copy.
-// The it.fails cases are behind_pin bookkeeping.delta.22, which brings template-library.ts to f55bc8614 (dimensions on
-// business lines, the 45xx/4598 basis pair, the bank line of a tie); they lose their .fails there. The two cases that
-// pass dimensions on a booking row wait for its BookingRowInput, and the skattekonto and line-schema cases are
-// server-side only (services/api/src/api/tests/bookkeeping/test_template_library.py).
+// The skattekonto and line-schema cases are server-side only (services/api/src/api/tests/bookkeeping/test_template_library.py).
 import { describe, expect, it } from "vitest";
-import type {
-  BookingTemplateLibrary,
-  BookingTemplateLibraryLine,
-} from "@/types";
+import type { BookingTemplateLibrary, BookingTemplateLibraryLine } from "@/types";
 import {
   applyTemplate,
   convertLibraryToBookingTemplate,
@@ -155,9 +149,7 @@ describe("applyTemplate", () => {
       },
     ];
     const result = applyTemplate(lines, 807.99);
-    const byAccount = Object.fromEntries(
-      result.map((l) => [l.account_number, l]),
-    );
+    const byAccount = Object.fromEntries(result.map((l) => [l.account_number, l]));
     expect(byAccount["6540"].debit_amount).toBe("807.99");
     expect(byAccount["2614"].credit_amount).toBe("202.00");
     expect(byAccount["2645"].debit_amount).toBe("202.00");
@@ -222,9 +214,7 @@ describe("applyTemplate", () => {
     const derived = deriveTemplateLinesFromBooking(source);
     expect(derived.find((l) => l.account === "2614")!.vat_rate).toBe(0.25);
     const applied = applyTemplate(derived, 807.99);
-    const byAccount = Object.fromEntries(
-      applied.map((l) => [l.account_number, l]),
-    );
+    const byAccount = Object.fromEntries(applied.map((l) => [l.account_number, l]));
     expect(byAccount["2614"].credit_amount).toBe("202.00");
     expect(byAccount["2645"].debit_amount).toBe("202.00");
     expect(byAccount["6540"].debit_amount).toBe("807.99");
@@ -354,13 +344,8 @@ describe("deriveTemplateLinesFromBooking", () => {
       { account_number: "2641", debit_amount: "96.40", credit_amount: "" },
       { account_number: "2893", debit_amount: "", credit_amount: "481.80" },
     ];
-    const applied = applyTemplate(
-      deriveTemplateLinesFromBooking(source),
-      481.8,
-    );
-    const byAccount = Object.fromEntries(
-      applied.map((l) => [l.account_number, l]),
-    );
+    const applied = applyTemplate(deriveTemplateLinesFromBooking(source), 481.8);
+    const byAccount = Object.fromEntries(applied.map((l) => [l.account_number, l]));
     expect(Number(byAccount["5420"].debit_amount)).toBeCloseTo(385.4, 1);
     expect(Number(byAccount["2641"].debit_amount)).toBeCloseTo(96.36, 1);
     expect(Number(byAccount["2893"].credit_amount)).toBeCloseTo(481.8, 2);
@@ -411,9 +396,7 @@ describe("deriveTemplateLinesFromBooking", () => {
 
 describe("getTemplateScope", () => {
   it("identifies system templates", () => {
-    expect(
-      getTemplateScope({ is_system: true, team_id: null, company_id: null }),
-    ).toBe("system");
+    expect(getTemplateScope({ is_system: true, team_id: null, company_id: null })).toBe("system");
   });
 
   it("identifies team templates", () => {
@@ -796,9 +779,7 @@ describe("library mall books its literal accounts (regression)", () => {
         ratio: 1,
       },
     ];
-    expect(applyTemplate(swappedTags, AMOUNT)).toEqual(
-      applyTemplate(customerPaymentLines, AMOUNT),
-    );
+    expect(applyTemplate(swappedTags, AMOUNT)).toEqual(applyTemplate(customerPaymentLines, AMOUNT));
   });
 
   it("stays balanced (sum debit === sum credit)", () => {
@@ -817,7 +798,7 @@ describe("library mall books its literal accounts (regression)", () => {
 });
 
 describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => {
-  it.fails("copies dimensions onto business lines only", () => {
+  it("copies dimensions onto business lines only", () => {
     const lines: BookingTemplateLibraryLine[] = [
       {
         account: "5410",
@@ -842,6 +823,50 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
     expect(result[1].dimensions).toBeUndefined();
   });
 
+  it("preserves dimensions on derived business lines only", () => {
+    const lines = deriveTemplateLinesFromBooking([
+      {
+        account_number: "5420",
+        debit_amount: "385.40",
+        credit_amount: "",
+        dimensions: { "1": "KS01", "6": "P001" },
+      },
+      {
+        account_number: "2641",
+        debit_amount: "96.40",
+        credit_amount: "",
+        dimensions: { "1": "KS01" },
+      },
+      {
+        account_number: "2893",
+        debit_amount: "",
+        credit_amount: "481.80",
+        dimensions: { "1": "KS01" },
+      },
+    ]);
+    expect(lines.find((l) => l.account === "5420")!.dimensions).toEqual({
+      "1": "KS01",
+      "6": "P001",
+    });
+    expect(lines.find((l) => l.account === "2641")).not.toHaveProperty("dimensions");
+    expect(lines.find((l) => l.account === "2893")).not.toHaveProperty("dimensions");
+  });
+
+  it("a derived template gives the booking its tags back when applied", () => {
+    const derived = deriveTemplateLinesFromBooking([
+      {
+        account_number: "5420",
+        debit_amount: "400.00",
+        credit_amount: "",
+        dimensions: { "6": "P001" },
+      },
+      { account_number: "1930", debit_amount: "", credit_amount: "400.00" },
+    ]);
+    const applied = applyTemplate(derived, 250);
+    expect(applied.find((l) => l.account_number === "5420")!.dimensions).toEqual({ "6": "P001" });
+    expect(applied.find((l) => l.account_number === "1930")).not.toHaveProperty("dimensions");
+  });
+
   it("adds no dimensions key to a line without a bag, or with an empty one", () => {
     const lines: BookingTemplateLibraryLine[] = [
       {
@@ -860,8 +885,7 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
         ratio: 1,
       },
     ];
-    for (const line of applyTemplate(lines, 1000))
-      expect(line).not.toHaveProperty("dimensions");
+    for (const line of applyTemplate(lines, 1000)) expect(line).not.toHaveProperty("dimensions");
   });
 
   it("applies a four-decimal share to öre and still balances (särskild löneskatt, crm#1657)", () => {
@@ -896,9 +920,7 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       },
     ];
     const result = applyTemplate(lines, 12345.67);
-    const byAccount = Object.fromEntries(
-      result.map((l) => [l.account_number, l]),
-    );
+    const byAccount = Object.fromEntries(result.map((l) => [l.account_number, l]));
     // 12 345.67 * 0.2426 = 2 995.0595... rounded to öre
     expect(byAccount["7533"].debit_amount).toBe("2995.06");
     expect(byAccount["2514"].credit_amount).toBe("2995.06");
@@ -910,12 +932,10 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
       (s, l) => s + (Number.parseFloat(l.credit_amount || "0") || 0),
       0,
     );
-    expect(Math.round(sumDebit * 100) / 100).toBe(
-      Math.round(sumCredit * 100) / 100,
-    );
+    expect(Math.round(sumDebit * 100) / 100).toBe(Math.round(sumCredit * 100) / 100);
   });
 
-  it.fails("save-as-mall then apply round-trips a reverse-charge booking with its basis pair (crm#1096)", () => {
+  it("save-as-mall then apply round-trips a reverse-charge booking with its basis pair (crm#1096)", () => {
     // What the momskod "tjänster utanför EU, 25 %" books on 6540: the 4531 /
     // 4598 basis pair nets to zero like the fiktiv pair. Counted toward the
     // total it doubled it, and the re-applied mall booked half of everything.
@@ -932,9 +952,7 @@ describe("applyTemplate: dimensions, shares and basis pairs (f55bc8614)", () => 
     expect(derived.find((l) => l.account === "2614")!.vat_rate).toBe(0.25);
 
     const applied = applyTemplate(derived, 1000);
-    expect(
-      applied.map((l) => [l.account_number, l.debit_amount, l.credit_amount]),
-    ).toEqual([
+    expect(applied.map((l) => [l.account_number, l.debit_amount, l.credit_amount])).toEqual([
       ["6540", "1000.00", ""],
       ["2645", "250.00", ""],
       ["2614", "", "250.00"],
@@ -966,7 +984,7 @@ describe("deriveTemplateLinesFromBooking: the bank line (f55bc8614)", () => {
   // crm#1321: a card or Swish payout, 1930 D / 1580 K at the same amount. The
   // equal-amount tie went to the credit leg and tagged the receivable
   // "Betalning", which the bank dialog then rewrote to 1930.
-  it.fails("tags the bank line settlement when both legs carry the total (crm#1321)", () => {
+  it("tags the bank line settlement when both legs carry the total (crm#1321)", () => {
     const lines = deriveTemplateLinesFromBooking([
       { account_number: "1930", debit_amount: "495", credit_amount: "" },
       { account_number: "1580", debit_amount: "", credit_amount: "495" },
@@ -978,7 +996,7 @@ describe("deriveTemplateLinesFromBooking: the bank line (f55bc8614)", () => {
     expect(lines.find((l) => l.account === "1580")!.ratio).toBe(1);
   });
 
-  it.fails("tags the bank line settlement on a debit-side revenue booking as well", () => {
+  it("tags the bank line settlement on a debit-side revenue booking as well", () => {
     const lines = deriveTemplateLinesFromBooking([
       { account_number: "3004", debit_amount: "", credit_amount: "1200" },
       { account_number: "1930", debit_amount: "1200", credit_amount: "" },
@@ -1007,18 +1025,10 @@ describe("deriveTemplateLinesFromBooking: the bank line (f55bc8614)", () => {
     const lines = deriveTemplateLinesFromBooking(source);
     expect(lines.find((l) => l.account === "5410")!.type).toBe("settlement");
     const applied = applyTemplate(lines, 1000);
-    const debit = applied.reduce(
-      (s, l) => s + (Number.parseFloat(l.debit_amount) || 0),
-      0,
-    );
-    const credit = applied.reduce(
-      (s, l) => s + (Number.parseFloat(l.credit_amount) || 0),
-      0,
-    );
+    const debit = applied.reduce((s, l) => s + (Number.parseFloat(l.debit_amount) || 0), 0);
+    const credit = applied.reduce((s, l) => s + (Number.parseFloat(l.credit_amount) || 0), 0);
     expect(debit).toBeCloseTo(credit, 2);
-    expect(
-      applied.find((l) => l.account_number === "1930")!.credit_amount,
-    ).toBe("600.00");
+    expect(applied.find((l) => l.account_number === "1930")!.credit_amount).toBe("600.00");
   });
 
   it("keeps the amount rule when no bank line is booked (owner paid)", () => {
@@ -1074,7 +1084,7 @@ describe("templateAccountNames (crm#1821)", () => {
 describe("templateShareLines", () => {
   // What the mall editor (TemplateForm) shows share inputs for and checks
   // sums to 1.0: a basis pair there read as three shares summing to 3.
-  it.fails("leaves the basis pair of a reverse-charge mall out of the shares (crm#1096)", () => {
+  it("leaves the basis pair of a reverse-charge mall out of the shares (crm#1096)", () => {
     const derived = deriveTemplateLinesFromBooking([
       { account_number: "6540", debit_amount: "1000", credit_amount: "" },
       { account_number: "2645", debit_amount: "250", credit_amount: "" },
@@ -1083,12 +1093,10 @@ describe("templateShareLines", () => {
       { account_number: "4598", debit_amount: "", credit_amount: "1000" },
       { account_number: "1930", debit_amount: "", credit_amount: "1000" },
     ]);
-    expect(
-      templateShareLines(derived).map((l) => [l.account, l.ratio]),
-    ).toEqual([["6540", 1]]);
+    expect(templateShareLines(derived).map((l) => [l.account, l.ratio])).toEqual([["6540", 1]]);
   });
 
-  it.fails("keeps every cost line of a split mall beside the basis pair", () => {
+  it("keeps every cost line of a split mall beside the basis pair", () => {
     // A momskod on 6540 (600) and none on 6550 (400): the fiktiv moms is 25 %
     // of the 600 basis. Read against the whole total it was 15 %, snapped to 12 %.
     const derived = deriveTemplateLinesFromBooking([
@@ -1106,17 +1114,13 @@ describe("templateShareLines", () => {
       ["6550", 0.4],
     ]);
     expect(shares.reduce((sum, l) => sum + (l.ratio ?? 1), 0)).toBe(1);
-    expect(
-      derived
-        .filter((l) => l.type === "vat")
-        .map((l) => [l.account, l.vat_rate]),
-    ).toEqual([
+    expect(derived.filter((l) => l.type === "vat").map((l) => [l.account, l.vat_rate])).toEqual([
       ["2645", 0.25],
       ["2614", 0.25],
     ]);
   });
 
-  it.fails("reads a fiktiv leg's rate from a cost line on a basis account in a split booking", () => {
+  it("reads a fiktiv leg's rate from a cost line on a basis account in a split booking", () => {
     // 4531 carries its own basis (600), so there is no 4598 pair to read.
     const derived = deriveTemplateLinesFromBooking([
       { account_number: "4531", debit_amount: "600", credit_amount: "" },
@@ -1125,11 +1129,7 @@ describe("templateShareLines", () => {
       { account_number: "6550", debit_amount: "400", credit_amount: "" },
       { account_number: "1930", debit_amount: "", credit_amount: "1000" },
     ]);
-    expect(
-      derived
-        .filter((l) => l.type === "vat")
-        .map((l) => [l.account, l.vat_rate]),
-    ).toEqual([
+    expect(derived.filter((l) => l.type === "vat").map((l) => [l.account, l.vat_rate])).toEqual([
       ["2645", 0.25],
       ["2614", 0.25],
     ]);

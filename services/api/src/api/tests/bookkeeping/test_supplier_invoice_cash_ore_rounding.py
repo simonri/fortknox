@@ -1,8 +1,7 @@
 """lib/bookkeeping/__tests__/supplier-invoice-cash-ore-rounding.test.ts (#2852): the kontantmetoden supplier payment
 and öresavrundning. The payment account carries what actually left the bank and the sub-krona residual goes to 3740.
 Runs the real builder; only the engine's two DB-touching functions are replaced (`captured`), and owner stubs are faked
-while they are PortStubs. The refusal of a reverse-charge invoice without the company's momskoder is the f55bc8614
-builder (bookkeeping.delta.22): a strict xfail until it lands."""
+while they are PortStubs."""
 
 from decimal import Decimal
 from typing import Any
@@ -13,11 +12,8 @@ from api.money import round_ore, sum_ore, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier_invoice
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
-
-SUPPLIER_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "a reverse-charge invoice needs the company momskoder")
 
 
 @pytest.fixture(autouse=True)
@@ -149,7 +145,6 @@ async def test_reverse_charge_fiktiv_pair_nets_out_and_the_residual_lands_on_374
   assert balance(lines) == 0
 
 
-@SUPPLIER_ENTRIES_HEAD
 async def test_refuses_a_reverse_charge_invoice_without_the_company_momskoder_instead_of_guessing() -> None:
   """crm#1096."""
   items = [item(line_total=1000, unit_price=1000, vat_rate=0, reverse_charge_rate=0.25)]

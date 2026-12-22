@@ -8,11 +8,9 @@ approval); create_supplier_credit_note_entry the one behind every credit. Every 
 call is recorded (record_engine_call), trailing absent ones dropped, with the seeded company and user as the fixture's ids.
 
 The door's posting context (`posting`, read only while the port is on) and the credit note's invoice_payable_sek are
-supplier-invoice-entries.ts at f55bc8614 (bookkeeping.delta.22), passed here positionally in the TS order, and so is the
-credit note that books the registration's own lines on the other side (the EU credit note's line order and moms texts),
-so the first case is behind the pin until that chunk lands; every other scenario already matches without them. The other
-four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are bookkeeping.api.18
-(api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+passed here positionally in the TS order. The last four cases run the scenarios with POSTING_EVENTS shadow and strict;
+the posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub
+on it.
 """
 
 import json
@@ -30,7 +28,6 @@ from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
 from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_inserts, event_links_of, record_engine_call
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -45,11 +42,6 @@ INBOX_ITEM = "00000000-0000-4000-8000-00000000e001"
 OPERATION = "00000000-0000-4000-8000-00000000e002"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-SUPPLIER_ENTRIES_HEAD = behind_pin(
-  "files",
-  "src/lib/bookkeeping/supplier-invoice-entries.ts",
-  "the generators take the door's posting context, the credit note the original's payable",
-)
 
 
 def invoice_id(index: int) -> str:
@@ -333,7 +325,6 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, 
 
 
 class TestSupplierInvoiceGeneratorsEngineInput:
-  @SUPPLIER_ENTRIES_HEAD
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

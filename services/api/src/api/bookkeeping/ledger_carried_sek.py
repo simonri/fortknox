@@ -4,15 +4,29 @@ A foreign invoice sits on 1510 or 2440 at the SEK its registration booked, the s
 total times the rate. A full settlement computed at the rate leaves that öre on a paid invoice, so a settlement clears
 what the ledger carries and the whole difference to the SEK that moved lands on 3960/7960.
 
-Ported early by bookkeeping.delta.21: clearedSek and statedSettlement. NOT YET PORTED (bookkeeping.api.15): carriedSek
-and carriedSekOf over api.documents.carried_sek.document_carried_sek, and paidOfClearedSek.
+Ported early by bookkeeping.delta.21: clearedSek and statedSettlement; by bookkeeping.delta.22: carriedSek. NOT YET PORTED
+(bookkeeping.api.15): carriedSekOf and paidOfClearedSek.
 """
 
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Any, Literal, NamedTuple
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.currency.currency_utils import sek_of_foreign
+from api.documents import carried_sek as document_ledger
 from api.money import ORE_TOLERANCE, Number, round_ore, to_double
+
+type LedgerSide = Literal["customer", "supplier"]
+"""Which ledger carries the document: 1510 or 244x."""
+
+
+async def carried_sek(session: AsyncSession, company_id: UUID | str, side: LedgerSide, document_id: UUID | str) -> dict[str, Any]:
+  """carriedSek: the SEK this document still carries on 151x or 244x, as the ledger has it ({ok: True, sek}), or the reason
+  it cannot say ({ok: False, reason, expected_sek?, ledger_sek?}). Raises only on a read error."""
+  answer = await document_ledger.document_carried_sek(session, UUID(str(company_id)), side, UUID(str(document_id)))
+  return answer or {"ok": False, "reason": "document_not_found"}
 
 
 def cleared_sek(*, amount: Number, remaining: Number, carried: Number | None, rate: Number) -> Decimal:

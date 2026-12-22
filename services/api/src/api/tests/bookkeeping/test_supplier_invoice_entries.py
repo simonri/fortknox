@@ -5,10 +5,6 @@ Accounted mocked the engine's findFiscalPeriod and createJournalEntry; `captured
 records the inputs. Owner stubs are faked with their TS bodies while they are PortStubs. Accounted's test also replaced
 generateReverseChargeBasisLines with a simplified builder whose only difference is the line_description; no case
 asserts a basis line's description, so the real builder runs here (as the TS does at f55bc8614).
-
-The cases marked HEAD hold supplier-invoice-entries.ts at f55bc8614 (bookkeeping.delta.22): strict xfails until it lands.
-Names the port gains with it (the rows-mismatch error, assert_supplier_credit_note_rows_match_payable,
-supplier_invoice_books_on_registration) are read off their modules inside those cases, so the file imports today.
 """
 
 from typing import Any
@@ -32,11 +28,9 @@ from api.money import js_math_round, to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier_invoice
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
 
-HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the generators at f55bc8614")
 
 S = None  # the session the mocked engine never reads
 
@@ -292,7 +286,6 @@ async def test_registration_creates_eu_reverse_charge_entry_with_basbelopp_on_45
 # 20-24 itself, so a 45xx/4598 pair on top of it counted the purchase twice.
 
 
-@HEAD
 async def test_registration_books_no_basis_pair_for_an_item_on_an_account_whose_momskod_reports_ruta_20_24(captured: Captured, chart: ChartReads) -> None:
   chart.queue = [momskoder({"4056": "reverse_charge_eu_goods"})]
   items = [make_item(line_total=10000, account_number="4056", vat_rate=0)]
@@ -330,7 +323,6 @@ def periodiserad_6540() -> list[dict[str, Any]]:
   ]
 
 
-@HEAD
 async def test_registration_books_the_basis_pair_only_for_items_on_accounts_that_report_nothing_themselves(captured: Captured, chart: ChartReads) -> None:
   chart.queue = [momskoder({"4056": "reverse_charge_eu_goods"})]
   await register(rows_4056_6540(), "eu_business", subtotal=10000, vat_amount=0, total=10000, reverse_charge=True)
@@ -345,7 +337,6 @@ async def test_registration_books_the_basis_pair_only_for_items_on_accounts_that
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_registration_self_assesses_an_item_on_an_account_at_12_at_that_sats(captured: Captured, chart: ChartReads) -> None:
   chart.queue = [momskoder({"4057": ("reverse_charge_eu_goods", 0.12)})]
   await register(rows_4057_6540(), "eu_business", subtotal=10000, vat_amount=0, total=10000, reverse_charge=True)
@@ -828,7 +819,6 @@ async def test_cash_domestic_zero_vat(captured: Captured) -> None:
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_cash_eu_goods_land_on_4515_and_4598_ruta_20(captured: Captured) -> None:
   """crm#1323."""
   invoice = inv(subtotal=1000, vat_amount=0, total=1000, reverse_charge=True, reverse_charge_kind="eu_goods")
@@ -851,7 +841,6 @@ async def test_cash_eu_reverse_charge_credits_1930(captured: Captured) -> None:
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_cash_books_no_basis_pair_for_an_item_whose_account_reports_ruta_20_24_itself(captured: Captured, chart: ChartReads) -> None:
   """crm#1096."""
   chart.queue = [momskoder({"6540": "reverse_charge_eu_services"})]
@@ -865,7 +854,6 @@ async def test_cash_books_no_basis_pair_for_an_item_whose_account_reports_ruta_2
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_cash_self_assesses_an_item_on_an_account_at_12_at_that_sats_on_2624(captured: Captured, chart: ChartReads) -> None:
   """crm#1096: without a basis pair, at payment."""
   chart.queue = [momskoder({"4057": ("reverse_charge_eu_goods", 0.12)})]
@@ -926,7 +914,6 @@ async def test_cash_description_falls_back_without_supplier_name(captured: Captu
   assert captured.input["description"] == "Kontantbetalning leverantörsfaktura LF-300"
 
 
-@HEAD
 async def test_cash_names_a_number_less_invoice_by_its_ankomstnummer(captured: Captured) -> None:
   """crm#1039."""
   await cash(inv(supplier_invoice_number=None, arrival_number=12), [make_item()], "2024-07-01", "swedish_business", "Leverantör AB")
@@ -1031,7 +1018,6 @@ async def test_credit_note_domestic_zero_vat(captured: Captured) -> None:
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_credit_note_reverses_no_basis_pair_for_an_item_whose_account_reports_ruta_20_24_itself(captured: Captured, chart: ChartReads) -> None:
   """crm#1096: as registration booked none."""
   chart.queue = [momskoder({"4056": "reverse_charge_eu_goods"})]
@@ -1045,7 +1031,6 @@ async def test_credit_note_reverses_no_basis_pair_for_an_item_whose_account_repo
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_credit_note_reverses_an_eu_goods_purchase_on_4515_and_4598(captured: Captured) -> None:
   """crm#1323: the box its registration booked."""
   items = [make_item(line_total=1000, account_number="4010", vat_rate=0)]
@@ -1099,7 +1084,6 @@ async def test_credit_note_reverses_a_0_rate_reverse_charge_credit_note_at_25(ca
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_credit_note_debits_a_row_the_original_credits(captured: Captured) -> None:
   """Öresavrundning downwards, and 2440 by what the original credited. Registration: 6110 D 799.60, 3740 K 0.50,
   2641 D 199.90, 2440 K 999.00."""
@@ -1112,7 +1096,6 @@ async def test_credit_note_debits_a_row_the_original_credits(captured: Captured)
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_credit_note_reverses_a_rabatt_row_and_its_moms_netted_on_their_account_and_rate(captured: Captured) -> None:
   items = [
     make_item(id="i1", line_total=500, account_number="6212", vat_rate=0.25),
@@ -1122,7 +1105,6 @@ async def test_credit_note_reverses_a_rabatt_row_and_its_moms_netted_on_their_ac
   assert sides_of(captured.input["lines"]) == [["2440", 562.5, 0], ["6212", 0, 450], ["2641", 0, 112.5]]
 
 
-@HEAD
 async def test_credit_note_reverses_a_reverse_charge_stored_as_the_verifikats_own_rows_row_by_row(captured: Captured, chart: ChartReads) -> None:
   # The provider migration (and the register-booked tool) store the verifikat's rows with reverse_charge off: 2614 and
   # 4598 net to a credit, so rutor 21, 30 and 48 fall back only if each row returns on its own other side.
@@ -1145,7 +1127,6 @@ async def test_credit_note_reverses_a_reverse_charge_stored_as_the_verifikats_ow
   assert chart.company_ids == []
 
 
-@HEAD
 async def test_credit_note_self_assesses_a_reverse_charge_rabatt_row_on_the_net_base(captured: Captured) -> None:
   items = [
     make_item(id="i1", line_total=10000, account_number="6540", vat_rate=0),
@@ -1162,7 +1143,6 @@ async def test_credit_note_self_assesses_a_reverse_charge_rabatt_row_on_the_net_
   ]
 
 
-@HEAD
 async def test_credit_note_credits_2440_for_an_original_whose_rows_net_below_zero(captured: Captured) -> None:
   await credit([make_item(line_total=-800, account_number="4010", vat_rate=0, vat_amount=0)], subtotal=-800, vat_amount=0, total=-800)
   assert sides_of(captured.input["lines"]) == [["2440", 0, 800], ["4010", 800, 0]]
@@ -1172,16 +1152,15 @@ async def test_credit_note_credits_2440_for_an_original_whose_rows_net_below_zer
 
 
 def assert_mismatch(error: Exception, rows_payable_sek: float, invoice_payable_sek: float) -> None:
-  assert isinstance(error, supplier_invoice_entries.SupplierCreditNoteRowsMismatchError)  # type: ignore[attr-defined]
+  assert isinstance(error, supplier_invoice_entries.SupplierCreditNoteRowsMismatchError)
   assert (to_double(error.rows_payable_sek), to_double(error.invoice_payable_sek)) == (rows_payable_sek, invoice_payable_sek)
 
 
 async def assert_rows_match_payable(original: dict[str, Any], items: list[dict[str, Any]], supplier_type: str, payable_sek: Any) -> None:
-  ask = supplier_invoice_entries.assert_supplier_credit_note_rows_match_payable  # type: ignore[attr-defined]
+  ask = supplier_invoice_entries.assert_supplier_credit_note_rows_match_payable
   await ask(S, "company-1", original, items, supplier_type, payable_sek)
 
 
-@HEAD
 @pytest.mark.parametrize(
   ("rows", "invoice_payable_sek", "rows_payable_sek"),
   [
@@ -1195,7 +1174,7 @@ async def test_credit_note_refuses_rows_that_do_not_add_up_to_the_payable(
   captured: Captured, rows: list[tuple[float, str]], invoice_payable_sek: float, rows_payable_sek: float
 ) -> None:
   items = [make_item(id=f"i{i}", line_total=total, account_number=account, vat_rate=0, vat_amount=0) for i, (total, account) in enumerate(rows, 1)]
-  mismatch = supplier_invoice_entries.SupplierCreditNoteRowsMismatchError  # type: ignore[attr-defined]
+  mismatch = supplier_invoice_entries.SupplierCreditNoteRowsMismatchError
   note = inv(is_credit_note=True, vat_treatment="exempt", total=invoice_payable_sek)
   with pytest.raises(mismatch) as posted:
     await credit_rows(note, items, "swedish_business", None, invoice_payable_sek)
@@ -1212,13 +1191,12 @@ async def test_credit_note_refuses_rows_that_do_not_add_up_to_the_payable(
   assert captured.inputs == []
 
 
-@HEAD
 async def test_credit_note_payable_check_answers_the_service_and_reads_the_momskoder_of_a_reverse_charge(captured: Captured, chart: ChartReads) -> None:
   items = [make_item(line_total=4000, account_number="6540", vat_rate=0)]
   original = inv(subtotal=4000, vat_amount=0, total=4000, reverse_charge=True, vat_treatment="reverse_charge")
   await assert_rows_match_payable(original, items, "eu_business", 4000)
   # The fiktiv moms and the basis pair net to zero: 244x moves by the net.
-  with pytest.raises(supplier_invoice_entries.SupplierCreditNoteRowsMismatchError) as caught:  # type: ignore[attr-defined]
+  with pytest.raises(supplier_invoice_entries.SupplierCreditNoteRowsMismatchError) as caught:
     await assert_rows_match_payable(original, items, "eu_business", 5000)
   assert_mismatch(caught.value, 4000, 5000)
   assert len(chart.company_ids) == 2
@@ -1229,7 +1207,6 @@ async def test_credit_note_payable_check_answers_the_service_and_reads_the_momsk
 EUR_AT_11_50 = {"currency": "EUR", "exchange_rate": 11.5}
 
 
-@HEAD
 @pytest.mark.parametrize(
   ("header", "count", "invoice_payable_sek", "taken"),
   [
@@ -1255,12 +1232,11 @@ async def test_credit_note_tolerates_what_the_registration_accepts_as_rounding(
     assert await credit_rows(note, items, "swedish_business", None, invoice_payable_sek)
     assert len(captured.inputs) == 1
   else:
-    with pytest.raises(supplier_invoice_entries.SupplierCreditNoteRowsMismatchError):  # type: ignore[attr-defined]
+    with pytest.raises(supplier_invoice_entries.SupplierCreditNoteRowsMismatchError):
       await credit_rows(note, items, "swedish_business", None, invoice_payable_sek)
     assert captured.inputs == []
 
 
-@HEAD
 async def test_credit_note_posts_rows_within_1_kr_of_the_payable(captured: Captured) -> None:
   """A display-only öresavrundning."""
   note = inv(is_credit_note=True, subtotal=425, vat_amount=106.25, total=531)
@@ -1268,7 +1244,6 @@ async def test_credit_note_posts_rows_within_1_kr_of_the_payable(captured: Captu
   assert sides_of(captured.input["lines"]) == [["2440", 531.25, 0], ["4010", 0, 425], ["2641", 0, 106.25]]
 
 
-@HEAD
 async def test_credit_note_counts_a_244x_row_toward_the_payable_and_books_no_skuld_line_of_0(captured: Captured) -> None:
   # A migrated shape: the skuld stored as a row, so the rows net to zero.
   items = [
@@ -1281,7 +1256,6 @@ async def test_credit_note_counts_a_244x_row_toward_the_payable_and_books_no_sku
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_credit_note_reverses_an_item_on_an_account_at_12_on_2624_without_a_basis_pair(captured: Captured, chart: ChartReads) -> None:
   """crm#1096: the registration case, every line on its other side: ruta 31 and 48 fall back by 720, ruta 20 (4057's
   momskod) by 6 000, and only the 6540 part had a 4535/4598 pair to reverse."""
@@ -1329,7 +1303,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       ],
       "swedish_business",
       None,
-      marks=HEAD,
       id="tagged rows at two rates, a rabatt on an account of its own and an öresavrundning downwards",
     ),
     pytest.param(
@@ -1341,7 +1314,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       ],
       "eu_business",
       {"4057": ("reverse_charge_eu_goods", 0.12)},
-      marks=HEAD,
       id="a reverse charge with a rabatt row beside an account at 12 %",
     ),
     pytest.param(
@@ -1349,7 +1321,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       [{"line_total": 8000, "account_number": "4600", "vat_rate": 0}, {"line_total": -800, "account_number": "4600", "vat_rate": 0}],
       "swedish_business",
       None,
-      marks=HEAD,
       id="a byggtjänst under omvänd betalningsskyldighet with a credit row",
     ),
     pytest.param(
@@ -1361,7 +1332,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       ],
       "eu_business",
       None,
-      marks=HEAD,
       id="a reverse charge stored as the verifikat's rows, in euro",
     ),
     pytest.param(
@@ -1372,7 +1342,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       ],
       "swedish_business",
       None,
-      marks=HEAD,
       id="an SLP premium with a rebate",
     ),
     pytest.param(
@@ -1390,7 +1359,6 @@ RC_HEADER = {"reverse_charge": True, "vat_treatment": "reverse_charge", "vat_amo
       ],
       "swedish_business",
       None,
-      marks=HEAD,
       id="a periodiserad row beside an öresavrundning downwards",
     ),
   ],
@@ -1664,7 +1632,6 @@ MIXED = {"subtotal": 400, "vat_amount": 126, "total": 526}
 NEGATIVE = {"subtotal": -900, "vat_amount": -225, "total": -1125}
 
 
-@HEAD
 async def test_negative_moms_registration_a_rate_that_nets_below_zero_credits_2641(captured: Captured) -> None:
   await register(mixed_rows(), **MIXED)
   lines = captured.input["lines"]
@@ -1673,7 +1640,6 @@ async def test_negative_moms_registration_a_rate_that_nets_below_zero_credits_26
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_negative_moms_registration_an_invoice_of_only_negative_rows_credits_2641(captured: Captured) -> None:
   await register(negative_only_rows(), **NEGATIVE)
   lines = captured.input["lines"]
@@ -1682,7 +1648,6 @@ async def test_negative_moms_registration_an_invoice_of_only_negative_rows_credi
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_negative_moms_registration_a_stored_moms_override_on_a_rabatt_row_wins(captured: Captured) -> None:
   # A rabatt on a 50 % deductible cost: -100 at 25 %, of which -12,50 is the deductible moms.
   items = [
@@ -1696,7 +1661,6 @@ async def test_negative_moms_registration_a_stored_moms_override_on_a_rabatt_row
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_negative_moms_cash_method_books_the_same_2641_lines(captured: Captured) -> None:
   await cash(inv(**MIXED), mixed_rows(), "2026-06-10", "swedish_business")
   lines = captured.input["lines"]
@@ -1705,7 +1669,6 @@ async def test_negative_moms_cash_method_books_the_same_2641_lines(captured: Cap
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_negative_moms_privately_paid_books_the_same_2641_lines(captured: Captured) -> None:
   lines = privately(negative_only_rows(), "2893", "Utlägg", **NEGATIVE)
   assert sides_of(find(lines, "2641")) == [["2641", 0, 225]]
@@ -1713,7 +1676,6 @@ async def test_negative_moms_privately_paid_books_the_same_2641_lines(captured: 
   assert_claim_lines_balanced(lines)
 
 
-@HEAD
 async def test_negative_moms_a_full_credit_note_nets_2641_and_2440_to_zero(captured: Captured) -> None:
   invoice = inv(**MIXED)
   await create_supplier_invoice_registration_entry(S, "company-1", "user-1", invoice, mixed_rows(), "swedish_business")  # type: ignore[arg-type]
@@ -1867,7 +1829,6 @@ def rc_privately(items: list[dict[str, Any]], options: dict[str, Any], **invoice
 EU_NO_MOMSKODER: dict[str, Any] = {"supplierType": "eu_business", "chartVatTreatments": {}}
 
 
-@HEAD
 async def test_privately_rc_eu_service_books_fiktiv_moms_and_the_ruta_21_pair_in_the_invoice_currency(captured: Captured) -> None:
   lines = rc_privately([rc_item()], EU_NO_MOMSKODER)
   assert dr(lines, "6540") == 100
@@ -1881,7 +1842,6 @@ async def test_privately_rc_eu_service_books_fiktiv_moms_and_the_ruta_21_pair_in
   assert_claim_lines_balanced(lines)
 
 
-@HEAD
 async def test_privately_rc_a_cost_on_4535_reports_ruta_21_itself(captured: Captured) -> None:
   """Fiktiv moms only, no basis pair."""
   lines = rc_privately([rc_item(line_total=180, account_number="4535")], EU_NO_MOMSKODER, subtotal=180, total=180)
@@ -1892,7 +1852,6 @@ async def test_privately_rc_a_cost_on_4535_reports_ruta_21_itself(captured: Capt
   assert_claim_lines_balanced(lines)
 
 
-@HEAD
 async def test_privately_rc_books_what_the_registration_books(captured: Captured) -> None:
   """Non-EU (ruta 22), EU goods (ruta 20) and one 26x4 per self-assessed rate."""
   non_eu = rc_privately([rc_item()], {"supplierType": "non_eu_business", "chartVatTreatments": {}})
@@ -1910,7 +1869,6 @@ async def test_privately_rc_books_what_the_registration_books(captured: Captured
   assert_claim_lines_balanced(mixed)
 
 
-@HEAD
 async def test_privately_rc_refuses_to_guess_the_momskoder(captured: Captured) -> None:
   with pytest.raises(ValueError, match="momskoder"):
     rc_privately([rc_item()], {"supplierType": "eu_business"})
@@ -2052,7 +2010,6 @@ async def test_slp_mixed_sign_credit_note_reverses_slp_on_the_signed_sum(capture
   assert_balanced(captured.input)
 
 
-@HEAD
 async def test_slp_mixed_sign_credit_note_nets_the_premium_with_its_rebate(captured: Captured) -> None:
   """The same TS case's 7412 and 2440 legs: 8 000 as registered, not 12 000."""
   await credit([slp_item(id="i1"), slp_item(id="i2", line_total=-2000)], subtotal=-8000, vat_amount=0, total=-8000)
@@ -2176,7 +2133,6 @@ def vat_accounts(lines: list[dict[str, Any]]) -> list[str]:
   return sorted(line["account_number"] for line in lines if line["account_number"].startswith(("26", "45")))
 
 
-@HEAD
 async def test_kontantmetoden_eu_goods_book_the_moms_on_the_invoice_date_and_the_payment_only_clears_2440(captured: Captured) -> None:
   invoice = inv(
     invoice_date="2026-03-10",
@@ -2273,7 +2229,6 @@ def eu_goods(**overrides: Any) -> dict[str, Any]:
   }
 
 
-@HEAD
 @pytest.mark.parametrize("settings", [pytest.param(KONTANT, id="kontantmetoden"), pytest.param(ACCRUAL, id="faktureringsmetoden")])
 async def test_eu_goods_a_january_delivery_invoiced_in_march_is_dated_15_february(captured: Captured, settings: dict[str, Any]) -> None:
   invoice = eu_goods(invoice_date="2026-03-05", delivery_date="2026-01-10")
@@ -2302,7 +2257,6 @@ async def test_an_eu_service_keeps_the_invoice_date_whatever_its_delivery_date(c
   assert captured.input["entry_date"] == "2026-03-05"
 
 
-@HEAD
 async def test_eu_goods_answer_none_when_no_year_covers_the_registration_date(captured: Captured) -> None:
   captured.period = None
   invoice = inv(**eu_goods(invoice_date="2026-01-20", delivery_date="2025-11-20"))

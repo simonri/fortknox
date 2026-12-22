@@ -47,11 +47,7 @@ const payoutMall: BookingTemplateLibraryLine[] = [
   },
 ];
 
-const line = (
-  account: string,
-  debit: string,
-  credit: string,
-): TemplateEditLine => ({
+const line = (account: string, debit: string, credit: string): TemplateEditLine => ({
   account_number: account,
   debit_amount: debit,
   credit_amount: credit,
@@ -61,35 +57,25 @@ describe("templateLinesSeed / shownTemplateLines", () => {
   const computed = applyTemplate(payoutMall, 500);
 
   it("shows the mall lines until the person edits them", () => {
-    expect(
-      shownTemplateLines(computed, null, templateLinesSeed("m1", 500)),
-    ).toBe(computed);
+    expect(shownTemplateLines(computed, null, templateLinesSeed("m1", 500))).toBe(computed);
   });
 
   it("shows the edits while mall and total are the ones they were made on", () => {
     const seed = templateLinesSeed("m1", 500);
     const edited = withLineAmount(computed, 3, "debit_amount", "12.50");
-    expect(shownTemplateLines(computed, { seed, lines: edited }, seed)).toBe(
-      edited,
-    );
+    expect(shownTemplateLines(computed, { seed, lines: edited }, seed)).toBe(edited);
   });
 
   it("computes the lines from the mall again for a new total or another mall", () => {
     const edited = withLineAmount(computed, 3, "debit_amount", "12.50");
     const edits = { seed: templateLinesSeed("m1", 500), lines: edited };
     const recomputed = applyTemplate(payoutMall, 600);
-    expect(
-      shownTemplateLines(recomputed, edits, templateLinesSeed("m1", 600)),
-    ).toBe(recomputed);
-    expect(
-      shownTemplateLines(computed, edits, templateLinesSeed("m2", 500)),
-    ).toBe(computed);
+    expect(shownTemplateLines(recomputed, edits, templateLinesSeed("m1", 600))).toBe(recomputed);
+    expect(shownTemplateLines(computed, edits, templateLinesSeed("m2", 500))).toBe(computed);
   });
 
   it("treats totals that are the same to the öre as the same seed", () => {
-    expect(templateLinesSeed("m1", 0.1 + 0.2)).toBe(
-      templateLinesSeed("m1", 0.3),
-    );
+    expect(templateLinesSeed("m1", 0.1 + 0.2)).toBe(templateLinesSeed("m1", 0.3));
   });
 });
 
@@ -131,9 +117,7 @@ describe("withLineAmount / withLineAccount", () => {
 
   it("keeps the mall label when the same account is picked again", () => {
     const lines = applyTemplate(payoutMall, 500);
-    expect(withLineAccount(lines, 3, "6041", "Bankkostnader")[3]).toBe(
-      lines[3],
-    );
+    expect(withLineAccount(lines, 3, "6041", "Bankkostnader")[3]).toBe(lines[3]);
   });
 });
 
@@ -150,19 +134,11 @@ describe("balancingAmount", () => {
     expect(balancingAmount(lines, 1, "debit_amount")).toBeNull();
     expect(balancingAmount(lines, 1, "credit_amount")).toBe(100);
     expect(
-      balancingAmount(
-        [line("1930", "100", ""), line("3001", "", "100")],
-        1,
-        "credit_amount",
-      ),
+      balancingAmount([line("1930", "100", ""), line("3001", "", "100")], 1, "credit_amount"),
     ).toBe(100);
     expect(
       balancingAmount(
-        [
-          line("1930", "100", ""),
-          line("3001", "", "100"),
-          line("6570", "", ""),
-        ],
+        [line("1930", "100", ""), line("3001", "", "100"), line("6570", "", "")],
         2,
         "debit_amount",
       ),
@@ -170,11 +146,7 @@ describe("balancingAmount", () => {
   });
 
   it("sums in öre steps, without float drift", () => {
-    const lines = [
-      line("6071", "0.1", ""),
-      line("6072", "0.2", ""),
-      line("1930", "", ""),
-    ];
+    const lines = [line("6071", "0.1", ""), line("6072", "0.2", ""), line("1930", "", "")];
     expect(balancingAmount(lines, 2, "credit_amount")).toBe(0.3);
   });
 
@@ -190,20 +162,11 @@ describe("checkTemplateLines", () => {
     expect(check.bookable).toBe(true);
     expect(check.totalDebit).toBe(193.19);
     expect(check.totalCredit).toBe(193.19);
-    expect(check.postLines.map((l) => l.account_number)).toEqual([
-      "3001",
-      "2611",
-      "1931",
-    ]);
+    expect(check.postLines.map((l) => l.account_number)).toEqual(["3001", "2611", "1931"]);
   });
 
   it("refuses to book while a fee is entered and the payout is not reduced", () => {
-    const lines = withLineAmount(
-      applyTemplate(payoutMall, 193.19),
-      3,
-      "debit_amount",
-      "10.16",
-    );
+    const lines = withLineAmount(applyTemplate(payoutMall, 193.19), 3, "debit_amount", "10.16");
     const check = checkTemplateLines(lines);
     expect(check.bookable).toBe(false);
     expect(check.difference).toBe(10.16);
@@ -255,10 +218,9 @@ describe("checkTemplateLines", () => {
   });
 
   it("holds back a figure that is not an amount, or below zero", () => {
-    expect(
-      checkTemplateLines([line("1930", "100", ""), line("3001", "", "abc")])
-        .bookable,
-    ).toBe(false);
+    expect(checkTemplateLines([line("1930", "100", ""), line("3001", "", "abc")]).bookable).toBe(
+      false,
+    );
     const negative = checkTemplateLines([
       line("1930", "100", ""),
       line("3001", "", "120"),
@@ -279,10 +241,7 @@ describe("checkTemplateLines", () => {
   });
 
   it("needs two lines and a total above zero", () => {
-    expect(
-      checkTemplateLines([line("1930", "0", ""), line("3001", "", "0")])
-        .bookable,
-    ).toBe(false);
+    expect(checkTemplateLines([line("1930", "0", ""), line("3001", "", "0")]).bookable).toBe(false);
     expect(checkTemplateLines([line("1930", "", "")]).bookable).toBe(false);
   });
 
@@ -296,9 +255,7 @@ describe("checkTemplateLines", () => {
     expect(check.postLines).toHaveLength(2);
   });
 
-  // applyTemplate (lib/bookkeeping/template-library.ts) is at the previous pin, without the business line's
-  // dimensions bag, until bookkeeping.delta.22 brings it to f55bc8614; then this case passes and loses its .fails.
-  it.fails("posts the dimensions a mall set on its business line, through an edit of the amounts (behind_pin bookkeeping.delta.22)", () => {
+  it("posts the dimensions a mall set on its business line, through an edit of the amounts", () => {
     const mall: BookingTemplateLibraryLine[] = [
       {
         account: "5410",

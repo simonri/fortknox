@@ -16,16 +16,11 @@ from api.public_v1 import service as public_v1
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier_invoice
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
 
 ACCRUAL = {"accrual_period_start": "2026-01-01", "accrual_period_end": "2026-12-31"}
 
-
-# The upplupen kostnad (29xx) guard of f55bc8614 lives in supplier-invoice-entries.ts: its cases are behind the pin until
-# bookkeeping.delta.22 ports it.
-SUPPLIER_ENTRIES_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the upplupen kostnad month-end guard")
 
 UNLOCKED: dict[str, Any] = {"locked": False, "fiscal_period_id": "period-1"}
 
@@ -198,7 +193,6 @@ def matches_refusal(exc: BaseException, code: str, blocked: list[dict[str, Any]]
   )
 
 
-@SUPPLIER_ENTRIES_HEAD
 async def test_accrued_cost_debits_2990_with_the_net_and_keeps_the_moms_and_2440_on_the_invoice_date(captured: Captured, period_lock: PeriodLock) -> None:
   await create_supplier_invoice_registration_entry({}, "company-1", "user-1", accrued_cost_invoice(), accrued_cost_items(), "swedish_business", "Elbolaget")  # type: ignore[arg-type]
   input_ = captured.input
@@ -212,7 +206,6 @@ async def test_accrued_cost_debits_2990_with_the_net_and_keeps_the_moms_and_2440
   assert period_lock.dates == ["2026-07-31", "2026-08-31", "2026-09-30"]
 
 
-@SUPPLIER_ENTRIES_HEAD
 async def test_accrued_cost_refuses_the_whole_registration_posting_nothing_when_one_of_the_months_is_locked(
   captured: Captured, period_lock: PeriodLock
 ) -> None:
@@ -223,7 +216,6 @@ async def test_accrued_cost_refuses_the_whole_registration_posting_nothing_when_
   assert captured.inputs == []
 
 
-@SUPPLIER_ENTRIES_HEAD
 async def test_accrued_cost_refuses_a_29xx_period_reaching_the_invoice_month_even_when_the_stored_row_skipped_validation(
   captured: Captured,
 ) -> None:

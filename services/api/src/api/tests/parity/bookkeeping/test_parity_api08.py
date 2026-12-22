@@ -1,11 +1,13 @@
 """bookkeeping.api.08 against Accounted, recorded by docs/port/tools/parity/record_bookkeeping_api08.py:
 
 - api.bookkeeping.supplier_invoice_entries: build_supplier_invoice_registration_entry_input and
-  create_supplier_credit_note_entry (the engine replaced as the oracle replaces it: find_fiscal_period answers the
+  create_supplier_credit_note_entry (the engine and the momskoder read replaced as the oracle replaces them:
+  fetch_chart_vat_treatments answers the case's chart, find_fiscal_period answers the
   case's period id and records the date asked for, create_journal_entry returns its input), and the pure
   build_supplier_invoice_privately_paid_lines and largest_expense_account;
 - api.bookkeeping.transaction_entries.build_domestic_expense_lines;
-- api.bookkeeping.supplier_payment_amounts: prorate_supplier_payment_sek, supplier_payment_sek_input_issue;
+- api.bookkeeping.supplier_payment_amounts: resolve_supplier_payment_sek (document_carried_sek answers the case's
+  figure), supplier_payment_sek_input_issue;
 - api.bookkeeping.vat_amount_override.apply_vat_amount_override (a refusal compared by its message);
 - api.bookkeeping.template_library, template_groups and template_source_type.
 
@@ -16,27 +18,26 @@ The builders call ledger's, purchasing's and vat's still-stubbed helpers; those 
 import asyncio
 from collections.abc import Callable
 from typing import Any
+from uuid import uuid4
 
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import chart_vat_treatments, engine
 from api.bookkeeping.supplier_invoice_entries import (
   build_supplier_invoice_privately_paid_lines,
   build_supplier_invoice_registration_entry_input,
   create_supplier_credit_note_entry,
   largest_expense_account,
 )
-from api.bookkeeping.supplier_payment_amounts import prorate_supplier_payment_sek, supplier_payment_sek_input_issue
+from api.bookkeeping.supplier_payment_amounts import resolve_supplier_payment_sek, supplier_payment_sek_input_issue
 from api.bookkeeping.template_groups import derive_library_category, group_for_account, library_template_group
 from api.bookkeeping.template_library import apply_template, convert_library_to_booking_template, derive_template_lines_from_booking, get_template_scope
 from api.bookkeeping.template_source_type import source_type_for_template_category
 from api.bookkeeping.transaction_entries import build_domestic_expense_lines
 from api.bookkeeping.vat_amount_override import apply_vat_amount_override
+from api.bookkeeping.vat_entries import chart_vat_treatments_of
+from api.documents import carried_sek
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
-
-# The fixture was recorded at the previous pin (b0b481b9d); ledger.delta.02 brought currency-utils.ts to the f55bc8614
-# pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
-# amounts on a half öre. bookkeeping re-records it at its delta (FOLLOWUPS).
-STALE_PIN = "bookkeeping fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until bookkeeping re-records it"
+from api.tests.port_manifest import behind_pin
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +47,7 @@ def _owners(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def engine_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-  state: dict[str, Any] = {"fiscal_period_id": None, "period_date": None}
+  state: dict[str, Any] = {"fiscal_period_id": None, "period_date": None, "momskoder": {}}
 
   async def find_fiscal_period(_session: Any, _company_id: Any, date: str) -> str | None:
     state["period_date"] = date
@@ -55,16 +56,32 @@ def engine_state(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
   async def create_journal_entry(_session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any]) -> dict[str, Any]:
     return input_
 
+  async def fetch_chart_vat_treatments(_session: Any, _company_id: Any) -> dict[str, Any]:
+    return state["momskoder"]
+
+  monkeypatch.setattr(chart_vat_treatments, "fetch_chart_vat_treatments", fetch_chart_vat_treatments)
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)
   return state
 
 
+def _chart(momskoder: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+  """The case's momskoder as fetch_chart_vat_treatments hands them over: rates in doubles."""
+  return chart_vat_treatments_of([{"account_number": account, **code} for account, code in momskoder.items()])
+
+
 def _with_engine(state: dict[str, Any], build: Callable[..., Any]) -> Callable[..., dict[str, Any]]:
-  def call(fiscal_period_id: str | None, invoice: dict[str, Any], items: list[dict[str, Any]], supplier_type: str, supplier_name: str | None) -> dict[str, Any]:
-    state["fiscal_period_id"] = fiscal_period_id
-    state["period_date"] = None
-    input_ = asyncio.run(build(invoice, items, supplier_type, supplier_name))
+  def call(
+    fiscal_period_id: str | None,
+    invoice: dict[str, Any],
+    items: list[dict[str, Any]],
+    supplier_type: str,
+    supplier_name: str | None,
+    momskoder: dict[str, Any],
+    *args: Any,
+  ) -> dict[str, Any]:
+    state.update(fiscal_period_id=fiscal_period_id, period_date=None, momskoder=_chart(momskoder))
+    input_ = asyncio.run(build(invoice, items, supplier_type, supplier_name, *args))
     return {"periodDate": state["period_date"], "input": input_}
 
   return call
@@ -96,10 +113,9 @@ def test_supplier_registration_matches_ts(engine_state: dict[str, Any], parity_f
   _assert_messages(call, fixture)
 
 
-@pytest.mark.xfail(strict=True, reason=STALE_PIN)
 def test_supplier_credit_note_matches_ts(engine_state: dict[str, Any], parity_fixture, assert_parity) -> None:
-  def build(invoice: Any, items: Any, supplier_type: str, supplier_name: str | None) -> Any:
-    return create_supplier_credit_note_entry(None, "company-1", "user-1", invoice, items, supplier_type, supplier_name)  # type: ignore[arg-type]
+  def build(invoice: Any, items: Any, supplier_type: str, supplier_name: str | None, payable: Any) -> Any:
+    return create_supplier_credit_note_entry(None, "company-1", "user-1", invoice, items, supplier_type, supplier_name, payable)  # type: ignore[arg-type]
 
   call = _with_engine(engine_state, build)
   fixture = parity_fixture("bookkeeping/api08_supplier_credit_note.expected.json.gz")
@@ -108,13 +124,18 @@ def test_supplier_credit_note_matches_ts(engine_state: dict[str, Any], parity_fi
 
 
 def test_privately_paid_lines_match_ts(parity_fixture, assert_parity) -> None:
-  assert_parity(build_supplier_invoice_privately_paid_lines, parity_fixture("bookkeeping/api08_privately_paid_lines.expected.json.gz"))
+  def build(invoice: Any, items: Any, liability: str, description: str, supplier_type: str | None, momskoder: Any) -> Any:
+    options = {"supplierType": supplier_type, "chartVatTreatments": _chart(momskoder)}
+    return build_supplier_invoice_privately_paid_lines(invoice, items, liability, description, options)
+
+  assert_parity(build, parity_fixture("bookkeeping/api08_privately_paid_lines.expected.json.gz"))
 
 
 def test_largest_expense_account_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(largest_expense_account, parity_fixture("bookkeeping/api08_largest_expense_account.expected.json.gz"))
 
 
+@behind_pin("files", "src/lib/bookkeeping/transaction-entries.ts", "buildDomesticExpenseLines splits the gross with gross-split.ts")
 def test_domestic_expense_lines_match_ts(parity_fixture, assert_parity) -> None:
   def domestic(amount: Any, expense_account: str, description: str, vat_rate: Any, bank_account: str | None) -> Any:
     kwargs: dict[str, Any] = {}
@@ -127,11 +148,19 @@ def test_domestic_expense_lines_match_ts(parity_fixture, assert_parity) -> None:
   assert_parity(domestic, parity_fixture("bookkeeping/api08_domestic_expense_lines.expected.json.gz"))
 
 
-def test_prorate_supplier_payment_sek_matches_ts(parity_fixture, assert_parity) -> None:
-  def prorate(opts: dict[str, Any]) -> Any:
-    return prorate_supplier_payment_sek(amount=opts["amount"], remaining=opts["remaining"], remaining_sek=opts["remainingSek"])
+def test_supplier_payment_sek_matches_ts(monkeypatch: pytest.MonkeyPatch, parity_fixture, assert_parity) -> None:
+  document = str(uuid4())
 
-  assert_parity(prorate, parity_fixture("bookkeeping/api08_prorate_supplier_payment_sek.expected.json.gz"))
+  def resolve(invoice: dict[str, Any], payment: dict[str, Any], carried: dict[str, Any] | None) -> Any:
+    async def document_carried_sek(*_args: Any) -> dict[str, Any] | None:
+      return carried
+
+    monkeypatch.setattr(carried_sek, "document_carried_sek", document_carried_sek)
+    result = asyncio.run(resolve_supplier_payment_sek(None, document, {**invoice, "id": document}, payment))  # type: ignore[arg-type]
+    # The TS leaves an absent difference undefined.
+    return {key: value for key, value in result.items() if value is not None}
+
+  assert_parity(resolve, parity_fixture("bookkeeping/api08_supplier_payment_sek.expected.json.gz"))
 
 
 def test_supplier_payment_sek_input_issue_matches_ts(parity_fixture, assert_parity) -> None:
@@ -143,6 +172,7 @@ def test_supplier_payment_sek_input_issue_matches_ts(parity_fixture, assert_pari
   assert_parity(issue, parity_fixture("bookkeeping/api08_supplier_payment_sek_input_issue.expected.json.gz"))
 
 
+@behind_pin("files", "src/lib/bookkeeping/vat-amount-override.ts", "the ceiling is gross-split.ts maxVatInGross")
 def test_vat_amount_override_matches_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("bookkeeping/api08_vat_amount_override.expected.json.gz")
   assert_parity(apply_vat_amount_override, fixture)

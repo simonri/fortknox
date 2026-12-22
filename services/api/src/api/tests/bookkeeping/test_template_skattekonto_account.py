@@ -4,11 +4,8 @@ categorize and bulk-book doors (PH 175).
 
 The TS mocked the company_skattekonto_account RPC; here an enskild firma that keeps its skattekonto on 2012 answers the
 real read (api.skatteverket.service.resolve_skattekonto_account), and the reads are counted on the connection.
-libraryLinesForCompanySkattekonto is template-library.ts at f55bc8614 (bookkeeping.delta.22), so its cases are behind
-that pin.
 """
 
-import importlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -16,23 +13,21 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping import booking_templates, template_library
 from api.bookkeeping.booking_templates import get_template_by_id
-from api.tests.port_manifest import behind_pin
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-LIBRARY_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "libraryLinesForCompanySkattekonto")
-
 
 async def template_skattekonto_account_for(session: Any, company_id: Any, template: Any) -> Any:
-  return await importlib.import_module("api.bookkeeping.booking_templates").template_skattekonto_account_for(session, company_id, template)
+  return await booking_templates.template_skattekonto_account_for(session, company_id, template)
 
 
 async def library_lines_for_company_skattekonto(session: Any, company_id: Any, lines: Any) -> Any:
-  return await importlib.import_module("api.bookkeeping.template_library").library_lines_for_company_skattekonto(session, company_id, lines)
+  return await template_library.library_lines_for_company_skattekonto(session, company_id, lines)
 
 
 def line(account: str, side: str) -> dict[str, Any]:
@@ -94,14 +89,12 @@ class TestTemplateSkattekontoAccountFor:
 
 
 class TestLibraryLinesForCompanySkattekonto:
-  @LIBRARY_HEAD
   async def test_books_the_lines_1630_on_the_companys_account(self, session: AsyncSession, firm: UUID) -> None:
     with account_reads((await session.connection()).sync_connection) as reads:
       out = await library_lines_for_company_skattekonto(session, firm, [line("1630", "debit"), line("1930", "credit")])
     assert [row["account"] for row in out] == ["2012", "1930"]
     assert len(reads) == 1
 
-  @LIBRARY_HEAD
   async def test_hands_back_lines_without_the_skattekonto_as_they_are_without_a_read(self, session: AsyncSession, firm: UUID) -> None:
     lines = [line("6110", "debit"), line("1930", "credit")]
     with account_reads((await session.connection()).sync_connection) as reads:

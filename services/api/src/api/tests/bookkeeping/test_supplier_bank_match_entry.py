@@ -2,9 +2,7 @@
 (createSupplierBankMatchEntry) is what the preview shows (buildSupplierBankMatchLines), for every booking shape the
 plan returns, and every input the plan carries reaches the builder. Runs the real builders; only the engine's two
 DB-touching functions are replaced (the `captured` fixture) with the company's momskoder (fetchChartVatTreatments, which
-supplier-invoice-entries.ts reads at f55bc8614), and the owner stubs are faked while they are PortStubs.
-
-The kontantmetod verifikat's momskoder are supplier-invoice-entries.ts at f55bc8614: a strict xfail until it lands."""
+supplier-invoice-entries.ts reads at f55bc8614), and the owner stubs are faked while they are PortStubs."""
 
 from decimal import Decimal
 from typing import Any
@@ -16,12 +14,9 @@ from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.fixtures.accounted_rows import make_supplier, make_supplier_invoice
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
 
-
-CASH_BUILDER_HEAD = behind_pin("files", "src/lib/bookkeeping/supplier-invoice-entries.ts", "the cash builder reads the company's momskoder")
 
 # The company's momskoder: 6540 carries a reverse-charge purchase code.
 MOMSKODER = {"6540": {"default_vat_treatment": "reverse_charge_eu_services", "default_vat_rate": None}}
@@ -143,7 +138,6 @@ async def test_kontantmetoden_books_expense_and_vat_at_payment_with_the_fee(capt
   assert input_["lines"] == preview["lines"]
 
 
-@CASH_BUILDER_HEAD
 async def test_kontantmetoden_reverse_charge_on_an_account_whose_momskod_reports_ruta_20_24_books_no_basis_pair(captured: Captured) -> None:
   """crm#1096."""
   inv = invoice(

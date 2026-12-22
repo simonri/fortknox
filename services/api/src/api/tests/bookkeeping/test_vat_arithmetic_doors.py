@@ -27,7 +27,6 @@ from api.tests.platform.api_schemas_helpers import ok
 from api.tests.port_manifest import behind_pin
 
 LINE_VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-line-amounts.ts", "computeLineVat (invoicing.delta.07)")
-TEMPLATE_HEAD = behind_pin("files", "src/lib/bookkeeping/template-library.ts", "applyTemplate rounds the exact half up, netVat (bookkeeping.delta.22)")
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +67,6 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
       assert dec(of_account(lines, "2645")["debit_amount"]) == dec(vat)
       assert dec(of_account(lines, output)["credit_amount"]) == dec(vat)
 
-  @TEMPLATE_HEAD
   def test_a_template_line_on_a_fiktiv_moms_account(self) -> None:
     for total, rate, vat in HALF_ORE:
       account = "2614" if rate == 0.25 else "2634"
@@ -81,7 +79,6 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
       assert amounts.line_vat_from_percent(net, rate) == vat
       assert amounts.line_vat_from_percent(net, rate * 100) == vat
 
-  @pytest.mark.needs_stub("api.bookkeeping.supplier_invoice_registration_lines.group_vat_by_rate")
   def test_a_supplier_invoice_row_with_no_stored_vat(self) -> None:
     for net, rate, vat in HALF_ORE:
       rows = [{"line_total": net, "vat_rate": rate, "vat_amount": 0}]

@@ -1,14 +1,9 @@
 """lib/bookkeeping/__tests__/template-library.test.ts: applyTemplate, deriveTemplateLinesFromBooking (its inverse),
 getTemplateScope, convertLibraryToBookingTemplate, the names and shares a saved mall carries, and the skattekonto
 account of a system template.
-
-The cases f55bc8614 added that read template-library.ts's own changes (dimensions on business lines, the basis pair,
-the bank line of a tie, templateAccountNames, templateShareLines) wait for bookkeeping.delta.22. They run against
-the port as it is, as strict xfails.
 """
 
 import copy
-import importlib
 import math
 from decimal import Decimal
 from typing import Any
@@ -24,17 +19,12 @@ from api.bookkeeping.template_library import (
   library_lines_for_skattekonto,
   library_lines_touch_skattekonto,
   lines_without_dimensions,
+  template_account_names,
+  template_share_lines,
 )
 from api.common.js_number import js_parse_float
 from api.common.zod import safe_parse
 from api.money import js_math_round, to_double
-from api.tests.port_manifest import behind_pin
-
-LIBRARY_HEAD = behind_pin(
-  "files",
-  "src/lib/bookkeeping/template-library.ts",
-  "a mall carries dimensions, leaves a 45xx/4598 basis pair out of the total and prefers the bank line on a tie",
-)
 
 
 def make_library_template(lines: Any, **overrides: Any) -> dict[str, Any]:
@@ -66,14 +56,6 @@ def settle(account: str, label: str, side: str, ratio: float = 1.0) -> dict[str,
 
 def vat(account: str, label: str, side: str, rate: float) -> dict[str, Any]:
   return {"account": account, "label": label, "side": side, "type": "vat", "vat_rate": rate}
-
-
-def template_share_lines(lines: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.template_library").template_share_lines(lines)
-
-
-def template_account_names(chart: Any, catalog: Any) -> Any:
-  return importlib.import_module("api.bookkeeping.template_library").template_account_names(chart, catalog)
 
 
 def booked(account: str, debit: str = "", credit: str = "", dimensions: dict[str, str] | None = None) -> dict[str, Any]:
@@ -112,7 +94,6 @@ REVERSE_CHARGE_WITH_BASIS_PAIR = [
 # applyTemplate
 
 
-@LIBRARY_HEAD
 def test_copies_dimensions_onto_business_lines_only() -> None:
   lines = [
     {**biz("5410", "Förbrukning", "debit"), "dimensions": {"1": "KS01", "6": "P001"}},
@@ -211,7 +192,6 @@ def test_save_as_mall_then_apply_round_trips_a_correct_reverse_charge_booking() 
   assert rows["6540"]["debit_amount"] == "807.99"
 
 
-@LIBRARY_HEAD
 def test_save_as_mall_then_apply_round_trips_a_reverse_charge_booking_with_its_basis_pair() -> None:
   # What the momskod "tjänster utanför EU, 25 %" books on 6540 (crm#1096): the 4531 / 4598 basis pair nets to zero like
   # the fiktiv pair. Counted toward the total it doubled it, and the re-applied mall booked half of everything.
@@ -256,7 +236,6 @@ def test_rounds_monetary_values_to_2_decimal_places() -> None:
 # deriveTemplateLinesFromBooking
 
 
-@LIBRARY_HEAD
 def test_preserves_dimensions_on_derived_business_lines_only() -> None:
   lines = derive_template_lines_from_booking(
     [
@@ -270,7 +249,6 @@ def test_preserves_dimensions_on_derived_business_lines_only() -> None:
   assert "dimensions" not in derived_line(lines, "2893")
 
 
-@LIBRARY_HEAD
 def test_a_derived_template_gives_the_booking_its_tags_back_when_applied() -> None:
   derived = derive_template_lines_from_booking([booked("5420", "400.00", "", {"6": "P001"}), booked("1930", "", "400.00")])
   rows = by_account(apply_template(derived, 250))
@@ -368,7 +346,6 @@ def test_snaps_a_12_percent_vat_line_to_the_reduced_rate() -> None:
   assert next(line for line in lines if line["account"] == "1930")["type"] == "settlement"
 
 
-@LIBRARY_HEAD
 def test_tags_the_bank_line_settlement_when_both_legs_carry_the_total() -> None:
   # crm#1321: a card or Swish payout, 1930 D / 1580 K at the same amount. The equal-amount tie went to the credit leg and
   # tagged the receivable "Betalning", which the bank dialog then rewrote to 1930.
@@ -377,7 +354,6 @@ def test_tags_the_bank_line_settlement_when_both_legs_carry_the_total() -> None:
   assert derived_line(lines, "1580")["ratio"] == 1
 
 
-@LIBRARY_HEAD
 def test_tags_the_bank_line_settlement_on_a_debit_side_revenue_booking_as_well() -> None:
   lines = derive_template_lines_from_booking([booked("3004", "", "1200"), booked("1930", "1200")])
   assert derived_line(lines, "1930")["type"] == "settlement"
@@ -411,19 +387,16 @@ def test_keeps_the_amount_rule_when_no_bank_line_is_booked() -> None:
 CATALOG = [{"account_number": "1930", "account_name": "Företagskonto"}, {"account_number": "6540", "account_name": "IT-tjänster"}]
 
 
-@LIBRARY_HEAD
 def test_labels_a_companys_own_account_which_bas_does_not_know_with_its_name() -> None:
   chart = [{"account_number": "1930", "account_name": "Företagskonto"}, {"account_number": "1589", "account_name": "Kortfordran egen"}]
   derived = derive_template_lines_from_booking([booked("1930", "1000"), booked("1589", "", "1000")], template_account_names(chart, CATALOG))
   assert [[row["account"], row["label"]] for row in derived] == [["1930", "Företagskonto"], ["1589", "Kortfordran egen"]]
 
 
-@LIBRARY_HEAD
 def test_reads_the_catalogue_for_a_standard_account_the_company_has_not_activated() -> None:
   assert template_account_names([], CATALOG)["6540"] == "IT-tjänster"
 
 
-@LIBRARY_HEAD
 def test_lets_the_companys_own_name_for_an_account_win_and_ignores_a_blank_one() -> None:
   names = template_account_names([{"account_number": "1930", "account_name": "Bank, vardag"}, {"account_number": "6540", "account_name": "  "}], CATALOG)
   assert names["1930"] == "Bank, vardag"
@@ -441,13 +414,11 @@ def vat_rates(lines: list[dict[str, Any]]) -> list[list[Any]]:
   return [[row["account"], to_double(row["vat_rate"])] for row in lines if row["type"] == "vat"]
 
 
-@LIBRARY_HEAD
 def test_leaves_the_basis_pair_of_a_reverse_charge_mall_out_of_the_shares() -> None:
   # crm#1096: a basis pair there read as three shares summing to 3.
   assert shares(derive_template_lines_from_booking(REVERSE_CHARGE_WITH_BASIS_PAIR)) == [["6540", 1]]
 
 
-@LIBRARY_HEAD
 def test_keeps_every_cost_line_of_a_split_mall_beside_the_basis_pair() -> None:
   # A momskod on 6540 (600) and none on 6550 (400): the fiktiv moms is 25 % of the 600 basis. Read against the whole total
   # it was 15 %, snapped to 12 %.
@@ -467,7 +438,6 @@ def test_keeps_every_cost_line_of_a_split_mall_beside_the_basis_pair() -> None:
   assert vat_rates(derived) == [["2645", 0.25], ["2614", 0.25]]
 
 
-@LIBRARY_HEAD
 def test_reads_a_fiktiv_legs_rate_from_a_cost_line_on_a_basis_account_in_a_split_booking() -> None:
   # 4531 carries its own basis (600), so there is no 4598 pair to read.
   derived = derive_template_lines_from_booking(
@@ -476,7 +446,6 @@ def test_reads_a_fiktiv_legs_rate_from_a_cost_line_on_a_basis_account_in_a_split
   assert vat_rates(derived) == [["2645", 0.25], ["2614", 0.25]]
 
 
-@LIBRARY_HEAD
 def test_counts_a_45xx_line_without_a_4598_offset_as_the_cost_line_it_is() -> None:
   lines = [
     biz("4535", "Tjänster EU", "debit"),

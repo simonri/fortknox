@@ -2,7 +2,7 @@
  * Oracle for bookkeeping.api.08: the supplier-invoice registration and credit-note verifikat
  * (lib/bookkeeping/supplier-invoice-entries.ts buildSupplierInvoiceRegistrationEntryInput, createSupplierCreditNoteEntry)
  * and the pure builders beside them (buildSupplierInvoicePrivatelyPaidLines, largestExpenseAccount), the pure helpers
- * of transaction-entries.ts (buildDomesticExpenseLines), supplier-payment-amounts.ts (prorateSupplierPaymentSek,
+ * of transaction-entries.ts (buildDomesticExpenseLines), supplier-payment-amounts.ts (resolveSupplierPaymentSek,
  * supplierPaymentSekInputIssue), vat-amount-override.ts (applyVatAmountOverride), template-library.ts (applyTemplate,
  * deriveTemplateLinesFromBooking, convertLibraryToBookingTemplate, getTemplateScope), template-groups.ts
  * (groupForAccount, libraryTemplateGroup, deriveLibraryCategory) and template-source-type.ts.
@@ -10,7 +10,9 @@
  * The two entry generators' only side effects are the engine calls, so `./engine` is swapped for
  * bookkeeping_rot_rut_engine_stand_in.ts (a module.registerHooks resolve hook, installed before
  * supplier-invoice-entries.ts loads), as the Accounted tests vi.mock it: findFiscalPeriod answers the case's
- * `fiscalPeriodId` and records the date asked for, createJournalEntry returns the input it was given. Each call returns
+ * `fiscalPeriodId` and records the date asked for, createJournalEntry returns the input it was given (through the posting
+ * port, POSTING_EVENTS off), and fetchChartVatTreatments answers the case's momskoder. resolveSupplierPaymentSek's one
+ * read, the document_carried_sek RPC, answers the case's `carried`. Each call returns
  * {periodDate, input}, or the throw. Inputs are passed as they are, `null` option fields dropped where the TS
  * distinguishes undefined. Recorded by docs/port/tools/parity/record_bookkeeping_api08.py.
  */
@@ -19,7 +21,7 @@ import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  prorateSupplierPaymentSek,
+  resolveSupplierPaymentSek,
   supplierPaymentSekInputIssue,
 } from "@/lib/bookkeeping/supplier-payment-amounts";
 import {
@@ -34,9 +36,15 @@ import {
   getTemplateScope,
 } from "@/lib/bookkeeping/template-library";
 import { sourceTypeForTemplateCategory } from "@/lib/bookkeeping/template-source-type";
+import type { ChartVatCode } from "@/lib/bookkeeping/vat-entries";
 import { applyVatAmountOverride } from "@/lib/bookkeeping/vat-amount-override";
 
-type Capture = { fiscalPeriodId: string | null; periodDate: string | null };
+type Momskoder = Record<string, ChartVatCode>;
+type Capture = {
+  fiscalPeriodId: string | null;
+  periodDate: string | null;
+  momskoder?: Map<string, ChartVatCode>;
+};
 const state: Capture = { fiscalPeriodId: null, periodDate: null };
 (globalThis as Record<string, unknown>).__rotRutOracle = state;
 
@@ -47,11 +55,10 @@ const ENGINE_STAND_IN = pathToFileURL(
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
-      specifier === "./engine" &&
-      (context.parentURL?.endsWith(
-        "/lib/bookkeeping/supplier-invoice-entries.ts",
-      ) ||
-        context.parentURL?.endsWith("/lib/bookkeeping/transaction-entries.ts"))
+      /(^\.|\/bookkeeping)\/(engine|chart-vat-treatments)$/.test(specifier) &&
+      /\/lib\/(bookkeeping\/(supplier-invoice-entries|transaction-entries)|posting\/(port|ledger-adapter))\.ts$/.test(
+        context.parentURL ?? "",
+      )
     ) {
       return { url: ENGINE_STAND_IN, shortCircuit: true };
     }
@@ -83,8 +90,10 @@ function dropNulls<T extends object>(input: T): T {
 
 async function withEngine(
   fiscalPeriodId: string | null,
+  momskoder: Momskoder,
   call: () => Promise<unknown>,
 ): Promise<unknown> {
+  state.momskoder = new Map(Object.entries(momskoder));
   state.fiscalPeriodId = fiscalPeriodId;
   state.periodDate = null;
   const input = await call();
@@ -97,9 +106,10 @@ export async function registration(
   items: never,
   supplierType: string,
   supplierName: string | null,
+  momskoder: Momskoder,
 ): Promise<unknown> {
   const m = await supplierEntries();
-  return withEngine(fiscalPeriodId, () =>
+  return withEngine(fiscalPeriodId, momskoder, () =>
     m.buildSupplierInvoiceRegistrationEntryInput(
       {} as never,
       "company-1",
@@ -117,9 +127,11 @@ export async function creditNote(
   items: never,
   supplierType: string,
   supplierName: string | null,
+  momskoder: Momskoder,
+  invoicePayableSek: number | null,
 ): Promise<unknown> {
   const m = await supplierEntries();
-  return withEngine(fiscalPeriodId, () =>
+  return withEngine(fiscalPeriodId, momskoder, () =>
     m.createSupplierCreditNoteEntry(
       {} as never,
       "company-1",
@@ -128,6 +140,7 @@ export async function creditNote(
       items,
       supplierType,
       supplierName ?? undefined,
+      invoicePayableSek,
     ),
   );
 }
@@ -137,6 +150,8 @@ export async function privatelyPaid(
   items: never,
   liabilityAccount: string,
   description: string,
+  supplierType: string | null,
+  momskoder: Momskoder,
 ): Promise<unknown> {
   const m = await supplierEntries();
   return m.buildSupplierInvoicePrivatelyPaidLines(
@@ -144,6 +159,7 @@ export async function privatelyPaid(
     items,
     liabilityAccount,
     description,
+    { supplierType, chartVatTreatments: new Map(Object.entries(momskoder)) },
   );
 }
 
@@ -169,8 +185,18 @@ export async function domesticExpense(
   );
 }
 
-export function prorate(opts: never): unknown {
-  return prorateSupplierPaymentSek(opts);
+export function paymentSek(
+  invoice: never,
+  input: Parameters<typeof resolveSupplierPaymentSek>[3],
+  carried: unknown,
+): Promise<unknown> {
+  const supabase = { rpc: async () => ({ data: carried, error: null }) };
+  return resolveSupplierPaymentSek(
+    supabase as never,
+    "company-1",
+    invoice,
+    dropNulls(input),
+  );
 }
 
 export function inputIssue(
