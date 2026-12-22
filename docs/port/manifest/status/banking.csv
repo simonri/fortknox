@@ -1,25 +1,25 @@
 table,key,status,notes
 files,src/app/api/cash-accounts/[id]/primary/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (POST /cash-accounts/{id}/primary)
 files,src/app/api/cash-accounts/[id]/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (PATCH/DELETE /cash-accounts/{id})
-files,src/app/api/cash-accounts/route.ts,delta,"delta b0b481b9d..f55bc8614: +13/-5; services/api/src/api/cash_accounts/endpoints.py (GET/POST /cash-accounts; GET embeds bank_connection {bank_name, status})"
+files,src/app/api/cash-accounts/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/endpoints.py (GET/POST /cash-accounts; POST also takes kind card)
 files,src/app/api/cash-accounts/payee-defaults/route.ts,done,services/api/src/api/cash_accounts/endpoints.py (GET/PUT /cash-accounts/payee-defaults)
 files,src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_delete_route.py
-files,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-24; services/api/src/api/tests/banking/test_cash_account_update_route.py
+files,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_update_route.py
 files,src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_primary_route.py
 files,src/app/api/cash-accounts/__tests__/create-route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
 files,src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
-files,src/lib/cash-accounts/manage.ts,delta,delta b0b481b9d..f55bc8614: +280/-11; ported early by banking.api.01: services/api/src/api/cash_accounts/manage.py (with the remove_cash_account RPC and cash_account_retirement_dependencies)
+files,src/lib/cash-accounts/manage.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/manage.py (createCardAccount, archiveCashAccount with the archive_cash_account RPC, the typed identity of updateCashAccount)"
 files,src/lib/cash-accounts/invoice-payee.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: services/api/src/api/cash_accounts/invoice_payee.py; set_typed_account_identity and ensure_chart_account; get_default_invoice_payee and create_manual_bank_account are gone
-files,src/lib/cash-accounts/primary.ts,delta,delta b0b481b9d..f55bc8614: +20/-1; ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
+files,src/lib/cash-accounts/primary.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC); paymentBankRow is browser-only: apps/web/src/lib/cash-accounts/primary.ts
 files,src/lib/cash-accounts/ledger-slots.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: services/api/src/api/cash_accounts/ledger_slots.py (the web copy is still the CURRENCY_LEDGER_DEFAULTS owner-value stub); physical_account_key, same_cash_account, payment_details_point_at, seeded_row_belongs_to_another; the web copy gains paymentDetailsPointAt"
-files,src/lib/cash-accounts/resolve-account.ts,delta,delta b0b481b9d..f55bc8614: +4/-2; ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
-files,src/lib/cash-accounts/service.ts,delta,"delta b0b481b9d..f55bc8614: +224/-251; services/api/src/api/cash_accounts/service.py (+ psd2.py); banking.api.06 adds upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary (the rest ported early by banking.api.01/.02); partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused, the topology helpers (services/api/src/api/cash_accounts/service.py) and the PSD2 half the callback needs: resolvePsd2LedgerAccount, allocatePsd2LedgerAccount, ledgersWithPostedLines, pickKeeper (services/api/src/api/cash_accounts/psd2.py, with the promote_psd2_cash_account and set_cash_account_primary RPCs); loadCounterLegTopology ported early by banking.api.02 (cash_accounts/service.py); upsertFromPsd2, ensureManualCashAccount, setLedgerAccount and setPrimary stay with banking.api.06"
+files,src/lib/cash-accounts/resolve-account.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/service.py resolve_account; the web copy apps/web/src/lib/cash-accounts/resolve-account.ts
+files,src/lib/cash-accounts/service.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/service.py (+ psd2.py); setLedgerAccount and setPrimary are gone upstream and here
 routes,src/app/api/cash-accounts/[id]/primary/route.ts,done,POST /cash-accounts/{cash_account_id}/primary
 routes,src/app/api/cash-accounts/[id]/route.ts,done,PATCH/DELETE /cash-accounts/{cash_account_id}
 routes,src/app/api/cash-accounts/payee-defaults/route.ts,done,GET/PUT /cash-accounts/payee-defaults
-routes,src/app/api/cash-accounts/route.ts,delta,delta b0b481b9d..f55bc8614: +13/-5; GET/POST /cash-accounts
+routes,src/app/api/cash-accounts/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: GET/POST /cash-accounts
 tests,src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,done,cases 10/10 (test_cash_account_delete_route.py)
-tests,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-24; cases 24/24 (test_cash_account_update_route.py)
+tests,src/app/api/cash-accounts/[id]/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 24/24 (test_cash_account_update_route.py)
 tests,src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,done,cases 10/10 (test_cash_account_primary_route.py)
 tests,src/app/api/cash-accounts/__tests__/create-route.test.ts,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
 tests,src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)
@@ -81,7 +81,7 @@ stubs,api.transactions.service.complete_inbox_items_for_booked_transaction,done,
 files,src/lib/transactions/is-booked.ts,delta,"delta b0b481b9d..f55bc8614: +428/-84; ported early by banking.api.01: services/api/src/api/transactions/is_booked.py; also web: apps/web/src/lib/transactions/is-booked.ts (the pure readers, banking.web.02)"
 files,src/lib/transactions/booking-duplicate-detection.ts,delta,delta b0b481b9d..f55bc8614: +536/-73; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
 files,src/lib/transactions/booking-duplicate-guard.ts,delta,delta b0b481b9d..f55bc8614: +156/-44; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
-files,src/lib/invoices/invoice-match-suggestion.ts,delta,"delta b0b481b9d..f55bc8614: +34/-39; renamed upstream from src/lib/transactions/invoice-match-suggestion.ts (b0b481b9d..f55bc8614, similarity 87%); ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)"
+files,src/lib/invoices/invoice-match-suggestion.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/invoice_match_suggestion.py; invoicesNamedByReference is api.invoices.service.invoices_named_by_reference, its length-digit tier left to invoicing.delta.15"
 stubs,api.cash_accounts.service.find_pairable_cash_account_by_iban,done,ported: services/api/src/api/cash_accounts/service.py (banking.api.01)
 crons,/api/extensions/enable-banking/health-probe/cron,replaced,"actor open_banking.health_probe, 30 4 * * * UTC (services/api/src/api/open_banking/jobs.py)"
 files,src/extensions/general/enable-banking/lib/consent-expiry-notification.ts,done,"services/api/src/api/open_banking/consent_expiry_notification.py (wraps the core mail; at the delta pin, banking.delta.08)"
@@ -355,16 +355,16 @@ files,src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,done,delta b0b481
 files,src/lib/cash-accounts/__tests__/service.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_service_lib.py
 files,src/lib/feed-sync/cursor-window.ts,done,services/api/src/api/transactions/feed_sync.py
 files,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,services/api/src/api/tests/banking/test_feed_sync_cursor_window.py
-files,src/lib/payments/batch-eligibility.ts,delta,delta b0b481b9d..f55bc8614: +59/-8; services/api/src/api/transactions/payments/batch_eligibility.py
+files,src/lib/payments/batch-eligibility.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/batch_eligibility.py
 files,src/lib/payments/batch-operations.ts,delta,delta b0b481b9d..f55bc8614: +48/-7; services/api/src/api/transactions/payments/batch_operations.py (no TS test file; tests/banking/test_payments_batch_operations.py pins the statements)
 files,src/lib/payments/batch-service.ts,delta,delta b0b481b9d..f55bc8614: +393/-74; services/api/src/api/transactions/payments/batch_service.py
 files,src/lib/payments/pain001-supplier.ts,delta,delta b0b481b9d..f55bc8614: +241/-88; services/api/src/api/transactions/payments/pain001_supplier.py (byte parity: tests/parity/banking/test_parity_api06.py)
-files,src/lib/payments/supplier-payee.ts,delta,delta b0b481b9d..f55bc8614: +35/-12; services/api/src/api/transactions/payments/supplier_payee.py
+files,src/lib/payments/supplier-payee.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/supplier_payee.py
 files,src/lib/payments/swish.ts,done,"services/api/src/api/transactions/payments/swish.py (re-exported by api.transactions.service); also web: apps/web/src/lib/payments/swish.ts (verbatim, replaces the tenancy.web.01 stub)"
-files,src/lib/payments/__tests__/batch-eligibility.test.ts,delta,delta b0b481b9d..f55bc8614: +104/-0; services/api/src/api/tests/banking/test_payments_batch_eligibility.py
+files,src/lib/payments/__tests__/batch-eligibility.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_eligibility.py
 files,src/lib/payments/__tests__/batch-service.test.ts,delta,delta b0b481b9d..f55bc8614: +970/-20; services/api/src/api/tests/banking/test_payments_batch_service.py
 files,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,delta b0b481b9d..f55bc8614: +638/-0; services/api/src/api/tests/banking/test_payments_pain001_supplier.py
-files,src/lib/payments/__tests__/supplier-payee.test.ts,delta,delta b0b481b9d..f55bc8614: +61/-0; services/api/src/api/tests/banking/test_payments_supplier_payee.py
+files,src/lib/payments/__tests__/supplier-payee.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_supplier_payee.py
 files,src/lib/payments/__tests__/swish.test.ts,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
 files,src/lib/transactions/bank-sync-chip-state.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
 files,src/lib/transactions/bank-sync-signal.ts,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"
@@ -372,10 +372,10 @@ files,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,delta b0b
 tests,src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 60/60 (test_cash_account_orphaned_ledgers.py; real rows; the removed readers are test helpers over load_counter_leg_topology and describe_cash_account_siblings, as upstream)"
 tests,src/lib/cash-accounts/__tests__/service.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 79/79 (test_cash_account_service_lib.py; the onboarding-preview it.each is still needs_stub on import_export)
 tests,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
-tests,src/lib/payments/__tests__/batch-eligibility.test.ts,delta,delta b0b481b9d..f55bc8614: +104/-0; cases 14/14 (test_payments_batch_eligibility.py)
+tests,src/lib/payments/__tests__/batch-eligibility.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_batch_eligibility.py)
 tests,src/lib/payments/__tests__/batch-service.test.ts,delta,delta b0b481b9d..f55bc8614: +970/-20; cases 22/22 (test_payments_batch_service.py on real rows; the RPC mocked as the TS did; PGRST202 becomes Postgres's 42883; MsgId prefix FORTKNOX- from getBranding)
 tests,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,"delta b0b481b9d..f55bc8614: +638/-0; cases 23/23 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 recorded files: test_parity_api06.py)"
-tests,src/lib/payments/__tests__/supplier-payee.test.ts,delta,delta b0b481b9d..f55bc8614: +61/-0; cases 16/16 (test_payments_supplier_payee.py)
+tests,src/lib/payments/__tests__/supplier-payee.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_supplier_payee.py)
 tests,src/lib/payments/__tests__/swish.test.ts,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
 tests,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 stubs,api.transactions.service.normalise_swish,done,ported: services/api/src/api/transactions/payments/swish.py (banking.api.06; re-exported by api.transactions.service; tests/platform/test_api_schemas_settings.py's Swish cases unskipped)
@@ -436,8 +436,8 @@ files,src/lib/transactions/__tests__/inbox-underlag.test.ts,delta,delta b0b481b9
 tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,delta,delta b0b481b9d..f55bc8614: +256/-9; cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 files,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
 tests,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
-files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py"
-tests,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)"
+files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
+tests,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_invoice_match_suggestion_lib.py; the length-digit case behind_pin on src/lib/invoices/ocr-keys.ts)
 db_objects,function:insert_bank_transaction,delta,"delta b0b481b9d..f55bc8614: +21/-3; services/api/src/api/open_banking/ingest_route.py insert_bank_transaction_rpc (route re-resolved with lock=True, jsonb_populate_record of the payload); tests in test_ingest_pipeline.py; the same four columns ported early by banking.delta.08"
 db_objects,function:bind_bank_transaction,delta,delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/open_banking/ingest_route.py bind_bank_transaction_rpc; tests in test_ingest_pipeline.py
 stubs,api.transactions.service.ingest_transactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
@@ -852,3 +852,26 @@ files,src/lib/cash-accounts/__tests__/physical-account-key.test.ts,done,ported b
 tests,src/lib/cash-accounts/__tests__/physical-account-key.test.ts,done,ported by banking.delta.09: cases 12/12 (test_cash_account_physical_account_key.py; plus the folded and failed-read answers)
 files,src/lib/cash-accounts/twins.ts,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/twins.py
 stubs,web:apps/web/src/lib/cash-accounts/primary.ts paymentBankRow,done,ported by banking.delta.09
+files,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
+tests,src/lib/payments/__tests__/batch-attest.test.ts,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py; behind_pin on src/lib/payments/batch-service.ts: the attest gate is wired in banking.delta.10)
+files,src/lib/payments/bank-days.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
+files,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
+tests,src/lib/payments/__tests__/bank-days.test.ts,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
+files,src/lib/transactions/invoice-match-side.ts,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py
+files,src/lib/transactions/__tests__/invoice-match-side.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_side_lib.py
+tests,src/lib/transactions/__tests__/invoice-match-side.test.ts,done,ported early by banking.delta.09: cases 3/3 (test_invoice_match_side_lib.py)
+files,src/lib/cash-accounts/card-ledger.ts,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/card_ledger.py; web copy apps/web/src/lib/cash-accounts/card-ledger.ts
+files,src/lib/cash-accounts/__tests__/card-ledger.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_card_ledger_lib.py
+tests,src/lib/cash-accounts/__tests__/card-ledger.test.ts,done,ported early by banking.delta.09: cases 12/12 (test_cash_account_card_ledger_lib.py)
+files,src/lib/cash-accounts/archive-codes.ts,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/manage.py CASH_ACCOUNT_REMOVAL_CODES; the dialog list is apps/web/src/lib/cash-accounts/archive-codes.ts (tenancy.delta.04)
+files,src/lib/cash-accounts/__tests__/archive-codes.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
+tests,src/lib/cash-accounts/__tests__/archive-codes.test.ts,done,ported early by banking.delta.09: cases 2/2 (test_pg_archive_cash_account.py)
+stubs,web:apps/web/src/lib/cash-accounts/archive-codes.ts,done,ported whole by tenancy.delta.04; pinned by banking.delta.09
+files,tests/pg/archive-cash-account.pg.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
+tests,tests/pg/archive-cash-account.pg.test.ts,done,ported early by banking.delta.09: cases 10/10 (test_pg_archive_cash_account.py; the anon case is a context without a user)
+db_objects,function:archive_cash_account,done,ported by banking.delta.09: services/api/src/api/cash_accounts/manage.py archive_cash_account_rpc
+files,src/app/api/cash-accounts/__tests__/create-card-route.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_create_card_route.py
+tests,src/app/api/cash-accounts/__tests__/create-card-route.test.ts,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py and 1 guard case)
+stubs,api.cash_accounts.card_ledger.CARD_LEDGER_PATTERN,done,ported by banking.delta.09
+stubs,api.tax.service.is_swedish_holiday_iso,done,implemented ahead by banking.delta.09 over api.tax.swedish_holidays; tax.api.03 owns the rest of swedish-holidays.ts
+chunks,banking.delta.09,done,33 of 33 file rows closed in two parts

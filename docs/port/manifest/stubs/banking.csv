@@ -142,3 +142,4 @@ api.mcp.service.connector_headers,mcp,banking.delta.07,"src/lib/connect/instance
 api.mcp.service.has_signing_credentials,mcp,banking.delta.08,src/lib/connect/upstreams/enable-banking-jwt.ts:hasSigningCredentials (implemented ahead: reads settings; close it with enable-banking-jwt.ts)
 api.billing.service.bank_accounts_selection_refusal,billing,banking.delta.09,src/lib/usage/gate.ts:bankAccountsSelectionRefusal (save_bank_account_selection asks it only while bank_account is billed)
 api.billing.service.billed_usage_kinds,billing,banking.delta.09,"src/lib/usage/kinds.ts:billedUsageKinds (implemented ahead with USAGE_KINDS and the priced kinds, RULINGS ruling 1; pinned by tests/banking/test_cash_account_configuration_lib.py)"
+api.invoices.service.invoices_named_by_reference,invoicing,banking.delta.09,"src/lib/invoices/ocr-keys.ts:invoicesNamedByReference (first tier only: the length-digit OCR reading is invoicing.delta.15)"

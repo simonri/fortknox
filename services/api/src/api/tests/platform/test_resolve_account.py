@@ -3,8 +3,6 @@ lib/cash-accounts/resolve-account.ts, is banking's (ported early by banking.api.
 
 from typing import Any
 
-from api.tests.port_manifest import behind_pin
-
 
 def make_cash_account(**overrides: Any) -> dict[str, Any]:
   return {
@@ -47,11 +45,7 @@ def resolve(accounts: list[dict[str, Any]], cash_account_id: str | None, currenc
   return resolve_account(accounts, cash_account_id, currency)
 
 
-CARD_AT_PIN = behind_pin("files", "src/lib/cash-accounts/resolve-account.ts", "a company card (kind 'card') never counts as the bank account")
-
-
 class TestResolveAccountWithACompanyCard:
-  @CARD_AT_PIN
   def test_never_counts_a_card_so_the_only_bank_account_still_claims_an_unbound_row(self) -> None:
     accounts = [
       make_cash_account(id="bank", ledger_account="1940", is_primary=True),
@@ -59,7 +53,6 @@ class TestResolveAccountWithACompanyCard:
     ]
     assert resolve(accounts, None, "SEK") == {"account": "1940", "fallback": False}
 
-  @CARD_AT_PIN
   def test_never_answers_the_card_for_an_unbound_row_even_as_the_only_account(self) -> None:
     accounts = [make_cash_account(id="card", ledger_account="2890", is_primary=False, kind="card")]
     assert resolve(accounts, None, "SEK") == {"account": "1930", "fallback": True}

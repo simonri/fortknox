@@ -1,9 +1,11 @@
-"""Port of src/lib/payments/__tests__/supplier-payee.test.ts (16 cases): resolveSupplierPayee, formatPayeeLabel and
-resolvePaymentReference (api.transactions.payments.supplier_payee). The luhn validators (purchasing) and the domestic
+"""Port of src/lib/payments/__tests__/supplier-payee.test.ts (23 cases): resolveSupplierPayee, formatPayeeLabel and
+resolvePaymentReference, giroMessage (api.transactions.payments.supplier_payee). The luhn validators (purchasing) and the domestic
 account rule (salary) are their owners' stubs, faked with the TS functions while they are (payments_fakes)."""
 
+import unicodedata
+
 from api.tests.banking.payments_fakes import luhn_check_digit
-from api.transactions.payments.supplier_payee import format_payee_label, resolve_payment_reference, resolve_supplier_payee
+from api.transactions.payments.supplier_payee import GIRO_MESSAGE_MAX, format_payee_label, giro_message, resolve_payment_reference, resolve_supplier_payee
 
 # Luhn-valid fixtures built from the same check-digit routine the validators use.
 VALID_BG = "5050-1055"  # Skatteverket's bankgiro; known Luhn-valid
@@ -95,3 +97,41 @@ class TestResolvePaymentReference:
     out = resolve_payment_reference({"payment_reference": None, "supplier_invoice_number": "F-1001"})
     assert out["reference"] == {"type": "invoice_number", "value": "F-1001"}
     assert out["ocr_invalid"] is False
+
+  # crm#1039: a supplier invoice may lack the supplier's number.
+  def test_pays_a_number_less_invoice_by_its_valid_ocr(self) -> None:
+    out = resolve_payment_reference({"payment_reference": VALID_OCR, "supplier_invoice_number": None})
+    assert out == {"reference": {"type": "ocr", "value": VALID_OCR}, "ocr_invalid": False}
+
+  def test_has_no_reference_without_a_valid_ocr_and_without_a_number_never_an_empty_message(self) -> None:
+    assert resolve_payment_reference({"payment_reference": None, "supplier_invoice_number": None}) == {"reference": None, "ocr_invalid": False}
+    assert resolve_payment_reference({"payment_reference": "1234568", "supplier_invoice_number": None}) == {"reference": None, "ocr_invalid": True}
+
+  # crm#1875: a 27-character invoice number went to the bankgiro as is, and the payment provider refused it every time.
+  def test_keeps_the_invoice_number_message_within_the_giro_message_field(self) -> None:
+    out = resolve_payment_reference({"payment_reference": None, "supplier_invoice_number": "ABC/26/123456-7890/1/123456"})
+    assert out["reference"] == {"type": "invoice_number", "value": "ABC/26/123456-7890/1/1234"}
+    assert len(out["reference"]["value"]) <= GIRO_MESSAGE_MAX
+
+  def test_cuts_the_same_way_after_an_invalid_ocr_and_never_leaves_a_trailing_space(self) -> None:
+    out = resolve_payment_reference({"payment_reference": "1234568", "supplier_invoice_number": "  Faktura 2026 nummer 0001 2345  "})
+    assert out == {"reference": {"type": "invoice_number", "value": "Faktura 2026 nummer 0001"}, "ocr_invalid": True}
+
+  def test_leaves_an_invoice_number_of_25_characters_or_fewer_as_it_is(self) -> None:
+    number = "ÅÄÖ-1234567890123456789/X"
+    assert len(number) == GIRO_MESSAGE_MAX
+    out = resolve_payment_reference({"payment_reference": None, "supplier_invoice_number": number})
+    assert out["reference"] == {"type": "invoice_number", "value": number}
+
+
+class TestGiroMessage:
+  def test_counts_characters_not_utf_16_units_and_trims_both_ends(self) -> None:
+    assert giro_message("  F-1001  ") == "F-1001"
+    assert giro_message("😀" * 30) == "😀" * GIRO_MESSAGE_MAX
+    assert giro_message("   ") == ""
+
+  def test_composes_decomposed_letters_first_so_they_count_once_and_are_never_split(self) -> None:
+    composed = "Faktura Göteborg Södra 12"
+    assert len(composed) == GIRO_MESSAGE_MAX
+    assert giro_message(unicodedata.normalize("NFD", composed)) == composed
+    assert giro_message(unicodedata.normalize("NFD", f"{'x' * 24}Ö1")) == f"{'x' * 24}Ö"

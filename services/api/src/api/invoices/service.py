@@ -5,7 +5,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 """
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
@@ -505,6 +505,15 @@ def matches_normalized_reference(invoice_number: str | None, normalized_referenc
   from api.invoices.ocr_keys import matches_normalized_reference as impl
 
   return impl(invoice_number, normalized_reference)
+
+
+def invoices_named_by_reference(invoices: Sequence[Mapping[str, Any]], normalized_reference: str) -> list[Mapping[str, Any]]:
+  """ocr-keys.ts invoicesNamedByReference: the invoices an already digit-normalised bank reference names, in their order.
+
+  Stub for banking.delta.09 (invoicing.delta.15 owns the port): reads only the two forms the ported ocr_keys knows (the bare
+  number and the printed OCR, the first tier); Bankgirot's length-digit OCR, read when neither names an invoice, comes with
+  the owner."""
+  return [i for i in invoices if matches_normalized_reference(i.get("invoice_number"), normalized_reference)]
 
 
 def normalize_currency_code(code: str | None) -> str:

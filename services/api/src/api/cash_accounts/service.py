@@ -1,6 +1,6 @@
 """Canonical read/write surface for cash_accounts (port of src/lib/cash-accounts/service.ts and resolve-account.ts).
 Most of it was ported early by banking.api.01 and .02 for their routes; banking.api.06 adds upsert_from_psd2,
-ensure_manual_cash_account, set_ledger_account and set_primary. The PSD2 half lives in api.cash_accounts.psd2.
+ensure_manual_cash_account. The PSD2 half lives in api.cash_accounts.psd2.
 
 Accounted's methods took an RLS-scoped Supabase client and filtered by company_id as defense in depth; here the
 company_id predicate is the tenancy.
@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts import invoice_payee
 from api.cash_accounts import primary as primary_rules
+from api.cash_accounts.card_ledger import card_ledgers_of
 from api.cash_accounts.ledger_slots import (
   currency_key,
   default_ledger_for_currency,
@@ -75,14 +76,15 @@ def _db_message(error: DBAPIError) -> str:
 def resolve_account(cash_accounts: Sequence[Any], cash_account_id: str | None, currency: str) -> dict[str, Any]:
   """src/lib/cash-accounts/resolve-account.ts resolveAccount: the BAS ledger account for a bank transaction,
   `{"account": "<number>", "fallback": bool}`. The bound cash account's ledger when cash_account_id is set (an id
-  not in the list answers 1930 with fallback: the missing link is a data integrity signal), else the one enabled
-  account in the currency, else 1930 with fallback."""
+  not in the list answers 1930 with fallback: the missing link is a data integrity signal), else the one enabled bank
+  account in the currency, else 1930 with fallback. A company card never claims an unbound row, and never makes the only
+  bank account ambiguous."""
   if cash_account_id:
     bound = next((a for a in cash_accounts if a["id"] == cash_account_id), None)
     if bound is not None:
       return {"account": bound["ledger_account"], "fallback": False}
     return {"account": "1930", "fallback": True}
-  same_currency = [a for a in cash_accounts if a["enabled"] and a["currency"] == currency]
+  same_currency = [a for a in cash_accounts if a["enabled"] and (a.get("kind") or "bank") == "bank" and a["currency"] == currency]
   if len(same_currency) == 1:
     return {"account": same_currency[0]["ledger_account"], "fallback": False}
   return {"account": "1930", "fallback": True}
@@ -315,31 +317,17 @@ async def set_enabled(session: AsyncSession, company_id: UUID | str, cash_accoun
 
 
 async def has_open_transactions(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> bool:
-  """Whether a cash account still has an unbooked, non-ignored transaction. A NULL journal_entry_id alone overcounts:
-  a row split over several verifikat (transaction_voucher_links, #1553) is not open work, so junction-anchored rows
-  are subtracted. invoice_payments / supplier_invoice_payments anchors are deliberately not (counting one as open
-  errs toward refusing the disable). No row cap (BFL 5 kap): every candidate is read."""
-  candidates = [
-    str(r[0])
-    for r in (
-      await session.execute(
-        text("SELECT id FROM transactions WHERE company_id = :c AND cash_account_id = :ca AND journal_entry_id IS NULL AND is_ignored = false ORDER BY id"),
-        {"c": company_id, "ca": cash_account_id},
-      )
-    ).all()
-  ]
-  if not candidates:
-    return False
-  linked = {
-    str(r[0])
-    for r in (
-      await session.execute(
-        text("SELECT transaction_id FROM transaction_voucher_links WHERE company_id = :c AND transaction_id = ANY(:ids)").bindparams(_IDS),
-        {"c": company_id, "ids": candidates},
-      )
-    ).all()
-  }
-  return any(c not in linked for c in candidates)
+  """Whether a cash account still has work pending (open_bank_rows). Disabling an account with open work would hide it
+  from Konton and the booking flows while its rows still need a decision. No row cap, so none can wave through an account
+  that still has unbokförda affärshändelser (BFL 5 kap)."""
+  async with session.begin_nested():
+    return bool(
+      (
+        await session.execute(
+          text("SELECT EXISTS (SELECT 1 FROM open_bank_rows WHERE company_id = :c AND cash_account_id = :ca)"), {"c": company_id, "ca": cash_account_id}
+        )
+      ).scalar_one()
+    )
 
 
 async def set_voucher_series(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, voucher_series: str | None) -> dict[str, Any] | None:
@@ -557,34 +545,6 @@ async def ensure_manual_cash_account(session: AsyncSession, company_id: UUID | s
   return str(inserted)
 
 
-async def set_ledger_account(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, ledger_account: str) -> None:
-  """src/lib/cash-accounts/service.ts setLedgerAccount: remap a cash account to a different BAS ledger account. The
-  (company_id, ledger_account) UNIQUE constraint is surfaced as an error so the UI can prompt the user to resolve."""
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("UPDATE cash_accounts SET ledger_account = :l WHERE company_id = :c AND id = :id"), {"l": ledger_account, "c": company_id, "id": cash_account_id}
-      )
-  except DBAPIError as e:
-    raise CashAccountServiceError(f"cash_accounts setLedgerAccount failed: {_db_message(e)}") from e
-
-
-async def set_primary(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> None:
-  """src/lib/cash-accounts/service.ts setPrimary: mark a cash account as the company's primary through the
-  set_cash_account_primary port, so the clear-old-primary and set-new-primary updates happen in one transaction (a
-  savepoint here). The intermediate "no primary" state is never visible to concurrent readers: skattekonto-booking's
-  __PRIMARY_SEK__ resolver runs through get_primary() and would otherwise see None in the gap."""
-  from api.cash_accounts import psd2
-  from api.cash_accounts.manage import CashAccountRpcError
-
-  try:
-    async with session.begin_nested():
-      await psd2.set_cash_account_primary(session, company_id, cash_account_id)
-  except (CashAccountRpcError, DBAPIError) as e:
-    message = _db_message(e) if isinstance(e, DBAPIError) else str(e)
-    raise CashAccountServiceError(f"cash_accounts setPrimary failed: {message}") from e
-
-
 # ---------------------------------------------------------------------------
 # Cash-account topology: twins, orphans and siblings (issue #1643). Ported early by banking.api.01 for the book and
 # categorize routes' counter-leg guards.
@@ -675,9 +635,11 @@ class CounterLegContext:
 
 @dataclass(slots=True)
 class CounterLegTopology:
-  """`orphaned`: ledgers that must never be PROPOSED or accepted as a counter leg; `context_for(cash_account_id)`."""
+  """`orphaned`: ledgers that must never be PROPOSED or accepted as a counter leg; `card_ledgers`: the ledgers of the
+  company's cards, money ledgers besides 19xx; `context_for(cash_account_id)`."""
 
   orphaned: AbstractSet[str]
+  card_ledgers: tuple[str, ...]
   _topology: CashAccountTopology
   _cache: dict[str, CounterLegContext]
 
@@ -705,7 +667,8 @@ async def load_counter_leg_topology(session: AsyncSession, company_id: UUID | st
   topology = await load_cash_account_topology(session, company_id)
   if not topology:
     return None
-  return CounterLegTopology(orphaned=topology.orphaned, _topology=topology, _cache={})
+  cards = card_ledgers_of(topology.rows)
+  return CounterLegTopology(orphaned=topology.orphaned, card_ledgers=tuple(cards), _topology=topology, _cache={})
 
 
 async def find_pairable_cash_account_by_iban(

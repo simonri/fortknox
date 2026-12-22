@@ -229,10 +229,10 @@ src/app/api/byra/tasks/rules/__tests__/route.test.ts,test,tenancy,9,181,done,ser
 src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,8,146,todo,
 src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,todo,
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,167,done,cases 10/10 (test_cash_account_delete_route.py)
-src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,315,delta,delta b0b481b9d..f55bc8614: +18/-24; cases 24/24 (test_cash_account_update_route.py)
+src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,315,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 24/24 (test_cash_account_update_route.py)
 src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,banking,8,152,todo,
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,banking,10,163,done,cases 10/10 (test_cash_account_primary_route.py)
-src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177,todo,
+src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py and 1 guard case)
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
 src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,banking,6,168,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)
@@ -615,7 +615,7 @@ src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,
 src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,delta,delta b0b481b9d..f55bc8614: +22/-10; cases 13/13 (test_recurring_lines_routes.py)
 src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,delta,delta b0b481b9d..f55bc8614: +119/-7; cases 13/13 (test_recurring_lines_routes.py)
 src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,delta,delta b0b481b9d..f55bc8614: +33/-5; cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,delta,delta b0b481b9d..f55bc8614: +33/-5; cases 14/14 (test_worked_hours_routes.py)
 src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,delta,"delta b0b481b9d..f55bc8614: +122/-110; cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
 src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,delta,delta b0b481b9d..f55bc8614: +40/-8; cases 17/17 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
 src/app/api/salary/fora/__tests__/route.test.ts,test,salary,6,133,todo,
@@ -1924,7 +1924,7 @@ src/lib/__tests__/initialized.test.ts,test,platform,9,152,done,"services/api/src
 src/lib/__tests__/logger-sink.test.ts,test,platform,15,254,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,platform,8,93,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,platform,59,523,done,"services/api/src/api/tests/platform/test_money.py; cases 59/59 (the 32 new parser/multiplyOre/roundToWholeKronor cases behind_pin on src/lib/money.ts, platform.delta.07; the 5 web call-site source checks are non-strict xfail until the web modules land, wave 7 makes them strict)"
-src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
+src/lib/__tests__/resolve-account.test.ts,test,platform,9,108,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9
 src/lib/__tests__/status-display.test.ts,test,platform,9,110,done,"apps/web/src/lib/status-display.test.ts; cases 0/9 here (22 expanded): every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
 src/lib/__tests__/utils.test.ts,test,platform,14,101,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts)
 src/lib/__tests__/whole-krona-drift.test.ts,test,platform,9,135,done,"at f55bc8614 (module gate): services/api/src/api/tests/platform/test_whole_krona_drift.py brought to the pin; cases 9/9 (9 needs_stub: api.reports.service.sru_amount, api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt)"
@@ -2662,9 +2662,9 @@ src/lib/byra/tasks/__tests__/load.test.ts,test,tenancy,11,207,done,"services/api
 src/lib/byra/tasks/__tests__/schedule.test.ts,test,tenancy,7,73,done,services/api/src/api/tests/tenancy/test_byra_task_schedule.py; cases 7/7 (+3: schedule_for and the calendar copy)
 src/lib/byra/tasks/__tests__/week.test.ts,test,tenancy,11,190,done,services/api/src/api/tests/tenancy/test_byra_task_week.py; cases 11/11 (+1: the Swedish sort key)
 src/lib/calendar/__tests__/ics-generator.test.ts,test,tax,6,136,todo,
-src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,banking,2,29,todo,
+src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,banking,2,29,done,ported early by banking.delta.09: cases 2/2 (test_pg_archive_cash_account.py)
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,reconciliation,3,46,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); cases 3/3 (services/api/src/api/tests/reconciliation/test_bank_logos.py)"
-src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,banking,12,83,todo,
+src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,banking,12,83,done,ported early by banking.delta.09: cases 12/12 (test_cash_account_card_ledger_lib.py)
 src/lib/cash-accounts/__tests__/configuration-usage.test.ts,test,banking,3,75,done,"ported by banking.delta.09: cases 3/3 (test_cash_account_configuration_lib.py; the billing gate replaced, the connection a real row)"
 src/lib/cash-accounts/__tests__/configuration.test.ts,test,banking,16,161,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 15/16 (25 rows; test_cash_account_configuration_lib.py; the PGRST202 fallback to the old function is a PostgREST deploy window with no counterpart)
 src/lib/cash-accounts/__tests__/file-account.test.ts,test,banking,23,192,todo,
@@ -3414,7 +3414,7 @@ src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,invoicing,8,65,del
 src/lib/invoices/__tests__/invoice-list-row.test.ts,test,invoicing,3,40,todo,
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,invoicing,10,191,delta,delta b0b481b9d..f55bc8614: +25/-2; cases 8/8 (invoice-list-sort.test.ts)
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,invoicing,33,325,delta,delta b0b481b9d..f55bc8614: +168/-3; cases 15/15 (invoice-list-tabs.test.ts)
-src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,banking,6,212,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); cases 5/5 (services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py)"
+src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,banking,6,212,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 6/6 (test_invoice_match_suggestion_lib.py; the length-digit case behind_pin on src/lib/invoices/ocr-keys.ts)
 src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,invoicing,3,259,todo,
 src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,invoicing,6,131,todo,
 src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,invoicing,18,218,todo,
@@ -3810,10 +3810,10 @@ src/lib/parties/resolver/__tests__/run.test.ts,test,parties,7,143,done,delta b0b
 src/lib/parties/scb/__tests__/scb.test.ts,test,parties,16,235,done,delta b0b481b9d..f55bc8614: +2/-1; cases 16/16; services/api/src/api/tests/parties/test_registry_and_scb.py (ported early by parties.api.01); at the pin (parties.delta.03 part 2)
 src/lib/payments/__tests__/allowance.test.ts,test,banking,15,269,todo,
 src/lib/payments/__tests__/bank-account.test.ts,test,salary,45,318,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); cases 45/45 (test_bank_account.py)"
-src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,todo,
+src/lib/payments/__tests__/bank-days.test.ts,test,banking,10,73,done,ported early by banking.delta.09: cases 10/10 (test_payments_bank_days.py)
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,banking,18,245,todo,
-src/lib/payments/__tests__/batch-attest.test.ts,test,banking,9,168,todo,
-src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,23,260,delta,delta b0b481b9d..f55bc8614: +104/-0; cases 14/14 (test_payments_batch_eligibility.py)
+src/lib/payments/__tests__/batch-attest.test.ts,test,banking,9,168,done,ported by banking.delta.09: cases 9/9 (test_payments_batch_attest.py; behind_pin on src/lib/payments/batch-service.ts: the attest gate is wired in banking.delta.10)
+src/lib/payments/__tests__/batch-eligibility.test.ts,test,banking,23,260,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_batch_eligibility.py)
 src/lib/payments/__tests__/batch-service.test.ts,test,banking,56,1720,delta,delta b0b481b9d..f55bc8614: +970/-20; cases 22/22 (test_payments_batch_service.py on real rows; the RPC mocked as the TS did; PGRST202 becomes Postgres's 42883; MsgId prefix FORTKNOX- from getBranding)
 src/lib/payments/__tests__/bg-lb-supplier.test.ts,test,banking,6,71,todo,
 src/lib/payments/__tests__/creditor-account.test.ts,test,banking,14,131,todo,
@@ -3827,7 +3827,7 @@ src/lib/payments/__tests__/payee-change.test.ts,test,banking,11,158,todo,
 src/lib/payments/__tests__/paying-account.test.ts,test,banking,14,245,todo,
 src/lib/payments/__tests__/payment-details.test.ts,test,banking,5,65,todo,
 src/lib/payments/__tests__/payment-order-row.ts,test,banking,0,9,todo,
-src/lib/payments/__tests__/supplier-payee.test.ts,test,banking,23,229,delta,delta b0b481b9d..f55bc8614: +61/-0; cases 16/16 (test_payments_supplier_payee.py)
+src/lib/payments/__tests__/supplier-payee.test.ts,test,banking,23,229,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 23/23 (test_payments_supplier_payee.py)
 src/lib/payments/__tests__/swedbank.test.ts,test,banking,16,123,todo,
 src/lib/payments/__tests__/swish.test.ts,test,banking,13,73,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
 src/lib/payments/__tests__/usage-packs.test.ts,test,banking,5,72,todo,
@@ -4706,7 +4706,7 @@ src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,banking,7,10
 src/lib/transactions/__tests__/ingest.test.ts,test,banking,114,3599,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
 src/lib/transactions/__tests__/invoice-combination.test.ts,test,banking,20,235,todo,
 src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,banking,6,45,todo,
-src/lib/transactions/__tests__/invoice-match-side.test.ts,test,banking,3,21,todo,
+src/lib/transactions/__tests__/invoice-match-side.test.ts,test,banking,3,21,done,ported early by banking.delta.09: cases 3/3 (test_invoice_match_side_lib.py)
 src/lib/transactions/__tests__/is-booked.test.ts,test,banking,56,659,delta,delta b0b481b9d..f55bc8614: +476/-43; cases 24/24 (services/api/src/api/tests/banking/test_is_booked_lib.py)
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,banking,12,364,todo,
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,banking,28,459,delta,delta b0b481b9d..f55bc8614: +332/-3; cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
@@ -5006,7 +5006,7 @@ tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,bookkeeping,5,138,do
 tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,auth,7,233,done,"services/api/src/api/tests/auth/test_pg_api_keys_require_mfa_session.py; cases 6/7 (through the real app with the session gate on: the RESTRICTIVE policies and session_is_mfa_assured are the session gate's AAL2 rule, PLAN 4.1 step 4; dropped: revoke at AAL1, a PostgREST-only path, Accounted's DELETE route sat behind the same gate)"
 tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,auth,6,193,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
 tests/pg/api-keys-unbound.pg.test.ts,pg_test,auth,1,41,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
-tests/pg/archive-cash-account.pg.test.ts,pg_test,banking,10,266,todo,
+tests/pg/archive-cash-account.pg.test.ts,pg_test,banking,10,266,done,ported early by banking.delta.09: cases 10/10 (test_pg_archive_cash_account.py; the anon case is a context without a user)
 tests/pg/arkiv-agreements.pg.test.ts,pg_test,arkiv,6,135,todo,
 tests/pg/arkiv-expectations.pg.test.ts,pg_test,arkiv,1,37,todo,
 tests/pg/arkiv-facts.pg.test.ts,pg_test,arkiv,6,102,todo,

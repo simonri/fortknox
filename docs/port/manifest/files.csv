@@ -721,19 +721,19 @@ src/app/api/calendar/feed/[token]/route.ts,route,api,173,tax,tax.api.01,todo,
 src/app/api/calendar/feed/__tests__/route.test.ts,test,api,218,tax,tax.api.01,todo,
 src/app/api/calendar/feed/route.ts,route,api,200,tax,tax.api.01,todo,
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,api,167,banking,banking.api.01,done,services/api/src/api/tests/banking/test_cash_account_delete_route.py
-src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,api,315,banking,banking.api.01,delta,delta b0b481b9d..f55bc8614: +18/-24; services/api/src/api/tests/banking/test_cash_account_update_route.py
+src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,api,315,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_update_route.py
 src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,api,152,banking,banking.api.10,todo,
 src/app/api/cash-accounts/[id]/archive/route.ts,route,api,38,banking,banking.api.10,todo,
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,api,163,banking,banking.api.01,done,services/api/src/api/tests/banking/test_cash_account_primary_route.py
 src/app/api/cash-accounts/[id]/primary/route.ts,route,api,31,banking,banking.api.01,done,services/api/src/api/cash_accounts/endpoints.py (POST /cash-accounts/{id}/primary)
 src/app/api/cash-accounts/[id]/route.ts,route,api,72,banking,banking.api.01,done,services/api/src/api/cash_accounts/endpoints.py (PATCH/DELETE /cash-accounts/{id})
-src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,api,177,banking,banking.api.01,todo,
+src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,api,177,banking,banking.api.01,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_create_card_route.py
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,api,112,banking,banking.api.01,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
 src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,api,168,banking,banking.api.10,todo,
 src/app/api/cash-accounts/ledger-suggestions/route.ts,route,api,37,banking,banking.api.10,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,api,145,banking,banking.api.01,done,services/api/src/api/tests/banking/test_cash_account_create_and_payee_routes.py
 src/app/api/cash-accounts/payee-defaults/route.ts,route,api,51,banking,banking.api.01,done,services/api/src/api/cash_accounts/endpoints.py (GET/PUT /cash-accounts/payee-defaults)
-src/app/api/cash-accounts/route.ts,route,api,61,banking,banking.api.01,delta,"delta b0b481b9d..f55bc8614: +13/-5; services/api/src/api/cash_accounts/endpoints.py (GET/POST /cash-accounts; GET embeds bank_connection {bank_name, status})"
+src/app/api/cash-accounts/route.ts,route,api,61,banking,banking.api.01,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/endpoints.py (GET/POST /cash-accounts; POST also takes kind card)
 src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,api,118,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 7/7
 src/app/api/clients/[companyId]/client-number/route.ts,route,api,85,tenancy,tenancy.api.05,done,"services/api/src/api/teams/endpoints.py (PUT /clients/{company_id}/client-number), ported early by tenancy.delta.01; companies_update's user_is_company_admin is the explicit check"
 src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,api,142,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 9/9 (the BANK_SWITCH_* status assertions behind_pin until platform's structured-errors delta registers the codes; the codes and details hold now)
@@ -5044,7 +5044,7 @@ src/lib/__tests__/initialized.test.ts,test,api,152,platform,platform.api.10,done
 src/lib/__tests__/logger-sink.test.ts,test,api,254,platform,platform.api.06,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 15/15
 src/lib/__tests__/logger.test.ts,test,api,93,platform,platform.api.06,done,services/api/src/api/tests/platform/test_logger_ts.py; cases 8/8
 src/lib/__tests__/money.test.ts,test,api,523,platform,platform.api.06,done,"services/api/src/api/tests/platform/test_money.py; cases 59/59 (the 32 new parser/multiplyOre/roundToWholeKronor cases behind_pin on src/lib/money.ts, platform.delta.07; the 5 web call-site source checks are non-strict xfail until the web modules land, wave 7 makes them strict); the behind_pin cases lifted by platform.delta.07"
-src/lib/__tests__/resolve-account.test.ts,test,api,108,platform,banking.api.05,done,"services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9 (two company-card cases behind_pin on src/lib/cash-accounts/resolve-account.ts, banking.delta.09)"
+src/lib/__tests__/resolve-account.test.ts,test,api,108,platform,banking.api.05,done,services/api/src/api/tests/platform/test_resolve_account.py; cases 9/9
 src/lib/__tests__/status-display.test.ts,test,api,110,platform,platform.api.10,done,"apps/web/src/lib/status-display.test.ts; cases 0/9 here (22 expanded): every case reads invoicing's, purchasing's or salary's status helper or scans their pages, and moves with those ports (FOLLOWUPS); the shared values get 2 cases of their own"
 src/lib/__tests__/utils.test.ts,test,api,101,platform,platform.api.06,done,services/api/src/api/tests/platform/test_format.py; cases 14/14 (the two-öre-digit formatCurrency case behind_pin on src/lib/utils.ts); the behind_pin case lifted by platform.delta.07 (formatRowAmount's isLedgerCurrency stands in at the pin's rule while ledger's stub)
 src/lib/__tests__/whole-krona-drift.test.ts,test,api,135,platform,tax.api.02,done,"at f55bc8614 (module gate): services/api/src/api/tests/platform/test_whole_krona_drift.py brought to the pin (egenavgifter takes R42 pre-summed, calculate_bolagsskatt pure and sync over result_before_tax); cases 9/9 (9 needs_stub: api.reports.service.sru_amount (reports), api.closing.service.calculate_egenavgifter/propose_avsattning/calculate_bolagsskatt (closing)); closing's calculate_bolagsskatt stub still has the previous pin's async signature (FOLLOWUPS)"
@@ -6600,9 +6600,9 @@ src/lib/byra/tasks/write.ts,lib,api,361,tenancy,tenancy.api.05,done,services/api
 src/lib/calendar/__tests__/ics-generator.test.ts,test,api,136,tax,tax.api.01,todo,
 src/lib/calendar/ics-generator.ts,lib,api,255,tax,tax.api.01,todo,
 src/lib/calendar/utils.ts,lib,api,53,tax,tax.api.01,todo,
-src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,api,29,banking,banking.api.13,todo,
+src/lib/cash-accounts/__tests__/archive-codes.test.ts,test,api,29,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
 src/lib/cash-accounts/__tests__/bank-logos.test.ts,test,api,46,reconciliation,reconciliation.api.01,done,"renamed upstream from src/lib/reconciliation/__tests__/bank-logos.test.ts (b0b481b9d..f55bc8614, similarity 100%); services/api/src/api/tests/reconciliation/test_bank_logos.py"
-src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,api,83,banking,banking.api.13,todo,
+src/lib/cash-accounts/__tests__/card-ledger.test.ts,test,api,83,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_card_ledger_lib.py
 src/lib/cash-accounts/__tests__/configuration-usage.test.ts,test,api,75,banking,banking.delta.09,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_configuration_lib.py
 src/lib/cash-accounts/__tests__/configuration.test.ts,test,api,161,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_configuration_lib.py
 src/lib/cash-accounts/__tests__/file-account.test.ts,test,api,192,banking,banking.api.13,todo,
@@ -6628,9 +6628,9 @@ src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,api
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,api,24,banking,banking.delta.09,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_cash_account_resolve_default_lib.py
 src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,api,150,banking,banking.api.13,todo,
 src/lib/cash-accounts/__tests__/service.test.ts,test,api,1196,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_service_lib.py
-src/lib/cash-accounts/archive-codes.ts,lib,api,12,banking,banking.api.13,todo,
+src/lib/cash-accounts/archive-codes.ts,lib,api,12,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/manage.py CASH_ACCOUNT_REMOVAL_CODES; the dialog list is apps/web/src/lib/cash-accounts/archive-codes.ts (tenancy.delta.04)
 src/lib/cash-accounts/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/reconciliation/bank-logos.ts (b0b481b9d..f55bc8614, similarity 93%); services/api/src/api/reconciliation/bank_logos.py"
-src/lib/cash-accounts/card-ledger.ts,lib,api,111,banking,banking.api.13,todo,
+src/lib/cash-accounts/card-ledger.ts,lib,api,111,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/card_ledger.py; web copy apps/web/src/lib/cash-accounts/card-ledger.ts
 src/lib/cash-accounts/configuration.ts,lib,api,236,banking,banking.api.05,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01 (readBankConfiguration, readBankCallbackConfiguration, finalizeBankCallback, buildBankChartAccounts) and banking.api.03 (saveBankAccountSelection + save_bank_account_selection RPC, disconnectBankConnection over the api.mcp.service.disconnect_bank_connection stub, attachSharedBankSession over api.auth.bank_session_attach): services/api/src/api/cash_accounts/configuration.py; the usage gate before a selection is saved (billing stub bank_accounts_selection_refusal)"
 src/lib/cash-accounts/file-account.ts,lib,api,176,banking,banking.api.13,todo,
 src/lib/cash-accounts/heal-twins.ts,lib,api,183,banking,banking.api.05,done,"services/api/src/api/cash_accounts/heal_twins.py (heal_twin_cash_accounts, get_twin_repair_receipt, verify_twin_repair, report_historical_twin_repairs; heal-twins.test.ts 16/16) over the RPCs plan_cash_account_twins, heal_cash_account_twins and verify_cash_account_twin_repair, ported in services/api/src/api/cash_accounts/twin_repair.py (banking.api.05); report_historical_cash_twin_repairs is reports' stub"
@@ -6646,12 +6646,12 @@ src/lib/cash-accounts/ledger-suggestion-client.ts,lib,api,162,banking,banking.ap
 src/lib/cash-accounts/ledger-suggestion-view.ts,lib,api,243,banking,banking.api.13,todo,
 src/lib/cash-accounts/ledger-suggestions.ts,lib,api,249,banking,banking.api.13,todo,
 src/lib/cash-accounts/load-card-ledgers.ts,lib,api,60,banking,banking.api.13,todo,
-src/lib/cash-accounts/manage.ts,lib,api,852,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +280/-11; ported early by banking.api.01: services/api/src/api/cash_accounts/manage.py (with the remove_cash_account RPC and cash_account_retirement_dependencies)
+src/lib/cash-accounts/manage.ts,lib,api,852,banking,banking.api.05,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/manage.py (createCardAccount, archiveCashAccount with the archive_cash_account RPC, the typed identity of updateCashAccount)"
 src/lib/cash-accounts/move-twins.ts,lib,api,37,banking,banking.api.13,todo,
-src/lib/cash-accounts/primary.ts,lib,api,106,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +20/-1; ported early by banking.api.01: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC)
-src/lib/cash-accounts/resolve-account.ts,lib,api,33,banking,banking.api.05,delta,delta b0b481b9d..f55bc8614: +4/-2; ported early by banking.api.01: services/api/src/api/cash_accounts/service.py resolve_account (the web copy is still a stub)
+src/lib/cash-accounts/primary.ts,lib,api,106,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC); paymentBankRow is browser-only: apps/web/src/lib/cash-accounts/primary.ts
+src/lib/cash-accounts/resolve-account.ts,lib,api,33,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/service.py resolve_account; the web copy apps/web/src/lib/cash-accounts/resolve-account.ts
 src/lib/cash-accounts/selection-refusal.ts,lib,api,170,banking,banking.api.13,done,ported early by banking.delta.07: services/api/src/api/cash_accounts/selection_refusal.py
-src/lib/cash-accounts/service.ts,lib,api,1420,banking,banking.api.06,delta,"delta b0b481b9d..f55bc8614: +224/-251; services/api/src/api/cash_accounts/service.py (+ psd2.py); banking.api.06 adds upsertFromPsd2, ensureManualCashAccount, setLedgerAccount, setPrimary (the rest ported early by banking.api.01/.02); partial, ported early by banking.api.01: listForCompany, getPrimary, findFreeLedgerAccount, getRevokedConnectionIds, hasOpenTransactions, setEnabled, setVoucherSeries, reenableIfUnused, the topology helpers (services/api/src/api/cash_accounts/service.py) and the PSD2 half the callback needs: resolvePsd2LedgerAccount, allocatePsd2LedgerAccount, ledgersWithPostedLines, pickKeeper (services/api/src/api/cash_accounts/psd2.py, with the promote_psd2_cash_account and set_cash_account_primary RPCs); loadCounterLegTopology ported early by banking.api.02 (cash_accounts/service.py); upsertFromPsd2, ensureManualCashAccount, setLedgerAccount and setPrimary stay with banking.api.06"
+src/lib/cash-accounts/service.ts,lib,api,1420,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/service.py (+ psd2.py); setLedgerAccount and setPrimary are gone upstream and here
 src/lib/cash-accounts/twins.ts,lib,api,135,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/twins.py
 src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,api,356,purchasing,purchasing.api.07,todo,
 src/lib/categories/__tests__/invoice-words-account.test.ts,test,api,103,purchasing,purchasing.api.07,todo,
@@ -8165,7 +8165,7 @@ src/lib/invoices/__tests__/invoice-list-row-tone.test.ts,test,api,65,invoicing,i
 src/lib/invoices/__tests__/invoice-list-row.test.ts,test,api,40,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/invoice-list-sort.test.ts,test,api,191,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +25/-2; apps/web/src/lib/invoices/invoice-list-sort.test.ts
 src/lib/invoices/__tests__/invoice-list-tabs.test.ts,test,api,325,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +168/-3; apps/web/src/lib/invoices/invoice-list-tabs.test.ts
-src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,api,212,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +35/-0; renamed upstream from src/lib/transactions/__tests__/invoice-match-suggestion.test.ts (b0b481b9d..f55bc8614, similarity 78%); services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py"
+src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,test,api,212,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
 src/lib/invoices/__tests__/invoice-matching-batch.test.ts,test,api,259,invoicing,invoicing.delta.08,todo,
 src/lib/invoices/__tests__/invoice-matching-large-pool.test.ts,test,api,131,invoicing,invoicing.delta.08,todo,
 src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,test,api,218,invoicing,invoicing.delta.08,todo,
@@ -8483,7 +8483,7 @@ src/lib/invoices/invoice-list-row-tone.ts,lib,api,40,invoicing,invoicing.api.06,
 src/lib/invoices/invoice-list-row.ts,lib,api,72,invoicing,invoicing.api.24,todo,
 src/lib/invoices/invoice-list-sort.ts,lib,api,143,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +43/-16; apps/web/src/lib/invoices/invoice-list-sort.ts (web: only the invoice list page imports it)
 src/lib/invoices/invoice-list-tabs.ts,lib,api,187,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +68/-6; apps/web/src/lib/invoices/invoice-list-tabs.ts (web: only the invoice list page imports it; reads the web copy of quote-status.ts)
-src/lib/invoices/invoice-match-suggestion.ts,lib,api,440,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +34/-39; renamed upstream from src/lib/transactions/invoice-match-suggestion.ts (b0b481b9d..f55bc8614, similarity 87%); ported early by banking.api.01: services/api/src/api/transactions/invoice_match_suggestion.py (invoicing helpers stubbed)"
+src/lib/invoices/invoice-match-suggestion.ts,lib,api,440,banking,banking.api.08,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/invoice_match_suggestion.py; invoicesNamedByReference is api.invoices.service.invoices_named_by_reference, its length-digit tier left to invoicing.delta.15"
 src/lib/invoices/invoice-matching.ts,lib,api,584,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +179/-144; services/api/src/api/invoices/invoice_matching.py (service.get_best_invoice_match delegates)
 src/lib/invoices/invoice-number-paste.ts,lib,api,442,invoicing,invoicing.api.24,todo,
 src/lib/invoices/invoice-parties.ts,lib,api,221,invoicing,invoicing.api.24,todo,
@@ -9041,10 +9041,10 @@ src/lib/parties/scb/transport.ts,lib,api,89,parties,parties.api.03,done,ported e
 src/lib/parties/suggest.ts,lib,api,573,parties,parties.api.03,done,"delta b0b481b9d..f55bc8614: +96/-24; ported early by parties.api.01: services/api/src/api/parties/suggest.py (get_ledger_key_evidence is reports' stub); also web: apps/web/src/lib/parties/suggest.ts (SuggestionReason; parties.web.01); at the pin (parties.delta.03 part 1, early: its test is in part 1)"
 src/lib/payments/__tests__/allowance.test.ts,test,api,269,banking,banking.api.13,todo,
 src/lib/payments/__tests__/bank-account.test.ts,test,api,318,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +1/-1; renamed upstream from src/lib/salary/payment/__tests__/bank-account.test.ts (b0b481b9d..f55bc8614, similarity 99%); services/api/src/api/tests/salary/test_bank_account.py"
-src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,todo,
+src/lib/payments/__tests__/bank-days.test.ts,test,api,73,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_payments_bank_days.py
 src/lib/payments/__tests__/bankgiro-lookup.test.ts,test,api,245,banking,banking.api.14,todo,
-src/lib/payments/__tests__/batch-attest.test.ts,test,api,168,banking,banking.delta.09,todo,
-src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,260,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +104/-0; services/api/src/api/tests/banking/test_payments_batch_eligibility.py
+src/lib/payments/__tests__/batch-attest.test.ts,test,api,168,banking,banking.delta.09,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_attest.py
+src/lib/payments/__tests__/batch-eligibility.test.ts,test,api,260,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_batch_eligibility.py
 src/lib/payments/__tests__/batch-service.test.ts,test,api,1720,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +970/-20; services/api/src/api/tests/banking/test_payments_batch_service.py
 src/lib/payments/__tests__/bg-lb-supplier.test.ts,test,api,71,banking,banking.api.14,todo,
 src/lib/payments/__tests__/creditor-account.test.ts,test,api,131,banking,banking.api.14,todo,
@@ -9058,7 +9058,7 @@ src/lib/payments/__tests__/payee-change.test.ts,test,api,158,banking,banking.api
 src/lib/payments/__tests__/paying-account.test.ts,test,api,245,banking,banking.api.17,todo,
 src/lib/payments/__tests__/payment-details.test.ts,test,api,65,banking,banking.api.17,todo,
 src/lib/payments/__tests__/payment-order-row.ts,test,api,9,banking,banking.delta.10,todo,
-src/lib/payments/__tests__/supplier-payee.test.ts,test,api,229,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +61/-0; services/api/src/api/tests/banking/test_payments_supplier_payee.py
+src/lib/payments/__tests__/supplier-payee.test.ts,test,api,229,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_payments_supplier_payee.py
 src/lib/payments/__tests__/swedbank.test.ts,test,api,123,banking,banking.api.17,todo,
 src/lib/payments/__tests__/swish.test.ts,test,api,73,banking,banking.api.06,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
 src/lib/payments/__tests__/usage-packs.test.ts,test,api,72,banking,banking.api.17,todo,
@@ -9066,9 +9066,9 @@ src/lib/payments/__tests__/usage.test.ts,test,api,203,banking,banking.api.17,tod
 src/lib/payments/allowance.ts,lib,api,231,banking,banking.api.13,todo,
 src/lib/payments/attest-gate.ts,lib,api,37,banking,banking.api.13,todo,
 src/lib/payments/bank-account.ts,lib,api,361,salary,salary.api.05,delta,"delta b0b481b9d..f55bc8614: +52/-72; renamed upstream from src/lib/salary/payment/bank-account.ts (b0b481b9d..f55bc8614, similarity 80%); ported early by salary.api.01: services/api/src/api/salary/payment/bank_account.py (checkEmployeeAccountChecksum calls purchasing's stub validate_swedish_account_checksum); also web: apps/web/src/lib/salary/payment/bank-account.ts (salary.web.01, its checksum through the web stub of lib/bankgiro/account-number.ts)"
-src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,todo,
+src/lib/payments/bank-days.ts,lib,api,68,banking,banking.api.14,done,ported early by banking.delta.09: services/api/src/api/transactions/payments/bank_days.py
 src/lib/payments/bankgiro-lookup.ts,lib,api,262,banking,banking.api.14,todo,
-src/lib/payments/batch-eligibility.ts,lib,api,174,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +59/-8; services/api/src/api/transactions/payments/batch_eligibility.py
+src/lib/payments/batch-eligibility.ts,lib,api,174,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/batch_eligibility.py
 src/lib/payments/batch-operations.ts,lib,api,439,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +48/-7; services/api/src/api/transactions/payments/batch_operations.py (no TS test file; tests/banking/test_payments_batch_operations.py pins the statements)
 src/lib/payments/batch-service.ts,lib,api,919,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +393/-74; services/api/src/api/transactions/payments/batch_service.py
 src/lib/payments/bg-lb.ts,lib,api,198,banking,banking.api.14,todo,
@@ -9169,7 +9169,7 @@ src/lib/payments/payee-registration.ts,lib,api,82,banking,banking.api.17,todo,
 src/lib/payments/paying-account-label.ts,lib,api,16,banking,banking.api.17,todo,
 src/lib/payments/paying-account.ts,lib,api,227,banking,banking.api.17,todo,
 src/lib/payments/payment-details.ts,lib,api,81,banking,banking.api.17,todo,
-src/lib/payments/supplier-payee.ts,lib,api,168,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +35/-12; services/api/src/api/transactions/payments/supplier_payee.py
+src/lib/payments/supplier-payee.ts,lib,api,168,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/transactions/payments/supplier_payee.py
 src/lib/payments/swedbank.ts,lib,api,137,banking,banking.api.17,todo,
 src/lib/payments/swish.ts,lib,api,51,banking,banking.api.06,done,"services/api/src/api/transactions/payments/swish.py (re-exported by api.transactions.service); also web: apps/web/src/lib/payments/swish.ts (verbatim, replaces the tenancy.web.01 stub)"
 src/lib/payments/usage.ts,lib,api,248,banking,banking.api.17,todo,
@@ -10745,7 +10745,7 @@ src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,api,104,bank
 src/lib/transactions/__tests__/ingest.test.ts,test,api,3599,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +949/-309; services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
 src/lib/transactions/__tests__/invoice-combination.test.ts,test,api,235,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,api,45,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/invoice-match-side.test.ts,test,api,21,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/invoice-match-side.test.ts,test,api,21,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_side_lib.py
 src/lib/transactions/__tests__/is-booked.test.ts,test,api,659,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +476/-43; services/api/src/api/tests/banking/test_is_booked_lib.py
 src/lib/transactions/__tests__/link-journal-entry-sale-first.test.ts,test,api,364,banking,banking.delta.14,todo,
 src/lib/transactions/__tests__/link-journal-entry.test.ts,test,api,459,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +332/-3; ported early by banking.api.02: services/api/src/api/tests/banking/test_link_journal_entry_lib.py
@@ -10828,7 +10828,7 @@ src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,to
 src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +1252/-694; services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py; isNotBooked and the value_date/end_to_end_id/provider_transaction_id/raw_document_id columns ported early by banking.delta.08"
 src/lib/transactions/invoice-combination.ts,lib,api,262,banking,banking.api.18,todo,
 src/lib/transactions/invoice-document-refusal.ts,lib,api,53,banking,banking.api.18,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)
-src/lib/transactions/invoice-match-side.ts,lib,api,20,banking,banking.api.18,todo,
+src/lib/transactions/invoice-match-side.ts,lib,api,20,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py
 src/lib/transactions/is-booked.ts,lib,api,587,banking,banking.api.09,delta,"delta b0b481b9d..f55bc8614: +428/-84; ported early by banking.api.01: services/api/src/api/transactions/is_booked.py; also web: apps/web/src/lib/transactions/is-booked.ts (the pure readers, banking.web.02)"
 src/lib/transactions/link-journal-entry.ts,lib,api,779,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +405/-185; ported early by banking.api.02: services/api/src/api/transactions/link_journal_entry.py (whole file; parity: tests/parity/banking/link_journal_entry_ledger)
 src/lib/transactions/link-learning.ts,lib,api,594,banking,banking.api.19,todo,
@@ -11598,7 +11598,7 @@ tests/pg/api-key-unattended-commit-limit.pg.test.ts,pg_test,api,138,bookkeeping,
 tests/pg/api-keys-require-mfa-session.pg.test.ts,pg_test,api,233,auth,auth.tests.02,done,"services/api/src/api/tests/auth/test_pg_api_keys_require_mfa_session.py; cases 6/7 (through the real app with the session gate on: the RESTRICTIVE policies and session_is_mfa_assured are the session gate's AAL2 rule, PLAN 4.1 step 4; dropped: revoke at AAL1, a PostgREST-only path, Accounted's DELETE route sat behind the same gate)"
 tests/pg/api-keys-sod-ack-and-agent-write.pg.test.ts,pg_test,api,193,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 6/6 (sod_acknowledged_by references users, the auth.users counterpart)"
 tests/pg/api-keys-unbound.pg.test.ts,pg_test,api,41,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_api_keys_sod_ack_and_unbound.py; cases 1/1 (the company from fixtures in place of tenancy's create_company_for_user, which is not under test)"
-tests/pg/archive-cash-account.pg.test.ts,pg_test,api,266,banking,banking.tests.04,todo,
+tests/pg/archive-cash-account.pg.test.ts,pg_test,api,266,banking,banking.tests.04,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_pg_archive_cash_account.py
 tests/pg/arkiv-agreements.pg.test.ts,pg_test,api,135,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-expectations.pg.test.ts,pg_test,api,37,arkiv,arkiv.tests.01,todo,
 tests/pg/arkiv-facts.pg.test.ts,pg_test,api,102,arkiv,arkiv.tests.01,todo,

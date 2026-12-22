@@ -1,7 +1,7 @@
 """Cash account routes (ports of src/app/api/cash-accounts/**, banking.api.01):
 
   GET    /cash-accounts                  the company's cash accounts (?enabled_only=true), each with its bank_connection
-  POST   /cash-accounts                  a bank account typed in by hand (201)
+  POST   /cash-accounts                  a bank account typed in by hand, or a company card (kind 'card') (201)
   PATCH  /cash-accounts/{id}             verifikationsserie, payee fields, name, invoice_payee, enabled
   DELETE /cash-accounts/{id}             remove an account that never became bookkeeping (?dry_run=true previews)
   POST   /cash-accounts/{id}/primary     make the account the company's primary
@@ -23,7 +23,13 @@ from starlette.responses import Response
 from api.agent import service as operations
 from api.cash_accounts import invoice_payee, manage
 from api.cash_accounts.service import list_for_company
-from api.common.api_schemas.settings import CreateCashAccountSchema, RemoveCashAccountQuerySchema, SetInvoicePayeeDefaultSchema, UpdateCashAccountSchema
+from api.common.api_schemas.settings import (
+  CreateCashAccountRequestSchema,
+  RemoveCashAccountQuerySchema,
+  SetInvoicePayeeDefaultSchema,
+  UpdateCashAccountSchema,
+  split_create_cash_account_request,
+)
 from api.common.errors import error_response
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
@@ -74,12 +80,14 @@ async def list_cash_accounts(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("cash_accounts.create", require_write=True)
 async def create_cash_account(request: Request, ctx: RouteContext) -> Response:
   """Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
-  unless one is given. Owner/admin only: it becomes a printable payee."""
+  unless one is given. Owner/admin only: it becomes a printable payee. With kind 'card': a company card (företagskort)
+  on a liability account (2480-2489, 2890, 2894, 2896, 2899), the suggested one unless given; also owner/admin only."""
   try:
-    body = zod_output(await validate_body(request, CreateCashAccountSchema))
+    kind, body = split_create_cash_account_request(await validate_body(request, CreateCashAccountRequestSchema))
   except ValidationFailed as failed:
     return failed.response
-  return _answer(await manage.create_cash_account(_op_ctx(ctx), body), ctx, 201)
+  create = manage.create_card_account if kind == "card" else manage.create_cash_account
+  return _answer(await create(_op_ctx(ctx), zod_output(body)), ctx, 201)
 
 
 @router.get("/cash-accounts/payee-defaults", summary="Invoice payee accounts and defaults", response_model=None)

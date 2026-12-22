@@ -14,6 +14,7 @@ Payees are dicts in the TS's discriminated shapes: `{"type": "bankgiro", "bankgi
 "invoice_number", "value"}`.
 """
 
+import unicodedata
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -106,6 +107,19 @@ def _tail(value: str, n: int) -> str:
   return value[-n:]
 
 
+# The receiver-side giro message field is 25 positions. The payment file cuts its unstructured remittance (Ustrd) to it, and
+# Open Payments' swedish-giro product takes a message (invoiceRef) of 1 to 25 characters and refuses a longer one before the
+# bank sees it (REFERENCE_INVALID, crm#1875).
+GIRO_MESSAGE_MAX = 25
+
+
+def giro_message(value: str) -> str:
+  """A free-text payment message as a giro takes it: composed (NFC, so an "ö" written as "o" plus a mark counts as one
+  character and is never split), trimmed, then the first GIRO_MESSAGE_MAX characters, without a trailing space left by the
+  cut. Empty when nothing is left."""
+  return js_trim(js_trim(unicodedata.normalize("NFC", value))[:GIRO_MESSAGE_MAX])
+
+
 def resolve_payment_reference(invoice: Mapping[str, Any]) -> dict[str, Any]:
   """The reference the receiver uses to match the payment to the invoice: `{"reference", "ocr_invalid"}`.
 
@@ -113,12 +127,19 @@ def resolve_payment_reference(invoice: Mapping[str, Any]) -> dict[str, Any]:
   Anything else falls back to the supplier's invoice number as a plain message: a mistyped OCR still reaches the
   supplier as text a human can match, whereas a structured SCOR reference that fails the receiver's OCR check can
   bounce the whole payment. Callers surface the fallback-on-invalid case as a warning (ocr_invalid) so the typo gets
-  fixed."""
+  fixed. The message is the invoice number within the giro message field (giro_message), so every rail sends, stores and
+  shows the same text.
+
+  An invoice with neither a valid OCR nor the supplier's number (crm#1039) resolves to no reference at all (None): there is
+  nothing the receiver could match the payment to, and the payment file never carries an empty message. The batch leaves
+  such an invoice out (reference_missing)."""
+  number = giro_message(invoice.get("supplier_invoice_number") or "")
+  fallback = {"type": "invoice_number", "value": number} if number else None
   raw = invoice.get("payment_reference")
   raw = js_trim(raw) if isinstance(raw, str) else None
   if raw:
     ocr = digits(raw)
     if luhn.validate_ocr_reference(ocr):
       return {"reference": {"type": "ocr", "value": ocr}, "ocr_invalid": False}
-    return {"reference": {"type": "invoice_number", "value": invoice["supplier_invoice_number"]}, "ocr_invalid": True}
-  return {"reference": {"type": "invoice_number", "value": invoice["supplier_invoice_number"]}, "ocr_invalid": False}
+    return {"reference": fallback, "ocr_invalid": True}
+  return {"reference": fallback, "ocr_invalid": False}

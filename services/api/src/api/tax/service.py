@@ -16,8 +16,11 @@ def suggest_category(description: str) -> str | None:
 
 def is_swedish_holiday_iso(iso_date: str) -> bool:
   """src/lib/tax/swedish-holidays.ts isSwedishHolidayISO: whether a YYYY-MM-DD date is a Swedish public holiday
-  (helgdag). Stub (PLAN 4.10) for salary.api.01 (lib/salary/shift-premium-engine.ts computePremiumLines)."""
-  raise PortStub("src/lib/tax/swedish-holidays.ts:isSwedishHolidayISO")
+  (helgdag). Read off the string alone, so callers on UTC boundaries (computePremiumLines) get a stable answer."""
+  from api.tax.swedish_holidays import get_swedish_holidays
+
+  year = iso_date[:4]
+  return year.isascii() and year.isdigit() and int(year) > 0 and iso_date in get_swedish_holidays(int(year))
 
 
 def build_info_sru(submitter: Any, now: Any) -> str:
