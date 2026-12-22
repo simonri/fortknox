@@ -1,5 +1,5 @@
 /**
- * Web copy of Accounted's src/lib/reconciliation/bank-logos.ts (reconciliation's lib, server port
+ * Web copy of Accounted's src/lib/cash-accounts/bank-logos.ts (reconciliation's lib, server port
  * services/api/src/api/reconciliation/bank_logos.py), copied by banking.api.05 for cash-accounts/labels.ts under the
  * EXECUTOR web-copy rule. Bank logos resolved by name (the connection's bank_name from the connect flow, falling back
  * to the account name) against the brand icons committed under public/logos/banks/. No match falls back to the

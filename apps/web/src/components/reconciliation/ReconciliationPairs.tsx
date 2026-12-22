@@ -13,10 +13,13 @@ import {
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
-import { Link } from "@tanstack/react-router";
-import { MoreHorizontal } from "lucide-react";
+import { EllipsisHorizontalIcon } from "@fortknox/ui/icons";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import { VoucherPeekLink } from "@/components/bookkeeping/VoucherPeekLink";
+import { useBookingScreenEnabled } from "@/contexts/CompanyContext";
+import { bankRowBookHref } from "@/lib/bookkeeping/booking-screen";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import type {
   ReconciliationAccount,
@@ -31,8 +34,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
  * work: a bank row with no verifikat, or a verifikat with no bank row. One
  * button carries the row's main action; the rest sit behind a menu.
  *
- * Fortknox: next/link is the router's Link; /transactions is not routed yet (banking's web side), so its href is
- * cast like the other not-yet-routed targets.
+ * Fortknox: next/link is HrefLink; the verifikat links open the page until bookkeeping's side panel lands (VoucherPeekLink stub).
  */
 
 export interface PairRowProps {
@@ -62,30 +64,44 @@ export interface PairRowProps {
 
 const NUM = "whitespace-nowrap text-right tabular-nums";
 const DATE = "whitespace-nowrap tabular-nums text-muted-foreground";
+/**
+ * Below sm (a phone) the row is three cells: what happened, the amount and
+ * the action. The dates and the ledger's own columns hide; the ledger side
+ * stacks under the bank row's text in the first cell, and a ledger row's
+ * text and amount move into the first two cells.
+ */
+const DESKTOP_ONLY = "hidden sm:table-cell";
 
 export function PairsHead({ externalLabel }: { externalLabel: string }) {
   const t = useTranslations("reconciliation");
   return (
     <tr>
-      <th className={cn(TH_CLASS, "!pl-0 w-[96px]")}>{t("col_date")}</th>
-      <th className={cn(TH_CLASS, "w-[30%]")}>{externalLabel}</th>
-      <th className={cn(TH_CLASS, "w-[120px] text-right")}>
+      <th className={cn(TH_CLASS, DESKTOP_ONLY, "!pl-0 w-[96px]")}>
+        {t("col_date")}
+      </th>
+      <th className={cn(TH_CLASS, "w-full max-sm:pl-0 sm:w-[30%]")}>
+        <span className="sm:hidden">{t("col_event")}</span>
+        <span className="hidden sm:inline">{externalLabel}</span>
+      </th>
+      <th className={cn(TH_CLASS, "text-right sm:w-[120px]")}>
         {t("col_amount")}
       </th>
-      <th className={cn(TH_CLASS, "w-[96px] pl-6")}>{t("col_date")}</th>
-      <th className={TH_CLASS}>{t("v2_side_ledger")}</th>
-      <th className={cn(TH_CLASS, "w-[120px] text-right")}>
+      <th className={cn(TH_CLASS, DESKTOP_ONLY, "w-[96px] pl-6")}>
+        {t("col_date")}
+      </th>
+      <th className={cn(TH_CLASS, DESKTOP_ONLY)}>{t("v2_side_ledger")}</th>
+      <th className={cn(TH_CLASS, DESKTOP_ONLY, "w-[120px] text-right")}>
         {t("col_amount")}
       </th>
       {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's empty action column header, kept as is */}
-      <th className={cn(TH_CLASS, "!pr-0 w-[150px]")} aria-hidden="true" />
+      <th className={cn(TH_CLASS, "!pr-0 sm:w-[150px]")} aria-hidden="true" />
     </tr>
   );
 }
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-border px-2 py-px text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center rounded-md border border-border px-2 py-px text-xs text-muted-foreground">
       {children}
     </span>
   );
@@ -103,11 +119,13 @@ export function PairRow({
   onIgnore,
   onUnignore,
   onBook,
+  onLinkInstead,
   onMarkIb,
   moveTargets,
   onMove,
 }: PairRowProps) {
   const t = useTranslations("reconciliation");
+  const bookingScreen = useBookingScreenEnabled();
   const can = (a: ReconciliationItem["actions"][number]) =>
     item.actions.includes(a);
   const voucherOf = (e: {
@@ -122,31 +140,66 @@ export function PairRow({
       : null;
   const money = (n: number) => formatCurrency(n, currency);
   const external = item.side === "external";
+  // The ledger already holds this event inside an unlinked verifikat on 1630
+  // (a summarised one): link it, never book it a second time.
+  const covered = external && isSkv && item.covered_by_ledger === true;
 
   // ---- the ledger side -----------------------------------------------------
+  // A verifikat row carries its own currency: on a foreign account one whose
+  // lines state no amount in the account's currency is listed in kronor.
   let ledgerDate: string | null = null;
   let ledgerText: ReactNode = null;
   let ledgerAmount: number | null = null;
   if (!external) {
     ledgerDate = item.date;
     ledgerAmount = item.amount;
+    // Verifikat linked to each other (a wrong verifikat and its rättelse):
+    // the chip names the others, so the row reads as explained, by what.
+    const settlement = item.settlement ?? null;
+    const settledWith = settlement
+      ? settlement.counterparts
+          .map((c) => voucherOf(c) ?? c.journal_entry_id.slice(0, 8))
+          .join(", ")
+      : "";
     ledgerText = (
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate" data-ph-mask title={item.description}>
           {item.description}
         </span>
-        <Link
-          to="/bookkeeping/$id"
-          params={{ id: item.item_id }}
+        <VoucherPeekLink
+          entryId={item.item_id}
           className={cn(QUIET_LINK_CLASS, "shrink-0")}
           data-ph-mask
         >
           {voucherOf(item) ?? item.item_id.slice(0, 8)}
-        </Link>
+        </VoucherPeekLink>
         {item.entry_status === "draft" && <Chip>{t("chip_draft")}</Chip>}
         {item.entry_status === "reversed" && <Chip>{t("chip_reversed")}</Chip>}
         {item.awaiting_external && (
           <Chip>{t("chip_awaiting", { source: sourceLabel })}</Chip>
+        )}
+        {item.partially_linked && (
+          <Chip>
+            {t("chip_remainder", {
+              total: money(item.partially_linked.entry_amount),
+              count: item.partially_linked.linked_count,
+            })}
+          </Chip>
+        )}
+        {settlement && (
+          <span
+            className="shrink-0"
+            data-ph-mask
+            title={t("settled_title", {
+              date: formatDate(settlement.settled_at),
+            })}
+          >
+            <Chip>
+              {settlement.state === "broken"
+                ? t("chip_settlement_broken", { vouchers: settledWith })
+                : t("chip_settled_with", { vouchers: settledWith })}
+            </Chip>
+          </span>
         )}
       </span>
     );
@@ -166,17 +219,16 @@ export function PairRow({
                 +
               </span>
             )}
-            <Link
-              to="/bookkeeping/$id"
-              params={{ id: v.journal_entry_id }}
+            <VoucherPeekLink
+              entryId={v.journal_entry_id}
               className={QUIET_LINK_CLASS}
               data-ph-mask
             >
               {voucherOf(v) ?? v.journal_entry_id.slice(0, 8)}
-            </Link>
+            </VoucherPeekLink>
           </span>
         ))}
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {t("confidence", {
             percent: Math.round(item.proposal.confidence * 100),
           })}
@@ -194,15 +246,14 @@ export function PairRow({
             {p.description}
           </span>
         )}
-        <Link
-          to="/bookkeeping/$id"
-          params={{ id: p.journal_entry_id }}
+        <VoucherPeekLink
+          entryId={p.journal_entry_id}
           className={cn(QUIET_LINK_CLASS, "shrink-0")}
           data-ph-mask
         >
           {voucherOf(p) ?? p.journal_entry_id.slice(0, 8)}
-        </Link>
-        <span className="shrink-0 text-[11px] text-muted-foreground">
+        </VoucherPeekLink>
+        <span className="shrink-0 text-xs text-muted-foreground">
           {t("confidence", { percent: Math.round(p.confidence * 100) })}
         </span>
       </span>
@@ -213,15 +264,14 @@ export function PairRow({
     ledgerDate = linked?.entry_date ?? null;
     ledgerText = (
       <span className="flex min-w-0 items-center gap-2">
-        <Link
-          to="/bookkeeping/$id"
-          params={{ id: item.linked_journal_entry_id }}
+        <VoucherPeekLink
+          entryId={item.linked_journal_entry_id}
           className={cn(QUIET_LINK_CLASS, "shrink-0")}
           data-ph-mask
         >
           {(linked ? voucherOf(linked) : null) ??
             item.linked_journal_entry_id.slice(0, 8)}
-        </Link>
+        </VoucherPeekLink>
         {linked?.description ? (
           <span className="truncate text-muted-foreground">
             {linked.description}
@@ -236,6 +286,8 @@ export function PairRow({
         )}
       </span>
     );
+  } else if (covered) {
+    ledgerText = <Chip>{t("chip_covered")}</Chip>;
   } else if (item.bucket === "ignored") {
     ledgerText = <Chip>{t("v2_chip_ignored")}</Chip>;
   } else if (item.bucket === "upcoming") {
@@ -245,15 +297,15 @@ export function PairRow({
   // group header above it already reads "saknas i bokföringen".
 
   // ---- actions: one button, the rest behind the menu -----------------------
+  // Bokför on a bank row opens it on the booking screen where it is switched on.
   const openHref =
     item.item_type === "transaction"
-      ? `/transactions?highlight=${item.item_id}`
+      ? bankRowBookHref(item.item_id, bookingScreen)
       : null;
   let primary: ReactNode = null;
   if (can("match") && item.proposal) {
     primary = (
       <Button
-        size="sm"
         variant="outline"
         onClick={onMatch}
         disabled={anyBusy}
@@ -262,16 +314,22 @@ export function PairRow({
         {t("row_match")}
       </Button>
     );
+  } else if (covered && onLinkInstead) {
+    primary = (
+      <Button variant="outline" onClick={onLinkInstead} disabled={anyBusy}>
+        {t("row_match")}
+      </Button>
+    );
   } else if (can("book") && isSkv) {
     primary = (
-      <Button size="sm" variant="outline" onClick={onBook} disabled={anyBusy}>
+      <Button variant="outline" onClick={onBook} disabled={anyBusy}>
         {t("row_book")}
       </Button>
     );
   } else if (can("book") && openHref) {
     primary = (
-      <Button size="sm" variant="outline" asChild>
-        <Link to={openHref as string}>{t("row_book")}</Link>
+      <Button variant="outline" asChild>
+        <Link href={openHref}>{t("row_book")}</Link>
       </Button>
     );
   } else if (can("unignore")) {
@@ -287,16 +345,16 @@ export function PairRow({
     );
   } else if (can("review") && !external) {
     primary = (
-      <Link
-        to="/bookkeeping/$id"
-        params={{ id: item.item_id }}
-        className={QUIET_LINK_CLASS}
-      >
+      <VoucherPeekLink entryId={item.item_id} className={QUIET_LINK_CLASS}>
         {t("row_review")}
-      </Link>
+      </VoucherPeekLink>
     );
   }
   const menu: Array<{ key: string; label: string; onSelect: () => void }> = [];
+  // Booking a covered row stays possible, as the deliberate second choice:
+  // the dialog it opens explains what already covers the row.
+  if (covered && onLinkInstead && can("book"))
+    menu.push({ key: "book", label: t("row_book_anyway"), onSelect: onBook });
   if (can("unmatch"))
     menu.push({ key: "unmatch", label: t("row_unmatch"), onSelect: onUnmatch });
   if (can("ignore"))
@@ -313,12 +371,19 @@ export function PairRow({
     });
   }
 
+  const ledgerMoney =
+    ledgerAmount == null
+      ? ""
+      : external
+        ? money(ledgerAmount)
+        : formatCurrency(ledgerAmount, item.currency);
+
   return (
     <tr className="group transition-colors duration-150 hover:bg-secondary/35">
-      <td className={cn(TD_CLASS, "!pl-0", DATE)}>
+      <td className={cn(TD_CLASS, DESKTOP_ONLY, "!pl-0 date-figures", DATE)}>
         {external ? formatDate(item.date) : ""}
       </td>
-      <td className={cn(TD_CLASS, "max-w-0")}>
+      <td className={cn(TD_CLASS, "max-w-0 max-sm:pl-0")}>
         {external && (
           <span
             className="block truncate"
@@ -328,16 +393,32 @@ export function PairRow({
             {item.description}
           </span>
         )}
+        {/* A phone: the ledger side, under the bank row's text (the pair it
+            would be linked to), or alone on a ledger row. */}
+        {ledgerText && (
+          <span
+            className={cn(
+              "block overflow-hidden sm:hidden",
+              external && "mt-0.5",
+            )}
+          >
+            {ledgerText}
+          </span>
+        )}
       </td>
       <td className={cn(TD_CLASS, NUM)} data-ph-mask>
-        {external ? money(item.amount) : ""}
+        {external ? (
+          money(item.amount)
+        ) : (
+          <span className="sm:hidden">{ledgerMoney}</span>
+        )}
       </td>
-      <td className={cn(TD_CLASS, DATE, "pl-6")}>
+      <td className={cn(TD_CLASS, DESKTOP_ONLY, DATE, "pl-6 date-figures")}>
         {ledgerDate ? formatDate(ledgerDate) : ""}
       </td>
-      <td className={cn(TD_CLASS, "max-w-0")}>{ledgerText}</td>
-      <td className={cn(TD_CLASS, NUM)} data-ph-mask>
-        {ledgerAmount != null ? money(ledgerAmount) : ""}
+      <td className={cn(TD_CLASS, DESKTOP_ONLY, "max-w-0")}>{ledgerText}</td>
+      <td className={cn(TD_CLASS, DESKTOP_ONLY, NUM)} data-ph-mask>
+        {ledgerMoney}
       </td>
       <td className={cn(TD_CLASS, "!pr-0 text-right")}>
         <span className="inline-flex items-center justify-end gap-2">
@@ -347,7 +428,7 @@ export function PairRow({
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   className={cn(
                     "text-muted-foreground hover:text-foreground data-[state=open]:opacity-100",
                     HOVER_REVEAL_CLASS,
@@ -355,7 +436,7 @@ export function PairRow({
                   aria-label={t("v2_more")}
                   disabled={anyBusy}
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <EllipsisHorizontalIcon className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">

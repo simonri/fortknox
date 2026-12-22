@@ -6,7 +6,7 @@ import type {
   ReconciliationAccount,
   ReconciliationStatus,
 } from "@/lib/reconciliation/schemas";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 
 /**
  * Summary of one account's reconciliation (concept reconflow, step
@@ -93,7 +93,7 @@ export function ReconciliationSummary({
     <div className="max-w-[760px] overflow-x-auto stagger-enter">
       <table className="w-full border-collapse text-[13px]">
         <thead>
-          <tr className="text-[11px] font-medium uppercase tracking-[0.07em] text-muted-foreground">
+          <tr className="text-xs font-medium text-muted-foreground">
             {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's empty label column header, kept as is */}
             <th
               className="w-full py-1.5 text-left font-medium"
@@ -107,7 +107,7 @@ export function ReconciliationSummary({
           </tr>
         </thead>
         <tbody>
-          <tr className="border-t border-border">
+          <tr className="border-t-hairline">
             <td className="py-1.5">{mainLabel}</td>
             <td className={NUM} data-ph-mask>
               {money(external)}
@@ -124,7 +124,7 @@ export function ReconciliationSummary({
               <td className="py-1 pl-4">{label(line)}</td>
               <td className={NUM} />
               <td className={NUM} data-ph-mask>
-                {formatCurrency(line.amount, currency)}
+                {formatRowAmount(line.amount, currency)}
               </td>
               <td className={NUM} />
             </tr>
@@ -135,7 +135,7 @@ export function ReconciliationSummary({
                 {label(line)}
                 {line.count != null && line.count > 0 && (
                   <span
-                    className="ml-1.5 tabular-nums text-muted-foreground/70"
+                    className="ml-1.5 tabular-nums text-muted-foreground"
                     data-ph-mask
                   >
                     ({line.count})
@@ -145,11 +145,11 @@ export function ReconciliationSummary({
               <td className={NUM} />
               <td className={NUM} />
               <td className={NUM} data-ph-mask>
-                {formatCurrency(line.amount, currency)}
+                {formatRowAmount(line.amount, currency)}
               </td>
             </tr>
           ))}
-          <tr className="border-t border-border font-medium">
+          <tr className="border-t-hairline font-medium">
             <td className="py-1.5">{t("v2_row_unexplained")}</td>
             <td className={NUM} />
             <td className={NUM} />
