@@ -1224,7 +1224,7 @@ async def link_transaction_to_vouchers(
     """,
     {"ids": valid_ids, "acct": account_number},
   )
-  refusal = _refuse_split_entries(allocations, entry_by_id)
+  refusal = refuse_split_entries(allocations, entry_by_id)
   if refusal:
     return refusal
   # What other rows on this cash account already hold of each verifikat, by pointer or by slice (GitHub #3507): two
@@ -1232,12 +1232,7 @@ async def link_transaction_to_vouchers(
   held = await read_bank_leg_holders(session, company_id, journal_entry_ids, [transaction_id])
   if held is None:
     return _refused("WRITE_FAILED", "Kunde inte läsa verifikatens befintliga kopplingar. Försök igen.")
-  held_by_entry: dict[str, float] = {}
-  for entry_id, holders in held.items():
-    amount = 0.0
-    for on_account in holders_on_account(holders, cash_account_id=tx["cash_account_id"], currency=currency):
-      amount += to_double(on_account.amount)
-    held_by_entry[entry_id] = round_ore_double(amount)
+  held_by_entry = held_on_account(held, tx["cash_account_id"], currency)
   outcome = resolve_voucher_allocations(allocations, entry_by_id, lines, tx.get("amount"), currency, account_number, held_by_entry)
   if not outcome["success"] or dry_run:
     return outcome
@@ -1333,7 +1328,7 @@ def _split_label(entry_by_id: Mapping[str, Mapping[str, Any]], entry_id: str) ->
   return format_voucher(entry) if entry and entry.get("voucher_number") is not None else entry_id[:8]
 
 
-def _refuse_split_entries(allocations: Sequence[Mapping[str, Any]], entry_by_id: Mapping[str, Mapping[str, Any]]) -> dict[str, Any] | None:
+def refuse_split_entries(allocations: Sequence[Mapping[str, Any]], entry_by_id: Mapping[str, Mapping[str, Any]]) -> dict[str, Any] | None:
   """linkTransactionToVouchers' entry checks: each verifikat posted and a bank movement."""
   for item in allocations:
     eid = str(item["journal_entry_id"])
@@ -1347,6 +1342,17 @@ def _refuse_split_entries(allocations: Sequence[Mapping[str, Any]], entry_by_id:
     if not is_bank_movement_entry(found):
       return _refused("ENTRY_NOT_BANK_MOVEMENT", f"Verifikat {_split_label(entry_by_id, eid)} är en ingående balans eller en storno och kan inte kopplas.")
   return None
+
+
+def held_on_account(held: Mapping[str, Sequence[BankLegHolder]], cash_account_id: str | None, currency: str) -> dict[str, float]:
+  """What rows on the same cash account and in the same currency hold of each verifikat, summed as the TS's doubles."""
+  out: dict[str, float] = {}
+  for entry_id, holders in held.items():
+    amount = 0.0
+    for holder in holders_on_account(holders, cash_account_id=cash_account_id, currency=currency):
+      amount += to_double(holder.amount)
+    out[entry_id] = round_ore_double(amount)
+  return out
 
 
 def resolve_voucher_allocations(
