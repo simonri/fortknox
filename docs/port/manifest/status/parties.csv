@@ -1,6 +1,6 @@
 table,key,status,notes
-files,src/app/api/articles/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id})
-files,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles)
+files,src/app/api/articles/[id]/route.ts,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
+files,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); parties.delta.01 already moved POST onto api.articles.commands.create_article: only verify and close
 files,src/app/api/customers/[id]/personal-number/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/customers/endpoints.py (GET /customers/{id}/personal-number)
 files,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; services/api/src/api/customers/endpoints.py (GET/PATCH/DELETE /customers/{id})
 files,src/app/api/customers/route.ts,delta,delta b0b481b9d..f55bc8614: +10/-89; services/api/src/api/customers/endpoints.py (GET/POST /customers)
@@ -102,7 +102,7 @@ files,src/app/api/parties/resolver/cron/__tests__/route.test.ts,delta,"delta b0b
 tests,src/app/api/parties/resolver/cron/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +21/-6; cases 3/4; services/api/src/api/tests/parties/test_party_register_routes.py TestResolverCron; dropped 1: the CRON_SECRET case (an actor, no HTTP route, PLAN 4.5)"
 files,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,services/api/src/api/tests/parties/test_party_register_routes.py
 tests,src/app/api/parties/[id]/enrich/__tests__/route.test.ts,done,cases 21/21; services/api/src/api/tests/parties/test_party_register_routes.py
-routes,src/app/api/articles/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +12/-60; PATCH/GET/DELETE /articles/{id}
+routes,src/app/api/articles/[id]/route.ts,done,PATCH/GET/DELETE /articles/{id}
 routes,src/app/api/articles/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles
 routes,src/app/api/customers/[id]/personal-number/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /customers/{id}/personal-number
 routes,src/app/api/customers/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +41/-210; GET/PATCH/DELETE /customers/{id}
@@ -346,3 +346,7 @@ mcp_tools,gnubok_update_article,todo,"blocked by open stub mcp:src/extensions/ge
 mcp_tools,gnubok_update_customer,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts parties tools (mcp, wave 6): defined in server.ts (mcp.api.04); the services it calls are ported in parties (api.customers, api.suppliers, api.articles, api.parties)"
 stubs,web:apps/web/src/lib/parties/first-customer.ts,dropped,the pin's InvoicePreviewCard reads the sample customer from useCustomers (lib/reference-data/hooks); tenancy.delta.04 removes the helper and its test (closed earlier by the parties gate: fetchFirstActiveCustomer read GET /customers)
 stubs,web:apps/web/src/extensions/general/calendar/lib/workspace-data.ts listCalendarCustomers,dropped,consumer deleted upstream: CalendarWorkspace removed at f55bc8614 (integrations_core.delta.03)
+files,src/lib/articles/article-commands.ts,done,services/api/src/api/articles/commands.py; ported early by parties.delta.01
+files,src/lib/articles/article-refusal-response.ts,done,services/api/src/api/articles/commands.py (article_refusal_response); ported early by parties.delta.01
+files,src/lib/articles/__tests__/article-commands.test.ts,done,api/tests/parties/test_article_commands.py; cases 19/19; ported early by parties.delta.01
+tests,src/lib/articles/__tests__/article-commands.test.ts,done,api/tests/parties/test_article_commands.py; cases 19/19

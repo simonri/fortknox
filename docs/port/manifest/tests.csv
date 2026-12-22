@@ -2126,7 +2126,7 @@ src/lib/arkiv/graph/__tests__/snapshot.test.ts,test,arkiv,4,57,todo,
 src/lib/arkiv/lint/__tests__/autonomy.test.ts,test,arkiv,3,35,todo,
 src/lib/arkiv/lint/__tests__/checks.test.ts,test,arkiv,12,213,todo,
 src/lib/arkiv/lint/__tests__/run.test.ts,test,arkiv,5,136,todo,
-src/lib/articles/__tests__/article-commands.test.ts,test,parties,19,181,todo,
+src/lib/articles/__tests__/article-commands.test.ts,test,parties,19,181,done,api/tests/parties/test_article_commands.py; cases 19/19
 src/lib/articles/__tests__/currency-scope.test.ts,test,parties,11,78,done,cases 11/11; vitest apps/web/src/lib/articles/currency-scope.test.ts
 src/lib/articles/__tests__/line-name.test.ts,test,parties,10,107,todo,
 src/lib/articles/__tests__/sort.test.ts,test,parties,8,71,done,cases 8/8; vitest apps/web/src/lib/articles/sort.test.ts

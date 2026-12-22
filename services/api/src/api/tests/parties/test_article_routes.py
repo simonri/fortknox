@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.articles import commands as article_commands
 from api.articles import endpoints as article_endpoints
 from api.events.bus import event_bus
 from api.models.user import User
@@ -106,6 +107,19 @@ class TestArticleById:
     assert res.status_code == 404
     assert res.json()["error"]["code"] == "ARTICLE_NOT_FOUND"
 
+  @pytest.mark.parametrize(("method", "body"), [("GET", None), ("PATCH", {"price_excl_vat": 1500}), ("DELETE", None)])
+  async def test_answers_404_for_an_id_that_is_not_a_uuid_before_any_query(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, method: str, body: dict[str, Any] | None
+  ) -> None:
+    async def no_query(*_: Any, **__: Any) -> None:
+      raise AssertionError("the articles table was read")
+
+    monkeypatch.setattr(article_endpoints, "select_rows", no_query)
+    monkeypatch.setattr(article_commands, "update_returning", no_query)
+    res = await client.request(method, "/articles/new", json=body)
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "ARTICLE_NOT_FOUND"
+
   async def test_patch_updates_a_field_and_returns_the_row(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     article = await insert_article(session, company, user.id, price_excl_vat=1200)
     res = await client.patch(f"/articles/{article}", json={"price_excl_vat": 1500})
@@ -121,7 +135,7 @@ class TestArticleById:
     async def no_lookup(*_: Any) -> None:
       raise AssertionError("revenue-account lookup ran")
 
-    monkeypatch.setattr(article_endpoints, "check_revenue_account", no_lookup)
+    monkeypatch.setattr(article_commands, "check_revenue_account", no_lookup)
     res = await client.patch(f"/articles/{article}", json={"active": False})
     assert res.status_code == 200
     assert res.json()["data"]["active"] is False
@@ -175,8 +189,8 @@ class TestArticleById:
 
 
 def test_delete_usage_check_does_not_filter_invoice_items_by_company_id() -> None:
-  """invoice_items has no company_id column, so filtering on it made every delete ARTICLE_DELETE_FAILED (odinaero
-  support case). Pin the source: tenancy is enforced by the preceding articles lookup."""
+  """invoice_items has no company_id column, so filtering on it made every delete ARTICLE_DELETE_FAILED (a support
+  case). Pin the source: tenancy is enforced by the preceding articles lookup."""
   src = (Path(__file__).parents[2] / "articles" / "endpoints.py").read_text()
   usage = src[src.index("FROM invoice_items") :]
   first_query = usage[: usage.index("usage.error")]

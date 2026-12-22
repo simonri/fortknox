@@ -40,7 +40,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/arkiv/lint/cron,GET,src/app/api/arkiv/lint/cron/route.ts,arkiv,,custom,,61,todo,
 /api/arkiv/review,GET,src/app/api/arkiv/review/route.ts,arkiv,,route_context,,126,todo,
 /api/arkiv/search,GET,src/app/api/arkiv/search/route.ts,arkiv,,route_context,,123,todo,
-/api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,145,delta,delta b0b481b9d..f55bc8614: +12/-60; PATCH/GET/DELETE /articles/{id}
+/api/articles/[id],DELETE GET PATCH,src/app/api/articles/[id]/route.ts,parties,,route_context,yes,145,done,PATCH/GET/DELETE /articles/{id}
 /api/articles,GET POST,src/app/api/articles/route.ts,parties,,route_context,,60,delta,delta b0b481b9d..f55bc8614: +9/-74; GET/POST /articles
 /api/assets/[id]/components/[componentId]/replace,POST,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,assets,,route_context,,51,todo,
 /api/assets/[id]/components/[componentId],DELETE PATCH,src/app/api/assets/[id]/components/[componentId]/route.ts,assets,,route_context,,46,todo,

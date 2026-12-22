@@ -351,11 +351,11 @@ src/app/api/arkiv/review/__tests__/route.test.ts,test,api,104,arkiv,arkiv.api.01
 src/app/api/arkiv/review/route.ts,route,api,126,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/search/__tests__/route.test.ts,test,api,124,arkiv,arkiv.api.01,todo,
 src/app/api/arkiv/search/route.ts,route,api,123,arkiv,arkiv.api.01,todo,
-src/app/api/articles/[id]/route.ts,route,api,145,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +12/-60; services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id})
+src/app/api/articles/[id]/route.ts,route,api,145,parties,parties.api.01,done,services/api/src/api/articles/endpoints.py (GET/PATCH/DELETE /articles/{id}; the update is api.articles.commands.update_article)
 src/app/api/articles/__tests__/article-doors.parity.test.ts,test,api,170,parties,parties.delta.01,todo,
 src/app/api/articles/__tests__/id.test.ts,test,api,226,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +46/-25; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/articles/__tests__/route.test.ts,test,api,168,parties,parties.api.01,done,services/api/src/api/tests/parties/test_article_routes.py
-src/app/api/articles/route.ts,route,api,60,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles)
+src/app/api/articles/route.ts,route,api,60,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +9/-74; services/api/src/api/articles/endpoints.py (GET/POST /articles); parties.delta.01 already moved POST onto api.articles.commands.create_article: only verify and close
 src/app/api/assets/[id]/components/[componentId]/replace/route.ts,route,api,51,assets,assets.api.02,todo,
 src/app/api/assets/[id]/components/[componentId]/route.ts,route,api,46,assets,assets.api.02,todo,
 src/app/api/assets/[id]/components/route.ts,route,api,27,assets,assets.api.02,todo,
@@ -5456,12 +5456,12 @@ src/lib/arkiv/search.ts,lib,api,191,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/suggested-type.ts,lib,api,19,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/untrusted.ts,lib,api,35,arkiv,arkiv.api.02,todo,
 src/lib/arkiv/usage.ts,lib,api,55,arkiv,arkiv.api.02,todo,
-src/lib/articles/__tests__/article-commands.test.ts,test,api,181,parties,parties.api.04,todo,
+src/lib/articles/__tests__/article-commands.test.ts,test,api,181,parties,parties.api.04,done,api/tests/parties/test_article_commands.py; cases 19/19; ported early by parties.delta.01
 src/lib/articles/__tests__/currency-scope.test.ts,test,api,78,parties,parties.api.01,done,apps/web/src/lib/articles/currency-scope.test.ts
 src/lib/articles/__tests__/line-name.test.ts,test,api,107,parties,parties.api.04,todo,
 src/lib/articles/__tests__/sort.test.ts,test,api,71,parties,parties.api.01,done,apps/web/src/lib/articles/sort.test.ts
-src/lib/articles/article-commands.ts,lib,api,187,parties,parties.api.04,todo,
-src/lib/articles/article-refusal-response.ts,lib,api,25,parties,parties.api.04,todo,
+src/lib/articles/article-commands.ts,lib,api,187,parties,parties.api.04,done,services/api/src/api/articles/commands.py; ported early by parties.delta.01
+src/lib/articles/article-refusal-response.ts,lib,api,25,parties,parties.api.04,done,services/api/src/api/articles/commands.py (article_refusal_response); ported early by parties.delta.01
 src/lib/articles/currency-scope.ts,lib,api,65,parties,parties.api.01,done,browser-only: apps/web/src/lib/articles/currency-scope.ts (copied verbatim)
 src/lib/articles/ensure-article-number.ts,lib,api,31,parties,parties.api.01,delta,delta b0b481b9d..f55bc8614: +4/-3; services/api/src/api/articles/service.py ensure_article_number (+ generate_article_number RPC)
 src/lib/articles/line-name.ts,lib,api,60,parties,parties.api.04,todo,
