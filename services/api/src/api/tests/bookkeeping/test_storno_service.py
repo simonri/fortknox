@@ -1392,7 +1392,6 @@ class TestImportmomsWithoutItsRuta50Base:
     assert (refusal.code, cast(Any, refusal).importVatAccounts) == ("IMPORT_VAT_WITHOUT_BASE", ["2615"])
     assert "rättelsen" in str(refusal)
 
-  @HEAD
   async def test_passes_a_rattelse_that_moves_the_fiktiv_moms_to_2614_the_importmoms_comes_out(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -1403,7 +1402,6 @@ class TestImportmomsWithoutItsRuta50Base:
     # No line credits importmoms: the chart is never read.
     assert reads == []
 
-  @HEAD
   async def test_does_not_judge_a_pure_move_the_same_lines_on_another_date_recordate(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s, orig = await self._purchase(session)
     p2027 = await insert_period(session, s.company_id, s.user_id, "2027-01-01", "2027-05-31", name="2027")

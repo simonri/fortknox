@@ -20,6 +20,7 @@ from api.bookkeeping.correction_chain import (
   LiveEntry,
   corrected_original_of,
   correction_chain_depth,
+  correction_chain_root,
   live_entry_of,
 )
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, seed_company
@@ -144,6 +145,29 @@ async def _source(session: AsyncSession, entry_id: UUID, source_type: str, sourc
     {"t": source_type, "s": source_id, "st": status, "id": entry_id},
   )
   await session.execute(text("SET LOCAL session_replication_role = origin"))
+
+
+class TestCorrectionChainRoot:
+  """Extra: upstream covers correctionChainRoot through voucher-owner.test.ts (bookkeeping.api.17)."""
+
+  async def test_follows_a_storno_and_a_correction_to_the_original_with_its_source_columns(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    orig, correction, invoice = await _entry(session, s, number=1), await _entry(session, s, number=2), uuid4()
+    await _source(session, orig, "invoice_created", invoice)
+    await _source(session, correction, "correction")
+    await _link(session, correction, correction_of=orig)
+    root = await correction_chain_root(session, s.company_id, _row(uuid4(), reverses=correction))
+    assert root == {"id": str(orig), "source_type": "invoice_created", "source_id": str(invoice)}
+
+  async def test_answers_none_when_the_walk_stopped_before_the_root(self, session: AsyncSession) -> None:
+    s, other = await seed_company(session), await seed_company(session)
+    foreign = await _entry(session, other, number=1)
+    assert await correction_chain_root(session, s.company_id, _row(uuid4(), reverses=foreign)) is None
+
+  async def test_an_entry_outside_any_chain_is_its_own_root_with_no_read(self) -> None:
+    entry = {**_row("e-1"), "source_type": "manual", "source_id": None}  # type: ignore[arg-type]
+    root = await correction_chain_root(_NoQueries(), "company-1", entry)  # type: ignore[arg-type]
+    assert root == {"id": "e-1", "source_type": "manual", "source_id": None}
 
 
 class TestCorrectedOriginalOf:

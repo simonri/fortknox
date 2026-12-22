@@ -7,8 +7,7 @@ The retag_line_dimensions RPC is ported (api.dimensions.retag_service), so the a
 posted lines; the TS's queued RPC results ({changed}, a Swedish refusal) are what the retag answers for those rows (a
 line already carrying the bag is unchanged, a draft or a period locked after the lock check refuses). The browse
 cases insert the vouchers the TS queued; a failing query is the module's statement helper made to fail for that one
-statement. Every case that judges a found line's lock (api.dimensions.retag_lock) waits for bookkeeping's
-period_lock_verdict (needs_stub); the lock read failing is answered before that and runs now.
+statement.
 """
 
 from datetime import date
@@ -29,7 +28,6 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-NEEDS_VERDICT = pytest.mark.needs_stub("api.bookkeeping.period_status.period_lock_verdict")
 
 REASON = "Rättelse av projektkod"
 BAG = {"1": "KS01", "6": "P001"}
@@ -83,7 +81,6 @@ class TestTaggingApply:
     res = await client.post("/dimensions/tagging/apply", json={"line_ids": [str(uuid4())], "dimensions": {"0": "KS01"}, "reason": REASON})
     assert res.status_code == 400
 
-  @NEEDS_VERDICT
   async def test_retags_once_per_line_and_aggregates_changed_unchanged(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -109,7 +106,6 @@ class TestTaggingApply:
     # One audit row per changed line, attributed to the caller.
     assert [dict(r) for r in log] == [{"line_id": line_a, "old_dimensions": {}, "new_dimensions": BAG, "actor": user.id, "reason": REASON}]
 
-  @NEEDS_VERDICT
   async def test_accepts_an_empty_dimensions_bag_replace_mode_clears_the_tags(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -121,7 +117,6 @@ class TestTaggingApply:
     assert res.json()["data"]["retagged"] == 1
     assert await line_bag(session, line) == {}
 
-  @NEEDS_VERDICT
   async def test_returns_200_with_per_line_errors_on_partial_failure(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -156,7 +151,6 @@ class TestTaggingApply:
     ]
     assert await line_bag(session, line_b) == {}
 
-  @NEEDS_VERDICT
   async def test_leaves_a_line_in_a_closed_period_untagged_without_a_retag_call_and_counts_it_by_reason(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -186,7 +180,6 @@ class TestTaggingApply:
     # The retag ran for the open line only.
     assert retagged_ids == [str(line_b)]
 
-  @NEEDS_VERDICT
   async def test_keeps_processing_after_a_failure(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await registry(session, company)
     period = await insert_period(session, company, user.id)
@@ -261,7 +254,6 @@ class TestTaggingLines:
   async def test_returns_400_for_a_malformed_date_filter(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get("/dimensions/tagging/lines", params={"date_from": "2026-13-45"})).status_code == 400
 
-  @NEEDS_VERDICT
   async def test_groups_complete_line_sets_under_their_vouchers(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     period = await insert_period(session, company, user.id)
     first, (line_1, line_2) = await voucher(session, company, user, period, [("4010", 100, 0, {"1": "KS01"}), ("1930", 0, 100)], number=42)
@@ -295,7 +287,6 @@ class TestTaggingLines:
     assert v2["journal_entry_id"] == str(second)
     assert [line["id"] for line in v2["lines"]] == [str(line_3), str(line_4)]
 
-  @NEEDS_VERDICT
   async def test_orders_each_vouchers_lines_by_sort_order_regardless_of_fetch_order(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -309,7 +300,6 @@ class TestTaggingLines:
     assert res.status_code == 200
     assert [line["account_number"] for line in res.json()["data"]["vouchers"][0]["lines"]] == ["2641", "1930", "4010"]
 
-  @NEEDS_VERDICT
   async def test_caps_the_result_at_limit_vouchers_and_reports_total_capped(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -329,7 +319,6 @@ class TestTaggingLines:
     assert res.status_code == 200
     assert res.json()["data"] == {"vouchers": [], "total_capped": False}
 
-  @NEEDS_VERDICT
   async def test_include_annulled_pulls_in_a_counter_voucher_that_fell_outside_the_filters(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -347,7 +336,6 @@ class TestTaggingLines:
     default = await client.get("/dimensions/tagging/lines")
     assert default.json()["data"]["vouchers"] == []
 
-  @NEEDS_VERDICT
   async def test_include_annulled_skips_the_counter_fetch_when_both_legs_already_qualified(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -369,7 +357,6 @@ class TestTaggingLines:
     # The browse and the line read, no counter query.
     assert len(statements) == 2
 
-  @NEEDS_VERDICT
   async def test_marks_the_vouchers_behind_a_period_lock_with_the_reason_and_leaves_the_open_ones_unmarked(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:

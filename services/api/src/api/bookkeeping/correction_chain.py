@@ -1,15 +1,15 @@
 """How deep a verifikat sits in a rättelse chain, and which verifikat of it stands (port of
-lib/core/bookkeeping/correction-chain.ts, ported early by bookkeeping.api.01 for reverseEntry's chain-depth guard;
-liveEntryOf by bookkeeping.delta.18 for the accrual service)."""
+lib/core/bookkeeping/correction-chain.ts, at f55bc8614 since bookkeeping.delta.26)."""
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.db_error import db_error
 
 # A storno/rättelse on an entry this many backward hops deep is refused unless the caller opts in (allowDeepChain).
@@ -26,64 +26,34 @@ class CorrectionChainInfo:
   root_voucher: str | None
 
 
-def _parent(row: dict[str, Any]) -> Any:
-  # `correction_of_id ?? reverses_id ?? null`
-  return row.get("correction_of_id") if row.get("correction_of_id") is not None else row.get("reverses_id")
-
-
-async def correction_chain_depth(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> CorrectionChainInfo:
-  """Walk correction_of_id / reverses_id backwards from `entry` (a journal_entries row) to the chain root."""
-  visited = {str(entry["id"])}
-  depth = 0
-  root = entry
-  parent_id = _parent(entry)
-
-  while parent_id and depth < MAX_CHAIN_WALK:
-    if str(parent_id) in visited:
-      break
-    visited.add(str(parent_id))
-    try:
-      async with session.begin_nested():
-        parent = (
-          (
-            await session.execute(
-              text(
-                "SELECT id, correction_of_id, reverses_id, voucher_series, voucher_number FROM journal_entries"
-                + " WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c"
-              ),
-              {"id": str(parent_id), "c": str(company_id)},
-            )
-          )
-          .mappings()
-          .one_or_none()
-        )
-    except DBAPIError:
-      break
-    if parent is None:
-      break
-    depth += 1
-    root = dict(parent)
-    parent_id = _parent(root)
-
+@dataclass(frozen=True, slots=True)
+class _ChainWalk:
+  depth: int
+  root: dict[str, Any]
   # Only a node with no backward link is the genuine chain root; an early stop (broken link, cycle, MAX_CHAIN_WALK)
-  # leaves the last node reached, which is not presented as the root.
-  reached_root = _parent(root) is None
-  root_voucher = (
-    f"{root['voucher_series']}{root['voucher_number']}"
-    if depth > 0 and reached_root and root.get("voucher_series") and root.get("voucher_number") is not None
-    else None
-  )
-  return CorrectionChainInfo(depth=depth, root_voucher=root_voucher)
+  # leaves the last node reached.
+  reached_root: bool
+  # The failed read that ended the walk, other than a parent not found.
+  read_error: DBAPIError | None = None
 
 
-async def corrected_original_of(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> dict[str, Any] | None:
-  """correctedOriginalOf (ported early by bookkeeping.delta.20, whose reverse_entry reads it): the verifikat a chain of
-  rättelser corrects, walking correction_of_id only, as {id, source_type, source_id}; None when the walk stopped
-  before the root (parent not found, cycle, MAX_CHAIN_WALK). A failed read raises."""
+async def _walk_to_chain_root(
+  session: AsyncSession, company_id: UUID | str, entry: dict[str, Any], links: Literal["both", "correction"] = "both"
+) -> _ChainWalk:
+  """Walk correction_of_id / reverses_id backwards from `entry` (a journal_entries row), one query per hop, capped at
+  MAX_CHAIN_WALK; an entry with no links costs none. `links` "correction" follows correction_of_id alone, so the walk
+  ends at a storno instead of passing it."""
+
+  def back_link(row: dict[str, Any]) -> Any:
+    correction_of = row.get("correction_of_id")
+    return correction_of if correction_of is not None or links == "correction" else row.get("reverses_id")
+
   visited = {str(entry["id"])}
   depth = 0
   root = entry
-  parent_id = root.get("correction_of_id")
+  parent_id = back_link(entry)
+  read_error: DBAPIError | None = None
+
   while parent_id and depth < MAX_CHAIN_WALK:
     if str(parent_id) in visited:
       break
@@ -105,15 +75,50 @@ async def corrected_original_of(session: AsyncSession, company_id: UUID | str, e
           .one_or_none()
         )
     except DBAPIError as e:
-      raise db_error(e, "correction chain: corrected original") from e
+      read_error = e
+      break
     if parent is None:
       break
     depth += 1
     root = dict(parent)
-    parent_id = root.get("correction_of_id")
-  if root.get("correction_of_id") is not None:
+    parent_id = back_link(root)
+
+  return _ChainWalk(depth, root, back_link(root) is None, read_error)
+
+
+async def correction_chain_depth(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> CorrectionChainInfo:
+  """How many backward hops `entry` sits from its chain root, and the root's voucher ref."""
+  walk = await _walk_to_chain_root(session, company_id, entry)
+  root = walk.root
+  # Presenting a node short of the root as the root would mislead.
+  named = walk.depth > 0 and walk.reached_root and root.get("voucher_series") and root.get("voucher_number") is not None
+  return CorrectionChainInfo(depth=walk.depth, root_voucher=format_voucher(root) if named else None)
+
+
+def _root_with_source(walk: _ChainWalk) -> dict[str, Any] | None:
+  """CorrectionChainRoot: {id, source_type, source_id}, or None when the walk stopped before the root."""
+  if not walk.reached_root:
     return None
-  return {"id": str(root["id"]), "source_type": root.get("source_type"), "source_id": root.get("source_id")}
+  return {"id": str(walk.root["id"]), "source_type": walk.root.get("source_type"), "source_id": walk.root.get("source_id")}
+
+
+async def correction_chain_root(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> dict[str, Any] | None:
+  """correctionChainRoot: the original a storno or correction descends from, with its own source columns: a storno is
+  booked as 'storno' and a correction as 'correction', so what the chain books (an invoice, a periodisering) is read off
+  its root. An entry outside any chain is its own root. None when the walk stopped before the root (broken link, cycle,
+  MAX_CHAIN_WALK)."""
+  return _root_with_source(await _walk_to_chain_root(session, company_id, entry))
+
+
+async def corrected_original_of(session: AsyncSession, company_id: UUID | str, entry: dict[str, Any]) -> dict[str, Any] | None:
+  """correctedOriginalOf: the verifikat a correction corrects, followed back over correction_of_id alone, through
+  corrections of corrections, to the first one that corrects nothing. Unlike correction_chain_root it does not continue
+  over a storno's reverses_id: a correction of a storno corrects that storno. None when the walk stopped before the root
+  (parent not found, cycle, MAX_CHAIN_WALK); raises when a read fails."""
+  walk = await _walk_to_chain_root(session, company_id, entry, "correction")
+  if walk.read_error is not None:
+    raise db_error(walk.read_error, "correction chain: corrected original") from walk.read_error
+  return _root_with_source(walk)
 
 
 @dataclass(slots=True)

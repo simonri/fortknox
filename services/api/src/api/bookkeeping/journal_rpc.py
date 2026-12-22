@@ -33,13 +33,16 @@ from api.common.db.statement_timeout import apply_rpc_statement_timeout
 
 
 class RpcError(Exception):
-  """A RAISE EXCEPTION of the ported function: its message and SQLSTATE (PostgREST's error.message / error.code)."""
+  """A RAISE EXCEPTION of the ported function: its message, SQLSTATE, HINT and DETAIL (PostgREST's error.message,
+  error.code, error.hint, error.details)."""
 
-  def __init__(self, message: str, code: str = "P0001") -> None:
+  def __init__(self, message: str, code: str = "P0001", *, hint: str | None = None, details: str | None = None) -> None:
     super().__init__(message)
     self.message = message
     self.code = code
     self.sqlstate = code
+    self.hint = hint
+    self.details = details
 
 
 def as_rpc_error[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:

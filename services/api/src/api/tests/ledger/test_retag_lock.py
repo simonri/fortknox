@@ -2,8 +2,7 @@
 check a retag asks before the write, read from the same period verdict every other door reads (period_lock_verdict).
 The preview and the commit both call retag_block_of, so what this pins is what both answer.
 
-- retag_block_of reads period_lock_verdict, bookkeeping's PortStub (api.bookkeeping.period_status): its seven cases
-  are needs_stub until bookkeeping ports period-status.ts.
+- retag_block_of reads period_lock_verdict (api.bookkeeping.period_status).
 - fetch_retag_lock_facts runs on real rows: the TS's queued answers are the company's settings and fiscal periods.
   Its read failures are driver errors raised by the session.
 - Of "what a door says about the lines left untagged", the sentence and warning cases are in test_retag_service.py
@@ -26,8 +25,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-NEEDS_VERDICT = pytest.mark.needs_stub("api.bookkeeping.period_status.period_lock_verdict")
-
 OPEN: dict[str, Any] = {"id": "period-open", "is_closed": False, "locked_at": None}
 LOCKED: dict[str, Any] = {"id": "period-locked", "is_closed": False, "locked_at": "2026-02-01T00:00:00Z"}
 CLOSED: dict[str, Any] = {"id": "period-closed", "is_closed": True, "locked_at": "2026-02-01T00:00:00Z"}
@@ -37,7 +34,6 @@ def facts(lock_through: str | None = None) -> RetagLockFacts:
   return RetagLockFacts(lock_through=lock_through, periods={p["id"]: p for p in (OPEN, LOCKED, CLOSED)})  # type: ignore[misc]
 
 
-@NEEDS_VERDICT
 class TestRetagBlockOf:
   def test_lets_a_line_in_an_open_period_after_the_lock_date_through(self) -> None:
     assert retag_block_of(facts("2026-01-31"), {"entry_date": "2026-02-01", "fiscal_period_id": "period-open"}) is None

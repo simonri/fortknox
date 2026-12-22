@@ -420,7 +420,7 @@ class TestCorrectMetadata:
     assert res.status_code == 409
     assert "låst" in res.json()["error"]["message"]
 
-  @pytest.mark.needs_stub("correct_entry_metadata's booked salary run branch (migration 20261128170000) and its refusal mapping (bookkeeping.delta.26)")
+  @pytest.mark.needs_stub("correct_entry_metadata's booked salary run branch (migration 20261128170000, bookkeeping.delta.29)")
   async def test_answers_a_date_change_of_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession
   ) -> None:
@@ -466,15 +466,16 @@ class TestCorrectMetadata:
     assert [a[1:4] for a in meet_bank_rows.args] == [(s.company_id, s.user_id, str(entry_id))]
 
   async def test_sends_null_for_omitted_fields(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch, meet_bank_rows: Any) -> None:
+    entry_id = str(uuid4())
     calls = replace(
       monkeypatch,
       engine,
       "correct_entry_metadata",
       returns={"changed": True, "log_id": "log-2", "old_entry_date": "2026-07-01", "new_entry_date": "2026-07-01"},
     )
-    res = await client.post(f"{URL}/entry-1/correct-metadata", json={"description": "Bara texten"})
+    res = await client.post(f"{URL}/{entry_id}/correct-metadata", json={"description": "Bara texten"})
     assert res.status_code == 200
-    assert calls.args[0][1:] == (s.company_id, "entry-1", "Bara texten", None, s.user_id)
+    assert calls.args[0][1:] == (s.company_id, entry_id, "Bara texten", None, s.user_id)
     # Only the text changed: the verifikat books what it booked before.
     assert meet_bank_rows.args == []
 
@@ -519,9 +520,7 @@ class TestStrikeLines:
     # A refused rättelse changed nothing: no bank row is met.
     assert meet_bank_rows.args == []
 
-  @pytest.mark.needs_stub(
-    "correct_entry_lines_inline's booked salary run branch (migration 20261128170000, bookkeeping.delta.29) and its refusal mapping (bookkeeping.delta.26)"
-  )
+  @pytest.mark.needs_stub("correct_entry_lines_inline's booked salary run branch (migration 20261128150000, bookkeeping.delta.29)")
   async def test_answers_a_booked_salary_runs_verifikat_as_409_salary_run_correction_own_flow(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, meet_bank_rows: Any
   ) -> None:
@@ -725,7 +724,7 @@ class TestRecordate:
 # ── rattelse-log ─────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def labels_from_users(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+async def labels_from_users(session: AsyncSession, user_ids: list[str], company_id: Any) -> dict[str, str]:
   """behandlingshistorik.ts resolveUserLabelsFromProfiles, against Fortknox's users table (reports owns it)."""
   rows = await session.execute(text("SELECT id::text, email, email FROM users WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": user_ids})
   return {r[0]: r[1] or r[2] for r in rows if r[1] or r[2]}
@@ -782,11 +781,10 @@ class TestRattelseLog:
     assert data[0]["actor_label"] == user.email
     assert data[1]["actor_label"] == user.email
 
-  @pytest.mark.needs_stub("journal_entry_corrections.get_journal_entry_rattelse_log rattelse_actor_names fallback (bookkeeping.delta.26)")
+  @pytest.mark.needs_stub("api.reports.service.resolve_user_labels_from_profiles")
   async def test_names_who_struck_a_line_after_their_account_was_deleted_from_the_names_this_company_keeps(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    replace(monkeypatch, reports, "resolve_user_labels_from_profiles", returns={})
     gone = uuid4()
     await session.execute(
       text("INSERT INTO rattelse_actor_names (company_id, user_id, email, full_name) VALUES (:c, :u, 'bo@example.se', 'Bo Berg')"),

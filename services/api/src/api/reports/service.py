@@ -196,9 +196,10 @@ def resolve_outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outs
   raise PortStub("src/lib/reports/reskontra-payments.ts:resolveOutstandingAsOf")
 
 
-async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str]) -> dict[str, str]:
+async def resolve_user_labels_from_profiles(session: AsyncSession, user_ids: list[str], company_id: UUID | str) -> dict[str, str]:
   """src/lib/reports/behandlingshistorik.ts resolveUserLabelsFromProfiles: each user's label (email, else full name)
-  by user id, for the users that have one. Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
+  by user id, for the users that have one; an id without one is looked up in rattelse_actor_names next, the name
+  erasure kept for this company only (BFL 5 kap. 5 §, 7 kap. 2 §). Stub (PLAN 4.10) for bookkeeping.api.02's rättelse log."""
   raise PortStub("src/lib/reports/behandlingshistorik.ts:resolveUserLabelsFromProfiles")
 
 

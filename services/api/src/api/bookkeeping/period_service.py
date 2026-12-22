@@ -1,6 +1,7 @@
 """Fiscal period transitions: lock, unlock, close, klarmarkera and its undo, the next-period lookup and the period
 status for a date, and the next period's creation (port of lib/core/bookkeeping/period-service.ts, whole; ported early
-by bookkeeping.api.01, createNextPeriod with the year-end service).
+by bookkeeping.api.01, createNextPeriod with the year-end service). The period status for a date is period_status's,
+re-exported here as the TS does.
 
 The functions raise a plain error with the TS's message on a refusal. At the f55bc8614 pin the refusals of lock_period
 (brought there early by bookkeeping.delta.03 for the lock route) and of unlock, klarmarkera and its undo
@@ -16,7 +17,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 import structlog
@@ -24,7 +25,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row, pg_value
+from api.bookkeeping.period_status import PeriodStatusForDate, PeriodStatusValue, resolve_period_status_for_date
+from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_error_message, pg_row
 from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import, sie_hold_refusal
 from api.bookkeeping.suggest_fiscal_period import fiscal_year_name, next_fiscal_year_range
 from api.bookkeeping.validate_period_duration import validate_period_duration
@@ -35,6 +37,8 @@ from api.common.user_facing import user_facing
 from api.events.bus import event_bus
 from api.events.types import PeriodLocked, PeriodUnlocked, event
 from api.transactions import service as banking
+
+__all__ = ["PeriodStatusForDate", "PeriodStatusValue", "resolve_period_status_for_date"]
 
 log = structlog.get_logger("period-service")
 # The period decisions' audit row: its failure has to reach the observability sink.
@@ -646,79 +650,3 @@ async def resolve_previous_fiscal_period(session: AsyncSession, company_id: UUID
   except DBAPIError as e:
     raise PeriodServiceError(f"Failed to read the previous fiscal year: {pg_error_message(e)}") from e
   return pg_row(by_date) if by_date is not None else None
-
-
-type PeriodStatusValue = Literal["open", "locked", "closed"]
-
-
-@dataclass(frozen=True, slots=True)
-class PeriodStatusForDate:
-  period_id: str | None
-  status: PeriodStatusValue
-  # For `locked`: the period's locked_at or the company-wide bookkeeping_locked_through; None otherwise.
-  lock_date: str | None
-  # True when the lock lookup itself failed; `status` is then `locked` (fail closed).
-  lookup_failed: bool | None = None
-
-
-def _period_lookup_failed(company_id: UUID | str, date: str, stage: str, error: Any) -> PeriodStatusForDate:
-  log.error("period status lookup failed, failing closed", companyId=str(company_id), date=date, stage=stage, reason=str(error))
-  return PeriodStatusForDate(period_id=None, status="locked", lock_date=None, lookup_failed=True)
-
-
-async def resolve_period_status_for_date(session: AsyncSession, company_id: UUID | str, date: str) -> PeriodStatusForDate:
-  """Can a verifikation with this entry_date be posted right now? The company-wide bookkeeping_locked_through, then
-  the fiscal period covering the date. Fails CLOSED: a failed lookup reports `locked` with lookup_failed."""
-  # Layer 1: company-wide lock date.
-  try:
-    async with session.begin_nested():
-      settings_rows = (await session.execute(text("SELECT bookkeeping_locked_through FROM company_settings WHERE company_id = :c"), {"c": company_id})).all()
-    if len(settings_rows) > 1:
-      raise ValueError(SINGLE_ROW_MESSAGE)
-  except Exception as e:
-    return _period_lookup_failed(company_id, date, "company_settings", e)
-  lock_through = pg_value(settings_rows[0][0]) if settings_rows else None
-  if lock_through and date <= lock_through:
-    # The covering period, for widget greying; a failure here only costs the period_id.
-    try:
-      async with session.begin_nested():
-        covering = (
-          await session.execute(
-            text("SELECT id FROM fiscal_periods WHERE company_id = :c AND period_start <= CAST(:d AS text)::date AND period_end >= CAST(:d AS text)::date"),
-            {"c": company_id, "d": date},
-          )
-        ).all()
-    except Exception:
-      covering = []
-    return PeriodStatusForDate(period_id=str(covering[0][0]) if len(covering) == 1 else None, status="locked", lock_date=lock_through)
-
-  # Layer 2: fiscal period status.
-  try:
-    async with session.begin_nested():
-      rows = (
-        (
-          await session.execute(
-            text(
-              "SELECT id, is_closed, locked_at FROM fiscal_periods"
-              + " WHERE company_id = :c AND period_start <= CAST(:d AS text)::date AND period_end >= CAST(:d AS text)::date"
-            ),
-            {"c": company_id, "d": date},
-          )
-        )
-        .mappings()
-        .all()
-      )
-    if len(rows) > 1:
-      raise ValueError(SINGLE_ROW_MESSAGE)
-  except Exception as e:
-    return _period_lookup_failed(company_id, date, "fiscal_periods", e)
-
-  if not rows:
-    # No covering period: open at this layer; the engine's ensure-period helper creates one on write.
-    return PeriodStatusForDate(period_id=None, status="open", lock_date=None)
-  period = pg_row(rows[0])
-  if period["is_closed"]:
-    return PeriodStatusForDate(period_id=period["id"], status="closed", lock_date=None)
-  if period["locked_at"]:
-    return PeriodStatusForDate(period_id=period["id"], status="locked", lock_date=period["locked_at"])
-  return PeriodStatusForDate(period_id=period["id"], status="open", lock_date=None)
