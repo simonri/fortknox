@@ -11843,7 +11843,6 @@
     "import_duplicate_rows_body": "Raderna finns redan i bokföringen och hoppas över automatiskt vid importen. Inget importeras dubbelt.",
     "create_manual_desc": "Kontanter, egna utlägg",
     "batch_ignore_open_reconciliation": "Avstämning",
-    "batch_ignore_open_reconciliation_alt": "Öppna Bankavstämning",
     "footer_to_handle": "{count, plural, =0 {Inget att hantera} =1 {1 att hantera} other {# att hantera}}",
     "recon_attn": "{count, plural, one {1 obokförd banktransaktion: bankavstämningen kan hitta automatiska träffar mot befintliga verifikationer.} other {# obokförda banktransaktioner: bankavstämningen kan hitta automatiska träffar mot befintliga verifikationer.}}",
     "recon_attn_action": "Förhandsgranska träffar"

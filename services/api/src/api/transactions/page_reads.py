@@ -29,7 +29,6 @@ from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.invoices.service import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES, OPEN_ROT_RUT_PAYOUT_STATUSES
 from api.transactions.endpoints import router as transactions_router
-from api.transactions.migration_coverage import fetch_migration_coverage_end
 
 router = transactions_router  # registers on the module's one router
 
@@ -92,7 +91,9 @@ async def bank_connection_status(ctx: RouteContext) -> Response:
 # it. A failure answers 500 with the error, as before, and the browser half (apps/web/src/lib/transactions/
 # page-reads.ts) resolves `{ data, error }` so the page keeps its error branches.
 
-# '*, transaction_voucher_links(journal_entry_id, role, journal_entry:journal_entries(voucher_series, voucher_number))'
+# '*, transaction_voucher_links(journal_entry_id, role, journal_entry:journal_entries(voucher_series, voucher_number)),
+#  parts_count:bank_transaction_parts(count)': parts_count is how many parts the row's Bankgirot split has, in
+# PostgREST's `[{count}]` shape.
 _TRANSACTION_LIST_SELECT = """
   t.*,
   COALESCE((
@@ -103,7 +104,16 @@ _TRANSACTION_LIST_SELECT = """
                         FROM journal_entries je WHERE je.id = l.journal_entry_id AND je.company_id = t.company_id)
     ))
     FROM transaction_voucher_links l WHERE l.transaction_id = t.id AND l.company_id = t.company_id
-  ), '[]'::json) AS transaction_voucher_links
+  ), '[]'::json) AS transaction_voucher_links,
+  (SELECT json_build_array(json_build_object('count', count(*)))
+   FROM bank_transaction_parts p WHERE p.transaction_id = t.id AND p.company_id = t.company_id) AS parts_count
+"""
+
+# The window's rows can be booked: is_booked tells a stale pointer from a live one (withLivePointer on the page). The
+# pending backlog never is, and it can be thousands. The EXISTS is Accounted's
+# `is_booked(transactions)` computed column (20261101180100_one_open_bank_row.sql), inlined there too for speed.
+_TRANSACTION_WINDOW_SELECT = f"""{_TRANSACTION_LIST_SELECT},
+  EXISTS (SELECT 1 FROM bank_row_anchors a WHERE a.company_id = t.company_id AND a.transaction_id = t.id) AS is_booked
 """
 
 _ROT_RUT_REQUEST_SELECT = """
@@ -161,23 +171,27 @@ async def _ids(request: Request, *keys: str) -> dict[str, list[str]]:
   return out
 
 
+def _period_sql(params: dict[str, Any], start: str | None, end: str | None) -> str:
+  if not (start and end):
+    return ""
+  params.update(start=start, end=end)
+  return " AND t.date >= CAST(CAST(:start AS text) AS date) AND t.date <= CAST(CAST(:end AS text) AS date)"
+
+
 @router.get("/transactions/page-window", summary="A newest-first page of the transactions list", response_model=None)
 @with_route_context("transaction.page_window")
 async def transactions_page_window(request: Request, ctx: RouteContext) -> Response:
-  """The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+  """The page's window and load-more query: `.select(TRANSACTION_WINDOW_SELECT).eq('company_id')`, narrowed to
   `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`."""
   q = request.query_params
   start, end = q.get("start"), q.get("end")
   offset = max(_int(q.get("offset"), 0), 0)
   limit = max(_int(q.get("limit"), 50), 0)
-  where = "t.company_id = :c"
   params: dict[str, Any] = {"c": ctx.company_id, "offset": offset, "limit": limit}
-  if start and end:
-    where += " AND t.date >= CAST(CAST(:start AS text) AS date) AND t.date <= CAST(CAST(:end AS text) AS date)"
-    params.update(start=start, end=end)
+  where = "t.company_id = :c" + _period_sql(params, start, end)
   try:
     data = await _rows(
-      ctx, f"SELECT {_TRANSACTION_LIST_SELECT} FROM transactions t WHERE {where} ORDER BY t.date DESC, t.id ASC OFFSET :offset LIMIT :limit", params
+      ctx, f"SELECT {_TRANSACTION_WINDOW_SELECT} FROM transactions t WHERE {where} ORDER BY t.date DESC, t.id ASC OFFSET :offset LIMIT :limit", params
     )
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
@@ -201,17 +215,47 @@ async def transactions_pending_rows(ctx: RouteContext) -> Response:
   return _json({"data": data})
 
 
-@router.get("/transactions/pending-count", summary="How many rows are pending", response_model=None)
-@with_route_context("transaction.pending_count")
-async def transactions_pending_count(ctx: RouteContext) -> Response:
-  """`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`."""
+@router.get("/transactions/ignored-rows", summary="Every ignored row of a period", response_model=None)
+@with_route_context("transaction.ignored_rows")
+async def transactions_ignored_rows(request: Request, ctx: RouteContext) -> Response:
+  """Alla → Ignorerade (fetchAllRows over `.select(TRANSACTION_WINDOW_SELECT).eq('is_ignored', true)`, narrowed to
+  `[start, end]` when the period filter is set, date desc, id asc): every ignored row, not only those in the window."""
+  params: dict[str, Any] = {"c": ctx.company_id}
+  where = "t.company_id = :c AND t.is_ignored = true" + _period_sql(params, request.query_params.get("start"), request.query_params.get("end"))
   try:
-    rows = await _rows(
-      ctx, "SELECT count(*) AS n FROM transactions WHERE company_id = :c AND is_business IS NULL AND is_ignored = false", {"c": ctx.company_id}
-    )
+    data = await _rows(ctx, f"SELECT {_TRANSACTION_WINDOW_SELECT} FROM transactions t WHERE {where} ORDER BY t.date DESC, t.id ASC", params)
+  except PageReadFailed as e:
+    return _json({"error": str(e)}, 500)
+  return _json({"data": data})
+
+
+@router.get("/transactions/row-count", summary="How many bank rows the company has", response_model=None)
+@with_route_context("transaction.row_count")
+async def transactions_row_count(ctx: RouteContext) -> Response:
+  """`{count}` of `.select('id', {count: 'exact', head: true}).eq('company_id')`: a company with no row in any year
+  meets the start card instead of the period line."""
+  try:
+    rows = await _rows(ctx, "SELECT count(*) AS n FROM transactions WHERE company_id = :c", {"c": ctx.company_id})
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
   return _json({"count": int(rows[0]["n"])})
+
+
+@router.get("/transactions/giro-register", summary="The giro numbers the company has on file", response_model=None)
+@with_route_context("transaction.giro_register")
+async def transactions_giro_register(ctx: RouteContext) -> Response:
+  """loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the
+  company's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.
+  A read that fails leaves its part empty: a missing reading is never an error."""
+  params = {"c": ctx.company_id}
+  settings = await _soft(ctx, "SELECT bankgiro, plusgiro FROM company_settings WHERE company_id = :c", params)
+  cash_accounts = await _soft(ctx, "SELECT bankgiro, plusgiro FROM cash_accounts WHERE company_id = :c", params)
+  suppliers = await _soft(
+    ctx,
+    "SELECT id, name, bankgiro, plusgiro FROM suppliers WHERE company_id = :c AND (bankgiro IS NOT NULL OR plusgiro IS NOT NULL) ORDER BY id ASC",
+    params,
+  )
+  return _json({"data": {"own": [*(settings["data"] or []), *(cash_accounts["data"] or [])], "suppliers": suppliers["data"] or []}})
 
 
 @router.post("/transactions/potential-matches", summary="The match hints a page of transactions points at", response_model=None)
@@ -263,7 +307,8 @@ async def transactions_potential_matches(request: Request, ctx: RouteContext) ->
     await _soft(
       ctx,
       f"""SELECT {_ROT_RUT_REQUEST_SELECT} FROM rot_rut_payout_requests r
-          WHERE r.company_id = :c AND r.status = ANY(CAST(:statuses AS text[])) AND r.settlement_journal_entry_id IS NULL""",
+          WHERE r.company_id = :c AND r.status = ANY(CAST(:statuses AS text[])) AND r.settlement_journal_entry_id IS NULL
+          ORDER BY r.created_at DESC""",
       {"c": ctx.company_id, "statuses": list(OPEN_ROT_RUT_PAYOUT_STATUSES)},
     )
     if want_rot_rut
@@ -289,16 +334,19 @@ async def open_rot_rut_payout_requests(ctx: RouteContext) -> Response:
   return _json({"data": data})
 
 
-@router.get("/transactions/registered-expense-claims", summary="Every registered expense claim", response_model=None)
+@router.get("/transactions/registered-expense-claims", summary="Every expense claim that waits for a payout", response_model=None)
 @with_route_context("transaction.registered_expense_claims")
 async def registered_expense_claims(ctx: RouteContext) -> Response:
-  """fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
-  amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row."""
+  """fetchExpensePayoutMatches' claim pool (listExpenseClaimsAwaitingPayout): `expense_claims.select('id, employee_id, claimant_name, liability_account,
+  amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row, less the claims
+  on a payslip line of any run (salary repays those)."""
   try:
     data = await _rows(
       ctx,
-      """SELECT id, employee_id, claimant_name, liability_account, amount_sek, expense_date FROM expense_claims
-         WHERE company_id = :c AND status = 'registered' ORDER BY expense_date ASC, id ASC""",
+      """SELECT id, employee_id, claimant_name, liability_account, amount_sek, expense_date FROM expense_claims ec
+         WHERE company_id = :c AND status = 'registered'
+           AND NOT EXISTS (SELECT 1 FROM salary_line_items li WHERE li.company_id = :c AND li.source_expense_claim_id = ec.id)
+         ORDER BY expense_date ASC, id ASC""",
       {"c": ctx.company_id},
     )
   except PageReadFailed as e:
@@ -370,13 +418,6 @@ async def invoice_references(request: Request, ctx: RouteContext) -> Response:
   except DBAPIError as e:
     return _json({"error": get_error_message(e)}, 500)
   return _json({"data": refs})
-
-
-@router.get("/transactions/migration-coverage-end", summary="The last day the migrated books cover", response_model=None)
-@with_route_context("transaction.migration_coverage_end")
-async def migration_coverage_end(ctx: RouteContext) -> Response:
-  """fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null)."""
-  return _json({"end": await fetch_migration_coverage_end(ctx.session, ctx.company_id)})
 
 
 @router.get("/bank-connections/sync-list", summary="The bank connections the sync button acts on", response_model=None)

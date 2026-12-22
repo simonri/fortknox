@@ -6,12 +6,13 @@
  * - countBankSyncRowsSince: BankSyncSinceLastVisit's head count, GET /transactions/bank-sync-count.
  * - fetchBankConnectionStatus: BankSyncStatusChip's bank_connections select, GET /bank-connections/status.
  * - the page's own reads (the list window, the pending backlog and count, the match hints, the expense claims, the
- *   underlag-status reads, the invoice references, the migration coverage) and its dialogs' (the sync button's
+ *   underlag-status reads, the invoice references) and its dialogs' (the sync button's
  *   connections, the bulk dialog's templates, the invoice and supplier-invoice pickers), below.
  *
  * A network failure or a non-2xx answer resolves with `error` set, as supabase-js resolved (never rejected).
  */
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import type { GiroRegisterSource } from "./giro-counterparty";
 
 export interface PageReadError {
   message: string;
@@ -135,15 +136,36 @@ export async function fetchPendingTransactionRows<T>(): Promise<T[]> {
   return data;
 }
 
-/** The pending head count (`{ count }`; null on failure, as supabase-js handed back). */
-export async function countPendingTransactions(): Promise<{
+/**
+ * Every ignored row of the period (or of all years), newest first: what Alla → Ignorerade lists past the window
+ * (crm#1612). Rejects on failure, as fetchAllRows threw.
+ */
+export async function fetchIgnoredTransactionRows<T>(
+  bounds?: { start: string; end: string } | null,
+): Promise<T[]> {
+  const q = bounds ? `?${new URLSearchParams(bounds).toString()}` : "";
+  const { data, error } = await dataRead<T[]>(`/transactions/ignored-rows${q}`);
+  if (error || !data) throw new Error(error?.message ?? "ignored rows");
+  return data;
+}
+
+/** The head count of every bank row the company has, in any year (`{ count }`; null on failure). */
+export async function countTransactions(): Promise<{
   count: number | null;
   error: PageReadError | null;
 }> {
   const { body, error } = await readJson<{ count: number }>(
-    "/transactions/pending-count",
+    "/transactions/row-count",
   );
   return { count: body?.count ?? null, error };
+}
+
+/** loadGiroRegister's three reads (lib/transactions/giro-register): nothing on file when the request itself fails. */
+export async function fetchGiroRegisterSource(): Promise<GiroRegisterSource> {
+  const { data } = await dataRead<GiroRegisterSource>(
+    "/transactions/giro-register",
+  );
+  return data ?? { own: [], suppliers: [] };
 }
 
 export interface PotentialMatchReads<I, S, J, R> {
@@ -183,7 +205,7 @@ export async function fetchPotentialMatchReads<I, S, J, R>(input: {
   };
 }
 
-/** Every registered expense claim (fetchAllRows); rejects on failure. */
+/** Every registered expense claim that waits for a payout (listExpenseClaimsAwaitingPayout); rejects on failure. */
 export async function fetchRegisteredExpenseClaims<T>(): Promise<T[]> {
   const { data, error } = await dataRead<T[]>(
     "/transactions/registered-expense-claims",
@@ -231,14 +253,6 @@ export async function getInvoiceReferencesForJournalEntries(
   );
   if (error || !data) throw new Error(error?.message ?? "invoice references");
   return new Map(Object.entries(data));
-}
-
-/** fetchMigrationCoverageEnd: the last migrated day, or null (the lib swallowed its errors). */
-export async function fetchMigrationCoverageEnd(): Promise<string | null> {
-  const { body } = await readJson<{ end: string | null }>(
-    "/transactions/migration-coverage-end",
-  );
-  return body?.end ?? null;
 }
 
 export interface BankSyncConnectionRow {

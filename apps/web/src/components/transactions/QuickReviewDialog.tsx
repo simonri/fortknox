@@ -78,6 +78,7 @@ import {
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useDocumentExtraction } from "@/lib/hooks/use-document-extraction";
+import type { ReviewChoice } from "@/lib/transactions/review-choice";
 import type { EntityType, VatTreatment } from "@/types";
 import AiCategorizeProposal, {
   type AiProposalMeta,
@@ -99,6 +100,24 @@ import { VAT_TREATMENT_OPTIONS } from "./transaction-types";
 import VatTreatmentSelect from "./VatTreatmentSelect";
 
 interface QuickReviewDialogProps {
+  /**
+   * The row's own underlag was pinned here, or taken off (null): the page
+   * keeps its rows in step. Fortknox: accepted ahead of banking.delta.04; this
+   * dialog attaches underlag at booking only, so it has none to report.
+   */
+  onUnderlagChange?: (transactionId: string, documentId: string | null) => void;
+  /**
+   * What the review holds, on open and after every change. The page keeps a
+   * booking the person set (lib/transactions/review-choice.ts) for the row and
+   * the next open.
+   */
+  onProposalChange?: (transactionId: string, held: ReviewChoice) => void;
+  /**
+   * The account the review this one continues was going to activate at booking.
+   * Fortknox: accepted ahead of banking.delta.04; the account list here offers
+   * only active accounts, so no review activates one.
+   */
+  activateOnBooking?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transaction: TransactionWithInvoice | null;
@@ -149,6 +168,7 @@ export default function QuickReviewDialog({
   carriedUnderlag = null,
   assistantRead = null,
   onEditLines,
+  onProposalChange,
 }: QuickReviewDialogProps) {
   const t = useTranslations("tx_quick_review");
   const tCat = useTranslations("tx_categories");
@@ -162,6 +182,17 @@ export default function QuickReviewDialog({
   // What the review showed before the person took the assistant's pick: the
   // change line names it and Ångra restores it. Null until a pick is taken.
   const [previous, setPrevious] = useState<BookingProposal | null>(null);
+  // The page keeps a booking the person set for the next open of the row.
+  const reviewedId = transaction?.id ?? null;
+  const rowUnderlagKey = transaction?.document_id ?? null;
+  useEffect(() => {
+    if (reviewedId)
+      onProposalChange?.(reviewedId, {
+        proposal,
+        underlag_key: rowUnderlagKey,
+        activate: null,
+      });
+  }, [reviewedId, proposal, rowUnderlagKey, onProposalChange]);
   const catalogTemplate = templateBehind(proposal);
   const accountOverride =
     proposal.booking.kind === "account" ? proposal.booking.account : "";
@@ -263,6 +294,10 @@ export default function QuickReviewDialog({
   const handleAccountChange = useCallback(
     (account: string) => {
       if (!account) return;
+      // The booking is the person's from here on (withAccount), named by the account they picked.
+      const label = accounts.find(
+        (a) => a.account_number === account,
+      )?.account_name;
       setProposal((p) => {
         const current =
           p.booking.kind === "account"
@@ -275,10 +310,10 @@ export default function QuickReviewDialog({
           chosenByHand: !useDocVat,
           vatRegistered,
         });
-        return withAccount(p, account, vat, amountForLegs);
+        return withAccount(p, account, vat, amountForLegs, label);
       });
     },
-    [amountForLegs, underlagVatRate, useDocVat, vatRegistered],
+    [accounts, amountForLegs, underlagVatRate, useDocVat, vatRegistered],
   );
   // The assistant's pick, taken into this review: the proposal becomes the
   // account it named with its VAT. A pick that pre-filled on its own leaves

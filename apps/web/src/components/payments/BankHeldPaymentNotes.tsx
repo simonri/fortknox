@@ -20,3 +20,21 @@ export async function readBankHeldPaymentSentences(
   );
   return [];
 }
+
+/** The held payments behind a booking's supplier invoices, for the confirm dialogs: none until banking ports the read. */
+export function useBankHeldPaymentWarnings(
+  _supplierInvoiceIds: readonly string[],
+  _via: BankHeldPaymentVia,
+): { warnings: readonly never[]; failed: boolean; pending: boolean } {
+  markPortStub(
+    "src/components/payments/BankHeldPaymentNotes.tsx:useBankHeldPaymentWarnings",
+  );
+  return { warnings: [], failed: false, pending: false };
+}
+
+export function BankHeldPaymentNotes(_props: {
+  warnings: readonly unknown[];
+  failed?: boolean;
+}): null {
+  return null;
+}

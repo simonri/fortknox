@@ -31,7 +31,14 @@ import type {
 
 type OpenInvoice = Invoice & { customer?: Customer };
 
+import type { BatchAllocationPrefill } from "@/lib/transactions/parts-read";
+
 interface InvoicePickerProps {
+  /**
+   * Hand several ticked invoices to the batch allocation. Fortknox: accepted
+   * ahead of banking.delta.06, which adds the checkboxes.
+   */
+  onSelectSeveral?: (allocations: BatchAllocationPrefill[]) => void;
   transaction: TransactionWithInvoice;
   onSelect: (invoice: OpenInvoice) => void;
   /** Pick one or several open ROT/RUT begäran instead of an invoice

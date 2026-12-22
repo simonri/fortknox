@@ -11843,7 +11843,6 @@
     "import_duplicate_rows_body": "These rows already exist in your bookkeeping and are skipped automatically during import. Nothing is imported twice.",
     "create_manual_desc": "Cash, personal outlays",
     "batch_ignore_open_reconciliation": "Reconciliation",
-    "batch_ignore_open_reconciliation_alt": "Open Bank reconciliation",
     "footer_to_handle": "{count, plural, =0 {Nothing to handle} =1 {1 to handle} other {# to handle}}",
     "recon_attn": "{count, plural, one {1 unbooked bank transaction: the bank reconciliation can find automatic matches against existing vouchers.} other {# unbooked bank transactions: the bank reconciliation can find automatic matches against existing vouchers.}}",
     "recon_attn_action": "Preview matches"

@@ -25,6 +25,7 @@ import {
   fetchOpenInvoices,
   fetchOpenSupplierInvoices,
 } from "@/lib/transactions/page-reads";
+import type { BatchAllocationPrefill } from "@/lib/transactions/parts-read";
 import {
   cn,
   formatCurrency,
@@ -38,6 +39,12 @@ interface MatchAllocationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transaction: TransactionWithInvoice | null;
+  /**
+   * Allocations to start from (the row's Bankgirot split, one per suggested
+   * part). Null starts empty. Fortknox: accepted ahead of banking.delta.06,
+   * which picks them; nothing hands any over before the drawer's parts do.
+   */
+  initialAllocations?: BatchAllocationPrefill[] | null;
   onSuccess: () => void;
 }
 

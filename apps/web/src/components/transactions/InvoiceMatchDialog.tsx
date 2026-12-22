@@ -131,6 +131,24 @@ export interface ConfirmOpts {
   // for the payment date isn't available; the dialog asks the user to type
   // the rate from their bank statement. Same field flows to the route.
   manual_exchange_rate?: number;
+  // Where a customer's excess goes and the excess the preview showed: the
+  // route books exactly that or refuses (MATCH_OVERPAYMENT_CHANGED).
+  overpayment_account?: string;
+  overpayment_amount?: number;
+  // The payment provider's fee the preview booked on 6570: the route books
+  // exactly that or refuses (MATCH_PAYMENT_FEE_CHANGED).
+  fee_account?: string;
+  fee_amount?: number;
+  // Supplier match only: reverse the row's own categorization (storno) and
+  // book the payment instead. Sent only from the already-booked soft block.
+  storno_existing?: boolean;
+}
+
+export interface MatchAlreadyBooked {
+  journalEntryId: string | null;
+  voucher: string | null;
+  stornoAllowed: boolean;
+  message: string;
 }
 
 interface InvoiceMatchDialogProps {
@@ -140,6 +158,18 @@ interface InvoiceMatchDialogProps {
   isConfirming: boolean;
   onConfirm: (opts?: ConfirmOpts) => void;
   onLinkToExisting?: (journalEntryId: string) => void;
+  /**
+   * The row pays a krona or more above what the invoice owes: offer to carry
+   * the invoice into the batch allocation (PH 192). Fortknox: accepted ahead
+   * of banking.delta.06, which offers it.
+   */
+  onSplitAcrossInvoices?: () => void;
+  /**
+   * Set after the match was refused for a booked row: a soft block in place
+   * of the confirm. Fortknox: the refusal's sentence shows and the confirm is
+   * locked; banking.delta.06 brings the storno path.
+   */
+  alreadyBooked?: MatchAlreadyBooked | null;
 }
 
 function previewToEditable(line: PreviewLine): EditableLine {
@@ -181,6 +211,7 @@ export default function InvoiceMatchDialog({
   isConfirming,
   onConfirm,
   onLinkToExisting,
+  alreadyBooked = null,
 }: InvoiceMatchDialogProps) {
   const t = useTranslations("tx_invoice_match");
   const uiLocale = useLocale() === "en" ? ("en" as const) : ("sv" as const);
@@ -1171,6 +1202,12 @@ export default function InvoiceMatchDialog({
           </div>
         )}
 
+        {alreadyBooked && (
+          <p role="alert" className="text-sm text-destructive">
+            {alreadyBooked.message}
+          </p>
+        )}
+
         <DialogFooter>
           <Button
             variant="outline"
@@ -1183,6 +1220,7 @@ export default function InvoiceMatchDialog({
             onClick={() => handleConfirm()}
             disabled={
               isConfirming ||
+              alreadyBooked !== null ||
               isCheckingDuplicate ||
               // Blocked target: the route rejects this unconditionally, so the
               // button has no reachable success path.

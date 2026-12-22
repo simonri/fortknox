@@ -4,12 +4,13 @@
 
 import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
-import { ChevronDown, type LucideIcon, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import DocumentViewerPane from "@/components/bookkeeping/DocumentViewerPane";
+import type { Icon } from "@/components/icons";
 import type { TransactionWithInvoice } from "@/components/transactions/transaction-types";
 import {
   embeddedVoucherLabel,
@@ -30,7 +31,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 export interface DrawerAction {
   key: string;
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
   onSelect: () => void;
   destructive?: boolean;
 }

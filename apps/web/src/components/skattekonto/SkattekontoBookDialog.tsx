@@ -16,6 +16,10 @@ export default function SkattekontoBookDialog(_props: {
   onOpenChange: (open: boolean) => void;
   onBooked: (rowId: string, result: SkattekontoBatchRowResult) => void;
   onMatch?: () => void;
+  /** The ledger account the skattekonto books on (lib/skatteverket/skattekonto-account.ts). */
+  skattekontoAccount?: string;
+  /** The row was linked to a verifikat already in the books instead of booked. */
+  onLinked?: () => void;
 }) {
   markPortStub("src/components/skattekonto/SkattekontoBookDialog.tsx:default");
   return null;

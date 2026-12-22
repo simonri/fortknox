@@ -943,8 +943,6 @@ import type {
   MergeResponses,
   MergeUndoData,
   MergeUndoResponses,
-  MigrationCoverageEndData,
-  MigrationCoverageEndResponses,
   MigrationResetArchiveData,
   MigrationResetArchiveErrors,
   MigrationResetArchiveResponses,
@@ -1260,15 +1258,19 @@ import type {
   TouchBookingTemplateResponses,
   TransactionsData,
   TransactionsErrors,
+  TransactionsGiroRegisterData,
+  TransactionsGiroRegisterResponses,
+  TransactionsIgnoredRowsData,
+  TransactionsIgnoredRowsResponses,
   TransactionsPageWindowData,
   TransactionsPageWindowResponses,
-  TransactionsPendingCountData,
-  TransactionsPendingCountResponses,
   TransactionsPendingRowsData,
   TransactionsPendingRowsResponses,
   TransactionsPotentialMatchesData,
   TransactionsPotentialMatchesResponses,
   TransactionsResponses,
+  TransactionsRowCountData,
+  TransactionsRowCountResponses,
   TransactionUnderlagData,
   TransactionUnderlagErrors,
   TransactionUnderlagResponses,
@@ -6925,7 +6927,7 @@ export const bankConnectionStatus = <ThrowOnError extends boolean = false>(
 /**
  * A newest-first page of the transactions list
  *
- * The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+ * The page's window and load-more query: `.select(TRANSACTION_WINDOW_SELECT).eq('company_id')`, narrowed to
  * `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.
  */
 export const transactionsPageWindow = <ThrowOnError extends boolean = false>(
@@ -6961,20 +6963,60 @@ export const transactionsPendingRows = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * How many rows are pending
+ * Every ignored row of a period
  *
- * `{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.
+ * Alla → Ignorerade (fetchAllRows over `.select(TRANSACTION_WINDOW_SELECT).eq('is_ignored', true)`, narrowed to
+ * `[start, end]` when the period filter is set, date desc, id asc): every ignored row, not only those in the window.
  */
-export const transactionsPendingCount = <ThrowOnError extends boolean = false>(
-  options?: Options<TransactionsPendingCountData, ThrowOnError>,
-): RequestResult<TransactionsPendingCountResponses, unknown, ThrowOnError> =>
+export const transactionsIgnoredRows = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsIgnoredRowsData, ThrowOnError>,
+): RequestResult<TransactionsIgnoredRowsResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<
-    TransactionsPendingCountResponses,
+    TransactionsIgnoredRowsResponses,
     unknown,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/pending-count",
+    url: "/transactions/ignored-rows",
+    ...options,
+  });
+
+/**
+ * How many bank rows the company has
+ *
+ * `{count}` of `.select('id', {count: 'exact', head: true}).eq('company_id')`: a company with no row in any year
+ * meets the start card instead of the period line.
+ */
+export const transactionsRowCount = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsRowCountData, ThrowOnError>,
+): RequestResult<TransactionsRowCountResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TransactionsRowCountResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/row-count",
+    ...options,
+  });
+
+/**
+ * The giro numbers the company has on file
+ *
+ * loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the
+ * company's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.
+ * A read that fails leaves its part empty: a missing reading is never an error.
+ */
+export const transactionsGiroRegister = <ThrowOnError extends boolean = false>(
+  options?: Options<TransactionsGiroRegisterData, ThrowOnError>,
+): RequestResult<TransactionsGiroRegisterResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TransactionsGiroRegisterResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/giro-register",
     ...options,
   });
 
@@ -7023,10 +7065,11 @@ export const openRotRutPayoutRequests = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Every registered expense claim
+ * Every expense claim that waits for a payout
  *
- * fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
- * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.
+ * fetchExpensePayoutMatches' claim pool (listExpenseClaimsAwaitingPayout): `expense_claims.select('id, employee_id, claimant_name, liability_account,
+ * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row, less the claims
+ * on a payslip line of any run (salary repays those).
  */
 export const registeredExpenseClaims = <ThrowOnError extends boolean = false>(
   options?: Options<RegisteredExpenseClaimsData, ThrowOnError>,
@@ -7077,24 +7120,6 @@ export const invoiceReferences = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/invoice-references",
-    ...options,
-  });
-
-/**
- * The last day the migrated books cover
- *
- * fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).
- */
-export const migrationCoverageEnd = <ThrowOnError extends boolean = false>(
-  options?: Options<MigrationCoverageEndData, ThrowOnError>,
-): RequestResult<MigrationCoverageEndResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    MigrationCoverageEndResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/migration-coverage-end",
     ...options,
   });
 

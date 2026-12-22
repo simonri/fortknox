@@ -6448,14 +6448,42 @@ export type TransactionsPendingRowsResponses = {
   200: unknown;
 };
 
-export type TransactionsPendingCountData = {
+export type TransactionsIgnoredRowsData = {
   body?: never;
   path?: never;
   query?: never;
-  url: "/transactions/pending-count";
+  url: "/transactions/ignored-rows";
 };
 
-export type TransactionsPendingCountResponses = {
+export type TransactionsIgnoredRowsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsRowCountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/row-count";
+};
+
+export type TransactionsRowCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type TransactionsGiroRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/transactions/giro-register";
+};
+
+export type TransactionsGiroRegisterResponses = {
   /**
    * Successful Response
    */
@@ -6526,20 +6554,6 @@ export type InvoiceReferencesData = {
 };
 
 export type InvoiceReferencesResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type MigrationCoverageEndData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/transactions/migration-coverage-end";
-};
-
-export type MigrationCoverageEndResponses = {
   /**
    * Successful Response
    */

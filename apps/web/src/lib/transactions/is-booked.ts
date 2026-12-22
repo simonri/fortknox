@@ -161,3 +161,15 @@ export function embeddedVoucherLabel(link: EmbeddedVoucherLink): string | null {
   if (!je || je.voucher_number == null) return null;
   return `${je.voucher_series ?? ""}${je.voucher_number}`;
 }
+
+/**
+ * A list row as the page shows it: a pointer that books nothing is no pointer,
+ * so the row offers Bokför. `is_booked` comes with a list read that names it.
+ */
+export function withLivePointer<
+  T extends { journal_entry_id: string | null; is_booked?: boolean | null },
+>(row: T): T {
+  return row.is_booked === false && row.journal_entry_id
+    ? { ...row, journal_entry_id: null }
+    : row;
+}

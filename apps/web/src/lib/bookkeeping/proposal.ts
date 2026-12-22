@@ -26,6 +26,7 @@ import {
   templateGroupHue,
 } from "./template-group-colors";
 import { isLibraryTemplateId } from "./template-library";
+import type { ReverseChargeKind } from "./vat-entries";
 
 /**
  * One booking proposal, whoever made it.
@@ -47,19 +48,26 @@ export type ProposalSource =
   | "catalog"
   | "counterparty"
   | "assistant"
-  | "manual";
+  | "manual"
+  | "clearing"
+  | "precedent";
 
 export type ProposalBooking =
   /** A catalog template: the server books the template's lines (entity-resolved). */
   | { kind: "template"; template_id: string; category: TransactionCategory }
   /** A learned counterpart rule: the server books the stored template's lines. */
   | { kind: "counterparty"; counterparty_template_id: string }
-  /** One business account and an explicit VAT treatment against the bank. */
+  /**
+   * One business account and an explicit VAT treatment against the bank.
+   * `reverse_charge_kind` names the basis box of a reverse-charge purchase
+   * (ruta 20/21/22); without it the engine books an EU service.
+   */
   | {
       kind: "account";
       account: string;
       vat_treatment: VatTreatment;
       category: TransactionCategory;
+      reverse_charge_kind?: ReverseChargeKind;
     };
 
 export interface BookingProposal {
@@ -85,7 +93,75 @@ export interface BookingProposal {
   rule_mode?: CategorizationTemplate["mode"];
   rule_own?: boolean;
   rule_requires_review?: boolean;
+  // Fortknox: the evidence below came ahead of bookkeeping.delta.22 for the direct-booking policy; the API sets it from
+  // banking.delta.03 on.
+  /** A learned counterpart rule a person set to always ask (categorization_templates.always_review). */
+  rule_always_review?: boolean;
+  /**
+   * A learned counterpart rule from an imported history (source 'sie_import')
+   * that no booking here has confirmed yet: it asks once
+   * (lib/transactions/direct-booking.ts ruleReviewFlags).
+   */
+  rule_import_unconfirmed?: boolean;
+  /**
+   * A booking review rule of the company matches this booking of the row
+   * (lib/booking-review, accounted#130 step 2): it is never booked without
+   * a person's review, on any path. Set by proposeForTransactions.
+   */
+  review_blocked?: boolean;
   has_underlag?: boolean;
+  /**
+   * A weak learned-counterpart match that the assistant's stored read had on
+   * its slate and booked on another account (lib/transactions/propose.ts).
+   * Still offered in the picker and to an agent, never the row's
+   * recommendation and never booked without a review.
+   */
+  contested?: boolean;
+  /**
+   * A learned counterpart matched on money moving against its learned
+   * direction (contradictsLearnedDirection in counterparty-templates.ts):
+   * money in from a counterpart booked as a cost, likely a refund or credit.
+   * The legs are shown mirrored, as the booking mirrors them, and it never
+   * books without a review (crm#1598).
+   */
+  direction_mismatch?: boolean;
+  /**
+   * The box the assistant's fresh read reports this reverse-charge purchase
+   * in, set only when it is not a box the proposal books (ruta 22 read,
+   * ruta 21 learned: accounted#37). Which box is right depends on the
+   * company that invoices, which is on the invoice, not in the history or
+   * the bank text. Also set on a purchase the proposal books with Swedish
+   * ingående moms when the read says the seller is abroad (crm#1498): a
+   * seller abroad charges no Swedish moms unless the invoice shows it. Never
+   * booked without a review; the review opens on the read's box with the
+   * proposal's one click away.
+   */
+  read_reverse_charge_kind?: ReverseChargeKind;
+  /**
+   * A learned counterpart of one pair that books reverse charge in the box it
+   * replays by default (ruta 21, an EU service), which neither its cost
+   * account nor the company's posted bookings of the counterparty confirm
+   * (lib/transactions/reverse-charge-box-evidence.ts). Ruta 22 is a seller
+   * outside the EU, and the pair never learned where the seller is, so it is
+   * never booked without a review.
+   */
+  reverse_charge_box_unconfirmed?: boolean;
+  /**
+   * A learned counterpart whose bookings carried moms that is no one Swedish
+   * rate of the net, such as a mixed invoice's (hasUnknownVat in
+   * counterparty-templates.ts). It books no moms of its own, so the
+   * underlag's moms is stated in a review: it is never booked without one,
+   * and never offered as momsfri.
+   */
+  vat_unknown?: boolean;
+  /**
+   * Set on the assistant's proposal for a row that one of the company's
+   * auto-learned mapping rows would have proposed for, where those rows are
+   * not read (lib/bookkeeping/mapping-engine.ts readsAutoLearnedMappingRules):
+   * the read stands where the rule stood, and never books without a review.
+   * Set by proposeForTransactions.
+   */
+  replaces_learned_rule?: boolean;
 }
 
 /** The leg that is not the bank: what the chip, the assistant and Claude call "the account". */
@@ -176,29 +252,75 @@ export function accountProposal(input: {
   };
 }
 
-/** The same proposal with the account or VAT the person changed in the review. */
+/**
+ * The same proposal booked as one business account with an explicit VAT
+ * treatment: what an account or VAT change by the person turns any proposal
+ * into. The template or rule no longer applies as-is, so the booking is the
+ * account against the bank, and theirs from here on (source 'manual': Din
+ * kontering, Vald av dig). What the proposal it replaces said about itself
+ * (its why, its confidence, the rule or read behind it) does not describe
+ * this booking and is left behind (PostHog 170). `label` names the account
+ * the person picked; a VAT change alone keeps the name. A reverse charge keeps
+ * the basis box the booking names.
+ */
 export function withAccount(
   p: BookingProposal,
   account: string,
   vat_treatment: VatTreatment,
   amount: number,
+  label?: string,
 ): BookingProposal {
   const category =
     p.booking.kind === "counterparty"
       ? categoryFallback(amount)
-      : p.booking.category;
+      : carriedCategory(p.booking.category, account, amount);
+  const kind =
+    p.booking.kind === "account" && vat_treatment === "reverse_charge"
+      ? p.booking.reverse_charge_kind
+      : undefined;
   return {
-    ...p,
-    booking: { kind: "account", account, vat_treatment, category },
+    template_id: `account:${account}`,
+    source: "manual",
+    booking: {
+      kind: "account",
+      account,
+      vat_treatment,
+      category,
+      ...(kind ? { reverse_charge_kind: kind } : {}),
+    },
+    name_sv: label ?? p.name_sv,
+    name_en: label ?? p.name_en,
+    group: "account",
     debit_account: amount < 0 ? account : "1930",
     credit_account: amount < 0 ? "1930" : account,
+    confidence: 1,
+    description_sv: "",
+    risk_level: "LOW",
+    requires_review: false,
     vat_treatment,
-    line_pattern: null,
+    default_dimensions: p.default_dimensions,
   };
 }
 
 function categoryFallback(amount: number): TransactionCategory {
   return amount < 0 ? "expense_other" : "income_other";
+}
+
+/**
+ * The category a booking keeps when someone names another account for it: an
+ * expense or income category carries over. 'private' (and 'uncategorized') does
+ * not, unless the new account is a balance-sheet one: the category path books
+ * those without a moms line whatever VAT treatment rides along (PostHog 170).
+ */
+export function carriedCategory(
+  category: TransactionCategory,
+  account: string,
+  amount: number,
+): TransactionCategory {
+  const booksMoms =
+    category.startsWith("expense_") || category.startsWith("income_");
+  if (booksMoms || account.startsWith("2")) return category;
+  return categoryFallback(amount);
 }
 
 /** The body POST /api/transactions/[id]/categorize books this proposal with. */
@@ -216,9 +338,11 @@ export function categorizeBodyFor(
   counterparty_template_id?: string;
   account_override?: string;
   vat_treatment?: VatTreatment;
+  reverse_charge_kind?: ReverseChargeKind;
   vat_amount?: number;
   dimensions?: Record<string, string>;
   inbox_item_id?: string;
+  proposal_id?: string;
 } {
   const dims =
     extras.dimensions && Object.keys(extras.dimensions).length > 0
@@ -227,6 +351,9 @@ export function categorizeBodyFor(
   const vatAmount =
     extras.vatAmount != null ? { vat_amount: extras.vatAmount } : {};
   const inbox = extras.inboxItemId ? { inbox_item_id: extras.inboxItemId } : {};
+  // Which suggestion the booking started from, for suggestion_log. A
+  // proposal the person built themselves names none.
+  const from = p.source === "manual" ? {} : { proposal_id: p.template_id };
   switch (p.booking.kind) {
     case "template":
       return {
@@ -236,6 +363,7 @@ export function categorizeBodyFor(
         ...dims,
         ...vatAmount,
         ...inbox,
+        ...from,
       };
     case "counterparty":
       return {
@@ -243,6 +371,7 @@ export function categorizeBodyFor(
         counterparty_template_id: p.booking.counterparty_template_id,
         ...dims,
         ...inbox,
+        ...from,
       };
     case "account":
       return {
@@ -250,9 +379,15 @@ export function categorizeBodyFor(
         category: p.booking.category,
         account_override: p.booking.account,
         vat_treatment: p.booking.vat_treatment,
+        // The basis box travels only with the treatment it belongs to.
+        ...(p.booking.vat_treatment === "reverse_charge" &&
+        p.booking.reverse_charge_kind
+          ? { reverse_charge_kind: p.booking.reverse_charge_kind }
+          : {}),
         ...dims,
         ...vatAmount,
         ...inbox,
+        ...from,
       };
   }
 }

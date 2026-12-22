@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FiscalScopeProvider } from "@/components/providers/FiscalScopeProvider";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import { Route } from "@/routes/_app/transactions";
@@ -91,10 +92,23 @@ const PENDING = {
   created_at: "2026-03-05T10:00:00Z",
 };
 
+/** Ignored long ago: outside the newest-first window, so only the ignored read holds it. */
+const IGNORED = {
+  ...PENDING,
+  id: "33333333-3333-4333-8333-333333333333",
+  date: "2024-01-02",
+  description: "Privat uttag",
+  is_ignored: true,
+  is_booked: false,
+};
+
 function respond(path: string): unknown {
   if (path.startsWith("/transactions/page-window")) return { data: [PENDING] };
   if (path === "/transactions/pending-rows") return { data: [PENDING] };
-  if (path === "/transactions/pending-count") return { count: 1 };
+  if (path.startsWith("/transactions/ignored-rows")) return { data: [IGNORED] };
+  if (path === "/transactions/giro-register")
+    return { data: { own: [], suppliers: [] } };
+  if (path === "/transactions/row-count") return { count: 2 };
   if (path === "/transactions/potential-matches")
     return {
       invoices: { data: [], error: null },
@@ -102,7 +116,6 @@ function respond(path: string): unknown {
       journal_entries: { data: [], error: null },
       rot_rut_payout_requests: { data: [], error: null },
     };
-  if (path === "/transactions/migration-coverage-end") return { end: null };
   return { data: [] };
 }
 
@@ -134,37 +147,83 @@ describe("/transactions", () => {
     );
   });
 
-  it("mounts and puts a pending row read through the API in the inbox", async () => {
-    apiFetch.mockImplementation(
-      async (path: string) =>
-        new Response(JSON.stringify(respond(path)), { status: 200 }),
-    );
+  async function mount(
+    answer: (path: string) => Response = (path) =>
+      new Response(JSON.stringify(respond(path)), { status: 200 }),
+  ) {
+    apiFetch.mockImplementation(async (path: string) => answer(path));
     const Page = Route.options.component;
-    expect(Page).toBeDefined();
-    if (!Page) return;
+    if (!Page) throw new Error("no component");
     await Page.preload?.();
+    const missing: string[] = [];
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <IntlProvider
           locale="sv"
           messages={sv}
-          onError={() => {}}
+          onError={(error) => missing.push(error.message)}
           timeZone="Europe/Stockholm"
         >
-          <Suspense>
-            <Page />
-          </Suspense>
+          <FiscalScopeProvider>
+            <Suspense>
+              <Page />
+            </Suspense>
+          </FiscalScopeProvider>
         </IntlProvider>
       </QueryClientProvider>,
     );
+    return missing;
+  }
 
-    await waitFor(() =>
-      expect(
-        apiFetch.mock.calls.some(([p]) =>
-          String(p).startsWith("/transactions/page-window"),
-        ),
-      ).toBe(true),
+  it("mounts and puts a pending row read through the API in the inbox", async () => {
+    const missing = await mount();
+
+    expect((await screen.findAllByText(/Clas Ohlson/)).length).toBeGreaterThan(
+      0,
     );
+    expect(
+      apiFetch.mock.calls.some(([p]) =>
+        String(p).startsWith("/transactions/page-window"),
+      ),
+    ).toBe(true);
+    // An ignored row is no work: it waits under Alla.
+    expect(screen.queryByText(/Privat uttag/)).toBeNull();
+    expect(missing).toEqual([]);
+  });
+
+  it("lists an ignored row older than the window under Alla, Ignorerade", async () => {
+    await mount();
+    await screen.findAllByText(/Clas Ohlson/);
+
+    fireEvent.click(
+      screen.getByRole("tab", { name: sv.transactions.mode_all }),
+    );
+    fireEvent.click(
+      await screen.findByRole("tab", {
+        name: new RegExp(sv.tx_history.filter_ignored),
+      }),
+    );
+
+    expect((await screen.findAllByText(/Privat uttag/)).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByText(/Clas Ohlson/)).toBeNull();
+  });
+
+  it("says the list could not load, with a retry that reads it again", async () => {
+    let failing = true;
+    await mount((path) =>
+      failing && path.startsWith("/transactions/page-window")
+        ? new Response(JSON.stringify({ error: "boom" }), { status: 500 })
+        : new Response(JSON.stringify(respond(path)), { status: 200 }),
+    );
+    const retry = await screen.findByRole("button", {
+      name: sv.common.retry,
+    });
+
+    failing = false;
+    fireEvent.click(retry);
+
     expect((await screen.findAllByText(/Clas Ohlson/)).length).toBeGreaterThan(
       0,
     );

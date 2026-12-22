@@ -42,6 +42,8 @@ export interface PotentialVoucher {
 
 // Shared transaction type with potential invoice data
 export interface TransactionWithInvoice extends Transaction {
+  /** Whether a live verifikat books the row, on the reads that name the column. */
+  is_booked?: boolean | null;
   potential_invoice?: Invoice & { customer?: Customer };
   potential_supplier_invoice?: SupplierInvoice;
   potential_rot_rut_payout?: PotentialRotRutPayout;
@@ -54,13 +56,17 @@ export interface TransactionWithInvoice extends Transaction {
    *  verifikat (#1553) or bulk-booked has journal_entry_id NULL and is booked
    *  through these. Read via getLinkedJournalEntryIds, never the pointer alone. */
   transaction_voucher_links?: EmbeddedVoucherLink[] | null;
+  /** How many parts the row's Bankgirot split has (bank_transaction_parts),
+   *  embedded by the list fetch as PostgREST's `[{ count }]`; the parts
+   *  themselves come from GET /transactions/[id]/parts in the drawer. */
+  parts_count?: { count: number }[] | null;
 }
 
 // Page view modes. 'review' is the migrator surface: rows whose sweep
 // suggestion awaits confirmation ("Granska migrerad historik"); the tab only
 // renders while such rows exist.
 export type ViewMode = "inbox" | "history" | "review";
-export type HistoryFilter = "all" | "business" | "private";
+export type { HistoryFilter } from "@/lib/transactions/history-filter";
 // Source filter (concept scene 10 account chooser), shared by both view modes:
 // everything, one cash account ('acct:<id>'), bank rows not yet tied to a
 // registered cash account ('bank:other'), all bank rows ('bank': the fallback

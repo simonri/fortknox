@@ -24,3 +24,17 @@ export function buildSupplierDescription(
     : `${prefix} ${invoiceNumber}`;
   return suffix ? `${base} ${suffix}` : base;
 }
+
+/**
+ * How a Swedish text names one supplier invoice: the supplier's own number,
+ * or, for an invoice without one, its ankomstnummer (the company's löpnummer
+ * for it in the leverantörsreskontra), so the text still says which invoice
+ * it is about. Empty only when neither is known.
+ */
+export function supplierInvoiceReference(
+  invoiceNumber: string | null | undefined,
+  arrivalNumber: number | null | undefined,
+): string {
+  if (invoiceNumber?.trim()) return invoiceNumber;
+  return arrivalNumber != null ? `ankomstnr ${arrivalNumber}` : "";
+}

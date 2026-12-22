@@ -379,7 +379,6 @@ import {
   matchSupplierInvoicePreview,
   merge,
   mergeUndo,
-  migrationCoverageEnd,
   migrationResetArchive,
   migrationResetExecute,
   migrationResetPreview,
@@ -510,10 +509,12 @@ import {
   taxDepreciationSave,
   touchBookingTemplate,
   transactions,
+  transactionsGiroRegister,
+  transactionsIgnoredRows,
   transactionsPageWindow,
-  transactionsPendingCount,
   transactionsPendingRows,
   transactionsPotentialMatches,
+  transactionsRowCount,
   transactionUnderlag,
   transitionOrder,
   unapproveRun,
@@ -1141,7 +1142,6 @@ import type {
   MatchSupplierInvoicePreviewError,
   MergeData,
   MergeUndoData,
-  MigrationCoverageEndData,
   MigrationResetArchiveData,
   MigrationResetArchiveError,
   MigrationResetExecuteData,
@@ -1329,10 +1329,12 @@ import type {
   TouchBookingTemplateError,
   TransactionsData,
   TransactionsError,
+  TransactionsGiroRegisterData,
+  TransactionsIgnoredRowsData,
   TransactionsPageWindowData,
-  TransactionsPendingCountData,
   TransactionsPendingRowsData,
   TransactionsPotentialMatchesData,
+  TransactionsRowCountData,
   TransactionUnderlagData,
   TransactionUnderlagError,
   TransitionOrderData,
@@ -9877,7 +9879,7 @@ export const transactionsPageWindowQueryKey = (
 /**
  * A newest-first page of the transactions list
  *
- * The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to
+ * The page's window and load-more query: `.select(TRANSACTION_WINDOW_SELECT).eq('company_id')`, narrowed to
  * `[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.
  */
 export const transactionsPageWindowOptions = (
@@ -9932,26 +9934,27 @@ export const transactionsPendingRowsOptions = (
     queryKey: transactionsPendingRowsQueryKey(options),
   });
 
-export const transactionsPendingCountQueryKey = (
-  options?: Options<TransactionsPendingCountData>,
-) => createQueryKey("transactionsPendingCount", options);
+export const transactionsIgnoredRowsQueryKey = (
+  options?: Options<TransactionsIgnoredRowsData>,
+) => createQueryKey("transactionsIgnoredRows", options);
 
 /**
- * How many rows are pending
+ * Every ignored row of a period
  *
- * `{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.
+ * Alla → Ignorerade (fetchAllRows over `.select(TRANSACTION_WINDOW_SELECT).eq('is_ignored', true)`, narrowed to
+ * `[start, end]` when the period filter is set, date desc, id asc): every ignored row, not only those in the window.
  */
-export const transactionsPendingCountOptions = (
-  options?: Options<TransactionsPendingCountData>,
+export const transactionsIgnoredRowsOptions = (
+  options?: Options<TransactionsIgnoredRowsData>,
 ) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof transactionsPendingCountQueryKey>
+    ReturnType<typeof transactionsIgnoredRowsQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await transactionsPendingCount({
+      const { data } = await transactionsIgnoredRows({
         ...options,
         ...queryKey[0],
         signal,
@@ -9959,7 +9962,70 @@ export const transactionsPendingCountOptions = (
       });
       return data;
     },
-    queryKey: transactionsPendingCountQueryKey(options),
+    queryKey: transactionsIgnoredRowsQueryKey(options),
+  });
+
+export const transactionsRowCountQueryKey = (
+  options?: Options<TransactionsRowCountData>,
+) => createQueryKey("transactionsRowCount", options);
+
+/**
+ * How many bank rows the company has
+ *
+ * `{count}` of `.select('id', {count: 'exact', head: true}).eq('company_id')`: a company with no row in any year
+ * meets the start card instead of the period line.
+ */
+export const transactionsRowCountOptions = (
+  options?: Options<TransactionsRowCountData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsRowCountQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsRowCount({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsRowCountQueryKey(options),
+  });
+
+export const transactionsGiroRegisterQueryKey = (
+  options?: Options<TransactionsGiroRegisterData>,
+) => createQueryKey("transactionsGiroRegister", options);
+
+/**
+ * The giro numbers the company has on file
+ *
+ * loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the
+ * company's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.
+ * A read that fails leaves its part empty: a missing reading is never an error.
+ */
+export const transactionsGiroRegisterOptions = (
+  options?: Options<TransactionsGiroRegisterData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof transactionsGiroRegisterQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionsGiroRegister({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionsGiroRegisterQueryKey(options),
   });
 
 /**
@@ -10028,10 +10094,11 @@ export const registeredExpenseClaimsQueryKey = (
 ) => createQueryKey("registeredExpenseClaims", options);
 
 /**
- * Every registered expense claim
+ * Every expense claim that waits for a payout
  *
- * fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,
- * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.
+ * fetchExpensePayoutMatches' claim pool (listExpenseClaimsAwaitingPayout): `expense_claims.select('id, employee_id, claimant_name, liability_account,
+ * amount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row, less the claims
+ * on a payslip line of any run (salary repays those).
  */
 export const registeredExpenseClaimsOptions = (
   options?: Options<RegisteredExpenseClaimsData>,
@@ -10114,36 +10181,6 @@ export const invoiceReferencesMutation = (
   };
   return mutationOptions;
 };
-
-export const migrationCoverageEndQueryKey = (
-  options?: Options<MigrationCoverageEndData>,
-) => createQueryKey("migrationCoverageEnd", options);
-
-/**
- * The last day the migrated books cover
- *
- * fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).
- */
-export const migrationCoverageEndOptions = (
-  options?: Options<MigrationCoverageEndData>,
-) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof migrationCoverageEndQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await migrationCoverageEnd({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: migrationCoverageEndQueryKey(options),
-  });
 
 export const bankConnectionSyncListQueryKey = (
   options?: Options<BankConnectionSyncListData>,

@@ -9996,7 +9996,7 @@
           "transactions"
         ],
         "summary": "A newest-first page of the transactions list",
-        "description": "The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
+        "description": "The page's window and load-more query: `.select(TRANSACTION_WINDOW_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
         "operationId": "transactions_page_window",
         "responses": {
           "200": {
@@ -10040,14 +10040,64 @@
         ]
       }
     },
-    "/transactions/pending-count": {
+    "/transactions/ignored-rows": {
       "get": {
         "tags": [
           "transactions"
         ],
-        "summary": "How many rows are pending",
-        "description": "`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.",
-        "operationId": "transactions_pending_count",
+        "summary": "Every ignored row of a period",
+        "description": "Alla \u2192 Ignorerade (fetchAllRows over `.select(TRANSACTION_WINDOW_SELECT).eq('is_ignored', true)`, narrowed to\n`[start, end]` when the period filter is set, date desc, id asc): every ignored row, not only those in the window.",
+        "operationId": "transactions_ignored_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/row-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "How many bank rows the company has",
+        "description": "`{count}` of `.select('id', {count: 'exact', head: true}).eq('company_id')`: a company with no row in any year\nmeets the start card instead of the period line.",
+        "operationId": "transactions_row_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/giro-register": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The giro numbers the company has on file",
+        "description": "loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the\ncompany's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.\nA read that fails leaves its part empty: a missing reading is never an error.",
+        "operationId": "transactions_giro_register",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -10120,8 +10170,8 @@
         "tags": [
           "transactions"
         ],
-        "summary": "Every registered expense claim",
-        "description": "fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.",
+        "summary": "Every expense claim that waits for a payout",
+        "description": "fetchExpensePayoutMatches' claim pool (listExpenseClaimsAwaitingPayout): `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row, less the claims\non a payslip line of any run (salary repays those).",
         "operationId": "registered_expense_claims",
         "responses": {
           "200": {
@@ -10173,31 +10223,6 @@
         "summary": "Issued invoices that back the given verifikat",
         "description": "getInvoiceReferencesForJournalEntries over the posted ids: `{data: {journal_entry_id: [invoice_id, ...]}}`.",
         "operationId": "invoice_references",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/transactions/migration-coverage-end": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "The last day the migrated books cover",
-        "description": "fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).",
-        "operationId": "migration_coverage_end",
         "responses": {
           "200": {
             "description": "Successful Response",

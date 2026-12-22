@@ -38,6 +38,12 @@ import type { BookingTemplateLibrary } from "@/types";
 import type { TransactionWithInvoice } from "./transaction-types";
 
 interface TransactionBookingDialogProps {
+  /**
+   * The row's own underlag was pinned here, or taken off (null): the page
+   * keeps its rows in step. Fortknox: accepted ahead of banking.delta.05; this
+   * dialog attaches underlag at booking only, so it has none to report.
+   */
+  onUnderlagChange?: (transactionId: string, documentId: string | null) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transaction: TransactionWithInvoice | null;

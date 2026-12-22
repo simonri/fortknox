@@ -27,3 +27,25 @@ export function onLedgerSuggestionsForgotten(
   );
   return () => {};
 }
+
+export type ApplyLedgerSuggestionResult =
+  /** Saved. `relinked` is null when the matching could not run afterwards. */
+  | {
+      status: "applied";
+      relinked: { linked: number; suggested: number } | null;
+    }
+  /** The save refused or failed and nothing changed. `reason` is the server's sentence, when it gave one. */
+  | { status: "refused"; reason: string | null }
+  /** The suggestion no longer holds (the mapping or the books changed since it was shown). */
+  | { status: "gone" };
+
+/** Never reached while fetchLedgerSuggestions rejects: BankLedgerSuggestionNotice shows nothing to apply. */
+export async function applyLedgerSuggestion(
+  _companyId: string,
+  _id: string,
+): Promise<ApplyLedgerSuggestionResult> {
+  markPortStub(
+    "src/lib/cash-accounts/ledger-suggestion-client.ts:applyLedgerSuggestion",
+  );
+  return { status: "refused", reason: null };
+}

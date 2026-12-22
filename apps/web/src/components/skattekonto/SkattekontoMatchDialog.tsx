@@ -12,6 +12,8 @@ export function SkattekontoMatchDialog(_props: {
   open: boolean;
   onClose: () => void;
   onMatched: () => void;
+  /** The ledger account the skattekonto books on (lib/skatteverket/skattekonto-account.ts). */
+  skattekontoAccount?: string;
 }) {
   markPortStub(
     "src/components/skattekonto/SkattekontoMatchDialog.tsx:SkattekontoMatchDialog",
