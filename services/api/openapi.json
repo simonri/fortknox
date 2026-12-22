@@ -10854,6 +10854,52 @@
         }
       }
     },
+    "/transactions/{transaction_id}/parts": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The Bankgirot split of a bank row",
+        "description": "The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice\ningest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the\nbatch allocation from it. Empty for a row without a split.",
+        "operationId": "transaction_parts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/transactions/{transaction_id}/duplicate-payment-check": {
       "get": {
         "tags": [

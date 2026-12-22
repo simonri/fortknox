@@ -9,6 +9,7 @@
   DELETE /transactions/{id}/ignore                       bring it back
   POST   /transactions/{id}/uncategorize                 storno the row's verifikat and reset its categorization
   GET    /transactions/{id}/underlag                     the document behind the row, from either door, and its facts
+  GET    /transactions/{id}/parts                        the row's Bankgirot split with the invoice suggested for each part
   GET    /transactions/{id}/duplicate-payment-check      the verifikat (or set) that may already book the row
 
 Success shapes and failure envelopes are those of the TS routes.
@@ -45,6 +46,7 @@ from api.reconciliation import service as reconciliation
 from api.transactions import manage
 from api.transactions.endpoints import router as transactions_router
 from api.transactions.ignore import set_transaction_ignored
+from api.transactions.parts_read import batch_allocations_from_parts, read_transaction_parts
 from api.transactions.text_search import transaction_text_search_filter
 from api.transactions.underlag_read import TransactionUnderlag, read_underlag_facts
 
@@ -53,6 +55,8 @@ router = transactions_router  # the module's one router: its routes register on 
 MAX_ROWS = 500
 # The ignore pair answers its own 404 to a path id that is not a uuid, before it reads (with_route_context).
 TRANSACTION_ID_PARAMS = {"transaction_id": "TX_CATEGORIZE_TX_NOT_FOUND"}
+# transactions.potential_match_method of a row whose split ingest suggested in full (src/lib/transactions/part-suggestions.ts).
+BANKGIRO_SPLIT_METHOD = "bankgiro_split"
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
 
 _LIST_COLUMNS = """t.id, t.date, t.description, t.merchant_name, t.amount, t.currency, t.amount_sek, t.exchange_rate, t.reference,
@@ -433,6 +437,40 @@ async def transaction_underlag(ctx: RouteContext, transaction_id: str) -> Respon
     },
   }
   return _json({"data": data})
+
+
+# ── parts ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/transactions/{transaction_id}/parts", summary="The Bankgirot split of a bank row", response_model=None)
+@with_route_context("transaction.parts.get")
+async def transaction_parts(ctx: RouteContext, transaction_id: str) -> Response:
+  """The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice
+  ingest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the
+  batch allocation from it. Empty for a row without a split."""
+  tx = await _one(
+    ctx,
+    "SELECT id, potential_match_method FROM transactions WHERE company_id = :c AND id = CAST(:id AS uuid)",
+    {"c": ctx.company_id, "id": transaction_id},
+  )
+  if not tx:
+    return error_response_from_code("TX_CATEGORIZE_TX_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+
+  parts = await read_transaction_parts(ctx.session, ctx.company_id, transaction_id)
+  allocations = None
+  if tx["potential_match_method"] == BANKGIRO_SPLIT_METHOD:
+    suggested = [(p["amount"], p["suggested_invoice"]) for p in parts]
+    allocations = batch_allocations_from_parts(
+      [
+        {
+          "amount": amount,
+          "suggested_invoice_id": s["invoice_id"] if s and s["kind"] == "customer_invoice" else None,
+          "suggested_supplier_invoice_id": s["invoice_id"] if s and s["kind"] == "supplier_invoice" else None,
+        }
+        for amount, s in suggested
+      ]
+    )
+  return _json({"data": {"parts": parts, "batch_suggestion": {"allocations": allocations} if allocations else None}})
 
 
 # ── duplicate-payment-check ────────────────────────────────────────────────────────────────────────────────────────

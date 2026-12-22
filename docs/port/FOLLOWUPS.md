@@ -512,4 +512,3 @@ Bugs or improvements noticed in Accounted behavior that were ported as-is (PLAN 
 - banking.delta.05 part 2 for bookkeeping.api.15 and .delta.18-.23: apps/web/src/lib/bookkeeping/vat-entries.ts keeps Math.round in fiktivMomsLines (the pin rounds with netVat) until the API books that way; take port/bookkeeping's file at the merge.
 - banking.delta.05 part 2 for tax.web.03: apps/web/src/components/skattekonto/use-skattekonto-account.ts is ported; close its row.
 - banking.delta.05 part 2 for bookkeeping.web.04/.10: DocumentUploadZone.tsx, upload-list.ts and its test are port/bookkeeping's files byte for byte; the rows close there.
-- banking.delta.05 part 2 for banking.delta.06: lift it.fails in quick-review-choice.test.ts once TransactionInboxCard hands the drawer proposalOwn; TransactionAttachDocumentDialog.tsx was taken from port/bookkeeping and only needs its review.

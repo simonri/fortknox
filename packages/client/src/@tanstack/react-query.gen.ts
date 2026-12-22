@@ -510,6 +510,7 @@ import {
   taggingLines,
   taxDepreciationSave,
   touchBookingTemplate,
+  transactionParts,
   transactions,
   transactionsGiroRegister,
   transactionsIgnoredRows,
@@ -1331,6 +1332,8 @@ import type {
   TaxDepreciationSaveError,
   TouchBookingTemplateData,
   TouchBookingTemplateError,
+  TransactionPartsData,
+  TransactionPartsError,
   TransactionsData,
   TransactionsError,
   TransactionsGiroRegisterData,
@@ -10777,6 +10780,38 @@ export const transactionUnderlagOptions = (
       return data;
     },
     queryKey: transactionUnderlagQueryKey(options),
+  });
+
+export const transactionPartsQueryKey = (
+  options: Options<TransactionPartsData>,
+) => createQueryKey("transactionParts", options);
+
+/**
+ * The Bankgirot split of a bank row
+ *
+ * The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice
+ * ingest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the
+ * batch allocation from it. Empty for a row without a split.
+ */
+export const transactionPartsOptions = (
+  options: Options<TransactionPartsData>,
+) =>
+  queryOptions<
+    unknown,
+    TransactionPartsError,
+    unknown,
+    ReturnType<typeof transactionPartsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await transactionParts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: transactionPartsQueryKey(options),
   });
 
 export const duplicatePaymentCheckQueryKey = (

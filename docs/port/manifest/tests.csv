@@ -767,7 +767,7 @@ src/app/api/transactions/[id]/match-rot-rut-payout/__tests__/route.test.ts,test,
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,test,banking,2,382,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 2/2 (test_transaction_match_supplier_invoice_door_parity.py: 13 dashboard cases; the v1 equality half is needs_stub until public_api ports the v1 route)
 src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,test,banking,66,1701,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02 and .03: cases 66/66 (test_transaction_match_supplier_invoice_route.py plus 3 of its own on the unwind; 2 it.each rows strict behind_pin on bookkeeping/payment-sync.ts, bookkeeping.delta.21)"
 src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,test,banking,23,702,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 23/23 (test_transaction_match_supplier_invoice_preview_route.py, plus 3 of its own, one strict behind_pin on bookkeeping/supplier-invoice-entries.ts)"
-src/app/api/transactions/[id]/parts/__tests__/route.test.ts,test,banking,6,136,todo,
+src/app/api/transactions/[id]/parts/__tests__/route.test.ts,test,banking,6,136,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.test.ts,test,banking,5,254,done,"cases 5/5 (test_transaction_uncategorize_engine_input.py, each over the 2 doors; 1 live on the session door, the rest needs_stub: the posting port, bookkeeping.api.18, and the v1 uncategorize route)"
 src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,test,banking,7,141,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
 src/app/api/transactions/[id]/underlag/__tests__/route.test.ts,test,banking,7,130,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 7/7 (test_transaction_underlag_route.py)
@@ -1207,7 +1207,7 @@ src/components/transactions/__tests__/invoice-match-dialog-overpayment.test.ts,t
 src/components/transactions/__tests__/invoice-match-dialog-payment-fee.test.ts,test,banking,5,65,done,apps/web/src/components/transactions/invoice-match-dialog-payment-fee.test.ts; cases 5/5; ported early by banking.delta.04
 src/components/transactions/__tests__/match-allocation-paste.test.ts,test,banking,6,83,done,apps/web/src/components/transactions/match-allocation-paste.test.ts; cases 6/6 (the prefill case asserts one POST body instead of slices); ported early by banking.delta.05
 src/components/transactions/__tests__/proposal-why-vat-dispute.test.ts,test,banking,3,30,done,apps/web/src/components/transactions/proposal-why-vat-dispute.test.ts; cases 3/3; ported early by banking.delta.05
-src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,11,114,done,apps/web/src/components/transactions/quick-review-choice.test.ts; cases 11/11 (the row and drawer case is it.fails until banking.delta.06 brings TransactionInboxCard to the pin); ported early by banking.delta.05
+src/components/transactions/__tests__/quick-review-choice.test.ts,test,banking,11,114,done,"apps/web/src/components/transactions/quick-review-choice.test.ts; cases 11/11; ported early by banking.delta.05, the row and drawer case live since banking.delta.06"
 src/components/transactions/__tests__/quick-review-template-vat.test.ts,test,banking,2,41,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts; cases 2/2
 src/components/transactions/__tests__/review-underlag.test.ts,test,banking,36,389,done,apps/web/src/components/transactions/review-underlag.test.ts; cases 36/36; ported early by banking.delta.05
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
@@ -4722,8 +4722,8 @@ src/lib/transactions/__tests__/migration-coverage.test.ts,test,banking,11,224,do
 src/lib/transactions/__tests__/origin.test.ts,test,banking,10,52,done,cases 10/10 (services/api/src/api/tests/banking/test_origin_lib.py; the it.each case parametrized over its 3 sources)
 src/lib/transactions/__tests__/outgoing-transaction-search.test.ts,test,banking,4,62,done,ported early by banking.delta.03: cases 4/4 (vitest: apps/web/src/lib/transactions/outgoing-transaction-search.test.ts)
 src/lib/transactions/__tests__/parts-apply.test.ts,test,banking,5,160,todo,
-src/lib/transactions/__tests__/parts-read-large-split.test.ts,test,banking,2,99,todo,
-src/lib/transactions/__tests__/parts-read.test.ts,test,banking,6,88,todo,
+src/lib/transactions/__tests__/parts-read-large-split.test.ts,test,banking,2,99,done,cases 2/2 (one = ANY read per side: the gateway URL limit has no counterpart) (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
+src/lib/transactions/__tests__/parts-read.test.ts,test,banking,6,88,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 src/lib/transactions/__tests__/period-filter.test.ts,test,banking,14,114,done,cases 14/14 (apps/web/src/lib/transactions/period-filter.test.ts)
 src/lib/transactions/__tests__/previous-system-rows.test.ts,test,banking,10,232,done,ported early by banking.delta.01: cases 10/10 (tests/banking/test_previous_system_rows_lib.py)
 src/lib/transactions/__tests__/propose-auto-learned.test.ts,test,banking,17,296,todo,

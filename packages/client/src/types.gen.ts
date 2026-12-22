@@ -6931,6 +6931,35 @@ export type TransactionUnderlagResponses = {
   200: unknown;
 };
 
+export type TransactionPartsData = {
+  body?: never;
+  path: {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+  };
+  query?: never;
+  url: "/transactions/{transaction_id}/parts";
+};
+
+export type TransactionPartsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TransactionPartsError =
+  TransactionPartsErrors[keyof TransactionPartsErrors];
+
+export type TransactionPartsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DuplicatePaymentCheckData = {
   body?: never;
   path: {

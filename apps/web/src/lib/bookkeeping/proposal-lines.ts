@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/bookkeeping/proposal-lines.ts, whole (bookkeeping.web.01 copied staticTemplateToFormLines' part; banking.web.02 completed it for the transactions page's proposal preview and hand-off; banking.delta.06 brought proposalLinesToFormLines to f55bc8614; server port services/api/src/api/bookkeeping/proposal_lines.py).
+// Web copy of Accounted's src/lib/bookkeeping/proposal-lines.ts, whole (bookkeeping.web.01 copied staticTemplateToFormLines' part; banking.web.02 completed it for the transactions page's proposal preview and hand-off; server port services/api/src/api/bookkeeping/proposal_lines.py).
 /**
  * Proposed-kontering line computation, shared by the proposal preview and the
  * "Andra rader" hand-off into the manual booking dialog.

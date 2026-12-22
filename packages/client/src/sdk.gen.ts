@@ -1260,6 +1260,9 @@ import type {
   TouchBookingTemplateData,
   TouchBookingTemplateErrors,
   TouchBookingTemplateResponses,
+  TransactionPartsData,
+  TransactionPartsErrors,
+  TransactionPartsResponses,
   TransactionsData,
   TransactionsErrors,
   TransactionsGiroRegisterData,
@@ -7539,6 +7542,30 @@ export const transactionUnderlag = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/transactions/{transaction_id}/underlag",
+    ...options,
+  });
+
+/**
+ * The Bankgirot split of a bank row
+ *
+ * The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice
+ * ingest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the
+ * batch allocation from it. Empty for a row without a split.
+ */
+export const transactionParts = <ThrowOnError extends boolean = false>(
+  options: Options<TransactionPartsData, ThrowOnError>,
+): RequestResult<
+  TransactionPartsResponses,
+  TransactionPartsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    TransactionPartsResponses,
+    TransactionPartsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/transactions/{transaction_id}/parts",
     ...options,
   });
 
