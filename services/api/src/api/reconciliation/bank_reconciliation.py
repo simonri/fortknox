@@ -1462,10 +1462,14 @@ async def auto_reconcile_transaction_for_linked_voucher(
   tag = _invoice_tag_for(invoice_id, supplier_invoice_id)
   if tag:
     sets = ", ".join(f"{k} = CAST(:{k} AS uuid)" for k in tag)
-    await db.execute(
+    # The TS ignores this update's error: a refused tag (trg_block_contradictory_invoice_denorm) leaves the link standing.
+    await db.attempt(
       session,
-      f"UPDATE transactions SET {sets} WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
-      {**tag, "id": transaction_id, "c": str(company_id)},
+      lambda: db.execute(
+        session,
+        f"UPDATE transactions SET {sets} WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+        {**tag, "id": transaction_id, "c": str(company_id)},
+      ),
     )
 
   await invoicing.log_match_event(

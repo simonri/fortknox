@@ -5461,7 +5461,7 @@ tests/pg/prune-delivery-events.pg.test.ts,pg_test,platform,4,80,done,services/ap
 tests/pg/quote-partial-invoicing.pg.test.ts,pg_test,invoicing,7,203,todo,
 tests/pg/quote-source-conversion-guards.pg.test.ts,pg_test,invoicing,10,295,done,cases 10/10 (services/api/src/api/tests/invoicing/test_pg_quote_source_conversion_guards.py; the concurrent case on a scratch database)
 tests/pg/rattelse-actor-names.pg.test.ts,pg_test,bookkeeping,7,251,todo,
-tests/pg/reconciliation-attachment-key-inside-company.pg.test.ts,pg_test,documents,7,117,done,services/api/src/api/tests/documents/test_pg_reconciliation_attachment_key_inside_company.py; cases 7/7; kept trigger guard_reconciliation_attachment_storage_path; the service role and the superuser are one session with no acting user; the file name with % ? # is strict behind_pin on src/lib/reconciliation/attachments.ts (reconciliation.delta.04)
+tests/pg/reconciliation-attachment-key-inside-company.pg.test.ts,pg_test,documents,7,117,done,services/api/src/api/tests/documents/test_pg_reconciliation_attachment_key_inside_company.py; cases 7/7; kept trigger guard_reconciliation_attachment_storage_path; the service role and the superuser are one session with no acting user
 tests/pg/record-bokio-upload.pg.test.ts,pg_test,platform,6,181,done,"services/api/src/api/tests/integrity/test_pg_record_bokio_upload.py; cases 6/6 (6 run against api.common.bokio_uploads.record_bokio_upload, ported by this chunk; plus 2 tests for the function-level statement_timeout/lock_timeout)"
 tests/pg/record-party-facts.pg.test.ts,pg_test,parties,2,76,done,cases 2/2; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestRecordPartyFacts
 tests/pg/recurring-record-fence.pg.test.ts,pg_test,invoicing,4,269,todo,
