@@ -23,7 +23,7 @@ they stay here until that suite is ported. fetchJunctionLinkMap is gone at the p
 Three kinds of TS fixture the database cannot hold are produced at the read instead:
 - a concurrent writer between the read and the optimistic-lock write (`ConcurrentWriter`: a real UPDATE that links
   the row just before the guarded statement runs);
-- a failing statement (`failing_statements`, `failing_writes`, `fail_attempt`: a real database error);
+- a failing statement (`failing_statements`, `failing_writes`: a real database error);
 - an ignored row that still carries a journal_entry_id, and duplicate junction rows (`patch_rows`: the read's answer),
   which transactions_is_ignored_no_journal_entry and transaction_voucher_links_tx_je_unique forbid.
 """
@@ -136,21 +136,6 @@ class ConcurrentWriter:
       return await real(session, run)
 
     monkeypatch.setattr(bank.db, "attempt", attempt)
-
-
-def fail_attempt(monkeypatch: pytest.MonkeyPatch, nth: int, message: str = "duplicate key") -> None:
-  """The `nth` db.attempt (0-based) fails with a real database error instead of running its statement."""
-  calls = {"n": 0}
-  real = db.attempt
-
-  async def attempt(session: AsyncSession, run: Callable[[], Awaitable[Any]]) -> Any:
-    n = calls["n"]
-    calls["n"] += 1
-    if n == nth:
-      return await real(session, lambda: raise_db_error(session, message))
-    return await real(session, run)
-
-  monkeypatch.setattr(bank.db, "attempt", attempt)
 
 
 def patch_rows(monkeypatch: pytest.MonkeyPatch, when: str, change: Callable[[list[dict[str, Any]]], list[dict[str, Any]]]) -> None:
@@ -565,7 +550,9 @@ def candidate_line(line: UUID, je: UUID, on: date, number: int, series: str = "A
 def one_line_each(count: int) -> list[dict[str, Any]]:
   """One line on the account for each of `count` verifikat, dated and numbered out of id order."""
   return [
-    candidate_line(UUID(int=100_000 + (i * 7919) % count), UUID(int=i + 1), date(2026, 1 + i % 12, 1 + i % 28), 1 + (i * 31) % 97, debit_amount=Decimal(100 + i))
+    candidate_line(
+      UUID(int=100_000 + (i * 7919) % count), UUID(int=i + 1), date(2026, 1 + i % 12, 1 + i % 28), 1 + (i * 31) % 97, debit_amount=Decimal(100 + i)
+    )
     for i in range(count)
   ]
 
@@ -1084,7 +1071,6 @@ class TestManualLink:
 
     assert (await link(session, tenant, tx2, je))["success"] is True
 
-
   # crm#1746: a link teaches its bank text.
   @AT_PIN
   async def test_teaches_the_bank_text_at_once_from_a_pair_the_caller_chose(
@@ -1244,9 +1230,7 @@ class TestManualLinkBankLegRoom:
     await a17.takes(2800)
 
   @AT_PIN
-  async def test_measures_a_foreign_account_in_its_own_currency_never_the_sek_figure(
-    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog
-  ) -> None:
+  async def test_measures_a_foreign_account_in_its_own_currency_never_the_sek_figure(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     # 1 000 EUR booked at 11.50: the SEK column says 11 500.
     a17 = await leg(session, tenant, *bank_lines(11500, "1932", currency="EUR", amount_in_currency=1000), account="1932", currency="EUR")
     await a17.hold(500)
@@ -1622,7 +1606,7 @@ class TestLinkTransactionToVouchers:
   ) -> None:
     sp = await split_setup(session, tenant)
     before = await tx_row(session, sp.tx)
-    fail_attempt(monkeypatch, nth=1)  # 0 is the lock UPDATE, 1 the junction insert
+    await failing_writes(session, "transaction_voucher_links", "BEFORE INSERT", "duplicate key", "23505")
 
     result = await split(session, tenant, sp, both(sp))
 
@@ -1701,9 +1685,7 @@ class TestLinkTransactionToVouchers:
 
   @AT_PIN
   @pytest.mark.parametrize("held_by", ["slice", "pointer"])
-  async def test_refuses_a_verifikat_other_rows_already_settle_in_full(
-    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, held_by: str
-  ) -> None:
+  async def test_refuses_a_verifikat_other_rows_already_settle_in_full(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, held_by: str) -> None:
     # Two TS cases: a bank_line slice, and a row linked 1:1 by its pointer (GitHub #3507).
     sp = await split_setup(session, tenant)
     if held_by == "slice":
@@ -2203,9 +2185,7 @@ class TestGetReconciliationStatus:
     assert (st["gl_1930_balance"], st["gl_1930_opening_balance"]) == (None, None)
 
   @AT_PIN
-  async def test_states_no_ledger_balance_at_the_bank_history_start_when_the_opening_balance_is_not_known(
-    self, session: AsyncSession, tenant: Seeded
-  ) -> None:
+  async def test_states_no_ledger_balance_at_the_bank_history_start_when_the_opening_balance_is_not_known(self, session: AsyncSession, tenant: Seeded) -> None:
     # The bank's history starts with the 100 EUR row; it last reported 400.
     eur = await eur_account_with_a_sek_ib(session, tenant)
     await session.execute(
@@ -2277,11 +2257,11 @@ class TestALinkedPairThatStraddlesTheWindowEdge:
     assert (st["unexplained_difference"], st["is_reconciled"]) == (0, True)
 
   async def test_still_drops_an_unlinked_row_dated_before_the_opening_balance_floor(self, session: AsyncSession, tenant: Seeded) -> None:
-    # No caller window: the IB (2026-07-30) is the floor. The linked deposit follows its verifikat in.
-    await ib(session, tenant, 1, 1000, on=date(2026, 7, 30))
+    # No caller window: the IB (2026-01-01) is the floor. The linked deposit follows its verifikat in.
+    await ib(session, tenant, 1, 1000, on=date(2026, 1, 1))
     e6 = await voucher(session, tenant, 6, 25000, on=date(2026, 8, 1))
-    await transaction(session, tenant, 25000, date(2026, 7, 17), journal_entry_id=e6)
-    await transaction(session, tenant, 999, date(2026, 7, 10))
+    await transaction(session, tenant, 25000, date(2025, 12, 17), journal_entry_id=e6)
+    await transaction(session, tenant, 999, date(2025, 12, 10))
 
     st = await status(session, tenant)
 
