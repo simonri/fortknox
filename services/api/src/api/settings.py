@@ -363,6 +363,8 @@ class Settings(BaseSettings):
   # The counterpart resolver's kill switch (api.parties.resolver.run), Accounted's COUNTERPARTY_RESOLVER_MODE:
   # 'off' (any case) turns it off, anything else (unset included) is 'act'.
   COUNTERPARTY_RESOLVER_MODE: str = ""
+  # The vendor-logo cron fetches vendors' icons from their own websites. On for `1` or `true`; unset, no site is contacted.
+  VENDOR_LOGOS_FETCH: str = ""
 
   # Rollout switches (api.common.switches), read at call time as Accounted read process.env (same names, FORTKNOX_
   # prefix). Per-company lists: unset or empty is nobody, `*` every company, else comma-separated company ids:

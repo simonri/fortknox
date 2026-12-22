@@ -1,9 +1,11 @@
 import { luhnValidate } from "@/lib/bankgiro/luhn";
+import { looksLikeSwedishPersonalNumber } from "@/lib/customers/personal-number-shape";
 
 /**
  * Copy of Accounted's src/lib/invariants/org-number.ts (platform, services/api api.common.invariants.org_number), the
  * functions the parties pages and forms call, copied by parties.web.01 and brought to f55bc8614 by platform.delta.07:
  * stripOrgNumberFormatting, isOrgNumberShaped, orgNumberKey, normalizeOrgNumber and formatOrgNumberDisplay, verbatim.
+ * swedishNumberKind and isLegalPersonOrgNumber added by parties.delta.02 for PartyDossier and PartyFactsSection.
  * luhnValidate is the web copy in lib/bankgiro/luhn.ts (purchasing's file).
  */
 
@@ -42,6 +44,38 @@ export function normalizeOrgNumber(
 ): string | null {
   const key = orgNumberKey(raw);
   return key !== null && luhnValidate(key) ? key : null;
+}
+
+export type SwedishNumberKind = "legal_person" | "person" | "none";
+
+/**
+ * Whom a Swedish number belongs to, from the number alone (SFS 1974:174 2 §).
+ *
+ * A legal person's number has 20 or more where a birth date has its month, and
+ * the century form of it starts with 16. A natural person's has a real month
+ * and a plausible day ({@link looksLikeSwedishPersonalNumber}), with a 18, 19
+ * or 20 century in the 12-digit form. Everything else is `none`: not a number
+ * we can read, a 16 in front of a birth date, a birth century in front of a
+ * company. No check digit: a mistyped personnummer is still a person's number,
+ * so a door that needs a valid number asks {@link normalizeOrgNumber} as well.
+ */
+export function swedishNumberKind(
+  raw: string | null | undefined,
+): SwedishNumberKind {
+  const key = orgNumberKey(raw);
+  if (!raw || key === null) return "none";
+  if (Number(key[2]) < 2)
+    return looksLikeSwedishPersonalNumber(raw) ? "person" : "none";
+  return /^(16)?\d{10}$/.test(stripOrgNumberFormatting(raw))
+    ? "legal_person"
+    : "none";
+}
+
+/** True when the number belongs to a legal person ({@link swedishNumberKind}). */
+export function isLegalPersonOrgNumber(
+  raw: string | null | undefined,
+): boolean {
+  return swedishNumberKind(raw) === "legal_person";
 }
 
 /**

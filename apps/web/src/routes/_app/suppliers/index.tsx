@@ -1,28 +1,34 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/suppliers/page.tsx; its loading.tsx is the route's pendingComponent (SuppliersLoading below). Fortknox: the roster is GET /suppliers (the same company, archived_at IS NULL and name order the browser Supabase read used), fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router is useAppRouter, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next/link is the router's Link, next-intl is use-intl. The export menu and the import button are reports' and import_export's stubs (render nothing).
+// Port of Accounted's src/app/(dashboard)/suppliers/page.tsx; its loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router is useAppRouter, next/link is the router's Link, next/dynamic's lazy form is React.lazy behind a Suspense with the same skeleton, next-intl is use-intl. The import/export menu is import_export's stub (renders nothing).
 
 import { Button } from "@fortknox/ui/components/button";
+import { CreateDrawer } from "@fortknox/ui/components/create-drawer";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@fortknox/ui/components/dialog";
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
-import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
+  SHOW_MORE_STEP,
+  ShowMoreFooter,
+  TD_CLASS,
+  TH_CLASS,
+} from "@fortknox/ui/components/dry-table";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Lock, Plus, Truck } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { useTranslations } from "use-intl";
-import { RegisterImportButton } from "@/components/import/RegisterImportButton";
-import { ReportExportMenu } from "@/components/reports/ReportExportMenu";
-import { EmptyState } from "@/components/ui/empty-state";
-import { useCompany } from "@/contexts/CompanyContext";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import { LockClosedIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { RegisterActionsMenu } from "@/components/import/RegisterActionsMenu";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
 import {
@@ -30,13 +36,14 @@ import {
   stripOrgNumberFormatting,
 } from "@/lib/invariants/org-number";
 import { useAppRouter } from "@/lib/navigation/app-router";
+import {
+  dominantPartyType,
+  partyTypeSuffix,
+} from "@/lib/parties/list-type-suffix";
+import { useSuppliers } from "@/lib/reference-data/hooks";
+import { invalidateReferenceData } from "@/lib/reference-data/invalidate";
 import { cn } from "@/lib/utils";
 import type { CreateSupplierInput, Supplier, SupplierType } from "@/types";
-
-export const Route = createFileRoute("/_app/suppliers/")({
-  component: SuppliersPage,
-  pendingComponent: SuppliersLoading,
-});
 
 const SupplierForm = lazy(() => import("@/components/suppliers/SupplierForm"));
 
@@ -51,12 +58,23 @@ function SupplierFormLoading() {
   );
 }
 
+export const Route = createFileRoute("/_app/suppliers/")({
+  component: SuppliersPage,
+  pendingComponent: ListPageSkeleton,
+});
+
 const SUPPLIER_TYPE_KEYS: Record<SupplierType, string> = {
   swedish_business: "type_swedish_business",
   eu_business: "type_eu_business",
   non_eu_business: "type_non_eu_business",
 };
-const INITIAL_VISIBLE_ROWS = 100;
+
+/** Tie order for the list's normal type: Swedish first. */
+const SUPPLIER_TYPE_ORDER: readonly SupplierType[] = [
+  "swedish_business",
+  "eu_business",
+  "non_eu_business",
+];
 
 // "Betalsätt" cell (concept scene 26): the supplier's primary payment route,
 // e.g. "BG 5050-1055". First match wins, mirroring the detail page's order.
@@ -75,83 +93,75 @@ function getPaymentInfo(
 }
 
 function SuppliersPage() {
-  const { company } = useCompany();
   const { canWrite } = useCanWrite();
   const t = useTranslations("suppliers");
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const tCommon = useTranslations("common");
+  const errorLocale = useLocale() as ErrorLocale;
+  // The roster from the session cache (lib/reference-data), the list every
+  // supplier picker reads: a create here refreshes them all.
+  const {
+    suppliers,
+    isLoading,
+    error: suppliersError,
+    refresh: refreshSuppliers,
+  } = useSuppliers();
+  // A failed first load says so in place of the rows; a failed refresh keeps
+  // the rows on screen and says so in one line above them.
+  const loadFailed = Boolean(suppliersError) && suppliers.length === 0;
+  const refreshFailed = Boolean(suppliersError) && suppliers.length > 0;
   const [searchTerm, setSearchTerm] = useState("");
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
+  const [visibleCount, setVisibleCount] = useState(SHOW_MORE_STEP);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const { toast } = useToast();
-  const tCommon = useTranslations("common");
   const router = useAppRouter();
 
-  async function fetchSuppliers() {
-    if (!company) return;
-    setIsLoading(true);
-    // Archived suppliers (v1 API soft-delete) are kept for retention but are
-    // not part of the roster: same filter as /api/suppliers and the v1 list.
-    let data: Supplier[] | null = null;
-    let error = false;
-    try {
-      const res = await apiFetch("/suppliers");
-      if (res.ok) data = ((await res.json()) as { data: Supplier[] }).data;
-      else error = true;
-    } catch {
-      error = true;
-    }
-
-    if (error) {
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
-    } else {
-      setSuppliers(data || []);
-    }
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    fetchSuppliers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+  // A network error or a non-JSON 502 used to throw out of the handler and
+  // leave the drawer spinning: every failure now ends in a sentence in the
+  // drawer's footer, and the spinner always stops.
   async function handleCreateSupplier(data: CreateSupplierInput) {
     setIsCreating(true);
-
-    const response = await apiFetch("/suppliers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      const fieldErrors = result.errors
-        ?.map(
-          (e: { field: string; message: string }) => `${e.field}: ${e.message}`,
-        )
-        .join(", ");
-      toast({
-        title: t("create_failed_title"),
-        description: fieldErrors || result.error || t("create_failed_retry"),
-        variant: "destructive",
+    setCreateError(null);
+    try {
+      const response = await apiFetch("/suppliers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-    } else {
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const fieldErrors = result?.errors
+          ?.map(
+            (e: { field: string; message: string }) =>
+              `${e.field}: ${e.message}`,
+          )
+          .join(", ");
+        setCreateError(
+          fieldErrors ||
+            getErrorMessage(result, {
+              context: "supplier",
+              statusCode: response.status,
+              locale: errorLocale,
+            }),
+        );
+        return;
+      }
       toast({
         title: t("created_title"),
         description: t("created_description", { name: data.name }),
       });
-      setSuppliers([...suppliers, result.data]);
+      await invalidateReferenceData("ref:suppliers");
       setIsDialogOpen(false);
+    } catch (err) {
+      setCreateError(
+        getErrorMessage(err, { context: "supplier", locale: errorLocale }),
+      );
+    } finally {
+      setIsCreating(false);
     }
-
-    setIsCreating(false);
   }
 
   // org_number is stored as 10 digits and shown as XXXXXX-XXXX, so the search
@@ -166,85 +176,119 @@ function SuppliersPage() {
         : false),
   );
   const visibleSuppliers = filteredSuppliers.slice(0, visibleCount);
+  // The Typ column said "Svenskt företag eller organisation" on nearly every
+  // row: the whole register's most common type goes unsaid, and a row of
+  // another type carries it after the name.
+  const dominantType = useMemo(
+    () =>
+      dominantPartyType(
+        suppliers.map((s) => s.supplier_type),
+        SUPPLIER_TYPE_ORDER,
+      ),
+    [suppliers],
+  );
 
   return (
     <div className="space-y-8">
-      {/* Page header (concept scene 26): title + import + export + Ny leverantör */}
+      {/* Page header (concept scene 26): title + import/export menu + Ny leverantör */}
       <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-          {t("title")}
-        </h1>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <RegisterImportButton entity="suppliers" />
-          <ReportExportMenu
-            size="sm"
-            items={[
-              { format: "xlsx", href: "/api/export/suppliers" },
-              { format: "csv", href: "/api/export/suppliers?format=csv" },
-            ]}
-          />
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button
-                size="sm"
-                disabled={!canWrite}
-                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-              >
-                {canWrite ? (
-                  <Plus className="mr-2 h-4 w-4" />
-                ) : (
-                  <Lock className="mr-2 h-4 w-4" />
-                )}
-                {t("new_supplier")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl max-h-[95dvh] sm:max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{t("add_supplier")}</DialogTitle>
-              </DialogHeader>
-              <Suspense fallback={<SupplierFormLoading />}>
-                <SupplierForm
-                  onSubmit={handleCreateSupplier}
-                  isLoading={isCreating}
-                />
-              </Suspense>
-            </DialogContent>
-          </Dialog>
-        </div>
+        <h1 className="page-header-title">{t("title")}</h1>
+        <PageHeaderActions className="flex flex-wrap items-center justify-end gap-2">
+          <RegisterActionsMenu entity="suppliers" />
+          <Button
+            size="toolbar"
+            disabled={!canWrite}
+            title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+            onClick={() => setIsDialogOpen(true)}
+          >
+            {canWrite ? (
+              <PlusIcon className="h-4 w-4" />
+            ) : (
+              <LockClosedIcon className="h-4 w-4" />
+            )}
+            {t("new_supplier")}
+          </Button>
+          {/* A small record is created in a drawer over its list (V7 creation
+              forms): the list stays in place behind it. */}
+          <CreateDrawer
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) setCreateError(null);
+            }}
+            title={t("new_supplier")}
+            formId="create-supplier-form"
+            submitLabel={t("create_submit")}
+            submitting={isCreating}
+            error={createError}
+          >
+            <Suspense fallback={<SupplierFormLoading />}>
+              <SupplierForm
+                onSubmit={handleCreateSupplier}
+                isLoading={isCreating}
+                formId="create-supplier-form"
+              />
+            </Suspense>
+          </CreateDrawer>
+        </PageHeaderActions>
       </div>
 
-      {/* Toolbar: search (concept) */}
+      {/* Toolbar: search at the right end (V7 list toolbars) */}
       <div className="flex flex-wrap items-center gap-2">
         <ToolbarSearch
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
           placeholder={t("search_placeholder")}
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
-            setVisibleCount(INITIAL_VISIBLE_ROWS);
+            setVisibleCount(SHOW_MORE_STEP);
           }}
         />
       </div>
 
+      {refreshFailed && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void refreshSuppliers(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="ml-auto hidden h-3.5 w-28 sm:block" />
+              <Skeleton className="hidden h-3.5 w-40 md:block" />
+              <Skeleton className="hidden h-3.5 w-24 lg:block" />
+            </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailed ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void refreshSuppliers()}
+        />
       ) : filteredSuppliers.length === 0 ? (
         searchTerm ? (
-          <EmptyState
-            icon={Truck}
-            title={t("no_search_results_title")}
-            description={
-              <span data-ph-mask="">
-                {t("no_search_results_description", { term: searchTerm })}
-              </span>
-            }
-          />
+          <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+            <span data-ph-mask="">
+              {t("no_search_results_description", { term: searchTerm })}
+            </span>
+            <Button variant="link" onClick={() => setSearchTerm("")}>
+              {tCommon("clear_search")}
+            </Button>
+          </div>
         ) : (
           <EmptyState
-            icon={Truck}
+            icon={TruckIcon}
             title={t("empty_title")}
             description={t("empty_description")}
             actionLabel={canWrite ? t("new_supplier") : undefined}
@@ -253,12 +297,11 @@ function SuppliersPage() {
         )
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="-mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={cn(TH_CLASS, "w-full")}>{t("th_name")}</th>
-                  <th className={TH_CLASS}>{t("th_type")}</th>
                   <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
                     {t("th_payment")}
                   </th>
@@ -273,6 +316,10 @@ function SuppliersPage() {
               <tbody className="stagger-enter">
                 {visibleSuppliers.map((supplier) => {
                   const payment = getPaymentInfo(supplier, t);
+                  const typeSuffix = partyTypeSuffix(
+                    supplier.supplier_type,
+                    dominantType,
+                  );
                   return (
                     <tr
                       key={supplier.id}
@@ -280,21 +327,21 @@ function SuppliersPage() {
                       onClick={() => router.push(`/suppliers/${supplier.id}`)}
                     >
                       <td className={cn(TD_CLASS, "max-w-0 w-full")}>
-                        <Link
-                          to={`/suppliers/${supplier.id}` as string}
-                          className="block truncate hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {supplier.name}
-                        </Link>
-                      </td>
-                      <td
-                        className={cn(
-                          TD_CLASS,
-                          "whitespace-nowrap text-muted-foreground",
-                        )}
-                      >
-                        {t(SUPPLIER_TYPE_KEYS[supplier.supplier_type])}
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          <Link
+                            to={`/suppliers/${supplier.id}` as string}
+                            className="min-w-0 truncate hover:underline"
+                            title={supplier.name}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {supplier.name}
+                          </Link>
+                          {typeSuffix && SUPPLIER_TYPE_KEYS[typeSuffix] && (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {t(SUPPLIER_TYPE_KEYS[typeSuffix])}
+                            </span>
+                          )}
+                        </span>
                       </td>
                       <td
                         className={cn(
@@ -309,6 +356,7 @@ function SuppliersPage() {
                           TD_CLASS,
                           "hidden max-w-[220px] truncate text-muted-foreground md:table-cell",
                         )}
+                        title={supplier.email || undefined}
                       >
                         {supplier.email || ""}
                       </td>
@@ -332,60 +380,13 @@ function SuppliersPage() {
             {t("count_summary", { count: suppliers.length })}
           </p>
 
-          {visibleCount < filteredSuppliers.length && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setVisibleCount((count) => count + INITIAL_VISIBLE_ROWS)
-                }
-              >
-                {tCommon("load_more")}
-              </Button>
-            </div>
-          )}
+          <ShowMoreFooter
+            shown={visibleCount}
+            total={filteredSuppliers.length}
+            onMore={() => setVisibleCount((count) => count + SHOW_MORE_STEP)}
+          />
         </>
       )}
-    </div>
-  );
-}
-
-/** src/app/(dashboard)/suppliers/loading.tsx: the route's pendingComponent. */
-function SuppliersLoading() {
-  return (
-    <div className="space-y-8">
-      {/* Title (24px) + export menu + "Ny leverantör" action (pills) */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader title={<Skeleton className="h-4 w-32" />} />
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
-        </div>
-      </div>
-
-      {/* Search toolbar */}
-      <Skeleton className="h-9 w-full" />
-
-      {/* Borderless table: header row + single-line rows */}
-      <div>
-        <div className="flex h-10 items-center gap-4 border-b border-border px-4">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="ml-auto h-3 w-14" />
-        </div>
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-40" />
-            <div className="flex items-center gap-6">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

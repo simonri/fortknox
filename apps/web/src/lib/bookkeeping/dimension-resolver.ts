@@ -1,11 +1,24 @@
+import { z } from "zod";
+
 /**
  * Web copy of the bag helpers of Accounted's src/lib/bookkeeping/dimension-resolver.ts (bookkeeping.delta.22; the
- * server-side port is services/api/src/api/dimensions/resolver.py). Only what the browser runs.
+ * server-side port is services/api/src/api/dimensions/resolver.py). Only what the browser runs;
+ * the bag schemas, coerceDimensionsBag and dimensionsBagKey by parties.delta.03 for the registration lines.
  */
 
 /** SIE dimension numbers with first-class mirror columns. */
 export const DIM_COST_CENTER = "1";
 export const DIM_PROJECT = "6";
+
+const DimensionKeySchema = z
+  .string()
+  .regex(/^[1-9]\d*$/, "Dimensionsnyckel måste vara ett SIE-dimensionsnummer");
+const DimensionCodeSchema = z
+  .string()
+  .min(1)
+  .max(40)
+  .regex(/^[^"{}]+$/, 'Dimensionskod får inte innehålla ", { eller }');
+const DimensionsBagSchema = z.record(DimensionKeySchema, DimensionCodeSchema);
 
 export type LineDimensions = Record<string, string>;
 
@@ -65,4 +78,43 @@ export function mergeDimensionBags(
     dimensions: { ...(base ?? {}), ...(override ?? {}) },
   });
   return Object.keys(merged).length > 0 ? merged : undefined;
+}
+
+/**
+ * Boundary validator for an untyped dimensions bag (staged pending-operation
+ * params, tool payloads). Delegates to DimensionsBagSchema (the exact schema
+ * the API layer uses) so the staged path cannot drift from API validation.
+ * Whole-bag semantics: a bag containing ANY invalid entry is rejected
+ * (returns undefined) rather than partially salvaged; staged payloads were
+ * already schema-validated at staging time, so an invalid entry here means
+ * drift or tampering: booking then proceeds without dimensions, which are
+ * never load-bearing for validity. Interior normalization
+ * (normalizeLineDimensions) stays permissive on charset by design: it must
+ * preserve legacy DB values verbatim on reversal/correction; this function is
+ * the input gate.
+ */
+export function coerceDimensionsBag(raw: unknown): LineDimensions | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const parsed = DimensionsBagSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const dims = normalizeLineDimensions({ dimensions: parsed.data });
+  return Object.keys(dims).length > 0 ? dims : undefined;
+}
+
+/**
+ * Stable serialization of a dimensions bag for grouping keys, so generators
+ * that aggregate amounts per account can keep items with different dimension
+ * tags on separate journal lines (account + bag = the aggregation identity).
+ * Key order is canonicalized; '' means "no dimensions". Callers must pass a
+ * NORMALIZED bag (mergeDimensionBags/normalizeLineDimensions output): an
+ * unnormalized bag ('01' vs '1', untrimmed values) would key differently
+ * from its normalized twin.
+ */
+export function dimensionsBagKey(dimensions?: LineDimensions): string {
+  if (!dimensions) return "";
+  return JSON.stringify(
+    Object.keys(dimensions)
+      .sort()
+      .map((key) => [key, dimensions[key]]),
+  );
 }

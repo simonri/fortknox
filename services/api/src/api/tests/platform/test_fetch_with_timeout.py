@@ -115,3 +115,21 @@ class TestTheRealFetchHonoursTheSignal:
     monkeypatch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(handler), timeout=None))
     with pytest.raises(FetchTimeoutError, match="token exchange timed out after 50ms"):
       await fetch_with_timeout("https://example.test/", {"method": "POST"}, FetchWithTimeoutOptions(timeout_ms=50, description="token exchange"))
+
+
+class TestTheRealFetchKeepsNoCookies:
+  @pytest.mark.asyncio
+  async def test_a_set_cookie_is_not_sent_on_a_redirect_hop_or_the_next_request(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Node's fetch has no cookie jar: one site's cookies never follow the shared client."""
+    seen: list[tuple[str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+      seen.append((request.url.path, request.headers.get("cookie")))
+      location = {"location": "/hop"} if request.url.path == "/first" else {}
+      return httpx.Response(302 if location else 200, headers={"set-cookie": "a=1; Path=/", **location})
+
+    monkeypatch.setattr(fetch_module, "_client", None)
+    monkeypatch.setattr(httpx.AsyncClient, "_transport_for_url", lambda _client, _url: httpx.MockTransport(handler))
+    await fetch_module.fetch("https://example.test/first")
+    await fetch_module.fetch("https://example.test/second")
+    assert seen == [("/first", None), ("/hop", None), ("/second", None)]

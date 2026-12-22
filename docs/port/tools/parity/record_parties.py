@@ -8,7 +8,7 @@ customer read and export answers, and the supplier stats' roundOre totals.
 | ------------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------- |
 | mask_customer_personal_number.expected.json.gz   | src/lib/customers/mask-personal-number.ts#maskCustomerPersonalNumber    | api.customers.mask_personal_number.mask_customer_personal_number |
 | customer_list_identifier.expected.json.gz        | src/lib/customers/mask-personal-number.ts#customerListIdentifier        | api.customers.mask_personal_number.customer_list_identifier      |
-| looks_like_swedish_personal_number.expected.json.gz | src/lib/customers/personal-number-shape.ts#looksLikeSwedishPersonalNumber | api.customers.personal_number_shape.looks_like_swedish_personal_number |
+| looks_like_swedish_personal_number.expected.json.gz | src/lib/invariants/personal-number-shape.ts#looksLikeSwedishPersonalNumber | api.customers.personal_number_shape.looks_like_swedish_personal_number |
 | supplier_stats.expected.json.gz                  | parity:parties_oracle.ts#supplierStats (the route's inline stats block) | api.suppliers.endpoints.supplier_stats              |
 
 The supplier amounts have two decimals, the scale the invoice columns hold: a Decimal sum rounded with roundOre equals
@@ -118,7 +118,7 @@ def amount(rng: random.Random) -> object:
 
 def invoice(rng: random.Random) -> dict[str, object]:
   return {
-    "status": rng.choice(["pending", "approved", "paid", "credited", "overdue", "partially_paid", "draft"]),
+    "status": rng.choice(["registered", "approved", "paid", "credited", "overdue", "partially_paid", "reversed", "disputed"]),
     "total": rng.randint(0, 10**7) / 100,
     "remaining_amount": amount(rng),
     "paid_amount": amount(rng),
@@ -127,11 +127,11 @@ def invoice(rng: random.Random) -> dict[str, object]:
 
 
 def stats_cases(rng: random.Random, n: int) -> list[list[object]]:
-  out: list[list[object]] = [[[]], [None]]
+  out: list[list[object]] = [[[]]]
   # Long runs of a tenth: the double sum drifts (0.1 + 0.2 = 0.30000000000000004) without leaving the öre.
   for k in (3, 10, 33, 100, 1000):
-    out.append([[{"status": "pending", "total": 0.1, "remaining_amount": 0.1, "paid_amount": 0.2, "currency": "SEK"} for _ in range(k)]])
-  out.append([[{"status": "pending", "total": 1, "remaining_amount": 1.01, "paid_amount": 2.67, "currency": "SEK"}]])
+    out.append([[{"status": "registered", "total": 0.1, "remaining_amount": 0.1, "paid_amount": 0.2, "currency": "SEK"} for _ in range(k)]])
+  out.append([[{"status": "registered", "total": 1, "remaining_amount": 1.01, "paid_amount": 2.67, "currency": "SEK"}]])
   while len(out) < n:
     out.append([[invoice(rng) for _ in range(rng.randint(1, 40))]])
   return out
@@ -154,7 +154,7 @@ def main() -> None:
     record(mask, "customerListIdentifier", row_cases(rng, corpus, 6_000), PARTIES / "customer_list_identifier.expected.json.gz", t)
     shape_corpus = [v for v in corpus if isinstance(v, str)]
     record(
-      "src/lib/customers/personal-number-shape.ts",
+      "src/lib/invariants/personal-number-shape.ts",
       "looksLikeSwedishPersonalNumber",
       [[v] for v in shape_corpus],
       PARTIES / "looks_like_swedish_personal_number.expected.json.gz",

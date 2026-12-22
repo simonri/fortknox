@@ -30,7 +30,6 @@ from uuid import UUID
 
 import pytest
 from api.tests.fixtures.pg import Seeded, as_user, insert_user, refused, seed_company
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -238,7 +237,6 @@ class TestPartiesSubstrate:
         await session.execute(text(statement), params)
       assert refusal.sqlstate == "23503", statement
 
-  @behind_pin("files", "tests/pg/parties-substrate.pg.test.ts", "customers_individual_no_org_number refuses it")
   async def test_customers_and_suppliers_carry_a_nullable_party_id_that_clears_when_the_party_goes(self, session: AsyncSession) -> None:
     c = await seed_company(session)
     party_id = await ensure_party(session, c.company_id, c.user_id, "Dustin Sverige AB", "5566661012")
@@ -251,7 +249,7 @@ class TestPartiesSubstrate:
     )
     customer = await value(
       session,
-      "INSERT INTO public.customers (company_id, user_id, name, org_number, party_id) VALUES (:c, :u, 'Dustin Sverige AB', '556666-1012', :p) RETURNING id",
+      "INSERT INTO public.customers (company_id, user_id, name, customer_type, org_number, party_id) VALUES (:c, :u, 'Dustin Sverige AB', 'swedish_business', '556666-1012', :p) RETURNING id",
       c=c.company_id,
       u=c.user_id,
       p=party_id,
@@ -326,13 +324,13 @@ class TestLinkPartyOnRoleWrite:
       await session.execute(text("INSERT INTO public.suppliers (company_id, user_id, name) VALUES (:c, :u, 'Fortnox')"), {"c": c.company_id, "u": c.user_id})
     assert await count_parties(session, c) == "2"
 
-  @behind_pin("files", "tests/pg/party-role-link-trigger.pg.test.ts", "customers_individual_no_org_number refuses it")
   async def test_creates_a_person_party_without_any_number_for_a_private_customer(self, session: AsyncSession) -> None:
     c = await seed_company(session)
     k = await value(
       session,
-      """INSERT INTO public.customers (company_id, user_id, name, customer_type, personal_number, org_number)
-         VALUES (:c, :u, 'Anna Andersson', 'individual', repeat('ab', 40), '19800101-1234') RETURNING party_id""",
+      # No org_number: customers_individual_no_org_number refuses one on an individual.
+      """INSERT INTO public.customers (company_id, user_id, name, customer_type, personal_number)
+         VALUES (:c, :u, 'Anna Andersson', 'individual', repeat('ab', 40)) RETURNING party_id""",
       c=c.company_id,
       u=c.user_id,
     )

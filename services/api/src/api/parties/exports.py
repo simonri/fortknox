@@ -6,6 +6,7 @@ from typing import Any, Literal
 from starlette.responses import Response
 
 from api.common.dates import today_iso_utc
+from api.common.file_response import file_response
 from api.common.route_context import RouteContext
 from api.parties.rows import select_rows
 from api.sie import service as register
@@ -21,11 +22,4 @@ async def register_export(ctx: RouteContext, *, sheet: dict[str, Any], fmt: Lite
 
 
 def export_response(built: dict[str, Any]) -> Response:
-  return Response(
-    content=built["buffer"],
-    headers={
-      "Content-Type": built["content_type"],
-      "Content-Disposition": f'attachment; filename="{built["filename"]}"',
-      "Cache-Control": "no-store",
-    },
-  )
+  return file_response(built["buffer"], filename=built["filename"], content_type=built["content_type"], cache_control="no-store")

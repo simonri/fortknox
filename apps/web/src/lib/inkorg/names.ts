@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/inkorg/names.ts (documents.api.07), ported early to the web by documents.api.06 for items.ts (itemHeadline); lib/vendor-marks is parties' stub until parties.api.05.
+// Port of Accounted's src/lib/inkorg/names.ts (documents.api.07), ported early to the web by documents.api.06 for items.ts (itemHeadline).
 /**
  * A counterpart's name as a person reads it. Banks write names in capitals
  * ("TELIA SVERIGE AB", "MOLNTJANSTEN"); a row title in capitals shouts, so a

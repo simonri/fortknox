@@ -9,8 +9,8 @@ python_service helper with no SQL function (replaced). The table holds each agai
 (api.common.invariants.org_number), which the python_service doors read.
 
 The party link trigger (the kept link_party_on_role_write) runs. resolve_provider_migration_party (and the
-create_provider_migration_job it needs) is import_export's and customer_merge_preview is parties.api.04's: those cases
-are needs_stub on the stubs in api.migration_providers.service and api.customers.merge.
+create_provider_migration_job it needs) is import_export's: those cases are needs_stub on the stubs in
+api.migration_providers.service.
 
 LEGAL passes the check digit; PERSON is a fabricated samordningsnummer.
 """
@@ -144,7 +144,6 @@ def conflict(answer: dict[str, object]) -> bool:
   )
 
 
-@pytest.mark.needs_stub("api.customers.merge.customer_merge_preview")
 class TestCustomerMergePreview:
   async def test_sees_two_cards_of_one_number_as_one_identity_in_any_written_form(self, session: AsyncSession) -> None:
     c = await seed_company(session)

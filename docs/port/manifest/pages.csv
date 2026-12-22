@@ -16,8 +16,8 @@ url,file,module,lines,status,notes
 /arkiv/historik,src/app/(dashboard)/arkiv/historik/page.tsx,arkiv,20,todo,
 /arkiv,src/app/(dashboard)/arkiv/page.tsx,arkiv,11,todo,
 /arkiv/signeringar,src/app/(dashboard)/arkiv/signeringar/page.tsx,arkiv,17,todo,
-/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,delta,delta b0b481b9d..f55bc8614: +72/-62; apps/web/src/routes/_app/articles/$id.tsx
-/articles,src/app/(dashboard)/articles/page.tsx,parties,421,delta,delta b0b481b9d..f55bc8614: +144/-220; apps/web/src/routes/_app/articles/index.tsx
+/articles/[id],src/app/(dashboard)/articles/[id]/page.tsx,parties,387,done,apps/web/src/routes/_app/articles/$id.tsx
+/articles,src/app/(dashboard)/articles/page.tsx,parties,421,done,apps/web/src/routes/_app/articles/index.tsx
 /assets/[id]/dispose,src/app/(dashboard)/assets/[id]/dispose/page.tsx,assets,550,delta,delta b0b481b9d..f55bc8614: +107/-64; apps/web/src/routes/_app/assets/$id/dispose.tsx
 /assets,src/app/(dashboard)/assets/page.tsx,assets,296,delta,delta b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
 /att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,todo,
@@ -52,8 +52,8 @@ url,file,module,lines,status,notes
 /clients/access,src/app/(dashboard)/clients/access/page.tsx,tenancy,37,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 /clients,src/app/(dashboard)/clients/page.tsx,tenancy,57,done,delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview?attest=1 at f55bc8614 by tenancy.delta.01
 /commitments,src/app/(dashboard)/commitments/page.tsx,corporate,14,todo,
-/customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,553,delta,delta b0b481b9d..f55bc8614: +235/-180; apps/web/src/routes/_app/customers/$id.tsx
-/customers,src/app/(dashboard)/customers/page.tsx,parties,437,delta,delta b0b481b9d..f55bc8614: +171/-201; apps/web/src/routes/_app/customers/index.tsx
+/customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,553,done,apps/web/src/routes/_app/customers/$id.tsx
+/customers,src/app/(dashboard)/customers/page.tsx,parties,437,done,apps/web/src/routes/_app/customers/index.tsx
 /deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,591,todo,
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,15,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,19,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
@@ -81,7 +81,7 @@ url,file,module,lines,status,notes
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,85,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,delta,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
 /,src/app/(dashboard)/page.tsx,workspace,260,todo,
-/parties,src/app/(dashboard)/parties/page.tsx,parties,442,delta,delta b0b481b9d..f55bc8614: +86/-38; apps/web/src/routes/_app/parties/index.tsx
+/parties,src/app/(dashboard)/parties/page.tsx,parties,442,done,apps/web/src/routes/_app/parties/index.tsx
 /payments,src/app/(dashboard)/payments/page.tsx,banking,18,todo,
 /pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,todo,
 /pending,src/app/(dashboard)/pending/page.tsx,agent,2593,todo,
@@ -141,8 +141,8 @@ url,file,module,lines,status,notes
 /supplier-invoices/new,src/app/(dashboard)/supplier-invoices/new/page.tsx,purchasing,25,done,apps/web/src/routes/_app/supplier-invoices/new.tsx
 /supplier-invoices,src/app/(dashboard)/supplier-invoices/page.tsx,purchasing,1185,delta,delta b0b481b9d..f55bc8614: +595/-356; apps/web/src/routes/_app/supplier-invoices/index.tsx
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
-/suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,525,delta,delta b0b481b9d..f55bc8614: +174/-104; apps/web/src/routes/_app/suppliers/$id.tsx
-/suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,296,delta,delta b0b481b9d..f55bc8614: +149/-140; apps/web/src/routes/_app/suppliers/index.tsx
+/suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,525,done,apps/web/src/routes/_app/suppliers/$id.tsx
+/suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,296,done,apps/web/src/routes/_app/suppliers/index.tsx
 /transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,delta,delta b0b481b9d..f55bc8614: +1206/-873; apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
 /wiki/[kind]/[id],src/app/(dashboard)/wiki/[kind]/[id]/page.tsx,agent,7,todo,
 /wiki,src/app/(dashboard)/wiki/page.tsx,agent,53,todo,

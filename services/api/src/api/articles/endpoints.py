@@ -18,8 +18,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from api.articles.service import check_revenue_account, ensure_article_number
-from api.bookkeeping.service import AccountsNotInChartError, accounts_not_in_chart_response
+from api.articles import commands
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.api_schemas.invoices import CreateArticleSchema, UpdateArticleSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
@@ -27,48 +27,19 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
 from api.events.bus import event_bus
-from api.events.types import ArticleCreated, ArticleDeleted, ArticleUpdated, event
+from api.events.types import ArticleDeleted, event
 from api.parties.exports import export_response, register_export
-from api.parties.rows import attempt, insert_returning, json_rows, select_rows, sqlstate, update_returning
+from api.parties.rows import attempt, json_rows, select_rows, sqlstate
 from api.reports import service as xlsx
 from api.sie import service as register
 
 router = APIRouter(tags=["articles"])
 
-_UPDATABLE = (
-  "name",
-  "name_en",
-  "type",
-  "unit",
-  "price_excl_vat",
-  "vat_rate",
-  "currency",
-  "revenue_account",
-  "cost_price",
-  "ean",
-  "housework_type",
-  "notes",
-  "article_number",
-  "active",
-)
+ARTICLE_ID_PARAMS = {"article_id": "ARTICLE_NOT_FOUND"}
 
 
-def _number_details(body: dict[str, Any]) -> dict[str, Any]:
-  """{articleNumber: body.article_number} as JSON.stringify writes it: absent when the body had no number."""
-  return {"articleNumber": body["article_number"]} if "article_number" in body else {}
-
-
-async def _revenue_account_refusal(ctx: RouteContext, account: str | None, log: Any) -> Response | None:
-  # A class 1-3 account that merely isn't activated yet gets the standard ACCOUNTS_NOT_IN_CHART envelope so the client
-  # can offer activate-and-retry.
-  if not account:
-    return None
-  status = await check_revenue_account(ctx.session, ctx.company_id, account)
-  if status == "activatable":
-    return accounts_not_in_chart_response(AccountsNotInChartError([account]))
-  if status == "invalid":
-    return error_response_from_code("ARTICLE_REVENUE_ACCOUNT_INVALID", log, request_id=ctx.request_id)
-  return None
+def _operation(ctx: RouteContext, log: Any) -> OperationContext:
+  return OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=log)
 
 
 @router.get("/articles", summary="List the company's articles", response_model=None)
@@ -108,53 +79,14 @@ async def create_article(request: Request, ctx: RouteContext) -> Response:
   except ValidationFailed as failed:
     return failed.response
 
-  # Guard the optional posting-account override against the chart of accounts.
-  refused = await _revenue_account_refusal(ctx, body.get("revenue_account"), log)
-  if refused is not None:
-    return refused
-
-  inserted = await insert_returning(
-    ctx.session,
-    "articles",
-    {
-      "user_id": ctx.user.id,
-      "company_id": ctx.company_id,
-      "name": body["name"],
-      "name_en": body.get("name_en"),
-      "type": body.get("type") or "tjanst",
-      "unit": body.get("unit") or "st",
-      "price_excl_vat": body["price_excl_vat"],
-      "vat_rate": body["vat_rate"] if body.get("vat_rate") is not None else 25,
-      "currency": body.get("currency") or "SEK",
-      "revenue_account": body.get("revenue_account"),
-      "cost_price": body.get("cost_price"),
-      "ean": body.get("ean"),
-      "housework_type": body.get("housework_type"),
-      "notes": body.get("notes"),
-      "article_number": body.get("article_number"),
-    },
-  )
-  if inserted.error is not None:
-    if sqlstate(inserted.error) == "23505":
-      return error_response_from_code("ARTICLE_DUPLICATE_NUMBER", log, request_id=ctx.request_id, details=_number_details(body))
-    log.error("article insert failed", error=str(inserted.error))
-    return error_response_from_code("ARTICLE_CREATE_FAILED", log, request_id=ctx.request_id, details={"reason": get_error_message(inserted.error)})
-  data = json_rows(inserted)[0]
-
-  # Auto-number when the caller didn't supply one. Non-fatal: an unnumbered article is still usable and can be
-  # numbered later.
-  if not data.get("article_number"):
-    try:
-      data["article_number"] = await ensure_article_number(ctx.session, ctx.company_id, data["id"])
-    except Exception as err:
-      log.warning("article number assignment failed", error=str(err), articleId=data["id"])
-
-  await event_bus.emit(event(ArticleCreated(article=data, company_id=str(ctx.company_id), user_id=str(ctx.user.id))), session=ctx.session)
-  return JSONResponse({"data": data})
+  outcome = await commands.create_article(_operation(ctx, log), body)
+  if not outcome.ok:
+    return commands.article_refusal_response(outcome, log, ctx.request_id)
+  return JSONResponse({"data": outcome.data})
 
 
 @router.get("/articles/{article_id}", summary="Get one article", response_model=None)
-@with_route_context("article.get")
+@with_route_context("article.get", uuid_params=ARTICLE_ID_PARAMS)
 async def get_article(ctx: RouteContext, article_id: str) -> Response:
   op_log = ctx.log.bind(articleId=article_id)
   result = await select_rows(ctx.session, "articles", {"id": article_id, "company_id": ctx.company_id})
@@ -168,7 +100,7 @@ async def get_article(ctx: RouteContext, article_id: str) -> Response:
 
 
 @router.patch("/articles/{article_id}", summary="Update an article", response_model=None)
-@with_route_context("article.update", require_write=True)
+@with_route_context("article.update", require_write=True, uuid_params=ARTICLE_ID_PARAMS)
 async def update_article(request: Request, ctx: RouteContext, article_id: str) -> Response:
   op_log = ctx.log.bind(articleId=article_id)
   try:
@@ -176,29 +108,14 @@ async def update_article(request: Request, ctx: RouteContext, article_id: str) -
   except ValidationFailed as failed:
     return failed.response
 
-  # Same activate-and-retry contract as POST /articles.
-  refused = await _revenue_account_refusal(ctx, body.get("revenue_account"), op_log)
-  if refused is not None:
-    return refused
-
-  # Sparse update: only the fields the caller actually sent.
-  update_data = {key: body[key] for key in _UPDATABLE if key in body}
-  updated = await update_returning(ctx.session, "articles", update_data, {"id": article_id, "company_id": ctx.company_id})
-  if updated.error is not None:
-    if sqlstate(updated.error) == "23505":
-      return error_response_from_code("ARTICLE_DUPLICATE_NUMBER", op_log, request_id=ctx.request_id, details=_number_details(body))
-    op_log.error("article update failed", error=str(updated.error))
-    return error_response_from_code("ARTICLE_UPDATE_FAILED", op_log, request_id=ctx.request_id, details={"reason": get_error_message(updated.error)})
-  if len(updated.rows) != 1:
-    return error_response_from_code("ARTICLE_NOT_FOUND", op_log, request_id=ctx.request_id)
-  data = json_rows(updated)[0]
-
-  await event_bus.emit(event(ArticleUpdated(article=data, company_id=str(ctx.company_id), user_id=str(ctx.user.id))), session=ctx.session)
-  return JSONResponse({"data": data})
+  outcome = await commands.update_article(_operation(ctx, op_log), article_id, body)
+  if not outcome.ok:
+    return commands.article_refusal_response(outcome, op_log, ctx.request_id)
+  return JSONResponse({"data": outcome.data})
 
 
 @router.delete("/articles/{article_id}", summary="Delete an unused article", response_model=None)
-@with_route_context("article.delete", require_write=True)
+@with_route_context("article.delete", require_write=True, uuid_params=ARTICLE_ID_PARAMS)
 async def delete_article(ctx: RouteContext, article_id: str) -> Response:
   """An article may be deleted only while no invoice line references it; the preflight also covers drafts."""
   op_log = ctx.log.bind(articleId=article_id)
@@ -286,7 +203,7 @@ async def export_articles(request: Request, ctx: RouteContext) -> Response:
     filters: dict[str, Any] = {"company_id": ctx.company_id}
     if not include_inactive:
       filters["active"] = True
-    articles = await select_rows(ctx.session, "articles", filters, order="name ASC")
+    articles = await select_rows(ctx.session, "articles", filters, order="name ASC, id ASC")
     if articles.error is not None:
       raise articles.error
     rows = json_rows(articles)

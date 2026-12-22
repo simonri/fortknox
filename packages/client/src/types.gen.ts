@@ -7734,6 +7734,92 @@ export type ExportCustomersResponses = {
   200: unknown;
 };
 
+export type MergeCustomersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/customers/merge";
+};
+
+export type MergeCustomersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoCustomerMergeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/customers/merge/undo";
+};
+
+export type UndoCustomerMergeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetCollectionsExclusionData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}/collections-exclusion";
+};
+
+export type SetCollectionsExclusionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetCollectionsExclusionError =
+  SetCollectionsExclusionErrors[keyof SetCollectionsExclusionErrors];
+
+export type SetCollectionsExclusionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetRemindersExclusionData = {
+  body?: never;
+  path: {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+  };
+  query?: never;
+  url: "/customers/{customer_id}/reminders-exclusion";
+};
+
+export type SetRemindersExclusionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetRemindersExclusionError =
+  SetRemindersExclusionErrors[keyof SetRemindersExclusionErrors];
+
+export type SetRemindersExclusionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListSuppliersData = {
   body?: never;
   path?: never;
@@ -10729,6 +10815,62 @@ export type EnrichCandidatesError =
   EnrichCandidatesErrors[keyof EnrichCandidatesErrors];
 
 export type EnrichCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOpenItemsData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/open-items";
+};
+
+export type GetOpenItemsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetOpenItemsError = GetOpenItemsErrors[keyof GetOpenItemsErrors];
+
+export type GetOpenItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookSetoffData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/parties/{party_id}/setoffs";
+};
+
+export type BookSetoffErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookSetoffError = BookSetoffErrors[keyof BookSetoffErrors];
+
+export type BookSetoffResponses = {
   /**
    * Successful Response
    */

@@ -9,6 +9,7 @@ Each fake is the TS function it stands in for, translated line for line; the tab
 - invoicing: syncDraftVatHeadersForCustomer, ported by invoicing.api.13: a spy that records the call and runs the
   real sync
 - purchasing: src/lib/bankgiro/luhn.ts luhnValidate (tenancy's fake), which normalizeOrgNumber checks with
+- workspace: src/lib/legal/data-choices-store.ts companiesWithPoolingOff, isPoolingOn, isAiSwitchedOff (uncached)
 - reports/import_export: the xlsx column builders and parseExportFormat; buildRegisterExport is NOT faked (the
   xlsx/csv byte cases are needs_stub)
 """
@@ -29,7 +30,9 @@ from api.salary import service as salary_service
 from api.sie import service as sie_service
 from api.tests.tenancy import owner_fakes as tenancy_fakes
 from api.vat import service as vat_service
+from api.workspace import service as workspace_service
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sqlalchemy import text
 
 
 def fake_if_stubbed(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, fake: Any) -> None:
@@ -290,6 +293,33 @@ class Vies:
     return self.result
 
 
+# ── legal/data-choices-store.ts ───────────────────────────────────────────────────────────────────────────────────
+
+
+async def companies_with_pooling_off(session: Any, company_ids: Any) -> set[str]:
+  rows = await session.execute(
+    text("""
+      SELECT company_id::text FROM company_capability_config
+      WHERE capability_key = 'data:pooling' AND enabled = false AND company_id = ANY(CAST(:ids AS uuid[]))
+      UNION
+      SELECT company_id::text FROM company_settings WHERE is_sandbox AND company_id = ANY(CAST(:ids AS uuid[]))
+    """),
+    {"ids": [str(i) for i in company_ids]},
+  )
+  return set(rows.scalars().all())
+
+
+async def is_pooling_on(session: Any, company_id: str) -> bool:
+  return str(company_id) not in await companies_with_pooling_off(session, [company_id])
+
+
+async def is_ai_switched_off(session: Any, company_id: str, now: float | None = None) -> bool:
+  row = await session.execute(
+    text("SELECT enabled FROM company_capability_config WHERE company_id = CAST(:c AS uuid) AND capability_key = 'ai'"), {"c": str(company_id)}
+  )
+  return row.scalar_one_or_none() is False
+
+
 def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> None:
   """Install the fakes; sync_draft_vat_headers_for_customer (ported by invoicing.api.13) is spied: each call appends
   '<company>:<customer>' to `synced` and runs the real sync."""
@@ -314,3 +344,6 @@ def install(monkeypatch: pytest.MonkeyPatch, vies: Vies, synced: list[str]) -> N
   fake_if_stubbed(monkeypatch, sie_service, "parse_export_format", parse_export_format)
   # purchasing's luhnValidate, which normalizeOrgNumber checks the org number with (the registry lookup key).
   fake_if_stubbed(monkeypatch, payment_files_service, "luhn_validate", tenancy_fakes.luhn_validate)
+  fake_if_stubbed(monkeypatch, workspace_service, "companies_with_pooling_off", companies_with_pooling_off)
+  fake_if_stubbed(monkeypatch, workspace_service, "is_pooling_on", is_pooling_on)
+  fake_if_stubbed(monkeypatch, workspace_service, "is_ai_switched_off", is_ai_switched_off)
