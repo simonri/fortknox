@@ -1,5 +1,5 @@
 """src/lib/reconciliation/__tests__/manual-reconciliation.test.ts. The fiscal period and the chart rows are real; reports'
-four readers (trial balance, AR, AP, vacation liability) are replaced with the results the TS mocked, as the TS did
+four readers (trial balance, AR ledger, supplier ledger, vacation liability) are replaced with the results the TS mocked, as the TS did
 (they are reports' PortStubs until reports lands)."""
 
 import re
@@ -12,7 +12,9 @@ from api.reconciliation.manual_reconciliation import (
   get_manual_reconciliation_status,
   list_manual_accounts,
   load_balance_sheet_snapshot,
+  load_specification_amounts,
 )
+from api.reports import ledgers
 from api.reports import service as reports
 from api.tests.fixtures.pg import Seeded
 from api.tests.reconciliation.conftest import Recorder
@@ -69,8 +71,8 @@ def snapshot() -> BalanceSheetSnapshot:
 class Reports:
   def __init__(self) -> None:
     self.trial_balance = Recorder({"rows": TB_ROWS})
-    self.ar = Recorder({"ar_ledger_total": 12000, "account_1510_balance": 12000, "difference": 0, "is_reconciled": True, "unconverted_fx_count": 0})
-    self.ap = Recorder({"supplier_ledger_total": 7000, "account_2440_balance": -7500, "difference": -500, "is_reconciled": False, "unconverted_fx_count": 1})
+    self.ar = Recorder({"total_outstanding": 12000, "unconverted_fx_count": 0})
+    self.ap = Recorder({"total_outstanding": 7000, "unconverted_fx_count": 1})
     self.vacation = Recorder({"rows": [], "totals": {"accruedAmount": 32000, "accruedAvgifter": 10054, "totalLiability": 42054}, "asOfDate": "2026-07-31"})
 
 
@@ -78,8 +80,8 @@ class Reports:
 def mocks(monkeypatch: pytest.MonkeyPatch) -> Reports:
   r = Reports()
   monkeypatch.setattr(reports, "generate_trial_balance", r.trial_balance)
-  monkeypatch.setattr(reports, "generate_ar_reconciliation", r.ar)
-  monkeypatch.setattr(reports, "generate_supplier_reconciliation", r.ap)
+  monkeypatch.setattr(ledgers, "generate_ar_ledger", r.ar)
+  monkeypatch.setattr(ledgers, "generate_supplier_ledger", r.ap)
   monkeypatch.setattr(reports, "generate_vacation_liability", r.vacation)
   return r
 
@@ -150,7 +152,7 @@ class TestBuildManualStatus:
       },
     )
     assert [line["key"] for line in s["bridge"]] == ["specification", "opening_balance", "movement", "ledger_balance"]
-    assert re.search("idag", s["bridge"][0]["label_sv"])
+    assert re.search("per 2026-07-31$", s["bridge"][0]["label_sv"])
 
   async def test_leaves_the_outside_side_unknown_for_an_account_without_a_specification(self) -> None:
     snap = snapshot()
@@ -165,7 +167,7 @@ class TestGetManualReconciliationStatus:
     s = await get_manual_reconciliation_status(session, tenant.company_id, "1510", as_of="2026-07-31")
     assert s is not None
     subset(s, {"external_balance": 12000, "ledger_balance": 12000, "difference": 0, "is_reconciled": True})
-    assert [c[0][1:] for c in mocks.ar.calls] == [(tenant.company_id, str(tenant.fiscal_period_id))]
+    assert [(args[1:], kwargs) for args, kwargs in mocks.ar.calls] == [((tenant.company_id, "2026-07-31"), {"strict": True})]
     assert mocks.ap.calls == []
     assert mocks.vacation.calls == []
 
@@ -187,6 +189,20 @@ class TestGetManualReconciliationStatus:
     assert s is not None
     subset(s, {"external_balance": None, "unexplained_difference": None})
     assert s["manual"]["specification"] is None
+
+
+class TestLoadSpecificationAmounts:
+  async def test_reads_the_specifications_once_per_snapshot_and_account_set(self, session: AsyncSession, tenant: Seeded, mocks: Reports) -> None:
+    """Not a TS case: pins the shared read (the list and its caller hold the same snapshot)."""
+    snap = snapshot()
+    first = await load_specification_amounts(session, tenant.company_id, snap, {"2440"})
+    assert await load_specification_amounts(session, tenant.company_id, snap, {"2440"}) == first
+    assert len(mocks.ap.calls) == 1
+    listed = await list_manual_accounts(session, tenant.company_id, as_of="2026-07-31", exclude={"1510", "2920"}, signoffs={}, balance_sheet=snap)
+    assert "2440" in [a["account_number"] for a in listed]
+    assert (len(mocks.ap.calls), len(mocks.trial_balance.calls)) == (1, 0)
+    await load_specification_amounts(session, tenant.company_id, snapshot(), {"2440"})
+    assert len(mocks.ap.calls) == 2
 
 
 class TestListManualAccounts:
