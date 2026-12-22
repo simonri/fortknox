@@ -1502,3 +1502,6 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-22] banking.delta.07: FORTKNOX_OPENPAYMENTS_SWITCH_DEADLINE stays unset until banking.api.12 ports the switch states: with it set, renewals close and byrå views would reach a stub.
 - [2026-12-22] banking.delta.07: reconciliation/unattended_sweep.py is taken verbatim from origin/port/reconciliation (reconciliation.delta.05), which owns it, so both branches merge without a conflict.
 - [2026-12-22] banking.delta.07: BankConnectionStatus.tsx, connection-state.ts and claimed-accounts.ts are at the delta pin ahead of part 2: the two wiring suites of part 1 render and pin them.
+- [2026-12-22] Wave 2 runs in parallel with wave 1's bookkeeping, on the user's approval; deviates from PLAN 7.1 (wave N+1 after wave N lands). Cross-module gaps go through stubs as usual.
+- [2026-12-22] Local test caps: 2 slots (was 3), a run waits up to 10 min for 6 GB available, vitest uses 3 workers. systemd-oomd killed the desktop app and both port runs when another project's tests ran at the same time.
+- [2026-12-22] On the user's request, landing continues while GitHub Actions is blocked by billing: land.sh runs the same checks locally (check.sh --full plus ci_rest.sh) only when GitHub reports the jobs were never started; a job that ran and failed still blocks.
