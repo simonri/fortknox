@@ -243,7 +243,7 @@ src/app/(dashboard)/suppliers/[id]/page.tsx,page,web,525,parties,parties.web.01,
 src/app/(dashboard)/suppliers/loading.tsx,layout,web,5,parties,parties.web.01,delta,"delta b0b481b9d..f55bc8614: +2/-37; apps/web/src/routes/_app/suppliers/index.tsx pendingComponent (SuppliersLoading, the loading.tsx skeleton verbatim)"
 src/app/(dashboard)/suppliers/page.tsx,page,web,296,parties,parties.web.01,delta,"delta b0b481b9d..f55bc8614: +149/-140; apps/web/src/routes/_app/suppliers/index.tsx (the browser Supabase read is GET /suppliers, same filter and order; React.lazy + Suspense for next/dynamic; export menu and import button are non-throwing stubs)"
 src/app/(dashboard)/transactions/loading.tsx,layout,web,5,banking,banking.web.01,done,apps/web/src/routes/_app/transactions.tsx pendingComponent (components/common/ListPageSkeleton; PLAN 4.7); tests apps/web/src/routes/_app/-transactions-route.test.tsx and -detail-loading-states.test.ts (transactions case runs once banking.delta.01 closes)
-src/app/(dashboard)/transactions/page.tsx,page,web,5556,banking,banking.web.02,delta,"delta b0b481b9d..f55bc8614: +1206/-873; apps/web/src/routes/_app/transactions.tsx (route /_app/transactions; TransactionsLoading is its pendingComponent). Its 33 banking.web.03-06 imports are ported early (rows marked so); the supabase-js reads are api.transactions.page_reads (lib/transactions/page-reads.ts), the realtime channel is a focus/visibility refresh plus a 15 s poll, next/dynamic is lib/dynamic.tsx, SWR mutate is invalidateQueries (DECISIONS 2026-11-19 banking.web.02); the static template catalogue is the web copy of booking-templates.ts. Test apps/web/src/routes/_app/-transactions-route.test.tsx (routed, pendingComponent, mounts with a pending row) and the wiring cases of review-underlag.test.ts and detach-underlag.test.ts"
+src/app/(dashboard)/transactions/page.tsx,page,web,5556,banking,banking.web.02,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: apps/web/src/routes/_app/transactions.tsx (route /_app/transactions; loading.tsx is its pendingComponent). The supabase-js reads are api.transactions.page_reads (page-window, pending-rows, ignored-rows, row-count, giro-register) through lib/transactions/page-reads.ts; realtime is a focus/visibility refresh plus a 15 s poll; the matching reads moved to components/transactions/potential-matches.ts. Deviations and the later-chunk props: DECISIONS 2026-12-22 banking.delta.01. Test apps/web/src/routes/_app/-transactions-route.test.tsx"
 src/app/(dashboard)/wiki/[kind]/[id]/page.tsx,page,web,7,agent,agent.web.06,todo,
 src/app/(dashboard)/wiki/__tests__/page.test.ts,test,api,137,agent,agent.web.06,todo,
 src/app/(dashboard)/wiki/loading.tsx,layout,web,5,agent,agent.web.06,todo,
@@ -3841,7 +3841,7 @@ src/components/system/RefreshWhenRestored.tsx,component,web,22,web_shell,web_she
 src/components/system/ThemeColorSync.tsx,component,web,28,web_shell,web_shell.web.02,done,apps/web/src/components/system/ThemeColorSync.tsx (ported early by web_shell.web.01)
 src/components/theme-provider.tsx,component,web,11,web_shell,web_shell.web.02,done,packages/ui/src/components/theme-provider.tsx (ported early by web_shell.web.01)
 src/components/transactions/AiCategorizeProposal.tsx,component,web,253,banking,banking.web.03,delta,delta b0b481b9d..f55bc8614: +46/-13; apps/web/src/components/transactions/AiCategorizeProposal.tsx (AgentAvatar is agent's web stub (renders its no-avatar fallback)); ported early by banking.web.02
-src/components/transactions/BankLedgerSuggestionNotice.tsx,component,web,181,banking,banking.web.11,todo,
+src/components/transactions/BankLedgerSuggestionNotice.tsx,component,web,181,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/BankLedgerSuggestionNotice.tsx
 src/components/transactions/BankSyncNowButton.tsx,component,web,301,banking,banking.web.03,delta,delta b0b481b9d..f55bc8614: +89/-140; apps/web/src/components/transactions/BankSyncNowButton.tsx (the bank_connections select is GET /bank-connections/sync-list via lib/transactions/page-reads; isSelfHosted is lib/analytics/enabled); ported early by banking.web.02
 src/components/transactions/BankSyncStatusChip.tsx,component,web,176,banking,banking.web.03,delta,delta b0b481b9d..f55bc8614: +28/-20; apps/web/src/components/transactions/BankSyncStatusChip.tsx (the bank_connections select is GET /bank-connections/status via lib/transactions/page-reads); ported early by banking.web.02
 src/components/transactions/BankTransactionPicker.tsx,component,web,207,banking,banking.web.03,delta,delta b0b481b9d..f55bc8614: +63/-47; apps/web/src/components/transactions/BankTransactionPicker.tsx (the transactions select is GET /transactions/unmatched-outgoing via lib/transactions/page-reads; render test BankTransactionPicker.test.tsx; endpoint test TestUnmatchedOutgoing in test_transactions_page_reads.py)
@@ -3860,14 +3860,14 @@ src/components/transactions/InvoicePicker.tsx,component,web,580,banking,banking.
 src/components/transactions/MatchAllocationDialog.tsx,component,web,1877,banking,banking.web.04,delta,delta b0b481b9d..f55bc8614: +1463/-402; apps/web/src/components/transactions/MatchAllocationDialog.tsx (the open invoice and supplier-invoice selects are GET /transactions/open-invoices?order=due_date and /transactions/open-supplier-invoices?with_registered=1&order=due_date); ported early by banking.web.02
 src/components/transactions/MatchVoucherDialog.tsx,component,web,446,banking,banking.web.04,delta,delta b0b481b9d..f55bc8614: +89/-36; apps/web/src/components/transactions/MatchVoucherDialog.tsx; ported early by banking.web.02
 src/components/transactions/MoveTransactionCashAccountDialog.tsx,component,web,147,banking,banking.web.04,delta,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/transactions/MoveTransactionCashAccountDialog.tsx; ported early by banking.web.02
-src/components/transactions/PreviousSystemRowsNotice.tsx,component,web,223,banking,banking.web.11,todo,
+src/components/transactions/PreviousSystemRowsNotice.tsx,component,web,223,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/PreviousSystemRowsNotice.tsx
 src/components/transactions/QuickReviewDialog.tsx,component,web,1399,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +851/-456; apps/web/src/components/transactions/QuickReviewDialog.tsx (the SWR underlag read is useTransactionUnderlag (lib/transactions/underlag-query.ts)); ported early by banking.web.02
 src/components/transactions/ReverseChargeBoxSelect.tsx,component,web,44,banking,banking.web.11,todo,
 src/components/transactions/RotRutPayoutMatchDialog.tsx,component,web,364,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +47/-19; apps/web/src/components/transactions/RotRutPayoutMatchDialog.tsx (getPayoutOreRounding is invoicing's web stub (lib/invoices/rot-rut-receivable.ts); the preview's catch shows no rounding until it lands); ported early by banking.web.02
 src/components/transactions/SkattekontoInboxCard.tsx,component,web,223,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +26/-30; apps/web/src/components/transactions/SkattekontoInboxCard.tsx; ported early by banking.web.02
 src/components/transactions/SkattekontoTaxDoubleDialog.tsx,component,web,89,banking,banking.web.11,todo,
 src/components/transactions/SuggestionReviewList.tsx,component,web,183,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +19/-16; apps/web/src/components/transactions/SuggestionReviewList.tsx; ported early by banking.web.02
-src/components/transactions/SupplierInvoiceMatchSuggestionDialog.tsx,component,web,126,banking,banking.web.11,todo,
+src/components/transactions/SupplierInvoiceMatchSuggestionDialog.tsx,component,web,126,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/SupplierInvoiceMatchSuggestionDialog.tsx
 src/components/transactions/TemplatePicker.tsx,component,web,818,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +75/-38; apps/web/src/components/transactions/TemplatePicker.tsx (replaces bookkeeping.web.01's stub; the catalogue is the web copy of booking-templates.ts); ported early by banking.web.02
 src/components/transactions/TransactionAttachDocumentDialog.tsx,component,web,254,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +26/-19; apps/web/src/components/transactions/TransactionAttachDocumentDialog.tsx; ported early by banking.web.02
 src/components/transactions/TransactionAttachmentIndicator.tsx,component,web,153,banking,banking.web.05,delta,delta b0b481b9d..f55bc8614: +6/-6; apps/web/src/components/transactions/TransactionAttachmentIndicator.tsx; ported early by banking.web.02
@@ -3883,7 +3883,7 @@ src/components/transactions/VatTreatmentSelect.tsx,component,web,70,banking,bank
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,web,55,banking,banking.delta.06,todo,
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,web,325,banking,banking.delta.06,todo,
 src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,web,217,banking,banking.web.11,todo,
-src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,web,221,banking,banking.web.03,delta,delta b0b481b9d..f55bc8614: +37/-10; apps/web/src/components/transactions/booking-feedback-parity.test.ts
+src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,web,221,banking,banking.web.03,done,banking.delta.01: apps/web/src/components/transactions/booking-feedback-parity.test.ts
 src/components/transactions/__tests__/detach-underlag.test.ts,test,web,117,banking,banking.web.06,done,apps/web/src/components/transactions/detach-underlag.test.ts; ported early by banking.web.02
 src/components/transactions/__tests__/history-correction-affordance.test.ts,test,web,132,banking,banking.delta.06,todo,
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,web,396,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +3/-3; apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; cases 30/30 (34 at run time: the four picker source pins run for InvoicePicker.tsx and SupplierInvoicePicker.tsx)
@@ -3899,21 +3899,21 @@ src/components/transactions/__tests__/review-underlag.test.ts,test,web,389,banki
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,web,122,banking,banking.web.06,done,apps/web/src/components/transactions/source-filter-storage.test.ts; ported early by banking.web.02
 src/components/transactions/__tests__/transactions-layout.test.ts,test,web,101,banking,banking.delta.06,todo,
 src/components/transactions/__tests__/underlag-controller.test.ts,test,web,285,banking,banking.web.11,todo,
-src/components/transactions/__tests__/view-mode-storage.test.ts,test,web,100,banking,banking.web.12,todo,
+src/components/transactions/__tests__/view-mode-storage.test.ts,test,web,100,banking,banking.web.12,done,banking.delta.01: apps/web/src/components/transactions/view-mode-storage.test.ts
 src/components/transactions/bank-row-lines.ts,component,web,55,banking,banking.web.11,todo,
 src/components/transactions/detach-underlag.ts,component,web,28,banking,banking.web.06,done,apps/web/src/components/transactions/detach-underlag.ts (verbatim); ported early by banking.web.02
 src/components/transactions/invoice-candidate-ranking.ts,component,web,243,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +7/-10; apps/web/src/components/transactions/invoice-candidate-ranking.ts; ported early by banking.web.02
 src/components/transactions/invoice-match-fx.ts,component,web,120,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +5/-2; apps/web/src/components/transactions/invoice-match-fx.ts; ported early by banking.web.02
-src/components/transactions/potential-matches.ts,component,web,236,banking,banking.web.11,todo,
+src/components/transactions/potential-matches.ts,component,web,236,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/potential-matches.ts; its supabase-js reads are POST /transactions/potential-matches and GET /transactions/registered-expense-claims (api.transactions.page_reads)
 src/components/transactions/proposal-why.ts,component,web,27,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +12/-3; apps/web/src/components/transactions/proposal-why.ts; ported early by banking.web.02
 src/components/transactions/review-underlag.ts,component,web,267,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +207/-6; apps/web/src/components/transactions/review-underlag.ts (verbatim); ported early by banking.web.02
 src/components/transactions/source-filter-storage.ts,component,web,58,banking,banking.web.06,done,apps/web/src/components/transactions/source-filter-storage.ts (verbatim); ported early by banking.web.02
 src/components/transactions/transaction-types.ts,component,web,125,banking,banking.web.06,delta,delta b0b481b9d..f55bc8614: +37/-36; apps/web/src/components/transactions/transaction-types.ts (verbatim); ported early by banking.web.02
 src/components/transactions/underlag-controller.ts,component,web,206,banking,banking.web.11,todo,
-src/components/transactions/use-giro-text.ts,component,web,22,banking,banking.web.11,todo,
+src/components/transactions/use-giro-text.ts,component,web,22,banking,banking.web.11,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/use-giro-text.ts
 src/components/transactions/use-held-underlag.ts,component,web,145,banking,banking.web.11,todo,
 src/components/transactions/use-transaction-underlag.ts,component,web,211,banking,banking.web.12,todo,
-src/components/transactions/view-mode-storage.ts,component,web,52,banking,banking.web.12,todo,
+src/components/transactions/view-mode-storage.ts,component,web,52,banking,banking.web.12,done,ported early by banking.delta.01 (browser-only): apps/web/src/components/transactions/view-mode-storage.ts
 src/components/ui/__tests__/button-loading-structure.test.ts,test,web,53,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
 src/components/ui/__tests__/dialog-escape.test.ts,test,web,160,web_shell,web_shell.delta.02,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
 src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web,76,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
@@ -10687,7 +10687,7 @@ src/lib/transactions/__tests__/announce-synced.test.ts,test,api,75,banking,banki
 src/lib/transactions/__tests__/bank-link.parity.test.ts,test,api,257,banking,banking.delta.10,todo,
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,api,235,banking,banking.api.06,delta,delta b0b481b9d..f55bc8614: +66/-4; apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,api,139,banking,banking.api.07,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
-src/lib/transactions/__tests__/batch-duplicates.test.ts,test,api,357,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +139/-0; apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest)
+src/lib/transactions/__tests__/batch-duplicates.test.ts,test,api,357,banking,banking.api.07,done,banking.delta.01: apps/web/src/lib/transactions/batch-duplicates.test.ts
 src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,api,375,banking,banking.delta.11,todo,
 src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,api,1479,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +592/-10; services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors)"
 src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,api,144,banking,banking.delta.11,todo,
@@ -10730,9 +10730,9 @@ src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,api,108,b
 src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,api,198,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/giro-counterparty.test.ts,test,api,226,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/giro-register.test.ts,test,api,30,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/history-filter.test.ts,test,api,79,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/history-filter.test.ts,test,api,79,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/history-filter.test.ts
 src/lib/transactions/__tests__/ignore.test.ts,test,api,367,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +237/-48; ported early by banking.api.02: services/api/src/api/tests/banking/test_ignore_lib.py
-src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.api.18,todo,
+src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/inbox-scope.test.ts
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,494,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,720,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +256/-9; services/api/src/api/tests/banking/test_inbox_underlag_lib.py
 src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,todo,
@@ -10774,9 +10774,9 @@ src/lib/transactions/__tests__/propose-precedent.test.ts,test,api,494,banking,ba
 src/lib/transactions/__tests__/propose-reads.test.ts,test,api,176,banking,banking.delta.15,todo,
 src/lib/transactions/__tests__/propose-reverse-charge-box.test.ts,test,api,239,banking,banking.delta.15,todo,
 src/lib/transactions/__tests__/propose-skattekonto.test.ts,test,api,70,banking,banking.delta.15,todo,
-src/lib/transactions/__tests__/review-choice.test.ts,test,api,198,banking,banking.api.19,todo,
-src/lib/transactions/__tests__/row-category-label.test.ts,test,api,72,banking,banking.api.19,todo,
-src/lib/transactions/__tests__/row-title.test.ts,test,api,60,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/review-choice.test.ts,test,api,198,banking,banking.api.19,done,banking.delta.01: apps/web/src/lib/transactions/review-choice.test.ts
+src/lib/transactions/__tests__/row-category-label.test.ts,test,api,72,banking,banking.api.19,done,banking.delta.01: apps/web/src/lib/transactions/row-category-label.test.ts
+src/lib/transactions/__tests__/row-title.test.ts,test,api,60,banking,banking.api.19,done,banking.delta.01: apps/web/src/lib/transactions/row-title.test.ts
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,api,152,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,api,275,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/split-match.test.ts,test,api,112,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +84/-1; apps/web/src/lib/transactions/split-match.test.ts (vitest)
@@ -10794,7 +10794,7 @@ src/lib/transactions/bank-sync-chip-state.ts,lib,api,141,banking,banking.api.06,
 src/lib/transactions/bank-sync-signal.ts,lib,api,26,banking,banking.api.06,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"
 src/lib/transactions/bank-sync-store.ts,lib,api,127,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +10/-8; apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state: BankSyncNowButton and useBankSync are its importers)
 src/lib/transactions/batch-allocation-events.ts,lib,api,165,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +8/-0; ported early by banking.api.02: services/api/src/api/transactions/batch_allocation_events.py (whole file)
-src/lib/transactions/batch-duplicates.ts,lib,api,217,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +79/-1; apps/web/src/lib/transactions/batch-duplicates.ts (verbatim; browser-only: the transactions page batch booking). Its mapWithConcurrency import is copied to apps/web/src/lib/concurrency.ts (platform's src/lib/concurrency.ts, ported to Python by platform.api.03; DECISIONS)"
+src/lib/transactions/batch-duplicates.ts,lib,api,217,banking,banking.api.07,done,"at f55bc8614: apps/web/src/lib/transactions/batch-duplicates.ts (browser-only), brought by banking.delta.01"
 src/lib/transactions/booking-duplicate-detection.ts,lib,api,1263,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +536/-73; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
 src/lib/transactions/booking-duplicate-guard.ts,lib,api,287,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +156/-44; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
 src/lib/transactions/booking-precedent.ts,lib,api,230,banking,banking.api.18,todo,
@@ -10817,9 +10817,9 @@ src/lib/transactions/filed-vat-bulk-book.ts,lib,api,104,banking,banking.api.18,t
 src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,todo,
 src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,todo,
 src/lib/transactions/giro-register.ts,lib,api,45,banking,banking.api.18,todo,
-src/lib/transactions/history-filter.ts,lib,api,38,banking,banking.api.18,todo,
+src/lib/transactions/history-filter.ts,lib,api,38,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/history-filter.ts
 src/lib/transactions/ignore.ts,lib,api,176,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +89/-40; ported early by banking.api.02: services/api/src/api/transactions/ignore.py
-src/lib/transactions/inbox-scope.ts,lib,api,91,banking,banking.api.18,todo,
+src/lib/transactions/inbox-scope.ts,lib,api,91,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/inbox-scope.ts
 src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,474,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +56/-0; services/api/src/api/transactions/inbox_underlag_reconcile.py (the cron is purchasing's underlag-reconcile actor)
 src/lib/transactions/inbox-underlag.ts,lib,api,685,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +305/-53; ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
 src/lib/transactions/ingest-feed.ts,lib,api,38,banking,banking.api.18,todo,
@@ -10848,9 +10848,9 @@ src/lib/transactions/previous-system-rows.ts,lib,api,171,banking,banking.api.19,
 src/lib/transactions/propose.ts,lib,api,506,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
 src/lib/transactions/read-with-vouchers.ts,lib,api,286,banking,banking.api.19,todo,
 src/lib/transactions/reverse-charge-box-evidence.ts,lib,api,172,banking,banking.api.19,todo,
-src/lib/transactions/review-choice.ts,lib,api,93,banking,banking.api.19,todo,
-src/lib/transactions/row-category-label.ts,lib,api,26,banking,banking.api.19,todo,
-src/lib/transactions/row-title.ts,lib,api,35,banking,banking.api.19,todo,
+src/lib/transactions/review-choice.ts,lib,api,93,banking,banking.api.19,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/review-choice.ts
+src/lib/transactions/row-category-label.ts,lib,api,26,banking,banking.api.19,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/row-category-label.ts
+src/lib/transactions/row-title.ts,lib,api,35,banking,banking.api.19,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/row-title.ts
 src/lib/transactions/salary-run-payouts.ts,lib,api,229,banking,banking.api.19,todo,
 src/lib/transactions/skattekonto-tax-accounts.ts,lib,api,57,banking,banking.api.19,todo,
 src/lib/transactions/skattekonto-tax-double.ts,lib,api,335,banking,banking.api.19,todo,

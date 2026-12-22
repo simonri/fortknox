@@ -1,3 +1,5 @@
+"use client";
+
 // Port of Accounted's src/app/(dashboard)/transactions/page.tsx (banking.web.02); its loading.tsx (ListPageSkeleton) is the route's pendingComponent.
 
 import { Button } from "@fortknox/ui/components/button";

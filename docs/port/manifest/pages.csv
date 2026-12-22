@@ -143,7 +143,7 @@ url,file,module,lines,status,notes
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,525,delta,delta b0b481b9d..f55bc8614: +174/-104; apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,296,delta,delta b0b481b9d..f55bc8614: +149/-140; apps/web/src/routes/_app/suppliers/index.tsx
-/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,delta,delta b0b481b9d..f55bc8614: +1206/-873; apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
+/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,done,"at f55bc8614: apps/web/src/routes/_app/transactions.tsx; renders, lists an ignored row, and retries a failed load (apps/web/src/routes/_app/-transactions-route.test.tsx)"
 /wiki/[kind]/[id],src/app/(dashboard)/wiki/[kind]/[id]/page.tsx,agent,7,todo,
 /wiki,src/app/(dashboard)/wiki/page.tsx,agent,53,todo,
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,10,todo,

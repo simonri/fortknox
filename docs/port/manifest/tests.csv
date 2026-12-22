@@ -1197,7 +1197,7 @@ src/components/support/__tests__/support-dock.test.ts,test,workspace,5,89,todo,
 src/components/transactions/__tests__/bankrader-bokfor-door.test.ts,test,banking,5,55,todo,
 src/components/transactions/__tests__/booking-dialog-underlag.test.ts,test,banking,31,325,todo,
 src/components/transactions/__tests__/booking-dialog-uploads.test.ts,test,banking,5,217,todo,
-src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,16,221,delta,delta b0b481b9d..f55bc8614: +37/-10; apps/web/src/components/transactions/booking-feedback-parity.test.ts; cases 14/14
+src/components/transactions/__tests__/booking-feedback-parity.test.ts,test,banking,16,221,done,"cases 16/16 (apps/web/src/components/transactions/booking-feedback-parity.test.ts, vitest)"
 src/components/transactions/__tests__/detach-underlag.test.ts,test,banking,13,117,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 src/components/transactions/__tests__/history-correction-affordance.test.ts,test,banking,7,132,todo,
 src/components/transactions/__tests__/invoice-candidate-ranking.test.ts,test,banking,30,396,delta,delta b0b481b9d..f55bc8614: +3/-3; cases 30/30 (apps/web/src/components/transactions/invoice-candidate-ranking.test.ts; the picker source pins read the ported InvoicePicker.tsx and SupplierInvoicePicker.tsx)
@@ -1213,7 +1213,7 @@ src/components/transactions/__tests__/review-underlag.test.ts,test,banking,36,38
 src/components/transactions/__tests__/source-filter-storage.test.ts,test,banking,11,122,done,cases 11/11 (apps/web/src/components/transactions/source-filter-storage.test.ts)
 src/components/transactions/__tests__/transactions-layout.test.ts,test,banking,8,101,todo,
 src/components/transactions/__tests__/underlag-controller.test.ts,test,banking,16,285,todo,
-src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,todo,
+src/components/transactions/__tests__/view-mode-storage.test.ts,test,banking,11,100,done,"cases 11/11 (apps/web/src/components/transactions/view-mode-storage.test.ts, vitest)"
 src/components/ui/__tests__/button-loading-structure.test.ts,test,web_shell,3,53,done,new at f55bc8614; apps/web/src/components/ui/button-loading-structure.test.ts; cases 3/3
 src/components/ui/__tests__/dialog-escape.test.ts,test,web_shell,14,160,done,"new at f55bc8614; apps/web/src/components/ui/dialog-escape.test.ts; cases 14/14 (the Escape-wiring cases of other modules' dialogs read them at their Fortknox places and wait, skipped, for purchasing.delta.04, invoicing.delta.05, salary.delta.03, salary.delta.01, banking.delta.06, reports.web.04 and bookkeeping.delta.06)"
 src/components/ui/__tests__/empty-state-server-boundary.test.ts,test,web_shell,3,76,done,"delta b0b481b9d..f55bc8614: +9/-6; apps/web/src/components/ui/empty-state-server-boundary.test.ts; cases 3/3 (the byra/kpi page case skipIf until tenancy ports the route; the RSC scan kept as convention, DECISIONS); at f55bc8614 by web_shell.delta.02"
@@ -4648,7 +4648,7 @@ src/lib/transactions/__tests__/announce-synced.test.ts,test,banking,4,75,todo,
 src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,todo,
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,27,235,delta,delta b0b481b9d..f55bc8614: +66/-4; cases 21/21 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
-src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,19,357,delta,delta b0b481b9d..f55bc8614: +139/-0; cases 12/12 (apps/web/src/lib/transactions/batch-duplicates.test.ts (vitest))
+src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,19,357,done,"cases 19/19 (apps/web/src/lib/transactions/batch-duplicates.test.ts, vitest)"
 src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,banking,22,375,todo,
 src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,85,1479,delta,"delta b0b481b9d..f55bc8614: +592/-10; cases 53/53 (services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors))"
 src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,banking,8,144,todo,
@@ -4691,9 +4691,9 @@ src/lib/transactions/__tests__/filed-vat-categorize.chain.test.ts,test,banking,3
 src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,banking,9,198,todo,
 src/lib/transactions/__tests__/giro-counterparty.test.ts,test,banking,22,226,todo,
 src/lib/transactions/__tests__/giro-register.test.ts,test,banking,2,30,todo,
-src/lib/transactions/__tests__/history-filter.test.ts,test,banking,5,79,todo,
+src/lib/transactions/__tests__/history-filter.test.ts,test,banking,5,79,done,"cases 5/5 (apps/web/src/lib/transactions/history-filter.test.ts, vitest) (the wayfinding case over lib/errors/structured-errors.ts dropped: that file is the API's)"
 src/lib/transactions/__tests__/ignore.test.ts,test,banking,21,367,delta,delta b0b481b9d..f55bc8614: +237/-48; cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
-src/lib/transactions/__tests__/inbox-scope.test.ts,test,banking,15,154,todo,
+src/lib/transactions/__tests__/inbox-scope.test.ts,test,banking,15,154,done,"cases 15/15 (apps/web/src/lib/transactions/inbox-scope.test.ts, vitest)"
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,16,494,delta,delta b0b481b9d..f55bc8614: +53/-0; cases 14/14 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,38,720,delta,delta b0b481b9d..f55bc8614: +256/-9; cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,banking,9,941,todo,
@@ -4735,9 +4735,9 @@ src/lib/transactions/__tests__/propose-precedent.test.ts,test,banking,23,494,tod
 src/lib/transactions/__tests__/propose-reads.test.ts,test,banking,7,176,todo,
 src/lib/transactions/__tests__/propose-reverse-charge-box.test.ts,test,banking,15,239,todo,
 src/lib/transactions/__tests__/propose-skattekonto.test.ts,test,banking,5,70,todo,
-src/lib/transactions/__tests__/review-choice.test.ts,test,banking,18,198,todo,
-src/lib/transactions/__tests__/row-category-label.test.ts,test,banking,7,72,todo,
-src/lib/transactions/__tests__/row-title.test.ts,test,banking,10,60,todo,
+src/lib/transactions/__tests__/review-choice.test.ts,test,banking,18,198,done,"cases 18/18 (apps/web/src/lib/transactions/review-choice.test.ts, vitest)"
+src/lib/transactions/__tests__/row-category-label.test.ts,test,banking,7,72,done,"cases 7/7 (apps/web/src/lib/transactions/row-category-label.test.ts, vitest)"
+src/lib/transactions/__tests__/row-title.test.ts,test,banking,10,60,done,"cases 9/10 (apps/web/src/lib/transactions/row-title.test.ts, vitest) (the customerPhoneMatches case dropped: bankRowTitle never writes the row, and the matcher is the API's, tested there)"
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,banking,13,152,todo,
 src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,banking,21,275,todo,
 src/lib/transactions/__tests__/split-match.test.ts,test,banking,13,112,delta,delta b0b481b9d..f55bc8614: +84/-1; cases 5/5 (apps/web/src/lib/transactions/split-match.test.ts)
