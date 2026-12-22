@@ -869,3 +869,29 @@ async def guard_booked_counter_lines(
   if twin:
     return {"refusedLedger": twin, "repointCashAccountId": None}
   return {"refusedLedger": find_orphaned_counter_ledger(counter_legs, settlement_account, topology.orphaned), "repointCashAccountId": None}
+
+
+async def resolve_default_cash_account(
+  session: AsyncSession, company_id: UUID | str, currency: str, bank_connection_id: UUID | str | None = None
+) -> dict[str, str] | None:
+  """resolveDefaultCashAccount: the account a row created without naming one belongs to, `{id, ledger_account}`: the
+  company's only enabled bank account in the currency, else the primary among them (crm#1171). Bank accounts only: a
+  card never takes such a row and never makes the only bank account ambiguous. A failed read answers None (the row
+  stays unassigned, as before) rather than failing the write it rides along with."""
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("""
+            SELECT id, ledger_account, is_primary, bank_connection_id FROM cash_accounts
+            WHERE company_id = :c AND enabled = true AND kind = 'bank' AND currency = :currency
+          """),
+          {"c": company_id, "currency": currency.upper()},
+        )
+      ).all()
+  except DBAPIError as err:
+    log.warning("resolveDefaultCashAccount lookup failed; row stays unassigned", companyId=str(company_id), currency=currency, error=str(err.orig))
+    return None
+  candidates = [r for r in rows if str(r.bank_connection_id) == str(bank_connection_id)] if bank_connection_id else rows
+  picked = candidates[0] if len(candidates) == 1 else next((r for r in candidates if r.is_primary is True), None)
+  return {"id": str(picked.id), "ledger_account": picked.ledger_account} if picked else None

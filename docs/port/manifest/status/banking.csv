@@ -107,7 +107,7 @@ files,src/lib/bank-sync/trigger-sync-contract.ts,delta,"delta b0b481b9d..f55bc86
 files,src/lib/bank-sync/ingest-route.ts,done,"services/api/src/api/open_banking/ingest_route.py (resolve_bank_ingest_route + the resolve_bank_ingest_route RPC, banking.api.05); the routing-failure helpers are services/api/src/api/open_banking/bank_sync.py (banking.api.01), re-exported from ingest_route"
 db_objects,function:persist_bank_sync_result,delta,delta b0b481b9d..f55bc8614: +28/-3; services/api/src/api/open_banking/bank_sync.py persist_bank_sync_result_rpc
 db_objects,function:persist_bank_sync_failure,done,services/api/src/api/open_banking/bank_sync.py persist_bank_sync_failure
-files,src/app/api/transactions/route.ts,delta,delta b0b481b9d..f55bc8614: +51/-40; services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions)
+files,src/app/api/transactions/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/records_endpoints.py (GET/POST /transactions: open_bank_rows, q, after_date/after_id keyset with next, the default cash account on POST)"
 files,src/app/api/transactions/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transactions_list_route.py
 files,src/app/api/transactions/[id]/route.ts,done,services/api/src/api/transactions/records_endpoints.py (DELETE/PATCH /transactions/{id})
 files,src/app/api/transactions/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_transaction_record_route.py
@@ -124,7 +124,7 @@ files,src/app/api/transactions/batch-match-invoices/route.ts,dropped,"deleted up
 files,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
 files,src/lib/transactions/ignore.ts,delta,delta b0b481b9d..f55bc8614: +89/-40; ported early by banking.api.02: services/api/src/api/transactions/ignore.py
 files,src/lib/transactions/underlag-read.ts,delta,delta b0b481b9d..f55bc8614: +9/-1; ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
-routes,src/app/api/transactions/route.ts,delta,delta b0b481b9d..f55bc8614: +51/-40; GET/POST /transactions
+routes,src/app/api/transactions/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET/POST /transactions
 routes,src/app/api/transactions/[id]/route.ts,done,DELETE/PATCH /transactions/{transaction_id}
 routes,src/app/api/transactions/[id]/refresh-exchange-rate/route.ts,done,POST /transactions/{transaction_id}/refresh-exchange-rate
 routes,src/app/api/transactions/[id]/ignore/route.ts,done,POST/DELETE /transactions/{transaction_id}/ignore
@@ -132,7 +132,7 @@ routes,src/app/api/transactions/[id]/uncategorize/route.ts,done,delta b0b481b9d.
 routes,src/app/api/transactions/[id]/underlag/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET /transactions/{transaction_id}/underlag
 routes,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,GET /transactions/{transaction_id}/duplicate-payment-check
 routes,src/app/api/transactions/batch-match-invoices/route.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
-tests,src/app/api/transactions/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 24/24 (test_transactions_list_route.py; 14 strict behind_pin on transactions/route.ts, banking.delta.03 part 2)"
+tests,src/app/api/transactions/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 24/24 (test_transactions_list_route.py)
 tests,src/app/api/transactions/[id]/__tests__/route.test.ts,done,"cases 20/20 (test_transaction_record_route.py; it.each parametrized, 21 pytest items)"
 tests,src/app/api/transactions/[id]/ignore/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 13/13 (tests/banking/test_transaction_ignore_route.py)
 tests,src/app/api/transactions/[id]/uncategorize/__tests__/route.test.ts,done,cases 7/7 (test_transaction_uncategorize_route.py; success runs the real engine storno)
@@ -167,10 +167,10 @@ files,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done
 files,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: services/api/src/api/tests/banking/test_transaction_match_supplier_invoice_preview_route.py
 files,src/app/api/transactions/[id]/match-batch/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/transactions/batch_endpoints.py (POST /transactions/{id}/match-batch, ?dry_run=true; maxDuration has no counterpart: uvicorn has no request time limit)"
 files,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_match_batch_route.py (15 tests strict behind_pin on match-batch.ts, banking.delta.19; the preview ones also on batch-allocation-preview.ts, invoicing.delta.13)"
-files,src/app/api/transactions/bulk-book/route.ts,delta,delta b0b481b9d..f55bc8614: +33/-10; services/api/src/api/transactions/batch_endpoints.py (POST /transactions/bulk-book over api.transactions.bulk_book)
-files,src/app/api/transactions/bulk-book/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +765/-2; services/api/src/api/tests/banking/test_transactions_bulk_book_route.py
-files,src/app/api/transactions/suggest-categories/route.ts,delta,delta b0b481b9d..f55bc8614: +28/-5; services/api/src/api/transactions/batch_endpoints.py (POST /transactions/suggest-categories over api.transactions.propose)
-files,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +146/-0; services/api/src/api/tests/banking/test_transactions_suggest_categories_route.py
+files,src/app/api/transactions/bulk-book/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/batch_endpoints.py (POST /transactions/bulk-book over api.transactions.bulk_book; the filed-momsperiod question)
+files,src/app/api/transactions/bulk-book/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transactions_bulk_book_route.py
+files,src/app/api/transactions/suggest-categories/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/transactions/batch_endpoints.py (POST /transactions/suggest-categories over api.transactions.propose; salary_payouts and direct_booking)
+files,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: services/api/src/api/tests/banking/test_transactions_suggest_categories_route.py
 routes,src/app/api/transactions/[id]/match-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-invoice/preview
 tests,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 22/22 (tests/banking/test_transaction_match_invoice_preview_route.py)
 routes,src/app/api/transactions/[id]/match-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-invoice
@@ -190,14 +190,14 @@ files,tests/pg/release-reversed-entry-transactions.pg.test.ts,done,ported early 
 routes,src/app/api/transactions/[id]/match-supplier-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/{transaction_id}/match-supplier-invoice
 routes,src/app/api/transactions/[id]/match-supplier-invoice/preview/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: GET /transactions/{transaction_id}/match-supplier-invoice/preview
 routes,src/app/api/transactions/[id]/match-batch/route.ts,done,POST /transactions/{transaction_id}/match-batch
-routes,src/app/api/transactions/bulk-book/route.ts,delta,delta b0b481b9d..f55bc8614: +33/-10; POST /transactions/bulk-book
-routes,src/app/api/transactions/suggest-categories/route.ts,delta,delta b0b481b9d..f55bc8614: +28/-5; POST /transactions/suggest-categories
+routes,src/app/api/transactions/bulk-book/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/bulk-book
+routes,src/app/api/transactions/suggest-categories/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: POST /transactions/suggest-categories
 tests,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02 and .03: cases 66/66 (test_transaction_match_supplier_invoice_route.py plus 3 of its own on the unwind; 2 it.each rows strict behind_pin on bookkeeping/payment-sync.ts, bookkeeping.delta.21)"
 tests,src/app/api/transactions/[id]/match-supplier-invoice/__tests__/door-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 2/2 (test_transaction_match_supplier_invoice_door_parity.py: 13 dashboard cases; the v1 equality half is needs_stub until public_api ports the v1 route)
 tests,src/app/api/transactions/[id]/match-supplier-invoice/preview/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 23/23 (test_transaction_match_supplier_invoice_preview_route.py, plus 3 of its own, one strict behind_pin on bookkeeping/supplier-invoice-entries.ts)"
 tests,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 42/42 (tests/banking/test_transaction_match_batch_route.py (15 tests strict behind_pin on match-batch.ts, banking.delta.19; the preview ones also on batch-allocation-preview.ts, invoicing.delta.13))"
-tests,src/app/api/transactions/bulk-book/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +765/-2; cases 18/18 (test_transactions_bulk_book_route.py; the bulk_book_transactions port runs for real)
-tests,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +146/-0; cases 8/8 (test_transactions_suggest_categories_route.py)
+tests,src/app/api/transactions/bulk-book/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 35/35 (test_transactions_bulk_book_route.py; 12 strict behind_pin on lib/transactions/bulk-book.ts, banking.delta.16, and 3 more items for the changed asserts of old cases)"
+tests,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 15/15 (test_transactions_suggest_categories_route.py; 1 strict behind_pin on lib/transactions/propose.ts, banking.delta.19)"
 tests,src/lib/transactions/__tests__/link-journal-entry.test.ts,delta,delta b0b481b9d..f55bc8614: +332/-3; cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
 tests,src/lib/transactions/__tests__/ignore.test.ts,delta,delta b0b481b9d..f55bc8614: +237/-48; cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
 tests,src/lib/transactions/__tests__/underlag-read.test.ts,done,cases 22/22 (test_underlag_read_lib.py; ported early by banking.api.02)
@@ -367,9 +367,9 @@ files,src/lib/payments/__tests__/batch-service.test.ts,delta,delta b0b481b9d..f5
 files,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,delta b0b481b9d..f55bc8614: +638/-0; services/api/src/api/tests/banking/test_payments_pain001_supplier.py
 files,src/lib/payments/__tests__/supplier-payee.test.ts,delta,delta b0b481b9d..f55bc8614: +61/-0; services/api/src/api/tests/banking/test_payments_supplier_payee.py
 files,src/lib/payments/__tests__/swish.test.ts,done,services/api/src/api/tests/banking/test_payments_swish.py (also vitest: apps/web/src/lib/payments/swish.test.ts)
-files,src/lib/transactions/bank-sync-chip-state.ts,delta,delta b0b481b9d..f55bc8614: +33/-8; apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
+files,src/lib/transactions/bank-sync-chip-state.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.ts (verbatim; browser-only: BankSyncStatusChip is its importer)
 files,src/lib/transactions/bank-sync-signal.ts,done,"apps/web/src/lib/transactions/bank-sync-signal.ts (verbatim; browser-only CustomEvent: BankSyncStatusChip, BankSyncNowButton, BankingSettingsPanel, the onboarding BankStep)"
-files,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,delta,delta b0b481b9d..f55bc8614: +66/-4; apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
+files,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 tests,src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,delta,"delta b0b481b9d..f55bc8614: +48/-22; cases 59/59 (test_cash_account_orphaned_ledgers.py; real rows via tests/banking/cash_world.py, lookup failures as an unreadable table, call-count assertions as counted statements)"
 tests,src/lib/cash-accounts/__tests__/service.test.ts,delta,delta b0b481b9d..f55bc8614: +165/-8; cases 69/69 (76 rows; test_cash_account_service_lib.py; the onboarding-preview it.each (5 rows) is needs_stub on import_export's api.sie.service.allocate_ledgers / ledger_claims)
 tests,src/lib/feed-sync/__tests__/cursor-window.test.ts,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
@@ -378,12 +378,12 @@ tests,src/lib/payments/__tests__/batch-service.test.ts,delta,delta b0b481b9d..f5
 tests,src/lib/payments/__tests__/pain001-supplier.test.ts,delta,"delta b0b481b9d..f55bc8614: +638/-0; cases 23/23 (test_payments_pain001_supplier.py, plus a non-TS astral-character case; byte parity on 502 recorded files: test_parity_api06.py)"
 tests,src/lib/payments/__tests__/supplier-payee.test.ts,delta,delta b0b481b9d..f55bc8614: +61/-0; cases 16/16 (test_payments_supplier_payee.py)
 tests,src/lib/payments/__tests__/swish.test.ts,done,cases 13/13 (test_payments_swish.py and vitest apps/web/src/lib/payments/swish.test.ts; parity: swish_qr_payload)
-tests,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,delta,delta b0b481b9d..f55bc8614: +66/-4; cases 21/21 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
+tests,src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 stubs,api.transactions.service.normalise_swish,done,ported: services/api/src/api/transactions/payments/swish.py (banking.api.06; re-exported by api.transactions.service; tests/platform/test_api_schemas_settings.py's Swish cases unskipped)
 stubs,api.transactions.service.is_valid_swish,done,ported: services/api/src/api/transactions/payments/swish.py (banking.api.06; re-exported by api.transactions.service)
 stubs,web:apps/web/src/lib/payments/swish.ts,done,ported: apps/web/src/lib/payments/swish.ts (banking.api.06)
 chunks,banking.api.06,done,"all 19 file rows closed (10 lib, 9 test)"
-files,src/lib/transactions/bank-sync-store.ts,delta,delta b0b481b9d..f55bc8614: +10/-8; apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state: BankSyncNowButton and useBankSync are its importers)
+files,src/lib/transactions/bank-sync-store.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state)
 files,src/lib/transactions/batch-duplicates.ts,done,"at f55bc8614: apps/web/src/lib/transactions/batch-duplicates.ts (browser-only), brought by banking.delta.01"
 files,src/lib/transactions/categorize-core.ts,delta,"delta b0b481b9d..f55bc8614: +2198/-459; services/api/src/api/transactions/categorize_core.py (categorize_matched_transaction, bulk_book_matched_inbox_items, ensure_fiscal_period, build_duplicate_booking_claim; parity tests/parity/banking/test_parity_banking_api07.py). Its callers (commit.ts, invoice-inbox, mcp-server) land with agent, purchasing and mcp"
 files,src/lib/transactions/columns-v2.ts,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
@@ -491,19 +491,19 @@ tests,src/components/transactions/__tests__/review-underlag.test.ts,delta,"delta
 tests,src/components/transactions/__tests__/detach-underlag.test.ts,done,"cases 13/13 (apps/web/src/components/transactions/detach-underlag.test.ts; the 4 wiring cases read TransactionInboxCard, TransactionHistoryList, TransactionAttachDocumentDialog and apps/web/src/routes/_app/transactions.tsx and run, unskipped)"
 files,src/app/(dashboard)/transactions/page.tsx,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.01: apps/web/src/routes/_app/transactions.tsx (route /_app/transactions; loading.tsx is its pendingComponent). The supabase-js reads are api.transactions.page_reads (page-window, pending-rows, ignored-rows, row-count, giro-register) through lib/transactions/page-reads.ts; realtime is a focus/visibility refresh plus a 15 s poll; the matching reads moved to components/transactions/potential-matches.ts. Deviations and the later-chunk props: DECISIONS 2026-12-22 banking.delta.01. Test apps/web/src/routes/_app/-transactions-route.test.tsx"
 files,src/components/transactions/InboxZeroState.tsx,delta,delta b0b481b9d..f55bc8614: +6/-20; apps/web/src/components/transactions/InboxZeroState.tsx; ported early by banking.web.02
-files,src/components/transactions/BankSyncSinceLastVisit.tsx,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/components/transactions/BankSyncSinceLastVisit.tsx (the head count is GET /transactions/bank-sync-count via lib/transactions/page-reads); ported early by banking.web.02
-files,src/components/transactions/BankSyncStatusChip.tsx,delta,delta b0b481b9d..f55bc8614: +28/-20; apps/web/src/components/transactions/BankSyncStatusChip.tsx (the bank_connections select is GET /bank-connections/status via lib/transactions/page-reads); ported early by banking.web.02
+files,src/components/transactions/BankSyncSinceLastVisit.tsx,dropped,"deleted upstream (no importer, no successor); component, its page read and GET /transactions/bank-sync-count removed by banking.delta.03"
+files,src/components/transactions/BankSyncStatusChip.tsx,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/BankSyncStatusChip.tsx (the bank_connections select is GET /bank-connections/status); test bank-sync-delta03.test.tsx
 files,src/components/transactions/CategoryPopover.tsx,delta,delta b0b481b9d..f55bc8614: +22/-3; apps/web/src/components/transactions/CategoryPopover.tsx (replaces bookkeeping.web.07's stub); ported early by banking.web.02
 files,src/components/transactions/EditTransactionTitleDialog.tsx,delta,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/components/transactions/EditTransactionTitleDialog.tsx; ported early by banking.web.02
 files,src/components/transactions/BatchDuplicateDialog.tsx,delta,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/transactions/BatchDuplicateDialog.tsx; ported early by banking.web.02
 stubs,web:apps/web/src/components/transactions/CategoryPopover.tsx,done,owner banking ported it (banking.web.02 early port of banking.web.03)
-files,src/components/transactions/BankSyncNowButton.tsx,delta,delta b0b481b9d..f55bc8614: +89/-140; apps/web/src/components/transactions/BankSyncNowButton.tsx (the bank_connections select is GET /bank-connections/sync-list via lib/transactions/page-reads; isSelfHosted is lib/analytics/enabled); ported early by banking.web.02
+files,src/components/transactions/BankSyncNowButton.tsx,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/BankSyncNowButton.tsx (useBankSync only, the button is gone upstream; the bank_connections select is GET /bank-connections/sync-list); test bank-sync-delta03.test.tsx"
 files,src/components/transactions/BatchCategorySelector.tsx,delta,delta b0b481b9d..f55bc8614: +133/-59; apps/web/src/components/transactions/BatchCategorySelector.tsx; ported early by banking.web.02
 files,src/components/transactions/BulkBookDialog.tsx,delta,"delta b0b481b9d..f55bc8614: +383/-388; apps/web/src/components/transactions/BulkBookDialog.tsx (the booking_template_library and booking_template_hidden selects are GET /transactions/bulk-book-templates, scoped to the selected company as GET /settings/booking-templates is (DECISIONS)); ported early by banking.web.02"
 files,src/components/transactions/DuplicateBookingDialog.tsx,delta,delta b0b481b9d..f55bc8614: +64/-13; apps/web/src/components/transactions/DuplicateBookingDialog.tsx (replaces bookkeeping.web.05's stub); ported early by banking.web.02
 files,src/components/transactions/ExpenseClaimPickerDialog.tsx,delta,delta b0b481b9d..f55bc8614: +31/-11; apps/web/src/components/transactions/ExpenseClaimPickerDialog.tsx; ported early by banking.web.02
 files,src/components/transactions/ExpensePayoutMatchDialog.tsx,delta,delta b0b481b9d..f55bc8614: +4/-4; apps/web/src/components/transactions/ExpensePayoutMatchDialog.tsx; ported early by banking.web.02
-files,src/components/transactions/AiCategorizeProposal.tsx,delta,delta b0b481b9d..f55bc8614: +46/-13; apps/web/src/components/transactions/AiCategorizeProposal.tsx (AgentAvatar is agent's web stub (renders its no-avatar fallback)); ported early by banking.web.02
+files,src/components/transactions/AiCategorizeProposal.tsx,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/AiCategorizeProposal.tsx (AgentAvatar is agent's web stub); test bank-sync-delta03.test.tsx
 files,src/components/transactions/InvoiceMatchDialog.tsx,delta,delta b0b481b9d..f55bc8614: +668/-647; apps/web/src/components/transactions/InvoiceMatchDialog.tsx; ported early by banking.web.02
 files,src/components/transactions/InvoicePicker.tsx,delta,"delta b0b481b9d..f55bc8614: +378/-201; apps/web/src/components/transactions/InvoicePicker.tsx (the invoices, invoice_payments and rot_rut_payout_requests selects are GET /transactions/open-invoices, POST /transactions/paid-invoice-ids and GET /transactions/open-rot-rut-payout-requests); ported early by banking.web.02"
 files,src/components/transactions/JournalEntryPreview.tsx,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); apps/web/src/components/transactions/JournalEntryPreview.tsx; ported early by banking.web.02
@@ -532,7 +532,7 @@ stubs,web:apps/web/src/components/transactions/TemplatePicker.tsx,done,owner ban
 stubs,web:apps/web/src/components/transactions/DuplicateBookingDialog.tsx,done,owner banking ported it (banking.web.02 early port of banking.web.03)
 pages,src/app/(dashboard)/transactions/page.tsx,done,"at f55bc8614: apps/web/src/routes/_app/transactions.tsx; renders, lists an ignored row, and retries a failed load (apps/web/src/routes/_app/-transactions-route.test.tsx)"
 chunks,banking.web.02,done,"its one file row closed: the /transactions page, with the 33 web.03-06 files it imports ported early"
-files,src/components/transactions/BankTransactionPicker.tsx,delta,delta b0b481b9d..f55bc8614: +63/-47; apps/web/src/components/transactions/BankTransactionPicker.tsx (the transactions select is GET /transactions/unmatched-outgoing via lib/transactions/page-reads; render test BankTransactionPicker.test.tsx; endpoint test TestUnmatchedOutgoing in test_transactions_page_reads.py)
+files,src/components/transactions/BankTransactionPicker.tsx,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/components/transactions/BankTransactionPicker.tsx (GET /transactions/unmatched-outgoing?q=); test BankTransactionPicker.test.tsx
 files,src/components/transactions/__tests__/booking-feedback-parity.test.ts,done,banking.delta.01: apps/web/src/components/transactions/booking-feedback-parity.test.ts
 files,src/components/transactions/__tests__/invoice-match-dialog-duplicate.test.ts,delta,delta b0b481b9d..f55bc8614: +22/-11; apps/web/src/components/transactions/invoice-match-dialog-duplicate.test.ts
 files,src/components/transactions/__tests__/quick-review-template-vat.test.ts,done,apps/web/src/components/transactions/quick-review-template-vat.test.ts
@@ -725,3 +725,29 @@ files,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.js
 files,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/banking/test_transaction_uncategorize_engine_input.py
 tests,src/app/api/transactions/[id]/uncategorize/__tests__/route.engine-input.test.ts,done,"cases 5/5 (test_transaction_uncategorize_engine_input.py, each over the 2 doors; 1 live on the session door, the rest needs_stub: the posting port, bookkeeping.api.18, and the v1 uncategorize route)"
 stubs,api.invoices.service.book_supplier_bank_match,done,implemented by banking.delta.03
+files,src/lib/transactions/text-search.ts,done,ported early by banking.delta.03: services/api/src/api/transactions/text_search.py
+files,src/lib/transactions/__tests__/text-search.test.ts,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_text_search_lib.py
+tests,src/lib/transactions/__tests__/text-search.test.ts,done,ported early by banking.delta.03: cases 4/4 (test_text_search_lib.py)
+files,src/lib/transactions/direct-booking-settings.ts,done,ported early by banking.delta.03: services/api/src/api/transactions/direct_booking_settings.py
+files,src/lib/transactions/__tests__/direct-booking-settings.test.ts,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_direct_booking_settings_lib.py
+tests,src/lib/transactions/__tests__/direct-booking-settings.test.ts,done,ported early by banking.delta.03: cases 3/3 (test_direct_booking_settings_lib.py)
+files,src/lib/transactions/salary-run-payouts.ts,done,ported early by banking.delta.03: services/api/src/api/transactions/salary_run_payouts.py
+files,src/lib/transactions/__tests__/salary-run-payouts.test.ts,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_salary_run_payouts_lib.py
+tests,src/lib/transactions/__tests__/salary-run-payouts.test.ts,done,ported early by banking.delta.03: cases 13/13 (test_salary_run_payouts_lib.py)
+files,src/lib/transactions/filed-vat-bulk-book.ts,done,ported early by banking.delta.03: services/api/src/api/transactions/filed_vat_bulk_book.py
+files,src/lib/transactions/__tests__/filed-vat-bulk-book.test.ts,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_filed_vat_bulk_book_lib.py
+tests,src/lib/transactions/__tests__/filed-vat-bulk-book.test.ts,done,ported early by banking.delta.03: cases 9/9 (test_filed_vat_bulk_book_lib.py)
+files,src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_cash_account_resolve_default_lib.py
+tests,src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,done,ported early by banking.delta.03: cases 2/2 (test_cash_account_resolve_default_lib.py)
+files,src/lib/transactions/outgoing-transaction-search.ts,done,ported early by banking.delta.03: apps/web/src/lib/transactions/outgoing-transaction-search.ts (the query is GET /transactions/unmatched-outgoing in services/api/src/api/transactions/page_reads.py)
+files,src/lib/transactions/__tests__/outgoing-transaction-search.test.ts,done,ported early by banking.delta.03: apps/web/src/lib/transactions/outgoing-transaction-search.test.ts (vitest)
+tests,src/lib/transactions/__tests__/outgoing-transaction-search.test.ts,done,ported early by banking.delta.03: cases 4/4 (vitest: apps/web/src/lib/transactions/outgoing-transaction-search.test.ts)
+files,src/lib/bank-feed/connection-links.ts,done,ported early by banking.delta.03: apps/web/src/lib/bank-feed/connection-links.ts
+files,src/lib/bank-feed/__tests__/connection-links.test.ts,done,ported early by banking.delta.03: apps/web/src/lib/bank-feed/connection-links.test.ts (vitest)
+tests,src/lib/bank-feed/__tests__/connection-links.test.ts,done,ported early by banking.delta.03: cases 2/2 (vitest: apps/web/src/lib/bank-feed/connection-links.test.ts)
+files,src/components/bank-feed/closed-renewal.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/closed-renewal.ts
+files,src/components/bank-feed/__tests__/closed-renewal.test.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/closed-renewal.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/closed-renewal.test.ts,done,ported early by banking.delta.03: cases 5/5 (vitest: apps/web/src/components/bank-feed/closed-renewal.test.ts)
+files,src/components/bank-feed/open-payments-client.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.ts
+files,src/components/bank-feed/__tests__/open-payments-client.test.ts,done,ported early by banking.delta.03: apps/web/src/components/bank-feed/open-payments-client.test.ts (vitest)
+tests,src/components/bank-feed/__tests__/open-payments-client.test.ts,done,ported early by banking.delta.03: cases 11/11 (vitest: apps/web/src/components/bank-feed/open-payments-client.test.ts)

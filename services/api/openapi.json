@@ -9620,7 +9620,7 @@
           "transactions"
         ],
         "summary": "Suggest booking proposals for transactions",
-        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads. Batch size limited to 50.",
+        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads and the company's one-click switch the page decides a row's Bokf\u00f6r with\n(`direct_booking`). Batch size limited to 50.\n\n`salary_payouts` names the rows a booked salary run already pays out, with the run's verifikat: the row is matched to\nthat verifikat, never booked again (crm#1685). Only rows with a cash account, since the match names the bank account.\nBest effort: the proposals never wait on it.",
         "operationId": "suggest_categories",
         "responses": {
           "200": {
@@ -9645,7 +9645,7 @@
           "transactions"
         ],
         "summary": "Bulk-book transactions on one samlingsverifikation",
-        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.",
+        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.\n\nA new samlingsverifikat dated in a momsperiod whose declaration is filed, with lines that declaration reads, is asked\nabout first: 409 BULK_BOOK_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back\nwith confirm_filed_vat_period. The booking made past it is recorded on the verifikat.",
         "operationId": "bulk_book",
         "responses": {
           "200": {
@@ -10013,38 +10013,13 @@
         ]
       }
     },
-    "/transactions/bank-sync-count": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Enable Banking rows created since a moment",
-        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
-        "operationId": "bank_sync_count",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/bank-connections/status": {
       "get": {
         "tags": [
           "transactions"
         ],
         "summary": "The company's bank connections for the sync chip",
-        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
+        "description": "`{data: [{id, status, last_synced_at, consent_expires, aggregator, accounts_data}]}` for every bank connection of\nthe company, in the table's order (the select had no order).",
         "operationId": "bank_connection_status",
         "responses": {
           "200": {
@@ -10319,7 +10294,7 @@
           "transactions"
         ],
         "summary": "The bank connections the sync button acts on",
-        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
+        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at, aggregator')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
         "operationId": "bank_connection_sync_list",
         "responses": {
           "200": {
@@ -10469,7 +10444,7 @@
           "transactions"
         ],
         "summary": "Unmatched outgoing bank transactions an invoice can be paid against",
-        "description": "BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)\n.is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.\nNo currency filter: the picker ranks by currency and amount itself.",
+        "description": "BankTransactionPicker's read (searchUnmatchedOutgoingTransactions): the open bank rows (open_bank_rows) with money\nout and no invoice or supplier invoice link, newest first, at most 200. `q` matches the description across every\nsuch row, not only the newest. No currency filter: the picker ranks by currency and amount itself.",
         "operationId": "unmatched_outgoing",
         "responses": {
           "200": {
@@ -10494,7 +10469,7 @@
           "transactions"
         ],
         "summary": "List bank transactions",
-        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,\nnon-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked\nones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the\nunassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries\nits transaction_voucher_links (journal_entry_id, role).",
+        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` answers the open rows\n(open_bank_rows: unbooked through every anchor, not ignored, not private); `reconciled=true` keeps booked ones;\n`only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the unassigned rows\nfor the primary), `currency` to a currency, `date_from`/`date_to` to a date range; `q` searches description and\nmerchant. An open row carries what the matcher pointed it at, every other its transaction_voucher_links\n(journal_entry_id, role). When there is more, `next` is the cursor of the following page, sent back as `after_date`\nand `after_id`.",
         "operationId": "list_transactions",
         "responses": {
           "200": {

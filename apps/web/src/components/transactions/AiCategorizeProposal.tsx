@@ -1,21 +1,30 @@
 "use client";
 
-// Port of Accounted's src/components/transactions/AiCategorizeProposal.tsx (banking.web.03, ported early by banking.web.02).
+// Port of Accounted's src/components/transactions/AiCategorizeProposal.tsx (banking.web.03; at f55bc8614 by banking.delta.03).
 
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
-import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import AgentAvatar from "@/components/agent/AgentAvatar";
 import { useAgentSheet } from "@/components/agent/AgentSheetProvider";
+import { SpinnerIcon } from "@/components/icons";
+import { useAssistantReadsAvailable } from "@/contexts/CompanyContext";
 import {
   type AssistantRead,
   firstSentence,
+  readLeavesMomsUnknown,
 } from "@/lib/agent/categorize/read-shape";
 import { getAccountName } from "@/lib/bookkeeping/client-account-names";
+import type { ReverseChargeKind } from "@/lib/bookkeeping/vat-entries";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { cn } from "@/lib/utils";
 import type { TransactionCategory, VatTreatment } from "@/types";
+
+/**
+ * The rate a review of unknown moms opens on, replaced by the underlag's moms. Fortknox: Accounted's
+ * lib/bookkeeping/proposal.ts constant; the server half is api.bookkeeping.proposal's.
+ */
+const UNKNOWN_VAT_REVIEW_TREATMENT = "standard_25" satisfies VatTreatment;
 
 /**
  * The assistant's verdict inside the recommendation header of the review
@@ -37,8 +46,12 @@ export interface AiProposalMeta {
 export interface AssistantPick {
   account: string;
   vat: VatTreatment | "none";
+  /** The basis box of a reverse charge the read named (ruta 21 or 22); absent books an EU service. */
+  reverseChargeKind?: ReverseChargeKind | null;
   category: TransactionCategory | null;
   label: string;
+  /** The pick is a candidate whose moms is unknown (readLeavesMomsUnknown): it books with the underlag's moms. */
+  vatUnknown?: boolean;
 }
 
 type State =
@@ -55,6 +68,8 @@ interface Props {
   hasUnderlag?: boolean;
   /** The business account the dialog currently books to, for the agree check. */
   currentAccount?: string | null;
+  /** The reverse-charge box the dialog currently books, for the agree check (accounted#37). */
+  currentBox?: ReverseChargeKind | null;
   /** Take the pick as soon as it lands; off when the dialog already has a template of its own. */
   autoApply?: boolean;
   /** Take the pick into the dialog: `auto` when it landed on its own, false when the person clicked Använd. */
@@ -71,9 +86,16 @@ export function pickFromRead(read: AssistantRead): AssistantPick | null {
   const label =
     read.candidates.find((c) => c.account === read.account)?.label ??
     getAccountName(read.account);
+  // Unknown moms is no reading of none: the pick keeps the rate its review
+  // replaces with the underlag's moms.
+  const vatUnknown = readLeavesMomsUnknown(read);
   return {
     account: read.account,
-    vat: read.vat_treatment ?? "none",
+    vat: vatUnknown
+      ? UNKNOWN_VAT_REVIEW_TREATMENT
+      : (read.vat_treatment ?? "none"),
+    ...(vatUnknown ? { vatUnknown: true } : {}),
+    reverseChargeKind: read.reverse_charge_kind ?? null,
     category: read.category,
     label,
   };
@@ -98,25 +120,25 @@ export function proposalMetaFromRead(
 }
 
 const LINE_CLASS =
-  "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground";
+  "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground";
 
 /** The assistant's one-line "working" status (avatar, spinner, text). Shared with the review dialog's own document read. */
 export function AiStatusLine({ text }: { text: string }) {
   const { identity } = useAgentSheet();
   return (
-    <p className={LINE_CLASS}>
+    <div className={LINE_CLASS}>
       <AgentAvatar
         avatarId={identity.avatarId}
         size="xs"
         className="h-4 w-4 flex-none"
         alt=""
       />
-      <Loader2
+      <SpinnerIcon
         className="h-3.5 w-3.5 flex-none animate-spin"
         aria-hidden="true"
       />
       {text}
-    </p>
+    </div>
   );
 }
 
@@ -125,6 +147,7 @@ export default function AiCategorizeProposal({
   open,
   hasUnderlag = false,
   currentAccount,
+  currentBox = null,
   autoApply = true,
   onTake,
   onProposal,
@@ -132,6 +155,7 @@ export default function AiCategorizeProposal({
 }: Props) {
   const t = useTranslations("tx_quick_review");
   const { identity } = useAgentSheet();
+  const canAsk = useAssistantReadsAvailable();
   const [state, setState] = useState<State>(() =>
     initial ? { status: "ready", read: initial } : { status: "loading" },
   );
@@ -141,7 +165,7 @@ export default function AiCategorizeProposal({
   const takenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!open || initial) return;
+    if (!open || initial || !canAsk) return;
     let alive = true;
     takenRef.current = null;
     (async () => {
@@ -168,7 +192,7 @@ export default function AiCategorizeProposal({
     return () => {
       alive = false;
     };
-  }, [open, transactionId, initial]);
+  }, [open, transactionId, initial, canAsk]);
 
   const reportedRef = useRef(false);
   useEffect(() => {
@@ -203,6 +227,9 @@ export default function AiCategorizeProposal({
   );
 
   if (state.status === "silent") return null;
+  // A company the route refuses is never asked, and shows what a refusal
+  // shows: nothing.
+  if (!canAsk && state.status === "loading") return null;
   if (state.status === "loading") {
     return (
       <AiStatusLine text={hasUnderlag ? t("ai_reading") : t("ai_looking")} />
@@ -220,7 +247,7 @@ export default function AiCategorizeProposal({
   const more = hasMore ? (
     <button
       type="button"
-      className={cn(QUIET_LINK_CLASS, "text-[12.5px]")}
+      className={cn(QUIET_LINK_CLASS, "text-xs")}
       onClick={() => setExpanded((v) => !v)}
     >
       {expanded ? t("ai_less") : t("ai_more")}
@@ -240,7 +267,15 @@ export default function AiCategorizeProposal({
     );
   }
 
-  const agrees = !!currentAccount && pick.account === currentAccount;
+  // The same account in another reverse-charge box (ruta 21 against 22) is
+  // not agreement: the line then offers the read's box.
+  const boxDiffers =
+    pick.vat === "reverse_charge" &&
+    !!pick.reverseChargeKind &&
+    !!currentBox &&
+    currentBox !== pick.reverseChargeKind;
+  const agrees =
+    !!currentAccount && pick.account === currentAccount && !boxDiffers;
 
   return (
     <p className={line}>
@@ -256,7 +291,14 @@ export default function AiCategorizeProposal({
           <span className="font-mono text-foreground">{pick.account}</span>
           <span className="text-foreground"> {pick.label}</span>
           {pick.vat === "reverse_charge" ? (
-            <span className="text-foreground"> {t("ai_reverse_charge")}</span>
+            <span className="text-foreground">
+              {" "}
+              {t(
+                pick.reverseChargeKind === "non_eu_services"
+                  ? "ai_reverse_charge_non_eu"
+                  : "ai_reverse_charge",
+              )}
+            </span>
           ) : null}
           {why ? <span className="ml-1">· {why}</span> : null}
         </span>
@@ -265,7 +307,7 @@ export default function AiCategorizeProposal({
       {!agrees && (
         <button
           type="button"
-          className={cn(QUIET_LINK_CLASS, "text-[12.5px] font-medium")}
+          className={cn(QUIET_LINK_CLASS, "text-xs font-medium")}
           onClick={() => {
             takenRef.current = pick.account;
             onTake(pick, { auto: false });

@@ -16,14 +16,11 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-AT_PIN = behind_pin("files", "src/app/api/transactions/route.ts", "the list over open_bank_rows with search and cursor, the default account on create")
 
 
 async def tx(session: AsyncSession, company: UUID, user: User, **columns: object) -> UUID:
@@ -52,7 +49,6 @@ class TestListTransactions:
     assert res.status_code == 401
     assert res.json() == {"error": "Unauthorized"}
 
-  @AT_PIN
   async def test_returns_transactions_for_the_active_company_with_has_more_false_when_below_the_cap(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -67,7 +63,6 @@ class TestListTransactions:
     assert body["limit"] == 500
     assert body["next"] is None
 
-  @AT_PIN
   async def test_signals_has_more_true_and_truncates_to_the_cap_when_more_rows_exist(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -94,7 +89,6 @@ class TestListTransactions:
     res = await client.get("/transactions?unmatched=true")
     assert [r["id"] for r in res.json()["data"]] == [str(open_row)]
 
-  @AT_PIN
   async def test_answers_unmatched_true_with_what_open_bank_rows_answers_with_no_embed(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -110,7 +104,6 @@ class TestListTransactions:
     assert res.json()["has_more"] is False
     assert "transaction_voucher_links" not in res.json()["data"][0]
 
-  @AT_PIN
   async def test_answers_what_the_matcher_pointed_an_open_row_at_and_only_for_the_open_rows(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -143,7 +136,6 @@ class TestListTransactions:
     assert sorted(entry["journal_entry_id"] for entry in row["transaction_voucher_links"]) == sorted([str(je_200), str(je_201)])
     assert {entry["role"] for entry in row["transaction_voucher_links"]} == {"bank_line"}
 
-  @AT_PIN
   async def test_searches_description_and_merchant_across_every_row_when_q_is_given(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -158,7 +150,6 @@ class TestListTransactions:
     await tx(session, company, user, description="Hyra")
     assert len((await client.get("/transactions?unmatched=true&q=X")).json()["data"]) == 1
 
-  @AT_PIN
   async def test_strips_the_filter_characters_from_q_so_a_term_cannot_add_a_clause(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -167,7 +158,6 @@ class TestListTransactions:
     rows = (await client.get("/transactions", params={"unmatched": "true", "q": "Acme,company_id.neq.x(%)"})).json()["data"]
     assert [r["id"] for r in rows] == [str(kept)]
 
-  @AT_PIN
   async def test_orders_newest_first_then_by_id_so_every_page_continues_where_the_one_before_ended(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -178,7 +168,6 @@ class TestListTransactions:
     assert [r["id"] for r in body["data"]] == [str(row_id(n)) for n in (9, 1, 2, 3)]
     assert body["next"] is None
 
-  @AT_PIN
   async def test_reads_the_page_after_the_row_after_date_and_after_id_name(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -190,7 +179,6 @@ class TestListTransactions:
     assert [r["id"] for r in body["data"]] == [str(row_id(4)), str(row_id(5))]
     assert (body["has_more"], body["next"]) == (False, None)
 
-  @AT_PIN
   async def test_takes_back_its_own_next_the_cursor_of_the_last_row_it_answered(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -208,7 +196,6 @@ class TestListTransactions:
     assert second.status_code == 200
     assert [r["id"] for r in second.json()["data"]] == [str(row_id(500))]
 
-  @AT_PIN
   async def test_keeps_the_account_scope_and_the_search_when_it_pages_each_is_its_own_filter(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -226,7 +213,6 @@ class TestListTransactions:
     assert res.status_code == 200
     assert [r["id"] for r in res.json()["data"]] == [str(row_id(3)), str(row_id(4))]
 
-  @AT_PIN
   @pytest.mark.parametrize(
     "cursor",
     [
@@ -243,7 +229,6 @@ class TestListTransactions:
     assert res.status_code == 400
     assert res.json() == {"error": "Ogiltig fortsättning: after_date (ÅÅÅÅ-MM-DD) och after_id anges tillsammans"}
 
-  @AT_PIN
   async def test_filters_by_reconciled_true(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await tx(session, company, user)
     entry = await posted_entry(session, company, user)
@@ -303,7 +288,6 @@ class TestCreateTransaction:
 
   # crm#1171: the manual form stored every row with cash_account_id NULL, so it fell outside per-account reconciliation. It
   # now takes the default account in its currency, the rule the MCP and ingest doors use.
-  @AT_PIN
   async def test_binds_the_row_to_the_only_enabled_account_in_its_currency(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
@@ -315,7 +299,6 @@ class TestCreateTransaction:
     row = await created(client, session)
     assert (row["company_id"], row["user_id"], row["cash_account_id"], row["amount"]) == (company, user.id, bank, -120)
 
-  @AT_PIN
   async def test_binds_the_primary_when_several_accounts_share_the_currency(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await insert_cash_account(session, company, ledger_account="1940")
     primary = await insert_cash_account(session, company, is_primary=True)

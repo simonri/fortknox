@@ -118,8 +118,6 @@ import type {
   BankRunResponses,
   BankStatusData,
   BankStatusResponses,
-  BankSyncCountData,
-  BankSyncCountResponses,
   BasCatalogData,
   BasCatalogResponses,
   BasLookupData,
@@ -6718,7 +6716,12 @@ export const categorizeTransaction = <ThrowOnError extends boolean = false>(
  * Suggest booking proposals for transactions
  *
  * The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the
- * assistant's fresh stored reads. Batch size limited to 50.
+ * assistant's fresh stored reads and the company's one-click switch the page decides a row's Bokför with
+ * (`direct_booking`). Batch size limited to 50.
+ *
+ * `salary_payouts` names the rows a booked salary run already pays out, with the run's verifikat: the row is matched to
+ * that verifikat, never booked again (crm#1685). Only rows with a cash account, since the match names the bank account.
+ * Best effort: the proposals never wait on it.
  */
 export const suggestCategories = <ThrowOnError extends boolean = false>(
   options?: Options<SuggestCategoriesData, ThrowOnError>,
@@ -6739,6 +6742,10 @@ export const suggestCategories = <ThrowOnError extends boolean = false>(
  * Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap
  * 6§): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in
  * api.transactions.bulk_book, shared with the v1 door.
+ *
+ * A new samlingsverifikat dated in a momsperiod whose declaration is filed, with lines that declaration reads, is asked
+ * about first: 409 BULK_BOOK_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back
+ * with confirm_filed_vat_period. The booking made past it is recorded on the verifikat.
  */
 export const bulkBook = <ThrowOnError extends boolean = false>(
   options?: Options<BulkBookData, ThrowOnError>,
@@ -6959,29 +6966,10 @@ export const markPreviousSystem = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Enable Banking rows created since a moment
- *
- * `{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
- * ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).
- */
-export const bankSyncCount = <ThrowOnError extends boolean = false>(
-  options?: Options<BankSyncCountData, ThrowOnError>,
-): RequestResult<BankSyncCountResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
-    BankSyncCountResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/transactions/bank-sync-count",
-    ...options,
-  });
-
-/**
  * The company's bank connections for the sync chip
  *
- * `{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
- * table's order (the select had no order).
+ * `{data: [{id, status, last_synced_at, consent_expires, aggregator, accounts_data}]}` for every bank connection of
+ * the company, in the table's order (the select had no order).
  */
 export const bankConnectionStatus = <ThrowOnError extends boolean = false>(
   options?: Options<BankConnectionStatusData, ThrowOnError>,
@@ -7198,7 +7186,7 @@ export const invoiceReferences = <ThrowOnError extends boolean = false>(
 /**
  * The bank connections the sync button acts on
  *
- * BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+ * BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at, aggregator')
  * .in('status', ['active', 'expired', 'error', 'pending_selection'])`.
  */
 export const bankConnectionSyncList = <ThrowOnError extends boolean = false>(
@@ -7309,9 +7297,9 @@ export const paidSupplierInvoiceIds = <ThrowOnError extends boolean = false>(
 /**
  * Unmatched outgoing bank transactions an invoice can be paid against
  *
- * BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
- * .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
- * No currency filter: the picker ranks by currency and amount itself.
+ * BankTransactionPicker's read (searchUnmatchedOutgoingTransactions): the open bank rows (open_bank_rows) with money
+ * out and no invoice or supplier invoice link, newest first, at most 200. `q` matches the description across every
+ * such row, not only the newest. No currency filter: the picker ranks by currency and amount itself.
  */
 export const unmatchedOutgoing = <ThrowOnError extends boolean = false>(
   options?: Options<UnmatchedOutgoingData, ThrowOnError>,
@@ -7329,11 +7317,13 @@ export const unmatchedOutgoing = <ThrowOnError extends boolean = false>(
 /**
  * List bank transactions
  *
- * The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,
- * non-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked
- * ones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the
- * unassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries
- * its transaction_voucher_links (journal_entry_id, role).
+ * The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` answers the open rows
+ * (open_bank_rows: unbooked through every anchor, not ignored, not private); `reconciled=true` keeps booked ones;
+ * `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the unassigned rows
+ * for the primary), `currency` to a currency, `date_from`/`date_to` to a date range; `q` searches description and
+ * merchant. An open row carries what the matcher pointed it at, every other its transaction_voucher_links
+ * (journal_entry_id, role). When there is more, `next` is the cursor of the following page, sent back as `after_date`
+ * and `after_id`.
  */
 export const listTransactions = <ThrowOnError extends boolean = false>(
   options?: Options<ListTransactionsData, ThrowOnError>,

@@ -8,7 +8,7 @@ booking carries Ångra on its toast.
 """
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypedDict
 
 COUNTERPART_SEEN_FOR_DIRECT = 3
 ASSISTANT_SURE = 0.8
@@ -47,6 +47,24 @@ DIRECT_BOOKING_POLICY_VERSION = (
   f"direct-booking.{DIRECT_BOOKING_POLICY_REVISION};assistant_sure={ASSISTANT_SURE};counterpart_seen={COUNTERPART_SEEN_FOR_DIRECT};calibrator=none"
 )
 """direct-booking.ts DIRECT_BOOKING_POLICY_VERSION at f55bc8614. Value stub (RULINGS 1)."""
+
+
+class DirectBookingSettings(TypedDict):
+  """The company's say: company_settings.direct_booking_enabled. Off: every suggestion opens a review, whatever its
+  evidence."""
+
+  enabled: bool
+
+
+DIRECT_BOOKING_ON: DirectBookingSettings = {"enabled": True}
+"""What the column defaults to, and what a company that never touched it has."""
+
+
+def rule_review_flags(template: Mapping[str, Any]) -> dict[str, bool]:
+  """ruleReviewFlags: the say of a learned counterpart rule about booking on it without a review. An imported rule is
+  unconfirmed while its source is still 'sie_import': the first reviewed booking on it is learned as 'user_approved',
+  and that lifts it."""
+  return {"rule_always_review": template.get("always_review") is True, "rule_import_unconfirmed": template.get("source") == "sie_import"}
 
 
 def confidence_band(proposal: Mapping[str, Any], direct_booking: Mapping[str, Any]) -> str:

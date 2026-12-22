@@ -1,9 +1,9 @@
 """The transactions page's browser reads (api.transactions.page_reads), which replace the supabase-js queries of
-BankSyncSinceLastVisit and BankSyncStatusChip (banking.web.02) and BankTransactionPicker (banking.web.03). Fortknox-only
+BankSyncStatusChip (banking.web.02) and BankTransactionPicker (banking.web.03). Fortknox-only
 routes with no Accounted test: these cases pin the PostgREST filters the components sent, against real rows, and the
 company scope RLS gave them."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from unittest.mock import ANY
@@ -24,60 +24,33 @@ pytestmark = pytest.mark.asyncio
 MARK = "2026-05-01T12:00:00.000Z"
 
 
-async def _created(session: AsyncSession, tx_id: UUID, at: datetime) -> None:
-  await session.execute(text("UPDATE transactions SET created_at = :at WHERE id = :id"), {"at": at, "id": tx_id})
-
-
-class TestBankSyncCount:
-  async def test_counts_enable_banking_rows_created_after_the_marker_only(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
-    after = await insert_transaction(session, company, user.id, import_source="enable_banking")
-    await _created(session, after, datetime(2026, 5, 2, tzinfo=UTC))
-    before = await insert_transaction(session, company, user.id, import_source="enable_banking")
-    await _created(session, before, datetime(2026, 4, 30, tzinfo=UTC))
-    at_mark = await insert_transaction(session, company, user.id, import_source="enable_banking")
-    await _created(session, at_mark, datetime(2026, 5, 1, 12, tzinfo=UTC))
-    manual = await insert_transaction(session, company, user.id, import_source="manual")
-    await _created(session, manual, datetime(2026, 5, 3, tzinfo=UTC))
-
-    res = await client.get("/transactions/bank-sync-count", params={"since": MARK})
-
-    assert res.status_code == 200
-    assert res.json() == {"count": 1}
-
-  async def test_does_not_count_another_companys_rows(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    other = await make_company(session, user.id, name="Annat AB", active=False)
-    tx = await insert_transaction(session, other, user.id, import_source="enable_banking")
-    await _created(session, tx, datetime(2026, 5, 2, tzinfo=UTC))
-
-    res = await client.get("/transactions/bank-sync-count", params={"since": MARK})
-
-    assert res.json() == {"count": 0}
-
-  async def test_refuses_a_request_without_the_marker(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.get("/transactions/bank-sync-count")).status_code == 400
-
-  async def test_a_marker_the_database_cannot_read_is_an_error_not_a_zero(self, client: httpx.AsyncClient, company: UUID) -> None:
-    res = await client.get("/transactions/bank-sync-count", params={"since": "inte-ett-datum"})
-    assert res.status_code == 500
-
-  async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
-    assert (await anonymous(app, "GET", f"/transactions/bank-sync-count?since={MARK}")).status_code == 401
-
-
 class TestBankConnectionStatus:
   async def test_lists_the_companys_connections_with_the_chip_columns(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     conn = await insert_bank_connection(session, company, user.id, status="expired")
+    await session.execute(
+      text("UPDATE bank_connections SET accounts_data = CAST(:a AS jsonb) WHERE id = :id"),
+      {"id": conn, "a": '[{"uid": "u-1", "enabled": false}]'},
+    )
     other = await make_company(session, user.id, name="Annat AB", active=False)
     await insert_bank_connection(session, other, user.id)
 
     res = await client.get("/bank-connections/status")
 
     assert res.status_code == 200
-    assert res.json() == {"data": [{"id": str(conn), "status": "expired", "last_synced_at": None, "consent_expires": None}]}
+    assert res.json() == {
+      "data": [
+        {
+          "id": str(conn),
+          "status": "expired",
+          "last_synced_at": None,
+          "consent_expires": None,
+          "aggregator": "enable_banking",
+          "accounts_data": [{"uid": "u-1", "enabled": False}],
+        }
+      ]
+    }
 
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
     assert (await anonymous(app, "GET", "/bank-connections/status")).status_code == 401
@@ -422,7 +395,7 @@ class TestPickers:
     bulk = (await client.get("/transactions/bulk-book-templates")).json()
 
     assert [c["id"] for c in conns] == [str(active)]
-    assert set(conns[0]) == {"id", "bank_name", "status", "provider", "last_synced_at"}
+    assert set(conns[0]) == {"id", "bank_name", "status", "provider", "last_synced_at", "aggregator"}
     assert str(template) in [t["id"] for t in bulk["templates"]["data"]]
     assert bulk["hidden"] == {"data": [{"template_id": str(template)}], "error": None}
 
@@ -440,6 +413,8 @@ class TestUnmatchedOutgoing:
     await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 8), supplier_invoice_id=supplier_invoice)
     invoice = await _customer_invoice(session, company, user)
     await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 9), invoice_id=invoice)
+    # The open rows, as open_bank_rows answers them: neither an ignored row nor one booked only through a link.
+    await insert_transaction(session, company, user.id, tx_date=date(2026, 3, 11), is_ignored=True)
     other = await make_company(session, user.id, name="Annat AB", active=False)
     await insert_transaction(session, other, user.id, tx_date=date(2026, 3, 10))
 
@@ -452,6 +427,19 @@ class TestUnmatchedOutgoing:
         {"id": str(older), "date": "2026-03-01", "description": "Kortköp", "amount": -1250.5, "currency": "EUR"},
       ]
     }
+
+  async def test_a_term_searches_the_description_of_every_row_its_wildcards_as_typed(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # Older than the 200 newest rows, which the browser used to filter.
+    old = await insert_transaction(session, company, user.id, tx_date=date(2024, 1, 1), description="50%_Rabatt AB")
+    await insert_transaction(session, company, user.id, tx_date=date(2024, 1, 2), description="50 kr rabatt")
+    for day in range(200):
+      await insert_transaction(session, company, user.id, tx_date=date(2025, 1, 1) + timedelta(days=day))
+
+    res = await client.get("/transactions/unmatched-outgoing", params={"q": " 50%_rabatt "})
+
+    assert [r["id"] for r in res.json()["data"]] == [str(old)]
 
   async def test_caps_the_list_at_200(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     for day in range(201):

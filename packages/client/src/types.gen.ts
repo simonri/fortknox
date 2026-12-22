@@ -6434,20 +6434,6 @@ export type MarkPreviousSystemResponses = {
   200: unknown;
 };
 
-export type BankSyncCountData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/transactions/bank-sync-count";
-};
-
-export type BankSyncCountResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type BankConnectionStatusData = {
   body?: never;
   path?: never;

@@ -21,6 +21,8 @@ from api.bookkeeping.rows import pg_row
 from api.cash_accounts import service as cash_accounts
 from api.common.zod import compile_js_regex
 from api.transactions.category_suggestions import build_counterparty_suggestion, get_suggested_templates, row_proposal
+from api.transactions.direct_booking import DirectBookingSettings, rule_review_flags
+from api.transactions.direct_booking_settings import read_direct_booking_settings
 
 __all__ = ["Proposed", "propose_for_transactions", "row_proposal"]
 
@@ -31,6 +33,8 @@ class Proposed(TypedDict):
   proposals: dict[str, list[dict[str, Any]]]
   # Fresh stored reads by transaction id, so a review opens with the assistant's line.
   assistant_reads: dict[str, dict[str, Any]]
+  # The company's one-click switch, read with the proposals: what every surface passes to reviewReason beside a proposal.
+  direct_booking: DirectBookingSettings
 
 
 async def _rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
@@ -49,8 +53,9 @@ def _is_cash_ledger(account: Any) -> bool:
 async def propose_for_transactions(session: AsyncSession, company_id: Any, transactions: Sequence[Mapping[str, Any]], *, with_reads: bool = True) -> Proposed:
   proposals: dict[str, list[dict[str, Any]]] = {}
   assistant_reads: dict[str, dict[str, Any]] = {}
+  direct_booking = await read_direct_booking_settings(session, company_id)
   if not transactions:
-    return {"proposals": proposals, "assistant_reads": assistant_reads}
+    return {"proposals": proposals, "assistant_reads": assistant_reads, "direct_booking": direct_booking}
 
   # The company's own rules plus the global (null-company) defaults.
   company_rules = await _rows(
@@ -122,7 +127,9 @@ async def propose_for_transactions(session: AsyncSession, company_id: Any, trans
     template = await guard_learned_template(match["template"], tx)
     if not template:
       continue
-    proposals[str(tx["id"])] = [build_counterparty_suggestion(template, match["confidence"]), *(proposals.get(str(tx["id"])) or [])]
+    # The rule's own say goes along: the page books in one click what these flags and the evidence allow.
+    suggestion = {**build_counterparty_suggestion(template, match["confidence"]), **rule_review_flags(template)}
+    proposals[str(tx["id"])] = [suggestion, *(proposals.get(str(tx["id"])) or [])]
 
   # The assistant's stored reads: a fresh one with an account joins the row's proposals, and the read itself goes
   # along so the review opens with it. Best effort: the list never waits on this table.
@@ -140,7 +147,7 @@ async def propose_for_transactions(session: AsyncSession, company_id: Any, trans
       if suggestion:
         proposals[str(tx["id"])] = agent.merge_assistant_suggestion(proposals.get(str(tx["id"])) or [], suggestion)
 
-  return {"proposals": proposals, "assistant_reads": assistant_reads}
+  return {"proposals": proposals, "assistant_reads": assistant_reads, "direct_booking": direct_booking}
 
 
 # Head of propose.ts not ported yet (platform.api.09 needs it for api.common.composition.bank_line_suggestions)

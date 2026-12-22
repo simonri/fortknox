@@ -1,11 +1,12 @@
-"""Port of src/app/api/transactions/suggest-categories/__tests__/route.test.ts (8): POST
+"""Port of src/app/api/transactions/suggest-categories/__tests__/route.test.ts (15): POST
 /transactions/suggest-categories.
 
 Counterparty suggestions whose learned accounts reference an ORPHANED cash-account ledger are withheld (issue #1643
 problem 4); a twin of the transaction's own row is rewritten to its settlement ledger. The TS mocked
 findCounterpartyTemplatesBatch and loadCounterLegTopology (replaced the same way here, recording their calls) and
 queued the transactions, mapping_rules and company_settings answers, which are database rows here. agent's loadReads
-runs as its TS body (no stored read exists).
+runs as its TS body (no stored read exists). Beside the proposals the route names the rows a booked salary run already
+pays out (crm#1685): the matcher has its own tests (test_salary_run_payouts_lib.py) and is replaced here.
 """
 
 from datetime import date
@@ -21,6 +22,9 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
+from api.transactions import salary_run_payouts
+from api.transactions.salary_run_payouts import SalaryRunPayouts
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,6 +48,8 @@ class Seams:
     self.matches: dict[str, Any] = {}
     self.topology: Any = Topology([])
     self.topology_calls = 0
+    self.payouts: Any = SalaryRunPayouts()
+    self.payout_calls: list[Any] = []
 
 
 @pytest.fixture
@@ -57,6 +63,13 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     s.topology_calls += 1
     return s.topology
 
+  async def payouts(session: Any, company_id: Any, transactions: Any) -> Any:
+    s.payout_calls.append((company_id, transactions))
+    if isinstance(s.payouts, Exception):
+      raise s.payouts
+    return s.payouts
+
+  monkeypatch.setattr(salary_run_payouts, "find_salary_run_payouts", payouts)
   monkeypatch.setattr(counterparty_templates, "find_counterparty_templates_batch", batch)
   monkeypatch.setattr(cash_accounts, "load_counter_leg_topology", topology)
   return s
@@ -111,6 +124,29 @@ class TestSuggestCategories:
   async def test_returns_401_when_unauthenticated(self, app: FastAPI) -> None:
     res = await anonymous(app, "POST", "/transactions/suggest-categories", json={"transaction_ids": [str(uuid4())]})
     assert res.status_code == 401
+
+  async def test_returns_400_without_transaction_ids(self, client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
+    res = await client.post("/transactions/suggest-categories", json={"transaction_ids": []})
+    assert res.status_code == 400
+    assert seams.payout_calls == []
+
+  async def test_answers_the_company_s_one_click_switch_with_the_proposals(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t = await base(session, company, user, -100, "Kontorsbolaget")
+    await set_settings(session, company, direct_booking_enabled=False)
+    res = await post(client, t)
+    assert res.status_code == 200
+    assert res.json()["direct_booking"] == {"enabled": False}
+
+  async def test_a_learned_counterpart_says_whether_its_rule_asks_for_a_review(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    # No TS case here: with the switch answered, the page books in one click what these flags allow.
+    t = await base(session, company, user, -1200, "Hyra")
+    seams.matches = {str(t): {"template": make_template(debit_account="5010", credit_account="1930", source="sie_import"), "confidence": 0.9}}
+    [learned] = [s for s in suggestions(await post(client, t), t) if s["source"] == "counterparty"]
+    assert (learned["rule_import_unconfirmed"], learned["rule_always_review"]) == (True, False)
 
   async def test_withholds_a_counterparty_suggestion_whose_learned_accounts_hit_an_orphaned_ledger(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
@@ -173,6 +209,29 @@ class TestSuggestCategories:
     assert res.status_code == 200
     assert any(s["debit_account"] == "5010" and s["credit_account"] == "1931" for s in suggestions(res, t))
 
+  @behind_pin("files", "src/lib/transactions/propose.ts", "bindTemplateToSettlementAccount puts a learned bank leg on the row's own ledger")
+  async def test_offers_a_template_learned_on_another_own_currency_account_on_the_transaction_s_own_ledger(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    # crm#1046: a card fee learned on the GBP ledger 1934, matched on the EUR row: the booking credits 1932, so the
+    # review must show 1932.
+    eur = uuid4()
+    t = await base(session, company, user, -0.5, "Card fee", eur)
+    seams.matches = {str(t): {"template": make_template(debit_account="6570", credit_account="1934"), "confidence": 0.9}}
+    seams.topology = Topology([], {str(eur): ("1932", [])})
+    rows = suggestions(await post(client, t), t)
+    assert any(s["debit_account"] == "6570" and s["credit_account"] == "1932" for s in rows)
+    assert not any(s["credit_account"] == "1934" for s in rows)
+
+  async def test_keeps_an_own_account_transfer_suggestion_s_counter_ledger(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    eur = uuid4()
+    t = await base(session, company, user, -200, "To GBP", eur)
+    seams.matches = {str(t): {"template": make_template(debit_account="1934", credit_account="1932"), "confidence": 0.9}}
+    seams.topology = Topology([], {str(eur): ("1932", [])})
+    assert any(s["debit_account"] == "1934" and s["credit_account"] == "1932" for s in suggestions(await post(client, t), t))
+
   async def test_keeps_a_counterparty_suggestion_whose_accounts_are_clean(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
@@ -191,3 +250,43 @@ class TestSuggestCategories:
     res = await post(client, t)
     assert res.status_code == 200
     assert seams.topology_calls == 0
+
+
+PAYOUT: Any = {"journal_entry_id": "je-salary", "salary_run_id": "run-1", "voucher": "L12", "entry_date": "2026-10-25", "period": "2026-10"}
+
+
+class TestSalaryRunPayouts:
+  """crm#1685: an outgoing row with no text the catalog knows, as an Open Payments payout lands."""
+
+  async def test_names_the_run_s_verifikat_for_a_row_a_booked_run_pays_out_whatever_the_row_s_text(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t = await base(session, company, user, -18500, "Okänd transaktion", uuid4())
+    seams.payouts = SalaryRunPayouts(links={str(t): PAYOUT})
+    res = await post(client, t)
+    assert res.status_code == 200
+    assert res.json()["salary_payouts"] == {str(t): PAYOUT}
+    [(asked_company, [row])] = seams.payout_calls
+    assert (asked_company, row["id"], row["amount"]) == (company, str(t), -18500)
+    # The proposals still come: the payout is the row's match, not a booking.
+    assert str(t) in res.json()["template_suggestions"]
+
+  async def test_names_nothing_for_a_row_with_no_cash_account_the_match_names_the_bank_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t = await base(session, company, user, -18500, "Okänd transaktion")
+    seams.payouts = SalaryRunPayouts(links={str(t): PAYOUT})
+    res = await post(client, t)
+    assert res.status_code == 200
+    assert res.json()["salary_payouts"] == {}
+
+  async def test_answers_the_proposals_when_the_salary_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+  ) -> None:
+    t = await base(session, company, user, -18500, "Okänd transaktion", uuid4())
+    seams.payouts = RuntimeError("salary_runs read failed")
+    res = await post(client, t)
+    assert res.status_code == 200
+    assert res.json()["salary_payouts"] == {}
+    assert str(t) in res.json()["template_suggestions"]
+    assert res.json()["direct_booking"] == {"enabled": True}

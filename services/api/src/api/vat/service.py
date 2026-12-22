@@ -267,6 +267,13 @@ async def filed_vat_periods_reopened_by(session: AsyncSession, company_id: UUID 
   return sorted(reopened, key=lambda p: p["period_start"])
 
 
+async def filed_vat_periods_of_dates(session: AsyncSession, company_id: UUID | str, dates: list[str]) -> dict[str, dict[str, str]]:
+  """The filed momsperiod of each date that lies in one, `{date: {tax_period, period_start, period_end, filed_on}}`,
+  in one read of the filing record; a date outside every filed period has no entry. Raises when the record cannot be
+  read."""
+  raise PortStub("src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates")
+
+
 async def set_oss_account_countries(ctx: Any, items: list[dict[str, Any]], *, dry_run: bool = False) -> Any:
   """src/lib/vat/oss-account-countries.ts setOssAccountCountries: which EU country (and, on a sales account, which
   rate) each OSS account is for. `ctx` is an operation context (session, company_id, log, user_id); the outcome an

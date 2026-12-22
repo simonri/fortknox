@@ -3,7 +3,6 @@
  * `{ data | count, error }` pair the PostgREST query resolved to, so the ported components keep their branches;
  * the API scopes them to the active company, the company the components passed as `company_id`.
  *
- * - countBankSyncRowsSince: BankSyncSinceLastVisit's head count, GET /transactions/bank-sync-count.
  * - fetchBankConnectionStatus: BankSyncStatusChip's bank_connections select, GET /bank-connections/status.
  * - the page's own reads (the list window, the pending backlog and count, the match hints, the expense claims, the
  *   underlag-status reads, the invoice references) and its dialogs' (the sync button's
@@ -11,6 +10,8 @@
  *
  * A network failure or a non-2xx answer resolves with `error` set, as supabase-js resolved (never rejected).
  */
+
+import type { MirrorCardCandidate } from "@/lib/bank-sync/mirror-card-account";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { GiroRegisterSource } from "./giro-counterparty";
 
@@ -41,20 +42,14 @@ async function readJson<T>(
   }
 }
 
-export async function countBankSyncRowsSince(
-  since: string,
-): Promise<{ count: number | null; error: PageReadError | null }> {
-  const { body, error } = await readJson<{ count: number }>(
-    `/transactions/bank-sync-count?since=${encodeURIComponent(since)}`,
-  );
-  return { count: body?.count ?? null, error };
-}
-
 export interface BankConnectionStatusRow {
   id: string;
   status: string;
   last_synced_at: string | null;
   consent_expires: string | null;
+  aggregator: string | null;
+  /** The stored accounts, as the sync rule reads them (isSyncedAccount). */
+  accounts_data: MirrorCardCandidate[] | null;
 }
 
 export async function fetchBankConnectionStatus(): Promise<{
@@ -104,7 +99,10 @@ async function send<T>(
   }
 }
 
-async function dataRead<T>(path: string, json?: unknown): Promise<PageRead<T>> {
+export async function dataRead<T>(
+  path: string,
+  json?: unknown,
+): Promise<PageRead<T>> {
   const { body, error } = await send<{ data: T }>(path, { json });
   return { data: body?.data ?? null, error };
 }
@@ -261,9 +259,10 @@ export interface BankSyncConnectionRow {
   status: string;
   provider: string;
   last_synced_at: string | null;
+  aggregator: string | null;
 }
 
-/** BankSyncNowButton's connection list. */
+/** useBankSync's connection list. */
 export function fetchBankSyncConnections(): Promise<
   PageRead<BankSyncConnectionRow[]>
 > {
@@ -321,16 +320,6 @@ export function fetchPaidSupplierInvoiceIds(
   ids: string[],
 ): Promise<PageRead<{ supplier_invoice_id: string }[]>> {
   return dataRead("/transactions/paid-supplier-invoice-ids", { ids });
-}
-
-/**
- * BankTransactionPicker's outgoing rows with no journal entry, supplier invoice or invoice link: date desc, 200
- * (banking.web.03).
- */
-export function fetchUnmatchedOutgoingTransactions<T>(): Promise<
-  PageRead<T[]>
-> {
-  return dataRead<T[]>("/transactions/unmatched-outgoing");
 }
 
 /** InvoicePicker's open ROT/RUT begäran, newest first. */

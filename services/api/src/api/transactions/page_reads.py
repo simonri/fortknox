@@ -2,13 +2,10 @@
 ports early), which ran through supabase-js on the company's rows. Each route answers what the PostgREST query
 handed back, scoped to the active company as the RLS policy scoped it.
 
-- GET /transactions/bank-sync-count: BankSyncSinceLastVisit's head count of Enable Banking rows created after the
-  stored visit marker (`.select('id', { count: 'exact', head: true }).eq('import_source', 'enable_banking')
-  .gt('created_at', since)`).
 - GET /bank-connections/status: BankSyncStatusChip's `bank_connections.select('id, status, last_synced_at,
-  consent_expires')`.
+  consent_expires, aggregator, accounts_data')`.
 
-A failed read answers 500 with the error, and both components treat any failure the way they treated `error`.
+A failed read answers 500 with the error, and the component treats any failure the way it treated `error`.
 """
 
 from __future__ import annotations
@@ -22,58 +19,34 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
+from api.auth.like_pattern import escape_like_pattern
 from api.bookkeeping.journal_entry_references import get_invoice_references_for_journal_entries
 from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
+from api.common.zod import js_trim
 from api.invoices.service import MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES, OPEN_ROT_RUT_PAYOUT_STATUSES
 from api.transactions.endpoints import router as transactions_router
 
 router = transactions_router  # registers on the module's one router
-
-_COUNT_SQL = """
-  SELECT count(*) FROM transactions
-  WHERE company_id = :c AND import_source = 'enable_banking' AND created_at > CAST(CAST(:since AS text) AS timestamptz)
-"""
 
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data), status_code=status_code)
 
 
-@router.get("/transactions/bank-sync-count", summary="Enable Banking rows created since a moment", response_model=None)
-@with_route_context("transaction.bank_sync_count")
-async def bank_sync_count(request: Request, ctx: RouteContext) -> Response:
-  """`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an
-  ISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz)."""
-  since = request.query_params.get("since")
-  if not since:
-    return _json({"error": "since krävs"}, 400)
-  try:
-    async with ctx.session.begin_nested():
-      count = (
-        await ctx.session.execute(
-          text(_COUNT_SQL),
-          {"c": ctx.company_id, "since": since},
-        )
-      ).scalar_one()
-  except DBAPIError as e:
-    return _json({"error": get_error_message(e)}, 500)
-  return _json({"count": int(count)})
-
-
 @router.get("/bank-connections/status", summary="The company's bank connections for the sync chip", response_model=None)
 @with_route_context("bank_connection.status")
 async def bank_connection_status(ctx: RouteContext) -> Response:
-  """`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the
-  table's order (the select had no order)."""
+  """`{data: [{id, status, last_synced_at, consent_expires, aggregator, accounts_data}]}` for every bank connection of
+  the company, in the table's order (the select had no order)."""
   try:
     async with ctx.session.begin_nested():
       rows = (
         (
           await ctx.session.execute(
-            text("SELECT id, status, last_synced_at, consent_expires FROM bank_connections WHERE company_id = :c"),
+            text("SELECT id, status, last_synced_at, consent_expires, aggregator, accounts_data FROM bank_connections WHERE company_id = :c"),
             {"c": ctx.company_id},
           )
         )
@@ -423,12 +396,12 @@ async def invoice_references(request: Request, ctx: RouteContext) -> Response:
 @router.get("/bank-connections/sync-list", summary="The bank connections the sync button acts on", response_model=None)
 @with_route_context("bank_connection.sync_list")
 async def bank_connection_sync_list(ctx: RouteContext) -> Response:
-  """BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')
+  """BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at, aggregator')
   .in('status', ['active', 'expired', 'error', 'pending_selection'])`."""
   try:
     data = await _rows(
       ctx,
-      """SELECT id, bank_name, status, provider, last_synced_at FROM bank_connections
+      """SELECT id, bank_name, status, provider, last_synced_at, aggregator FROM bank_connections
          WHERE company_id = :c AND status IN ('active', 'expired', 'error', 'pending_selection')""",
       {"c": ctx.company_id},
     )
@@ -536,17 +509,19 @@ async def paid_supplier_invoice_ids(request: Request, ctx: RouteContext) -> Resp
 
 @router.get("/transactions/unmatched-outgoing", summary="Unmatched outgoing bank transactions an invoice can be paid against", response_model=None)
 @with_route_context("transaction.unmatched_outgoing")
-async def unmatched_outgoing(ctx: RouteContext) -> Response:
-  """BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)
-  .is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.
-  No currency filter: the picker ranks by currency and amount itself."""
+async def unmatched_outgoing(request: Request, ctx: RouteContext) -> Response:
+  """BankTransactionPicker's read (searchUnmatchedOutgoingTransactions): the open bank rows (open_bank_rows) with money
+  out and no invoice or supplier invoice link, newest first, at most 200. `q` matches the description across every
+  such row, not only the newest. No currency filter: the picker ranks by currency and amount itself."""
+  term = js_trim(request.query_params.get("q") or "")
   try:
     data = await _rows(
       ctx,
-      """SELECT id, date, description, amount, currency FROM transactions
-         WHERE company_id = :c AND amount < 0 AND journal_entry_id IS NULL AND supplier_invoice_id IS NULL AND invoice_id IS NULL
-         ORDER BY date DESC LIMIT 200""",
-      {"c": ctx.company_id},
+      f"""SELECT id, date, description, amount, currency FROM open_bank_rows
+         WHERE company_id = :c AND amount < 0 AND supplier_invoice_id IS NULL AND invoice_id IS NULL
+         {"AND description ILIKE :q" if term else ""}
+         ORDER BY date DESC, id LIMIT 200""",
+      {"c": ctx.company_id, **({"q": f"%{escape_like_pattern(term)}%"} if term else {})},
     )
   except PageReadFailed as e:
     return _json({"error": str(e)}, 500)
