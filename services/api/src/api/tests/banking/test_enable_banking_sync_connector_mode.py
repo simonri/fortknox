@@ -154,8 +154,13 @@ class TestSyncAccountTransactionsInConnectorMode:
 
     url, init = c.calls[0]
     assert url == "https://connect.accounted.se/api/connect/bank/sync"
-    assert init["headers"]["Authorization"] == "Bearer gnubok_ck_test"
-    assert init["headers"]["X-Connector-Company"] == "company-1"
+    assert init["headers"] == {
+      "Authorization": "Bearer gnubok_ck_test",
+      "X-Connect-Contract-Version": "2026-10-17",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "X-Connector-Company": "company-1",
+    }
     assert init["redirect"] == "error"
     assert json.loads(init["body"]) == {
       "session_id": "sess-1",

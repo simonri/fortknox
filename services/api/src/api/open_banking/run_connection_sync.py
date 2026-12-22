@@ -26,6 +26,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.common.abort import abort_error
 from api.common.logger import create_logger
 from api.events.bus import event_bus
 from api.events.types import TransactionSynced, event
@@ -133,8 +134,14 @@ async def run_connection_sync(
   fetches = sync_all_accounts(session, company_id, user_id, connection_id, accounts, from_date, to_date, ingest, options)
   if fetch_timeout_s:
     try:
-      results = await asyncio.wait_for(fetches, fetch_timeout_s)
-    except TimeoutError:
+      async with asyncio.timeout(fetch_timeout_s) as race:
+        results = await fetches
+    except TimeoutError as error:
+      if not race.expired():
+        # The bank read's own timeout, not the lost race: a failed sync, with the message fetch's abort carried.
+        if str(error):
+          raise
+        raise TimeoutError(abort_error().message) from error
       if on_timeout is not None:
         await on_timeout(options)
       raise RuntimeError(INITIAL_SYNC_TIMEOUT) from None

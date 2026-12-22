@@ -180,12 +180,7 @@ async def fetch_booked_via_connector(connector: Mapping[str, str], args: Mapping
           "method": "POST",
           "signal": controller.signal,
           "redirect": "error",
-          "headers": {
-            "Authorization": f"Bearer {connector['key']}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            connect.CONNECTOR_COMPANY_HEADER: args["companyId"],
-          },
+          "headers": connect.connector_headers(key=connector["key"], company_id=args["companyId"], json=True),
           "body": json.dumps(body, ensure_ascii=False, separators=(",", ":")),
         },
       )

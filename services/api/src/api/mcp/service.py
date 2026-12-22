@@ -24,6 +24,30 @@ CONNECTOR_COMPANY_HEADER = "X-Connector-Company"
 authorization is for, sent to the hosted bank proxy in connector mode (it meters the per-company quota). Owner value
 (RULINGS 1) for banking.api.03's startAuthorization."""
 
+CONNECTOR_CONNECTION_HEADER = "X-Connector-Connection"
+"""packages/connect-contract/src/index.ts CONNECTOR_HEADERS.connection. Owner value (RULINGS 1)."""
+
+CONTRACT_VERSION_HEADER = "X-Connect-Contract-Version"
+"""packages/connect-contract/src/index.ts CONNECTOR_HEADERS.contractVersion. Owner value (RULINGS 1)."""
+
+CONTRACT_VERSION = "2026-10-17"
+"""packages/connect-contract/src/index.ts CONTRACT_VERSION: the wire contract this installation speaks. Owner value
+(RULINGS 1)."""
+
+
+def connector_headers(*, key: str, company_id: str | None = None, connection_handle: str | None = None, json: bool = False) -> dict[str, str]:
+  """src/lib/connect/instance/connector-fetch.ts connectorHeaders: authorization, contract version and, when given, the
+  JSON, company and connection headers. Ported ahead for banking.delta.07's connector-mode sync (sync.ts)."""
+  headers = {"Authorization": f"Bearer {key}", CONTRACT_VERSION_HEADER: CONTRACT_VERSION}
+  if json:
+    headers["Content-Type"] = "application/json"
+    headers["Accept"] = "application/json"
+  if company_id:
+    headers[CONNECTOR_COMPANY_HEADER] = company_id
+  if connection_handle:
+    headers[CONNECTOR_CONNECTION_HEADER] = connection_handle
+  return headers
+
 
 async def disconnect_bank_connection(session: AsyncSession, company_id: str, user_id: str, connection_id: str, expected_token: str) -> dict[str, Any]:
   """The `disconnect_bank_connection(p_company_id, p_user_id, p_connection_id, p_expected_token)` RPC (db_objects:
