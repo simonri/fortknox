@@ -1,4 +1,4 @@
-"""Port of src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts (17 cases) against
+"""Port of src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts (19 cases) against
 api.bookkeeping.supplier_invoice_underlag, on real rows.
 
 The TS queued one mocked result per `.from()` call and counted calls to show where the function stopped. Here the
@@ -8,7 +8,7 @@ is injected by wrapping the session's execute for the one statement.
 """
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -16,6 +16,7 @@ import pytest
 from api.bookkeeping import supplier_invoice_underlag as underlag
 from api.tests.bookkeeping.conftest import insert_period
 from api.tests.fixtures.pg import Seeded, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, scalar, seed_company
+from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -200,6 +201,7 @@ class TestAnchorSupplierInvoiceDocument:
 
 
 class TestSweepFloatingSupplierInvoiceDocuments:
+  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
   async def test_anchors_every_floating_retained_document_it_finds_across_companies(self, session: AsyncSession) -> None:
     first, second = await seed_company(session), await seed_company(session)
     je1 = await insert_posted_journal_entry(session, first, voucher_number=1)
@@ -210,20 +212,61 @@ class TestSweepFloatingSupplierInvoiceDocuments:
     doc2 = await insert_document(session, second, None)
     await invoice(session, second, document_id=doc2, payment=je2)
 
-    assert await underlag.sweep_floating_supplier_invoice_documents(session) == {"candidates": 2, "anchored": 1}
+    with capture_logs() as logs:
+      result = await underlag.sweep_floating_supplier_invoice_documents(session)
+    # The closed one is not a failure: nothing can take it until the period opens.
+    assert result == {"candidates": 2, "anchored": 1, "failed": 0}
+    assert [e for e in logs if e["log_level"] == "error"] == []
     assert await anchored_to(session, doc1) == str(je1)
     assert await anchored_to(session, doc2) is None
 
+  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the scan has no order")
+  async def test_reads_the_newest_invoices_first_in_a_fixed_order(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seed_company(session)
+    payment = await insert_posted_journal_entry(session, s, voucher_number=1)
+    invoices = [await invoice(session, s, document_id=await insert_document(session, s, None), payment=payment) for _ in range(4)]
+    oldest, *same = invoices
+    for invoice_id, created in ((oldest, datetime(2026, 1, 1, tzinfo=UTC)), *((i, datetime(2026, 2, 1, tzinfo=UTC)) for i in same)):
+      await session.execute(text("UPDATE supplier_invoices SET created_at = :at WHERE id = CAST(:id AS uuid)"), {"at": created, "id": invoice_id})
+    swept: list[str] = []
+
+    async def anchor(_session: Any, _company_id: Any, invoice_id: str, *_: Any) -> None:
+      swept.append(invoice_id)
+
+    monkeypatch.setattr(underlag, "anchor_supplier_invoice_document", anchor)
+    await underlag.sweep_floating_supplier_invoice_documents(session)
+    assert swept == [*sorted(same), oldest]
+    swept.clear()
+    await underlag.sweep_floating_supplier_invoice_documents(session, limit=1)
+    assert swept == [min(same)]
+
+  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
+  async def test_counts_an_anchor_write_that_failed_and_reports_the_run_as_one_error(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    s = await seed_company(session)
+    payment = await insert_posted_journal_entry(session, s, voucher_number=1)
+    doc = await insert_document(session, s, None)
+    await invoice(session, s, document_id=doc, payment=payment)
+    intercept(monkeypatch, session, "UPDATE document_attachments SET journal_entry_id = CAST(:je AS uuid)", fail_with("connection reset"))
+    with capture_logs() as logs:
+      result = await underlag.sweep_floating_supplier_invoice_documents(session)
+    assert result == {"candidates": 1, "anchored": 0, "failed": 1}
+    assert [e for e in logs if e["log_level"] == "error"] == [
+      {"event": "floating-document sweep could not anchor some documents", "log_level": "error", "candidates": 1, "anchored": 0, "failed": 1}
+    ]
+
+  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "the sweep counts its failures")
   async def test_returns_zeros_and_touches_nothing_when_no_document_is_floating(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     entry = await insert_posted_journal_entry(session, s, voucher_number=1)
     doc = await insert_document(session, s, entry)
     await invoice(session, s, document_id=doc, payment=entry)
-    assert await underlag.sweep_floating_supplier_invoice_documents(session) == {"candidates": 0, "anchored": 0}
+    assert await underlag.sweep_floating_supplier_invoice_documents(session) == {"candidates": 0, "anchored": 0, "failed": 0}
 
-  async def test_survives_a_failed_candidate_scan_without_throwing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  @behind_pin("files", "src/lib/core/documents/supplier-invoice-underlag.ts", "a failed scan reads as a clean night")
+  async def test_throws_when_the_candidate_scan_fails_a_broken_scan_is_not_a_clean_night(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     intercept(monkeypatch, session, "FROM supplier_invoices si", fail_with("relation walk failed"))
-    assert await underlag.sweep_floating_supplier_invoice_documents(session) == {"candidates": 0, "anchored": 0}
+    with pytest.raises(RuntimeError, match="floating-document sweep query failed: relation walk failed"):
+      await underlag.sweep_floating_supplier_invoice_documents(session)
 
 
 class TestReanchorOrphanedSupplierInvoiceDocuments:

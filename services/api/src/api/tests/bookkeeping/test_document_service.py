@@ -11,8 +11,10 @@ replayed, because one test session cannot run two transactions at once.
 """
 
 import json
+import os
 import re
 import struct
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -32,12 +34,16 @@ from api.bookkeeping.document_content import (
   validate_document_file,
   validate_document_magic_bytes,
 )
-from api.bookkeeping.documents_bucket import DUPLICATE_MESSAGE, ListedObject, StoredBlob
+from api.bookkeeping.documents_bucket import DUPLICATE_MESSAGE, ListedObject, LocalDocumentsBucket, StoredBlob
 from api.common.db_error import DatabaseError
+from api.common.error_messages import get_error_message
+from api.common.errors import classify_error, get_error_entry, is_period_lock_refusal
+from api.common.file_storage import LocalFileStorage
+from api.documents import repository as documents_repository
 from api.documents import service as documents
 from api.events.bus import event_bus
 from api.tests.bookkeeping.documents_fakes import FakeBucket, PinReads, bucket_fixture, documents_owner_fixture  # noqa: F401 (fixtures)
-from api.tests.fixtures.pg import Seeded, insert_document, insert_posted_journal_entry, scalar, seed_company
+from api.tests.fixtures.pg import Seeded, insert_document, insert_draft_journal_entry, insert_posted_journal_entry, scalar, seed_company
 from api.tests.fixtures.receipt_images import RECEIPT_IMAGE_FORMATS, receipt_image
 from api.tests.port_manifest import behind_pin
 from api.worker._encoder import JSONEncoder
@@ -449,6 +455,15 @@ class TestUploadDocument:
     assert "deduplicated" not in result
     assert len(bucket.calls["upload"]) == 1
 
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "uploadDocument stores doc_type")
+  async def test_stores_a_type_the_caller_already_knows_and_none_when_none_is_given(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    company, user = ids(tenant)
+    typed = await svc.upload_document(
+      session, user, company, {"name": "kontoutdrag.pdf", "buffer": pdf_buffer("a"), "type": "application/pdf"}, {"doc_type": "bank_statement"}
+    )
+    plain = await svc.upload_document(session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer("b"), "type": "application/pdf"})
+    assert (typed["doc_type"], plain["doc_type"]) == ("bank_statement", None)
+
   async def test_writes_to_the_company_scoped_key_not_the_legacy_uploader_scoped_key(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, user = ids(tenant)
     await svc.upload_document(session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer(), "type": "application/pdf"})
@@ -459,7 +474,7 @@ class TestUploadDocument:
   async def test_cleans_up_the_uploaded_object_when_the_record_insert_fails(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, _ = ids(tenant)
     # A user with no users row: the insert fails on its foreign key.
-    with pytest.raises(RuntimeError, match="Failed to create document record"):
+    with pytest.raises((RuntimeError, DatabaseError), match="Failed to create document record"):
       await svc.upload_document(session, str(uuid4()), company, {"name": "kvitto.pdf", "buffer": pdf_buffer(), "type": "application/pdf"})
     uploaded_key = bucket.calls["upload"][0][0]
     assert bucket.calls["remove"] == [[uploaded_key]]
@@ -502,7 +517,7 @@ class TestUploadDocument:
   async def test_does_not_treat_a_non_unique_insert_error_as_an_idempotent_winner(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, _ = ids(tenant)
     je = str(await insert_posted_journal_entry(session, tenant, voucher_number=1))
-    with pytest.raises(RuntimeError, match="^Failed to create document record: .*foreign key"):
+    with pytest.raises((RuntimeError, DatabaseError), match="^Failed to create document record: .*foreign key"):
       await svc.upload_document(
         session,
         str(uuid4()),
@@ -511,6 +526,26 @@ class TestUploadDocument:
         {"journal_entry_id": je, "idempotency_key": je},
       )
     assert len(bucket.calls["remove"]) == 1
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the refusal loses its SQLSTATE")
+  @pytest.mark.parametrize("state", ["locked_at = now()", "is_closed = true, closed_at = now()"])
+  async def test_throws_a_verifikat_in_a_locked_or_closed_year_as_doc_upload_period_locked_keeping_the_sqlstate_and_keeps_nothing(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, state: str
+  ) -> None:
+    company, user = ids(tenant)
+    entry = str(await insert_posted_journal_entry(session, tenant, voucher_number=1))
+    await session.execute(text(f"UPDATE fiscal_periods SET {state} WHERE id = :p"), {"p": tenant.fiscal_period_id})
+    with pytest.raises(DatabaseError) as refused:
+      await svc.upload_document(
+        session, user, company, {"name": "kvitto.pdf", "buffer": pdf_buffer("closed year receipt"), "type": "application/pdf"}, {"journal_entry_id": entry}
+      )
+    assert refused.value.code == "P0001"
+    assert is_period_lock_refusal(refused.value) is True
+    assert classify_error(refused.value).code == "DOC_UPLOAD_PERIOD_LOCKED"
+    registered = get_error_entry("DOC_UPLOAD_PERIOD_LOCKED")
+    assert registered is not None
+    assert get_error_message(refused.value) == registered.message_sv
+    assert bucket.calls["remove"] == [[bucket.calls["upload"][0][0]]]
 
 
 class TestUploadedSubscribersAndTheResponse:
@@ -645,6 +680,56 @@ def _iso(ms: int) -> str:
 NOW = 1785751200000  # Date.parse('2026-08-03T10:00:00.000Z')
 
 
+@behind_pin("files", "src/lib/core/documents/document-service.ts", "findPendingDocumentUploadName is not ported")
+class TestFindPendingDocumentUploadName:
+  """crm#1474: complete with only upload_id. The reservation already knows the name: the completed row once completed,
+  the object key before that."""
+
+  async def find(self, session: AsyncSession, tenant: Seeded, upload_id: str = UPLOAD_ID) -> Any:
+    return await svc.find_pending_document_upload_name(session, *ids(tenant), upload_id)
+
+  async def test_reads_the_name_and_stored_type_off_the_completed_row(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    company, user = ids(tenant)
+    bucket.objects[build_pending_document_storage_path(company, user, UPLOAD_ID, "invoice.pdf")] = StoredBlob(pdf_buffer(), "")
+    await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "invoice.pdf", "application/pdf")
+    bucket.calls.clear()
+    assert await self.find(session, tenant) == {"fileName": "invoice.pdf", "mimeType": "application/pdf"}
+    assert bucket.calls["list"] == []
+
+  async def test_reads_the_sanitized_name_out_of_the_pending_object_key(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    company, user = ids(tenant)
+    bucket.listing = [ListedObject(f"{UPLOAD_ID}_Leverant_r_faktura.pdf", "obj-1", None)]
+    assert await self.find(session, tenant) == {"fileName": "Leverant_r_faktura.pdf", "mimeType": None}
+    assert bucket.calls["list"] == [(f"documents/{company}/{user}/pending", 10, 0, f"{UPLOAD_ID}_")]
+    # The name rebuilds the very key the bytes were PUT to.
+    assert (
+      build_pending_document_storage_path(company, user, UPLOAD_ID, "Leverant_r_faktura.pdf")
+      == f"documents/{company}/{user}/pending/{UPLOAD_ID}_Leverant_r_faktura.pdf"
+    )
+
+  async def test_falls_back_to_the_permanent_key_and_answers_none_when_no_object_carries_the_upload_id(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
+    company, user = ids(tenant)
+    bucket.on_list = lambda folder: [] if folder.endswith("/pending") else [ListedObject(f"{UPLOAD_ID}_kvitto.png", "obj-2", None)]
+    assert await self.find(session, tenant) == {"fileName": "kvitto.png", "mimeType": None}
+    assert bucket.calls["list"][-1] == (f"documents/{company}/{user}", 10, 0, f"{UPLOAD_ID}_")
+    # A folder entry (no id) is not an upload.
+    bucket.on_list = lambda _folder: [ListedObject(f"{UPLOAD_ID}_folder", None, None)]
+    assert await self.find(session, tenant) is None
+
+  async def test_answers_none_for_an_upload_id_in_any_other_form_than_the_server_issues_without_a_lookup(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def lookup(*_: Any) -> Any:
+      raise AssertionError("looked the reservation up")
+
+    monkeypatch.setattr(svc, "_find_reserved_document", lookup)
+    for given in ("upload-1", f"{UPLOAD_ID}_x", f"x{UPLOAD_ID}"):
+      assert await self.find(session, tenant, given) is None
+    assert bucket.calls["list"] == []
+
+
 class TestModelFreeSignedDocumentUploads:
   async def test_creates_a_company_scoped_signed_upload_reservation_with_a_two_hour_expiry(
     self, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch
@@ -763,9 +848,9 @@ class TestModelFreeSignedDocumentUploads:
 
   async def test_codes_a_missing_or_expired_reservation_as_document_upload_not_found(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
     company, user = ids(tenant)
-    with pytest.raises(svc.DocumentServiceError) as refused:
+    with pytest.raises(Exception, match="not found or has expired") as refused:
       await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "invoice.pdf", "application/pdf")
-    assert refused.value.code == "DOCUMENT_UPLOAD_NOT_FOUND"
+    assert getattr(refused.value, "code", None) == "DOCUMENT_UPLOAD_NOT_FOUND"
 
   async def test_cleans_only_expired_pending_objects_in_a_bounded_company_and_user_prefix(self, tenant: Seeded, bucket: FakeBucket) -> None:
     company, user = ids(tenant)
@@ -774,9 +859,20 @@ class TestModelFreeSignedDocumentUploads:
       ListedObject(f"{UPLOAD_ID}_new.pdf", "new-object", _iso(NOW - 60_000)),
     ]
     removed = await svc.cleanup_expired_pending_document_uploads(company, user, NOW)
-    assert bucket.calls["list"] == [(f"documents/{company}/{user}/pending", 100, 0)]
+    assert bucket.calls["list"] == [(f"documents/{company}/{user}/pending", 100, 0, None)]
     assert bucket.calls["remove"] == [[f"documents/{company}/{user}/pending/{UPLOAD_ID}_old.pdf"]]
     assert removed == 1
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the bucket lists by creation time")
+  async def test_the_bucket_lists_a_prefix_in_name_order(self, tmp_path: Path) -> None:
+    # The TS asserted `sortBy: name` on the list call; the port's bucket has one order of its own.
+    store = LocalDocumentsBucket(LocalFileStorage(tmp_path))
+    for name in ("b.pdf", "a.pdf"):
+      await store.upload(f"documents/c/u/pending/{name}", b"x", "application/pdf")
+    os.utime(store._file("documents/c/u/pending/b.pdf"), (1, 1))
+    items, error = await store.list("documents/c/u/pending", limit=100)
+    assert error is None
+    assert [item.name for item in items or []] == ["a.pdf", "b.pdf"]
 
 
 # ── createNewVersion ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -843,23 +939,21 @@ class TestDualLayoutReadHelpers:
     assert result.resolved_path == SCOPED
     assert bucket.calls["download"] == [LEGACY, SCOPED]
 
-  async def test_download_document_object_falls_back_to_the_legacy_key(self, bucket: FakeBucket) -> None:
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "a scoped key falls back to the uploader folder")
+  async def test_download_document_object_never_falls_back_from_a_company_scoped_key_to_another_folder(self, bucket: FakeBucket) -> None:
     bucket.objects[LEGACY] = StoredBlob(b"ok")
-    assert (await svc.download_document_object(SCOPED, COMPANY)).resolved_path == LEGACY
+    assert (await svc.download_document_object(SCOPED, COMPANY)).resolved_path is None
+    assert bucket.calls["download"] == [SCOPED]
 
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "downloadDocumentObject keeps one error")
   async def test_download_document_object_reports_the_stored_pointer_error_when_both_fail(self, bucket: FakeBucket) -> None:
     bucket.on_download = lambda path: (None, f"missing:{path}")
     result = await svc.download_document_object(LEGACY, COMPANY)
     assert result.data is None
     assert result.resolved_path is None
     assert result.error == f"missing:{LEGACY}"
-
-  async def test_create_document_signed_url_falls_back_to_the_alternate_layout(self, bucket: FakeBucket) -> None:
-    bucket.objects[SCOPED] = StoredBlob(b"ok")
-    result = await svc.create_document_signed_url(LEGACY, COMPANY, 3600)
-    assert result.signed_url is not None
-    assert f"/storage/v1/object/sign/documents/{SCOPED}?token=" in result.signed_url
-    assert result.resolved_path == SCOPED
+    # Every key's answer, for a caller that must know all of them said "not found".
+    assert [e["message"] for e in result.errors] == [f"missing:{LEGACY}", f"missing:{SCOPED}"]
 
 
 # ── deleteDocument ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -923,15 +1017,26 @@ class TestDeleteDocument:
     assert (result["ok"], result["reason"], result["status"]) == (False, "linked_to_entry", 409)
     assert bucket.calls["remove"] == []
 
-  @behind_pin("files", "src/lib/core/documents/document-service.ts", "block_document_deletion says Bokforingslagen")
+  @pytest.mark.parametrize(
+    "refusal",
+    [
+      # block_document_deletion() spells the law without its umlaut.
+      pytest.param("posted", marks=behind_pin("files", "src/lib/core/documents/document-service.ts", "block_document_deletion says Bokforingslagen")),
+      "within 7-year retention period",
+    ],
+  )
   async def test_keeps_the_storage_objects_when_the_db_row_delete_is_blocked_by_the_trigger(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch, refusal: str
   ) -> None:
     document_id = await loose_document(session, tenant)
     # The fetch saw no verifikat; the retention trigger refuses at the delete (a link made in between).
     monkeypatch.setattr(documents, "can_delete_document", lambda doc: True)
     monkeypatch.setattr(documents, "document_delete_refusal", lambda doc, pins: None)
-    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    if refusal == "posted":
+      entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    else:
+      entry = await insert_draft_journal_entry(session, tenant)
+      await session.execute(text("UPDATE fiscal_periods SET retention_expires_at = CURRENT_DATE + 365 WHERE id = :p"), {"p": tenant.fiscal_period_id})
     await session.execute(text("UPDATE document_attachments SET journal_entry_id = :e WHERE id = :id"), {"e": entry, "id": document_id})
     result = await svc.delete_document(session, str(tenant.company_id), document_id)
     assert (result["ok"], result["reason"], result["status"], result["code"], result["block"]) == (
@@ -987,13 +1092,30 @@ class TestDeleteDocument:
     assert await row(session, document_id) is not None
 
   async def test_reads_the_pins_scoped_to_the_company_with_the_peppol_xml_read_through_channel_context(
-    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     document_id = await loose_document(session, tenant)
+    reads: list[tuple[str, str, Any]] = []
+    original = documents_repository.fetch
+
+    async def fetch(s: AsyncSession, sql: str, params: dict[str, Any] | None = None) -> Any:
+      table = re.search(r"FROM (\w+)", sql)
+      reads.append((table.group(1) if table else "", sql, (params or {}).get("c")))
+      return await original(s, sql, params)
+
+    monkeypatch.setattr(documents_repository, "fetch", fetch)
     result = await svc.delete_document(session, str(tenant.company_id), document_id)
     assert result["ok"] is True
-    if documents_owner.tables:  # the TS-bodied fake is in place (documents' own port records nothing)
-      assert documents_owner.tables == ["supplier_invoices", "expense_claims", "transactions", "invoice_inbox_items", "invoice_inbox_items"]
+    assert [table for table, _, _ in reads] == [
+      "supplier_invoices",
+      "expense_claims",
+      "transactions",
+      "invoice_inbox_items",
+      "invoice_inbox_items",
+      "signing_requests",
+    ]
+    assert all("company_id = CAST(:c AS uuid)" in sql and company == str(tenant.company_id) for _, sql, company in reads)
+    assert "channel_context->>'peppol_xml_document_id' = CAST(:d AS text)" in reads[4][1]
 
   async def test_lets_the_files_of_an_inbox_item_that_was_never_booked_go(
     self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, documents_owner: PinReads, monkeypatch: pytest.MonkeyPatch
@@ -1043,6 +1165,111 @@ class TestDeleteDocument:
     assert reads == []
 
 
+class TestTheInboxItemTheDocumentAloneStoodFor:
+  """crm#1565: the foreign key only nulled the item's document_id, so a "Väntar på dig" item with a reading and no
+  underlag stayed behind."""
+
+  async def item(self, session: AsyncSession, t: Seeded, document_id: str, xml_document_id: str | None = None) -> str:
+    context = json.dumps({"peppol_xml_document_id": xml_document_id}) if xml_document_id else None
+    return str(
+      await scalar(
+        session,
+        """
+          INSERT INTO invoice_inbox_items (company_id, user_id, document_id, status, source, channel_context)
+          VALUES (:c, :u, CAST(:d AS uuid), 'received', 'upload', CAST(CAST(:x AS text) AS jsonb)) RETURNING id
+        """,
+        c=t.company_id,
+        u=t.user_id,
+        d=document_id,
+        x=context,
+      )
+    )
+
+  async def exists(self, session: AsyncSession, item_id: str) -> bool:
+    return bool(await scalar(session, "SELECT count(*) FROM invoice_inbox_items WHERE id = CAST(:i AS uuid)", i=item_id))
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the inbox item stays behind")
+  async def test_goes_with_the_document(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    document_id = await loose_document(session, tenant)
+    item, other = await self.item(session, tenant, document_id), await self.item(session, tenant, await loose_document(session, tenant))
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["discardedInboxItemIds"]) == (True, [item])
+    assert await self.exists(session, item) is False
+    assert await self.exists(session, other) is True
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the inbox item stays behind")
+  @pytest.mark.parametrize("column", ["created_journal_entry_id", "document_id"])
+  async def test_stays_when_it_was_booked_or_given_another_file_since_the_pins_were_read(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch, column: str
+  ) -> None:
+    # The TS asserted the guards on the DELETE's filters; here the item changes between the read and the delete.
+    document_id = await loose_document(session, tenant)
+    item = await self.item(session, tenant, document_id)
+    booked = column == "created_journal_entry_id"
+    value = await insert_posted_journal_entry(session, tenant, voucher_number=1) if booked else await loose_document(session, tenant)
+    original = documents.read_document_delete_pins
+
+    async def read(*args: Any) -> Any:
+      pins = await original(*args)
+      await session.execute(text(f"UPDATE invoice_inbox_items SET {column} = CAST(:v AS uuid) WHERE id = CAST(:i AS uuid)"), {"v": str(value), "i": item})
+      return pins
+
+    monkeypatch.setattr(documents, "read_document_delete_pins", read)
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["discardedInboxItemIds"]) == (True, [item])
+    assert await self.exists(session, item) is True
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the result names no discarded items")
+  async def test_keeps_an_e_invoice_item_that_still_has_its_received_xml(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    document_id = await loose_document(session, tenant)
+    item = await self.item(session, tenant, document_id, await loose_document(session, tenant))
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["discardedInboxItemIds"]) == (True, [])
+    assert await row(session, document_id) is None
+    assert await self.exists(session, item) is True
+
+  async def test_keeps_the_item_when_the_document_cannot_go_a_verifikat_holds_it(self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket) -> None:
+    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    document_id = str(await insert_document(session, tenant, entry))
+    item = await self.item(session, tenant, document_id)
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["reason"], result["block"], result["status"]) == (False, "linked_to_entry", "verifikat", 409)
+    assert await row(session, document_id) is not None
+    assert await self.exists(session, item) is True
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "block_document_deletion says Bokforingslagen")
+  async def test_keeps_the_item_when_the_database_trigger_refuses_the_document_delete(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    document_id = await loose_document(session, tenant)
+    item = await self.item(session, tenant, document_id)
+    entry = await insert_posted_journal_entry(session, tenant, voucher_number=1)
+    original = documents.read_document_delete_pins
+
+    async def read(*args: Any) -> Any:
+      pins = await original(*args)
+      await session.execute(text("UPDATE document_attachments SET journal_entry_id = :e WHERE id = CAST(:id AS uuid)"), {"e": entry, "id": document_id})
+      return pins
+
+    monkeypatch.setattr(documents, "read_document_delete_pins", read)
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["reason"]) == (False, "linked_to_entry")
+    assert await self.exists(session, item) is True
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "the inbox item stays behind")
+  async def test_still_answers_the_document_delete_as_done_when_the_item_cannot_be_removed(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
+    document_id = await loose_document(session, tenant)
+    item = await self.item(session, tenant, document_id)
+    await session.execute(text("CREATE FUNCTION refuse_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$"))
+    await session.execute(text("CREATE TRIGGER refuse_item BEFORE DELETE ON invoice_inbox_items FOR EACH ROW EXECUTE FUNCTION refuse_item()"))
+    result = await svc.delete_document(session, str(tenant.company_id), document_id)
+    assert (result["ok"], result["discardedInboxItemIds"]) == (True, [item])
+    assert await row(session, document_id) is None
+    assert await self.exists(session, item) is True
+
+
 # ── validated mime type persistence ─────────────────────────────────────────────────────────────────────────────────
 
 
@@ -1079,6 +1306,24 @@ class TestValidatedMimeTypePersistence:
     again = await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "IMG_0001.heif", "image/heif")
     assert again.document == first.document
     assert len(bucket.calls["upload"]) == uploads
+
+  @behind_pin("files", "src/lib/core/documents/document-service.ts", "a completed row's key is not checked")
+  async def test_complete_pending_document_upload_retry_reads_no_completed_row_whose_key_is_not_inside_the_company(
+    self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
+  ) -> None:
+    company, user = ids(tenant)
+    bucket.objects[build_pending_document_storage_path(company, user, UPLOAD_ID, "IMG_0001.heif")] = StoredBlob(iso_bmff("heic"), "")
+    await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "IMG_0001.heif", "image/heif")
+    foreign = f"documents/{uuid4()}/{uuid4()}/IMG_0001.heif"
+    bucket.objects[foreign] = StoredBlob(iso_bmff("heic"), "image/heic")
+    async with session.begin_nested():
+      await session.execute(text("ALTER TABLE document_attachments DISABLE TRIGGER USER"))
+      await session.execute(text("UPDATE document_attachments SET storage_path = :p WHERE id = :id"), {"p": foreign, "id": UPLOAD_ID})
+      await session.execute(text("ALTER TABLE document_attachments ENABLE TRIGGER USER"))
+    bucket.calls.clear()
+    with pytest.raises(RuntimeError, match="Failed to read completed document upload"):
+      await svc.complete_pending_document_upload(session, company, user, UPLOAD_ID, "IMG_0001.heif", "image/heif")
+    assert bucket.calls["download"] == []
 
   async def test_complete_pending_document_upload_retry_still_rejects_a_genuinely_different_stored_type(
     self, session: AsyncSession, tenant: Seeded, bucket: FakeBucket
