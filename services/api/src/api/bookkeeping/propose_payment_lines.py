@@ -49,7 +49,7 @@ def propose_payment_lines(input_: Mapping[str, Any]) -> list[dict[str, Any]]:
   accounting_method = input_["accountingMethod"]
   entity_type = input_["entityType"]
   exchange_rate_difference = input_.get("exchangeRateDifference")
-  payment_account = input_.get("paymentAccount")
+  payment_account = input_["paymentAccount"]
   desc = f"Betalning faktura {invoice['invoice_number']}" if invoice.get("invoice_number") else "Betalning faktura"
 
   # #1717: an invoice with a prior partial payment gets a proposal that clears the actual remaining.
