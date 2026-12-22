@@ -1,13 +1,14 @@
 """Sign-off ("Markera som avstämd t.o.m. <datum>") and its undo (port of src/lib/reconciliation/signoff.ts, ported early
-by reconciliation.api.01). A sign-off is refused unless the account is reconciled through the date, or forced with a
-note; it records the numbers as they stood."""
+by reconciliation.api.01). A sign-off is refused unless the engine explains every difference through the date
+(unexplained_difference 0; open rows listed on the bridge are allowed), or it is forced with a note; it records the
+numbers as they stood."""
 
 from decimal import Decimal
 from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.logger import create_logger
 from api.common.zod import js_trim
@@ -87,7 +88,7 @@ async def sign_off_account(
   parsed = parse_account_key(account_key)
   if not parsed:
     return None
-  today = today or today_iso_utc()
+  today = today or today_iso_stockholm()
   through_date = input_["through_date"]
   if not is_iso_date_shaped(through_date) or not _v8_date_only_valid(through_date):
     raise ReconciliationSignoffError("Ogiltigt datum. Ange ÅÅÅÅ-MM-DD.", "INVALID_DATE")
@@ -121,9 +122,11 @@ async def sign_off_account(
     status["unexplained_difference"] = difference
     status["is_reconciled"] = difference is not None and abs(difference) < Decimal("0.005")
 
+  # The rule is the explained difference: open rows the bridge lists are the specification an attestation may carry.
+  # Whether nothing is left open is the status's is_reconciled, which the preview reports unchanged (crm#1183).
   unexplained = status["unexplained_difference"]
-  reconciled = unexplained is not None and abs(unexplained) < Decimal("0.005")
-  if not reconciled and not force:
+  explained = unexplained is not None and abs(unexplained) < Decimal("0.005")
+  if not explained and not force:
     if unexplained is None:
       raise ReconciliationSignoffError(
         "Saldot utanför bokföringen är okänt, så kontot kan inte stämmas av. Hämta det först, eller signera med en notering.", "OUTSIDE_UNKNOWN"
@@ -146,8 +149,8 @@ async def sign_off_account(
     "external_balance": status["external_balance"],
     "ledger_balance": status["ledger_balance"],
     "unexplained_difference": unexplained,
-    "is_reconciled": reconciled,
-    "forced": not reconciled,
+    "is_reconciled": status["is_reconciled"],
+    "forced": not explained,
     "previous_through_date": latest["through_date"] if latest else None,
   }
   if dry_run:

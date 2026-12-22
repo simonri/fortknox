@@ -14,6 +14,7 @@ from api.invoices import service as invoicing
 from api.money import to_double
 from api.reconciliation import bank_reconciliation as bank
 from api.reconciliation import db
+from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
 
 type SuggestionSkipReason = Literal["not_found", "no_suggestion", "already_linked", "voucher_consumed", "amount_mismatch", "link_failed"]
 
@@ -65,7 +66,7 @@ async def _resolve_settlement_account(session: AsyncSession, company_id: Any, ca
   else:
     found = await db.rows(session, "SELECT ledger_account FROM cash_accounts WHERE company_id = CAST(:c AS uuid) AND is_primary = true", {"c": str(company_id)})
   # .maybeSingle(): more than one row is an error, read as no row.
-  return (found[0].get("ledger_account") if len(found) == 1 else None) or "1930"
+  return (found[0].get("ledger_account") if len(found) == 1 else None) or DEFAULT_SETTLEMENT_ACCOUNT
 
 
 async def _verify_suggested_amount(session: AsyncSession, company_id: Any, tx: dict[str, Any], account_number: str) -> str | None:
@@ -130,9 +131,11 @@ async def confirm_journal_entry_suggestions(session: AsyncSession, company_id: A
     if problem:
       result.skipped.append(SuggestionSkip(transaction_id, "amount_mismatch", problem))
       continue
-    link = await bank.manual_link(session, company_id, transaction_id, tx["potential_journal_entry_id"], user_id, account_number)
+    link = await bank.manual_link(session, company_id, transaction_id, tx["potential_journal_entry_id"], user_id, account_number, link_basis="user_confirmed")
     if not link["success"]:
-      result.skipped.append(SuggestionSkip(transaction_id, "link_failed", link.get("error")))
+      # Another row took the bank leg between the check above and the link.
+      reason: SuggestionSkipReason = "voucher_consumed" if link.get("code") == "VOUCHER_BANK_LEG_CONSUMED" else "link_failed"
+      result.skipped.append(SuggestionSkip(transaction_id, reason, link.get("error")))
       continue
     result.confirmed.append(transaction_id)
     confidence = tx.get("potential_match_confidence")
