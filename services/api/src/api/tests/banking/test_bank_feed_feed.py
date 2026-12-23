@@ -4,6 +4,7 @@ As in the TS the account sync, the party, the ingest route, the two persist writ
 replaced. The rest is real: the connection, membership, transaction, SIE import and books' start reads, the lease (read back
 where the TS asserted on its mock's calls) and the rows announced."""
 
+import inspect
 import json
 import time
 from collections.abc import AsyncIterator, Callable
@@ -51,7 +52,7 @@ from api.transactions.bank_feed_lease import RATE_LIMIT_COOLDOWN_MS
 from api.transactions.bank_sync import BankSyncResultObsoleteError
 from api.transactions.trigger_sync_contract import SYNC_COOLDOWN_MS, iso_ms, rate_limit_hold_until
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 NOW = datetime(2026, 10, 12, 10, 0, tzinfo=UTC).timestamp() * 1000
 MINUTE = 60_000
@@ -130,6 +131,7 @@ class World:
     self.route = AsyncSpy({"ledgerAccount": "1930", "token": "t"})
     self.persist_result = AsyncSpy()
     self.persist_failure = AsyncSpy(True)
+    self.real_persist_failure = bank_sync_failure.persist_bank_sync_failure
     self.persist_route = AsyncSpy()
     self.sweeps: list[dict[str, Any]] = []
     self.stored: list[str] = []
@@ -153,7 +155,8 @@ class World:
     answer = self.answers.pop(0) if self.answers else self.default
     if isinstance(answer, Exception):
       raise answer
-    return answer(input_) if callable(answer) else answer
+    result = answer(input_) if callable(answer) else answer
+    return await result if inspect.isawaitable(result) else result
 
   async def tx(self, count: int = 1, **columns: Any) -> list[str]:
     return [str(await insert_transaction(self.session, self.company, self.user, **columns)) for _ in range(count)]
@@ -849,3 +852,91 @@ class TestAFailedRead:
     world.persist_result.answer = BankSyncResultObsoleteError("session_changed")
     assert matches(await world.run(), ok=False, code="BANK_SYNC_FAILED")
     assert world.persist_failure.calls == []
+
+
+@pytest.mark.asyncio
+class TestADatabaseErrorDuringARead:
+  """Fortknox only: in the TS each statement stands alone, here a failed one takes the sync's transaction with it."""
+
+  @pytest_asyncio.fixture(autouse=True)
+  async def two_accounts(self, world: World) -> AsyncIterator[None]:
+    # The run's own session, on the test's connection: a commit releases a savepoint and a rollback goes back to the last one,
+    # as in production; the session fixture's rollback would take the whole test.
+    sessions = async_sessionmaker(bind=world.session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
+    world.monkeypatch.setattr(bank_sync_failure, "persist_bank_sync_failure", world.real_persist_failure)
+    async with sessions() as world.session:
+      await world.connection(accounts_data=[{"uid": "A", **SEK_1930}, {"uid": "B", **SEK_1930}])
+      await world.session.commit()
+      yield
+
+  async def _parked(self, world: World, lease: float) -> None:
+    row = (await world.session.execute(text("SELECT status, error_message FROM bank_connections WHERE id = :id"), {"id": world.id})).one()
+    assert tuple(row) == ("error", SYNC_FAILED_MESSAGE)
+    assert await world.lease() == lease
+    assert matches(world.failure_event(), errorClass="unknown", status="error")
+
+  async def _rows(self, world: World, ids: list[str]) -> set[str]:
+    rows = await world.session.execute(text("SELECT id FROM transactions WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids})
+    return {str(i) for i in rows.scalars()}
+
+  def _account_that_stores_then_fails(self, world: World, stored: list[str], *, savepoint: bool) -> Callable[[dict[str, Any]], Any]:
+    async def failing(input_: dict[str, Any]) -> None:
+      stored.extend(await world.tx())
+      input_["onStored"](list(stored))
+      if savepoint:
+        async with world.session.begin_nested():
+          await world.session.execute(text("SELECT 1/0"))
+      await world.session.execute(text("SELECT 1/0"))
+
+    return failing
+
+  def _account_that_stores(self, world: World, stored: list[str]) -> Callable[[dict[str, Any]], Any]:
+    async def storing(_input: dict[str, Any]) -> dict[str, Any]:
+      stored.extend(await world.tx())
+      return read(list(stored))
+
+    return storing
+
+  async def test_a_statement_that_aborts_the_transaction_still_parks_holds_and_announces_the_earlier_account(self, world: World) -> None:
+    first: list[str] = []
+    second: list[str] = []
+    world.answers = [self._account_that_stores(world, first), self._account_that_stores_then_fails(world, second, savepoint=False)]
+    assert matches(await world.run(**CRON), ok=False, code="BANK_SYNC_FAILED", status="error")
+    await self._parked(world, NOW + 6 * HOUR)
+    # The failing account's own row went with the transaction, so it is not announced either.
+    assert await self._rows(world, [*first, *second]) == set(first)
+    assert world.announced() == [first]
+
+  async def test_a_failure_inside_a_savepoint_keeps_and_announces_the_failing_accounts_rows_too(self, world: World) -> None:
+    first: list[str] = []
+    second: list[str] = []
+    world.answers = [self._account_that_stores(world, first), self._account_that_stores_then_fails(world, second, savepoint=True)]
+    assert matches(await world.run(**CRON), ok=False, code="BANK_SYNC_FAILED", status="error")
+    await self._parked(world, NOW + 6 * HOUR)
+    assert await self._rows(world, [*first, *second]) == {*first, *second}
+    assert [sorted(ids) for ids in world.announced()] == [sorted([*first, *second])]
+
+  async def test_a_database_error_in_the_route_read_parks_the_row_without_losing_the_transaction(self, world: World) -> None:
+    async def failing_route(session: AsyncSession, *_args: Any) -> None:
+      await session.execute(text("SELECT 1/0"))
+
+    recover_transaction = bank_sync_failure.recover_transaction
+    lost: list[bool] = []
+
+    async def recover(session: AsyncSession) -> bool:
+      lost.append(await recover_transaction(session))
+      return lost[-1]
+
+    world.monkeypatch.setattr(bank_sync_failure, "recover_transaction", recover)
+    world.monkeypatch.setattr(ingest_route, "resolve_bank_ingest_route", failing_route)
+    assert matches(await world.run(**CRON), ok=False, code="BANK_SYNC_FAILED", status="error")
+    assert lost == [False]
+    await self._parked(world, NOW + 6 * HOUR)
+
+  async def test_a_hold_a_person_took_over_is_put_back_after_an_aborted_transaction(self, world: World) -> None:
+    held = NOW + 5 * HOUR
+    await world.connection(sync_lease_until=held)
+    await world.session.commit()
+    world.answers = [self._account_that_stores_then_fails(world, [], savepoint=False)]
+    assert matches(await world.run(trigger="manual", signer=PRESENT), ok=False, code="BANK_SYNC_FAILED", status="error")
+    await self._parked(world, held)

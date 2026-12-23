@@ -14,5 +14,8 @@ async def sync_open_payments_account(session: AsyncSession, input_: Mapping[str,
   api.open_banking.sync. `input_`: {companyId, userId, connectionId, account, fromDate, toDate, bankRoute, party,
   ingest, bankName?, options: {skipAutoCategorization?, rawInsertOnly?}, connect?, now?, includeEnrichment?, onStored?}.
   bank_feed_feed also reads `enrichedUpdated?` and `enrichment?` {lastEnrichedAt, windowEnriched} of the answer, and
-  `onStored(ids)` tells it which rows are stored before a later step fails. Failures are api.transactions.bank_feed_errors."""
+  `onStored(ids)` tells it which rows are stored before a later step fails. Failures are api.transactions.bank_feed_errors.
+
+  Each write (an archived page, its arrival, an ingested row) needs a savepoint of its own: bank_feed_feed rolls back an
+  aborted transaction, and the rows this account already stored would go with it, where the TS keeps and announces them."""
   raise PortStub("src/lib/bank-feed/sync.ts:syncOpenPaymentsAccount")

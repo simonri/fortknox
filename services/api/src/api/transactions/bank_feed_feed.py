@@ -568,7 +568,8 @@ class _Sync:
     self.stored_by_failing_account = list(ids)
 
   async def _read_account(self, account: dict[str, Any], include_enrichment: bool, ledger_accounts: list[str]) -> dict[str, Any]:
-    route = await ingest_route.resolve_bank_ingest_route(self.session, self.company_id, self.connection_id, account["uid"], account["currency"])
+    async with self.session.begin_nested():
+      route = await ingest_route.resolve_bank_ingest_route(self.session, self.company_id, self.connection_id, account["uid"], account["currency"])
     ledger_accounts.append(route["ledgerAccount"])
     if account.get("ledger_account") and account["ledger_account"] != route["ledgerAccount"]:
       raise CashAccountRpcError("Bank account configuration changed before sync; reload the connection", "PT409")
@@ -749,6 +750,10 @@ class _Sync:
 
   async def failed(self, error: Exception) -> dict[str, Any]:
     connection_id, now = self.connection_id, self.now
+    # In the TS each statement stands alone; here one that failed outside a savepoint takes the transaction down, and with it
+    # every write below. The claim and the earlier accounts are committed; rows the failing account stored go with it, and
+    # announce() reads back only the rows that are there.
+    await bank_sync_failure.recover_transaction(self.session)
     # Rows stored before the failure are in the inbox: without the event, matching and the forecast never see them, and the next
     # read only finds them as duplicates.
     self.transaction_ids.extend(str(i) for i in self.stored_by_failing_account)

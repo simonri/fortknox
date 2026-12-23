@@ -38,7 +38,7 @@ from typing import Annotated, Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -100,6 +100,7 @@ from api.transactions.bank_sync import (
   persist_bank_route_needs_configuration,
   persist_bank_sync_failure,
 )
+from api.transactions.bank_sync_failure import recover_transaction
 from api.transactions.payments.order_request_signer import signer_from_request
 
 # error_response logs through structlog; the handlers' own lines go to ctx.log as the TS's did.
@@ -1467,15 +1468,8 @@ async def _recover_after_cancel(session: AsyncSession) -> None:
   """Leave the request session usable after the race cancelled the syncs. Cancelled between statements (bank I/O),
   each account's savepoint has already rolled its writes back and the connection is fine: nothing to do. Cancelled
   inside a statement, the connection is invalidated and only a full rollback recovers the session; everything before
-  the backfill (the selection save, the lease claim) is committed already, so only the cancelled syncs' writes go.
-  A rollback expires every instance in the session, and the dispatcher still reads the authenticated user after the
-  handler returns, so the instances are detached first, keeping what they loaded."""
-  try:
-    async with session.begin_nested():
-      await session.execute(text("SELECT 1"))
-  except (SQLAlchemyError, OSError):
-    session.expunge_all()
-    await session.rollback()
+  the backfill (the selection save, the lease claim) is committed already, so only the cancelled syncs' writes go."""
+  await recover_transaction(session)
 
 
 async def _continue_backfill_in_worker(

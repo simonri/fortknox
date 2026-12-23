@@ -7,10 +7,25 @@ from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db_error import db_error
+
+
+async def recover_transaction(session: AsyncSession) -> bool:
+  """Leave the session usable after a sync failed; True when its transaction was lost. A statement that failed outside a
+  savepoint (or was cancelled halfway) leaves the transaction aborted, and every later write would be refused: only a full
+  rollback recovers it, which takes everything since the last commit along. A rollback expires every instance in the
+  session, and a caller may still read one, so the instances are detached first, keeping what they loaded."""
+  try:
+    async with session.begin_nested():
+      await session.execute(text("SELECT 1"))
+  except (SQLAlchemyError, OSError):
+    session.expunge_all()
+    await session.rollback()
+    return True
+  return False
 
 
 async def persist_bank_sync_failure(session: AsyncSession, input_: Mapping[str, Any]) -> bool:
