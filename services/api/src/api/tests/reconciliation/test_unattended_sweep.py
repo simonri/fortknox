@@ -79,6 +79,47 @@ def options(call: dict[str, Any]) -> dict[str, Any]:
 
 
 class TestRunUnattendedReconciliationSweep:
+  async def test_sweeps_only_the_named_ledger_accounts_when_a_bank_sync_limits_it(
+    self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await seed(session, tenant, CA_1930, CA_1931, CA_1932_EUR)
+    mock = install(monkeypatch, RunReconciliation(default=run_result(applied=1)))
+
+    result = await run_unattended_reconciliation_sweep(
+      session, tenant.company_id, tenant.user_id, date_from="2026-01-01", date_to="2026-06-30", ledger_accounts=["1931", "1932"]
+    )
+
+    assert [call["account_number"] for call in mock.calls] == ["1931", "1932"]
+    assert result.applied == 2
+
+  async def test_never_widens_a_limited_sweep_to_the_pooled_1930_run_when_no_named_account_has_a_row(
+    self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await seed(session, tenant, CA_1931)
+    mock = install(monkeypatch, RunReconciliation())
+
+    result = await run_unattended_reconciliation_sweep(session, tenant.company_id, tenant.user_id, ledger_accounts=["1930"])
+
+    assert mock.calls == []
+    assert result.accounts == []
+
+  async def test_hands_the_named_verifikat_down_to_every_account_run(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    """crm#1958."""
+    await seed(session, tenant, CA_1930, CA_1931)
+    mock = install(monkeypatch, RunReconciliation(default=run_result()))
+
+    await run_unattended_reconciliation_sweep(session, tenant.company_id, tenant.user_id, ledger_accounts=["1930", "1931"], journal_entry_ids=["je-1"])
+
+    assert [call["only_journal_entry_ids"] for call in mock.calls] == [["je-1"], ["je-1"]]
+
+  async def test_passes_no_verifikat_filter_when_the_sweep_names_none(self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    await seed(session, tenant, CA_1930)
+    mock = install(monkeypatch, RunReconciliation(default=run_result()))
+
+    await run_unattended_reconciliation_sweep(session, tenant.company_id, tenant.user_id)
+
+    assert "only_journal_entry_ids" not in mock.calls[0]
+
   async def test_runs_once_per_enabled_cash_account_with_that_accounts_scope(
     self, session: AsyncSession, tenant: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

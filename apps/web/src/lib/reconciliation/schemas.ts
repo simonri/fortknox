@@ -7,6 +7,9 @@
  * (with BridgeLine, ReconciliationSignoff and the skattekonto / manual status blocks), ReconciliationAttachment, and
  * ResidualKind from src/lib/reconciliation/residual.ts (ManualMatchMode's residual picker). ledger.delta.01 added
  * the account's balance / balance_at and parseAccountKey, which the Konton list reads at the pin.
+ * reconciliation.delta.01 brought the item, settlement and skattekonto fields to the pin and added BankBalanceCheck
+ * (src/lib/reconciliation/bank-balance-check.ts) and the sign-off's SignoffBankBalance / SignoffWarning
+ * (src/lib/reconciliation/signoff.ts).
  */
 
 export type ReconciliationAccount = {
@@ -72,7 +75,15 @@ export type ReconciliationItemBucket =
   | "unmatched_ledger"
   | "matched"
   | "ignored"
-  | "upcoming";
+  | "upcoming"
+  /**
+   * Only when asked for by name: rows dated before history_start, outside
+   * the bridge and its counts. Skattekonto: open rows the 1630 ingående
+   * balans carries (crm#1153). Bank: verifikat with no bank link dated before
+   * the first day the bank side covers (bank.history_start, crm#1221); no
+   * bank row can match them until older bank history is imported.
+   */
+  | "before_history";
 
 export type ReconciliationItemAction =
   | "match"
@@ -106,7 +117,9 @@ export type ReconciliationProposal = {
    * bank legs sum exactly to the row (#2293, computed at read time): the row
    * is linked to all of them (1:N) and journal_entry_id is the first. Length 1
    * is one voucher of the exact amount the 1:1 matcher missed (dated 4 to 7
-   * days off). Absent on persisted 1:1 proposals.
+   * days off). Absent on persisted 1:1 proposals. Apply with explicit pairs
+   * (journal_entry_ids = every voucher) or use_proposals, which links the
+   * listing's own proposals (crm#1668).
    */
   vouchers?: ReconciliationProposalVoucher[];
   /**
@@ -119,6 +132,32 @@ export type ReconciliationProposal = {
   external_ids?: string[];
 };
 
+/**
+ * A ledger-only settlement a verifikat belongs to: verifikat on the account
+ * that take each other out (a wrong verifikat and its hand-made rättelse).
+ */
+export type ReconciliationSettlement = {
+  /** Undo with DELETE .../links/{settlement_id}. */
+  settlement_id: string;
+  /**
+   * settled: the settlement holds and the verifikat is listed under matched.
+   * broken: another verifikat of it has since been linked to a bank row,
+   * makulerat or changed, so this one is unmatched again until the settlement
+   * is undone.
+   */
+  state: "settled" | "broken";
+  settled_at: string;
+  settled_by: string;
+  /** The other verifikat of the settlement, each with the amount it was settled at (debit positive). */
+  counterparts: Array<{
+    journal_entry_id: string;
+    voucher_series: string | null;
+    voucher_number: number | null;
+    entry_date: string | null;
+    amount: number;
+  }>;
+};
+
 export type ReconciliationItem = {
   /** Qualified id of the row on its side: skattekonto_transaction_id, transaction_id or journal_entry_id. */
   item_id: string;
@@ -127,8 +166,13 @@ export type ReconciliationItem = {
   bucket: ReconciliationItemBucket;
   date: string;
   description: string;
-  /** Signed amount in the account's natural direction (debit positive on the ledger side). */
+  /** Signed amount in the account's natural direction (debit positive on the ledger side), in `currency`. */
   amount: number;
+  /**
+   * The currency `amount` is in. A bank row is in the account's currency. A
+   * verifikat on a foreign account is too when its lines state their amount
+   * in it; otherwise it is listed in SEK and says so.
+   */
   currency: string;
   voucher_number?: number | null;
   voucher_series?: string | null;
@@ -147,6 +191,45 @@ export type ReconciliationItem = {
   proposal?: ReconciliationProposal | null;
   /** Ledger line dated within AWAITING_EXTERNAL_DAYS of the snapshot: the outside side may simply not have posted it yet. */
   awaiting_external?: boolean;
+  /**
+   * Bank ledger rows only: the verifikat could be the account's opening
+   * balance (booked manually or by import, dated on its fiscal year's first
+   * day, no bank link), so "Märk som IB" applies. False for a verifikat dated
+   * in the year: a rättelse or payment is a movement, never an IB.
+   */
+  ib_eligible?: boolean;
+  /**
+   * Skattekonto ledger rows only: Skatteverket rows are linked to this
+   * verifikat without explaining all of it. `amount` is then what remains:
+   * entry_amount - linked_amount, in ledger sign, of either sign.
+   */
+  partially_linked?: {
+    /** The verifikat's whole net on 1630. */
+    entry_amount: number;
+    /** Sum of the Skatteverket rows linked to it. */
+    linked_amount: number;
+    linked_count: number;
+  };
+  /**
+   * Skattekonto ledger rows only: Skatteverket rows point at this verifikat
+   * without being counted in the comparison yet, so `amount` does not
+   * subtract them. `amount` here is their sum; external_ids lists at most 20.
+   */
+  held_by_uncounted_rows?: {
+    count: number;
+    amount: number;
+    external_ids: string[];
+  };
+  /**
+   * Skattekonto outside rows only: the event is already in the ledger through
+   * verifikat on 1630 that no row is linked to (see skattekonto.covered).
+   * Link it; booking it would record it a second time.
+   */
+  covered_by_ledger?: boolean;
+  /** Bucket before_history: the row is dated before history_start and counts in no bridge line. */
+  before_history?: boolean;
+  /** Ledger rows: the settlement the verifikat is part of, when any (bank, and the skattekonto's 1:N links). */
+  settlement?: ReconciliationSettlement | null;
   actions: ReconciliationItemAction[];
 };
 
@@ -204,7 +287,13 @@ export type BridgeLine = {
 
 export type SkattekontoStatusBlock = {
   saldo_skatteverket: number | null;
-  /** ISO timestamp of the saldo snapshot; null when never synced. */
+  /**
+   * Why saldo_skatteverket is null: 'not_connected' when the company has no
+   * Skatteverket connection (crm#1701), 'not_fetched' when none was fetched
+   * yet. Null when the saldo is known.
+   */
+  saldo_missing_reason?: "not_connected" | "not_fetched" | null;
+  /** ISO timestamp of the saldo snapshot; null when never synced or not connected. */
   fetched_at: string | null;
   /** Start of the comparable history: the earliest SKV-posted row we hold, or the 1630 IB date when that is later. */
   history_start: string | null;
@@ -213,6 +302,24 @@ export type SkattekontoStatusBlock = {
   upcoming_count: number;
   upcoming_total: number;
   ledger_balance_before_start: number | null;
+  /** Open Skatteverket rows dated before history_start: what the item bucket before_history lists. */
+  before_history_count?: number;
+  before_history_total?: number;
+  /**
+   * Set when unbooked Skatteverket rows are already in the ledger through
+   * verifikat on 1630 that no row is linked to. Booking such a row records it
+   * twice: link the rows to the verifikat instead (allow_remainder when the
+   * sums differ).
+   */
+  covered?: {
+    through_date: string;
+    kind: "events_equal" | "ledger_agrees";
+    event_count: number;
+    event_total: number;
+    /** The unlinked verifikat on 1630 up to through_date, largest first (at most 10). */
+    journal_entry_ids: string[];
+    entry_count: number;
+  } | null;
 };
 
 /** A specification the system keeps for a manual account, in ledger sign (debit positive). */
@@ -275,3 +382,74 @@ export type ResidualKind =
   | "rounding"
   | "interest_income"
   | "interest_expense";
+
+/** src/lib/reconciliation/bank-balance-check.ts:BankBalanceCheck, on the bank status as `balance_check`. */
+export type BankBalanceCheck = {
+  /** The bank's day for its balance (bankBalanceDay): both sides are read at its end. */
+  as_of: string;
+  /**
+   * When the balance was fetched (cash_accounts.balance_updated_at); null when
+   * it is the balance after the bank's last row through as_of (checkBankBalance
+   * with `on`).
+   */
+  fetched_at: string | null;
+  /** The bank's type for its balance (closingBooked, CLBD, expected, ...); null when it gave no day or the balance is a row's. */
+  balance_type: string | null;
+  bank_balance: number;
+  /** Booked balance (debit minus credit) on the account at the end of as_of, as the balance sheet reads it. */
+  booked_balance: number;
+  /** bank_balance - booked_balance. */
+  difference: number;
+  /** Bank rows through as_of without a verifikat: money the bank moved and the books have not. */
+  unbooked: { count: number; total: number };
+  /**
+   * The bank's balance before its first row through as_of (its balance less
+   * every non-ignored row since) against the booked balance the day before.
+   * Null when the bank has no row through as_of, or when no fiscal year holds
+   * that day.
+   */
+  before_history: {
+    history_start: string;
+    bank_balance: number;
+    booked_balance: number;
+    difference: number;
+  } | null;
+  /** Rows ignored through as_of: outside every sum above, counted for review. */
+  ignored: { count: number; total: number };
+  /** difference - unbooked.total - before_history.difference. */
+  rest: number;
+};
+
+export type SignoffWarningCode = "BANK_BALANCE_DIFFERS" | "NO_BANK_BALANCE";
+
+/** What the signer should see beside a sign-off; never a refusal. */
+export type SignoffWarning = {
+  code: SignoffWarningCode;
+  /** Plain Swedish, for the signer. */
+  message: string;
+};
+
+/**
+ * Bank accounts: the bank's own balance against the booked balance on the
+ * account at the end of the through-date, as the bank balance check reads
+ * them (bank-balance-check.ts). Shown and warned about, never judged.
+ */
+export type SignoffBankBalance = {
+  as_of: string;
+  /** What the bank reported for the day, else the balance after its last row through it; null when the feed has none. */
+  bank_balance: number | null;
+  /** Booked balance at the end of as_of, opening balance included; null when it cannot be read in the account's currency. */
+  booked_balance: number | null;
+  /** bank_balance - booked_balance; null when either is unknown. */
+  difference: number | null;
+  /** Bank rows through as_of without a verifikat (BankBalanceCheck.unbooked); null without a comparison. */
+  unbooked: { count: number; total: number } | null;
+  /**
+   * The part of the difference from before the bank's first row
+   * (BankBalanceCheck.before_history): usually an opening balance that never
+   * reached the books. Null without a comparison or a first row.
+   */
+  before_history: { history_start: string; difference: number } | null;
+  /** The rest of the difference (BankBalanceCheck.rest); null without a comparison. */
+  rest: number | null;
+};

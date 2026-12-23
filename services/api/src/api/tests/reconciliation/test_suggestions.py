@@ -16,7 +16,7 @@ from api.reconciliation.suggestions import SuggestionSkip, confirm_journal_entry
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
-from api.tests.reconciliation.rows import L, cash_account, entry, transaction, tx_row
+from api.tests.reconciliation.rows import L, cash_account, entry, junction, transaction, tx_row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,6 +85,22 @@ class TestConfirmJournalEntrySuggestions:
     assert (opts["matchMethod"], opts["matchConfidence"]) == ("auto_date_range", 0.85)
     assert (await tx_row(session, UUID(tx)))["journal_entry_id"] == str(je)
 
+  async def test_the_link_says_a_person_confirmed_it(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder) -> None:
+    """The TS asserts CONFIRMED as manualLink's last argument in three cases; here it is read off the linked row."""
+    assert (await self.stored_basis(session, tenant))[0] == "user_confirmed"
+
+  async def test_the_link_keeps_the_matchers_suggestion_as_its_evidence(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
+  ) -> None:
+    evidence = (await self.stored_basis(session, tenant))[1]
+    assert (evidence["rule_id"], evidence["score"]) == ("auto_date_range", 0.85)
+
+  async def stored_basis(self, session: AsyncSession, s: Seeded) -> tuple[str | None, Any]:
+    tx = await suggested(session, s, await voucher(session, s))
+    await confirm_journal_entry_suggestions(session, s.company_id, s.user_id, [tx])
+    row = (await session.execute(text("SELECT link_basis, link_evidence FROM transactions WHERE id = :t"), {"t": UUID(tx)})).one()
+    return row.link_basis, row.link_evidence
+
   async def test_skips_a_transaction_whose_suggested_verifikat_is_already_consumed(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
   ) -> None:
@@ -97,6 +113,47 @@ class TestConfirmJournalEntrySuggestions:
     assert result.confirmed == []
     assert result.skipped == [SuggestionSkip(tx, "voucher_consumed")]
     assert manual_link.calls == []
+
+  async def test_skips_a_verifikat_a_bulk_booked_row_holds_through_a_bank_line_slice(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
+  ) -> None:
+    """The pointer alone missed it (GitHub #3507)."""
+    ca = await cash_account(session, tenant.company_id, "1930", is_primary=True)
+    je = await voucher(session, tenant)
+    bulk = await transaction(session, tenant, -1000, date(2026, 6, 13), cash_account_id=ca)
+    await junction(session, tenant, bulk, je, -1000)
+    tx = await suggested(session, tenant, je, cash=ca)
+
+    result = await confirm_journal_entry_suggestions(session, tenant.company_id, tenant.user_id, [tx])
+
+    assert result.skipped == [SuggestionSkip(tx, "voucher_consumed")]
+    assert manual_link.calls == []
+
+  async def test_does_not_count_the_other_leg_of_a_transfer_a_row_on_another_cash_account(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder
+  ) -> None:
+    ca = await cash_account(session, tenant.company_id, "1930", is_primary=True)
+    other = await cash_account(session, tenant.company_id, "1931")
+    je = await entry(session, tenant, 1, (L("1931", debit_amount=1000), L("1930", credit_amount=1000)), on=date(2026, 6, 12))
+    await transaction(session, tenant, 1000, date(2026, 6, 13), cash_account_id=other, journal_entry_id=je)
+    tx = await suggested(session, tenant, je, cash=ca)
+
+    result = await confirm_journal_entry_suggestions(session, tenant.company_id, tenant.user_id, [tx])
+
+    assert result.confirmed == [tx]
+
+  async def test_reports_a_room_refusal_of_manual_link_as_voucher_consumed(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Another row won the verifikat meanwhile."""
+    je = await voucher(session, tenant)
+    tx = await suggested(session, tenant, je)
+    message = "Verifikat A-1 bokför -1000 på 1930 ..."
+    monkeypatch.setattr(bank, "manual_link", Recorder({"success": False, "error": message, "code": "VOUCHER_BANK_LEG_CONSUMED"}))
+
+    result = await confirm_journal_entry_suggestions(session, tenant.company_id, tenant.user_id, [tx])
+
+    assert result.skipped == [SuggestionSkip(tx, "voucher_consumed", message)]
 
   async def test_never_fails_the_batch_second_row_suggesting_the_same_verifikat_is_skipped_after_the_first_consumes_it(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, manual_link: Recorder

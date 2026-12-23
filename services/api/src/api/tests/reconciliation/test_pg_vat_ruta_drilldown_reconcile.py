@@ -3,11 +3,12 @@ figure sums.
 
 get_vat_declaration_totals drops four classes of entry before summing: posted closing entries, source_type
 'vat_settlement', the marked kontantmetod reversals, and any entry shaped like a momsredovisning (a ruta line with
-2650/1650, or a pure 26xx movement against the skattekonto 1630). get_vat_ruta_source_lines must drop the same ones. A
+2650/1650, or a pure 26xx movement against the skattekonto 1630), and since crm#1333 an opening balance dated on the
+period's first day, with its stornos and rättelser. get_vat_ruta_source_lines must drop the same ones. A
 momsdeklaration is räkenskapsinformation (BFL 5 kap.) and the drill-down substantiates the filed figure, so the headline
 case is one equality per account: the drill-down's sum equals the figure's total.
 
-Both functions are vat's (python_service, wave 4) and stubs here, so the five ledger cases are needs_stub (PLAN 4.10)
+Both functions are vat's (python_service, wave 4) and stubs here, as is the cut-off link the carries take, so the six ledger cases are needs_stub (PLAN 4.10)
 with their full scenario. The last case asserted EXECUTE grants (anon refused, authenticated and service_role allowed)
 and one SQL overload: the grants have no counterpart under PLAN 4.1 step 4 (no roles), and the one-signature half is
 that no SQL get_vat_ruta_source_lines is left beside the Python service (PLAN 4.1 step 5).
@@ -19,6 +20,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.tests.fixtures.kontantmetod_carry import CashCompany, carry_customer_invoice, insert_customer_invoice, storno_entry
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry, seed_company
 from api.vat.service import get_vat_declaration_totals, get_vat_ruta_source_lines
 from sqlalchemy import text
@@ -27,6 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 needs_drill_down = pytest.mark.needs_stub("api.vat.service.get_vat_ruta_source_lines")
+# The seed's per-invoice carries (10.) are marked by bookkeeping's RPC.
+needs_cutoff_link = pytest.mark.needs_stub("api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link")
 needs_totals = pytest.mark.needs_stub("api.vat.service.get_vat_declaration_totals")
 
 # A representative slice of ACCOUNT_RUTA, as the TS call site passes it: the list is a parameter, never baked in.
@@ -53,9 +57,10 @@ def sum_of(lines: list[dict[str, Any]]) -> tuple[Decimal, Decimal]:
 
 
 class Ledger:
-  def __init__(self, seeded: Seeded, plain_entry_id: UUID) -> None:
+  def __init__(self, seeded: Seeded, plain_entry_id: UUID, carry_entry_id: UUID) -> None:
     self.seeded = seeded
     self.plain_entry_id = plain_entry_id
+    self.carry_entry_id = carry_entry_id
 
 
 async def entry(
@@ -67,12 +72,13 @@ async def entry(
   *,
   source_type: str = "manual",
   source_id: UUID | None = None,
+  on: date = date(2026, 3, 15),
 ) -> UUID:
   return await insert_posted_journal_entry(
     session,
     s,
     voucher_number=number,
-    entry_date=date(2026, 3, 15),
+    entry_date=on,
     description=description,
     source_type=source_type,
     source_id=source_id,
@@ -107,8 +113,10 @@ async def seed_ledger(session: AsyncSession) -> Ledger:
     session, s, 41, "Vändning leverantörsskulder bokslut (kontantmetoden)", [("2641", 0, 50), (BALANCING, 50, 0)], source_type="year_end", source_id=fp
   )
   await mark_cutoff(session, s, "payable_reversal", legacy_reversal)
-  # 5. An opening balance: NOT excluded (the figure exempts opening_balance from `shaped`).
+  # 5. Two opening balances (crm#1333). One dated inside the period (a mid-year migration) counts in the figure, so the
+  #    drill-down lists it; one dated on the period's first day carries only earlier periods, so neither has it.
   await entry(session, s, 5, "Ingående balans", [("2641", 75, 0), (BALANCING, 0, 75)], source_type="opening_balance")
+  await entry(session, s, 55, "Ingående balans vid årets början", [("2641", 33, 0), (BALANCING, 0, 33)], source_type="opening_balance", on=date(2026, 1, 1))
   # 6. A posted closing entry, excluded once the period points at it.
   closing = await entry(session, s, 6, "Bokslutsverifikat", [("2611", 0, 40), (BALANCING, 40, 0)], source_type="year_end")
   await session.execute(text("UPDATE fiscal_periods SET closing_entry_id = :je WHERE id = :fp"), {"je": closing, "fp": fp})
@@ -121,10 +129,17 @@ async def seed_ledger(session: AsyncSession) -> Ledger:
   await entry(session, s, 8, "Vändning kundfordringar bokslut (kontantmetoden)", [("2611", 30, 0), (BALANCING, 0, 30)], source_type="year_end")
   # 9. The second settlement shape (20260920182259, #2805): output VAT straight against the skattekonto, nothing else.
   await entry(session, s, 9, "Moms direkt mot skattekontot", [("2611", 60, 0), ("1630", 0, 60)])
-  return Ledger(s, plain)
+  # 10. A per-invoice kontantmetod carry (#3440, 20261018131100), and a second one stornoed on its own date. Nothing in a
+  #     per-invoice marker is excluded: both carries and the storno count in the figure and in the drill-down alike.
+  company = CashCompany(s.user_id, s.company_id, fp, fp)
+  carry = await carry_customer_invoice(session, company, await insert_customer_invoice(session, company))
+  stornoed = await carry_customer_invoice(session, company, await insert_customer_invoice(session, company))
+  await storno_entry(session, company, stornoed)
+  return Ledger(s, plain, carry)
 
 
 class TestVatRutaDrillDownReconcilesWithTheDeclarationFigure:
+  @needs_cutoff_link
   @needs_drill_down
   @needs_totals
   async def test_sums_identically_to_the_figure_for_every_account(self, session: AsyncSession) -> None:
@@ -139,14 +154,17 @@ class TestVatRutaDrillDownReconcilesWithTheDeclarationFigure:
         mismatches.append(f"{account}: drill-down {debit}/{credit} vs figure {figure['debit']}/{figure['credit']}")
     assert mismatches == []
 
+  @needs_cutoff_link
   @needs_drill_down
   async def test_still_returns_the_ordinary_sale_it_is_meant_to_explain(self, session: AsyncSession) -> None:
     ledger = await seed_ledger(session)
     lines = await drill_down(session, ledger.seeded.company_id, ["2611"])
     assert len(lines) > 0
     assert ledger.plain_entry_id in [UUID(str(line["journal_entry_id"])) for line in lines]
-    assert sum_of(lines)[1] == 200
+    # The sale's own lines: the per-invoice carries (10.) also credit 2611.
+    assert sum_of([line for line in lines if UUID(str(line["journal_entry_id"])) == ledger.plain_entry_id])[1] == 200
 
+  @needs_cutoff_link
   @needs_drill_down
   async def test_excludes_tagged_settlements_shaped_settlements_marked_reversals_and_closing_entries(self, session: AsyncSession) -> None:
     ledger = await seed_ledger(session)
@@ -162,17 +180,27 @@ class TestVatRutaDrillDownReconcilesWithTheDeclarationFigure:
     assert "Leverantörsskulder vid bokslut (kontantmetoden)" in descriptions
     assert "Omformulerad avgränsning 2026" in descriptions
 
+  @needs_cutoff_link
+  @needs_drill_down
+  async def test_counts_a_per_invoice_carry_which_no_marker_kind_excludes(self, session: AsyncSession) -> None:
+    ledger = await seed_ledger(session)
+    lines = await drill_down(session, ledger.seeded.company_id, ["2611"])
+    assert ledger.carry_entry_id in [UUID(str(line["journal_entry_id"])) for line in lines]
+
+  @needs_cutoff_link
   @needs_drill_down
   async def test_keeps_an_unmarked_entry_that_merely_carries_the_old_vandning_wording(self, session: AsyncSession) -> None:
     ledger = await seed_ledger(session)
     descriptions = [line["description"] for line in await drill_down(session, ledger.seeded.company_id, ["2611"])]
     assert "Vändning kundfordringar bokslut (kontantmetoden)" in descriptions
 
+  @needs_cutoff_link
   @needs_drill_down
-  async def test_keeps_opening_balance_lines_which_the_figure_also_counts(self, session: AsyncSession) -> None:
+  async def test_lists_an_opening_balance_dated_inside_the_period_and_not_one_on_its_first_day_as_the_figure_counts_them(self, session: AsyncSession) -> None:
     ledger = await seed_ledger(session)
     descriptions = [line["description"] for line in await drill_down(session, ledger.seeded.company_id, ["2641"])]
     assert "Ingående balans" in descriptions
+    assert "Ingående balans vid årets början" not in descriptions
 
   async def test_leaves_one_door_no_sql_function_beside_the_service(self, session: AsyncSession) -> None:
     overloads = (

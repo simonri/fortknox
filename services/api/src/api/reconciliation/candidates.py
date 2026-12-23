@@ -9,8 +9,11 @@ verifikat it is handed in full (window, status, links, tenant guard), so an id l
 Tenancy: Accounted's JWT-role guard (anon/authenticated read only their companies; the service role and direct
 connections bypass) reads `app.current_user_id() IS NULL OR ...`, as api.common.gl_lines does: a signed-in non-member
 gets no ids and no rows, the trusted server path every company's.
+
+`read_candidate_slices` is src/lib/reconciliation/candidate-slices.ts (ported early by reconciliation.delta.04).
 """
 
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -19,6 +22,8 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import Uuid
+
+from api.reconciliation import db
 
 # Does bank row `t` (its cash account `ca`) settle verifikat `je` on this account? `v` carries the verifikat's
 # legacy_null_ok, single_bank_leg and account_net (20260723160000, 20260828220000).
@@ -358,3 +363,42 @@ async def bank_account_unlinked_lines(
   holds, each line with linked_elsewhere (the second leg of a transfer)."""
   result = await session.execute(_UNLINKED_LINES, {**_params(company_id, account_number, date_from, date_to), "include_matched": False, "entry_ids": entry_ids})
   return [dict(row._mapping) for row in result]
+
+
+CANDIDATE_ENTRY_SLICE = 500
+"""Verifikat one call of a candidate predicate judges: far inside a statement timeout on the largest account."""
+
+
+def _line_order(line: Mapping[str, Any]) -> tuple[str, bool, int, str]:
+  """compareCandidateLines, the candidate RPCs' order: entry_date, voucher_number, line_id, ascending, NULLs last."""
+  number = line["voucher_number"]
+  return (line["entry_date"], number is None, number or 0, line["line_id"])
+
+
+async def read_candidate_slices(predicate: Callable[[list[UUID]], Awaitable[list[dict[str, Any]]]], entry_ids: Sequence[UUID]) -> list[dict[str, Any]]:
+  """readCandidateSlices (candidate-slices.ts): `predicate`'s rows for `entry_ids`, handed over in slices, back in the
+  candidate RPCs' order (the matcher keeps list order between equal candidates), shaped as PostgREST's JSON. The
+  predicate judges every verifikat it is handed in full, so the slices together answer the whole list. The TS had three
+  slices in flight; one session runs them one at a time, and a failed one fails the read."""
+  lines: list[dict[str, Any]] = []
+  for start in range(0, len(entry_ids), CANDIDATE_ENTRY_SLICE):
+    lines.extend(db.plain_row(line) for line in await predicate(list(entry_ids[start : start + CANDIDATE_ENTRY_SLICE])))
+  return sorted(lines, key=_line_order)
+
+
+async def read_candidate_lines(
+  session: AsyncSession, company_id: UUID | str, account_number: str, date_from: date | None, date_to: date | None, *, include_matched: bool
+) -> list[dict[str, Any]]:
+  """get_account_gl_lines_for_matching's rows as the RPC's own two halves, each verifikat judged once (crm#2150)."""
+  ids = await bank_account_candidate_entries(session, company_id, account_number, date_from, date_to, include_matched)
+  return await read_candidate_slices(
+    lambda part: bank_account_candidate_lines(session, company_id, account_number, date_from, date_to, include_matched, part), ids
+  )
+
+
+async def read_unlinked_lines(
+  session: AsyncSession, company_id: UUID | str, account_number: str, date_from: date | None, date_to: date | None
+) -> list[dict[str, Any]]:
+  """get_unlinked_gl_lines' rows, read the same way."""
+  ids = await bank_account_unlinked_entries(session, company_id, account_number, date_from, date_to)
+  return await read_candidate_slices(lambda part: bank_account_unlinked_lines(session, company_id, account_number, date_from, date_to, part), ids)

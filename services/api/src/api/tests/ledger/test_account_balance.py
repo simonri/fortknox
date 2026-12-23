@@ -1,7 +1,7 @@
 """Port of src/lib/bookkeeping/__tests__/account-balance.test.ts (4 cases) against
 api.accounts.account_balance.account_balance_through, on real rows: the TS queued Supabase answers for the
 account_ib_floor RPC and the two-step entry-lines read; here the IB and the postings are verifikat in the migrated
-database. The two read failures are driver errors raised where the read runs."""
+database. The lines' read failure is a failing statement, the IB's a driver error raised where the read runs."""
 
 from datetime import date
 from decimal import Decimal
@@ -12,8 +12,8 @@ import pytest
 from api.accounts import account_balance
 from api.accounts.account_balance import account_balance_through
 from api.models.user import User
-from api.reconciliation import db as reconciliation_db
 from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.reconciliation.rows import failing_statements
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,16 +52,12 @@ class TestAccountBalanceThrough:
 
     assert await account_balance_through(session, company, "2893", "2026-11-12") == Decimal("-38000")
 
-  async def test_answers_none_never_0_when_the_lines_cannot_be_read(
-    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_none_never_0_when_the_lines_cannot_be_read(self, session: AsyncSession, company: UUID, user: User) -> None:
     await loan_after_one_year_end(session, company, user)
 
-    async def refuse(*_args: Any, **_kwargs: Any) -> Any:
-      raise driver_error("connection reset")
-
-    monkeypatch.setattr(reconciliation_db, "rows", refuse)
-    assert await account_balance_through(session, company, "2893", "2026-11-12") is None
+    # The line read alone: the floor's own statement goes through.
+    async with failing_statements(session, "SELECT l.debit_amount, l.credit_amount", "connection reset", "08006"):
+      assert await account_balance_through(session, company, "2893", "2026-11-12") is None
 
   async def test_raises_when_the_ingaende_balans_cannot_be_read(self, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     # Without the floor there is no balance to state.

@@ -1,4 +1,4 @@
-"""Port of src/lib/reconciliation/__tests__/attachments.test.ts (6 cases).
+"""Port of src/lib/reconciliation/__tests__/attachments.test.ts (13 cases).
 
 The TS mocked attachments-store and the Supabase storage client; here the store functions are replaced the same way
 (Recorder, the vi.fn()s) and the bucket is a local one, except where a case only needs the real rows.
@@ -15,9 +15,10 @@ from api.reconciliation.attachments import (
   ReconciliationAttachmentError,
   attach_underlag,
   attachment_storage_path,
+  display_file_name,
+  download_underlag,
   list_attachments,
   remove_underlag,
-  sanitize_file_name,
 )
 from api.tests.reconciliation.conftest import Recorder
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,12 +55,18 @@ def row(**overrides: Any) -> dict[str, Any]:
 class TestAttachmentStoragePath:
   async def test_lives_under_documents_company_with_the_key_colon_replaced(self) -> None:
     p = attachment_storage_path(COMPANY, "manual:2350", "2026-12-31", "Kontoutdrag dec/2026.pdf", "abc")
-    assert p == f"documents/{COMPANY}/reconciliation/manual_2350/2026-12-31/abc_Kontoutdrag dec_2026.pdf"
+    assert p == f"documents/{COMPANY}/reconciliation/manual_2350/2026-12-31/abc_Kontoutdrag_dec_2026.pdf"
 
-  async def test_sanitize_drops_control_characters_and_cuts_at_180_utf16_units(self) -> None:
-    assert sanitize_file_name(" a\x00b\x1fc\\d ") == "abc_d"
-    assert sanitize_file_name(" \x01 ") == "underlag"
-    assert len(sanitize_file_name("x" * 300)) == 180
+  async def test_never_puts_non_ascii_in_the_key(self) -> None:
+    """O13: Storage refused such a key with "Invalid key"."""
+    p = attachment_storage_path(COMPANY, "skattekonto", "2026-10-26", "Byrån - Skattekontoutdrag - 2026-01-01 -- 2026-10-26.pdf", "abc")
+    assert p == f"documents/{COMPANY}/reconciliation/skattekonto/2026-10-26/abc_Byr_n_-_Skattekontoutdrag_-_2026-01-01_--_2026-10-26.pdf"
+    assert re.fullmatch(r"[\w/!.*'() &$@=;:+,?-]+", p, re.ASCII)
+
+  async def test_display_name_drops_control_characters_and_cuts_at_180_utf16_units(self) -> None:
+    assert display_file_name(" a\x00b\x1fc\\d ") == "abc_d"
+    assert display_file_name(" \x01 ") == "underlag"
+    assert len(display_file_name("x" * 300)) == 180
 
 
 class TestListAttachments:
@@ -128,6 +135,32 @@ class TestAttachUnderlag:
     assert re.fullmatch(r"[0-9a-f]{64}", given["sha256"])
     assert result["file_name"] == "engagemangsbesked.pdf"
 
+  async def test_stores_a_swedish_file_name_under_an_ascii_key_but_keeps_the_name_as_uploaded_on_the_row(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    uploads = Recorder(None)
+    monkeypatch.setattr(bookkeeping, "upload_documents_bucket_object", uploads)
+    inserted: list[dict[str, Any]] = []
+
+    async def insert(_s: Any, _c: Any, given: dict[str, Any]) -> dict[str, Any]:
+      inserted.append(given)
+      return row(**given)
+
+    monkeypatch.setattr(store, "insert_attachment_row", insert)
+    name = "Bokförda transaktioner _ Skatteverket q3-26.pdf"
+    result = await attach_underlag(
+      session,
+      COMPANY,
+      USER,
+      "skattekonto",
+      {"through_date": "2026-10-23", "file": {"name": name, "type": "application/pdf", "size": len(PDF_BYTES), "buffer": PDF_BYTES}},
+    )
+    path = uploads.calls[0][0][0]
+    assert re.search(r"/[0-9a-f-]{36}_Bokf_rda_transaktioner_Skatteverket_q3-26\.pdf$", path)
+    assert not re.search(r"[^\x20-\x7e]", path)
+    assert (inserted[0]["file_name"], inserted[0]["storage_path"]) == (name, path)
+    assert result["file_name"] == name
+
   async def test_refuses_unsupported_types_and_content_that_does_not_match_the_declared_type_without_uploading(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -189,3 +222,28 @@ class TestRemoveUnderlag:
 
     get_row.result = None
     assert await remove_underlag(session, COMPANY, USER, "manual:2350", row()["id"]) is None
+
+
+class TestDownloadUnderlag:
+  async def test_reads_the_file_from_the_company_folder_of_the_documents_bucket(self, bucket: LocalDocumentsBucket) -> None:
+    assert await bookkeeping.upload_documents_bucket_object(row()["storage_path"], PDF_BYTES, "application/pdf", upsert=False) is None
+    blob, error = await download_underlag(row(), COMPANY)
+    assert error is None
+    assert blob == PDF_BYTES
+
+  @pytest.mark.parametrize(
+    "overrides",
+    [
+      pytest.param({"storage_path": "documents/company-2/reconciliation/manual_2350/2026-12-31/x.pdf"}, id="another company folder"),
+      pytest.param({"storage_path": f"documents/{USER}/1767000000000_x.pdf"}, id="a legacy uploader key"),
+      pytest.param({"storage_path": f"documents/{COMPANY}/../company-2/x.pdf"}, id="a key that leaves the company folder"),
+      pytest.param({"storage_bucket": "sie-files", "storage_path": f"documents/{COMPANY}/reconciliation/x.pdf"}, id="another bucket"),
+    ],
+  )
+  async def test_reads_nothing_for_a_row_naming(self, monkeypatch: pytest.MonkeyPatch, overrides: dict[str, str]) -> None:
+    downloads = Recorder(None)
+    monkeypatch.setattr(bookkeeping, "download_documents_bucket_object", downloads)
+    blob, error = await download_underlag(row(**overrides), COMPANY)
+    assert blob is None
+    assert isinstance(error, Exception)
+    assert downloads.calls == []

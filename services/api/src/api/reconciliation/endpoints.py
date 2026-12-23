@@ -8,7 +8,6 @@ POST   /reconciliation/bank/mark-opening-balance                          re-tag
 POST   /reconciliation/bank/confirm-suggestions                           confirm or reject sweep suggestions
 POST   /reconciliation/bank/link                                          link a transaction to one or several verifikat
 POST   /reconciliation/bank/run                                           auto-reconcile one account, or sweep them all
-GET    /reconciliation/bank/status                                        the bank-vs-ledger status of one account
 GET    /reconciliation/bank/unmatched-entries                             match candidates, optionally ranked
 """
 
@@ -18,9 +17,10 @@ from fastapi import Request
 from starlette.datastructures import UploadFile
 from starlette.responses import Response
 
+from api.bookkeeping import service as bookkeeping
 from api.common.api_schemas.periods import MarkOpeningBalanceSchema
-from api.common.content_disposition import content_disposition
 from api.common.error_messages import get_error_message
+from api.common.file_response import file_response
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
@@ -108,21 +108,20 @@ async def attachment_file(ctx: RouteContext, accountKey: str, attachmentId: str)
   if not is_account_key(accountKey) or not is_uuid(attachmentId):
     return _error("Okänt underlag", 404)
   row = await attachments_store.get_attachment_row(ctx.session, ctx.company_id, accountKey, attachmentId)
-  if not row:
+  # A row whose key is not in the company's folder of the documents bucket has no file here.
+  if not row or not bookkeeping.is_company_folder_object(row["storage_bucket"], row["storage_path"], ctx.company_id):
     return _error("Okänt underlag", 404)
-  blob, error = await attachments.download_underlag(row)
+  blob, error = await attachments.download_underlag(row, ctx.company_id)
   if error or blob is None:
     ctx.log.error("underlag download failed", error, {"companyId": str(ctx.company_id), "accountKey": accountKey, "attachmentId": attachmentId})
     return _error("Kunde inte hämta underlaget. Försök igen om en stund.", 500)
-  return Response(
+  return file_response(
     blob,
-    status_code=200,
-    headers={
-      "Content-Type": row["mime_type"],
-      "Content-Disposition": content_disposition("inline", row["file_name"]),
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
+    filename=row["file_name"],
+    content_type=row["mime_type"],
+    disposition="inline",
+    cache_control="private, no-store",
+    headers={"X-Content-Type-Options": "nosniff"},
   )
 
 
@@ -165,6 +164,16 @@ _OPENING_BALANCE_MESSAGES: tuple[tuple[str, str], ...] = (
   ("manual/import", "Bara manuellt eller importerat bokförda verifikationer kan markeras som ingående balans."),
   ("posted entries", "Bara bokförda verifikationer kan markeras som ingående balans."),
   ("bank/cash account", "Verifikationen saknar rad på ett bankkonto (19xx) och kan inte vara en ingående balans."),
+  # A mid-year verifikat (a rättelse, a payment) is a movement in the year, never an IB (agent feedback seq 878478).
+  (
+    "first day of its fiscal period",
+    "Bara en verifikation daterad på räkenskapsårets första dag kan markeras som ingående balans. "
+    + "En verifikation under året är en händelse i perioden: koppla den mot banken eller rätta den i stället.",
+  ),
+  (
+    "linked bank transactions",
+    "Verifikationen är kopplad till en banktransaktion och kan därför inte vara en ingående balans. Ta bort kopplingen först om den är fel.",
+  ),
   ("closed fiscal period", "Perioden är stängd. Öppna perioden innan du ändrar verifikationen."),
   ("locked fiscal period", "Perioden är låst. Lås upp perioden innan du ändrar verifikationen."),
 )
@@ -184,8 +193,8 @@ def opening_balance_error_message(raw: str) -> str:
 async def mark_opening_balance(request: Request, ctx: RouteContext) -> Response:
   """Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
   bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
-  owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
-  Swedish here."""
+  owner/admin role, the manual/import precondition, a bank-line check, no bank link, a date on the fiscal year's first
+  day and the period lock; its errors become Swedish here."""
   try:
     body = await validate_body(request, MarkOpeningBalanceSchema, log=ctx.log, operation="reconciliation.bank.mark_opening_balance")
   except ValidationFailed as failed:

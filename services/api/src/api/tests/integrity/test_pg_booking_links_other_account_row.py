@@ -8,8 +8,8 @@ accounts: an exact amount on the same day links, a rival leaves the row for a pe
 
 The doors run as they do in the app (categorize_transaction behind categorize, the chat's approval and v1;
 bulk_book_transactions behind bulk book), in the test's session as the company's owner. Every case is needs_stub:
-linkOtherAccountRows is api.reconciliation.voucher_bank_link.link_other_account_rows (reconciliation.api.05), and
-categorizeTransaction is api.transactions.categorize_core.categorize_transaction (banking.delta.17). The TS's
+categorizeTransaction is api.transactions.categorize_core.categorize_transaction (banking.delta.17), and neither door
+calls linkOtherAccountRows (api.reconciliation.voucher_bank_link, ported) before banking's deltas. The TS's
 `unsupported == []` checks (requests its PostgREST-over-pg shim could not serve) have no counterpart: no PostgREST layer.
 """
 
@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [
   pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.reconciliation.voucher_bank_link.link_other_account_rows, api.transactions.categorize_core.categorize_transaction"),
+  pytest.mark.needs_stub("api.transactions.categorize_core.categorize_transaction"),
 ]
 
 DAY = date(2026, 3, 16)

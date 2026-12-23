@@ -2,6 +2,7 @@
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar, Literal
@@ -840,8 +841,8 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
-def link_basis_columns(door: str) -> dict[str, Any]:
-  """src/lib/links/stamp.ts linkBasisColumns without evidence (behaving stub until bookkeeping.api.18): the
+def link_basis_columns(door: str, evidence: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """src/lib/links/stamp.ts linkBasisColumns (behaving stub until bookkeeping.api.18, which validates the evidence): the
   link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
   client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
   pending-operation scope (agent_proposed_user_approved) is the owner's to add with its commit scope."""
@@ -849,7 +850,8 @@ def link_basis_columns(door: str) -> dict[str, Any]:
   from api.common.link_basis import door_link_basis
 
   actor = get_actor()
-  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": None}
+  kept = {key: value for key, value in (evidence or {}).items() if value is not None}
+  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": kept or None}
 
 
 # underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.
@@ -1041,6 +1043,12 @@ def is_company_folder_document_key(storage_path: str | None, company_id: UUID | 
   """isCompanyFolderDocumentKey: the key lies in the company's own folder, documents/{companyId}/..."""
   parts = _document_key_parts(storage_path)
   return parts is not None and bool(company_id) and _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) and len(parts) >= 3
+
+
+def is_company_folder_object(bucket: str, storage_path: str, company_id: UUID | str) -> bool:
+  """isCompanyFolderObject: a row that names its file by bucket and key names one in the company's own folder of the
+  documents bucket, the only place such rows (the reconciliation attachments) keep their files."""
+  return bucket == "documents" and is_company_folder_document_key(storage_path, company_id)
 
 
 def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:

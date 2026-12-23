@@ -12,24 +12,21 @@
  * asks for (its `.single()` read, which then answers "not found" so nothing is written): {picked: id}, or
  * {picked: null} when the function returned before manualLink (movement within the tolerance, no single candidate).
  *
- * reconciliationStatus, linkSplitDryRun, glAccountBalance and glOpeningBalanceFloor (reconciliation.api.02):
- * getReconciliationStatus' figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts'
- * sumAccountBalance / findOpeningBalanceFloor, each over in-memory tables served by memSupabase.
+ * reconciliationStatus, linkSplitDryRun and glAccountBalance (reconciliation.api.02): getReconciliationStatus'
+ * figures, linkTransactionToVouchers' resolved split (dryRun), and gl-balance.ts' sumAccountBalance, each over
+ * in-memory tables served by memSupabase.
  *
  * skattekontoLedger (reconciliation.api.03): getSkattekontoReconciliationStatus
  * (src/lib/reconciliation/skattekonto-reconciliation.ts) over in-memory tables, recording the per-entry 1630 nets it
  * lists as unmatched_ledger (sorted by id), the history start and ledger_balance_before_start (the balance before the
- * start minus the 1630 lines of the verifikat a row links from before it).
+ * start minus the rows linked to verifikat with a 1630 line dated before it).
  */
 import {
   autoReconcileTransactionForLinkedVoucher,
   getReconciliationStatus,
   linkTransactionToVouchers,
 } from "@/lib/reconciliation/bank-reconciliation";
-import {
-  findOpeningBalanceFloor,
-  sumAccountBalance,
-} from "@/lib/reconciliation/gl-balance";
+import { sumAccountBalance } from "@/lib/reconciliation/gl-balance";
 import { bookResidualAndLink } from "@/lib/reconciliation/residual";
 import { getSkattekontoReconciliationStatus } from "@/lib/reconciliation/skattekonto-reconciliation";
 
@@ -90,6 +87,10 @@ function pickChain(data: Row[], onSingle: (id: unknown) => void) {
     filtered = filtered.filter((row) => row[col] === val);
     return chain;
   };
+  chain.in = (col: string, vals: unknown[]) => {
+    filtered = filtered.filter((row) => vals.includes(row[col]));
+    return chain;
+  };
   chain.is = (col: string, val: unknown) => {
     filtered = filtered.filter((row) => (row[col] ?? null) === val);
     return chain;
@@ -147,7 +148,7 @@ export async function linkedVoucherPick(
         is_primary: true,
       },
     ],
-    transactions: candidates.map((c) => ({
+    open_bank_rows: candidates.map((c) => ({
       ...c,
       company_id: companyId,
       journal_entry_id: null,
@@ -257,22 +258,31 @@ function memSupabase(tables: Record<string, Row[]>) {
 }
 
 /**
- * getReconciliationStatus over in-memory tables: transactions, transaction_voucher_links, journal_entries,
- * journal_entry_lines, and the get_account_gl_lines_for_matching rows (`rpc:get_account_gl_lines_for_matching`,
- * served in the RPC's entry_date, voucher_number, line_id order). No date window and no cash account id: the read is
- * currency-scoped and only an opening balance moves the floor.
+ * getReconciliationStatus over a given answer of get_bank_reconciliation_facts (the RPC computes the sets in SQL; what is
+ * recorded here is what the TS makes of them). No date window, so only an opening balance moves the floor and the ledger
+ * balance before the window is 0; no settlements.
  */
 export async function reconciliationStatus(
-  tables: Record<string, Row[]>,
+  facts: Row,
   currency: string,
+  cashAccountId: string | null,
 ): Promise<unknown> {
+  const supabase = {
+    from: () => memChain([]),
+    rpc: (name: string) => {
+      if (name !== "get_bank_reconciliation_facts")
+        throw new Error(`unexpected rpc ${name}`);
+      return Promise.resolve({ data: facts, error: null });
+    },
+  };
   return getReconciliationStatus(
-    memSupabase(tables) as never,
+    supabase as never,
     "company-1",
     undefined,
     undefined,
     "1930",
     currency,
+    cashAccountId ?? undefined,
   );
 }
 
@@ -306,20 +316,6 @@ export async function glAccountBalance(
     "company-1",
     accountNumber,
     options,
-  );
-}
-
-/** gl-balance.ts' findOpeningBalanceFloor over in-memory journal_entries, journal_entry_lines and fiscal_periods. */
-export async function glOpeningBalanceFloor(
-  tables: Record<string, Row[]>,
-  accountNumber: string,
-  cutoffDate: string,
-): Promise<unknown> {
-  return findOpeningBalanceFloor(
-    memSupabase(tables) as never,
-    "company-1",
-    accountNumber,
-    cutoffDate,
   );
 }
 

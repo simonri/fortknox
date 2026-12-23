@@ -40,6 +40,7 @@ CEILINGS: dict[str, int] = {
   "api/invoices/send_endpoints.py": 1,
   "api/invoices/mark_sent_endpoints.py": 1,
   # Reports and UI: describe, never book (the server decides again).
+  "api/reconciliation/unexplained/shared.py": 1,
   "web/components/invoices/InvoicesPage.tsx": 1,
   "web/components/invoices/SendInvoiceDialog.tsx": 1,
   # The settings form and the mid-year change guard.

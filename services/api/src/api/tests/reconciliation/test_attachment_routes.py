@@ -4,6 +4,7 @@ replaced as the TS mocked it; the wrapper (auth, company, write guard) is real.
 """
 
 from typing import Any
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -133,13 +134,21 @@ class TestDashboardUnderlagRoutes:
   async def test_get_file_streams_the_bytes_inline_after_the_row_authorizes_404s_otherwise(
     self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks
   ) -> None:
-    mocks.get_row.result = {**ATTACHMENT, "storage_bucket": "documents", "storage_path": "documents/company-1/reconciliation/x"}
+    mocks.get_row.result = {**ATTACHMENT, "storage_bucket": "documents", "storage_path": f"documents/{tenant.company_id}/reconciliation/x"}
     res = await client.get(f"/reconciliation/accounts/manual:2350/attachments/{ATTACHMENT_ID}")
     assert res.status_code == 200
     assert res.headers["content-type"] == "application/pdf"
     assert res.headers["content-disposition"].startswith("inline")
     assert res.headers["x-content-type-options"] == "nosniff"
     assert res.content == b"%PDF"
+
+    # A row whose key is not in the company's folder of the documents bucket is not found, and nothing is read.
+    mocks.download.calls.clear()
+    for bucket, path in (("documents", f"documents/{uuid4()}/reconciliation/x"), ("sie-files", f"documents/{tenant.company_id}/reconciliation/x")):
+      mocks.get_row.result = {**ATTACHMENT, "storage_bucket": bucket, "storage_path": path}
+      elsewhere = await client.get(f"/reconciliation/accounts/manual:2350/attachments/{ATTACHMENT_ID}")
+      assert elsewhere.status_code == 404
+    assert mocks.download.calls == []
 
     mocks.get_row.result = None
     missing = await client.get(f"/reconciliation/accounts/manual:2350/attachments/{ATTACHMENT_ID}")

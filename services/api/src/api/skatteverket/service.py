@@ -1,5 +1,6 @@
 """Skatteverket services. Stubs for the parts other modules need before skatteverket is ported (PLAN 4.10)."""
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from api.common.port_stub import PortStub
@@ -63,33 +64,87 @@ async def resolve_skattekonto_account(session: Any, company_id: Any) -> str:
 
 
 type SkattekontoLinkErrorCode = Literal[
-  "TRANSACTION_NOT_FOUND", "ALREADY_BOOKED", "ROW_IGNORED", "ENTRY_NOT_FOUND", "ENTRY_ALREADY_LINKED", "INVALID_CANDIDATE", "NOT_LINKED", "LINK_RACE"
+  "TRANSACTION_NOT_FOUND",
+  "ALREADY_BOOKED",
+  "ROW_IGNORED",
+  "ENTRY_NOT_FOUND",
+  "ENTRY_ALREADY_LINKED",
+  "INVALID_CANDIDATE",
+  # A row goes the opposite way to everything the verifikat books on the account: no remainder makes it one event.
+  "WRONG_DIRECTION",
+  "NOT_LINKED",
+  "LINK_RACE",
+  # Bank rows on the account-keyed surface: the row's verifikat is its booking, not a link.
+  "LINK_IS_BOOKING",
 ]
 
 
 class SkattekontoLinkError(Exception):
-  """src/lib/skatteverket/skattekonto-link.ts SkattekontoLinkError: a refused skattekonto link, with its stable code.
-  Owner-value stub (RULINGS 1) for reconciliation.api.01's actions and routes, pinned by
+  """src/lib/skatteverket/skattekonto-link.ts SkattekontoLinkError: a refused skattekonto link, with its stable code
+  and, for ENTRY_ALREADY_LINKED, the rows that hold the verifikat. Owner-value stub (RULINGS 1) for reconciliation.api.01's actions and routes, pinned by
   tests/reconciliation/test_owner_stub_values.py; reconciliation's bank paths raise it too, as the TS did."""
 
-  def __init__(self, message: str, code: SkattekontoLinkErrorCode) -> None:
+  def __init__(self, message: str, code: SkattekontoLinkErrorCode, linked_row_ids: list[str] | None = None) -> None:
     super().__init__(message)
     self.message = message
     self.code = code
+    self.linked_row_ids = linked_row_ids
 
 
-async def link_skattekonto_row(session: Any, company_id: Any, transaction_id: str, journal_entry_id: str) -> dict[str, Any]:
+async def link_skattekonto_row(
+  session: Any, company_id: Any, transaction_id: str, journal_entry_id: str, *, allow_remainder: bool = False, account: str | None = None
+) -> dict[str, Any]:
   """src/lib/skatteverket/skattekonto-link.ts linkSkattekontoRow: link one skattekonto row to a verifikat whose 1630
-  movement settles it; `{skattekonto_transaction_id, journal_entry_id, via}`. Raises SkattekontoLinkError. Stub
+  movement settles it, or with allow_remainder one that books more; `{skattekonto_transaction_id, journal_entry_id, via,
+  remainder}`. Raises SkattekontoLinkError. Stub
   (PLAN 4.10) for reconciliation.api.01."""
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRow")
 
 
-async def link_skattekonto_rows(session: Any, company_id: Any, transaction_ids: list[str], journal_entry_id: str) -> dict[str, Any]:
+async def link_skattekonto_rows(
+  session: Any, company_id: Any, transaction_ids: list[str], journal_entry_id: str, *, allow_remainder: bool = False, account: str | None = None
+) -> dict[str, Any]:
   """src/lib/skatteverket/skattekonto-link.ts linkSkattekontoRows: link 1-50 rows to one verifikat, all or nothing, the
-  group's sum settling it; `{skattekonto_transaction_ids, journal_entry_id, via}`. Raises SkattekontoLinkError. Stub
+  group's sum settling it or allow_remainder; `{skattekonto_transaction_ids, journal_entry_id, via, remainder}`. Raises SkattekontoLinkError. Stub
   (PLAN 4.10) for reconciliation.api.01."""
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:linkSkattekontoRows")
+
+
+def evaluate_skattekonto_link(
+  lines: list[dict[str, Any]] | None, linked_amounts: list[Any], new_amounts: list[Any], *, allow_remainder: bool = False, account: str
+) -> dict[str, Any]:
+  """src/lib/skatteverket/skattekonto-link.ts evaluateSkattekontoLink: whether rows settle a verifikat on the
+  skattekonto account, how, and what they leave on it: `{ok, via, remainder, reason, missing_side?}`. Stub (PLAN 4.10)
+  for the amount half of matchPairs' dry run (reconciliation.delta.04)."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:evaluateSkattekontoLink")
+
+
+def skattekonto_link_refusal(
+  evaluation: Mapping[str, Any],
+  *,
+  entry_net: Any,
+  rows_total: Any,
+  row_count: int,
+  already_linked: int,
+  linked_total: Any,
+  linked_ids: list[str],
+  account: str,
+) -> dict[str, Any]:
+  """src/lib/skatteverket/skattekonto-link.ts skattekontoLinkRefusal: the refusal for rows that do not settle the
+  verifikat, `{message, code}`. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:skattekontoLinkRefusal")
+
+
+def skattekonto_entry_net(lines: list[dict[str, Any]] | None, account: str) -> dict[str, Any]:
+  """src/lib/skatteverket/skattekonto-link.ts skattekontoEntryNet: a verifikat's net on the skattekonto account and
+  whether it has a line there, `{net, has_line}`. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:skattekontoEntryNet")
+
+
+async def fetch_rows_linked_to_entries(session: Any, company_id: Any, journal_entry_ids: list[str]) -> list[dict[str, Any]]:
+  """src/lib/skatteverket/skattekonto-link.ts fetchRowsLinkedToEntries: the skattekonto rows linked to the verifikat,
+  `[{id, journal_entry_id, amount}]`. Raises on a failed read. Stub (PLAN 4.10) for reconciliation.delta.04."""
+  raise PortStub("src/lib/skatteverket/skattekonto-link.ts:fetchRowsLinkedToEntries")
 
 
 async def unlink_skattekonto_row(session: Any, company_id: Any, transaction_id: str) -> dict[str, Any]:
@@ -106,11 +161,34 @@ async def set_skattekonto_row_ignored(session: Any, company_id: Any, transaction
   raise PortStub("src/lib/skatteverket/skattekonto-link.ts:setSkattekontoRowIgnored")
 
 
-async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str) -> list[tuple[str, str]]:
+async def load_imported_storno_pairs(session: Any, company_id: Any, from_: str, to: str, account: str) -> list[tuple[str, str]]:
   """src/lib/skatteverket/skattekonto-cancelled-entries.ts loadImportedStornoPairs: the imported annulment pairs
-  (entry id pairs) among entries touching 1630 in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
+  (entry id pairs) among entries touching the skattekonto `account` in [from_, to]. Raises on a read failure. Stub (PLAN 4.10) for
   reconciliation.api.01's skattekonto reconciliation."""
   raise PortStub("src/lib/skatteverket/skattekonto-cancelled-entries.ts:loadImportedStornoPairs")
+
+
+type SkatteverketConnectionState = Literal["connected", "not_connected", "unknown"]
+
+
+async def read_skatteverket_connection(session: Any, company_id: Any) -> SkatteverketConnectionState:
+  """src/lib/skatteverket/connection-state.ts readSkatteverketConnection: whether the company has a Skatteverket
+  connection (a token row of any member, or the verified ombud grant); 'unknown' when the token read fails. Stub
+  (PLAN 4.10) for the skattekonto reconciliation, which reads a failure as 'unknown' and keeps the stored saldo."""
+  raise PortStub("src/lib/skatteverket/connection-state.ts:readSkatteverketConnection")
+
+
+def is_skattekonto_row_before_history(row: Mapping[str, Any], opening_date: str | None) -> bool:
+  """src/lib/skatteverket/skattekonto-open-rows.ts isSkattekontoRowBeforeHistory: a row that would be open work (booked,
+  not linked, not ignored) but for being dated before the ingående balans, which carries it. Ported ahead by
+  reconciliation.delta.03."""
+  return (
+    row["status"] == "booked"
+    and not row.get("journal_entry_id")
+    and not row.get("is_ignored")
+    and opening_date is not None
+    and row["transaktionsdatum"] < opening_date
+  )
 
 
 def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:

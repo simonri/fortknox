@@ -7548,20 +7548,6 @@ export type BankRunResponses = {
   200: unknown;
 };
 
-export type BankStatusData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/reconciliation/bank/status";
-};
-
-export type BankStatusResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type UnmatchedEntriesData = {
   body?: never;
   path?: never;

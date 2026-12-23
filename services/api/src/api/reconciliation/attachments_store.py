@@ -113,15 +113,15 @@ async def list_attachment_rows(
 async def list_attachment_rows_in_range(
   session: AsyncSession, company_id: UUID | str, from_: str, to: str, *, include_removed: bool = False
 ) -> list[AttachmentRow]:
-  """Every active file with a balansdag inside [from, to], for the pärm and the archive."""
+  """Every active file with a balansdag inside [from, to], for the pärm and the archive: every one, however many. id breaks
+  ties for a stable order."""
   removed = "" if include_removed else "AND removed_at IS NULL"
   return await _rows(
     session,
     f"""
       SELECT {_COLUMNS} FROM account_reconciliation_attachments
       WHERE company_id = :c AND through_date >= CAST(CAST(:f AS text) AS date) AND through_date <= CAST(CAST(:t AS text) AS date) {removed}
-      ORDER BY account_key ASC, through_date ASC, uploaded_at ASC
-      LIMIT 2000
+      ORDER BY account_key ASC, through_date ASC, uploaded_at ASC, id ASC
     """,
     {"c": str(company_id), "f": from_, "t": to},
     "Kunde inte hämta underlag",

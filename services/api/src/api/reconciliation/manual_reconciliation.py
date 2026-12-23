@@ -1,28 +1,35 @@
 """The manual adapter: every other balance account, reconciled against a system specification (reskontra,
 semesterskuld) or the balance the signer states (port of src/lib/reconciliation/manual-reconciliation.ts, ported early
-by reconciliation.api.01). The balances come from reports' trial balance and the specifications from reports' AR, AP
-and vacation readers (their stubs until reports lands, RULINGS 14)."""
+by reconciliation.api.01). The balances come from reports' trial balance and the specifications from reports' AR and AP
+ledgers and vacation reader (their stubs until reports lands, RULINGS 14), each read as of the balansdag."""
 
-from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
+from api.common.dates import today_iso_stockholm
 from api.common.logger import create_logger
 from api.money import round_ore
 from api.reconciliation import db
 from api.reconciliation.schemas import manual_account_key
+from api.reports import ledgers
 from api.reports import service as reports
 
 log = create_logger("reconciliation/manual")
 
 BALANCE_TOLERANCE = Decimal("0.005")
 
+# The control accounts the two reskontra tie-outs specify (BAS 1510 and 2440 in the SE pack).
+RECEIVABLES_ACCOUNT = resolve_account_role(PINNED_JURISDICTION, "accounts_receivable")
+PAYABLES_ACCOUNT = resolve_account_role(PINNED_JURISDICTION, "accounts_payable")
+
 SPECIFICATION_PROVIDERS: dict[str, dict[str, str]] = {
-  "1510": {"key": "ar", "label_sv": "Kundreskontra, öppna fakturor", "label_en": "Customer ledger, open invoices"},
-  "2440": {"key": "ap", "label_sv": "Leverantörsreskontra, öppna fakturor", "label_en": "Supplier ledger, open invoices"},
+  RECEIVABLES_ACCOUNT: {"key": "ar", "label_sv": "Kundreskontra, öppna fakturor", "label_en": "Customer ledger, open invoices"},
+  PAYABLES_ACCOUNT: {"key": "ap", "label_sv": "Leverantörsreskontra, öppna fakturor", "label_en": "Supplier ledger, open invoices"},
   "2920": {"key": "vacation", "label_sv": "Semesterlöneskuld enligt lönekörningar", "label_en": "Vacation liability per payroll runs"},
   "2940": {
     "key": "vacation",
@@ -37,6 +44,8 @@ class BalanceSheetSnapshot:
   period: dict[str, Any]
   as_of: str
   rows: dict[str, dict[str, Any]]
+  specification_reads: dict[tuple[str, int, str], dict[str, dict[str, Any]]] = field(default_factory=dict, compare=False, repr=False)
+  """load_specification_amounts' reads of this snapshot, per company, session and account set."""
 
 
 async def load_balance_sheet_snapshot(session: AsyncSession, company_id: Any, as_of_date: str) -> BalanceSheetSnapshot | None:
@@ -76,25 +85,36 @@ async def load_balance_sheet_snapshot(session: AsyncSession, company_id: Any, as
 async def load_specification_amounts(
   session: AsyncSession, company_id: Any, snapshot: BalanceSheetSnapshot, only_accounts: set[str] | None = None
 ) -> dict[str, dict[str, Any]]:
-  """The system specifications per provider account, in ledger sign; a failed provider is left out (logged)."""
+  """The system specifications per provider account, in ledger sign; a failed provider is left out (logged). One read
+  per snapshot and account set: a reader that hands the same snapshot to the account list (the bokslutsbilagor) asks
+  for the specifications the list already read."""
+  key = (str(company_id), id(session), "*" if only_accounts is None else ",".join(sorted(only_accounts)))
+  if key not in snapshot.specification_reads:
+    snapshot.specification_reads[key] = await _read_specification_amounts(session, company_id, snapshot, only_accounts)
+  return snapshot.specification_reads[key]
+
+
+async def _read_specification_amounts(
+  session: AsyncSession, company_id: Any, snapshot: BalanceSheetSnapshot, only_accounts: set[str] | None
+) -> dict[str, dict[str, Any]]:
   out: dict[str, dict[str, Any]] = {}
 
   def wants(n: str) -> bool:
     return only_accounts is None or n in only_accounts
 
-  if wants("1510"):
+  if wants(RECEIVABLES_ACCOUNT):
     try:
       async with session.begin_nested():
-        r = await reports.generate_ar_reconciliation(session, company_id, snapshot.period["id"])
-      out["1510"] = {"amount": round_ore(db.num(r["ar_ledger_total"])), "unconverted_fx_count": r["unconverted_fx_count"]}
+        r = await ledgers.generate_ar_ledger(session, company_id, snapshot.as_of, strict=True)
+      out[RECEIVABLES_ACCOUNT] = {"amount": round_ore(db.num(r["total_outstanding"])), "unconverted_fx_count": r["unconverted_fx_count"]}
     except Exception as err:
       log.warn("AR specification failed", {"companyId": str(company_id), "error": str(err)})
-  if wants("2440"):
+  if wants(PAYABLES_ACCOUNT):
     try:
       async with session.begin_nested():
-        r = await reports.generate_supplier_reconciliation(session, company_id, snapshot.period["id"])
+        r = await ledgers.generate_supplier_ledger(session, company_id, snapshot.as_of, strict=True)
       # Liabilities carry credit balances: negative in ledger sign.
-      out["2440"] = {"amount": round_ore(-db.num(r["supplier_ledger_total"])), "unconverted_fx_count": r["unconverted_fx_count"]}
+      out[PAYABLES_ACCOUNT] = {"amount": round_ore(-db.num(r["total_outstanding"])), "unconverted_fx_count": r["unconverted_fx_count"]}
     except Exception as err:
       log.warn("AP specification failed", {"companyId": str(company_id), "error": str(err)})
   if wants("2920") or wants("2940"):
@@ -116,8 +136,8 @@ def _bridge_for(row: dict[str, Any], snapshot: BalanceSheetSnapshot, specificati
     lines.append(
       {
         "key": "specification",
-        "label_sv": f"{specification['label_sv']} (idag)",
-        "label_en": f"{specification['label_en']} (today)",
+        "label_sv": f"{specification['label_sv']} per {snapshot.as_of}",
+        "label_en": f"{specification['label_en']} as of {snapshot.as_of}",
         "amount": specification["amount"],
         "count": None,
         "items_bucket": None,
@@ -230,7 +250,7 @@ async def get_manual_reconciliation_status(
 ) -> dict[str, Any] | None:
   """getManualReconciliationStatus: the account's status on the balansdag (default today); None without a covering
   fiscal period or when the account is not a balance account of the chart."""
-  today = today or datetime.now(UTC).date().isoformat()
+  today = today or today_iso_stockholm()
   snapshot = await load_balance_sheet_snapshot(session, company_id, as_of or today)
   if not snapshot:
     return None
@@ -252,11 +272,18 @@ def _manual_state(status: dict[str, Any], signed_off_through: str | None, as_of:
 
 
 async def list_manual_accounts(
-  session: AsyncSession, company_id: Any, *, as_of: str, exclude: set[str], signoffs: dict[str, dict[str, Any] | None], with_status: bool = True
+  session: AsyncSession,
+  company_id: Any,
+  *,
+  as_of: str,
+  exclude: set[str],
+  signoffs: dict[str, dict[str, Any] | None],
+  with_status: bool = True,
+  balance_sheet: BalanceSheetSnapshot | None = None,
 ) -> list[dict[str, Any]]:
   """listManualAccounts: the balance accounts with a balance or movement (or a sign-off), outside `exclude`, in
-  account order."""
-  snapshot = await load_balance_sheet_snapshot(session, company_id, as_of)
+  account order. `balance_sheet`: the snapshot through `as_of` when the caller has read it."""
+  snapshot = balance_sheet or await load_balance_sheet_snapshot(session, company_id, as_of)
   if not snapshot:
     return []
   candidates: dict[str, dict[str, Any]] = {}

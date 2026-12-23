@@ -23,7 +23,7 @@ from api.common.invariants.uuid import is_uuid
 from api.common.js_json import js_to_number, json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import OMIT, ZBool, ZNumber, ZodModel, ZString, max_len, min_len, regex, safe_parse, uuid
+from api.common.zod import OMIT, ZBool, ZNumber, ZodModel, ZString, gte, lte, max_len, min_len, regex, safe_parse, uuid
 from api.reconciliation import accounts, actions, items, residual, signoff, signoff_store
 from api.reconciliation.routing import error_response as _error
 from api.reconciliation.routing import json_response as _json
@@ -141,7 +141,7 @@ async def ignore_item(request: Request, ctx: RouteContext, accountKey: str, item
     return _error("Ogiltig body", 400)
   ignored = parsed.data.ignored if parsed.data.ignored is not None else True
   try:
-    result = await actions.set_item_ignored(ctx.session, ctx.company_id, accountKey, itemId, ignored)
+    result = await actions.set_item_ignored(ctx.session, ctx.company_id, accountKey, itemId, ignored, ctx.user.id)
   except SkattekontoLinkError as err:
     return _skattekonto_error(err)
   if not result:
@@ -151,6 +151,9 @@ async def ignore_item(request: Request, ctx: RouteContext, accountKey: str, item
 
 class _LinksBody(ReconciliationLinksBodyFields):
   dry_run: ZBool = OMIT
+  # The page's "Koppla N föreslagna" floor for sum-matched sets (crm#1668); dashboard only, v1 and MCP keep
+  # confidence_threshold alone.
+  set_confidence_threshold: Annotated[ZNumber, gte(0), lte(1)] = OMIT
 
 
 def _pairs_input(body: _LinksBody) -> dict[str, Any]:
@@ -162,6 +165,7 @@ def _pairs_input(body: _LinksBody) -> dict[str, Any]:
         "external_ids": list(p.external_ids),
         "journal_entry_ids": list(p.journal_entry_ids),
         **({"allocations": [{"journal_entry_id": a.journal_entry_id, "amount": a.amount} for a in p.allocations]} if p.allocations is not None else {}),
+        **({"allow_remainder": p.allow_remainder} if p.allow_remainder is not None else {}),
       }
       for p in body.pairs
     ]
@@ -169,14 +173,17 @@ def _pairs_input(body: _LinksBody) -> dict[str, Any]:
     out["use_proposals"] = body.use_proposals
   if body.confidence_threshold is not None:
     out["confidence_threshold"] = body.confidence_threshold
+  if body.set_confidence_threshold is not None:
+    out["set_confidence_threshold"] = body.set_confidence_threshold
   return out
 
 
 @router.post("/reconciliation/accounts/{accountKey}/links", summary="Link outside rows to verifikat", response_model=None)
 @with_route_context("reconciliation.accounts.links.create", require_write=True)
 async def create_links(request: Request, ctx: RouteContext, accountKey: str) -> Response:
-  """ "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), or one bank transaction to several
-  verifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews)."""
+  """ "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), one bank transaction to several
+  verifikat (1:N, with optional allocations), or, with no outside row, verifikat on a bank account that take each other
+  out. A human clicked, so this applies directly (dry_run: true previews)."""
   if not is_account_key(accountKey):
     return _error("Okänt konto", 404)
   try:
@@ -192,7 +199,8 @@ async def create_links(request: Request, ctx: RouteContext, accountKey: str) -> 
 @router.delete("/reconciliation/accounts/{accountKey}/links/{linkId}", summary="Clear one row's link", response_model=None)
 @with_route_context("reconciliation.accounts.links.delete", require_write=True)
 async def delete_link(ctx: RouteContext, accountKey: str, linkId: str) -> Response:
-  """ "Koppla bort" (linkId = the row id). The verifikat is untouched."""
+  """ "Koppla bort": clears the link on one outside row (linkId = the row id), or undoes verifikat settled against each
+  other on a bank account (linkId = the settlement_id). The verifikat are untouched."""
   if not is_account_key(accountKey) or not is_uuid(linkId):
     return _error("Okänd koppling", 404)
   try:
