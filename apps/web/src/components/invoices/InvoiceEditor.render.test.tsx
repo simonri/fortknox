@@ -268,6 +268,7 @@ describe("InvoiceEditor", () => {
       ore_rounding: null,
       default_dimensions: {},
       payment_cash_account_id: null,
+      domestic_reverse_charge: false,
       items: [
         {
           line_type: "product",

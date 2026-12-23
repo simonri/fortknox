@@ -16640,6 +16640,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/cancel": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Makulera a quote or a proforma invoice",
+        "description": "Makulerar a quote or a proforma invoice. A sales invoice is refused: a draft is deleted (DELETE /invoices/{id}) and\nan issued one credited. Cancelling an already cancelled document answers with it unchanged.",
+        "operationId": "cancel_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/{invoice_id}/book": {
       "post": {
         "tags": [
@@ -16763,7 +16809,7 @@
           "invoices"
         ],
         "summary": "The reminder history of an invoice",
-        "description": "`{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a\nuuid or an invoice outside the company.",
+        "description": "`{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a\nuuid or an invoice outside the company.",
         "operationId": "list_invoice_reminder_history",
         "security": [
           {
@@ -16809,7 +16855,7 @@
           "invoices"
         ],
         "summary": "The payment rows of an invoice",
-        "description": "`{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,\nvoucher_number} | null}]}`, oldest first.",
+        "description": "`{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,\nvoucher_number} | null}]}`, oldest first.",
         "operationId": "list_invoice_payment_rows",
         "security": [
           {
@@ -16947,54 +16993,8 @@
           "invoices"
         ],
         "summary": "The documents an invoice is related to",
-        "description": "`{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the\npage's condition on the invoice row and null when it does not apply, found nothing or failed:\n\n- credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.\n- original_invoice: the invoice a credit note credits.\n- converted_from: the proforma or quote this invoice was converted from.\n- quote_invoice / quote_order: the newest live invoice / sales order created from a quote.",
+        "description": "`{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,\nregistration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)\nwhen it does not apply, found nothing or failed:\n\n- credit_note: the live credit note of an issued invoice that is not itself a credit note.\n- undone_credit_note: its credit note whose credit was undone (\u00c5ngra kreditering), kept with its number.\n- original_invoice: the invoice a credit note credits.\n- converted_from: the proforma or quote this invoice was converted from.\n- quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.\n- quote_order: the newest live sales order created from a quote.\n- registration_voucher: the verifikat behind an invoice registered from the books (crm#1131).",
         "operationId": "get_invoice_related_documents",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "invoice_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Invoice Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/invoices/{invoice_id}/cancel": {
-      "post": {
-        "tags": [
-          "invoices"
-        ],
-        "summary": "Set a draft, proforma or quote to cancelled",
-        "description": "The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the\ncompany's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse\nwhat they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row\nof the company matched.",
-        "operationId": "cancel_invoice",
         "security": [
           {
             "HTTPBearer": []

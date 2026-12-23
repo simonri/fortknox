@@ -48,6 +48,7 @@ from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices import build_invoice_write, convert_to_invoice, drafts, payee, voucher_matching
+from api.invoices.cancel_quote_or_proforma import cancel_quote_or_proforma
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
 from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient_statuses
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
@@ -677,6 +678,25 @@ async def delete_invoice(ctx: RouteContext, invoice_id: str) -> Response:
   if result.outcome == "deleted":
     return _json({"data": {"deleted": True}})
   return _json({"data": {"cancelled": True, "invoice_number": result.invoice_number}})
+
+
+# ── POST /invoices/{id}/cancel ───────────────────────────────────────────────────────────────────────────────────
+
+
+@router.post("/invoices/{invoice_id}/cancel", summary="Makulera a quote or a proforma invoice", response_model=None)
+@with_route_context("invoice.cancel", require_write=True)
+async def cancel_invoice(ctx: RouteContext, invoice_id: str) -> Response:
+  """Makulerar a quote or a proforma invoice. A sales invoice is refused: a draft is deleted (DELETE /invoices/{id}) and
+  an issued one credited. Cancelling an already cancelled document answers with it unchanged."""
+  result = await cancel_quote_or_proforma(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, invoice_id=invoice_id)
+  if result.ok:
+    return _json({"data": result.invoice})
+  if result.code == "DB_ERROR":
+    ctx.log.error("invoice cancel failed", error=pg_error_message(result.cause) if result.cause else None, invoiceId=invoice_id)
+    return error_response(result.cause, ctx.log, request_id=ctx.request_id)
+  if result.code == "INVOICE_CANCEL_NOT_QUOTE_OR_PROFORMA":
+    return error_response_from_code(result.code, ctx.log, request_id=ctx.request_id, details={"documentType": result.document_type})
+  return error_response_from_code(result.code or "INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
 
 # ── PATCH /invoices/{id} ─────────────────────────────────────────────────────────────────────────────────────────

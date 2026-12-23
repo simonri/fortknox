@@ -1,5 +1,5 @@
-"""The invoice detail page's browser reads and its cancel write (api.invoices.detail_reads, invoicing.web.01): each
-answers what the supabase-js query handed the page, for the active company only."""
+"""The invoice detail page's browser reads (api.invoices.detail_reads, invoicing.web.01 and delta.01): each answers what
+the supabase-js query handed the page, for the active company only."""
 
 from datetime import date
 from decimal import Decimal
@@ -10,7 +10,7 @@ import httpx
 import pytest
 from api.invoices import detail_reads
 from api.models.user import User
-from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice, invoice_row, refuse, set_role
+from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
@@ -50,7 +50,6 @@ async def _item(session: AsyncSession, invoice: UUID, sort_order: int, descripti
     ("GET", "/invoices/{id}/rot-rut-payout-items"),
     ("GET", "/invoices/{id}/payment-vouchers"),
     ("GET", "/invoices/{id}/related"),
-    ("POST", "/invoices/{id}/cancel"),
   ],
 )
 async def test_every_route_answers_401_without_a_signed_in_user(app: FastAPI, company: UUID, method: str, path: str) -> None:
@@ -119,7 +118,14 @@ class TestReminderHistory:
     rows = (await client.get(f"/invoices/{invoice}/reminders")).json()["data"]
 
     assert [r["reminder_level"] for r in rows] == [2, 1]
-    assert set(rows[0]) == {"id", "reminder_level", "sent_at", "email_to", "response_type"}
+    assert set(rows[0]) == {"id", "reminder_level", "sent_at", "email_to", "response_type", "response_note"}
+
+  async def test_a_reminder_that_never_went_out_is_not_history(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    invoice = await insert_invoice(session, company, user.id, status="overdue", invoice_number="F1")
+    await _insert(
+      session, "invoice_reminders", invoice_id=invoice, user_id=user.id, company_id=company, reminder_level=1, email_to="kund@example.se", sent_at=None
+    )
+    assert (await client.get(f"/invoices/{invoice}/reminders")).json() == {"data": []}
 
   async def test_another_companys_reminders_are_invisible(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     other = await make_company(session, user, name="Other AB", active=False)
@@ -157,6 +163,7 @@ class TestPaymentRows:
     rows = (await client.get(f"/invoices/{invoice}/payments")).json()["data"]
 
     assert [(r["payment_date"], r["amount"]) for r in rows] == [("2026-06-10", 12000), ("2026-06-20", 500)]
+    assert "source" in rows[0]
     assert rows[0]["journal_entries"] is None
     assert rows[1]["journal_entry_id"] == str(entry)
     assert rows[1]["journal_entries"]["voucher_series"] == "A"
@@ -224,9 +231,38 @@ class TestRelated:
 
     data = (await client.get(f"/invoices/{invoice}/related")).json()["data"]
 
-    assert data["credit_note"] == {"id": str(credit), "invoice_number": "K1", "status": "draft"}
+    assert data["credit_note"] == {"id": str(credit), "invoice_number": "K1", "status": "draft", "credit_undone_at": None}
+    assert data["undone_credit_note"] is None
     assert data["original_invoice"] is None
-    assert data["quote_invoice"] is None
+    assert data["quote_invoices"] == []
+    assert data["registration_voucher"] is None
+
+  @pytest.mark.parametrize("status", ["sent", "partially_paid"])
+  async def test_an_undone_credit_note_is_linked_apart_from_the_live_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, status: str
+  ) -> None:
+    invoice = await insert_invoice(session, company, user.id, status=status, invoice_number="F1")
+    undone = await insert_invoice(session, company, user.id, status="cancelled", invoice_number="K1", credited_invoice_id=invoice)
+    await session.execute(text("UPDATE invoices SET credit_undone_at = now() WHERE id = :id"), {"id": undone})
+
+    data = (await client.get(f"/invoices/{invoice}/related")).json()["data"]
+
+    assert data["credit_note"] is None
+    assert data["undone_credit_note"]["id"] == str(undone)
+    assert data["undone_credit_note"]["invoice_number"] == "K1"
+
+  async def test_an_invoice_registered_from_the_books_reads_its_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    registered = await insert_invoice(session, company, user.id, status="paid", invoice_number="F1")
+    entry = await insert_draft_entry(session, company, user.id, source_id=registered)
+    await session.execute(text("UPDATE invoices SET journal_entry_id = :e WHERE id = :id"), {"e": entry, "id": registered})
+
+    voucher = (await client.get(f"/invoices/{registered}/related")).json()["data"]["registration_voucher"]
+    assert voucher == {"voucher_series": "A", "voucher_number": 1}
+
+    await _item(session, registered, 1, "En rad")
+    assert (await client.get(f"/invoices/{registered}/related")).json()["data"]["registration_voucher"] is None
 
   async def test_a_draft_reads_no_credit_note(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     invoice = await insert_invoice(session, company, user.id, status="draft")
@@ -244,7 +280,7 @@ class TestRelated:
     assert set(data["original_invoice"]) == {"id", "invoice_number", "status", "journal_entry_id", "paid_at", "paid_amount", "total"}
     assert data["credit_note"] is None
 
-  async def test_a_quote_reads_its_newest_live_invoice_and_order_and_an_invoice_its_source(
+  async def test_a_quote_reads_its_live_invoices_and_order_and_an_invoice_its_source(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     quote = await insert_invoice(session, company, user.id, status="sent", invoice_number="O1", document_type="quote")
@@ -264,51 +300,19 @@ class TestRelated:
     )
 
     data = (await client.get(f"/invoices/{quote}/related")).json()["data"]
-    assert data["quote_invoice"] == {"id": str(invoiced), "invoice_number": "F1", "status": "draft"}
+    [row] = data["quote_invoices"]
+    assert (row["id"], row["invoice_number"], row["status"]) == (str(invoiced), "F1", "draft")
+    assert isinstance(row["subtotal"], int | float)
     assert data["quote_order"] is None
     ordered = (await client.get(f"/invoices/{ordered_quote}/related")).json()["data"]
     assert ordered["quote_order"] == {"id": str(order), "order_number": "KO-1"}
-    assert ordered["quote_invoice"] is None
+    assert ordered["quote_invoices"] == []
 
     source = (await client.get(f"/invoices/{invoiced}/related")).json()["data"]
     assert source["converted_from"] == {"id": str(quote), "invoice_number": "O1", "document_type": "quote"}
-    assert source["quote_invoice"] is None
+    assert source["quote_invoices"] == []
 
   async def test_returns_404_for_another_companys_invoice(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     other = await make_company(session, user, name="Other AB", active=False)
     invoice = await insert_invoice(session, other, user.id, status="sent", invoice_number="F1")
     assert (await client.get(f"/invoices/{invoice}/related")).status_code == 404
-
-
-class TestCancel:
-  async def test_cancels_a_draft_of_the_company(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    invoice = await insert_invoice(session, company, user.id, status="draft", document_type="proforma")
-
-    response = await client.post(f"/invoices/{invoice}/cancel")
-
-    assert response.status_code == 200
-    assert response.json() == {"data": {"id": str(invoice), "status": "cancelled"}}
-    assert (await invoice_row(session, invoice))["status"] == "cancelled"
-
-  async def test_returns_404_for_another_companys_invoice_and_leaves_it(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
-    other = await make_company(session, user, name="Other AB", active=False)
-    invoice = await insert_invoice(session, other, user.id, status="draft")
-    assert (await client.post(f"/invoices/{invoice}/cancel")).status_code == 404
-    assert (await invoice_row(session, invoice))["status"] == "draft"
-
-  async def test_a_viewer_may_not_cancel(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    invoice = await insert_invoice(session, company, user.id, status="draft")
-    await set_role(session, company, user.id, "viewer")
-    assert (await client.post(f"/invoices/{invoice}/cancel")).status_code == 403
-    assert (await invoice_row(session, invoice))["status"] == "draft"
-
-  async def test_a_refused_update_answers_400_with_the_database_message(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
-  ) -> None:
-    invoice = await insert_invoice(session, company, user.id, status="draft")
-    async with refuse(session, "invoices", "UPDATE", "row is locked"):
-      response = await client.post(f"/invoices/{invoice}/cancel")
-    assert response.status_code == 400
-    assert response.json() == {"error": "row is locked"}

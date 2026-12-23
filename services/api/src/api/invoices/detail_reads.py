@@ -1,14 +1,13 @@
-"""The browser reads and the one browser write of Accounted's invoice detail and edit pages (invoicing.web.01), which
+"""The browser reads of Accounted's invoice detail and edit pages (invoicing.web.01), which
 ran through supabase-js on the company's rows. Fortknox-only routes (no routes.csv rows), each answering what the
 PostgREST query handed back, scoped to the active company as the RLS policies scoped it:
 
   GET  /invoices/{id}                          `select('*, customer:customers(*), items:invoice_items(*)').single()`
-  GET  /invoices/{id}/reminders                invoice_reminders' history columns (never action_token), newest first
+  GET  /invoices/{id}/reminders                the sent reminders' history columns (never action_token), newest first
   GET  /invoices/{id}/payments                 invoice_payments with `journal_entries(voucher_series, voucher_number)`
   GET  /invoices/{id}/rot-rut-payout-items     rot_rut_payout_request_items with `request:rot_rut_payout_requests(...)`
   GET  /invoices/{id}/payment-vouchers         fetchInvoicePaymentVouchers (posted payment vouchers keyed on the invoice)
-  GET  /invoices/{id}/related                  the five deferred related-document reads, each null on its own failure
-  POST /invoices/{id}/cancel                   updateStatus('cancelled'): `invoices.update({ status }).eq('id', id)`
+  GET  /invoices/{id}/related                  the deferred related-document reads, each null (or empty) on its own failure
 
 A failed read answers 500 with the error; the page treats it as it treated `error`.
 """
@@ -23,7 +22,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
-from api.bookkeeping.rows import pg_error_message, pg_row
+from api.bookkeeping.registered_from_books import is_registered_from_books
+from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS
@@ -36,16 +36,17 @@ from api.invoices.payment_history_gap import fetch_invoice_payment_vouchers
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items
 
 # The reminder history card's columns. Never '*': action_token is the customer's bearer link, withheld from end-user
-# roles by a column grant in Accounted.
+# roles by a column grant in Accounted. Sent reminders only: a reserved or failed row of the sender never reached the
+# customer.
 _REMINDER_HISTORY_SQL = """
-  SELECT r.id, r.reminder_level, r.sent_at, r.email_to, r.response_type
+  SELECT r.id, r.reminder_level, r.sent_at, r.email_to, r.response_type, r.response_note
   FROM invoice_reminders r
-  WHERE r.invoice_id = CAST(:i AS uuid) AND r.company_id = CAST(:c AS uuid)
+  WHERE r.invoice_id = CAST(:i AS uuid) AND r.company_id = CAST(:c AS uuid) AND r.sent_at IS NOT NULL
   ORDER BY r.sent_at DESC
 """
 
 _PAYMENTS_SQL = """
-  SELECT p.id, p.payment_date, p.amount, p.currency, p.journal_entry_id,
+  SELECT p.id, p.payment_date, p.amount, p.currency, p.journal_entry_id, p.source,
          (SELECT json_build_object('voucher_series', je.voucher_series, 'voucher_number', je.voucher_number)
           FROM journal_entries je WHERE je.id = p.journal_entry_id) AS journal_entries
   FROM invoice_payments p
@@ -107,7 +108,7 @@ async def get_invoice(ctx: RouteContext, invoice_id: UUID) -> Response:
 @router.get("/invoices/{invoice_id}/reminders", summary="The reminder history of an invoice", response_model=None)
 @with_route_context("invoice.reminders.list")
 async def list_invoice_reminder_history(ctx: RouteContext, invoice_id: str) -> Response:
-  """`{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+  """`{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a
   uuid or an invoice outside the company."""
   if not is_uuid(invoice_id):
     return _json({"data": []})
@@ -124,7 +125,7 @@ async def list_invoice_reminder_history(ctx: RouteContext, invoice_id: str) -> R
 @router.get("/invoices/{invoice_id}/payments", summary="The payment rows of an invoice", response_model=None)
 @with_route_context("invoice.payments.list")
 async def list_invoice_payment_rows(ctx: RouteContext, invoice_id: str) -> Response:
-  """`{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+  """`{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,
   voucher_number} | null}]}`, oldest first."""
   if not is_uuid(invoice_id):
     return _json({"data": []})
@@ -170,10 +171,14 @@ async def list_invoice_payment_vouchers(ctx: RouteContext, invoice_id: str) -> R
 
 # ── GET /invoices/{id}/related ───────────────────────────────────────────────────────────────────────────────────
 
-_CREDIT_NOTE_SQL = """
-  SELECT id, invoice_number, status FROM invoices
-  WHERE company_id = CAST(:c AS uuid) AND credited_invoice_id = CAST(:i AS uuid) AND status <> 'cancelled'
-  LIMIT 2
+_RELATED_INVOICE_COLUMNS = """
+  i.id, i.status, i.credited_invoice_id, i.converted_from_id, i.document_type, i.journal_entry_id,
+  ARRAY(SELECT it.id FROM invoice_items it WHERE it.invoice_id = i.id) AS item_ids
+"""
+_CREDIT_NOTES_SQL = """
+  SELECT id, invoice_number, status, credit_undone_at FROM invoices
+  WHERE company_id = CAST(:c AS uuid) AND credited_invoice_id = CAST(:i AS uuid)
+    AND (status <> 'cancelled' OR credit_undone_at IS NOT NULL)
 """
 _ORIGINAL_SQL = """
   SELECT id, invoice_number, status, journal_entry_id, paid_at, paid_amount, total FROM invoices
@@ -182,16 +187,27 @@ _ORIGINAL_SQL = """
 _CONVERTED_FROM_SQL = """
   SELECT id, invoice_number, document_type FROM invoices WHERE company_id = CAST(:c AS uuid) AND id = CAST(:i AS uuid)
 """
-_QUOTE_INVOICE_SQL = """
-  SELECT id, invoice_number, status FROM invoices
+_QUOTE_INVOICES_SQL = """
+  SELECT id, invoice_number, status, subtotal FROM invoices
   WHERE company_id = CAST(:c AS uuid) AND converted_from_id = CAST(:i AS uuid) AND status <> 'cancelled'
-  ORDER BY created_at DESC LIMIT 1
+  ORDER BY created_at DESC
 """
 _QUOTE_ORDER_SQL = """
   SELECT id, order_number FROM sales_orders
   WHERE company_id = CAST(:c AS uuid) AND source_invoice_id = CAST(:i AS uuid) AND status <> 'cancelled'
   ORDER BY created_at DESC LIMIT 1
 """
+_REGISTRATION_VOUCHER_SQL = """
+  SELECT voucher_series, voucher_number FROM journal_entries WHERE company_id = CAST(:c AS uuid) AND id = CAST(:i AS uuid)
+"""
+
+
+async def _list(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  """The rows, or none when the read failed, as the page read only `data`."""
+  try:
+    return await _rows(session, sql, params)
+  except DBAPIError:
+    return []
 
 
 async def _single(session: AsyncSession, sql: str, params: dict[str, Any]) -> dict[str, Any] | None:
@@ -207,17 +223,24 @@ async def _single(session: AsyncSession, sql: str, params: dict[str, Any]) -> di
 @router.get("/invoices/{invoice_id}/related", summary="The documents an invoice is related to", response_model=None)
 @with_route_context("invoice.related.read")
 async def get_invoice_related_documents(ctx: RouteContext, invoice_id: str) -> Response:
-  """`{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
-  page's condition on the invoice row and null when it does not apply, found nothing or failed:
+  """`{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,
+  registration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)
+  when it does not apply, found nothing or failed:
 
-  - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+  - credit_note: the live credit note of an issued invoice that is not itself a credit note.
+  - undone_credit_note: its credit note whose credit was undone (Ångra kreditering), kept with its number.
   - original_invoice: the invoice a credit note credits.
   - converted_from: the proforma or quote this invoice was converted from.
-  - quote_invoice / quote_order: the newest live invoice / sales order created from a quote."""
+  - quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.
+  - quote_order: the newest live sales order created from a quote.
+  - registration_voucher: the verifikat behind an invoice registered from the books (crm#1131)."""
   try:
     async with ctx.session.begin_nested():
       invoice = await select_invoice_columns(
-        ctx.session, invoice_id, ctx.company_id, "i.id, i.status, i.credited_invoice_id, i.converted_from_id, i.document_type"
+        ctx.session,
+        invoice_id,
+        ctx.company_id,
+        _RELATED_INVOICE_COLUMNS,
       )
   except DBAPIError as e:
     return _read_failed(e)
@@ -226,54 +249,33 @@ async def get_invoice_related_documents(ctx: RouteContext, invoice_id: str) -> R
 
   c = str(ctx.company_id)
   is_quote = invoice["document_type"] == "quote"
-  credit_note = (
-    await _single(ctx.session, _CREDIT_NOTE_SQL, {"c": c, "i": invoice_id})
-    if not invoice["credited_invoice_id"] and invoice["status"] in ("sent", "paid", "overdue", "credited")
-    else None
+  # partially_paid: what an undone credit can restore (the undone credit note is linked).
+  credit_notes = (
+    await _list(ctx.session, _CREDIT_NOTES_SQL, {"c": c, "i": invoice_id})
+    if not invoice["credited_invoice_id"] and invoice["status"] in ("sent", "paid", "partially_paid", "overdue", "credited")
+    else []
   )
+  credit_note = next((n for n in credit_notes if n["status"] != "cancelled"), None)
+  undone_credit_note = next((n for n in credit_notes if n["credit_undone_at"]), None)
   original = await _single(ctx.session, _ORIGINAL_SQL, {"c": c, "i": invoice["credited_invoice_id"]}) if invoice["credited_invoice_id"] else None
   converted = await _single(ctx.session, _CONVERTED_FROM_SQL, {"c": c, "i": invoice["converted_from_id"]}) if invoice["converted_from_id"] else None
-  quote_invoice = await _single(ctx.session, _QUOTE_INVOICE_SQL, {"c": c, "i": invoice_id}) if is_quote else None
+  quote_invoices = await _list(ctx.session, _QUOTE_INVOICES_SQL, {"c": c, "i": invoice_id}) if is_quote else []
   quote_order = await _single(ctx.session, _QUOTE_ORDER_SQL, {"c": c, "i": invoice_id}) if is_quote else None
+  registration_voucher = (
+    await _single(ctx.session, _REGISTRATION_VOUCHER_SQL, {"c": c, "i": invoice["journal_entry_id"]})
+    if is_registered_from_books(invoice, invoice["item_ids"])
+    else None
+  )
   return _json(
     {
       "data": {
         "credit_note": credit_note,
+        "undone_credit_note": undone_credit_note,
         "original_invoice": original,
         "converted_from": converted,
-        "quote_invoice": quote_invoice,
+        "quote_invoices": quote_invoices,
         "quote_order": quote_order,
+        "registration_voucher": registration_voucher,
       }
     }
   )
-
-
-# ── POST /invoices/{id}/cancel ───────────────────────────────────────────────────────────────────────────────────
-
-
-@router.post("/invoices/{invoice_id}/cancel", summary="Set a draft, proforma or quote to cancelled", response_model=None)
-@with_route_context("invoice.cancel", require_write=True)
-async def cancel_invoice(ctx: RouteContext, invoice_id: str) -> Response:
-  """The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
-  company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
-  what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
-  of the company matched."""
-  if not is_uuid(invoice_id):
-    return _not_found(ctx)
-  try:
-    async with ctx.session.begin_nested():
-      row = (
-        (
-          await ctx.session.execute(
-            text("UPDATE invoices SET status = 'cancelled' WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid) RETURNING id, status"),
-            {"i": invoice_id, "c": str(ctx.company_id)},
-          )
-        )
-        .mappings()
-        .first()
-      )
-  except DBAPIError as e:
-    return _json({"error": pg_error_message(e)}, 400)
-  if row is None:
-    return _not_found(ctx)
-  return _json({"data": pg_row(row)})

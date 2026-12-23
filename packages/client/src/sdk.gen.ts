@@ -10775,6 +10775,25 @@ export const updateInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Makulera a quote or a proforma invoice
+ *
+ * Makulerar a quote or a proforma invoice. A sales invoice is refused: a draft is deleted (DELETE /invoices/{id}) and
+ * an issued one credited. Cancelling an already cancelled document answers with it unchanged.
+ */
+export const cancelInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CancelInvoiceData, ThrowOnError>,
+): RequestResult<CancelInvoiceResponses, CancelInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelInvoiceResponses,
+    CancelInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/cancel",
+    ...options,
+  });
+
+/**
  * Book a sent invoice's revenue verifikat
  *
  * {data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).
@@ -10847,7 +10866,7 @@ export const createInvoice = <ThrowOnError extends boolean = false>(
 /**
  * The reminder history of an invoice
  *
- * `{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+ * `{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a
  * uuid or an invoice outside the company.
  */
 export const listInvoiceReminderHistory = <
@@ -10872,7 +10891,7 @@ export const listInvoiceReminderHistory = <
 /**
  * The payment rows of an invoice
  *
- * `{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+ * `{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,
  * voucher_number} | null}]}`, oldest first.
  */
 export const listInvoicePaymentRows = <ThrowOnError extends boolean = false>(
@@ -10943,13 +10962,17 @@ export const listInvoicePaymentVouchers = <
 /**
  * The documents an invoice is related to
  *
- * `{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
- * page's condition on the invoice row and null when it does not apply, found nothing or failed:
+ * `{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,
+ * registration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)
+ * when it does not apply, found nothing or failed:
  *
- * - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+ * - credit_note: the live credit note of an issued invoice that is not itself a credit note.
+ * - undone_credit_note: its credit note whose credit was undone (Ångra kreditering), kept with its number.
  * - original_invoice: the invoice a credit note credits.
  * - converted_from: the proforma or quote this invoice was converted from.
- * - quote_invoice / quote_order: the newest live invoice / sales order created from a quote.
+ * - quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.
+ * - quote_order: the newest live sales order created from a quote.
+ * - registration_voucher: the verifikat behind an invoice registered from the books (crm#1131).
  */
 export const getInvoiceRelatedDocuments = <
   ThrowOnError extends boolean = false,
@@ -10967,27 +10990,6 @@ export const getInvoiceRelatedDocuments = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/related",
-    ...options,
-  });
-
-/**
- * Set a draft, proforma or quote to cancelled
- *
- * The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
- * company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
- * what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
- * of the company matched.
- */
-export const cancelInvoice = <ThrowOnError extends boolean = false>(
-  options: Options<CancelInvoiceData, ThrowOnError>,
-): RequestResult<CancelInvoiceResponses, CancelInvoiceErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CancelInvoiceResponses,
-    CancelInvoiceErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/{invoice_id}/cancel",
     ...options,
   });
 

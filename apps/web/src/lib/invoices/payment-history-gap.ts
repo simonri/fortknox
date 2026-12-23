@@ -18,8 +18,9 @@
  *    exists here either; the payment lives in the previous system's books.
  *  - a "Markera som betald" from before the sub-ledger existed (#2019) left
  *    a posted invoice_paid / invoice_cash_payment voucher with no row. The
- *    backfill repaired the single-voucher cases; what remains still has the
- *    voucher to show.
+ *    2026-10-12 backfill repaired every one in production; a new one fails the
+ *    weekly invariant check (lib/invoices/payment-row-invariant.ts) and
+ *    still has the voucher to show here.
  *
  * Rendering "Inga registrerade betalningar ännu" under a paid header reads as
  * "still unpaid" and contradicts the header (#2213). The classifier below

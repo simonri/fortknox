@@ -133,7 +133,7 @@ src/app/(dashboard)/invoices/[id]/credit/page.tsx,page,web,17,invoicing,invoicin
 src/app/(dashboard)/invoices/[id]/edit/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/edit.tsx (pendingComponent InvoiceEditorShellSkeleton)
 src/app/(dashboard)/invoices/[id]/edit/page.tsx,page,web,117,invoicing,invoicing.web.01,done,"delta b0b481b9d..f55bc8614: +39/-7; apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads, whose 404 is .single()'s PGRST116; not found and load failed are said in the page); no original tests, 5 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 src/app/(dashboard)/invoices/[id]/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/index.tsx (pendingComponent DetailPageSkeleton cards=3)
-src/app/(dashboard)/invoices/[id]/page.tsx,page,web,4236,invoicing,invoicing.web.01,delta,"delta b0b481b9d..f55bc8614: +2139/-1052; apps/web/src/routes/_app/invoices/$id/index.tsx (ported at the pin b0b481b9d; supabase-js reads and the cancel update are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py, read through apps/web/src/lib/invoices/detail-reads.ts; PDF preview through apiFetch and a blob tab; PaymentBookingDialog, SendInvoiceDialog, VatTreatmentNotice and InvoiceDeliveryHistory are non-throwing stubs; DECISIONS invoicing.web.01)"
+src/app/(dashboard)/invoices/[id]/page.tsx,page,web,4236,invoicing,invoicing.web.01,done,"delta b0b481b9d..f55bc8614: +2139/-1052; apps/web/src/routes/_app/invoices/$id/index.tsx at head; the supabase-js reads are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py (undone_credit_note, quote_invoices, registration_voucher, response_note), cancel is the real route; collections, customer loss, reminder, attachment, underlag, quote part, refund and uncredit parts are neutral stubs (stubs/invoicing.csv); no original tests, 8 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 src/app/(dashboard)/invoices/autogiro/page.tsx,page,web,245,invoicing,invoicing.web.08,todo,
 src/app/(dashboard)/invoices/late-payment-interest/page.tsx,page,web,241,invoicing,invoicing.web.08,todo,
 src/app/(dashboard)/invoices/loading.tsx,layout,web,5,invoicing,invoicing.web.01,delta,"delta b0b481b9d..f55bc8614: +2/-35; apps/web/src/components/invoices/InvoicesLoading.tsx (invoicing.web.01), the pendingComponent of apps/web/src/routes/_app/invoices/index.tsx and quotes/index.tsx (invoicing.web.02)"
@@ -1124,8 +1124,8 @@ src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,api,192,invoi
 src/app/api/invoices/[id]/attachments/route.ts,route,api,69,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,api,251,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/tests/invoicing/test_book_route.py
 src/app/api/invoices/[id]/book/route.ts,route,api,33,invoicing,invoicing.api.01,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/invoices/book_endpoints.py (POST /invoices/{invoice_id}/book)
-src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.15,todo,
-src/app/api/invoices/[id]/cancel/route.ts,route,api,42,invoicing,invoicing.api.15,todo,
+src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,api,129,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_cancel_route.py; cases 6/6 plus 3; ported early by invoicing.delta.01
+src/app/api/invoices/[id]/cancel/route.ts,route,api,42,invoicing,invoicing.api.15,done,POST /invoices/{invoice_id}/cancel in services/api/src/api/invoices/endpoints.py; ported early by invoicing.delta.01
 src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,api,259,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/[id]/collection/actions/route.ts,route,api,64,invoicing,invoicing.api.15,todo,
 src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,api,134,invoicing,invoicing.api.15,todo,
@@ -3236,7 +3236,7 @@ src/components/invoices/CreateLateInterestInvoicesDialog.tsx,component,web,154,i
 src/components/invoices/FirstInvoiceLogoPrompt.tsx,component,web,71,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +23/-19; apps/web/src/components/invoices/FirstInvoiceLogoPrompt.tsx
 src/components/invoices/InvoiceArchivePicker.tsx,component,web,367,invoicing,invoicing.web.09,todo,
 src/components/invoices/InvoiceAttachmentsSection.tsx,component,web,432,invoicing,invoicing.web.09,todo,
-src/components/invoices/InvoiceDeliveryHistory.tsx,component,web,343,invoicing,invoicing.web.03,delta,delta b0b481b9d..f55bc8614: +88/-21; apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx (replaces the invoicing.web.01 stub; the archived PDF opens through openApiFile)
+src/components/invoices/InvoiceDeliveryHistory.tsx,component,web,343,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +88/-21; apps/web/src/components/invoices/InvoiceDeliveryHistory.tsx; brought to head early by invoicing.delta.01
 src/components/invoices/InvoiceEditor.tsx,component,web,5863,invoicing,invoicing.web.04,delta,"delta b0b481b9d..f55bc8614: +1376/-316; apps/web/src/components/invoices/InvoiceEditor.tsx (ported at the pin b0b481b9d; the two supabase-js reads are GET /invoices/count and GET /invoices/deduction-history and the send-confirm voucher POST /invoices/editor/voucher-preview, Fortknox-only routes in services/api/src/api/invoices/editor_reads.py; render test InvoiceEditor.render.test.tsx; persistAndSend's default transport (lib/invoices/editor/send-sequence.ts) is now apiFetch, so the editor's sends reach the API; DECISIONS invoicing.web.04)"
 src/components/invoices/InvoicePartiesNotice.tsx,component,web,46,invoicing,invoicing.web.09,todo,
 src/components/invoices/InvoiceUnderlagSection.tsx,component,web,308,invoicing,invoicing.web.09,todo,
@@ -8110,7 +8110,7 @@ src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,api,203,invoicing,
 src/lib/invoices/__tests__/consumer-credit.test.ts,test,api,88,invoicing,invoicing.api.22,todo,
 src/lib/invoices/__tests__/contrast-check.test.ts,test,api,88,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +12/-9; services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 15/15
 src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts (makeInvoice inlined); cases 2/2
-src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,131,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +23/-0; apps/web/src/lib/invoices/copy-invoice.test.ts (makeInvoice inlined); cases 3/3
+src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,131,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +23/-0; apps/web/src/lib/invoices/copy-invoice.test.ts; cases 5/5; brought to head early by invoicing.delta.01
 src/lib/invoices/__tests__/credit-invoice.test.ts,test,api,710,invoicing,invoicing.api.23,todo,
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,77,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +16/-0; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
 src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,api,170,invoicing,invoicing.api.23,todo,
@@ -8124,9 +8124,9 @@ src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,test,ap
 src/lib/invoices/__tests__/delivery-address.test.ts,test,api,248,invoicing,invoicing.api.23,todo,
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,api,75,invoicing,invoicing.api.02,delta,delta b0b481b9d..f55bc8614: +7/-2; services/api/src/api/tests/invoicing/test_invoice_source_shapes.py
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,api,94,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +22/-0; services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
-src/lib/invoices/__tests__/detail-vat-rows.test.ts,test,api,133,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/detail-vat-rows.test.ts,test,api,133,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/detail-vat-rows.test.ts; ported early by invoicing.delta.01
 src/lib/invoices/__tests__/digital-mailbox-send.test.ts,test,api,276,invoicing,invoicing.api.23,todo,
-src/lib/invoices/__tests__/digital-mailbox-view.test.ts,test,api,149,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/digital-mailbox-view.test.ts,test,api,149,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/digital-mailbox-view.test.ts; ported early by invoicing.delta.01
 src/lib/invoices/__tests__/display.test.ts,test,api,38,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +16/-20; services/api/src/api/tests/invoicing/test_peppol_document_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,api,38,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/draft-download-decision.test.ts; cases 4/4
 src/lib/invoices/__tests__/due-date.test.ts,test,api,76,invoicing,invoicing.api.23,todo,
@@ -8138,7 +8138,7 @@ src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,api,1117,inv
 src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,api,112,invoicing,invoicing.api.05,delta,delta b0b481b9d..f55bc8614: +0/-39; services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,api,128,invoicing,invoicing.api.05,done,services/api/src/api/tests/invoicing/test_duplicate_payment_candidates.py (TestSweepQueryOnTheWire); cases 3/3 (the query string on the wire read as the SQL statement)
 src/lib/invoices/__tests__/editor-payload.test.ts,test,api,614,invoicing,invoicing.api.05,delta,delta b0b481b9d..f55bc8614: +113/-4; apps/web/src/lib/invoices/editor-payload.test.ts; cases 17/17
-src/lib/invoices/__tests__/email-delivery-attention.test.ts,test,api,130,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/email-delivery-attention.test.ts,test,api,130,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/email-delivery-attention.test.ts; ported early by invoicing.delta.01
 src/lib/invoices/__tests__/email-recipients.test.ts,test,api,159,invoicing,invoicing.api.06,done,services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,api,270,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +152/-1; services/api/src/api/tests/invoicing/test_pg_invoice_numbering.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,api,255,invoicing,invoicing.api.05,delta,delta b0b481b9d..f55bc8614: +46/-58; services/api/src/api/tests/invoicing/test_duplicate_payment_detection.py (TestDetectExplainingVoucherSets); cases 11/11
@@ -8205,7 +8205,7 @@ src/lib/invoices/__tests__/match-payment-plan.test.ts,test,api,395,invoicing,inv
 src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,api,339,invoicing,invoicing.api.24,todo,
 src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,api,310,invoicing,invoicing.api.25,todo,
 src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,api,120,invoicing,invoicing.api.25,todo,
-src/lib/invoices/__tests__/next-number-preview.test.ts,test,api,62,invoicing,invoicing.api.25,todo,
+src/lib/invoices/__tests__/next-number-preview.test.ts,test,api,62,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.test.ts; ported early by invoicing.delta.01
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,141,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +81/-16; services/api/src/api/tests/invoicing/test_payment_guard_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,130,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +70/-0; services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/open-invoice-search.test.ts,test,api,341,invoicing,invoicing.api.25,todo,
@@ -8383,7 +8383,7 @@ src/lib/invoices/build-credit-note-item.ts,lib,api,50,invoicing,invoicing.api.03
 src/lib/invoices/build-credit-note.ts,lib,api,100,invoicing,invoicing.api.03,delta,"delta b0b481b9d..f55bc8614: +33/-9; services/api/src/api/invoices/build_credit_note.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/build-credit-note.ts (in part, verbatim: creditNoteOriginalReference and creditNoteNumber, invoicing.web.06)"
 src/lib/invoices/build-invoice-write.ts,lib,api,1062,invoicing,invoicing.api.04,delta,"delta b0b481b9d..f55bc8614: +288/-61; services/api/src/api/invoices/build_invoice_write.py (ported early by invoicing.api.01); parity fixture invoicing/build_invoice_write.expected.json.gz (record_invoicing_build_invoice_write.py, invoicing.api.04)"
 src/lib/invoices/bulk-reconcile-supplier-vouchers.ts,lib,api,517,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +127/-12; services/api/src/api/invoices/bulk_reconcile_supplier_vouchers.py (the matcher and link ported early: api.invoices.supplier_voucher_matching)
-src/lib/invoices/cancel-quote-or-proforma.ts,lib,api,99,invoicing,invoicing.api.22,todo,
+src/lib/invoices/cancel-quote-or-proforma.ts,lib,api,99,invoicing,invoicing.api.22,done,services/api/src/api/invoices/cancel_quote_or_proforma.py; ported early by invoicing.delta.01
 src/lib/invoices/choose-foreign-payee.ts,lib,api,47,invoicing,invoicing.api.22,todo,
 src/lib/invoices/clear-settled-batch-allocations.ts,lib,api,59,invoicing,invoicing.api.04,done,services/api/src/api/invoices/clear_settled.py clear_settled_batch_allocation_suggestions (service delegates)
 src/lib/invoices/clear-settled-invoice-suggestions.ts,lib,api,65,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +4/-5; services/api/src/api/invoices/clear_settled.py (ported early by invoicing.api.01)
@@ -8391,7 +8391,7 @@ src/lib/invoices/complete-invoice-rows.ts,lib,api,183,invoicing,invoicing.api.04
 src/lib/invoices/consumer-credit.ts,lib,api,106,invoicing,invoicing.api.22,todo,
 src/lib/invoices/contrast-check.ts,lib,api,70,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +0/-10; services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio)
 src/lib/invoices/convert-to-invoice.ts,lib,api,461,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +171/-86; services/api/src/api/invoices/convert_to_invoice.py (ported early by invoicing.api.01)
-src/lib/invoices/copy-invoice.ts,lib,api,129,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +16/-2; apps/web/src/lib/invoices/copy-invoice.ts (verbatim; browser only: the invoice page and the editors import it)
+src/lib/invoices/copy-invoice.ts,lib,api,129,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +16/-2; apps/web/src/lib/invoices/copy-invoice.ts (browser only); brought to head early by invoicing.delta.01
 src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,test,api,345,invoicing,invoicing.api.22,todo,
 src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,test,api,135,invoicing,invoicing.api.22,todo,
 src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,api,216,invoicing,invoicing.api.22,todo,
@@ -8418,9 +8418,9 @@ src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04
 src/lib/invoices/delete-draft-invoice.ts,lib,api,206,invoicing,invoicing.api.04,delta,delta b0b481b9d..f55bc8614: +29/-1; services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01)
 src/lib/invoices/delivery-address.ts,lib,api,139,invoicing,invoicing.api.23,todo,
 src/lib/invoices/delivery-recipient-statuses.ts,lib,api,131,invoicing,invoicing.api.04,delta,"delta b0b481b9d..f55bc8614: +17/-0; services/api/src/api/invoices/delivery_recipient_statuses.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/delivery-recipient-statuses.ts (in part: isDestructiveDeliveryStatus, invoicing.web.03)"
-src/lib/invoices/detail-vat-rows.ts,lib,api,58,invoicing,invoicing.api.23,todo,
+src/lib/invoices/detail-vat-rows.ts,lib,api,58,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/detail-vat-rows.ts (browser only); ported early by invoicing.delta.01
 src/lib/invoices/digital-mailbox-send.ts,lib,api,469,invoicing,invoicing.api.23,todo,
-src/lib/invoices/digital-mailbox-view.ts,lib,api,137,invoicing,invoicing.api.23,todo,
+src/lib/invoices/digital-mailbox-view.ts,lib,api,137,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/digital-mailbox-view.ts (browser only); ported early by invoicing.delta.01
 src/lib/invoices/display.ts,lib,api,30,invoicing,invoicing.api.04,delta,"delta b0b481b9d..f55bc8614: +0/-30; services/api/src/api/invoices/display.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/display.ts (in part: parties.web.01, invoiceDisplayNumber and isTextLikeLine by invoicing.web.01)"
 src/lib/invoices/distribution/__tests__/adapters.test.ts,test,api,130,invoicing,invoicing.api.23,todo,
 src/lib/invoices/distribution/adapters/connector.ts,lib,api,59,invoicing,invoicing.api.23,todo,
@@ -8468,7 +8468,7 @@ src/lib/invoices/editor/summary-vat.ts,lib,api,75,invoicing,invoicing.api.05,del
 src/lib/invoices/editor/top-bar-meta.ts,lib,api,59,invoicing,invoicing.api.05,done,apps/web/src/lib/invoices/editor/top-bar-meta.ts (verbatim; browser only: the invoice editor components import it)
 src/lib/invoices/editor/voucher-preview.ts,lib,api,227,invoicing,invoicing.api.05,delta,"delta b0b481b9d..f55bc8614: +104/-18; services/api/src/api/invoices/editor_voucher_preview.py (Python, over propose_send_lines and build_credit_note; parity invoicing/editor_draft_send_lines and editor_credit_note_send_lines). The browser copy is left to the web chunk that renders the send confirm and the credit page (EXECUTOR web-copy rule); also web: apps/web/src/lib/invoices/editor/voucher-preview.ts (invoicing.web.04: the DraftVoucher types, and proposeDraftSendLines/useDraftSendLines over POST /invoices/editor/voucher-preview, api.invoices.editor_reads; DECISIONS invoicing.web.04)"
 src/lib/invoices/editor-payload.ts,lib,api,228,invoicing,invoicing.api.05,delta,delta b0b481b9d..f55bc8614: +56/-3; ported early by invoicing.api.04: apps/web/src/lib/invoices/editor-payload.ts (verbatim; browser only); its test file stays with invoicing.api.05
-src/lib/invoices/email-delivery-attention.ts,lib,api,90,invoicing,invoicing.api.23,todo,
+src/lib/invoices/email-delivery-attention.ts,lib,api,90,invoicing,invoicing.api.23,done,apps/web/src/lib/invoices/email-delivery-attention.ts (browser only); ported early by invoicing.delta.01
 src/lib/invoices/email-recipients.ts,lib,api,183,invoicing,invoicing.api.06,done,services/api/src/api/invoices/email_recipients.py (ported early by invoicing.api.01)
 src/lib/invoices/ensure-invoice-number.ts,lib,api,176,invoicing,invoicing.api.06,delta,delta b0b481b9d..f55bc8614: +126/-2; services/api/src/api/invoices/numbering.py ensure_invoice_number (ported early by invoicing.api.01)
 src/lib/invoices/fine-print.ts,lib,api,50,invoicing,invoicing.api.23,todo,
@@ -8516,7 +8516,7 @@ src/lib/invoices/match-payment-plan.ts,lib,api,297,invoicing,invoicing.api.07,de
 src/lib/invoices/migrated-deduction-apply.ts,lib,api,250,invoicing,invoicing.api.24,todo,
 src/lib/invoices/migrated-deduction-plan.ts,lib,api,382,invoicing,invoicing.api.25,todo,
 src/lib/invoices/migrated-deduction-reversal.ts,lib,api,93,invoicing,invoicing.api.25,todo,
-src/lib/invoices/next-number-preview.ts,lib,api,79,invoicing,invoicing.api.25,todo,
+src/lib/invoices/next-number-preview.ts,lib,api,79,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.ts (browser only); ported early by invoicing.delta.01
 src/lib/invoices/ocr-keys.ts,lib,api,168,invoicing,invoicing.api.07,delta,delta b0b481b9d..f55bc8614: +91/-16; services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs)
 src/lib/invoices/ocr-reference.ts,lib,api,116,invoicing,invoicing.api.07,delta,"delta b0b481b9d..f55bc8614: +79/-3; services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/ocr-reference.ts (verbatim, invoicing.web.04, with its TS tests as vitest)"
 src/lib/invoices/open-invoice-search.ts,lib,api,448,invoicing,invoicing.api.25,todo,

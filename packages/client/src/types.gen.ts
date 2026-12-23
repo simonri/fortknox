@@ -10510,6 +10510,34 @@ export type UpdateInvoiceResponses = {
   200: unknown;
 };
 
+export type CancelInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/cancel";
+};
+
+export type CancelInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelInvoiceError = CancelInvoiceErrors[keyof CancelInvoiceErrors];
+
+export type CancelInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type BookInvoiceRouteData = {
   body?: never;
   path: {
@@ -10720,34 +10748,6 @@ export type GetInvoiceRelatedDocumentsError =
   GetInvoiceRelatedDocumentsErrors[keyof GetInvoiceRelatedDocumentsErrors];
 
 export type GetInvoiceRelatedDocumentsResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type CancelInvoiceData = {
-  body?: never;
-  path: {
-    /**
-     * Invoice Id
-     */
-    invoice_id: string;
-  };
-  query?: never;
-  url: "/invoices/{invoice_id}/cancel";
-};
-
-export type CancelInvoiceErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type CancelInvoiceError = CancelInvoiceErrors[keyof CancelInvoiceErrors];
-
-export type CancelInvoiceResponses = {
   /**
    * Successful Response
    */

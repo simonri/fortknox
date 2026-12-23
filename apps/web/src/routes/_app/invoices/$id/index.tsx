@@ -1,9 +1,9 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/invoices/[id]/page.tsx (invoicing.web.01); its loading.tsx is the route's
-// pendingComponent (DetailPageSkeleton). Fortknox: the supabase-js reads and the cancel update go through
-// lib/invoices/detail-reads (api.invoices.detail_reads), fetch('/api/...') goes through apiFetch (the API path minus
-// /api), next/navigation's router is useAppRouter, next/link is the router's Link (HrefLink for the hrefs that carry a
+// Port of Accounted's src/app/(dashboard)/invoices/[id]/page.tsx (invoicing.web.01, delta.01); its loading.tsx is the
+// route's pendingComponent (DetailPageSkeleton). Fortknox: the supabase-js reads go through lib/invoices/detail-reads
+// (api.invoices.detail_reads), fetch('/api/...') goes through apiFetch (the API path minus /api) and a file download
+// through downloadFile, next/navigation's router is useAppRouter, next/link is the router's Link (HrefLink for the hrefs that carry a
 // query string), next-intl is use-intl. The page is
 // not keyed by the id: as in Next, it stays mounted while the pager steps, which the fetch-sequence and download-queue
 // guards below rely on. The PDF preview fetches the file through apiFetch and points the pre-opened tab at the blob,
@@ -32,51 +32,105 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
+import { PageHeader } from "@fortknox/ui/components/page-header";
+import { PageHeaderOverflowItems } from "@fortknox/ui/components/page-header-actions";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  CalendarClock,
-  CheckCircle,
-  ClipboardList,
-  Copy,
-  Download,
-  Eye,
-  FileCheck2,
-  FileText,
-  Loader2,
-  Lock,
-  Mail,
-  MoreHorizontal,
-  Pencil,
-  ReceiptText,
-  Send,
-  Trash2,
-  XCircle,
-} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { Link as HrefLink } from "@/components/auth/HrefLink";
-import CorrectionAffordance from "@/components/bookkeeping/CorrectionAffordance";
+import {
+  AccrualLineInfo,
+  useInvoiceAccrualSchedules,
+} from "@/components/bookkeeping/AccrualLineInfo";
+import { DocumentPreview } from "@/components/bookkeeping/DocumentPreview";
+import { DocumentViewButton } from "@/components/bookkeeping/DocumentViewButton";
+import { WithCorrection } from "@/components/bookkeeping/WithCorrection";
+import { CollectionCaseCard } from "@/components/collections/CollectionCaseCard";
+import {
+  useCaseWords,
+  useInvoiceCollection,
+} from "@/components/collections/case-client";
+import { usePendingCollectionsRun } from "@/components/collections/collections-run-client";
+import { OverdueCollectionBanner } from "@/components/collections/OverdueCollectionBanner";
+import { SendToCollectionDialog } from "@/components/collections/SendToCollectionDialog";
 import { DetailPager } from "@/components/common/DetailPager";
 import { DetailPageSkeleton } from "@/components/common/DetailPageSkeleton";
+import { CustomerLossDialog } from "@/components/customer-loss/CustomerLossDialog";
+import { CustomerLossNote } from "@/components/customer-loss/CustomerLossNote";
+import { RecoveredLossDialog } from "@/components/customer-loss/RecoveredLossDialog";
+import { useCustomerLoss } from "@/components/customer-loss/use-customer-loss";
+import {
+  ArrowDownTrayIcon,
+  ArrowTopRightOnSquareIcon,
+  ArrowUturnLeftIcon,
+  BanknotesIcon,
+  BellAlertIcon,
+  CalendarDaysIcon,
+  CheckCircleIcon,
+  ClipboardDocumentListIcon,
+  DocumentCheckIcon,
+  DocumentTextIcon,
+  EllipsisHorizontalIcon,
+  EnvelopeIcon,
+  ExclamationTriangleIcon,
+  EyeIcon,
+  LockClosedIcon,
+  PaperAirplaneIcon,
+  PencilIcon,
+  ScaleIcon,
+  SpinnerIcon,
+  Square2StackIcon,
+  TrashIcon,
+  XCircleIcon,
+} from "@/components/icons";
+import { InvoiceAttachmentsSection } from "@/components/invoices/InvoiceAttachmentsSection";
 import {
   InvoiceDeliveryHistory,
   type InvoiceDeliveryView,
 } from "@/components/invoices/InvoiceDeliveryHistory";
+import { InvoiceUnderlagSection } from "@/components/invoices/InvoiceUnderlagSection";
 import PaymentBookingDialog from "@/components/invoices/PaymentBookingDialog";
+import QuotePartDialog from "@/components/invoices/QuotePartDialog";
+import RefundCreditNoteDialog from "@/components/invoices/RefundCreditNoteDialog";
 import SendInvoiceDialog from "@/components/invoices/SendInvoiceDialog";
 import type { InvoiceWithRelations } from "@/components/invoices/types";
+import UncreditInvoiceDialog from "@/components/invoices/UncreditInvoiceDialog";
 import { VatTreatmentNotice } from "@/components/invoices/VatTreatmentNotice";
+import { SendReminderDialog } from "@/components/reminders/SendReminderDialog";
+import { useInvoiceReminderLadder } from "@/components/reminders/use-invoice-reminder-ladder";
+import { UsageLimitDialog } from "@/components/settings/UsageLimitDialog";
 import { AttnLine } from "@/components/ui/attn-line";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { LoadError, NotFoundState } from "@/components/ui/empty-state";
+import { RecordHeader } from "@/components/ui/record-header";
 import { useCapability, useCompany } from "@/contexts/CompanyContext";
-import { contentDispositionFilename } from "@/lib/api/content-disposition";
+import { apiUrl } from "@/lib/api-base-url";
+import { openApiFile } from "@/lib/bookkeeping/api-file";
 import { creditNoteNeedsJournalEntry } from "@/lib/bookkeeping/booking-mode";
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
+import { isCreditableInvoiceStatus } from "@/lib/bookkeeping/creditable-statuses";
+import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
+import { isOwedInvoiceStatus } from "@/lib/bookkeeping/matchable-statuses";
+import { isRegisteredFromBooks } from "@/lib/bookkeeping/registered-from-books";
+import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import { useBranding } from "@/lib/branding/brand-context";
+import { failureDescription } from "@/lib/browser/action-failure";
 import { openDeferredTab } from "@/lib/browser/deferred-tab";
-import { guardBrowserWrite } from "@/lib/company/tab-guard";
+import {
+  downloadFile,
+  RENDERED_DOWNLOAD_TIMEOUT_MS,
+} from "@/lib/browser/download-file";
+import { casePlacement } from "@/lib/collections/case-card";
+import {
+  remindersAside,
+  showSendToCollection,
+} from "@/lib/collections/invoice-entry";
+import { batchItemFor } from "@/lib/collections/overdue-banner";
+import { todayIsoStockholm } from "@/lib/dates/iso";
+import { DIGITAL_MAILBOX_PROVIDER_NAMES } from "@/lib/digital-mailboxes/sending-status";
+import type { DigitalMailboxProviderId } from "@/lib/digital-mailboxes/types";
 import { CAPABILITY } from "@/lib/entitlements/keys";
 import {
   type ErrorLocale,
@@ -84,10 +138,15 @@ import {
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { useIsInvoicer } from "@/lib/hooks/use-is-invoicer";
+import { normalizeOrgNumber } from "@/lib/invariants/org-number";
 import { canCopyInvoice } from "@/lib/invoices/copy-invoice";
+import {
+  creditNoteRefundedAmount,
+  planCreditNoteRefund,
+} from "@/lib/invoices/credit-note-refund-plan";
 import { getCreditNoteSendMode } from "@/lib/invoices/credit-note-send-mode";
 import {
-  cancelInvoice,
   fetchInvoicePaymentRows,
   fetchInvoicePaymentVouchers,
   fetchInvoicePayoutItems,
@@ -96,13 +155,24 @@ import {
   fetchInvoiceWithRelations,
   type ReminderHistoryRow,
 } from "@/lib/invoices/detail-reads";
+import { buildDetailVatRows } from "@/lib/invoices/detail-vat-rows";
+import {
+  EMPTY_INVOICE_MAILBOX_VIEW,
+  type InvoiceMailboxView,
+  type MailboxSendBlock,
+  mailboxSendActions,
+  parseInvoiceMailboxView,
+} from "@/lib/invoices/digital-mailbox-view";
 import { invoiceDisplayNumber, isTextLikeLine } from "@/lib/invoices/display";
 import {
   type DraftDownloadDecision,
   draftDownloadDecision,
 } from "@/lib/invoices/draft-download-decision";
 import { newEditorHref } from "@/lib/invoices/editor/new-editor-params";
+import { emailDeliveryAttention } from "@/lib/invoices/email-delivery-attention";
+import { offersInvoiceAttachments } from "@/lib/invoices/invoice-attachment-limits";
 import {
+  findArchivedInvoiceDelivery,
   type InvoicePdfRerenderReason,
   type InvoicePdfSource,
   invoiceDocumentCaveat,
@@ -111,24 +181,45 @@ import {
   resolveInvoicePdfSource,
 } from "@/lib/invoices/invoice-pdf-source";
 import { isEditableInvoiceDraft } from "@/lib/invoices/is-editable-draft";
+import {
+  continueInvoiceSeries,
+  readNextNumberPreview,
+  type SeriesContinuation,
+} from "@/lib/invoices/next-number-preview";
+import { isInvoiceOverdue, isInvoiceOwed } from "@/lib/invoices/overdue";
 import { isPaymentConfirmationEligible } from "@/lib/invoices/payment-confirmation";
 import {
   classifyPaymentHistoryGap,
   type PaymentVoucherRef,
 } from "@/lib/invoices/payment-history-gap";
+import { peppolDeliveryAttention } from "@/lib/invoices/peppol-attention";
+import { countTextRowsLeftOutOfPeppol } from "@/lib/invoices/peppol-lines";
+import { postalPlaceLine } from "@/lib/invoices/postal-address";
 import {
   effectiveQuoteStatus,
   isQuoteExpired,
+  quoteAwaitsSending,
+  quoteInvoicingProgress,
 } from "@/lib/invoices/quote-status";
-import { remindersActiveFor } from "@/lib/invoices/reminders-enabled";
+import {
+  REMINDERS_SENDING_ENABLED,
+  remindersActiveFor,
+} from "@/lib/invoices/reminders-enabled";
+import { isInvoiceResendEligible } from "@/lib/invoices/resend-eligibility";
 import { workTypeLabel } from "@/lib/invoices/rot-rut-rules";
 import { getAmountToPay, getDisplayTotal } from "@/lib/invoices/rounding";
+import {
+  invoiceRowStatus,
+  invoiceStatusDisplay,
+} from "@/lib/invoices/status-display";
 import { getVatTreatmentLabel } from "@/lib/invoices/vat-rules";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import { listContextKey } from "@/lib/navigation/list-context";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import type { StatusChip } from "@/lib/status-display";
+import type { UsageKind } from "@/lib/usage/summary";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
 import { getCountryName } from "@/lib/vat/country-codes";
 import type {
   Invoice,
@@ -162,6 +253,8 @@ interface PeppolDeliveryView {
   status_at: string;
   status_detail: string | null;
   provider_submission_id: string | null;
+  /** When the access point was handed the document; null while only staged. */
+  submitted_at: string | null;
 }
 const PEPPOL_STATUS_KEYS = new Set([
   "staged",
@@ -181,12 +274,12 @@ const PEPPOL_SENDABLE_STATUSES = new Set<InvoiceStatus>([
   "sent",
   "overdue",
 ]);
-// A delivery that ended without reaching the buyer; sending again stages a
-// new delivery that replaces it.
-const PEPPOL_FAILED_DELIVERY_STATUSES = new Set(["failed", "no_route"]);
-// How long the access point may hold a submission without news of delivery
-// before the page says so.
-const PEPPOL_UNCONFIRMED_AFTER_MS = 60 * 60 * 1000;
+
+// Why a "Skicka till Kivra/Billo" item is disabled, as invoice_detail keys.
+const MAILBOX_BLOCK_KEYS: Record<MailboxSendBlock, string> = {
+  recipient_unidentified: "mailbox_block_recipient_unidentified",
+  currency: "mailbox_block_currency",
+};
 
 // How long the preview waits for the PDF route to say whether it will render
 // before giving up and closing the placeholder tab. Generous: a cold
@@ -211,39 +304,95 @@ const RERENDER_CAVEAT_KEYS: Record<
 const itemHasAccrual = (item: InvoiceItem): boolean =>
   !!(item.accrual_period_start && item.accrual_period_end);
 
-const accrualMonth = (date: string): string => date.slice(0, 7);
-
 // In-row text actions inside DefRow values: always underlined so they read as
 // actions next to plain values, the hairline underline darkening on hover.
 const ROW_ACTION_CLASS =
-  "underline decoration-border underline-offset-4 transition-colors duration-150 hover:decoration-foreground disabled:opacity-50";
+  "underline decoration-foreground/25 underline-offset-4 transition-colors duration-150 hover:decoration-foreground disabled:opacity-50";
 
-// Same arithmetic as the list page's overdue chip, so both say the same days.
-function daysOverdue(dueDateStr: string): number {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const dueDate = new Date(dueDateStr);
-  dueDate.setHours(0, 0, 0, 0);
-  return Math.round(
-    (today.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24),
+/**
+ * The file the customer received, in the page as the file itself (V7: an
+ * external document is shown, never redrawn), with the way to open it in a
+ * tab of its own under it.
+ */
+function InvoiceSentDocument({
+  url,
+  label,
+  openLabel,
+}: {
+  url: string;
+  label: string;
+  openLabel: string;
+}) {
+  // Accounted pointed the frame at the route itself; the API takes a bearer
+  // token a frame cannot send, so the bytes come through apiFetch.
+  const [read, setRead] = useState<{ url: string; src: string | null } | null>(
+    null,
   );
-}
+  useEffect(() => {
+    let cancelled = false;
+    let src: string | null = null;
+    void (async () => {
+      try {
+        const response = await apiFetch(url);
+        const blob = response.ok ? await response.blob() : null;
+        if (cancelled) return;
+        src = blob ? URL.createObjectURL(blob) : null;
+        setRead({ url, src });
+      } catch {
+        if (!cancelled) setRead({ url, src: null });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (src) URL.revokeObjectURL(src);
+    };
+  }, [url]);
+  const current = read?.url === url ? read : null;
 
-/** Save a fetched file under `filename`, as the page's anchor-click download did. */
-function saveResponseBlob(blob: Blob, filename: string) {
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
+  const openLink = (
+    <a
+      href={apiUrl(url)}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => {
+        event.preventDefault();
+        void openApiFile(url, { newTab: true });
+      }}
+      className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+    >
+      {openLabel}
+    </a>
+  );
+  return (
+    <div className="overflow-hidden rounded-lg bg-control shadow-raised">
+      {!current ? (
+        <Skeleton className="h-[70vh] min-h-[420px] w-full" />
+      ) : current.src ? (
+        <DocumentPreview
+          src={`${current.src}#toolbar=0&navpanes=0&view=FitH`}
+          kind="pdf"
+          label={label}
+          fallback={<div className="p-4">{openLink}</div>}
+          className="block h-[70vh] min-h-[420px] w-full border-0 bg-white"
+        />
+      ) : (
+        <div className="p-4">{openLink}</div>
+      )}
+      <div className="flex items-center justify-end border-t-hairline px-3 py-2">
+        {openLink}
+      </div>
+    </div>
+  );
 }
 
 function InvoiceDetailPage({ id }: { id: string }) {
   const { canWrite } = useCanWrite();
-  const { company, isSandbox } = useCompany();
+  const { company, isSandbox, role: companyRole } = useCompany();
+  // The invoicing-only role reaches the invoice and nothing around it
+  // (lib/auth/invoicer-role.ts): the panels whose reads the server refuses
+  // for it (collections, kundförlust, the reminder ladder, Peppol and
+  // mailbox status, underlag, bilagor) are left out instead of failing.
+  const isInvoicer = useIsInvoicer();
   const canEmail = useCapability(CAPABILITY.email_send);
   const router = useAppRouter();
   const { toast } = useToast();
@@ -252,9 +401,22 @@ function InvoiceDetailPage({ id }: { id: string }) {
   // Begäran status labels are shared with the payout dialog on the list page.
   const tInvoices = useTranslations("invoices");
   const tCommon = useTranslations("common");
+  const tReminders = useTranslations("reminders_setup");
+  // The editor's sentence for a plan without email_send, so both say the same.
+  const tShell = useTranslations("invoice_editor_shell");
   const locale = useLocale();
+  const downloadLocale: ErrorLocale = locale.startsWith("sv") ? "sv" : "en";
+  const downloadFailureCopy = {
+    timeout: tCommon("download_timeout"),
+    network: tCommon("download_network"),
+  };
 
   const [invoice, setInvoice] = useState<InvoiceWithRelations | null>(null);
+  // The rows' periodisering schedules, for "Ändra periodisering".
+  const accrualSchedules = useInvoiceAccrualSchedules(
+    { invoiceId: id },
+    !!invoice?.items?.some(itemHasAccrual),
+  );
   const [reminders, setReminders] = useState<ReminderHistoryRow[]>([]);
   const [deliveries, setDeliveries] = useState<InvoiceDeliveryView[]>([]);
   // An empty deliveries list means "nothing was ever sent through Accounted".
@@ -287,6 +449,8 @@ function InvoiceDetailPage({ id }: { id: string }) {
       journal_entry_id: string | null;
       voucher_series: string | null;
       voucher_number: number | null;
+      // Settled by kvittning against a supplier invoice (invoice_payments.source 'setoff').
+      setoff?: boolean;
     }>
   >([]);
   // Posted payment vouchers keyed on this invoice, for the case where the
@@ -317,10 +481,25 @@ function InvoiceDetailPage({ id }: { id: string }) {
   // undefined = not fetched yet, null = nothing stored or unreadable.
   const [deductionPersonnummerMasked, setDeductionPersonnummerMasked] =
     useState<string | null | undefined>(undefined);
+  // crm#1131: the verifikat behind an invoice registered from the books, whose
+  // underlag is the original invoice. null until read, and for every other
+  // invoice. `documents` is null when the list could not be read, which must
+  // never be shown as "nothing attached".
+  const [registrationVoucher, setRegistrationVoucher] = useState<{
+    label: string | null;
+    documents: Array<{ id: string; file_name: string }> | null;
+  } | null>(null);
   const [creditNote, setCreditNote] = useState<Pick<
     Invoice,
     "id" | "invoice_number" | "status"
   > | null>(null);
+  // The credit note whose credit was undone (Ångra kreditering): kept with
+  // its number, so the invoice links it and is not credited again here.
+  const [undoneCreditNote, setUndoneCreditNote] = useState<Pick<
+    Invoice,
+    "id" | "invoice_number" | "status"
+  > | null>(null);
+  const [showUncreditDialog, setShowUncreditDialog] = useState(false);
   const [originalInvoice, setOriginalInvoice] = useState<Pick<
     Invoice,
     | "id"
@@ -341,6 +520,17 @@ function InvoiceDetailPage({ id }: { id: string }) {
     Invoice,
     "id" | "invoice_number" | "status"
   > | null>(null);
+  // crm#1196: every live invoice made from the quote, oldest first: a quote
+  // can be invoiced in parts, and the page shows invoiced so far.
+  const [quoteInvoices, setQuoteInvoices] = useState<
+    Array<{
+      id: string;
+      invoice_number: string | null;
+      status: string;
+      subtotal: number | null;
+    }>
+  >([]);
+  const [showQuotePartDialog, setShowQuotePartDialog] = useState(false);
   // Offert -> kundorder: the live order created from this quote, if any. Its
   // presence locks the decision and moves invoicing to the order.
   const [quoteOrder, setQuoteOrder] = useState<{
@@ -352,7 +542,13 @@ function InvoiceDetailPage({ id }: { id: string }) {
   const [showExpiredAcceptDialog, setShowExpiredAcceptDialog] = useState(false);
   const [showExpiredConvertDialog, setShowExpiredConvertDialog] =
     useState(false);
+  // crm#1202: a yes recorded on a quote the customer has not been sent is
+  // confirmed first (which action, so the dialog can name it).
+  const [unsentQuoteAction, setUnsentQuoteAction] = useState<
+    "accept" | "invoice" | "order" | null
+  >(null);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [showRefundDialog, setShowRefundDialog] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
   const [sendDialogMode, setSendDialogMode] = useState<"email" | "manual">(
     "email",
@@ -400,6 +596,11 @@ function InvoiceDetailPage({ id }: { id: string }) {
   const [isConverting, setIsConverting] = useState(false);
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed. With this invoice not on screen the page says so in
+  // place of it; the invoice already on screen stays, with one line above.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // No invoice under this id (deleted, or a wrong link): not a failure to retry.
+  const [notFound, setNotFound] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isDownloadingPeppol, setIsDownloadingPeppol] = useState(false);
@@ -408,9 +609,19 @@ function InvoiceDetailPage({ id }: { id: string }) {
     useState(false);
   const [showConfirmationSendDialog, setShowConfirmationSendDialog] =
     useState(false);
+  // "Skicka igen" (crm#1339): the archived invoice emailed once more as a copy.
+  const [showResendDialog, setShowResendDialog] = useState(false);
   const [isPreparingPeppol, setIsPreparingPeppol] = useState(false);
   const [isSendingPeppol, setIsSendingPeppol] = useState(false);
+  // A send stopped at what the month includes: the service to ask for more of.
+  const [usageCharge, setUsageCharge] = useState<{
+    kind: UsageKind;
+    included: number;
+    unitPriceOre: number;
+  } | null>(null);
   const [showPeppolSendDialog, setShowPeppolSendDialog] = useState(false);
+  // A file uploading into the Peppol dialog's Bilagor: the send waits (crm#1545).
+  const [peppolAttachmentsBusy, setPeppolAttachmentsBusy] = useState(false);
   // Whether this deployment has a contracted Access Point switched on; the
   // menu item stays a truthful "provider required" note otherwise.
   const [peppolTransportAvailable, setPeppolTransportAvailable] =
@@ -426,16 +637,71 @@ function InvoiceDetailPage({ id }: { id: string }) {
   const [peppolDeliveries, setPeppolDeliveries] = useState<
     PeppolDeliveryView[]
   >([]);
+  // The invoice the Peppol rows were read for: after a switch to another
+  // invoice whose read fails, the rows still belong to the previous one.
+  const [peppolDeliveriesFor, setPeppolDeliveriesFor] = useState<string | null>(
+    null,
+  );
   // When the deliveries were read: the clock the "not confirmed yet" line
   // measures against, set with the rows so rendering stays pure.
   const [peppolReadAt, setPeppolReadAt] = useState<number | null>(null);
+  // Kivra and Billo (lib/invoices/digital-mailbox-view.ts): the providers the
+  // company sends through, as this invoice can use them, and its dispatches.
+  // Kept with the invoice it was read for, so a pager step never shows
+  // another invoice's items or rows.
+  const [mailboxState, setMailboxState] = useState<{
+    invoiceId: string;
+    view: InvoiceMailboxView;
+  } | null>(null);
+  const [mailboxConfirmProvider, setMailboxConfirmProvider] =
+    useState<DigitalMailboxProviderId | null>(null);
+  const [isSendingMailbox, setIsSendingMailbox] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Collections: the invoice's case and the handover dialog. Only a customer
+  // invoice of our own can have one; the read is an obligation path and
+  // renders an open case whatever the start gates say.
+  const collectionEligible =
+    !isInvoicer &&
+    !!invoice &&
+    (invoice.document_type ?? "invoice") === "invoice" &&
+    !isCreditNoteDocument(invoice) &&
+    !invoice.is_self_billed;
+  const collection = useInvoiceCollection(id, collectionEligible);
+  const { tp: tCollections, words: collectionWords } = useCaseWords(
+    collection.data?.availability.displayName ?? null,
+  );
+  const [showCollectionDialog, setShowCollectionDialog] = useState(false);
+  // "Skicka påminnelse" (accounted#104): one reminder now, picked by a person.
+  const [showReminderDialog, setShowReminderDialog] = useState(false);
+  // Bumped when the handover dialog closes: the overdue banner reads its bank check again.
+  const [collectionCheckKey, setCollectionCheckKey] = useState(0);
+  // Today's pending collections run, read only where the ladder proposes one:
+  // an invoice it proposes points to the run instead of a send of its own.
+  const collectionsRun = usePendingCollectionsRun(
+    company?.id,
+    collection.data?.availability.start === "ready" &&
+      collection.data.availability.connection?.ladderMode === "staged",
+  );
+  // Kundförlust (lib/customer-loss, behind CUSTOMER_LOSS_ENABLED): the same
+  // invoices as collections, once issued. Decisions already made show
+  // whatever the flag says; the menu entries only while it is on.
+  const customerLossEligible =
+    collectionEligible &&
+    invoice?.status !== "draft" &&
+    invoice?.status !== "cancelled";
+  const customerLoss = useCustomerLoss(id, customerLossEligible);
+  const tLoss = useTranslations("customer_loss");
+  const [showLossDialog, setShowLossDialog] = useState(false);
+  const [showRecoveryDialog, setShowRecoveryDialog] = useState(false);
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [nextNumberPreview, setNextNumberPreview] = useState<string | null>(
     null,
   );
+  // Set when the series already has a higher number: the confirm continues it.
+  const [seriesContinuation, setSeriesContinuation] =
+    useState<SeriesContinuation | null>(null);
   const [oreRounding, setOreRounding] = useState<boolean>(true);
   const [vatRegistered, setVatRegistered] = useState<boolean>(true);
   const [accountingMethod, setAccountingMethod] = useState<"accrual" | "cash">(
@@ -457,11 +723,6 @@ function InvoiceDetailPage({ id }: { id: string }) {
       settings.accounting_method === "cash" ? "cash" : "accrual",
     );
     setDeferInvoiceBooking(!!settings.defer_invoice_booking);
-    setReminderDays([
-      settings.reminder_days_level_1 ?? 15,
-      settings.reminder_days_level_2 ?? 30,
-      settings.reminder_days_level_3 ?? 45,
-    ]);
     setAutoRemindersEnabled(
       remindersActiveFor(settings.send_invoice_reminders),
     );
@@ -470,17 +731,40 @@ function InvoiceDetailPage({ id }: { id: string }) {
   const [bookVoucherPreview, setBookVoucherPreview] = useState<string | null>(
     null,
   );
-  const [reminderDays, setReminderDays] = useState<[number, number, number]>([
-    15, 30, 45,
-  ]);
   // null = settings row not loaded; don't promise a reminder schedule then.
   // Otherwise the product-wide kill switch AND the company toggle (crm#95):
   // the toggle alone defaults to on and would claim a schedule nothing runs.
   const [autoRemindersEnabled, setAutoRemindersEnabled] = useState<
     boolean | null
   >(null);
+  // Reminders on still remind only the invoices the ladder follows (dated
+  // after the turn-on, sent from Accounted, nothing stopping it): asked of
+  // the policy for this invoice, and read again when its history grows.
+  // Read for every invoice still owed (isInvoiceOwed), partly paid included:
+  // the policy reminds those too.
+  const reminderLadder = useInvoiceReminderLadder(
+    id,
+    !isInvoicer &&
+      autoRemindersEnabled === true &&
+      invoice?.id === id &&
+      isInvoiceOwed(invoice),
+    reminders.length,
+  );
 
-  const statusLabel = (status: InvoiceStatus): string => t(`status_${status}`);
+  // The plain status, as every invoice surface shows it (lib/invoices/status-display.ts).
+  const baseStatus = (
+    status: InvoiceStatus,
+  ): { label: string; exception: boolean; variant?: StatusChip } => {
+    const display = invoiceStatusDisplay(status);
+    if (!display) return { label: status, exception: false };
+    return {
+      label: tInvoices(display.labelKey),
+      exception: display.chip !== null,
+      variant: display.chip ?? undefined,
+    };
+  };
+  const statusLabel = (status: InvoiceStatus): string =>
+    baseStatus(status).label;
   const reminderLevelLabel = (level: 1 | 2 | 3): string =>
     t(`reminder_level_${level}`);
 
@@ -500,11 +784,12 @@ function InvoiceDetailPage({ id }: { id: string }) {
     if (!invoice || invoice.id !== id) return;
     const eligible =
       (!invoice.document_type || invoice.document_type === "invoice") &&
-      !invoice.credited_invoice_id &&
+      !isCreditNoteDocument(invoice) &&
       !invoice.is_self_billed;
-    if (!eligible) return;
+    if (!eligible || isInvoicer) return;
     void loadPeppolDeliveries();
-  }, [id, invoice?.id, invoice?.status, invoice?.invoice_number]);
+    void loadMailbox();
+  }, [id, invoice?.id, invoice?.status, invoice?.invoice_number, isInvoicer]);
 
   /**
    * Read the delivery history, keeping "read failed" distinct from "nothing
@@ -547,6 +832,34 @@ function InvoiceDetailPage({ id }: { id: string }) {
     }
   }
 
+  /**
+   * The documents of the verifikat behind an invoice registered from the
+   * books (crm#1131), through the read the verifikat page lists them with;
+   * its label comes with the related documents. Each half degrades on its
+   * own: without a label the link is unnamed, and an unreadable document list
+   * (null) says nothing about underlag.
+   */
+  async function loadRegistrationDocuments(
+    journalEntryId: string,
+  ): Promise<Array<{ id: string; file_name: string }> | null> {
+    try {
+      const response = await apiFetch(
+        `/documents?journal_entry_id=${encodeURIComponent(journalEntryId)}&current_only=true`,
+      );
+      if (!response.ok) return null;
+      const payload = (await response.json()) as {
+        data?: Array<{ id: string; file_name: string }>;
+      };
+      if (!Array.isArray(payload.data)) return null;
+      return payload.data.map((doc) => ({
+        id: doc.id,
+        file_name: doc.file_name,
+      }));
+    } catch {
+      return null;
+    }
+  }
+
   async function retryLoadDeliveries() {
     const result = await loadDeliveries();
     setDeliveries(result.deliveries);
@@ -565,6 +878,8 @@ function InvoiceDetailPage({ id }: { id: string }) {
       setIsLoading(true);
       // A different invoice: never let the previous one's mask show on it.
       setDeductionPersonnummerMasked(undefined);
+      // Nor the previous one's original documents.
+      setRegistrationVoucher(null);
     }
 
     const deliveriesPromise = loadDeliveries();
@@ -596,18 +911,20 @@ function InvoiceDetailPage({ id }: { id: string }) {
     ]);
 
     // A newer fetch owns the page now (pager step or later refresh): commit
-    // nothing from this one, not even the not-found redirect.
+    // nothing from this one, not even the failure state.
     if (seq !== fetchSeqRef.current) return;
 
     if (error || !data) {
-      toast({
-        title: t("load_failed_title"),
-        description: t("load_failed_description"),
-        variant: "destructive",
-      });
-      router.push("/invoices");
+      // 404 is .single()'s PGRST116: no row matched (another company's
+      // invoice is hidden the same way).
+      const missing = (!error && !data) || error?.status === 404;
+      setNotFound(missing);
+      setLoadFailed(!missing);
+      setIsLoading(false);
       return;
     }
+    setNotFound(false);
+    setLoadFailed(false);
 
     // Sort items by sort_order
     if (data.items) {
@@ -634,6 +951,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
           journal_entry_id: p.journal_entry_id,
           voucher_series: p.journal_entries?.voucher_series ?? null,
           voucher_number: p.journal_entries?.voucher_number ?? null,
+          setoff: p.source === "setoff",
         })),
       );
     }
@@ -671,21 +989,37 @@ function InvoiceDetailPage({ id }: { id: string }) {
         ? loadDeductionPersonnummerMasked()
         : Promise.resolve(null),
       fetchInvoiceRelatedDocuments(id),
-    ]).then(([personnummerMasked, related]) => {
+      isRegisteredFromBooks(data, data.items) && data.journal_entry_id
+        ? loadRegistrationDocuments(data.journal_entry_id)
+        : undefined,
+    ]).then(([personnummerMasked, related, registrationDocuments]) => {
       // Deferred writes need the same guard: they land after first paint
       // and would otherwise attach the previous invoice's related documents
       // to the one the pager has since navigated to.
       if (seq !== fetchSeqRef.current) return;
       setDeductionPersonnummerMasked(personnummerMasked);
       setCreditNote(related.data?.credit_note ?? null);
+      setUndoneCreditNote(related.data?.undone_credit_note ?? null);
       if (related.data?.original_invoice) {
         setOriginalInvoice(related.data.original_invoice);
       }
       if (related.data?.converted_from) {
         setConvertedFromInvoice(related.data.converted_from);
       }
-      setQuoteInvoice(related.data?.quote_invoice ?? null);
+      const quoteRows = related.data?.quote_invoices ?? [];
+      setQuoteInvoice(quoteRows[0] ?? null);
+      setQuoteInvoices([...quoteRows].reverse());
       setQuoteOrder(related.data?.quote_order ?? null);
+      const voucher = related.data?.registration_voucher;
+      setRegistrationVoucher(
+        registrationDocuments === undefined
+          ? null
+          : {
+              label:
+                voucher?.voucher_number != null ? formatVoucher(voucher) : null,
+              documents: registrationDocuments,
+            },
+      );
     });
   }
 
@@ -714,14 +1048,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
       });
       const data = await response.json();
       if (!response.ok) {
-        // data.error is a structured object for this route; only strings are
-        // usable as a toast message.
-        const message =
-          typeof data.error === "string"
-            ? data.error
-            : typeof data.error?.message === "string"
-              ? data.error.message
-              : t("book_failed_fallback");
+        const message = getUserErrorMessage(data, {
+          locale: locale as ErrorLocale,
+          fallback: t("book_failed_fallback"),
+        });
         throw new Error(message);
       }
       if (Array.isArray(data.warnings) && data.warnings.length > 0) {
@@ -754,15 +1084,8 @@ function InvoiceDetailPage({ id }: { id: string }) {
     }
   }
 
-  // The page sets two statuses: 'sent' (följesedel) through the mark-sent
-  // route, 'cancelled' (proforma, offert, draft) through the cancel route.
   async function updateStatus(status: "sent" | "cancelled") {
     if (!invoice) return;
-    // Cross-tab guard (WL-09): the cancel write goes straight to the row, so
-    // consult the tab guard explicitly. On a mismatch the blocking dialog
-    // raised by guardBrowserWrite is the user feedback; nothing is written.
-    if (!guardBrowserWrite()) return;
-
     setIsUpdating(true);
 
     try {
@@ -773,20 +1096,28 @@ function InvoiceDetailPage({ id }: { id: string }) {
         });
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || t("mark_sent_failed_fallback"));
+          throw new Error(
+            getUserErrorMessage(data, {
+              locale: locale as ErrorLocale,
+              fallback: t("mark_sent_failed_fallback"),
+            }),
+          );
         }
       } else {
-        // Only drafts, proformas and quotes can be cancelled directly: sent/overdue/paid
-        // invoices have committed journal entries and require a credit note instead
-        if (invoice.status !== "draft") {
-          const docType = (invoice.document_type ||
-            "invoice") as InvoiceDocumentType;
-          if (docType !== "proforma" && docType !== "quote") {
-            throw new Error(t("cancel_posted_error"));
-          }
+        // Only a quote or a proforma is cancelled here (the menu offers
+        // nothing else); the route refuses the rest and records who did it.
+        const response = await apiFetch(`/invoices/${invoice.id}/cancel`, {
+          method: "POST",
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+          throw new Error(
+            getUserErrorMessage(data, {
+              context: "invoice",
+              statusCode: response.status,
+            }) || t("fallback_try_again"),
+          );
         }
-        const { error } = await cancelInvoice(invoice.id);
-        if (error) throw new Error(error.message);
       }
 
       toast({
@@ -879,6 +1210,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
    *  startQuoteConvert; an accepted quote past valid_until converts directly. */
   function startQuoteOrder() {
     if (!invoice) return;
+    if (quoteAwaitsSending(invoice)) {
+      setUnsentQuoteAction("order");
+      return;
+    }
     if (isQuoteExpired(invoice)) {
       setShowExpiredOrderDialog(true);
       return;
@@ -987,6 +1322,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
 
   function acceptQuote() {
     if (!invoice) return;
+    if (quoteAwaitsSending(invoice)) {
+      setUnsentQuoteAction("accept");
+      return;
+    }
     if (isQuoteExpired(invoice)) {
       setShowExpiredAcceptDialog(true);
       return;
@@ -998,6 +1337,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
    *  accepted quote past valid_until is not expired and converts directly. */
   function startQuoteConvert() {
     if (!invoice) return;
+    if (quoteAwaitsSending(invoice)) {
+      setUnsentQuoteAction("invoice");
+      return;
+    }
     if (isQuoteExpired(invoice)) {
       setShowExpiredConvertDialog(true);
       return;
@@ -1027,32 +1370,30 @@ function InvoiceDetailPage({ id }: { id: string }) {
     setIsDownloading(true);
 
     try {
-      const response = await apiFetch(source.url);
+      const result = await downloadFile({
+        url: apiUrl(source.url),
+        filename: `faktura-${invoice.invoice_number ?? `utkast-${invoice.id.slice(0, 8)}`}.pdf`,
+        preferServerFilename: true,
+        locale: downloadLocale,
+        errorContext: "invoice",
+        timeoutMs: RENDERED_DOWNLOAD_TIMEOUT_MS,
+      });
 
-      if (!response.ok) {
+      if (!result.ok) {
         // A missing archive is not a generation failure and must not offer a
         // silent substitute: hand the choice back to the user.
-        if (source.kind === "archived") {
+        if (result.reason === "server" && source.kind === "archived") {
           setPdfIntent("download");
           setPdfArchiveIssue("document");
           return;
         }
         toast({
           title: t("pdf_download_failed_title"),
-          description: await describePdfRouteFailure(response),
+          description: failureDescription(result, downloadFailureCopy),
           variant: "destructive",
         });
         return;
       }
-
-      const blob = await response.blob();
-      saveResponseBlob(
-        blob,
-        contentDispositionFilename(
-          response.headers.get("Content-Disposition"),
-        ) ??
-          `faktura-${invoice.invoice_number ?? `utkast-${invoice.id.slice(0, 8)}`}.pdf`,
-      );
 
       const caveat = invoiceDocumentCaveat(source);
       if (caveat) {
@@ -1117,6 +1458,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
         invoiceStatus: invoice.status,
         deliveriesLoaded: !deliveriesUnreadable,
         deliveries,
+        archivedThroughInvoice: isInvoicer,
       }),
     );
   }
@@ -1132,22 +1474,22 @@ function InvoiceDetailPage({ id }: { id: string }) {
     setIsDownloadingConfirmation(true);
 
     try {
-      const response = await apiFetch(source.url);
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { code?: string; message?: string; message_en?: string };
-        } | null;
-        throw body?.error ?? new Error(t("pdf_generate_failed"));
+      const result = await downloadFile({
+        url: apiUrl(source.url),
+        filename: `Betalningsbekraftelse-${invoice.invoice_number ?? invoice.id.slice(0, 8)}.pdf`,
+        preferServerFilename: true,
+        locale: downloadLocale,
+        errorContext: "invoice",
+        timeoutMs: RENDERED_DOWNLOAD_TIMEOUT_MS,
+      });
+      if (!result.ok) {
+        toast({
+          title: t("pdf_download_failed_title"),
+          description: failureDescription(result, downloadFailureCopy),
+          variant: "destructive",
+        });
+        return;
       }
-
-      const blob = await response.blob();
-      saveResponseBlob(
-        blob,
-        contentDispositionFilename(
-          response.headers.get("Content-Disposition"),
-        ) ??
-          `Betalningsbekraftelse-${invoice.invoice_number ?? invoice.id.slice(0, 8)}.pdf`,
-      );
 
       toast({
         title: t("payment_confirmation_downloaded_title"),
@@ -1205,30 +1547,85 @@ function InvoiceDetailPage({ id }: { id: string }) {
     }
   }
 
+  /**
+   * Email the invoice to the customer again (crm#1339): the archived PDF they
+   * were first sent, marked as a copy. Confirmed up front; the new send then
+   * shows in the delivery history.
+   */
+  async function resendInvoice() {
+    if (!invoice) return;
+    try {
+      const response = await apiFetch(`/invoices/${invoice.id}/resend`, {
+        method: "POST",
+      });
+      const body = (await response.json().catch(() => null)) as {
+        error?: { code?: string; message?: string; message_en?: string };
+      } | null;
+      if (!response.ok) {
+        throw body?.error ?? new Error(t("resend_failed_description"));
+      }
+
+      toast({
+        title: t("resend_sent_title"),
+        description: t("resend_sent_description", {
+          email: invoice.customer?.email ?? "",
+        }),
+      });
+      await retryLoadDeliveries();
+    } catch (error) {
+      toast({
+        title: t("resend_failed_title"),
+        description: getUserErrorMessage(error, {
+          context: "invoice",
+          locale: locale.startsWith("sv") ? "sv" : "en",
+        }),
+        variant: "destructive",
+      });
+    }
+  }
+
+  /**
+   * The Peppol XML. A draft without a number downloads as a marked preview
+   * with a placeholder number and OCR (accounted#44), never sendable.
+   */
   async function downloadPeppolXml() {
     if (!invoice) return;
+    const preview = !invoice.invoice_number;
     setIsDownloadingPeppol(true);
 
     try {
-      const response = await apiFetch(`/invoices/${invoice.id}/peppol`);
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { code?: string; message?: string; message_en?: string };
-        } | null;
-        throw body?.error ?? new Error(t("peppol_download_failed_description"));
+      const result = await downloadFile({
+        url: apiUrl(
+          `/invoices/${invoice.id}/peppol${preview ? "?preview=1" : ""}`,
+        ),
+        filename: preview
+          ? `peppol-invoice-preview-${invoice.id}.xml`
+          : `peppol-invoice-${invoice.invoice_number}.xml`,
+        preferServerFilename: true,
+        locale: downloadLocale,
+        errorContext: "invoice",
+        timeoutMs: RENDERED_DOWNLOAD_TIMEOUT_MS,
+      });
+      if (!result.ok) {
+        toast({
+          title: t("peppol_download_failed_title"),
+          description: failureDescription(result, downloadFailureCopy),
+          variant: "destructive",
+        });
+        return;
       }
 
-      const blob = await response.blob();
-      saveResponseBlob(
-        blob,
-        contentDispositionFilename(
-          response.headers.get("Content-Disposition"),
-        ) ?? `peppol-invoice-${invoice.invoice_number ?? invoice.id}.xml`,
-      );
-
       toast({
-        title: t("peppol_downloaded_title"),
-        description: t("peppol_downloaded_description"),
+        title: t(
+          preview
+            ? "peppol_preview_downloaded_title"
+            : "peppol_downloaded_title",
+        ),
+        description: t(
+          preview
+            ? "peppol_preview_downloaded_description"
+            : "peppol_downloaded_description",
+        ),
       });
     } catch (error) {
       toast({
@@ -1288,9 +1685,10 @@ function InvoiceDetailPage({ id }: { id: string }) {
   }
 
   async function loadPeppolDeliveries() {
+    const forId = id;
     try {
       const response = await apiFetch(
-        `/invoices/${encodeURIComponent(id)}/peppol/deliveries`,
+        `/invoices/${encodeURIComponent(forId)}/peppol/deliveries`,
       );
       if (!response.ok) return;
       const payload = (await response.json()) as {
@@ -1308,12 +1706,107 @@ function InvoiceDetailPage({ id }: { id: string }) {
         a.status_at < b.status_at ? 1 : a.status_at > b.status_at ? -1 : 0,
       );
       setPeppolDeliveries(rows);
+      setPeppolDeliveriesFor(forId);
       setPeppolReadAt(Date.now());
       setPeppolTransportAvailable(payload.transport?.available === true);
       setPeppolAccess(payload.access ?? null);
     } catch {
       // Peppol status is supplementary; the page stays usable without it.
     }
+  }
+
+  async function loadMailbox() {
+    const forId = id;
+    try {
+      const response = await apiFetch(
+        `/invoices/${encodeURIComponent(forId)}/digital-mailbox`,
+      );
+      if (!response.ok) return;
+      setMailboxState({
+        invoiceId: forId,
+        view: parseInvoiceMailboxView(await response.json()),
+      });
+    } catch {
+      // Supplementary, like the Peppol status: the page works without it.
+    }
+  }
+
+  /**
+   * Send to the customer's Kivra or Billo mailbox. A draft is issued on the
+   * way (numbered, booked, PDF archived) after every refusing check; a
+   * customer without a mailbox there leaves it a draft. A delivery that
+   * fails after the issue leaves an issued invoice: sending again resends it.
+   */
+  async function sendToMailbox(provider: DigitalMailboxProviderId) {
+    if (!invoice) return;
+    const providerName = DIGITAL_MAILBOX_PROVIDER_NAMES[provider];
+    const errorLocale: ErrorLocale = locale.startsWith("sv") ? "sv" : "en";
+    setIsSendingMailbox(true);
+    try {
+      const response = await apiFetch(
+        `/invoices/${encodeURIComponent(invoice.id)}/digital-mailbox/send`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider }),
+        },
+      );
+      const body = (await response.json().catch(() => null)) as {
+        data?: { issued?: boolean; journal_entry_id?: string | null };
+        error?: {
+          code?: string;
+          details?: { included?: number; unit_price_ore?: number };
+        };
+      } | null;
+      if (body?.error?.code === "USAGE_LIMIT_REACHED") {
+        setUsageCharge({
+          kind: `${provider}_send`,
+          included: body.error.details?.included ?? 0,
+          unitPriceOre: body.error.details?.unit_price_ore ?? 0,
+        });
+      } else if (!response.ok) {
+        toast({
+          title: t("mailbox_send_failed_title", { provider: providerName }),
+          description: getUserErrorMessage(
+            body ?? new Error(`HTTP ${response.status}`),
+            {
+              locale: errorLocale,
+              context: "invoice",
+              statusCode: response.status,
+            },
+          ),
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: t("mailbox_sent_title", { provider: providerName }),
+          description: body?.data?.issued
+            ? t(
+                body.data.journal_entry_id
+                  ? "mailbox_sent_issued_booked"
+                  : "mailbox_sent_issued",
+                { provider: providerName },
+              )
+            : t("mailbox_sent_description", { provider: providerName }),
+        });
+      }
+    } catch (error) {
+      toast({
+        title: t("mailbox_send_failed_title", { provider: providerName }),
+        description: getUserErrorMessage(error, {
+          locale: errorLocale,
+          context: "invoice",
+        }),
+        variant: "destructive",
+      });
+    } finally {
+      setIsSendingMailbox(false);
+      setMailboxConfirmProvider(null);
+    }
+    // Sent or not, the send may have issued the draft and logged a
+    // dispatch: show where the invoice stands.
+    await fetchInvoice();
+    await loadMailbox();
   }
 
   async function sendViaPeppol() {
@@ -1329,8 +1822,22 @@ function InvoiceDetailPage({ id }: { id: string }) {
           already_submitted?: boolean;
           issuance?: { ok: boolean } | null;
         };
-        error?: { code?: string; message?: string; message_en?: string };
+        error?: {
+          code?: string;
+          message?: string;
+          message_en?: string;
+          details?: { included?: number; unit_price_ore?: number };
+        };
       } | null;
+      if (body?.error?.code === "USAGE_LIMIT_REACHED") {
+        setShowPeppolSendDialog(false);
+        setUsageCharge({
+          kind: "peppol_send",
+          included: body.error.details?.included ?? 0,
+          unitPriceOre: body.error.details?.unit_price_ore ?? 0,
+        });
+        return;
+      }
       if (!response.ok) {
         throw body?.error ?? new Error(t("peppol_send_failed_description"));
       }
@@ -1535,6 +2042,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
         invoiceStatus: invoice.status,
         deliveriesLoaded: !deliveriesUnreadable,
         deliveries,
+        archivedThroughInvoice: isInvoicer,
       }),
     );
   }
@@ -1553,6 +2061,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
       invoiceStatus: invoice.status,
       deliveriesLoaded: result.ok,
       deliveries: result.deliveries,
+      archivedThroughInvoice: isInvoicer,
     });
     // The retry is a second attempt at what the user asked for, not a switch to
     // the other mechanism. A preview retry re-resolves the source first, so the
@@ -1583,27 +2092,21 @@ function InvoiceDetailPage({ id }: { id: string }) {
   }
 
   // Open the finalize dialog and peek the next F-number so the user can see
-  // which number they'll get before committing. Read-only (peek_next_invoice_number);
-  // the real number is allocated atomically on confirm and may differ by one if
-  // another invoice is created in between.
+  // which number they'll get before committing. Read-only; the real number is
+  // allocated atomically on confirm and may differ by one if another invoice
+  // is created in between. When the series already has a higher number (an
+  // import), the dialog offers the number that continues it instead.
   async function openFinalizeDialog() {
     if (refuseWithoutCustomer()) return;
     setNextNumberPreview(null);
+    setSeriesContinuation(null);
     setShowFinalizeDialog(true);
     try {
       const r = await apiFetch("/invoices/next-number?document_type=invoice");
       if (r.ok) {
-        const json = await r.json();
-        const preview = json?.data?.preview;
-        // Only show a value that looks like a real invoice number. Guards the
-        // preview against an unexpected/oversized API response being rendered
-        // verbatim, a short alphanumeric token (optional series prefix), never
-        // free-form text.
-        setNextNumberPreview(
-          typeof preview === "string" && /^[A-Za-z0-9-]{1,32}$/.test(preview)
-            ? preview
-            : null,
-        );
+        const read = readNextNumberPreview(await r.json());
+        setNextNumberPreview(read.preview);
+        setSeriesContinuation(read.continuation);
       }
     } catch {
       // Best-effort preview; the dialog still works without it.
@@ -1619,6 +2122,14 @@ function InvoiceDetailPage({ id }: { id: string }) {
     setIsFinalizing(true);
 
     try {
+      // The confirm said where the series continues: save it first, so the
+      // number below is the one the dialog showed.
+      if (seriesContinuation) {
+        const continued = await continueInvoiceSeries(seriesContinuation);
+        if (!continued.ok)
+          throw new Error(getUserErrorMessage(continued.error));
+      }
+
       const response = await apiFetch(`/invoices/${invoice.id}/finalize`, {
         method: "POST",
       });
@@ -1626,7 +2137,12 @@ function InvoiceDetailPage({ id }: { id: string }) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error?.message || t("fallback_try_again"));
+        throw new Error(
+          getUserErrorMessage(data, {
+            locale: locale as ErrorLocale,
+            fallback: t("fallback_try_again"),
+          }),
+        );
       }
 
       toast({
@@ -1664,7 +2180,12 @@ function InvoiceDetailPage({ id }: { id: string }) {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error?.message || t("cancel_failed_fallback"));
+        throw new Error(
+          getUserErrorMessage(data, {
+            locale: locale as ErrorLocale,
+            fallback: t("cancel_failed_fallback"),
+          }),
+        );
       }
 
       // Unnumbered drafts are hard deleted ("Ta bort"); numbered drafts are
@@ -1709,8 +2230,27 @@ function InvoiceDetailPage({ id }: { id: string }) {
     return <DetailPageSkeleton cards={3} />;
   }
 
-  if (!invoice) {
-    return null;
+  // A pager step that failed leaves the previous invoice in state: never show
+  // it under this id.
+  if (!invoice || ((loadFailed || notFound) && invoice.id !== id)) {
+    if (!loadFailed && !notFound) return null;
+    return (
+      <div className="space-y-8">
+        <PageHeader title={tInvoices("title")} />
+        {notFound ? (
+          <NotFoundState
+            title={t("not_found")}
+            backHref="/invoices"
+            backLabel={tCommon("back_to_list")}
+          />
+        ) : (
+          <LoadError
+            title={t("load_failed_title")}
+            onRetry={() => void fetchInvoice()}
+          />
+        )}
+      </div>
+    );
   }
 
   // Null when the customer was deleted (invoices.customer_id is ON DELETE SET
@@ -1725,11 +2265,38 @@ function InvoiceDetailPage({ id }: { id: string }) {
   // Offert: the effective status (expired is derived, never stored) and what
   // can still happen to it. Once an invoice exists the decision is final.
   const quoteStatus = isQuote ? effectiveQuoteStatus(invoice) : null;
+  // crm#1196: a quote is invoiced, whole or in parts, until fully invoiced.
+  // The first invoice locks its decision and the kundorder path
+  // (canDecideQuote); a part needs the customer's yes recorded first.
+  const quoteProgress = isQuote
+    ? quoteInvoicingProgress(invoice, quoteInvoices)
+    : null;
+  const canInvoiceQuote =
+    isQuote &&
+    invoice.status !== "cancelled" &&
+    !quoteOrder &&
+    quoteStatus !== "declined" &&
+    !quoteProgress?.fullyInvoiced;
+  const canPartInvoiceQuote =
+    canInvoiceQuote &&
+    quoteStatus === "accepted" &&
+    (quoteProgress?.quoteSubtotal ?? 0) > 0;
+
   const canDecideQuote =
     isQuote && invoice.status !== "cancelled" && !quoteInvoice && !quoteOrder;
   const canConvertQuote = canDecideQuote && quoteStatus !== "declined";
+  // crm#1202: an unsent quote's one next step is sending it (convention 9).
+  // Accept and Skapa faktura move into the menu until it has gone out or the
+  // customer has said yes, and confirm there (unsentQuoteAction).
+  const quoteDecisionInMenu = isQuote && quoteAwaitsSending(invoice);
   // #1693: only a fully paid faktura has a betalningsbekräftelse to offer.
   const canSendPaymentConfirmation = isPaymentConfirmationEligible(invoice);
+  // crm#1339: only an unpaid invoice whose emailed file is in the archive can
+  // be sent again; the route reads the same two rules.
+  const resendDelivery = deliveriesUnreadable
+    ? null
+    : findArchivedInvoiceDelivery(deliveries);
+  const canResend = isInvoiceResendEligible(invoice) && resendDelivery !== null;
   // Paid header but no payment row (#2213): the row must state where the
   // payment lives instead of implying none happened. When vouchers settled
   // the invoice here without a row, they stand in for the rows.
@@ -1751,7 +2318,14 @@ function InvoiceDetailPage({ id }: { id: string }) {
           voucher_number: v.voucher_number,
         }))
       : payments;
-  const isCreditNote = !!invoice.credited_invoice_id;
+  const isCreditNote = isCreditNoteDocument(invoice);
+  // What the customer has tillgodo on this credit note (follow-up of
+  // crm#1435): the same rule the mark-paid door records the refund by.
+  const refundPlan =
+    isCreditNote && originalInvoice
+      ? planCreditNoteRefund(invoice, originalInvoice)
+      : null;
+  const refundedAmount = creditNoteRefundedAmount(invoice);
   const booksOnIssue = isCreditNote
     ? !!originalInvoice &&
       creditNoteNeedsJournalEntry(accountingMethod, originalInvoice)
@@ -1793,6 +2367,26 @@ function InvoiceDetailPage({ id }: { id: string }) {
   // Self-billing invoices we received: the document is the counterparty's, so
   // there is no own PDF to render and no send step: it arrives already booked.
   const isSelfBilled = !!invoice.is_self_billed;
+  // crm#1131: registered from the books (issued in another system, linked to
+  // the verifikat that booked it, no lines here). The invoice is the original
+  // kept as underlag on that verifikat, not a render of this row.
+  const registeredFromBooks = isRegisteredFromBooks(invoice, invoice.items);
+  const registrationDocuments = registeredFromBooks
+    ? (registrationVoucher?.documents ?? null)
+    : null;
+  // The link to that verifikat inside the sentence that replaces the lines.
+  const registrationVoucherLink = (chunks: React.ReactNode) => (
+    <Link
+      to={`/bookkeeping/${invoice.journal_entry_id}` as string}
+      className={cn(ROW_ACTION_CLASS, "text-foreground")}
+    >
+      {chunks}
+    </Link>
+  );
+  // Our own render is the invoice only for a document issued here. A
+  // self-billed invoice is the counterparty's document and a registration is
+  // the previous system's, so neither is offered as a generated PDF.
+  const offersOwnPdf = !isSelfBilled && !registeredFromBooks;
   // A draft (no committed verifikat, not sent, not self-billed) can be edited
   // in place (header + lines) via /invoices/{id}/edit. Sent/paid invoices are
   // immutable (BFL); they are corrected with a credit note instead.
@@ -1869,87 +2463,38 @@ function InvoiceDetailPage({ id }: { id: string }) {
               ? t("title_invoice", { number: titleNumber })
               : t("title_draft");
 
-  // Offert: open and accepted are the normal states (muted text); declined
-  // and the derived expiry deviate and get a chip. Same map as the list page.
-  const quoteStatusDescriptor: {
-    label: string;
-    exception: boolean;
-    variant?: "secondary" | "warning";
-  } | null =
-    quoteStatus === "expired"
+  // One status element, the line the invoice list and the customer card show
+  // (lib/invoices/status-display.ts invoiceRowStatus): overdue follows the
+  // due date and the open remainder, a credit note says so whatever its
+  // status, and sent and paid render as muted text while everything that
+  // deviates gets a chip.
+  const rowStatus = invoiceRowStatus(invoice);
+  const rowStatusValues =
+    rowStatus.values && "date" in rowStatus.values
+      ? { date: formatDate(rowStatus.values.date) }
+      : rowStatus.values;
+  const status: { label: string; exception: boolean; variant?: StatusChip } =
+    rowStatus.labelKey
       ? {
-          label: tInvoices("quote_status_expired"),
-          exception: true,
-          variant: "warning",
+          label: tInvoices(rowStatus.labelKey, rowStatusValues),
+          exception: rowStatus.chip !== null,
+          variant: rowStatus.chip ?? undefined,
         }
-      : quoteStatus === "declined"
-        ? {
-            label: tInvoices("quote_status_declined"),
-            exception: true,
-            variant: "secondary",
-          }
-        : quoteStatus === "accepted"
-          ? { label: tInvoices("quote_status_accepted"), exception: false }
-          : quoteStatus === "open"
-            ? { label: tInvoices("quote_status_open"), exception: false }
-            : null;
-  // One status element, same rule as the list page (chips mark exceptions):
-  // sent and paid render as muted text, everything that deviates gets a chip.
-  const status: {
-    label: string;
-    exception: boolean;
-    variant?: "secondary" | "outline" | "warning";
-  } =
-    invoice.status === "cancelled"
-      ? {
-          label: statusLabel("cancelled"),
-          exception: true,
-          variant: "secondary",
-        }
-      : quoteStatusDescriptor
-        ? quoteStatusDescriptor
-        : invoice.status === "credited"
-          ? {
-              label: statusLabel("credited"),
-              exception: true,
-              variant: "secondary",
-            }
-          : invoice.status === "draft"
-            ? isUnsentNumberedInvoice
-              ? {
-                  label: t("status_unsent"),
-                  exception: true,
-                  variant: "outline",
-                }
-              : {
-                  label: statusLabel("draft"),
-                  exception: true,
-                  variant: "secondary",
-                }
-            : invoice.status === "partially_paid"
-              ? {
-                  label: statusLabel("partially_paid"),
-                  exception: true,
-                  variant: "warning",
-                }
-              : invoice.status === "overdue" && invoice.due_date
-                ? {
-                    label: tInvoices("status_overdue_days", {
-                      days: Math.max(1, daysOverdue(invoice.due_date)),
-                    }),
-                    exception: true,
-                    variant: "warning",
-                  }
-                : invoice.status === "paid"
-                  ? {
-                      label: invoice.paid_at
-                        ? tInvoices("status_paid_date", {
-                            date: formatDate(invoice.paid_at),
-                          })
-                        : statusLabel("paid"),
-                      exception: false,
-                    }
-                  : { label: statusLabel("sent"), exception: false };
+      : { label: invoice.status, exception: false };
+
+  // The exact file the customer received, when the archive holds it and the
+  // delivery history could be read: the only PDF the page shows inline.
+  const pdfSourceForPage = deliveriesUnreadable
+    ? null
+    : resolveInvoicePdfSource({
+        invoiceId: invoice.id,
+        invoiceStatus: invoice.status,
+        deliveriesLoaded: true,
+        deliveries,
+        archivedThroughInvoice: isInvoicer,
+      });
+  const sentDocument =
+    pdfSourceForPage?.kind === "archived" ? pdfSourceForPage : null;
 
   const metaParts = [
     customer?.name,
@@ -1961,18 +2506,30 @@ function InvoiceDetailPage({ id }: { id: string }) {
 
   // Secondary actions collapse into one overflow menu (convention 9: one
   // obvious next step in the header, the alternatives behind a caret).
+  // A credit note imported without a link names no original: no door issues it.
+  const canIssueDraft =
+    !isDeliveryNote && (!isCreditNote || !!invoice.credited_invoice_id);
   const showManualSendAlternative =
     !isProforma &&
     !isQuote &&
-    !isDeliveryNote &&
+    canIssueDraft &&
     isUnsentNumberedInvoice &&
     preferredSendMode === "email";
   const canCreateCreditNote =
-    (invoice.status === "sent" ||
-      invoice.status === "overdue" ||
-      invoice.status === "paid") &&
+    isCreditableInvoiceStatus(invoice.status) &&
     isRealInvoice &&
-    !creditNote;
+    // A credit note, linked or imported without its original, is never
+    // credited (the doors refuse it by the same rule).
+    !isCreditNoteDocument(invoice) &&
+    !creditNote &&
+    !undoneCreditNote;
+  // Ångra kreditering: the original of a credit note this app issued, or of
+  // one already kept as undone by a run that stopped before the original was
+  // restored. The server decides (lib/invoices/uncredit-invoice.ts).
+  const canUncredit =
+    invoice.status === "credited" &&
+    !!(creditNote ?? undoneCreditNote) &&
+    canWrite;
   // Download/prepare need the F-number (the XML carries it); sending a draft
   // assigns the number server-side, so the menu shows once a provider is on.
   const showPeppolActions =
@@ -1992,28 +2549,36 @@ function InvoiceDetailPage({ id }: { id: string }) {
     peppolSendsLeft &&
     PEPPOL_SENDABLE_STATUSES.has(invoice.status);
   const peppolRecipientLabel = invoice.customer?.org_number
-    ? `0007:${invoice.customer.org_number.replace(/\D/g, "")}`
+    ? `0007:${normalizeOrgNumber(invoice.customer.org_number) ?? invoice.customer.org_number}`
     : "0007";
+  // Text rows never reach the buyer over Peppol: say so before the send.
+  const peppolTextRowsLeftOut = countTextRowsLeftOutOfPeppol(invoice.items);
   const peppolStatusLabel = (status: string) =>
     PEPPOL_STATUS_KEYS.has(status) ? t(`peppol_status_${status}`) : status;
   const latestPeppolDelivery = peppolDeliveries[0] ?? null;
   // The page's one Peppol sentence (convention 6), while the invoice can
   // still be sent: the latest delivery failed, or the access point has held
-  // it for over an hour without news of delivery.
-  const peppolAttention: "failed" | "unconfirmed" | null =
-    !latestPeppolDelivery || !PEPPOL_SENDABLE_STATUSES.has(invoice.status)
-      ? null
-      : PEPPOL_FAILED_DELIVERY_STATUSES.has(latestPeppolDelivery.status)
-        ? "failed"
-        : latestPeppolDelivery.status === "submission_accepted" &&
-            peppolReadAt !== null &&
-            peppolReadAt - Date.parse(latestPeppolDelivery.status_at) >
-              PEPPOL_UNCONFIRMED_AFTER_MS
-          ? "unconfirmed"
-          : null;
+  // it for over an hour without news of delivery (after a day: without
+  // reporting an outcome at all, which is not the same as not delivered).
+  const peppolAttention = PEPPOL_SENDABLE_STATUSES.has(invoice.status)
+    ? peppolDeliveryAttention(latestPeppolDelivery, peppolReadAt)
+    : null;
   // The other way to the buyer. A draft (put back after the failure) can be
   // emailed from here; an issued invoice cannot (the email send issues
   // drafts only), so it offers the PDF to send by hand.
+  // "Skicka till Kivra/Billo": the providers the company sends through, for
+  // a customer invoice of our own in a sendable status.
+  const mailboxView =
+    mailboxState?.invoiceId === invoice.id
+      ? mailboxState.view
+      : EMPTY_INVOICE_MAILBOX_VIEW;
+  const mailboxActions =
+    isRealInvoice && !isCreditNote && !isSelfBilled
+      ? mailboxSendActions(invoice.status, mailboxView.options)
+      : [];
+  const mailboxConfirmName = mailboxConfirmProvider
+    ? DIGITAL_MAILBOX_PROVIDER_NAMES[mailboxConfirmProvider]
+    : "";
   const peppolOtherWay =
     invoice.status === "draft"
       ? canWrite
@@ -2023,6 +2588,22 @@ function InvoiceDetailPage({ id }: { id: string }) {
           }
         : null
       : { label: t("download_pdf"), onClick: () => void downloadPDF() };
+  // The email counterpart (lib/invoices/email-delivery-attention.ts), for a
+  // faktura or kreditfaktura: the newest handover was an email the provider
+  // reported as not arrived. A Peppol submission or a digital-mailbox send
+  // made after it clears it; a Peppol sentence, when there is one, keeps the
+  // page's one line.
+  const emailAttention =
+    !isRealInvoice || peppolAttention || deliveriesUnreadable
+      ? null
+      : emailDeliveryAttention(invoice.status, deliveries, [
+          ...(peppolDeliveriesFor === id ? peppolDeliveries : []).map(
+            (delivery) => delivery.submitted_at,
+          ),
+          ...mailboxView.dispatches
+            .filter((dispatch) => dispatch.status === "sent")
+            .map((dispatch) => dispatch.created_at),
+        ]);
   const showDestructive =
     invoice.status !== "cancelled" &&
     invoice.status !== "credited" &&
@@ -2033,55 +2614,120 @@ function InvoiceDetailPage({ id }: { id: string }) {
   // alternatives instead of adding a fourth header button.
   const canCreateOrder =
     (isProforma && invoice.status !== "cancelled") || canConvertQuote;
+  // "Skicka till inkasso": an overdue, unpaid invoice with no open case (or
+  // a delivered claim the provider offers to start), while the start entry
+  // points are not hidden (lib/collections/invoice-entry.ts).
+  const collectionCase = collection.data?.case ?? null;
+  // An open case sits at the top as a compact card; a closed or refused one further down.
+  const collectionCaseOnTop =
+    !!collectionCase && casePlacement(collectionCase) === "top";
+  const showCollectionItem =
+    collectionEligible &&
+    !!collection.data &&
+    showSendToCollection({
+      invoice,
+      start: collection.data.availability.start,
+      openCase: collectionCase,
+      today: todayIsoStockholm(),
+    });
+  // What the Påminnelser card says about reminders when collections is in play.
+  const collectionAside = collection.data
+    ? remindersAside({
+        invoice,
+        connection: collection.data.availability.connection,
+        openCase: collectionCase,
+      })
+    : null;
+  const collectionRemindersAside: string | null = collectionAside
+    ? tCollections(
+        collectionAside.key,
+        collectionAside.key === "reminders_batch"
+          ? { days: collectionAside.days }
+          : {},
+      )
+    : null;
+  // "Skicka påminnelse": an owed invoice of our own past its due date, while
+  // reminders exist at all and no collections provider or open case reminds
+  // the customer already; the send decides the rest from fresh facts.
+  const collectionsConnected =
+    collection.data?.availability.connection?.state === "active";
+  const showReminderItem =
+    !isInvoicer &&
+    REMINDERS_SENDING_ENABLED &&
+    !isSelfBilled &&
+    isInvoiceOverdue(invoice) &&
+    !collectionCaseOnTop &&
+    !collectionsConnected;
+  const showCustomerLossItem = customerLoss.view?.menuVisible === true;
+  const showRecoveryItem = customerLoss.view?.recovery?.available === true;
+  // Correcting the invoice's voucher (storno + rättelse) is a rare repair,
+  // so it lives in the header menu rather than as a line in Detaljer.
+  const showCorrectionItem = canWrite && !!invoice.journal_entry_id;
   const hasMenu =
+    showCorrectionItem ||
+    showCollectionItem ||
+    showReminderItem ||
+    showCustomerLossItem ||
+    showRecoveryItem ||
     canCreateOrder ||
-    !isSelfBilled ||
+    (quoteDecisionInMenu && canDecideQuote) ||
+    offersOwnPdf ||
     (isCopyable && canWrite) ||
     showManualSendAlternative ||
-    canCreateCreditNote ||
+    canResend ||
+    (canCreateCreditNote && canWrite) ||
+    canUncredit ||
+    (canBookAfterwards && canWrite) ||
     showPeppolActions ||
+    mailboxActions.length > 0 ||
     showDestructive;
 
   // Aggregated VAT per rate for the totals block. Shown when at least one
   // rate applies; a VAT-exempt company with a zero-VAT invoice shows no row.
-  const vatRows = (() => {
-    const vatByRate = new Map<number, number>();
-    for (const item of invoice.items) {
-      const rate = item.vat_rate ?? 0;
-      const lineVat = Math.round(item.line_total * (rate / 100) * 100) / 100;
-      vatByRate.set(rate, (vatByRate.get(rate) || 0) + lineVat);
-    }
-    const entries = Array.from(vatByRate.entries())
-      .filter(([, vat]) => vat > 0)
-      .sort(([a], [b]) => b - a);
-    if (entries.length > 0) {
-      return entries.map(([rate, vat]) => ({
-        key: String(rate),
-        label: t("vat_at_rate", { rate }),
-        amount: vat,
-      }));
-    }
-    if (vatRegistered === false && invoice.vat_amount === 0) return [];
-    return [{ key: "zero", label: t("vat_label"), amount: 0 }];
-  })();
+  const vatRows = buildDetailVatRows({
+    items: invoice.items,
+    headerVatAmount: invoice.vat_amount,
+    headerVatRate: invoice.vat_rate,
+    vatRegistered: vatRegistered !== false,
+  }).map((row) => ({
+    key: row.key,
+    label: row.rate ? t("vat_at_rate", { rate: row.rate }) : t("vat_label"),
+    amount: row.amount,
+  }));
   const { rounding } = amountToPay;
 
   const lineSubInfo = (item: InvoiceItem) => (
     <>
       {itemHasAccrual(item) && (
-        <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-          <CalendarClock className="h-3 w-3 shrink-0" />
-          {t("accrual_line_info", {
-            from: accrualMonth(item.accrual_period_start as string),
-            to: accrualMonth(item.accrual_period_end as string),
-          })}
-          {item.accrual_balance_account && ` · ${item.accrual_balance_account}`}
-        </span>
+        <AccrualLineInfo
+          start={item.accrual_period_start!}
+          end={item.accrual_period_end!}
+          balanceAccount={item.accrual_balance_account}
+          schedule={accrualSchedules.scheduleForItem(item.id)}
+          canWrite={canWrite}
+          onReplan={accrualSchedules.openReplan}
+        />
       )}
       {item.deduction_type && (
         <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
           {deductionLineInfo(item)}
         </span>
+      )}
+    </>
+  );
+
+  const statusChips = (
+    <>
+      {status.exception ? (
+        <Badge variant={status.variant}>{status.label}</Badge>
+      ) : (
+        <span className="text-sm text-muted-foreground">{status.label}</span>
+      )}
+      {hasAccruedItems && (
+        <Badge variant="outline" className="gap-1">
+          <CalendarDaysIcon className="h-3 w-3" />
+          {t("badge_accrued")}
+        </Badge>
       )}
     </>
   );
@@ -2093,408 +2739,705 @@ function InvoiceDetailPage({ id }: { id: string }) {
           The page-header hooks turn it into the top bar: the sidebar says
           where we are, so there is no back link, and the prev/next pager
           sits in the bar. */}
-      <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="page-header-lead min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            {/* data-ph-mask: the title carries the invoice number */}
-            <h1
-              data-ph-mask=""
-              className="page-header-title font-display text-2xl leading-8 tracking-tight"
-            >
-              {title}
-            </h1>
-            {status.exception ? (
-              <Badge variant={status.variant}>{status.label}</Badge>
-            ) : (
-              <span className="text-sm text-muted-foreground">
-                {status.label}
-              </span>
-            )}
-            {hasAccruedItems && (
-              <Badge variant="outline" className="gap-1">
-                <CalendarClock className="h-3 w-3" />
-                {t("badge_accrued")}
-              </Badge>
-            )}
-          </div>
-          <p className="page-header-desc mt-1 text-sm text-muted-foreground">
-            {metaParts.join(" · ")}
-          </p>
-        </div>
-
-        <div className="page-header-action flex shrink-0 flex-wrap items-center gap-2">
-          <DetailPager
-            contextKey={listContextKey(
-              isQuote ? "quotes" : "invoices",
-              company?.id,
-            )}
-            basePath="/invoices"
-            currentId={id}
-            className="shrink-0"
-          />
-          {isEditableDraft && canWrite && (
-            <Button size="sm" variant="outline" asChild>
-              <Link to={`/invoices/${invoice.id}/edit` as string}>
-                <Pencil className="mr-2 h-4 w-4" />
-                {t("edit_draft")}
-              </Link>
-            </Button>
-          )}
-          {/* Review in the browser (#1190); the download lives in the menu. */}
-          {!isSelfBilled && (
-            <Button size="sm" variant="outline" onClick={() => previewPDF()}>
-              <Eye className="mr-2 h-4 w-4" />
-              {t("preview_pdf")}
-            </Button>
-          )}
-          {isProforma && invoice.status !== "cancelled" && (
-            <Button
-              size="sm"
-              onClick={convertToInvoice}
-              disabled={!canWrite}
-              loading={isConverting}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {isConverting ? null : !canWrite ? (
-                <Lock className="mr-2 h-4 w-4" />
-              ) : (
-                <FileText className="mr-2 h-4 w-4" />
+      <RecordHeader
+        parent={{
+          label: tInvoices(
+            invoice.document_type === "quote" ? "title_quotes" : "title",
+          ),
+          href: invoice.document_type === "quote" ? "/quotes" : "/invoices",
+        }}
+        title={title}
+        mask
+        // The invoice's own status; an open case's stage is the case card's one chip.
+        status={statusChips}
+        actions={
+          <>
+            <DetailPager
+              contextKey={listContextKey(
+                isQuote ? "quotes" : "invoices",
+                company?.id,
               )}
-              {t("convert_to_invoice")}
-            </Button>
-          )}
-          {canDecideQuote && quoteStatus !== "accepted" && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={acceptQuote}
-              disabled={isConverting || !canWrite}
-              loading={isDeciding}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {!isDeciding && <CheckCircle className="mr-2 h-4 w-4" />}
-              {t("quote_accept")}
-            </Button>
-          )}
-          {canConvertQuote && (
-            <Button
-              size="sm"
-              onClick={startQuoteConvert}
-              disabled={isDeciding || !canWrite}
-              loading={isConverting}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {isConverting ? null : !canWrite ? (
-                <Lock className="mr-2 h-4 w-4" />
-              ) : (
-                <FileText className="mr-2 h-4 w-4" />
-              )}
-              {t("quote_create_invoice")}
-            </Button>
-          )}
-          {isUnnumberedDraft && (
-            <Button
-              size="sm"
-              onClick={openFinalizeDialog}
-              disabled={isFinalizing || !canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {canWrite ? (
-                <FileText className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("finalize_action")}
-            </Button>
-          )}
-          {invoice.status === "draft" &&
-            !isDeliveryNote &&
-            invoice.invoice_number &&
-            (preferredSendMode === "email" ? (
+              basePath="/invoices"
+              currentId={id}
+              className="shrink-0"
+            />
+            {isEditableDraft && canWrite && (
+              <Button size="toolbar" variant="outline" asChild>
+                <Link to={`/invoices/${invoice.id}/edit` as string}>
+                  <PencilIcon className="mr-2 h-4 w-4" />
+                  {t("edit_draft")}
+                </Link>
+              </Button>
+            )}
+            {/* Review in the browser (#1190); the download lives in the menu. */}
+            {offersOwnPdf && (
               <Button
-                size="sm"
-                onClick={() => openSendDialog("email")}
+                size="toolbar"
+                variant="outline"
+                onClick={() => previewPDF()}
+              >
+                <EyeIcon className="h-4 w-4" />
+                {t("preview_pdf")}
+              </Button>
+            )}
+            {/* crm#1131: a registration's invoice is the original on its
+              verifikat. With several documents the page cannot tell which one
+              that is; the lines section lists them all. */}
+            {registrationDocuments?.length === 1 && (
+              <DocumentViewButton
+                documentId={registrationDocuments[0].id}
+                label={t("registered_view_original")}
+              />
+            )}
+            {isProforma && invoice.status !== "cancelled" && (
+              <Button
+                size="toolbar"
+                onClick={convertToInvoice}
                 disabled={!canWrite}
+                loading={isConverting}
+                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+              >
+                {isConverting ? null : !canWrite ? (
+                  <LockClosedIcon className="h-4 w-4" />
+                ) : (
+                  <DocumentTextIcon className="h-4 w-4" />
+                )}
+                {t("convert_to_invoice")}
+              </Button>
+            )}
+            {canDecideQuote &&
+              quoteStatus !== "accepted" &&
+              !quoteDecisionInMenu && (
+                <Button
+                  size="toolbar"
+                  variant="outline"
+                  onClick={acceptQuote}
+                  disabled={isConverting || !canWrite}
+                  loading={isDeciding}
+                  title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                >
+                  {!isDeciding && <CheckCircleIcon className="h-4 w-4" />}
+                  {t("quote_accept")}
+                </Button>
+              )}
+            {canInvoiceQuote && !quoteDecisionInMenu && (
+              <Button
+                size="toolbar"
+                onClick={startQuoteConvert}
+                disabled={isDeciding || !canWrite}
+                loading={isConverting}
+                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+              >
+                {isConverting ? null : !canWrite ? (
+                  <LockClosedIcon className="h-4 w-4" />
+                ) : (
+                  <DocumentTextIcon className="h-4 w-4" />
+                )}
+                {t(
+                  quoteInvoice ? "quote_invoice_rest" : "quote_create_invoice",
+                )}
+              </Button>
+            )}
+            {isUnnumberedDraft && canIssueDraft && (
+              <Button
+                size="toolbar"
+                onClick={openFinalizeDialog}
+                disabled={isFinalizing || !canWrite}
                 title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
               >
                 {canWrite ? (
-                  <Mail className="mr-2 h-4 w-4" />
+                  <DocumentTextIcon className="h-4 w-4" />
                 ) : (
-                  <Lock className="mr-2 h-4 w-4" />
+                  <LockClosedIcon className="h-4 w-4" />
                 )}
-                {t(
-                  issuesByBooking
-                    ? "send_via_email_and_book"
-                    : "send_via_email",
-                )}
+                {t("finalize_action")}
               </Button>
-            ) : (
+            )}
+            {invoice.status === "draft" &&
+              canIssueDraft &&
+              invoice.invoice_number &&
+              (preferredSendMode === "email" ? (
+                <Button
+                  size="toolbar"
+                  onClick={() => openSendDialog("email")}
+                  disabled={!canWrite}
+                  title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                >
+                  {canWrite ? (
+                    <PaperAirplaneIcon className="h-4 w-4" />
+                  ) : (
+                    <LockClosedIcon className="h-4 w-4" />
+                  )}
+                  {t(
+                    issuesByBooking
+                      ? "send_via_email_and_book"
+                      : "send_via_email",
+                  )}
+                </Button>
+              ) : (
+                <Button
+                  size="toolbar"
+                  onClick={() => openSendDialog("manual")}
+                  disabled={!canWrite}
+                  title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                >
+                  {canWrite ? (
+                    <PaperAirplaneIcon className="h-4 w-4" />
+                  ) : (
+                    <LockClosedIcon className="h-4 w-4" />
+                  )}
+                  {t(issuesByBooking ? "mark_sent_and_book" : "mark_as_sent")}
+                </Button>
+              ))}
+            {creditNoteNeedsRepair && (
               <Button
-                size="sm"
+                size="toolbar"
                 onClick={() => openSendDialog("manual")}
                 disabled={!canWrite}
                 title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
               >
                 {canWrite ? (
-                  <Send className="mr-2 h-4 w-4" />
+                  <ExclamationTriangleIcon className="h-4 w-4" />
                 ) : (
-                  <Lock className="mr-2 h-4 w-4" />
+                  <LockClosedIcon className="h-4 w-4" />
                 )}
-                {t(issuesByBooking ? "mark_sent_and_book" : "mark_as_sent")}
+                {t("complete_credit_bookkeeping")}
               </Button>
-            ))}
-          {creditNoteNeedsRepair && (
-            <Button
-              size="sm"
-              onClick={() => openSendDialog("manual")}
-              disabled={!canWrite}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {canWrite ? (
-                <AlertTriangle className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("complete_credit_bookkeeping")}
-            </Button>
-          )}
-          {isDeliveryNote && invoice.status === "draft" && (
-            <Button
-              size="sm"
-              onClick={() => updateStatus("sent")}
-              disabled={!canWrite}
-              loading={isUpdating}
-              title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-            >
-              {isUpdating ? null : canWrite ? (
-                <Send className="mr-2 h-4 w-4" />
-              ) : (
-                <Lock className="mr-2 h-4 w-4" />
-              )}
-              {t("mark_as_sent")}
-            </Button>
-          )}
-          {/* partially_paid included (#1717): completes a stuck partial, e.g.
-              a sub-krona öresavrundning remaining, via the same dialog. */}
-          {(invoice.status === "sent" ||
-            invoice.status === "overdue" ||
-            invoice.status === "partially_paid") &&
-            isRealInvoice &&
-            !isCreditNote && (
+            )}
+            {isDeliveryNote && invoice.status === "draft" && (
               <Button
-                size="sm"
-                onClick={() => setShowPaymentDialog(true)}
+                size="toolbar"
+                onClick={() => updateStatus("sent")}
+                disabled={!canWrite}
+                loading={isUpdating}
+                title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+              >
+                {isUpdating ? null : canWrite ? (
+                  <PaperAirplaneIcon className="h-4 w-4" />
+                ) : (
+                  <LockClosedIcon className="h-4 w-4" />
+                )}
+                {t("mark_as_sent")}
+              </Button>
+            )}
+            {/* partially_paid included (#1717): completes a stuck partial, e.g.
+              a sub-krona öresavrundning remaining, via the same dialog. */}
+            {isOwedInvoiceStatus(invoice.status) &&
+              isRealInvoice &&
+              !isCreditNote && (
+                <Button
+                  size="toolbar"
+                  onClick={() => setShowPaymentDialog(true)}
+                  disabled={isUpdating || !canWrite}
+                  title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                >
+                  {canWrite ? (
+                    <CheckCircleIcon className="h-4 w-4" />
+                  ) : (
+                    <LockClosedIcon className="h-4 w-4" />
+                  )}
+                  {t("mark_as_paid")}
+                </Button>
+              )}
+            {refundPlan?.ok && (
+              <Button
+                size="toolbar"
+                onClick={() => setShowRefundDialog(true)}
                 disabled={isUpdating || !canWrite}
                 title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
               >
                 {canWrite ? (
-                  <CheckCircle className="mr-2 h-4 w-4" />
+                  <BanknotesIcon className="h-4 w-4" />
                 ) : (
-                  <Lock className="mr-2 h-4 w-4" />
+                  <LockClosedIcon className="h-4 w-4" />
                 )}
-                {t("mark_as_paid")}
+                {t("record_refund")}
               </Button>
             )}
 
-          {hasMenu && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={tCommon("more_options")}
-                  loading={
-                    isDownloading ||
-                    isDownloadingPeppol ||
-                    isPreparingPeppol ||
-                    isCreatingOrder
-                  }
-                >
-                  {isDownloading ||
-                  isDownloadingPeppol ||
-                  isPreparingPeppol ||
-                  isCreatingOrder ? null : (
-                    <MoreHorizontal className="h-4 w-4" />
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[240px]">
-                {canCreateOrder && (
-                  <>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        void (isQuote ? startQuoteOrder() : convertToOrder())
-                      }
-                      disabled={
-                        isCreatingOrder ||
-                        isConverting ||
-                        isDeciding ||
-                        !canWrite
-                      }
-                    >
-                      <ClipboardList className="h-4 w-4" />
-                      {t("create_order")}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                {!isSelfBilled && (
-                  <DropdownMenuItem
-                    onSelect={() => void downloadPDF()}
-                    disabled={isDownloading}
-                  >
-                    <Download className="h-4 w-4" />
-                    {t("download_pdf")}
-                  </DropdownMenuItem>
-                )}
-                {isCopyable && canWrite && (
-                  <DropdownMenuItem asChild>
-                    <HrefLink href={newEditorHref({ copyFromId: invoice.id })}>
-                      <Copy className="h-4 w-4" />
-                      {t("copy_invoice")}
-                    </HrefLink>
-                  </DropdownMenuItem>
-                )}
-                {/* The header offers "Skicka via e-post" as the next step; the
-                    manual path stays reachable for invoices sent another way. */}
-                {showManualSendAlternative && (
-                  <DropdownMenuItem
-                    onSelect={() => openSendDialog("manual")}
-                    disabled={!canWrite}
-                    className="items-start"
-                  >
-                    <Send className="mt-0.5 h-4 w-4" />
-                    <span className="min-w-0">
-                      <span className="block">
-                        {t(
-                          booksOnIssue ? "mark_sent_and_book" : "mark_as_sent",
-                        )}
-                      </span>
-                      <span className="block text-[11px] leading-snug text-muted-foreground">
-                        {t("send_manual_hint_with_email")}
-                      </span>
-                    </span>
-                  </DropdownMenuItem>
-                )}
-                {canCreateCreditNote && (
-                  <DropdownMenuItem asChild>
-                    <Link to={`/invoices/${invoice.id}/credit` as string}>
-                      <ReceiptText className="h-4 w-4" />
-                      {t("create_credit_note")}
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-                {showPeppolActions && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => void downloadPeppolXml()}
-                      disabled={isDownloadingPeppol || !invoice.invoice_number}
-                    >
-                      <FileText className="h-4 w-4" />
-                      {t("download_peppol_xml")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => void preparePeppolDelivery()}
-                      disabled={
+            {hasMenu && (
+              <WithCorrection
+                journalEntryId={
+                  showCorrectionItem ? (invoice.journal_entry_id ?? null) : null
+                }
+                onCorrected={fetchInvoice}
+              >
+                {(correction) => (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-toolbar"
+                        aria-label={tCommon("more_options")}
+                        data-topbar-overflow-host=""
+                        loading={
+                          isDownloading ||
+                          isDownloadingPeppol ||
+                          isPreparingPeppol ||
+                          isCreatingOrder ||
+                          correction?.isLoading
+                        }
+                      >
+                        {isDownloading ||
+                        isDownloadingPeppol ||
                         isPreparingPeppol ||
-                        !canWrite ||
-                        !invoice.invoice_number
-                      }
-                    >
-                      <FileCheck2 className="h-4 w-4" />
-                      {t("prepare_peppol_delivery")}
-                    </DropdownMenuItem>
-                    {peppolTransportAvailable &&
-                    peppolSendGranted &&
-                    peppolSendsLeft ? (
-                      <DropdownMenuItem
-                        onSelect={() => setShowPeppolSendDialog(true)}
-                        disabled={
-                          isSendingPeppol || !canWrite || !canSendPeppol
-                        }
-                      >
-                        <Send className="h-4 w-4" />
-                        {t("send_via_peppol")}
-                      </DropdownMenuItem>
-                    ) : peppolTransportAvailable ? (
-                      <DropdownMenuItem disabled className="items-start">
-                        <Send className="mt-0.5 h-4 w-4" />
-                        <span className="min-w-0">
-                          <span className="block">{t("send_via_peppol")}</span>
-                          <span className="block text-[11px] leading-snug text-muted-foreground">
-                            {peppolSendGranted
-                              ? t("peppol_send_limit_reached")
-                              : t("peppol_access_required")}
+                        isCreatingOrder ||
+                        correction?.isLoading ? null : (
+                          <EllipsisHorizontalIcon className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-[240px]">
+                      {/* On a phone the bar's other actions are listed here first. */}
+                      <PageHeaderOverflowItems />
+                      {/* PH 244: the page's actions live in this menu, so booking a
+                        sent invoice is here too, not only on the Bokföring row. */}
+                      {canBookAfterwards && canWrite && (
+                        <>
+                          <DropdownMenuItem
+                            onSelect={openBookConfirm}
+                            disabled={isUpdating}
+                          >
+                            <DocumentCheckIcon className="h-4 w-4" />
+                            {t("book_action")}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      {/* An unsent quote's decisions (crm#1202): reachable for a yes
+                        given another way, confirmed before anything is recorded. */}
+                      {quoteDecisionInMenu &&
+                        canDecideQuote &&
+                        quoteStatus !== "accepted" && (
+                          <DropdownMenuItem
+                            onSelect={acceptQuote}
+                            disabled={isDeciding || isConverting || !canWrite}
+                          >
+                            <CheckCircleIcon className="h-4 w-4" />
+                            {t("quote_accept")}
+                          </DropdownMenuItem>
+                        )}
+                      {quoteDecisionInMenu && canConvertQuote && (
+                        <DropdownMenuItem
+                          onSelect={startQuoteConvert}
+                          disabled={isDeciding || isConverting || !canWrite}
+                        >
+                          <DocumentTextIcon className="h-4 w-4" />
+                          {t("quote_create_invoice")}
+                        </DropdownMenuItem>
+                      )}
+                      {quoteDecisionInMenu &&
+                        canDecideQuote &&
+                        !canCreateOrder && <DropdownMenuSeparator />}
+                      {canCreateOrder && (
+                        <>
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              void (isQuote
+                                ? startQuoteOrder()
+                                : convertToOrder())
+                            }
+                            disabled={
+                              isCreatingOrder ||
+                              isConverting ||
+                              isDeciding ||
+                              !canWrite
+                            }
+                          >
+                            <ClipboardDocumentListIcon className="h-4 w-4" />
+                            {t("create_order")}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      {canPartInvoiceQuote && (
+                        <>
+                          <DropdownMenuItem
+                            onSelect={() => setShowQuotePartDialog(true)}
+                            disabled={isConverting || isDeciding || !canWrite}
+                          >
+                            <DocumentTextIcon className="h-4 w-4" />
+                            {t("quote_create_part")}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
+                      {offersOwnPdf && (
+                        <DropdownMenuItem
+                          onSelect={() => void downloadPDF()}
+                          disabled={isDownloading}
+                        >
+                          <ArrowDownTrayIcon className="h-4 w-4" />
+                          {t("download_pdf")}
+                        </DropdownMenuItem>
+                      )}
+                      {isCopyable && canWrite && (
+                        <DropdownMenuItem asChild>
+                          <HrefLink
+                            href={newEditorHref({ copyFromId: invoice.id })}
+                          >
+                            <Square2StackIcon className="h-4 w-4" />
+                            {t("copy_invoice")}
+                          </HrefLink>
+                        </DropdownMenuItem>
+                      )}
+                      {/* The header offers "Skicka via e-post" as the next step; the
+                        manual path stays reachable for invoices sent another way. */}
+                      {showManualSendAlternative && (
+                        <DropdownMenuItem
+                          onSelect={() => openSendDialog("manual")}
+                          disabled={!canWrite}
+                          className="items-start"
+                        >
+                          <PaperAirplaneIcon className="mt-0.5 h-4 w-4" />
+                          <span className="min-w-0">
+                            <span className="block">
+                              {t(
+                                booksOnIssue
+                                  ? "mark_sent_and_book"
+                                  : "mark_as_sent",
+                              )}
+                            </span>
+                            <span className="block text-xs leading-snug text-muted-foreground">
+                              {t("send_manual_hint_with_email")}
+                            </span>
                           </span>
-                        </span>
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem disabled className="items-start">
-                        <Send className="mt-0.5 h-4 w-4" />
-                        <span className="min-w-0">
-                          <span className="block">{t("send_via_peppol")}</span>
-                          <span className="block text-[11px] leading-snug text-muted-foreground">
-                            {t("peppol_provider_required")}
+                        </DropdownMenuItem>
+                      )}
+                      {/* Without email_send in the plan the item says so and
+                        leads to the plan, instead of a dead entry with the
+                        normal hint. */}
+                      {canResend &&
+                        (canWrite && customerHasEmail && !canEmail ? (
+                          <DropdownMenuItem asChild className="items-start">
+                            <Link to={"/settings/billing" as string}>
+                              <EnvelopeIcon className="mt-0.5 h-4 w-4" />
+                              <span className="min-w-0">
+                                <span className="block">
+                                  {t("resend_action")}
+                                </span>
+                                <span className="block text-xs leading-snug text-muted-foreground">
+                                  {tShell("email_block_no_email_plan")}{" "}
+                                  {t("email_plan_link")}
+                                </span>
+                              </span>
+                            </Link>
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onSelect={() => setShowResendDialog(true)}
+                            disabled={
+                              !canWrite || !customerHasEmail || !canEmail
+                            }
+                            className="items-start"
+                          >
+                            <EnvelopeIcon className="mt-0.5 h-4 w-4" />
+                            <span className="min-w-0">
+                              <span className="block">
+                                {t("resend_action")}
+                              </span>
+                              <span className="block text-xs leading-snug text-muted-foreground">
+                                {customerHasEmail
+                                  ? t("resend_hint")
+                                  : t("resend_no_email")}
+                              </span>
+                            </span>
+                          </DropdownMenuItem>
+                        ))}
+                      {canCreateCreditNote && canWrite && (
+                        <DropdownMenuItem asChild>
+                          <Link to={`/invoices/${invoice.id}/credit` as string}>
+                            <DocumentTextIcon className="h-4 w-4" />
+                            {t("create_credit_note")}
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      {canUncredit && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowUncreditDialog(true)}
+                          className="items-start"
+                        >
+                          <ArrowUturnLeftIcon className="mt-0.5 h-4 w-4" />
+                          <span className="min-w-0">
+                            <span className="block">
+                              {t("uncredit_menu_item")}
+                            </span>
+                            <span className="block text-xs leading-snug text-muted-foreground">
+                              {t("uncredit_menu_hint")}
+                            </span>
                           </span>
-                        </span>
-                      </DropdownMenuItem>
-                    )}
-                  </>
+                        </DropdownMenuItem>
+                      )}
+                      {correction && (
+                        <DropdownMenuItem
+                          onSelect={correction.open}
+                          disabled={correction.isLoading}
+                        >
+                          <PencilIcon className="h-4 w-4" />
+                          {correction.isLoading
+                            ? t("correction_loading")
+                            : t("correction_menu_item")}
+                        </DropdownMenuItem>
+                      )}
+                      {showCollectionItem && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowCollectionDialog(true)}
+                          disabled={!canWrite}
+                        >
+                          <ScaleIcon className="h-4 w-4" />
+                          {tCollections("menu_send")}
+                        </DropdownMenuItem>
+                      )}
+                      {showReminderItem && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowReminderDialog(true)}
+                          disabled={!canWrite}
+                        >
+                          <BellAlertIcon className="h-4 w-4" />
+                          {tReminders("invoice_action")}
+                        </DropdownMenuItem>
+                      )}
+                      {showCustomerLossItem && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowLossDialog(true)}
+                          disabled={!canWrite}
+                        >
+                          <BanknotesIcon className="h-4 w-4" />
+                          {tLoss("menu")}
+                        </DropdownMenuItem>
+                      )}
+                      {showRecoveryItem && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowRecoveryDialog(true)}
+                          disabled={!canWrite}
+                        >
+                          <BanknotesIcon className="h-4 w-4" />
+                          {tLoss("recovery_menu")}
+                        </DropdownMenuItem>
+                      )}
+                      {showPeppolActions && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {invoice.invoice_number ||
+                          invoice.status !== "draft" ? (
+                            <DropdownMenuItem
+                              onSelect={() => void downloadPeppolXml()}
+                              disabled={
+                                isDownloadingPeppol || !invoice.invoice_number
+                              }
+                            >
+                              <ArrowDownTrayIcon className="h-4 w-4" />
+                              {t("download_peppol_xml")}
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              onSelect={() => void downloadPeppolXml()}
+                              disabled={isDownloadingPeppol}
+                              className="items-start"
+                            >
+                              <DocumentTextIcon className="mt-0.5 h-4 w-4" />
+                              <span className="min-w-0">
+                                <span className="block">
+                                  {t("preview_peppol_xml")}
+                                </span>
+                                <span className="block text-xs leading-snug text-muted-foreground">
+                                  {t("preview_peppol_xml_hint")}
+                                </span>
+                              </span>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onSelect={() => void preparePeppolDelivery()}
+                            disabled={
+                              isPreparingPeppol ||
+                              !canWrite ||
+                              !invoice.invoice_number
+                            }
+                          >
+                            <DocumentCheckIcon className="h-4 w-4" />
+                            {t("prepare_peppol_delivery")}
+                          </DropdownMenuItem>
+                          {peppolTransportAvailable &&
+                          peppolSendGranted &&
+                          peppolSendsLeft ? (
+                            <DropdownMenuItem
+                              onSelect={() => setShowPeppolSendDialog(true)}
+                              disabled={
+                                isSendingPeppol || !canWrite || !canSendPeppol
+                              }
+                            >
+                              <PaperAirplaneIcon className="h-4 w-4" />
+                              {t("send_via_peppol")}
+                            </DropdownMenuItem>
+                          ) : peppolTransportAvailable ? (
+                            <DropdownMenuItem disabled className="items-start">
+                              <PaperAirplaneIcon className="mt-0.5 h-4 w-4" />
+                              <span className="min-w-0">
+                                <span className="block">
+                                  {t("send_via_peppol")}
+                                </span>
+                                <span className="block text-xs leading-snug text-muted-foreground">
+                                  {peppolSendGranted
+                                    ? t("peppol_send_limit_reached")
+                                    : t("peppol_access_required")}
+                                </span>
+                              </span>
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem disabled className="items-start">
+                              <PaperAirplaneIcon className="mt-0.5 h-4 w-4" />
+                              <span className="min-w-0">
+                                <span className="block">
+                                  {t("send_via_peppol")}
+                                </span>
+                                <span className="block text-xs leading-snug text-muted-foreground">
+                                  {t("peppol_provider_required")}
+                                </span>
+                              </span>
+                            </DropdownMenuItem>
+                          )}
+                        </>
+                      )}
+                      {mailboxActions.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {mailboxActions.map((action) => {
+                            const label = t("send_via_mailbox", {
+                              provider:
+                                DIGITAL_MAILBOX_PROVIDER_NAMES[action.provider],
+                            });
+                            return action.blockedBy ? (
+                              // A disabled item takes no hover, so it says why on itself.
+                              <DropdownMenuItem
+                                key={action.provider}
+                                disabled
+                                className="items-start"
+                              >
+                                <PaperAirplaneIcon className="mt-0.5 h-4 w-4" />
+                                <span className="min-w-0">
+                                  <span className="block">{label}</span>
+                                  <span className="block text-xs leading-snug text-muted-foreground">
+                                    {t(MAILBOX_BLOCK_KEYS[action.blockedBy])}
+                                  </span>
+                                </span>
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem
+                                key={action.provider}
+                                onSelect={() =>
+                                  setMailboxConfirmProvider(action.provider)
+                                }
+                                disabled={isSendingMailbox || !canWrite}
+                              >
+                                <PaperAirplaneIcon className="h-4 w-4" />
+                                {label}
+                              </DropdownMenuItem>
+                            );
+                          })}
+                        </>
+                      )}
+                      {canDecideQuote && quoteStatus !== "declined" && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onSelect={() => void setQuoteDecision("declined")}
+                            disabled={isDeciding || isConverting || !canWrite}
+                          >
+                            <XCircleIcon className="h-4 w-4" />
+                            {t("quote_decline")}
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                      {showDestructive && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {isProforma || isQuote ? (
+                            <DropdownMenuItem
+                              // A cancelled quote is done with: back to Offerter,
+                              // the way deleting a draft returns to its list.
+                              onSelect={() =>
+                                void updateStatus("cancelled").then((ok) => {
+                                  if (ok && isQuote) router.push("/quotes");
+                                })
+                              }
+                              disabled={isUpdating || !canWrite}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <XCircleIcon className="h-4 w-4" />
+                              {t("cancel_action")}
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              onSelect={() => setShowDeleteDialog(true)}
+                              disabled={isDeleting || !canWrite}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                              {isUnnumberedDraft
+                                ? t("remove_action")
+                                : t(
+                                    invoice.credited_invoice_id
+                                      ? "remove_credit_draft"
+                                      : "delete_draft",
+                                  )}
+                            </DropdownMenuItem>
+                          )}
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
-                {canDecideQuote && quoteStatus !== "declined" && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => void setQuoteDecision("declined")}
-                      disabled={isDeciding || isConverting || !canWrite}
-                    >
-                      <XCircle className="h-4 w-4" />
-                      {t("quote_decline")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-                {showDestructive && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {isProforma || isQuote ? (
-                      <DropdownMenuItem
-                        // A cancelled quote is done with: back to Offerter,
-                        // the way deleting a draft returns to its list.
-                        onSelect={() =>
-                          void updateStatus("cancelled").then((ok) => {
-                            if (ok && isQuote) router.push("/quotes");
-                          })
-                        }
-                        disabled={isUpdating || !canWrite}
-                        className="text-destructive focus:text-destructive"
-                      >
-                        <XCircle className="h-4 w-4" />
-                        {t("cancel_action")}
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        onSelect={() => setShowDeleteDialog(true)}
-                        disabled={isDeleting || !canWrite}
-                        className="text-destructive focus:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        {isUnnumberedDraft
-                          ? t("remove_action")
-                          : t(
-                              isCreditNote
-                                ? "remove_credit_draft"
-                                : "delete_draft",
-                            )}
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
+              </WithCorrection>
+            )}
+          </>
+        }
+      />
+
+      {loadFailed && (
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchInvoice(),
+          }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
+      {/* Inkasso lives on the invoice: an open case as a compact card under
+          the header, else, on an owed invoice past its due date, the overdue
+          banner with its one send button. Neither renders while collections
+          is hidden and nothing is open (lib/collections/overdue-banner.ts). */}
+      {collectionCase && collection.data && collectionCaseOnTop ? (
+        <CollectionCaseCard
+          placement="top"
+          invoiceId={invoice.id}
+          view={collectionCase}
+          availability={collection.data.availability}
+          withdrawFee={collection.data.withdrawFee}
+          invoiceStatus={invoice.status}
+          canWrite={canWrite}
+          onChanged={collection.setCase}
+          onRefresh={collection.reload}
+          onOpenHandover={() => setShowCollectionDialog(true)}
+        />
+      ) : (
+        collectionEligible &&
+        collection.data && (
+          <OverdueCollectionBanner
+            invoiceId={invoice.id}
+            invoice={invoice}
+            availability={collection.data.availability}
+            openCase={collectionCase}
+            canWrite={canWrite}
+            canManage={companyRole === "owner" || companyRole === "admin"}
+            today={todayIsoStockholm()}
+            refreshKey={collectionCheckKey}
+            batchItem={batchItemFor(collectionsRun.run?.items, invoice.id)}
+            onSend={() => setShowCollectionDialog(true)}
+          />
+        )
+      )}
 
       {/* Why the VAT treatment is what it is (#2749, #2558): the page's one
           ochre sentence, with the VIES check inline. Drafts only: an issued
@@ -2507,16 +3450,16 @@ function InvoiceDetailPage({ id }: { id: string }) {
           lineVatRates={invoice.items
             .filter((item) => item.line_type !== "text")
             .map((item) => item.vat_rate ?? 0)}
-          onValidated={() => void fetchInvoice()}
-          editHref={`/invoices/${invoice.id}/edit`}
-          // One ochre sentence per page: a failed Peppol delivery holds it.
-          tone={peppolAttention ? "muted" : "attn"}
+          onValidated={canWrite ? () => void fetchInvoice() : undefined}
+          editHref={canWrite ? `/invoices/${invoice.id}/edit` : undefined}
+          // One ochre sentence per page: a failed refresh or Peppol delivery holds it.
+          tone={peppolAttention || loadFailed ? "muted" : "attn"}
         />
       )}
 
       {/* The latest Peppol delivery, when it needs the user: the operator's
           own reason (status_detail, never adapter text) and the ways on. */}
-      {peppolAttention === "failed" && latestPeppolDelivery && (
+      {!loadFailed && peppolAttention === "failed" && latestPeppolDelivery && (
         <AttnLine
           action={
             canWrite && canSendPeppol
@@ -2550,816 +3493,1166 @@ function InvoiceDetailPage({ id }: { id: string }) {
             : t("peppol_failed_attn_no_reason")}
         </AttnLine>
       )}
-      {peppolAttention === "unconfirmed" && (
+      {!loadFailed && peppolAttention === "unconfirmed" && (
         <AttnLine>{t("peppol_unconfirmed_attn")}</AttnLine>
       )}
+      {!loadFailed && peppolAttention === "unreported" && (
+        <AttnLine>{t("peppol_unreported_attn")}</AttnLine>
+      )}
 
-      {/* Kund and Detaljer side by side like an invoice head: who it is for
-          on the left, the facts on the right. */}
-      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
-        <DetailSection kicker={t("customer_card_title")}>
-          {customer ? (
-            <>
-              <DefRow label={t("def_customer")}>
+      {/* The latest email, when the provider reported it did not arrive: the
+          address it went to (masked to the domain, as the delivery history
+          shows it to every member) and the ways on. Skicka igen sends to the
+          customer's address as it is now. */}
+      {!loadFailed && emailAttention && (
+        <AttnLine
+          action={
+            canResend && canWrite && customerHasEmail && canEmail
+              ? {
+                  label: t("resend_action"),
+                  onClick: () => setShowResendDialog(true),
+                }
+              : undefined
+          }
+          trailing={
+            customer && (
+              <>
+                {" "}
                 <Link
                   to={`/customers/${customer.id}` as string}
-                  className="hover:underline"
+                  className="text-muted-foreground underline underline-offset-2 hover:text-foreground print:hidden"
                 >
-                  {customer.name}
+                  {t("email_failed_customer_action")}
                 </Link>
-              </DefRow>
-              {customer.customer_type !== "individual" &&
-                customer.org_number && (
-                  <DefRow label={t("def_org_number")}>
-                    <span className="tabular-nums">{customer.org_number}</span>
-                  </DefRow>
-                )}
-              {customer.customer_type !== "individual" &&
-                customer.vat_number && (
-                  <DefRow label={t("def_vat_number")}>
-                    {customer.vat_number}
-                  </DefRow>
-                )}
-              <DefRow label={t("def_email")}>
-                {customer.email ? (
-                  <a
-                    href={`mailto:${customer.email}`}
-                    className="hover:underline"
-                  >
-                    {customer.email}
-                  </a>
-                ) : (
-                  <DefEmpty />
-                )}
-              </DefRow>
-              {customer.phone && (
-                <DefRow label={t("def_phone")}>{customer.phone}</DefRow>
-              )}
-              <DefRow label={t("def_address")}>
-                {customer.address_line1 || customer.city ? (
-                  <div>
-                    {customer.address_line1 && <p>{customer.address_line1}</p>}
-                    {customer.address_line2 && <p>{customer.address_line2}</p>}
-                    <p>
-                      {[customer.postal_code, customer.city]
-                        .filter(Boolean)
-                        .join(" ")}
-                      {customer.country &&
-                        customer.country !== "SE" &&
-                        `, ${getCountryName(customer.country, locale === "en" ? "en" : "sv")}`}
-                    </p>
+              </>
+            )
+          }
+        >
+          {t.rich(`email_${emailAttention.status}_attn`, {
+            addresses: emailAttention.addresses.join(", "),
+            // data-ph-mask: the domain the invoice went to
+            mask: (chunks) => <span data-ph-mask="">{chunks}</span>,
+          })}
+        </AttnLine>
+      )}
+
+      {/* Record head (V7 Försäljning): who the document is for and what it
+          comes to; the number and the status are the top bar's. */}
+      <div
+        className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2"
+        data-ph-mask=""
+      >
+        <div className="min-w-0">
+          <h2 className="truncate text-xl text-strong">
+            {customer?.name ?? title}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            {metaParts.slice(customer?.name ? 1 : 0).join(" · ")}
+          </p>
+        </div>
+        <p className="font-display text-3xl tabular-nums">
+          {formatCurrency(rounding.displayed, invoice.currency)}
+        </p>
+      </div>
+
+      {/* The document and its lines on the left; who it is for, the facts,
+          payment, reminders and delivery in a capped column on the right
+          (label-value rows do not stretch across the panel). One column
+          below xl. */}
+      <div className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-8">
+          {/* The file the customer received, shown as the file itself. Only
+              the archived delivery is shown this way: a re-render is another
+              document (lib/invoices/invoice-pdf-source.ts) and keeps its own
+              door, Förhandsgranska, with the draft and archive prompts. */}
+          {sentDocument && (
+            <InvoiceSentDocument
+              url={sentDocument.url}
+              label={title}
+              openLabel={t("preview_pdf")}
+            />
+          )}
+
+          {/* Invoice lines: the list-page table idiom straight on the panel, with
+              the totals as a right-aligned block and the amount due in the serif. */}
+          <DetailSection kicker={t("items_card_title")}>
+            {registeredFromBooks ? (
+              // crm#1131: no lines to list. Say why, and lead to the original: the
+              // verifikat that booked the invoice and the documents attached to it.
+              <div className="space-y-1 py-2 text-sm text-muted-foreground">
+                <p>
+                  {registrationVoucher?.label
+                    ? t.rich("registered_note", {
+                        voucher: registrationVoucher.label,
+                        link: registrationVoucherLink,
+                      })
+                    : t.rich("registered_note_unnamed", {
+                        link: registrationVoucherLink,
+                      })}
+                </p>
+                {registrationDocuments && registrationDocuments.length > 0 && (
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span>{t("registered_original_label")}</span>
+                    {registrationDocuments.map((doc) => (
+                      <a
+                        key={doc.id}
+                        href={apiUrl(`/documents/${doc.id}/inline`)}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          void openApiFile(`/documents/${doc.id}/inline`, {
+                            newTab: true,
+                          });
+                        }}
+                        className={cn(
+                          ROW_ACTION_CLASS,
+                          "inline-flex max-w-full items-center gap-1 text-foreground",
+                        )}
+                      >
+                        <span className="truncate">{doc.file_name}</span>
+                        <ArrowTopRightOnSquareIcon
+                          className="h-3 w-3 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </a>
+                    ))}
                   </div>
-                ) : (
-                  <DefEmpty />
                 )}
-              </DefRow>
-            </>
-          ) : (
-            // The customer was deleted while the invoice pointed at it
-            // (crm#263): say so instead of failing the whole page.
-            <DefRow label={t("def_customer")}>
-              <span className="text-muted-foreground">
-                {t("customer_deleted")}
-              </span>
-            </DefRow>
-          )}
-          {invoice.your_reference && (
-            <DefRow label={t("your_reference_label")}>
-              {invoice.your_reference
-                .split(",")
-                .map((ref) => ref.trim())
-                .join(", ")}
-            </DefRow>
-          )}
-        </DetailSection>
-
-        <DetailSection kicker={t("details_card_title")}>
-          {isSelfBilled && (
-            <DefRow label={t("external_number_label")}>
-              {invoiceDisplayNumber(invoice)}
-            </DefRow>
-          )}
-          {isSelfBilled && invoice.self_billing_agreement_ref && (
-            <DefRow label={t("agreement_ref_label")}>
-              {invoice.self_billing_agreement_ref}
-            </DefRow>
-          )}
-          <DefRow label={t("invoice_date_label")}>
-            <span className="tabular-nums">
-              {formatDate(invoice.invoice_date)}
-            </span>
-          </DefRow>
-          {isQuote ? (
-            <DefRow label={t("valid_until_label")}>
-              <span className="tabular-nums">
-                {formatDate(invoice.valid_until ?? invoice.due_date)}
-              </span>
-            </DefRow>
-          ) : (
-            <DefRow label={t("due_date_label")}>
-              <span className="tabular-nums">
-                {formatDate(invoice.due_date)}
-              </span>
-            </DefRow>
-          )}
-          <DefRow label={t("currency_label")}>{invoice.currency}</DefRow>
-          <DefRow label={t("vat_treatment_label")}>
-            {getVatTreatmentLabel(invoice.vat_treatment)}
-          </DefRow>
-          {invoice.our_reference && (
-            <DefRow label={t("our_reference_label")}>
-              {invoice.our_reference
-                .split(",")
-                .map((ref) => ref.trim())
-                .join(", ")}
-            </DefRow>
-          )}
-
-          {/* ROT/RUT (fakturamodellen): the underlag Skatteverket needs and
-              where the begäran om utbetalning stands, as plain rows. The
-              amounts live in the totals block; nothing is repeated here. */}
-          {showDeduction && (
-            <>
-              <DefRow label={t("deduction_personnummer_label")}>
-                {deductionPersonnummerMasked ? (
-                  <span className="tabular-nums">
-                    {deductionPersonnummerMasked}
-                  </span>
-                ) : !invoice.deduction_personnummer_last4 ? (
-                  <span className="text-attn">
-                    {t("deduction_personnummer_missing")}
-                  </span>
-                ) : deductionPersonnummerMasked === undefined ? (
-                  // Stored; the mask is still on its way from the server.
-                  // Never print the last four digits meanwhile.
-                  <Skeleton className="h-4 w-24" />
-                ) : (
-                  // Stored but the server could not read it back.
-                  <span className="text-muted-foreground">
-                    {t("deduction_personnummer_unreadable")}
-                  </span>
+                {registrationDocuments?.length === 0 && (
+                  <p>{t("registered_original_missing")}</p>
                 )}
-              </DefRow>
-              {(hasRot || hasGronTeknik) && (
-                <DefRow label={t("deduction_property_label")}>
-                  {rotHousing ? (
-                    <span>
-                      {rotHousing}
-                      {rotApartment && (
-                        <span className="text-muted-foreground tabular-nums">
-                          {" · "}
-                          {t("deduction_apartment_value", {
-                            number: rotApartment,
-                          })}
+              </div>
+            ) : (
+              <>
+                <table className="hidden w-full border-collapse text-[13px] sm:table">
+                  <thead>
+                    <tr>
+                      <th className={cn(TH_CLASS, "pl-0")}>
+                        {t("th_description")}
+                      </th>
+                      <th className={cn(TH_CLASS, "text-right")}>
+                        {t("th_quantity")}
+                      </th>
+                      <th className={TH_CLASS}>{t("th_unit")}</th>
+                      <th className={cn(TH_CLASS, "text-right")}>
+                        {t("th_unit_price")}
+                      </th>
+                      <th className={cn(TH_CLASS, "pr-0 text-right")}>
+                        {t("th_amount")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoice.items.map((item) =>
+                      isTextLikeLine(item) ? (
+                        <tr key={item.id}>
+                          <td
+                            colSpan={5}
+                            className={cn(
+                              TD_CLASS,
+                              "whitespace-pre-line pl-0 pr-0 text-muted-foreground",
+                            )}
+                          >
+                            {item.description || " "}
+                          </td>
+                        </tr>
+                      ) : (
+                        <tr key={item.id}>
+                          <td
+                            className={cn(TD_CLASS, "whitespace-pre-line pl-0")}
+                          >
+                            {item.description}
+                            {lineSubInfo(item)}
+                          </td>
+                          <td
+                            className={cn(TD_CLASS, "text-right tabular-nums")}
+                          >
+                            {item.quantity}
+                          </td>
+                          <td className={cn(TD_CLASS, "text-muted-foreground")}>
+                            {item.unit}
+                          </td>
+                          <td
+                            className={cn(TD_CLASS, "text-right tabular-nums")}
+                          >
+                            {formatRowAmount(item.unit_price, invoice.currency)}
+                          </td>
+                          <td
+                            className={cn(
+                              TD_CLASS,
+                              "pr-0 text-right tabular-nums",
+                            )}
+                          >
+                            {formatRowAmount(item.line_total, invoice.currency)}
+                          </td>
+                        </tr>
+                      ),
+                    )}
+                  </tbody>
+                </table>
+
+                {/* Mobile: one flat row per line, no numeric columns to cram. */}
+                <div className="divide-y divide-border text-sm sm:hidden">
+                  {invoice.items.map((item) =>
+                    isTextLikeLine(item) ? (
+                      <p
+                        key={item.id}
+                        className="whitespace-pre-line py-3 text-muted-foreground"
+                      >
+                        {item.description || " "}
+                      </p>
+                    ) : (
+                      <div
+                        key={item.id}
+                        className="flex items-start justify-between gap-4 py-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="whitespace-pre-line">
+                            {item.description}
+                          </p>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {item.quantity} {item.unit} ×{" "}
+                            {formatCurrency(item.unit_price, invoice.currency)}
+                          </p>
+                          {lineSubInfo(item)}
+                        </div>
+                        <span className="shrink-0 tabular-nums">
+                          {formatCurrency(item.line_total, invoice.currency)}
                         </span>
-                      )}
-                    </span>
-                  ) : rotBrf ? (
-                    <span>
-                      {t("deduction_brf_value", { org: rotBrf })}
-                      {rotApartment && (
-                        <span className="text-muted-foreground tabular-nums">
-                          {" · "}
-                          {t("deduction_apartment_value", {
-                            number: rotApartment,
-                          })}
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="text-attn">
-                      {t("deduction_housing_missing")}
-                    </span>
+                      </div>
+                    ),
                   )}
+                </div>
+              </>
+            )}
+
+            <div className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm tabular-nums">
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">{t("subtotal")}</span>
+                <span>
+                  {formatCurrency(invoice.subtotal, invoice.currency)}
+                </span>
+              </div>
+              {vatRows.map((row) => (
+                <div key={row.key} className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">{row.label}</span>
+                  <span>{formatCurrency(row.amount, invoice.currency)}</span>
+                </div>
+              ))}
+              {rounding.applies && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">
+                    {t("ore_rounding")}
+                  </span>
+                  <span>{formatCurrency(rounding.roundingDelta, "SEK")}</span>
+                </div>
+              )}
+              {/* ROT/RUT (fakturamodellen): the invoice total stands, the
+                  deduction is shown as a reduction and the headline becomes what
+                  the customer actually pays, exactly as on the PDF and in the
+                  invoice email. */}
+              {showDeduction ? (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">{t("total")}</span>
+                    <span>
+                      {formatCurrency(rounding.displayed, invoice.currency)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">
+                      {deductionRowLabel}
+                    </span>
+                    <span>
+                      {formatCurrency(
+                        -Math.abs(invoice.deduction_total ?? 0),
+                        invoice.currency,
+                      )}
+                    </span>
+                  </div>
+                  {/* Skatteverket refused (part of) the deduction and the reclaim
+                      voucher moved it back onto the customer: the printed
+                      deduction stands, the refused share is the customer's again. */}
+                  {(invoice.deduction_reclaimed_total ?? 0) > 0 && (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">
+                        {t("deduction_reclaimed_row")}
+                      </span>
+                      <span>
+                        {formatCurrency(
+                          Math.abs(invoice.deduction_reclaimed_total ?? 0),
+                          invoice.currency,
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-baseline justify-between gap-4 border-t-hairline pt-2">
+                    <span>{t("amount_to_pay")}</span>
+                    <span className="font-display text-xl">
+                      {formatCurrency(
+                        Math.round(
+                          (amountToPay.toPay +
+                            Math.abs(invoice.deduction_reclaimed_total ?? 0)) *
+                            100,
+                        ) / 100,
+                        invoice.currency,
+                      )}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-baseline justify-between gap-4 border-t-hairline pt-2">
+                  <span>{t("total")}</span>
+                  <span className="font-display text-xl">
+                    {formatCurrency(rounding.displayed, invoice.currency)}
+                  </span>
+                </div>
+              )}
+              {invoice.currency !== "SEK" && invoice.total_sek && (
+                <div className="flex justify-between gap-4 text-muted-foreground">
+                  <span>
+                    {t("in_sek", { rate: invoice.exchange_rate ?? 1 })}
+                  </span>
+                  <span>{formatCurrency(invoice.total_sek)}</span>
+                </div>
+              )}
+            </div>
+          </DetailSection>
+
+          {(invoice.notes || invoice.reverse_charge_text) && (
+            <DetailSection kicker={t("notes_card_title")}>
+              {invoice.reverse_charge_text && (
+                <DefRow label={t("reverse_charge_label")}>
+                  <span className="text-muted-foreground">
+                    {invoice.reverse_charge_text}
+                  </span>
                 </DefRow>
               )}
-              <DefRow label={t("deduction_status_label")}>
-                {hasGronTeknik && payoutRequests.length === 0 ? (
-                  // No grön teknik file yet: the payout is requested in
-                  // Skatteverkets e-tjänst. The link opens the figures it
-                  // asks for, on this invoice's row.
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-muted-foreground">
-                      {t("deduction_claim_gron_teknik")}
-                    </span>
-                    {skvClaimable && (
-                      <HrefLink
-                        href={`/invoices/rot-rut?new=1&type=gron_teknik&invoice=${invoice.id}`}
-                        className={cn(ROW_ACTION_CLASS, "whitespace-nowrap")}
-                      >
-                        {t("deduction_claim_gron_teknik_cta")}
-                      </HrefLink>
+              {invoice.notes && (
+                <p className="py-2 text-sm text-muted-foreground whitespace-pre-wrap">
+                  {invoice.notes}
+                </p>
+              )}
+            </DetailSection>
+          )}
+
+          {/* Underlag (accounted#42): the documents the invoice rests on, in
+              every state, since the question usually comes after it went out. */}
+          {isRealInvoice && !isInvoicer && (
+            <InvoiceUnderlagSection
+              invoiceId={invoice.id}
+              canWrite={canWrite}
+            />
+          )}
+        </div>
+        <div className="min-w-0 space-y-8">
+          {/* Kund and Detaljer: who it is for, then the facts. */}
+          <div className="space-y-8">
+            <DetailSection kicker={t("customer_card_title")}>
+              {customer ? (
+                <>
+                  <DefRow label={t("def_customer")}>
+                    <Link
+                      to={`/customers/${customer.id}` as string}
+                      className="hover:underline"
+                    >
+                      {customer.name}
+                    </Link>
+                  </DefRow>
+                  {customer.customer_type !== "individual" &&
+                    customer.org_number && (
+                      <DefRow label={t("def_org_number")}>
+                        <span className="tabular-nums">
+                          {customer.org_number}
+                        </span>
+                      </DefRow>
                     )}
-                  </span>
-                ) : payoutRequests.length === 0 ? (
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-muted-foreground">
-                      {t("deduction_claim_none")}
-                    </span>
-                    {skvClaimable && (
-                      <HrefLink
-                        href="/invoices?rot-rut=1"
-                        className={cn(ROW_ACTION_CLASS, "whitespace-nowrap")}
-                      >
-                        {t("deduction_claim_cta")}
-                      </HrefLink>
+                  {customer.customer_type !== "individual" &&
+                    customer.vat_number && (
+                      <DefRow label={t("def_vat_number")}>
+                        {customer.vat_number}
+                      </DefRow>
                     )}
-                  </span>
-                ) : (
-                  <span className="flex flex-col gap-1 tabular-nums">
-                    {payoutRequests.map((req) => (
-                      <span key={req.id}>
-                        {tInvoices(`rot_rut_status_${req.status}`)}{" "}
-                        {formatDate(
-                          req.decided_at ?? req.submitted_at ?? req.created_at,
+                  <DefRow label={t("def_email")}>
+                    {customer.email ? (
+                      <a
+                        href={`mailto:${customer.email}`}
+                        className="break-all hover:underline"
+                      >
+                        {customer.email}
+                      </a>
+                    ) : (
+                      <DefEmpty />
+                    )}
+                  </DefRow>
+                  {customer.phone && (
+                    <DefRow label={t("def_phone")}>{customer.phone}</DefRow>
+                  )}
+                  <DefRow label={t("def_address")}>
+                    {customer.address_line1 || customer.city ? (
+                      <div>
+                        {customer.address_line1 && (
+                          <p>{customer.address_line1}</p>
                         )}
-                        {req.decided_amount !== null &&
-                          ` · ${formatCurrency(req.decided_amount, invoice.currency)}`}
+                        {customer.address_line2 && (
+                          <p>{customer.address_line2}</p>
+                        )}
+                        <p>
+                          {postalPlaceLine(customer)}
+                          {customer.country &&
+                            customer.country !== "SE" &&
+                            `, ${getCountryName(customer.country, locale === "en" ? "en" : "sv")}`}
+                        </p>
+                      </div>
+                    ) : (
+                      <DefEmpty />
+                    )}
+                  </DefRow>
+                </>
+              ) : (
+                // The customer was deleted while the invoice pointed at it
+                // (crm#263): say so instead of failing the whole page.
+                <DefRow label={t("def_customer")}>
+                  <span className="text-muted-foreground">
+                    {t("customer_deleted")}
+                  </span>
+                </DefRow>
+              )}
+              {invoice.your_reference && (
+                <DefRow label={t("your_reference_label")}>
+                  {invoice.your_reference
+                    .split(",")
+                    .map((ref) => ref.trim())
+                    .join(", ")}
+                </DefRow>
+              )}
+              {invoice.invoice_marking?.trim() && (
+                <DefRow label={t("invoice_marking_label")}>
+                  {invoice.invoice_marking.trim()}
+                </DefRow>
+              )}
+            </DetailSection>
+
+            <DetailSection kicker={t("details_card_title")}>
+              {isSelfBilled && (
+                <DefRow label={t("external_number_label")}>
+                  {invoiceDisplayNumber(invoice)}
+                </DefRow>
+              )}
+              {isSelfBilled && invoice.self_billing_agreement_ref && (
+                <DefRow label={t("agreement_ref_label")}>
+                  {invoice.self_billing_agreement_ref}
+                </DefRow>
+              )}
+              <DefRow label={t("invoice_date_label")}>
+                <span className="tabular-nums">
+                  {formatDate(invoice.invoice_date)}
+                </span>
+              </DefRow>
+              {isQuote ? (
+                <DefRow label={t("valid_until_label")}>
+                  <span className="tabular-nums">
+                    {formatDate(invoice.valid_until ?? invoice.due_date)}
+                  </span>
+                </DefRow>
+              ) : (
+                <DefRow label={t("due_date_label")}>
+                  <span className="tabular-nums">
+                    {formatDate(invoice.due_date)}
+                  </span>
+                </DefRow>
+              )}
+              {/* Debited by Autogiro (frozen at issue): the invoice told the customer so. */}
+              {invoice.autogiro_payer_number && !isQuote && (
+                <DefRow label={t("autogiro_label")}>
+                  <Link
+                    to={"/invoices/autogiro" as string}
+                    className="hover:underline"
+                  >
+                    {t("autogiro_value", {
+                      payer: invoice.autogiro_payer_number ?? "",
+                    })}
+                  </Link>
+                </DefRow>
+              )}
+              {/* SEK and domestic 25 % are the norm; the rows show only when the
+                  invoice deviates (the totals block carries the VAT either way). */}
+              {!isLedgerCurrency(invoice.currency) && (
+                <DefRow label={t("currency_label")}>{invoice.currency}</DefRow>
+              )}
+              {invoice.vat_treatment &&
+                invoice.vat_treatment !== "standard_25" && (
+                  <DefRow label={t("vat_treatment_label")}>
+                    {getVatTreatmentLabel(invoice.vat_treatment)}
+                  </DefRow>
+                )}
+              {invoice.our_reference && (
+                <DefRow label={t("our_reference_label")}>
+                  {invoice.our_reference
+                    .split(",")
+                    .map((ref) => ref.trim())
+                    .join(", ")}
+                </DefRow>
+              )}
+
+              {/* ROT/RUT (fakturamodellen): the underlag Skatteverket needs and
+                  where the begäran om utbetalning stands, as plain rows. The
+                  amounts live in the totals block; nothing is repeated here. */}
+              {showDeduction && (
+                <>
+                  <DefRow label={t("deduction_personnummer_label")}>
+                    {deductionPersonnummerMasked ? (
+                      <span className="tabular-nums">
+                        {deductionPersonnummerMasked}
+                      </span>
+                    ) : !invoice.deduction_personnummer_last4 ? (
+                      <span className="text-attn">
+                        {t("deduction_personnummer_missing")}
+                      </span>
+                    ) : deductionPersonnummerMasked === undefined ? (
+                      // Stored; the mask is still on its way from the server.
+                      // Never print the last four digits meanwhile.
+                      <Skeleton className="h-4 w-24" />
+                    ) : (
+                      // Stored but the server could not read it back.
+                      <span className="text-muted-foreground">
+                        {t("deduction_personnummer_unreadable")}
+                      </span>
+                    )}
+                  </DefRow>
+                  {(hasRot || hasGronTeknik) && (
+                    <DefRow label={t("deduction_property_label")}>
+                      {rotHousing ? (
+                        <span>
+                          {rotHousing}
+                          {rotApartment && (
+                            <span className="text-muted-foreground tabular-nums">
+                              {" · "}
+                              {t("deduction_apartment_value", {
+                                number: rotApartment,
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      ) : rotBrf ? (
+                        <span>
+                          {t("deduction_brf_value", { org: rotBrf })}
+                          {rotApartment && (
+                            <span className="text-muted-foreground tabular-nums">
+                              {" · "}
+                              {t("deduction_apartment_value", {
+                                number: rotApartment,
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-attn">
+                          {t("deduction_housing_missing")}
+                        </span>
+                      )}
+                    </DefRow>
+                  )}
+                  <DefRow label={t("deduction_status_label")}>
+                    {payoutRequests.length === 0 ? (
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="text-muted-foreground">
+                          {t("deduction_claim_none")}
+                        </span>
+                        {skvClaimable && (
+                          // Grön teknik opens its own file list on this
+                          // invoice's row; ROT/RUT the list's file dialog.
+                          <HrefLink
+                            href={
+                              hasGronTeknik
+                                ? `/invoices/rot-rut?new=1&type=gron_teknik&invoice=${invoice.id}`
+                                : "/invoices?rot-rut=1"
+                            }
+                            className={cn(
+                              ROW_ACTION_CLASS,
+                              "whitespace-nowrap",
+                            )}
+                          >
+                            {t("deduction_claim_cta")}
+                          </HrefLink>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="flex flex-col gap-1 tabular-nums">
+                        {payoutRequests.map((req) => (
+                          <span key={req.id}>
+                            {tInvoices(`rot_rut_status_${req.status}`)}{" "}
+                            {formatDate(
+                              req.decided_at ??
+                                req.submitted_at ??
+                                req.created_at,
+                            )}
+                            {req.decided_amount !== null &&
+                              ` · ${formatCurrency(req.decided_amount, invoice.currency)}`}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </DefRow>
+                </>
+              )}
+
+              {canBookAfterwards && (
+                <DefRow label={t("bookkeeping_label")}>
+                  <span className="flex flex-wrap items-center gap-3">
+                    <span className="text-muted-foreground">
+                      {t(
+                        deferInvoiceBooking
+                          ? "not_booked_yet_deferred"
+                          : "not_booked_yet",
+                      )}
+                    </span>
+                    {canWrite && (
+                      <Button
+                        variant="outline"
+                        className="-my-1"
+                        onClick={openBookConfirm}
+                        loading={isUpdating}
+                      >
+                        {t("book_action")}
+                      </Button>
+                    )}
+                  </span>
+                </DefRow>
+              )}
+              {invoice.journal_entry_id && (
+                <DefRow label={t("bookkeeping_label")}>
+                  <Link
+                    to={`/bookkeeping/${invoice.journal_entry_id}` as string}
+                    className={ROW_ACTION_CLASS}
+                  >
+                    {t("view_voucher")}
+                  </Link>
+                </DefRow>
+              )}
+
+              {/* Related documents as rows, not cards: the credit note that
+                  cancels this invoice, the invoice a credit note cancels, the
+                  proforma this invoice was converted from. */}
+              {creditNote && (
+                <DefRow label={t("def_credit_note")}>
+                  <Link
+                    to={`/invoices/${creditNote.id}` as string}
+                    className="hover:underline"
+                  >
+                    {creditNote.invoice_number ?? statusLabel("draft")}
+                  </Link>
+                  {creditNote.status === "draft" &&
+                    creditNote.invoice_number && (
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {statusLabel("draft")}
+                      </span>
+                    )}
+                </DefRow>
+              )}
+              {!creditNote && undoneCreditNote && (
+                <DefRow label={t("def_credit_note")}>
+                  <Link
+                    to={`/invoices/${undoneCreditNote.id}` as string}
+                    className="hover:underline"
+                  >
+                    {undoneCreditNote.invoice_number ?? ""}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    {tInvoices("status_credit_undone")}
+                  </span>
+                </DefRow>
+              )}
+              {invoice.credited_invoice_id && originalInvoice && (
+                <DefRow label={t("def_credits")}>
+                  <Link
+                    to={`/invoices/${originalInvoice.id}` as string}
+                    className="hover:underline"
+                  >
+                    {t("title_invoice", {
+                      number: originalInvoice.invoice_number ?? "",
+                    })}
+                  </Link>
+                </DefRow>
+              )}
+              {refundedAmount > 0 && (
+                <DefRow label={t("def_refunded")}>
+                  <span className="tabular-nums">
+                    {formatCurrency(refundedAmount, invoice.currency)}
+                    {invoice.paid_at ? ` · ${formatDate(invoice.paid_at)}` : ""}
+                  </span>
+                </DefRow>
+              )}
+              {refundPlan?.ok && refundedAmount > 0 && (
+                <DefRow label={t("def_refund_owed")}>
+                  <span className="tabular-nums">
+                    {formatCurrency(refundPlan.owed, invoice.currency)}
+                  </span>
+                </DefRow>
+              )}
+              {convertedFromInvoice && (
+                <DefRow label={t("def_converted_from")}>
+                  <Link
+                    to={`/invoices/${convertedFromInvoice.id}` as string}
+                    className="hover:underline"
+                  >
+                    {t(
+                      convertedFromInvoice.document_type === "quote"
+                        ? "title_quote"
+                        : "title_proforma",
+                      {
+                        number: convertedFromInvoice.invoice_number ?? "",
+                      },
+                    )}
+                  </Link>
+                </DefRow>
+              )}
+              {isQuote && quoteProgress && quoteInvoices.length > 0 && (
+                <DefRow label={t("def_invoiced")}>
+                  <span className="tabular-nums">
+                    {t("def_quote_invoiced_progress", {
+                      invoiced: formatCurrency(
+                        quoteProgress.invoiced,
+                        invoice.currency,
+                      ),
+                      total: formatCurrency(
+                        quoteProgress.quoteSubtotal,
+                        invoice.currency,
+                      ),
+                    })}
+                    {": "}
+                    {quoteInvoices.map((row, index) => (
+                      <span key={row.id}>
+                        {index > 0 && ", "}
+                        <Link
+                          to={`/invoices/${row.id}` as string}
+                          className="hover:underline"
+                        >
+                          {t("title_invoice", {
+                            number: row.invoice_number ?? "",
+                          })}
+                        </Link>
                       </span>
                     ))}
                   </span>
+                </DefRow>
+              )}
+              {isQuote && quoteOrder && (
+                <DefRow label={t("def_sales_order")}>
+                  <Link
+                    to={`/sales-orders/${quoteOrder.id}` as string}
+                    className="hover:underline"
+                  >
+                    {quoteOrder.order_number ?? t("open_sales_order")}
+                  </Link>
+                </DefRow>
+              )}
+              {invoice.sales_order_id && (
+                <DefRow label={t("def_sales_order")}>
+                  <Link
+                    to={`/sales-orders/${invoice.sales_order_id}` as string}
+                    className="hover:underline"
+                  >
+                    {t("open_sales_order")}
+                  </Link>
+                </DefRow>
+              )}
+            </DetailSection>
+          </div>
+
+          {/* Payment: shown for paid and partially paid alike, so a partly paid
+              invoice always exposes paid / remaining and the payment events. */}
+          {(invoice.status === "paid" ||
+            invoice.status === "partially_paid") && (
+            <DetailSection
+              kicker={t("payment_section")}
+              aside={
+                invoice.status === "paid" && invoice.paid_at ? (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {t("paid_received_at", {
+                      date: formatDate(invoice.paid_at),
+                    })}
+                  </span>
+                ) : undefined
+              }
+            >
+              <DefRow label={t("payment_status_paid_label")}>
+                <span className="tabular-nums">
+                  {formatCurrency(invoice.paid_amount ?? 0, invoice.currency)}
+                </span>
+              </DefRow>
+              <DefRow label={t("payment_status_remaining_label")}>
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    invoice.status === "partially_paid" && "text-attn",
+                  )}
+                >
+                  {formatCurrency(
+                    invoice.remaining_amount ??
+                      Math.max(0, invoice.total - (invoice.paid_amount ?? 0)),
+                    invoice.currency,
+                  )}
+                </span>
+              </DefRow>
+              <DefRow
+                label={t("payment_status_payments_heading")}
+                className="items-baseline"
+              >
+                {paymentGap.kind === "settled_before_accounted" ? (
+                  // Migrated in as paid: the payment is in the previous system's
+                  // books, so there is nothing to register here. One dated line;
+                  // "inga registrerade ännu" read as still unpaid under a paid
+                  // header (#2213).
+                  <span className="text-muted-foreground">
+                    {!paymentGap.full
+                      ? t("payment_status_partial_before_migration")
+                      : paymentGap.paid_at
+                        ? t("payment_status_before_migration", {
+                            date: formatDate(paymentGap.paid_at),
+                          })
+                        : t("payment_status_before_migration_undated")}
+                  </span>
+                ) : paymentGap.kind === "unreadable" ? (
+                  <span className="text-muted-foreground">
+                    {t("payment_status_unavailable")}
+                  </span>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {paymentHistory.map((p) => {
+                      const voucherLabel =
+                        p.voucher_series && p.voucher_number != null
+                          ? formatVoucher(p)
+                          : null;
+                      return (
+                        <li
+                          key={p.id}
+                          className="flex items-center gap-4 py-1.5 first:pt-0 last:pb-0"
+                        >
+                          <span className="tabular-nums text-muted-foreground">
+                            {formatDate(p.payment_date)}
+                          </span>
+                          {p.amount != null && (
+                            <span className="tabular-nums">
+                              {formatCurrency(p.amount, p.currency)}
+                            </span>
+                          )}
+                          {"setoff" in p && p.setoff ? (
+                            <span className="text-xs text-muted-foreground">
+                              {t("payment_status_setoff")}
+                            </span>
+                          ) : null}
+                          {p.journal_entry_id && voucherLabel ? (
+                            <Link
+                              to={
+                                `/bookkeeping/${p.journal_entry_id}` as string
+                              }
+                              className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums"
+                            >
+                              {t("payment_status_view_voucher", {
+                                label: voucherLabel,
+                              })}
+                            </Link>
+                          ) : (
+                            <span className="ml-auto text-xs text-muted-foreground">
+                              {t("payment_status_view_voucher_unlinked")}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </DefRow>
-            </>
-          )}
-
-          {canBookAfterwards && (
-            <DefRow label={t("bookkeeping_label")}>
-              <span className="flex flex-wrap items-center gap-3">
-                <span className="text-muted-foreground">
-                  {t("not_booked_yet")}
-                </span>
-                {canWrite && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="-my-1"
-                    onClick={openBookConfirm}
-                    loading={isUpdating}
-                  >
-                    {t("book_action")}
-                  </Button>
-                )}
-              </span>
-            </DefRow>
-          )}
-          {invoice.journal_entry_id && (
-            <DefRow label={t("bookkeeping_label")}>
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Link
-                  to={`/bookkeeping/${invoice.journal_entry_id}` as string}
-                  className={ROW_ACTION_CLASS}
-                >
-                  {t("view_voucher")}
-                </Link>
-                {canWrite && (
-                  <CorrectionAffordance
-                    journalEntryId={invoice.journal_entry_id}
-                    onCorrected={fetchInvoice}
-                  >
-                    {({ open, isLoading }) => (
-                      <button
-                        type="button"
-                        onClick={open}
-                        disabled={isLoading}
-                        className="text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
-                      >
-                        {isLoading
-                          ? t("correction_loading")
-                          : t("correction_prompt")}
-                      </button>
-                    )}
-                  </CorrectionAffordance>
-                )}
-              </span>
-            </DefRow>
-          )}
-
-          {/* Related documents as rows, not cards: the credit note that
-              cancels this invoice, the invoice a credit note cancels, the
-              proforma this invoice was converted from. */}
-          {creditNote && (
-            <DefRow label={t("def_credit_note")}>
-              <Link
-                to={`/invoices/${creditNote.id}` as string}
-                className="hover:underline"
-              >
-                {creditNote.invoice_number ?? statusLabel("draft")}
-              </Link>
-              {creditNote.status === "draft" && creditNote.invoice_number && (
-                <span className="text-muted-foreground">
-                  {" · "}
-                  {statusLabel("draft")}
-                </span>
-              )}
-            </DefRow>
-          )}
-          {invoice.credited_invoice_id && originalInvoice && (
-            <DefRow label={t("def_credits")}>
-              <Link
-                to={`/invoices/${originalInvoice.id}` as string}
-                className="hover:underline"
-              >
-                {t("title_invoice", {
-                  number: originalInvoice.invoice_number ?? "",
-                })}
-              </Link>
-            </DefRow>
-          )}
-          {convertedFromInvoice && (
-            <DefRow label={t("def_converted_from")}>
-              <Link
-                to={`/invoices/${convertedFromInvoice.id}` as string}
-                className="hover:underline"
-              >
-                {t(
-                  convertedFromInvoice.document_type === "quote"
-                    ? "title_quote"
-                    : "title_proforma",
-                  {
-                    number: convertedFromInvoice.invoice_number ?? "",
-                  },
-                )}
-              </Link>
-            </DefRow>
-          )}
-          {isQuote && quoteInvoice && (
-            <DefRow label={t("def_invoiced")}>
-              <Link
-                to={`/invoices/${quoteInvoice.id}` as string}
-                className="hover:underline"
-              >
-                {t("title_invoice", {
-                  number: quoteInvoice.invoice_number ?? "",
-                })}
-              </Link>
-            </DefRow>
-          )}
-          {isQuote && quoteOrder && (
-            <DefRow label={t("def_sales_order")}>
-              <Link
-                to={`/sales-orders/${quoteOrder.id}` as string}
-                className="hover:underline"
-              >
-                {quoteOrder.order_number ?? t("open_sales_order")}
-              </Link>
-            </DefRow>
-          )}
-          {invoice.sales_order_id && (
-            <DefRow label={t("def_sales_order")}>
-              <Link
-                to={`/sales-orders/${invoice.sales_order_id}` as string}
-                className="hover:underline"
-              >
-                {t("open_sales_order")}
-              </Link>
-            </DefRow>
-          )}
-        </DetailSection>
-      </div>
-
-      {/* Invoice lines: the list-page table idiom straight on the panel, with
-          the totals as a right-aligned block and the amount due in the serif. */}
-      <DetailSection kicker={t("items_card_title")}>
-        <table className="hidden w-full border-collapse text-[13px] sm:table">
-          <thead>
-            <tr>
-              <th className={cn(TH_CLASS, "pl-0")}>{t("th_description")}</th>
-              <th className={cn(TH_CLASS, "text-right")}>{t("th_quantity")}</th>
-              <th className={TH_CLASS}>{t("th_unit")}</th>
-              <th className={cn(TH_CLASS, "text-right")}>
-                {t("th_unit_price")}
-              </th>
-              <th className={cn(TH_CLASS, "pr-0 text-right")}>
-                {t("th_amount")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoice.items.map((item) =>
-              isTextLikeLine(item) ? (
-                <tr key={item.id}>
-                  <td
-                    colSpan={5}
-                    className={cn(
-                      TD_CLASS,
-                      "whitespace-pre-line pl-0 pr-0 text-muted-foreground",
-                    )}
-                  >
-                    {item.description || " "}
-                  </td>
-                </tr>
-              ) : (
-                <tr key={item.id}>
-                  <td className={cn(TD_CLASS, "whitespace-pre-line pl-0")}>
-                    {item.description}
-                    {lineSubInfo(item)}
-                  </td>
-                  <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                    {item.quantity}
-                  </td>
-                  <td className={cn(TD_CLASS, "text-muted-foreground")}>
-                    {item.unit}
-                  </td>
-                  <td className={cn(TD_CLASS, "text-right tabular-nums")}>
-                    {formatCurrency(item.unit_price, invoice.currency)}
-                  </td>
-                  <td className={cn(TD_CLASS, "pr-0 text-right tabular-nums")}>
-                    {formatCurrency(item.line_total, invoice.currency)}
-                  </td>
-                </tr>
-              ),
-            )}
-          </tbody>
-        </table>
-
-        {/* Mobile: one flat row per line, no numeric columns to cram. */}
-        <div className="divide-y divide-border text-sm sm:hidden">
-          {invoice.items.map((item) =>
-            isTextLikeLine(item) ? (
-              <p
-                key={item.id}
-                className="whitespace-pre-line py-3 text-muted-foreground"
-              >
-                {item.description || " "}
-              </p>
-            ) : (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="whitespace-pre-line">{item.description}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {item.quantity} {item.unit} ×{" "}
-                    {formatCurrency(item.unit_price, invoice.currency)}
-                  </p>
-                  {lineSubInfo(item)}
-                </div>
-                <span className="shrink-0 tabular-nums">
-                  {formatCurrency(item.line_total, invoice.currency)}
-                </span>
-              </div>
-            ),
-          )}
-        </div>
-
-        <div className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm tabular-nums">
-          <div className="flex justify-between gap-4">
-            <span className="text-muted-foreground">{t("subtotal")}</span>
-            <span>{formatCurrency(invoice.subtotal, invoice.currency)}</span>
-          </div>
-          {vatRows.map((row) => (
-            <div key={row.key} className="flex justify-between gap-4">
-              <span className="text-muted-foreground">{row.label}</span>
-              <span>{formatCurrency(row.amount, invoice.currency)}</span>
-            </div>
-          ))}
-          {rounding.applies && (
-            <div className="flex justify-between gap-4">
-              <span className="text-muted-foreground">{t("ore_rounding")}</span>
-              <span>{formatCurrency(rounding.roundingDelta, "SEK")}</span>
-            </div>
-          )}
-          {/* ROT/RUT (fakturamodellen): the invoice total stands, the
-              deduction is shown as a reduction and the headline becomes what
-              the customer actually pays, exactly as on the PDF and in the
-              invoice email. */}
-          {showDeduction ? (
-            <>
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">{t("total")}</span>
-                <span>
-                  {formatCurrency(rounding.displayed, invoice.currency)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">
-                  {deductionRowLabel}
-                </span>
-                <span>
-                  {formatCurrency(
-                    -Math.abs(invoice.deduction_total ?? 0),
-                    invoice.currency,
-                  )}
-                </span>
-              </div>
-              {/* Skatteverket refused (part of) the deduction and the reclaim
-                  voucher moved it back onto the customer: the printed
-                  deduction stands, the refused share is the customer's again. */}
-              {(invoice.deduction_reclaimed_total ?? 0) > 0 && (
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">
-                    {t("deduction_reclaimed_row")}
-                  </span>
-                  <span>
-                    {formatCurrency(
-                      Math.abs(invoice.deduction_reclaimed_total ?? 0),
-                      invoice.currency,
+              {/* Betalningsbekräftelse (#1693): a fresh BETALD render the customer
+                  can be handed. It belongs to the payment, not the invoice, and
+                  is a different document from the archived original. */}
+              {canSendPaymentConfirmation && (
+                <DefRow label={t("payment_confirmation_label")}>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <button
+                      type="button"
+                      onClick={downloadPaymentConfirmation}
+                      disabled={isDownloadingConfirmation}
+                      title={t("payment_confirmation_hint")}
+                      className={cn(
+                        ROW_ACTION_CLASS,
+                        "inline-flex items-center gap-1",
+                      )}
+                    >
+                      {isDownloadingConfirmation && (
+                        <SpinnerIcon className="h-3 w-3 animate-spin" />
+                      )}
+                      {t("payment_confirmation_download_short")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmationSendDialog(true)}
+                      disabled={!canWrite || !customerHasEmail || !canEmail}
+                      title={
+                        !canWrite
+                          ? t("viewer_disabled_tooltip")
+                          : !customerHasEmail
+                            ? t("payment_confirmation_no_email")
+                            : !canEmail
+                              ? tShell("email_block_no_email_plan")
+                              : t("payment_confirmation_hint")
+                      }
+                      className={ROW_ACTION_CLASS}
+                    >
+                      {t("payment_confirmation_send_short")}
+                    </button>
+                    {canWrite && customerHasEmail && !canEmail && (
+                      <span className="text-xs text-muted-foreground">
+                        {tShell("email_block_no_email_plan")}{" "}
+                        <HrefLink
+                          href="/settings/billing"
+                          className={ROW_ACTION_CLASS}
+                        >
+                          {t("email_plan_link")}
+                        </HrefLink>
+                      </span>
                     )}
                   </span>
-                </div>
+                </DefRow>
               )}
-              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
-                <span>{t("amount_to_pay")}</span>
-                <span className="font-display text-xl">
-                  {formatCurrency(
-                    Math.round(
-                      (amountToPay.toPay +
-                        Math.abs(invoice.deduction_reclaimed_total ?? 0)) *
-                        100,
-                    ) / 100,
-                    invoice.currency,
-                  )}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
-              <span>{t("total")}</span>
-              <span className="font-display text-xl">
-                {formatCurrency(rounding.displayed, invoice.currency)}
-              </span>
-            </div>
+            </DetailSection>
           )}
-          {invoice.currency !== "SEK" && invoice.total_sek && (
-            <div className="flex justify-between gap-4 text-muted-foreground">
-              <span>{t("in_sek", { rate: invoice.exchange_rate ?? 1 })}</span>
-              <span>{formatCurrency(invoice.total_sek)}</span>
-            </div>
-          )}
-        </div>
-      </DetailSection>
 
-      {(invoice.notes || invoice.reverse_charge_text) && (
-        <DetailSection kicker={t("notes_card_title")}>
-          {invoice.reverse_charge_text && (
-            <DefRow label={t("reverse_charge_label")}>
-              <span className="text-muted-foreground">
-                {invoice.reverse_charge_text}
-              </span>
-            </DefRow>
-          )}
-          {invoice.notes && (
-            <p className="py-2 text-sm text-muted-foreground whitespace-pre-wrap">
-              {invoice.notes}
-            </p>
-          )}
-        </DetailSection>
-      )}
+          <CustomerLossNote view={customerLoss.view} />
 
-      {/* Payment: shown for paid and partially paid alike, so a partly paid
-          invoice always exposes paid / remaining and the payment events. */}
-      {(invoice.status === "paid" || invoice.status === "partially_paid") && (
-        <DetailSection
-          kicker={t("payment_section")}
-          aside={
-            invoice.status === "paid" && invoice.paid_at ? (
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                {t("paid_received_at", { date: formatDate(invoice.paid_at) })}
-              </span>
-            ) : undefined
-          }
-        >
-          <DefRow label={t("payment_status_paid_label")}>
-            <span className="tabular-nums">
-              {formatCurrency(invoice.paid_amount ?? 0, invoice.currency)}
-            </span>
-          </DefRow>
-          <DefRow label={t("payment_status_remaining_label")}>
-            <span
-              className={cn(
-                "tabular-nums",
-                invoice.status === "partially_paid" && "text-attn",
-              )}
+          {collectionCase && collection.data && !collectionCaseOnTop && (
+            <CollectionCaseCard
+              invoiceId={invoice.id}
+              view={collectionCase}
+              availability={collection.data.availability}
+              withdrawFee={collection.data.withdrawFee}
+              invoiceStatus={invoice.status}
+              canWrite={canWrite}
+              onChanged={collection.setCase}
+              onRefresh={collection.reload}
+              onOpenHandover={() => setShowCollectionDialog(true)}
+            />
+          )}
+
+          {/* Only when there is something to say: reminders were sent, or the
+              invoice is owed and automatic reminders actually run (product
+              switch and company toggle, remindersActiveFor) or collections
+              speaks for them. A card that only says "avstängda" is noise. */}
+          {(reminders.length > 0 ||
+            (isInvoiceOwed(invoice) &&
+              (autoRemindersEnabled === true ||
+                collectionRemindersAside !== null))) && (
+            <DetailSection
+              kicker={t("reminders_card_title")}
+              aside={
+                collectionRemindersAside ? (
+                  <span className="text-xs text-muted-foreground">
+                    {collectionRemindersAside}
+                  </span>
+                ) : autoRemindersEnabled === false ? (
+                  <span className="text-xs text-muted-foreground">
+                    {t("reminders_disabled_aside")}
+                  </span>
+                ) : reminderLadder?.on ? (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {reminderLadder.follows
+                      ? t("reminders_schedule_aside", {
+                          day1: reminderLadder.days[0],
+                          day2: reminderLadder.days[1],
+                          day3: reminderLadder.days[2],
+                        })
+                      : tReminders("invoice_not_in_ladder")}
+                  </span>
+                ) : undefined
+              }
             >
-              {formatCurrency(
-                invoice.remaining_amount ??
-                  Math.max(0, invoice.total - (invoice.paid_amount ?? 0)),
-                invoice.currency,
-              )}
-            </span>
-          </DefRow>
-          <DefRow
-            label={t("payment_status_payments_heading")}
-            className="items-baseline"
-          >
-            {paymentGap.kind === "settled_before_accounted" ? (
-              // Migrated in as paid: the payment is in the previous system's
-              // books, so there is nothing to register here. One dated line;
-              // "inga registrerade ännu" read as still unpaid under a paid
-              // header (#2213).
-              <span className="text-muted-foreground">
-                {!paymentGap.full
-                  ? t("payment_status_partial_before_migration")
-                  : paymentGap.paid_at
-                    ? t("payment_status_before_migration", {
-                        date: formatDate(paymentGap.paid_at),
-                      })
-                    : t("payment_status_before_migration_undated")}
-              </span>
-            ) : paymentGap.kind === "unreadable" ? (
-              <span className="text-muted-foreground">
-                {t("payment_status_unavailable")}
-              </span>
-            ) : (
-              <ul className="divide-y divide-border">
-                {paymentHistory.map((p) => {
-                  const voucherLabel =
-                    p.voucher_series && p.voucher_number != null
-                      ? `${p.voucher_series}-${p.voucher_number}`
-                      : null;
-                  return (
+              {reminders.length > 0 ? (
+                <ul className="divide-y divide-border text-sm">
+                  {reminders.map((reminder) => (
                     <li
-                      key={p.id}
-                      className="flex items-center gap-4 py-1.5 first:pt-0 last:pb-0"
+                      key={reminder.id}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
                     >
                       <span className="tabular-nums text-muted-foreground">
-                        {formatDate(p.payment_date)}
+                        {formatDate(reminder.sent_at)}
                       </span>
-                      {p.amount != null && (
-                        <span className="tabular-nums">
-                          {formatCurrency(p.amount, p.currency)}
-                        </span>
-                      )}
-                      {p.journal_entry_id && voucherLabel ? (
-                        <Link
-                          to={`/bookkeeping/${p.journal_entry_id}` as string}
-                          className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline tabular-nums"
-                        >
-                          {t("payment_status_view_voucher", {
-                            label: voucherLabel,
-                          })}
-                        </Link>
-                      ) : (
+                      <span>
+                        {reminderLevelLabel(
+                          reminder.reminder_level as 1 | 2 | 3,
+                        )}
+                      </span>
+                      <span className="min-w-0 truncate text-muted-foreground">
+                        {reminder.email_to}
+                      </span>
+                      {/* Chips mark exceptions: an objection is the deviation;
+                          "kunden markerat som betald" reads as muted text. */}
+                      {reminder.response_type === "disputed" ? (
+                        <Badge variant="destructive" className="ml-auto">
+                          {t("reminder_objection")}
+                        </Badge>
+                      ) : reminder.response_type === "marked_paid" ? (
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {t("payment_status_view_voucher_unlinked")}
+                          {t("reminder_marked_paid")}
                         </span>
+                      ) : null}
+                      {/* The customer's own words from the answer page; data-ph-mask: user data. */}
+                      {reminder.response_note && (
+                        <p
+                          className="w-full whitespace-pre-line text-xs text-muted-foreground"
+                          data-ph-mask=""
+                        >
+                          {t("reminder_customer_note", {
+                            note: reminder.response_note,
+                          })}
+                        </p>
                       )}
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-          </DefRow>
-          {/* Betalningsbekräftelse (#1693): a fresh BETALD render the customer
-              can be handed. It belongs to the payment, not the invoice, and
-              is a different document from the archived original. */}
-          {canSendPaymentConfirmation && (
-            <DefRow label={t("payment_confirmation_label")}>
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t("reminders_empty")}
+                </p>
+              )}
+            </DetailSection>
+          )}
+
+          {/* The legacy empty state asserts "sent before delivery history
+              existed". A failed read produces the same empty list, so that
+              claim would be a guess: say what actually happened instead. */}
+          {latestPeppolDelivery && (
+            <DetailSection kicker={t("peppol_status_title")}>
+              <DefRow label={t("peppol_status_recipient")}>
+                <span className="tabular-nums">
+                  {latestPeppolDelivery.recipient_scheme}:
+                  {latestPeppolDelivery.recipient_identifier}
+                </span>
+              </DefRow>
+              <DefRow label={t("peppol_status_label")}>
+                <span>{peppolStatusLabel(latestPeppolDelivery.status)}</span>
+                {latestPeppolDelivery.status_detail && (
+                  <span className="block text-xs text-muted-foreground">
+                    {latestPeppolDelivery.status_detail}
+                  </span>
+                )}
+              </DefRow>
+              <DefRow label={t("peppol_status_updated")}>
+                <span className="tabular-nums">
+                  {formatDate(latestPeppolDelivery.status_at)}
+                </span>
+              </DefRow>
+            </DetailSection>
+          )}
+
+          {isRealInvoice && !isSelfBilled && deliveriesUnreadable && (
+            <DetailSection kicker={t("delivery_history_title")}>
+              <p className="text-sm text-muted-foreground">
+                {t("delivery_history_unreadable_description")}{" "}
                 <button
                   type="button"
-                  onClick={downloadPaymentConfirmation}
-                  disabled={isDownloadingConfirmation}
-                  title={t("payment_confirmation_hint")}
-                  className={cn(
-                    ROW_ACTION_CLASS,
-                    "inline-flex items-center gap-1",
-                  )}
+                  onClick={() => void retryLoadDeliveries()}
+                  className={cn(ROW_ACTION_CLASS, "text-foreground")}
                 >
-                  {isDownloadingConfirmation && (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  )}
-                  {t("payment_confirmation_download_short")}
+                  {t("delivery_history_unreadable_retry")}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmationSendDialog(true)}
-                  disabled={!canWrite || !customerHasEmail || !canEmail}
-                  title={
-                    !canWrite
-                      ? t("viewer_disabled_tooltip")
-                      : !customerHasEmail
-                        ? t("payment_confirmation_no_email")
-                        : t("payment_confirmation_hint")
-                  }
-                  className={ROW_ACTION_CLASS}
-                >
-                  {t("payment_confirmation_send_short")}
-                </button>
-              </span>
-            </DefRow>
+              </p>
+            </DetailSection>
           )}
-        </DetailSection>
-      )}
 
-      {(invoice.status === "sent" ||
-        invoice.status === "overdue" ||
-        reminders.length > 0) && (
-        <DetailSection
-          kicker={t("reminders_card_title")}
-          aside={
-            autoRemindersEnabled !== null ? (
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                {autoRemindersEnabled
-                  ? t("reminders_schedule_aside", {
-                      day1: reminderDays[0],
-                      day2: reminderDays[1],
-                      day3: reminderDays[2],
-                    })
-                  : t("reminders_disabled_aside")}
-              </span>
-            ) : undefined
-          }
-        >
-          {reminders.length > 0 ? (
-            <ul className="divide-y divide-border text-sm">
-              {reminders.map((reminder) => (
-                <li
-                  key={reminder.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
-                >
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatDate(reminder.sent_at)}
-                  </span>
-                  <span>
-                    {reminderLevelLabel(reminder.reminder_level as 1 | 2 | 3)}
-                  </span>
-                  <span className="min-w-0 truncate text-muted-foreground">
-                    {reminder.email_to}
-                  </span>
-                  {/* Chips mark exceptions: an objection is the deviation;
-                      "kunden markerat som betald" reads as muted text. */}
-                  {reminder.response_type === "disputed" ? (
-                    <Badge variant="destructive" className="ml-auto">
-                      {t("reminder_objection")}
-                    </Badge>
-                  ) : reminder.response_type === "marked_paid" ? (
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {t("reminder_marked_paid")}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("reminders_empty")}
-            </p>
+          {isRealInvoice && !isSelfBilled && !deliveriesUnreadable && (
+            <InvoiceDeliveryHistory
+              deliveries={deliveries}
+              pdfThroughInvoiceId={isInvoicer ? invoice.id : undefined}
+              mailboxDispatches={mailboxView.dispatches}
+              showLegacyEmptyState={[
+                "sent",
+                "paid",
+                "partially_paid",
+                "overdue",
+                "credited",
+              ].includes(invoice.status)}
+            />
           )}
-        </DetailSection>
-      )}
-
-      {/* The legacy empty state asserts "sent before delivery history
-          existed". A failed read produces the same empty list, so that
-          claim would be a guess: say what actually happened instead. */}
-      {latestPeppolDelivery && (
-        <DetailSection kicker={t("peppol_status_title")}>
-          <DefRow label={t("peppol_status_recipient")}>
-            <span className="tabular-nums">
-              {latestPeppolDelivery.recipient_scheme}:
-              {latestPeppolDelivery.recipient_identifier}
-            </span>
-          </DefRow>
-          <DefRow label={t("peppol_status_label")}>
-            <span>{peppolStatusLabel(latestPeppolDelivery.status)}</span>
-            {latestPeppolDelivery.status_detail && (
-              <span className="block text-xs text-muted-foreground">
-                {latestPeppolDelivery.status_detail}
-              </span>
-            )}
-          </DefRow>
-          <DefRow label={t("peppol_status_updated")}>
-            <span className="tabular-nums">
-              {formatDate(latestPeppolDelivery.status_at)}
-            </span>
-          </DefRow>
-        </DetailSection>
-      )}
-
-      {isRealInvoice && !isSelfBilled && deliveriesUnreadable && (
-        <DetailSection kicker={t("delivery_history_title")}>
-          <p className="text-sm text-muted-foreground">
-            {t("delivery_history_unreadable_description")}{" "}
-            <button
-              type="button"
-              onClick={() => void retryLoadDeliveries()}
-              className={cn(ROW_ACTION_CLASS, "text-foreground")}
-            >
-              {t("delivery_history_unreadable_retry")}
-            </button>
-          </p>
-        </DetailSection>
-      )}
-
-      {isRealInvoice && !isSelfBilled && !deliveriesUnreadable && (
-        <InvoiceDeliveryHistory
-          deliveries={deliveries}
-          showLegacyEmptyState={[
-            "sent",
-            "paid",
-            "partially_paid",
-            "overdue",
-            "credited",
-          ].includes(invoice.status)}
-        />
-      )}
+        </div>
+      </div>
 
       {/* Remove/cancel confirmation. An unissued credit-note draft and an
           unnumbered invoice draft are hard deleted; other numbered drafts are
           retained as cancelled to preserve their number series. */}
+      {collection.data && (
+        <SendToCollectionDialog
+          invoiceId={invoice.id}
+          invoiceNumber={invoice.invoice_number}
+          currency={invoice.currency}
+          open={showCollectionDialog}
+          onOpenChange={(next) => {
+            setShowCollectionDialog(next);
+            if (!next) setCollectionCheckKey((k) => k + 1);
+          }}
+          availability={collection.data.availability}
+          onDone={collection.setCase}
+        />
+      )}
+
+      {/* After a send the invoice is read again: the Påminnelser card lists sent reminders. */}
+      {showReminderItem && company && (
+        <SendReminderDialog
+          invoiceId={invoice.id}
+          companyId={company.id}
+          canWrite={canWrite}
+          open={showReminderDialog}
+          onOpenChange={setShowReminderDialog}
+          onSent={() => void fetchInvoice()}
+        />
+      )}
+
+      {customerLoss.view && showCustomerLossItem && (
+        <CustomerLossDialog
+          invoiceId={invoice.id}
+          invoiceNumber={invoice.invoice_number}
+          view={customerLoss.view}
+          providerName={collectionWords.provider}
+          today={todayIsoStockholm()}
+          open={showLossDialog}
+          onOpenChange={setShowLossDialog}
+          onDone={() => {
+            void fetchInvoice();
+            void customerLoss.refresh();
+          }}
+        />
+      )}
+      {customerLoss.view?.recovery && showRecoveryItem && (
+        <RecoveredLossDialog
+          invoiceId={invoice.id}
+          invoiceNumber={invoice.invoice_number}
+          left={customerLoss.view.recovery.left}
+          closing={customerLoss.view.recovery.closing}
+          today={todayIsoStockholm()}
+          open={showRecoveryDialog}
+          onOpenChange={setShowRecoveryDialog}
+          onDone={() => {
+            void fetchInvoice();
+            void customerLoss.refresh();
+          }}
+        />
+      )}
+
       {/* Peppol send confirmation (convention 10: confirm up front). */}
+      {usageCharge && (
+        <UsageLimitDialog
+          kind={usageCharge.kind}
+          included={usageCharge.included}
+          unitPriceOre={usageCharge.unitPriceOre}
+          open
+          onOpenChange={(open) => {
+            if (!open) setUsageCharge(null);
+          }}
+        />
+      )}
       <Dialog
         open={showPeppolSendDialog}
         onOpenChange={setShowPeppolSendDialog}
@@ -3373,6 +4666,38 @@ function InvoiceDetailPage({ id }: { id: string }) {
               })}
             </DialogDescription>
           </DialogHeader>
+          {peppolTextRowsLeftOut > 0 && (
+            <AttnLine
+              action={
+                isEditableDraft && canWrite
+                  ? {
+                      label: t("edit_draft"),
+                      href: `/invoices/${invoice.id}/edit`,
+                    }
+                  : undefined
+              }
+            >
+              {t("peppol_send_text_rows_left_out", {
+                count: peppolTextRowsLeftOut,
+              })}
+            </AttnLine>
+          )}
+          {/* Bilagor ride inside the e-faktura on a draft (crm#1545). */}
+          {canWrite &&
+            offersInvoiceAttachments({
+              channel: "peppol",
+              status: invoice.status,
+              isSandbox,
+              canEmail,
+              invoicer: isInvoicer,
+            }) && (
+              <InvoiceAttachmentsSection
+                target={{ kind: "invoice", invoiceId: invoice.id }}
+                channel="peppol"
+                disabled={isSendingPeppol}
+                onBusyChange={setPeppolAttachmentsBusy}
+              />
+            )}
           <DialogFooter>
             <Button
               variant="outline"
@@ -3384,6 +4709,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
             <Button
               onClick={() => void sendViaPeppol()}
               loading={isSendingPeppol}
+              disabled={peppolAttachmentsBusy}
             >
               {isSendingPeppol
                 ? t("peppol_sending")
@@ -3393,18 +4719,65 @@ function InvoiceDetailPage({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
 
+      {/* Kivra/Billo send confirmation (convention 10: confirm up front). */}
+      <Dialog
+        open={mailboxConfirmProvider !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSendingMailbox) setMailboxConfirmProvider(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {t("mailbox_send_confirm_title", {
+                provider: mailboxConfirmName,
+              })}
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                invoice.status !== "draft"
+                  ? "mailbox_send_confirm_issued"
+                  : issuesByBooking
+                    ? "mailbox_send_confirm_draft_book"
+                    : "mailbox_send_confirm_draft",
+                { provider: mailboxConfirmName },
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setMailboxConfirmProvider(null)}
+              disabled={isSendingMailbox}
+            >
+              {t("delete_dialog_cancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                if (mailboxConfirmProvider)
+                  void sendToMailbox(mailboxConfirmProvider);
+              }}
+              loading={isSendingMailbox}
+              disabled={!canWrite}
+            >
+              {t("send_via_mailbox", { provider: mailboxConfirmName })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {isCreditNote
+              {invoice.credited_invoice_id
                 ? t("remove_credit_dialog_title")
                 : invoice.invoice_number
                   ? t("delete_dialog_title")
                   : t("remove_dialog_title")}
             </DialogTitle>
             <DialogDescription>
-              {isCreditNote ? (
+              {invoice.credited_invoice_id ? (
                 t("remove_credit_dialog_desc")
               ) : invoice.invoice_number ? (
                 <>
@@ -3439,7 +4812,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
               onClick={deleteInvoice}
               loading={isDeleting}
             >
-              {isCreditNote
+              {invoice.credited_invoice_id
                 ? t("remove_credit_dialog_confirm")
                 : invoice.invoice_number
                   ? t("delete_dialog_confirm")
@@ -3457,15 +4830,23 @@ function InvoiceDetailPage({ id }: { id: string }) {
             <DialogTitle>{t("finalize_dialog_title")}</DialogTitle>
             <DialogDescription>{t("finalize_dialog_desc")}</DialogDescription>
           </DialogHeader>
-          {nextNumberPreview && (
-            <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 px-4 py-3">
+          {(seriesContinuation?.number ?? nextNumberPreview) && (
+            <div className="flex items-center justify-between rounded-lg bg-secondary/40 px-4 py-3 bg-control shadow-raised">
               <span className="text-sm text-muted-foreground">
                 {t("finalize_dialog_number_label")}
               </span>
               <span className="text-base font-medium tabular-nums">
-                {nextNumberPreview}
+                {seriesContinuation?.number ?? nextNumberPreview}
               </span>
             </div>
+          )}
+          {seriesContinuation && (
+            <AttnLine>
+              {t("finalize_series_continues", {
+                highest: seriesContinuation.highest,
+                number: seriesContinuation.number,
+              })}
+            </AttnLine>
           )}
           <DialogFooter>
             <Button
@@ -3476,7 +4857,11 @@ function InvoiceDetailPage({ id }: { id: string }) {
               {t("finalize_dialog_cancel")}
             </Button>
             <Button onClick={finalizeInvoice} loading={isFinalizing}>
-              {t("finalize_dialog_confirm")}
+              {seriesContinuation
+                ? t("finalize_dialog_confirm_continue", {
+                    number: seriesContinuation.number,
+                  })
+                : t("finalize_dialog_confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3513,7 +4898,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
                   )}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="sm:flex-wrap sm:gap-2 sm:space-x-0">
             <Button
               variant="outline"
               onClick={() => setDraftDownloadPrompt(null)}
@@ -3523,7 +4908,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
             <Button
               variant={
                 draftDownloadPrompt === "offer_issue" && canWrite
-                  ? "secondary"
+                  ? "outline"
                   : "default"
               }
               onClick={() => {
@@ -3594,7 +4979,7 @@ function InvoiceDetailPage({ id }: { id: string }) {
               {t("pdf_archive_issue_cancel")}
             </Button>
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={downloadRerenderAnyway}
               disabled={isDownloading}
             >
@@ -3609,12 +4994,31 @@ function InvoiceDetailPage({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
 
+      {refundPlan?.ok && (
+        <RefundCreditNoteDialog
+          open={showRefundDialog}
+          onOpenChange={setShowRefundDialog}
+          creditNote={invoice}
+          plan={refundPlan}
+          onSuccess={() => {
+            fetchInvoice();
+            toast({
+              title: t("refund_toast_title"),
+              description: t("refund_toast_description", {
+                number: invoice.invoice_number ?? "",
+              }),
+            });
+          }}
+        />
+      )}
       <PaymentBookingDialog
         open={showPaymentDialog}
         onOpenChange={setShowPaymentDialog}
         invoice={invoice}
         onSuccess={() => {
           fetchInvoice();
+          // The collection case card shows the provider's amounts: read them again once the payment is reported.
+          void collection.reloadAfterPayment();
           toast({
             title: t("paid_toast_title"),
             description: t("paid_toast_description", {
@@ -3656,6 +5060,8 @@ function InvoiceDetailPage({ id }: { id: string }) {
           }
         />
       )}
+
+      {accrualSchedules.replanDialog}
 
       {/* Confirm-before-posting (convention 10): booking writes an immutable
           verifikat, so the outcome is described before the POST, not narrated
@@ -3702,6 +5108,44 @@ function InvoiceDetailPage({ id }: { id: string }) {
         }}
       />
 
+      {/* crm#1202: the customer has not been sent this quote. Recording their
+          yes (or building on it) is confirmed first; expiry is moot then. */}
+      <ConfirmDialog
+        open={unsentQuoteAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnsentQuoteAction(null);
+        }}
+        title={t(
+          unsentQuoteAction === "invoice"
+            ? "quote_unsent_convert_title"
+            : unsentQuoteAction === "order"
+              ? "quote_unsent_order_title"
+              : "quote_unsent_accept_title",
+        )}
+        description={t(
+          unsentQuoteAction === "invoice"
+            ? "quote_unsent_convert_description"
+            : unsentQuoteAction === "order"
+              ? "quote_unsent_order_description"
+              : "quote_unsent_accept_description",
+          { number: invoiceDisplayNumber(invoice) },
+        )}
+        confirmLabel={t(
+          unsentQuoteAction === "invoice"
+            ? "quote_create_invoice"
+            : unsentQuoteAction === "order"
+              ? "create_order"
+              : "quote_accept",
+        )}
+        onConfirm={async () => {
+          const action = unsentQuoteAction;
+          setUnsentQuoteAction(null);
+          if (action === "invoice") await convertToInvoice();
+          else if (action === "order") await convertToOrder();
+          else if (action === "accept") await setQuoteDecision("accepted");
+        }}
+      />
+
       <ConfirmDialog
         open={showConfirmationSendDialog}
         onOpenChange={setShowConfirmationSendDialog}
@@ -3713,6 +5157,50 @@ function InvoiceDetailPage({ id }: { id: string }) {
         confirmLabel={t("payment_confirmation_confirm_action")}
         onConfirm={sendPaymentConfirmation}
       />
+
+      {resendDelivery && (
+        <ConfirmDialog
+          open={showResendDialog}
+          onOpenChange={setShowResendDialog}
+          title={t("resend_confirm_title")}
+          description={t("resend_confirm_description", {
+            number: invoiceDisplayNumber(invoice),
+            email: invoice.customer?.email ?? "",
+            date: resendDelivery.sent_at
+              ? formatDate(resendDelivery.sent_at)
+              : "",
+          })}
+          confirmLabel={t("resend_confirm_action")}
+          onConfirm={resendInvoice}
+        />
+      )}
+
+      {canUncredit && (
+        <UncreditInvoiceDialog
+          invoice={{
+            id: invoice.id,
+            invoice_number: invoice.invoice_number ?? null,
+          }}
+          copyHref={newEditorHref({ copyFromId: invoice.id })}
+          open={showUncreditDialog}
+          onOpenChange={setShowUncreditDialog}
+          onUncredited={fetchInvoice}
+        />
+      )}
+
+      {isQuote && quoteProgress && (
+        <QuotePartDialog
+          quote={{
+            id: invoice.id,
+            invoice_number: invoice.invoice_number ?? null,
+            subtotal: quoteProgress.quoteSubtotal,
+            currency: invoice.currency,
+          }}
+          conversions={quoteInvoices}
+          open={showQuotePartDialog}
+          onOpenChange={setShowQuotePartDialog}
+        />
+      )}
 
       <ConfirmDialog
         open={showBookConfirm}

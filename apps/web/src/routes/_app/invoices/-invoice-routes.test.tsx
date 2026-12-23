@@ -21,9 +21,9 @@ import { Route as NewRoute } from "@/routes/_app/invoices/new";
 import { routeTree } from "@/routeTree.gen";
 
 /**
- * invoicing.web.01 (no Accounted test renders these pages): the four routes exist with their loading.tsx as the
- * pendingComponent, the detail page renders an invoice read through GET /invoices/{id} and its sibling reads, a failed
- * read sends the user back to the list, the edit page says in place what it could not load and refuses an invoice that
+ * invoicing.web.01 and delta.01 (no Accounted test renders these pages): the four routes exist with their loading.tsx as the
+ * pendingComponent, the detail page renders an invoice read through GET /invoices/{id} and its sibling reads, says in
+ * place what it could not load and cancels a quote through its route, the edit page says in place what it could not load and refuses an invoice that
  * is no longer an editable draft, and a read-only member gets the invoice instead of the edit and credit pages.
  */
 
@@ -168,7 +168,17 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-function respondWith(invoice: unknown, invoiceStatus = 200) {
+function respondWith(
+  invoice: unknown,
+  invoiceStatus = 200,
+  {
+    related = {},
+    reads = {},
+  }: {
+    related?: Record<string, unknown>;
+    reads?: Record<string, unknown[]>;
+  } = {},
+) {
   apiFetch.mockImplementation(async (path: string) => {
     if (path === `/invoices/${INVOICE_ID}`)
       return json(
@@ -181,14 +191,19 @@ function respondWith(invoice: unknown, invoiceStatus = 200) {
       return json({
         data: {
           credit_note: null,
+          undone_credit_note: null,
           original_invoice: null,
           converted_from: null,
-          quote_invoice: null,
+          quote_invoices: [],
           quote_order: null,
+          registration_voucher: null,
+          ...related,
         },
       });
     if (path.endsWith("/peppol/deliveries"))
       return json({ data: [], transport: { available: false }, access: null });
+    for (const [suffix, rows] of Object.entries(reads))
+      if (path.endsWith(suffix)) return json({ data: rows });
     return json({ data: [] });
   });
 }
@@ -281,10 +296,119 @@ describe("/invoices/$id", () => {
     );
   });
 
-  it("says so and returns to the list when the invoice cannot be read", async () => {
+  it("says in the page that no invoice has this id, with the way back to the list", async () => {
     respondWith(null, 404);
     await renderRoute(DetailRoute);
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/invoices"));
+    expect(await screen.findByText("Fakturan hittades inte")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Tillbaka till listan" })
+        .getAttribute("href"),
+    ).toBe("/invoices");
+    expect(screen.queryByRole("button", { name: "Försök igen" })).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("says in the page that the read failed, and Försök igen reads again", async () => {
+    respondWith(null, 500);
+    await renderRoute(DetailRoute);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Kunde inte ladda faktura",
+    );
+    expect(router.push).not.toHaveBeenCalled();
+
+    respondWith(invoiceRow());
+    fireEvent.click(screen.getByRole("button", { name: "Försök igen" }));
+    expect(
+      await screen.findByRole("heading", { name: "Faktura F1001" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("links the credit note whose credit was undone, marked Ångrad", async () => {
+    respondWith(invoiceRow(), 200, {
+      related: {
+        undone_credit_note: {
+          id: "k1",
+          invoice_number: "K1",
+          status: "cancelled",
+        },
+      },
+    });
+    await renderRoute(DetailRoute);
+    const link = await screen.findByRole("link", { name: "K1" });
+    expect(link.getAttribute("href")).toBe("/invoices/k1");
+    expect(link.parentElement?.textContent).toContain("Ångrad");
+  });
+
+  it("leads an invoice registered from the books to its verifikat", async () => {
+    respondWith(
+      invoiceRow({ items: [], status: "paid", journal_entry_id: "je-1" }),
+      200,
+      {
+        related: {
+          registration_voucher: { voucher_series: "A", voucher_number: 12 },
+        },
+      },
+    );
+    await renderRoute(DetailRoute);
+    const note = await screen.findByText(/registrerad från tidigare bokföring/);
+    await waitFor(() => expect(note.textContent).toContain("verifikat A12"));
+  });
+
+  it("shows what a quote invoiced in parts has invoiced so far, oldest part first", async () => {
+    respondWith(
+      invoiceRow({ document_type: "quote", invoice_number: "7" }),
+      200,
+      {
+        related: {
+          quote_invoices: [
+            { id: "p2", invoice_number: "F3", status: "draft", subtotal: 100 },
+            { id: "p1", invoice_number: "F2", status: "sent", subtotal: 300 },
+          ],
+        },
+      },
+    );
+    await renderRoute(DetailRoute);
+    const first = await screen.findByRole("link", { name: "Faktura F2" });
+    expect(
+      first.closest("span.tabular-nums")?.textContent?.replace(/\s/g, " "),
+    ).toMatch(/^400 kr av 1 000 kr exkl\. moms: Faktura F2, Faktura F3$/);
+  });
+
+  it("shows the customer's own words on a reminder", async () => {
+    respondWith(invoiceRow({ status: "overdue" }), 200, {
+      reads: {
+        "/reminders": [
+          {
+            id: "r1",
+            reminder_level: 1,
+            sent_at: "2026-06-15T08:00:00Z",
+            email_to: "kund@example.se",
+            response_type: "disputed",
+            response_note: "Fel antal timmar",
+          },
+        ],
+      },
+    });
+    await renderRoute(DetailRoute);
+    expect(
+      await screen.findByText("Kunden skrev: \u201dFel antal timmar\u201d"),
+    ).toBeTruthy();
+  });
+
+  it("makulerar a quote through its route and returns to Offerter", async () => {
+    respondWith(invoiceRow({ document_type: "quote", invoice_number: "7" }));
+    await renderRoute(DetailRoute);
+    const [menu] = await screen.findAllByRole("button", {
+      name: "Fler alternativ",
+    });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Makulera" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/quotes"));
+    expect(apiFetch).toHaveBeenCalledWith(`/invoices/${INVOICE_ID}/cancel`, {
+      method: "POST",
+    });
   });
 });
 

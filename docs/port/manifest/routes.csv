@@ -463,7 +463,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/attachments/[documentId],DELETE,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,invoicing,,route_context,,33,todo,
 /api/invoices/[id]/attachments,GET POST,src/app/api/invoices/[id]/attachments/route.ts,invoicing,,route_context,,69,todo,
 /api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,,33,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/book
-/api/invoices/[id]/cancel,POST,src/app/api/invoices/[id]/cancel/route.ts,invoicing,,route_context,,42,todo,
+/api/invoices/[id]/cancel,POST,src/app/api/invoices/[id]/cancel/route.ts,invoicing,,route_context,,42,done,POST /invoices/{invoice_id}/cancel; ported early by invoicing.delta.01
 /api/invoices/[id]/collection/actions,POST,src/app/api/invoices/[id]/collection/actions/route.ts,invoicing,,route_context,,64,todo,
 /api/invoices/[id]/collection/forwards,POST,src/app/api/invoices/[id]/collection/forwards/route.ts,invoicing,,route_context,,49,todo,
 /api/invoices/[id]/collection/possible-payments,POST,src/app/api/invoices/[id]/collection/possible-payments/route.ts,invoicing,,route_context,,47,todo,

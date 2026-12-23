@@ -2,6 +2,7 @@
  * Web copy of Accounted's src/lib/invoices/payment-confirmation.ts (invoicing.api.07; the server port is
  * services/api/src/api/invoices/payment_confirmation.py), copied verbatim by invoicing.web.01 for the detail page.
  */
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
 import type { Invoice, InvoiceDocumentType } from "@/types";
 
 /**
@@ -16,11 +17,12 @@ import type { Invoice, InvoiceDocumentType } from "@/types";
  * the detail page, so the three can never disagree on who gets the button.
  */
 export function isPaymentConfirmationEligible(
-  invoice: Pick<Invoice, "status" | "credited_invoice_id"> & {
-    document_type?: InvoiceDocumentType | null;
-  },
+  invoice: Pick<Invoice, "status" | "credited_invoice_id"> &
+    Partial<Pick<Invoice, "total">> & {
+      document_type?: InvoiceDocumentType | null;
+    },
 ): boolean {
-  if (invoice.credited_invoice_id) return false;
+  if (isCreditNoteDocument(invoice)) return false;
   const docType = invoice.document_type || "invoice";
   if (docType !== "invoice") return false;
   return invoice.status === "paid";
