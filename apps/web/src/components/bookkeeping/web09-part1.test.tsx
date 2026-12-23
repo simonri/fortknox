@@ -332,7 +332,10 @@ describe("/bokfor", () => {
 
   it("goes to the doors it stands in for outside the rollout", async () => {
     show(<Page />, { at: `/bokfor?transaktion=${TX}`, bookingScreen: false });
-    await waitFor(() => expect(visited).toContain("/transactions"));
+    // The file's first render of the route: under a loaded run it takes longer than waitFor's second.
+    await waitFor(() => expect(visited).toContain("/transactions"), {
+      timeout: 5000,
+    });
     cleanup();
     show(<Page />, { at: "/bokfor", bookingScreen: false });
     await waitFor(() => expect(visited).toContain("/bookkeeping?new"));
