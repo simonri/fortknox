@@ -83,9 +83,7 @@ class TestPreview:
     refreshed = answers(monkeypatch, agent, "ensure_tic_snapshot")
     await client.get(URL)
     await calls[0][3]()
-    assert refreshed == [
-      (user.id, company, {"timeout_ms": 10_000, "require_keys": ("financialReports", "financialReportsComplete"), "purpose": "refresh"})
-    ]
+    assert refreshed == [(user.id, company, {"timeout_ms": 10_000, "require_keys": ("financialReports", "financialReportsComplete"), "purpose": "refresh"})]
 
   @pytest.mark.parametrize(
     ("code", "status"), [("FISCAL_YEAR_REOPEN_NOT_FOUND", 404), ("FISCAL_YEAR_REOPEN_FORBIDDEN", 403), ("FISCAL_YEAR_REOPEN_FAILED", 500)]

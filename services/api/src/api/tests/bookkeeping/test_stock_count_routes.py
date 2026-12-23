@@ -38,9 +38,7 @@ class TestList:
     assert (await anonymous(app, "GET", BASE)).status_code == 401
     assert listed == []
 
-  async def test_is_closed_for_a_company_outside_bolaget_company_ids(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_is_closed_for_a_company_outside_bolaget_company_ids(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "BOLAGET_COMPANY_IDS", "another-company")
     res = await client.get(BASE)
     assert res.status_code == 404
@@ -104,9 +102,7 @@ class TestGet:
     assert res.status_code == 404
     assert error_code(res) == "STOCK_COUNT_NOT_FOUND"
 
-  async def test_answers_a_signed_count_with_the_booking_it_would_make(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_answers_a_signed_count_with_the_booking_it_would_make(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     answers(monkeypatch, register, "get_stock_count", {"id": "count-1", "status": "signed"})
     answers(monkeypatch, register, "preview_stock_count_booking", {"adjustments": [{"adjustment": 200}]})
     res = await client.get(COUNT)

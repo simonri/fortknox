@@ -35,11 +35,11 @@ from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyRev
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.bookkeeping.year_end_undo import reverse_through_port
 from api.common import fiscal_year_reopen as rpc
+from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.entity_type import prepares_arsredovisning, resolve_company_entity_type
 from api.events.bus import event_bus
 from api.events.types import PeriodUnlocked, event
-from api.common.logger import create_logger
 
 _log = create_logger("fiscal-year-reopen")
 
@@ -212,8 +212,10 @@ async def _with_revaluation_reversals(session: AsyncSession, company_id: UUID, p
     try:
       found = await _rows(
         session,
-        "SELECT id, voucher_series, voucher_number, entry_date, fiscal_period_id FROM journal_entries"
-        " WHERE company_id = :c AND source_type = 'currency_revaluation' AND status = 'posted' AND source_id = ANY(CAST(:ids AS uuid[]))",
+        """
+          SELECT id, voucher_series, voucher_number, entry_date, fiscal_period_id FROM journal_entries
+          WHERE company_id = :c AND source_type = 'currency_revaluation' AND status = 'posted' AND source_id = ANY(CAST(:ids AS uuid[]))
+        """,
         {"c": company_id, "ids": own},
       )
     except DBAPIError as err:

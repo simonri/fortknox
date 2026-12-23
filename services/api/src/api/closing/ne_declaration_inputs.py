@@ -28,8 +28,10 @@ class NePeriodiseringsfondSchema(ZodModel):
 
 def _one_fund_per_year(fonder: list[Any]) -> bool:
   """Runs on the raw rows too, once a row's own range check failed (Zod's refine does); a row of the wrong shape aborts
-  the array in Zod, so it passes here."""
-  if any(isinstance(f, dict) for f in fonder):
+  the array in Zod, as a list over its max does, so both pass here."""
+  if len(fonder) > 10:
+    return True
+  if not all(isinstance(f, NePeriodiseringsfondSchema) for f in fonder):
     if not all(isinstance(f, dict) and set(f) == {"cohort_year", "balance"} and all(type(v) in (int, float) for v in f.values()) for f in fonder):
       return True
     return len({f["cohort_year"] for f in fonder}) == len(fonder)

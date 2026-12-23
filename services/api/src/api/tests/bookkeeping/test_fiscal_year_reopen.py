@@ -155,9 +155,7 @@ class TestEligibility:
     assert result.ok
     assert (result.eligibility["eligible"], result.eligibility["blockers"]) == (False, [{"code": "registry_unavailable"}])
 
-  async def test_adds_form_not_supported_for_a_form_without_an_arsredovisning(
-    self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_adds_form_not_supported_for_a_form_without_an_arsredovisning(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     company = await make_company(session, user, entity_type="enskild_firma")
     answers(monkeypatch, rpc, "get_fiscal_year_reopen_eligibility", eligible())
     result = await self.preview(session, company, user)
@@ -324,9 +322,7 @@ class TestReopenOnPostgres:
       )
 
   async def statuses(self, session: AsyncSession, s: Any) -> dict[UUID, str]:
-    rows = await session.execute(
-      text("SELECT id, status FROM journal_entries WHERE id = ANY(:ids)"), {"ids": [s.appropriation_id, s.ib_id, s.closing_id]}
-    )
+    rows = await session.execute(text("SELECT id, status FROM journal_entries WHERE id = ANY(:ids)"), {"ids": [s.appropriation_id, s.ib_id, s.closing_id]})
     return {row.id: row.status for row in rows}
 
   async def test_the_bokslut_is_reversed_by_storno_and_the_year_is_open(self, session: AsyncSession) -> None:

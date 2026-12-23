@@ -317,7 +317,7 @@ def replan_changes_something(value: Any) -> bool:
   return bool({"period_end", "release_day"} & value.model_fields_set)
 
 
-REPLAN_NEEDS_A_CHANGE = {"message": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
+REPLAN_NEEDS_A_CHANGE = {"error": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
 
 ACCRUAL_SCHEDULES_CANCEL = OperationStub("accrual-schedules.cancel", "src/lib/operations/accrual-schedules.ts:accrualSchedulesCancel")
 

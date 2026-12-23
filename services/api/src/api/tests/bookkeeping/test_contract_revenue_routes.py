@@ -6,7 +6,6 @@
 
 The register is the closing module's and stubbed here; the TS mocked the same functions."""
 
-from collections.abc import AsyncIterator, Callable
 from typing import Any
 from uuid import UUID
 

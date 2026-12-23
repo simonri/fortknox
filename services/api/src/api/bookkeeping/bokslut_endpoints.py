@@ -204,9 +204,7 @@ async def save_deferred_tax(request: Request, ctx: RouteContext, period_id: str)
 # Räntefördelning needs the kapitalunderlag, which the books cannot give: an empty field means the item is missing from
 # the preview, not zero. A negative kapitalunderlag below the threshold makes it mandatory, so the owner is asked to
 # enter the figure even when it is 0 or negative.
-KAPITALUNDERLAG_MISSING = (
-  "Kapitalunderlag saknas: räntefördelning beräknas inte. Fyll i kapitalunderlaget vid årets ingång, även om det är 0 eller negativt."
-)
+KAPITALUNDERLAG_MISSING = "Kapitalunderlag saknas: räntefördelning beräknas inte. Fyll i kapitalunderlaget vid årets ingång, även om det är 0 eller negativt."
 
 # The expansionsfond cap is 125,94 % of the kapitalunderlag at this year's utgång (IL 34 kap), a different figure from
 # the räntefördelning one. Without it an avsättning is capped to 0, so the owner is told why.
@@ -218,7 +216,7 @@ EXPANSIONSFOND_KAPITALUNDERLAG_MISSING = (
 # checked without it.
 EXPANSIONSFOND_BALANCE_UNCHECKED = (
   "Kapitalunderlag för expansionsfond saknas: det går inte att se om expansionsfonden ryms inom 125,94 % av kapitalunderlaget. "
-  "Det som överstiger måste återföras. Fyll i kapitalunderlaget vid årets utgång."
+  + "Det som överstiger måste återföras. Fyll i kapitalunderlaget vid årets utgång."
 )
 
 
@@ -251,8 +249,7 @@ async def preview_ef_declaration(request: Request, ctx: RouteContext, period_id:
   count = (
     await ctx.session.execute(
       text(
-        "SELECT count(*) FROM journal_entries"
-        " WHERE company_id = :c AND fiscal_period_id = CAST(CAST(:p AS text) AS uuid) AND status IN ('posted', 'reversed')"
+        "SELECT count(*) FROM journal_entries WHERE company_id = :c AND fiscal_period_id = CAST(CAST(:p AS text) AS uuid) AND status IN ('posted', 'reversed')"
       ),
       {"c": ctx.company_id, "p": period_id},
     )

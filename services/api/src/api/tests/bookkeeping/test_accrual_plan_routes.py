@@ -227,7 +227,7 @@ class TestReplanAccrualFieldsStub:
     assert operations.replan_changes_something(parse(operations.ReplanAccrualFields, {"release_day": None}))
     assert operations.replan_changes_something(parse(operations.ReplanAccrualFields, {"period_end": "2026-12-31"}))
     assert not operations.replan_changes_something(parse(operations.ReplanAccrualFields, {}))
-    assert operations.REPLAN_NEEDS_A_CHANGE == {"message": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
+    assert operations.REPLAN_NEEDS_A_CHANGE == {"error": "Ange ett nytt slutdatum, en ny bokföringsdag eller båda.", "path": ["period_end"]}
 
   @pytest.mark.parametrize("bad", [{"release_day": 0}, {"release_day": 32}, {"release_day": 1.5}, {"period_end": None}, {"period_end": "2026-02-30"}])
   def test_each_field_rule_refuses_what_the_ts_refuses(self, bad: dict[str, Any]) -> None:

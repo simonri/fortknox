@@ -121,9 +121,7 @@ class TestPreview:
     [
       pytest.param(
         "?kapitalunderlag=100000&expansionsfondDesiredChange=50000",
-        [
-          "Kapitalunderlag för expansionsfond saknas: avsättningen begränsas till 0 kr. Fyll i kapitalunderlaget vid årets utgång."
-        ],
+        ["Kapitalunderlag för expansionsfond saknas: avsättningen begränsas till 0 kr. Fyll i kapitalunderlaget vid årets utgång."],
         id="an expansionsfond avsättning without a closing kapitalunderlag",
       ),
       pytest.param("?kapitalunderlag=100000&expansionsfondDesiredChange=-50000", [], id="a återföring asks for nothing"),
@@ -131,7 +129,7 @@ class TestPreview:
         "?kapitalunderlag=100000&expansionsfondExistingBalance=80000",
         [
           "Kapitalunderlag för expansionsfond saknas: det går inte att se om expansionsfonden ryms inom 125,94 % av kapitalunderlaget. "
-          "Det som överstiger måste återföras. Fyll i kapitalunderlaget vid årets utgång."
+          + "Det som överstiger måste återföras. Fyll i kapitalunderlaget vid årets utgång."
         ],
         id="an existing expansionsfond that cannot be checked",
       ),
@@ -143,9 +141,7 @@ class TestPreview:
     answers(monkeypatch, owner, COMPUTE, PREVIEW)
     assert (await client.get(url(period, query))).json()["data"]["inputWarnings"] == warnings
 
-  async def test_passes_the_sparat_fordelningsbelopp_on(
-    self, client: httpx.AsyncClient, company: UUID, period: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_passes_the_sparat_fordelningsbelopp_on(self, client: httpx.AsyncClient, company: UUID, period: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     computed = answers(monkeypatch, owner, COMPUTE, PREVIEW)
     assert (await client.get(url(period, "?kapitalunderlag=110000&sparatFordelningsbelopp=10000"))).status_code == 200
     assert computed == [(company, str(period), {"kapitalunderlag": 110_000, "sparatFordelningsbelopp": 10_000})]

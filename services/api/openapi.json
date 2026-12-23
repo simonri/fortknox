@@ -6207,6 +6207,31 @@
         ]
       }
     },
+    "/bookkeeping/accruals/available": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What a new periodisering on an interim account may still spread",
+        "description": "GET ?direction=&balance_account=[&origin_journal_entry_id=...][&period_start=...]: the account's balance less the\nmonths not yet posted of its other active plans, never more than the origin verifikat or the ing\u00e5ende balans put there\n(read_accrual_room). \"Ny periodisering\" prefills its amount from it and shows it.",
+        "operationId": "available",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/bookkeeping/accruals/post-due": {
       "post": {
         "tags": [
@@ -6253,6 +6278,785 @@
             "schema": {
               "type": "string",
               "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/accruals/{schedule_id}": {
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Re-plan a schedule's months not yet posted (\u00c4ndra periodisering)",
+        "description": "\"\u00c4ndra periodisering\": re-plan the months not yet posted with a new period end and/or the day each month books on.\n{ dry_run: true } answers the months before and after and writes nothing; the dialog shows it before the user confirms.\nThe rules live in replan_remaining_installments, the same service the v1 endpoint and gnubok_replan_accrual_schedule\nrun (operation accrual-schedules.replan).",
+        "operationId": "replan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/accruals/{schedule_id}/cancel": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Undo a periodisering set up by hand (\u00c5ngra periodisering)",
+        "description": "\"\u00c5ngra periodisering\" on a periodisering set up by hand: its months not yet posted are cancelled and the months it\nposted stornoed, so the amount is back on the balance account. { dry_run: true } lists the months and writes nothing. An\ninvoice's plan is refused (credit the invoice). The rules live in cancelManualSchedule, the same service the v1\nendpoint and gnubok_cancel_accrual_schedule run (operation accrual-schedules.cancel).",
+        "operationId": "cancel",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schedule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/from-roles": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The board members and VD not yet on the signer roster",
+        "description": "In office per Styrelse och firmateckning. Outside the Bolaget rollout there is no register to read, so nobody is\nmissing: an empty list. The \u00e5rsredovisning page asks on every load and after every signer change, and as a 404 that\nwas 120 failed requests a week (2026-11). The POST below still refuses.",
+        "operationId": "roster_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Add them to the roster (\"H\u00e4mta fr\u00e5n styrelsen\")",
+        "description": "Each through the roster's own rules.",
+        "operationId": "add_roster_candidates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/versions/{version_id}/signing-request": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Send the locked annual report version for BankID signing",
+        "description": "To the board: the same service as the v1 operation arsredovisning.request-signatures, plus the optional\npersonnummer lock only the app may set.",
+        "operationId": "request_arsredovisning_signatures",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/deferred-tax": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The uppskjuten skatt inputs and movements of a K3 year",
+        "description": "K3 kap. 29: the year's inputs, and its movements on 2240/1370 and per kind of temporary difference.",
+        "operationId": "get_deferred_tax",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save the uppskjuten skatt inputs",
+        "description": "Whether the loss carried forward is recognised and why (K3 29.29), and temporary differences entered by hand.\nAnswers the year-end dispositions as they now stand, as the dispositions PUT does.",
+        "operationId": "save_deferred_tax",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/ef-declaration": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The year-end wizard's NE-bilaga preview",
+        "description": "Read-only: egenavgifter, r\u00e4ntef\u00f6rdelning, periodiseringsfond and expansionsfond are declaration-only and never\nbooked. Same computation as the MCP tool gnubok_preview_ef_declaration; a form that does not file NE-bilagan gets\nEF_DECLARATION_WRONG_LEGAL_FORM (400) from compute_ef_declaration_preview.",
+        "operationId": "preview_ef_declaration",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/ef-declaration/inputs": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What the owner entered for the NE-bilaga's sida 2",
+        "description": "Or, with nothing saved yet, what last year's saved inputs hand on (source 'carried'). A form that does not file\nNE-bilagan gets EF_DECLARATION_WRONG_LEGAL_FORM.",
+        "operationId": "get_ef_declaration_inputs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Replace the NE-bilaga inputs",
+        "description": "In the caller's name. Body: the year-end preview's input. Declaration-only figures: nothing is booked, and the year\nmay already be closed.",
+        "operationId": "put_ef_declaration_inputs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The f\u00f6renklat \u00e5rsbokslut of a r\u00e4kenskaps\u00e5r",
+        "description": "BFNAR 2010:1: the statements, checks and inputs. The same service answers v1 and MCP\n(reports.forenklat-arsbokslut).",
+        "operationId": "get_forenklat_arsbokslut",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Save the f\u00f6renklat \u00e5rsbokslut's inputs",
+        "description": "The eligibility confirmation (recorded in the caller's name), the till\u00e4ggsupplysningar or the signatories.",
+        "operationId": "update_forenklat_arsbokslut",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut/pdf": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The f\u00f6renklat \u00e5rsbokslut as a PDF",
+        "description": "As the styrelse signs it; refused with the reasons while the report has blockers. The same service serves the v1\ndownload (GET /api/v1/companies/{id}/reports/forenklat-arsbokslut/pdf).",
+        "operationId": "forenklat_arsbokslut_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review/sie-file": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The ing\u00e5ende balanser the year's own SIE file stated",
+        "description": "Which its continuation import did not book. The review dialog previews them when the year has no IB verifikat.\n`previous_year_booked` says the year before holds bokf\u00f6ring again (it was imported anew after the undo that raised the\nreview): the year's IB follows it, so the dialog offers no booking and POST refuses one (PH 193).",
+        "operationId": "sie_file_opening_balance",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Book the SIE file's ing\u00e5ende balanser",
+        "description": "As the year's IB verifikat, through the same service as the manual IB import, then signs off the review the dialog\nshowed. The review must still be open and the year still without IB.",
+        "operationId": "book_sie_file_opening_balance",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/fiscal-periods/{period_id}/reopen": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What reopening a closed year would do",
+        "description": "Owner-only preview for reopening a year closed with a bokslut (crm#1290): the gates that refuse it, the verifikat\nthe reopen reverses by storno and the unsigned \u00e5rsredovisning it supersedes. The reopen checks every gate again, so\nthis is informational only.",
+        "operationId": "preview_reopen",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Reopen a year closed with a bokslut",
+        "description": "The database gate and state change, then the engine's stornos of the bokslut and the detach of the closing entry.\nSession only, like the fiscal-year reset: an owner's typed statement about the \u00e5rsredovisning is not something an API\nkey or an agent gives.",
+        "operationId": "reopen",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
             }
           }
         ],
@@ -6713,6 +7517,52 @@
         "summary": "Edit a draft verifikat in place",
         "description": "Only drafts are editable (the engine refuses a committed entry with a 409; the immutability trigger is the\nbackstop). Rules in journal_entry_edits, shared with the v1 operation journal-entries.update-draft.",
         "operationId": "update_journal_entry",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/journal-entries/{entry_id}/decision-receipts": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What \"D\u00e4rf\u00f6r bokades den s\u00e5\" shows for one verifikat",
+        "description": "The entry's commit actor (committed_actor_*, commit_method, the entry's user), its decisions (the newest receipt in\nfull, up to 10 others as when, who and source, and the total; null when they could not be read) and the people the\nview names. The verifikat page and the Inkorg read it. Read-only: nothing is written to the entry.\n\nPrivate, no-store: the payload carries names and accounts.",
+        "operationId": "get_decision_receipts",
         "security": [
           {
             "HTTPBearer": []
@@ -7286,6 +8136,526 @@
         "summary": "Mark every matching verifikat without underlag \"Inget underlag kr\u00e4vs\"",
         "description": "Every posted, document-requiring verifikat that lacks an underlag AND matches the list filters (period, series,\ndate, search), across all pages, in one action: the remedy for thousands of saknade underlag after a migration.\nThe predicate is the list_verifikat_missing_underlag RPC's, shared with the list's missing_underlag filter. A dry run\nreads only the total; marking reads the ids a page of 1,000 at a time (crm#1390).",
         "operationId": "bulk_missing_no_document_required",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/contract-revenue": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The method and account for p\u00e5g\u00e5ende arbeten, and the company's uppdrag",
+        "operationId": "get_contract_revenue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Choose the method and the account of the year's adjustment",
+        "description": "The class 3 account is pinned outside the momsdeklaration (momssats 0, no momskod); one that a ruta reads, or one\nwith posted lines for something else, is refused.",
+        "operationId": "put_contract_revenue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Stop using p\u00e5g\u00e5ende arbeten",
+        "description": "The method and account go; the uppdrag stay. The account is released unless a booked year took the adjustment on\nit, which keeps it outside the momsdeklaration.",
+        "operationId": "delete_contract_revenue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/contract-revenue/year": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "What booking the year's p\u00e5g\u00e5ende arbeten would do",
+        "description": "?fiscal_period_id=: each uppdrag's position on balansdagen, the adjustment's lines against what the ledger holds,\nand any open issue.",
+        "operationId": "preview_contract_revenue_year",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Book the year's change in the p\u00e5g\u00e5ende arbeten",
+        "description": "Booked on balansdagen (K3 23.21, 23.27), one year_end verifikat; booking again books only what changed.",
+        "operationId": "book_contract_revenue_year",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/contract-revenue/contracts": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Add a p\u00e5g\u00e5ende uppdrag",
+        "description": "With its figures on a balansdag.",
+        "operationId": "create_contract",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/contract-revenue/contracts/{contract_id}": {
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "State an uppdrag's figures anew",
+        "description": "E.g. for the next balansdag.",
+        "operationId": "update_contract",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Remove an uppdrag",
+        "description": "Its position leaves the next booking: a finished uppdrag goes once its last year is booked; an unfinished one\nreverses its position.",
+        "operationId": "delete_contract",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/finance-leases": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The lessee's finansiella leasingavtal",
+        "description": "With their recognised amounts, and whether the company has chosen capitalisation (K3 20.5) over the 20.29 relief.",
+        "operationId": "list_finance_leases",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Register a finansiellt leasingavtal",
+        "operationId": "create_finance_lease",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/finance-leases/book": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Book one financial year of the finansiella leasingavtal",
+        "description": "The start of each lease that begins in the year (asset and liability, K3 20.5) and the year-end adjustment (20.9,\n20.11). Once per year; refused until the company has chosen capitalisation.",
+        "operationId": "book_finance_lease_year",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/finance-leases/{lease_id}": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "One finansiellt leasingavtal and its schedule",
+        "description": "Each payment split into interest and amortisation (K3 20.9).",
+        "operationId": "get_finance_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/k3-transition": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The company's transition to K3",
+        "description": "BFNAR 2012:1 kap. 35: the first K3 year, the 35.27 choice and the note facts, and the assets the 35.18 split\nconcerns. Null transition: not started. With fiscal_period_id, also that year's framework, so the year-end wizard knows\nwhether to offer it.",
+        "operationId": "get_k3_transition",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Start the transition on the first K3 year",
+        "description": "An open year reported under K3.",
+        "operationId": "start_k3_transition",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Drop a transition that is not committed",
+        "description": "And that has no component splits left.",
+        "operationId": "delete_k3_transition",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The 35.27 relief and the transition's note facts",
+        "description": "The relief rules applied (35.31) and the principles changed (35.33).",
+        "operationId": "update_k3_transition",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/k3-transition/preview": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The transition voucher as it would be posted",
+        "description": "K3 35.11: the opening deferred tax with its temporary differences, the stated adjustments, all against equity on\nthe first day of the first K3 year. Writes nothing.",
+        "operationId": "preview_k3_transition",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/k3-transition/commit": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Commit the transition to K3",
+        "description": "The transition voucher (K3 35.11; none when there is nothing to book) and the transition marked committed, in one\ntransaction. Reversing the voucher (storno) opens it again.",
+        "operationId": "commit_k3_transition",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/currency-revaluation/monthly": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Revalue the open foreign-currency items at a month end",
+        "description": "Receivables and payables at a month end inside the financial year, reversed on the next day (#523). Needs\nFX_MONTHLY_REVALUATION_ENABLED and the company's own choice (company_settings.fx_revaluation_monthly). Answers the\nrevaluation and its storno, or null data when nothing in foreign currency is open.",
+        "operationId": "revalue_month_end",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -8004,6 +9374,369 @@
             "schema": {
               "type": "string",
               "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/inventory-counts": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The company's year-end stock counts, newest first",
+        "description": "Optionally for one fiscal year (?fiscal_period_id=), with their totals.",
+        "operationId": "list_stock_counts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "A new draft count with its rows",
+        "operationId": "create_stock_count",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bookkeeping/inventory-counts/{count_id}": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "One count with its rows and totals",
+        "description": "In step with its BankID signing; a signed count also answers the lagerf\u00f6r\u00e4ndring booking it would make (counted\nagainst the ledger).",
+        "operationId": "get_stock_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Change a draft count (its rows are replaced)",
+        "operationId": "update_stock_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Delete a draft count; a signed count is kept",
+        "operationId": "delete_stock_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/inventory-counts/{count_id}/sign": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Mark a count signed by hand",
+        "description": "Signed \"p\u00e5 heder och samvete\" (LIV 2 \u00a7) on paper. multipart/form-data: `signer_name`, `signed_on` (YYYY-MM-DD) and\noptionally the scanned list as `file`.",
+        "operationId": "sign_stock_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/inventory-counts/{count_id}/bankid": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Send a count for BankID signing",
+        "description": "Signed \"p\u00e5 heder och samvete\" (LIV 2 \u00a7), where BankID signing is open for the company (SIGNING_ENABLED and the plan). The\nPDF is archived and the member asking is the signer; the answer carries their link when no mail went out. The count is\nfrozen while the request runs and signed when it completes.",
+        "operationId": "request_stock_count_bankid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/inventory-counts/{count_id}/book": {
+      "post": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "Book the lagerf\u00f6r\u00e4ndring of a signed count",
+        "description": "On balansdagen (counted value against the 14xx balances, against 49xx), once per fiscal year. A closed or locked\nyear refuses with the engine's own error.",
+        "operationId": "book_stock_count",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookkeeping/inventory-counts/{count_id}/pdf": {
+      "get": {
+        "tags": [
+          "bookkeeping"
+        ],
+        "summary": "The inventeringslista as a PDF",
+        "description": "With the \"p\u00e5 heder och samvete\" statement, to print and sign by hand (a signed count prints who signed and\nwhen).",
+        "operationId": "stock_count_pdf",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "count_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Count Id"
             }
           }
         ],

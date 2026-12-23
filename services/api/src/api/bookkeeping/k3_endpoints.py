@@ -362,8 +362,10 @@ async def revalue_month_end(request: Request, ctx: RouteContext) -> Response:
   period_id = (
     await ctx.session.execute(
       text(
-        "SELECT id FROM fiscal_periods WHERE company_id = :c"
-        " AND period_start <= CAST(CAST(:m AS text) AS date) AND period_end >= CAST(CAST(:m AS text) AS date)"
+        """
+          SELECT id FROM fiscal_periods
+          WHERE company_id = :c AND period_start <= CAST(CAST(:m AS text) AS date) AND period_end >= CAST(CAST(:m AS text) AS date)
+        """
       ),
       {"c": ctx.company_id, "m": body.month_end},
     )

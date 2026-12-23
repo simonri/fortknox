@@ -14,8 +14,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.agent import service as operations
 from api.accounts.chart_seed import seed_chart_of_accounts
+from api.agent import service as operations
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.engine import commit_entry
 from api.models.user import User

@@ -22,9 +22,7 @@ from api.common.zod import OMIT, ZBool, ZMoney, ZodModel, ZString, gte, lte, max
 # The relief rules of 35.21-35.29 and 35.34 a company may apply (35.27, deferred tax, is its own choice).
 K3_RELIEF_RULE_CODES: tuple[str, ...] = ("35.21", "35.22", "35.23", "35.24", "35.25", "35.26", "35.28", "35.29", "35.34")
 
-type _ReliefRule = Annotated[
-  str, one_of(K3_RELIEF_RULE_CODES, 'Invalid option: expected one of "' + '"|"'.join(K3_RELIEF_RULE_CODES) + '"', "invalid_value")
-]
+type _ReliefRule = Annotated[str, one_of(K3_RELIEF_RULE_CODES, 'Invalid option: expected one of "' + '"|"'.join(K3_RELIEF_RULE_CODES) + '"', "invalid_value")]
 
 
 class StartK3TransitionSchema(ZodModel):

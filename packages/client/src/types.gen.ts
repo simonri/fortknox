@@ -4033,6 +4033,20 @@ export type CreateAccrualResponses = {
   201: unknown;
 };
 
+export type AvailableData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/accruals/available";
+};
+
+export type AvailableResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type PostDueData = {
   body?: never;
   path?: never;
@@ -4069,6 +4083,499 @@ export type DissolveErrors = {
 export type DissolveError = DissolveErrors[keyof DissolveErrors];
 
 export type DissolveResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReplanData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/accruals/{schedule_id}";
+};
+
+export type ReplanErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReplanError = ReplanErrors[keyof ReplanErrors];
+
+export type ReplanResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelData = {
+  body?: never;
+  path: {
+    /**
+     * Schedule Id
+     */
+    schedule_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/accruals/{schedule_id}/cancel";
+};
+
+export type CancelErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelError = CancelErrors[keyof CancelErrors];
+
+export type CancelResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RosterCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/from-roles";
+};
+
+export type RosterCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RosterCandidatesError =
+  RosterCandidatesErrors[keyof RosterCandidatesErrors];
+
+export type RosterCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AddRosterCandidatesData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/signatures/from-roles";
+};
+
+export type AddRosterCandidatesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddRosterCandidatesError =
+  AddRosterCandidatesErrors[keyof AddRosterCandidatesErrors];
+
+export type AddRosterCandidatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RequestArsredovisningSignaturesData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Version Id
+     */
+    version_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/arsredovisning/versions/{version_id}/signing-request";
+};
+
+export type RequestArsredovisningSignaturesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RequestArsredovisningSignaturesError =
+  RequestArsredovisningSignaturesErrors[keyof RequestArsredovisningSignaturesErrors];
+
+export type RequestArsredovisningSignaturesResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type GetDeferredTaxData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/deferred-tax";
+};
+
+export type GetDeferredTaxErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDeferredTaxError =
+  GetDeferredTaxErrors[keyof GetDeferredTaxErrors];
+
+export type GetDeferredTaxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SaveDeferredTaxData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/deferred-tax";
+};
+
+export type SaveDeferredTaxErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveDeferredTaxError =
+  SaveDeferredTaxErrors[keyof SaveDeferredTaxErrors];
+
+export type SaveDeferredTaxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewEfDeclarationData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration";
+};
+
+export type PreviewEfDeclarationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewEfDeclarationError =
+  PreviewEfDeclarationErrors[keyof PreviewEfDeclarationErrors];
+
+export type PreviewEfDeclarationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetEfDeclarationInputsData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration/inputs";
+};
+
+export type GetEfDeclarationInputsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetEfDeclarationInputsError =
+  GetEfDeclarationInputsErrors[keyof GetEfDeclarationInputsErrors];
+
+export type GetEfDeclarationInputsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutEfDeclarationInputsData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/ef-declaration/inputs";
+};
+
+export type PutEfDeclarationInputsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PutEfDeclarationInputsError =
+  PutEfDeclarationInputsErrors[keyof PutEfDeclarationInputsErrors];
+
+export type PutEfDeclarationInputsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetForenklatArsbokslutData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut";
+};
+
+export type GetForenklatArsbokslutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetForenklatArsbokslutError =
+  GetForenklatArsbokslutErrors[keyof GetForenklatArsbokslutErrors];
+
+export type GetForenklatArsbokslutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateForenklatArsbokslutData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut";
+};
+
+export type UpdateForenklatArsbokslutErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateForenklatArsbokslutError =
+  UpdateForenklatArsbokslutErrors[keyof UpdateForenklatArsbokslutErrors];
+
+export type UpdateForenklatArsbokslutResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ForenklatArsbokslutPdfData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/forenklat-arsbokslut/pdf";
+};
+
+export type ForenklatArsbokslutPdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ForenklatArsbokslutPdfError =
+  ForenklatArsbokslutPdfErrors[keyof ForenklatArsbokslutPdfErrors];
+
+export type ForenklatArsbokslutPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SieFileOpeningBalanceData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review/sie-file";
+};
+
+export type SieFileOpeningBalanceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SieFileOpeningBalanceError =
+  SieFileOpeningBalanceErrors[keyof SieFileOpeningBalanceErrors];
+
+export type SieFileOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookSieFileOpeningBalanceData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/opening-balance-review/sie-file";
+};
+
+export type BookSieFileOpeningBalanceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookSieFileOpeningBalanceError =
+  BookSieFileOpeningBalanceErrors[keyof BookSieFileOpeningBalanceErrors];
+
+export type BookSieFileOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewReopenData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/reopen";
+};
+
+export type PreviewReopenErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PreviewReopenError = PreviewReopenErrors[keyof PreviewReopenErrors];
+
+export type PreviewReopenResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReopenData = {
+  body?: never;
+  path: {
+    /**
+     * Period Id
+     */
+    period_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/fiscal-periods/{period_id}/reopen";
+};
+
+export type ReopenErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReopenError = ReopenErrors[keyof ReopenErrors];
+
+export type ReopenResponses = {
   /**
    * Successful Response
    */
@@ -4368,6 +4875,35 @@ export type UpdateJournalEntryError =
   UpdateJournalEntryErrors[keyof UpdateJournalEntryErrors];
 
 export type UpdateJournalEntryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetDecisionReceiptsData = {
+  body?: never;
+  path: {
+    /**
+     * Entry Id
+     */
+    entry_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/journal-entries/{entry_id}/decision-receipts";
+};
+
+export type GetDecisionReceiptsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDecisionReceiptsError =
+  GetDecisionReceiptsErrors[keyof GetDecisionReceiptsErrors];
+
+export type GetDecisionReceiptsResponses = {
   /**
    * Successful Response
    */
@@ -4710,6 +5246,317 @@ export type BulkMissingNoDocumentRequiredData = {
 };
 
 export type BulkMissingNoDocumentRequiredResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteContractRevenueData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue";
+};
+
+export type DeleteContractRevenueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetContractRevenueData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue";
+};
+
+export type GetContractRevenueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutContractRevenueData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue";
+};
+
+export type PutContractRevenueResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewContractRevenueYearData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue/year";
+};
+
+export type PreviewContractRevenueYearResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookContractRevenueYearData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue/year";
+};
+
+export type BookContractRevenueYearResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateContractData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/contract-revenue/contracts";
+};
+
+export type CreateContractResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeleteContractData = {
+  body?: never;
+  path: {
+    /**
+     * Contract Id
+     */
+    contract_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/contract-revenue/contracts/{contract_id}";
+};
+
+export type DeleteContractErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteContractError =
+  DeleteContractErrors[keyof DeleteContractErrors];
+
+export type DeleteContractResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateContractData = {
+  body?: never;
+  path: {
+    /**
+     * Contract Id
+     */
+    contract_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/contract-revenue/contracts/{contract_id}";
+};
+
+export type UpdateContractErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateContractError =
+  UpdateContractErrors[keyof UpdateContractErrors];
+
+export type UpdateContractResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListFinanceLeasesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/finance-leases";
+};
+
+export type ListFinanceLeasesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateFinanceLeaseData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/finance-leases";
+};
+
+export type CreateFinanceLeaseResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type BookFinanceLeaseYearData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/finance-leases/book";
+};
+
+export type BookFinanceLeaseYearResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetFinanceLeaseData = {
+  body?: never;
+  path: {
+    /**
+     * Lease Id
+     */
+    lease_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/finance-leases/{lease_id}";
+};
+
+export type GetFinanceLeaseErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetFinanceLeaseError =
+  GetFinanceLeaseErrors[keyof GetFinanceLeaseErrors];
+
+export type GetFinanceLeaseResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition";
+};
+
+export type DeleteK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition";
+};
+
+export type GetK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition";
+};
+
+export type UpdateK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition";
+};
+
+export type StartK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type PreviewK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition/preview";
+};
+
+export type PreviewK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CommitK3TransitionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/k3-transition/commit";
+};
+
+export type CommitK3TransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RevalueMonthEndData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/currency-revaluation/monthly";
+};
+
+export type RevalueMonthEndResponses = {
   /**
    * Successful Response
    */
@@ -5167,6 +6014,235 @@ export type PatchRuleErrors = {
 export type PatchRuleError = PatchRuleErrors[keyof PatchRuleErrors];
 
 export type PatchRuleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListStockCountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/inventory-counts";
+};
+
+export type ListStockCountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateStockCountData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bookkeeping/inventory-counts";
+};
+
+export type CreateStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeleteStockCountData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}";
+};
+
+export type DeleteStockCountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteStockCountError =
+  DeleteStockCountErrors[keyof DeleteStockCountErrors];
+
+export type DeleteStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetStockCountData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}";
+};
+
+export type GetStockCountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetStockCountError = GetStockCountErrors[keyof GetStockCountErrors];
+
+export type GetStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateStockCountData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}";
+};
+
+export type UpdateStockCountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateStockCountError =
+  UpdateStockCountErrors[keyof UpdateStockCountErrors];
+
+export type UpdateStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SignStockCountData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}/sign";
+};
+
+export type SignStockCountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SignStockCountError =
+  SignStockCountErrors[keyof SignStockCountErrors];
+
+export type SignStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RequestStockCountBankidData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}/bankid";
+};
+
+export type RequestStockCountBankidErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RequestStockCountBankidError =
+  RequestStockCountBankidErrors[keyof RequestStockCountBankidErrors];
+
+export type RequestStockCountBankidResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type BookStockCountData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}/book";
+};
+
+export type BookStockCountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookStockCountError =
+  BookStockCountErrors[keyof BookStockCountErrors];
+
+export type BookStockCountResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StockCountPdfData = {
+  body?: never;
+  path: {
+    /**
+     * Count Id
+     */
+    count_id: string;
+  };
+  query?: never;
+  url: "/bookkeeping/inventory-counts/{count_id}/pdf";
+};
+
+export type StockCountPdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StockCountPdfError = StockCountPdfErrors[keyof StockCountPdfErrors];
+
+export type StockCountPdfResponses = {
   /**
    * Successful Response
    */

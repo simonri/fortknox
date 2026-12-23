@@ -144,9 +144,7 @@ class TestBook:
     assert error_code(res) == "FINANCE_LEASE_START_NOT_BOOKED"
     assert res.json()["error"]["details"] == {"leases": ["Grävmaskin"]}
 
-  async def test_books_the_year_and_answers_its_verifikat(
-    self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_books_the_year_and_answers_its_verifikat(self, client: httpx.AsyncClient, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
     result = {
       "initial_entries": [{"id": "start-1", "voucher_series": "A", "voucher_number": 7}],
       "year_end_entry": {"id": "ye-1", "voucher_series": "A", "voucher_number": 90},

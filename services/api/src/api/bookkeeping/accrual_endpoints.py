@@ -219,7 +219,7 @@ class ReplanBodySchema(operations.ReplanAccrualFields):
   def _changes_something(self) -> "ReplanBodySchema":
     ctx = RefineCtx()
     if not operations.replan_changes_something(self):
-      ctx.add(operations.REPLAN_NEEDS_A_CHANGE["message"], operations.REPLAN_NEEDS_A_CHANGE["path"])
+      ctx.add(operations.REPLAN_NEEDS_A_CHANGE["error"], operations.REPLAN_NEEDS_A_CHANGE["path"])
     ctx.done()
     return self
 

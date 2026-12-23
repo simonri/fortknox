@@ -29,7 +29,8 @@ class Ledger:
     await self.session.execute(text("SET LOCAL session_replication_role = replica"))
     entry_id = await scalar(
       self.session,
-      """INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_series, voucher_number, entry_date, description, source_type, status, committed_at)
+      """INSERT INTO journal_entries (user_id, company_id, fiscal_period_id, voucher_series, voucher_number, entry_date,
+         description, source_type, status, committed_at)
          VALUES (:u, :c, :p, 'A', :n, :d, 'Försäkring', :src, :st, now()) RETURNING id::text""",
       u=self.s.user_id,
       c=self.s.company_id,
@@ -51,9 +52,11 @@ class Ledger:
     await self.session.execute(text("SET LOCAL session_replication_role = replica"))
     schedule = await scalar(
       self.session,
-      """INSERT INTO accrual_schedules (user_id, company_id, direction, source_kind, supplier_invoice_id, invoice_id, balance_account, target_account, total_amount,
+      """INSERT INTO accrual_schedules (user_id, company_id, direction, source_kind, supplier_invoice_id, invoice_id,
+         balance_account, target_account, total_amount,
                                         period_start, period_end, months, posting_floor_date, status, description)
-         VALUES (:u, :c, :dir, 'invoice', CAST(:si AS uuid), CAST(:inv AS uuid), '1730', '6310', :t, DATE '2026-01-01', DATE '2026-12-31', :n, DATE '2026-01-01', :st, 'x') RETURNING id""",
+         VALUES (:u, :c, :dir, 'invoice', CAST(:si AS uuid), CAST(:inv AS uuid), '1730', '6310', :t, DATE '2026-01-01', DATE '2026-12-31', :n,
+         DATE '2026-01-01', :st, 'x') RETURNING id""",
       u=self.s.user_id,
       c=self.s.company_id,
       dir=direction,
