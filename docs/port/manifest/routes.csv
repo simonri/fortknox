@@ -45,14 +45,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/assets/[id]/components/[componentId]/replace,POST,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,assets,,route_context,,51,todo,
 /api/assets/[id]/components/[componentId],DELETE PATCH,src/app/api/assets/[id]/components/[componentId]/route.ts,assets,,route_context,,46,todo,
 /api/assets/[id]/components,POST,src/app/api/assets/[id]/components/route.ts,assets,,route_context,,27,todo,
-/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,,23,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
+/api/assets/[id]/dispose,POST,src/app/api/assets/[id]/dispose/route.ts,assets,,route_context,,23,done,assets.delta.01 b0b481b9d..f55bc8614: +0/-3; services/api/src/api/assets/endpoints.py: POST /assets/{asset_id}/dispose (assets.dispose require_write)
 /api/assets/[id]/identification,PATCH,src/app/api/assets/[id]/identification/route.ts,assets,,route_context,,24,todo,
-/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,,213,delta,"delta b0b481b9d..f55bc8614: +48/-42; services/api/src/api/assets/endpoints.py: GET/PATCH/DELETE /assets/{asset_id} (assets.get, assets.update and assets.delete require_write)"
+/api/assets/[id],DELETE GET PATCH,src/app/api/assets/[id]/route.ts,assets,,route_context,,213,done,"assets.delta.01 b0b481b9d..f55bc8614: +48/-42; services/api/src/api/assets/endpoints.py: GET/PATCH/DELETE /assets/{asset_id} (assets.get, assets.update and assets.delete require_write)"
 /api/assets/[id]/tax-plan,PUT,src/app/api/assets/[id]/tax-plan/route.ts,assets,,route_context,,30,todo,
 /api/assets/[id]/transition-split,PUT,src/app/api/assets/[id]/transition-split/route.ts,assets,,route_context,,30,todo,
 /api/assets/[id]/value-adjustments,POST,src/app/api/assets/[id]/value-adjustments/route.ts,assets,,route_context,,51,todo,
 /api/assets/car-benefits,GET,src/app/api/assets/car-benefits/route.ts,assets,,route_context,,12,todo,
-/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,,124,delta,"delta b0b481b9d..f55bc8614: +17/-30; services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
+/api/assets,GET POST,src/app/api/assets/route.ts,assets,,route_context,,124,done,"assets.delta.01 b0b481b9d..f55bc8614: +17/-30; services/api/src/api/assets/endpoints.py: GET/POST /assets (assets.list, assets.create require_write)"
 /api/attest/[token]/decision,POST,src/app/api/attest/[token]/decision/route.ts,purchasing,,custom,,53,todo,
 /api/attest/[token]/document,GET,src/app/api/attest/[token]/document/route.ts,purchasing,,custom,,10,todo,
 /api/attest/[token],GET,src/app/api/attest/[token]/route.ts,purchasing,,custom,,11,todo,

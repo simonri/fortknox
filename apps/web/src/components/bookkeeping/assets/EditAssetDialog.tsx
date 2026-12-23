@@ -66,10 +66,6 @@ import { ImpairAssetDialog } from "./ImpairAssetDialog";
 import { ReplaceComponentDialog } from "./ReplaceComponentDialog";
 import { TaxPlanSection } from "./TaxPlanSection";
 
-// The web AssetCategory is held at b0b481b9d (no 'land') until assets.delta.01 brings the assets page's
-// Record<AssetCategory> labels to the pin; this file is at f55bc8614 and offers Mark, so it widens the type here.
-type AssetCategoryAtPin = AssetCategory | "land";
-
 /** The list route annotates each asset with whether any depreciation has been
  *  posted against it. When true, the acquisition-basis fields are locked. */
 type EditableAsset = Asset & {
@@ -88,7 +84,7 @@ interface EditAssetDialogProps {
 }
 
 // Same category labels as CreateAssetDialog.
-const CATEGORY_OPTIONS: { value: AssetCategoryAtPin; label: string }[] = [
+const CATEGORY_OPTIONS: { value: AssetCategory; label: string }[] = [
   { value: "computer", label: "Dator / IT-utrustning" },
   { value: "equipment", label: "Inventarier" },
   { value: "machinery", label: "Maskiner" },
@@ -134,7 +130,7 @@ export function EditAssetDialog({
   const [replacing, setReplacing] = useState<AssetComponent | null>(null);
 
   const [name, setName] = useState(asset.name);
-  const [category, setCategory] = useState<AssetCategoryAtPin>(asset.category);
+  const [category, setCategory] = useState<AssetCategory>(asset.category);
   const [acquisitionDate, setAcquisitionDate] = useState(
     asset.acquisition_date,
   );
@@ -180,7 +176,7 @@ export function EditAssetDialog({
   );
   const isLand = category === "land";
   const writtenDown = netWrittenDown(asset);
-  const optionLabel = (option: { value: AssetCategoryAtPin; label: string }) =>
+  const optionLabel = (option: { value: AssetCategory; label: string }) =>
     option.value === "land" ? t("category_land") : option.label;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -417,7 +413,7 @@ export function EditAssetDialog({
             <Label htmlFor="edit-asset-category">Kategori</Label>
             <Select
               value={category}
-              onValueChange={(v) => setCategory(v as AssetCategoryAtPin)}
+              onValueChange={(v) => setCategory(v as AssetCategory)}
               disabled={basisLocked}
             >
               <SelectTrigger id="edit-asset-category">

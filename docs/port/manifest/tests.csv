@@ -88,10 +88,10 @@ src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,done,services/api/
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
 src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,todo,
 src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,todo,
-src/app/api/assets/__tests__/delete.test.ts,test,assets,8,184,delta,delta b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
-src/app/api/assets/__tests__/dispose.test.ts,test,assets,5,132,delta,delta b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
-src/app/api/assets/__tests__/id.test.ts,test,assets,26,718,delta,delta b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23
-src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,delta,delta b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9
+src/app/api/assets/__tests__/delete.test.ts,test,assets,8,184,done,assets.delta.01 b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
+src/app/api/assets/__tests__/dispose.test.ts,test,assets,5,132,done,assets.delta.01 b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 5/5
+src/app/api/assets/__tests__/id.test.ts,test,assets,26,718,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26
+src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,done,assets.delta.01 b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 10/10
 src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,todo,
 src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,todo,
 src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,todo,
@@ -5020,7 +5020,7 @@ tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
 tests/pg/articles.pg.test.ts,pg_test,parties,12,297,done,"delta b0b481b9d..f55bc8614: +110/-3; cases 11/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id}); at the pin (parties.delta.03 part 1)"
 tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,todo,
-tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,delta,delta b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26
+tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
 tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,todo,
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
@@ -5191,7 +5191,7 @@ tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,servic
 tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13,638,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_released_pointers.py; cases 16/16
 tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,todo,
-tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
+tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,done,assets.delta.01 b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
 tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)

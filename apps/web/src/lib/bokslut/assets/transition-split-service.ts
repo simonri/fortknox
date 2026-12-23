@@ -18,7 +18,7 @@ export type TransitionSplitStatus =
 export interface TransitionSplitCandidate {
   asset_id: string;
   name: string;
-  category: AssetCategory | "land";
+  category: AssetCategory;
   acquisition_date: string;
   status: TransitionSplitStatus;
   cost: number;
