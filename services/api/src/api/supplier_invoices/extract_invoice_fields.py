@@ -22,7 +22,8 @@ from api.common.invariants.org_number import org_number_key
 from api.common.js_error import error_message, js_slice
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
-from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_regex, js_trim, received_type
+from api.common.zod import ZodIssue, ZodValidationError, compile_js_regex, js_trim, received_type
+from api.documents.html_markup import replace_blocks, replace_up_to_last_closer
 from api.documents.read.image import fit_image_for_model
 from api.supplier_invoices.extract_prompt import SYSTEM_PROMPT
 
@@ -69,10 +70,10 @@ def empty_result() -> dict[str, Any]:
 
 MAX_EXTRACTION_TEXT_LENGTH = 50_000
 
-# JS's [\s\S] (any character) stays a literal Python class: js_regex refuses \S inside a class, and the union of
-# \s and \S is every character under either engine.
-_DROP_BLOCKS = re.compile(js_regex(r"<(script|style|head|title)\b[^>]*>") + r"[\s\S]*?" + js_regex(r"</\1\s*>"), re.ASCII | re.IGNORECASE)
-_COMMENTS = re.compile(r"<!--[\s\S]*?-->")
+# A comment ends at --> or at --!>, as browsers end it. [\s\S] (any character) stays a literal Python class: js_regex
+# refuses \S inside a class, and the union of \s and \S is every character under either engine.
+_COMMENTS = re.compile(r"<!--[\s\S]*?--!?>")
+_COMMENT_CLOSER = re.compile(r"--!?>")
 _BLOCK_ENDS = compile_js_regex(r"</(p|div|tr|li|h[1-6]|table|thead|tbody|section|article|blockquote|pre)\s*>", ignore_case=True)
 _BREAKS = compile_js_regex(r"<(br|hr)\b[^>]*/?>", ignore_case=True)
 _TAGS = compile_js_regex(r"<[^>]+>")
@@ -83,7 +84,7 @@ _DECIMAL_ENTITY = compile_js_regex(r"&#(\d+);")
 _HEX_ENTITY = compile_js_regex(r"&#x([0-9a-f]+);", ignore_case=True)
 _AMP_ENTITY = compile_js_regex("&amp;", ignore_case=True)
 _SPACES = compile_js_regex(r"[ \t]+")
-_LINE_BREAK_RUN = compile_js_regex(r"\s*\n\s*")
+_WHITESPACE_RUN = compile_js_regex(r"\s+")
 _BLANK_LINES = compile_js_regex(r"\n{3,}")
 
 
@@ -101,16 +102,22 @@ def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str
   """Best-effort HTML to text for mail-body invoices (never rendered, so not a sanitiser): script/style/head blocks
   and comments dropped, block boundaries kept as newlines, the entities that occur in practice decoded, whitespace
   collapsed."""
-  without_blocks = _COMMENTS.sub(" ", _DROP_BLOCKS.sub(" ", html))
-  with_breaks = _BREAKS.sub("\n", _BLOCK_ENDS.sub("\n", without_blocks))
-  stripped = _TAGS.sub(" ", with_breaks)
+  # Markup that is never closed is read in time that grows with the body (api.documents.html_markup).
+  without_blocks = replace_up_to_last_closer(
+    replace_blocks(html, ("script", "style", "head", "title"), "spaces", " "), _COMMENTS, " ", _COMMENT_CLOSER
+  )
+  with_breaks = replace_up_to_last_closer(_BLOCK_ENDS.sub("\n", without_blocks), _BREAKS, "\n", ">")
+  stripped = replace_up_to_last_closer(with_breaks, _TAGS, " ", ">")
   decoded = stripped
   for pattern, value in _NAMED_ENTITIES:
     decoded = pattern.sub(value, decoded)
   decoded = _DECIMAL_ENTITY.sub(lambda m: _decimal_code_point(m.group(1)), decoded)
   decoded = _HEX_ENTITY.sub(lambda m: _code_point(int(m.group(1), 16)), decoded)
   decoded = _AMP_ENTITY.sub("&", decoded)
-  out = _BLANK_LINES.sub("\n\n", _LINE_BREAK_RUN.sub("\n", _SPACES.sub(" ", decoded)))
+  # A run of whitespace that holds a line break becomes that one break, as \s*\n\s* made it; that pattern searched a
+  # long run without a break again from each of its characters.
+  joined = _WHITESPACE_RUN.sub(lambda m: "\n" if "\n" in m.group() else m.group(), _SPACES.sub(" ", decoded))
+  out = _BLANK_LINES.sub("\n\n", joined)
   return js_slice(js_trim(out), max_length)
 
 

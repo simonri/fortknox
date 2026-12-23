@@ -299,7 +299,7 @@ def full_extraction() -> dict[str, Any]:
     "payment": {"method": "card", "cardLast4": "3667"},
     "suggestedTemplateId": "tmpl-representation",
     "pages": {"total": 1, "analyzed": 1},
-    "supplier": {"name": "Restaurang Riddaren AB", "orgNumber": "556812-9930", "vatNumber": None, "address": None, "bankgiro": None, "plusgiro": None},
+    "supplier": {"name": "Restaurang Exempel AB", "orgNumber": "556812-9930", "vatNumber": None, "address": None, "bankgiro": None, "plusgiro": None},
     "invoice": {"invoiceNumber": "8841", "invoiceDate": "2026-07-14", "dueDate": None, "paymentReference": None, "currency": "SEK"},
     "lineItems": [{"description": "Restaurangnota", "quantity": 1, "unitPrice": 2264.15, "lineTotal": 2264.15, "vatRate": 6, "accountSuggestion": None}],
     "totals": {"subtotal": 2264.15, "vatAmount": 135.85, "total": 2400},
@@ -324,7 +324,7 @@ class TestPatchFields:
     return (await fetch_row(session, "invoice_inbox_items", item_id))["extracted_data"]
 
   async def test_keeps_every_field_the_edit_did_not_mention(self, session: AsyncSession, company: UUID, user: User) -> None:
-    response, i1 = await self.edit(session, company, user, {"supplier": {"name": "Restaurang Riddaren"}})
+    response, i1 = await self.edit(session, company, user, {"supplier": {"name": "Restaurang Exempel"}})
     assert response.status_code == 200
     merged = await self.merged(session, i1)
     assert merged["documentKind"] == "receipt"
@@ -345,7 +345,7 @@ class TestPatchFields:
     merged = await self.merged(session, i1)
     assert merged["totals"]["total"] == 2500
     assert merged["totals"]["vatAmount"] == 135.85
-    assert merged["supplier"]["name"] == "Restaurang Riddaren AB"
+    assert merged["supplier"]["name"] == "Restaurang Exempel AB"
 
   async def test_clears_total_source_when_the_user_edits_totalt(self, session: AsyncSession, company: UUID, user: User) -> None:
     _, i1 = await self.edit(session, company, user, {"totals": {"total": 2500}}, {**full_extraction(), "totalSource": "prominent"})

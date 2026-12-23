@@ -1,13 +1,15 @@
 """Ports of the invoice inbox's pure lib tests (purchasing.api.03): resend-inbound.test.ts (25 cases),
-html-mail.test.ts (9), fallback-kontering.test.ts (6) and slice-pdf.test.ts (7). pdf-lib becomes pypdfium2, as in
+html-mail.test.ts at f55bc8614 (23), fallback-kontering.test.ts (6) and slice-pdf.test.ts (7). pdf-lib becomes pypdfium2, as in
 upload_and_extract; the backend the AWS keys selected is the OpenRouter key here (native PDF reading)."""
 
 import io
+import time
 from collections.abc import Iterator
 
 import pypdfium2 as pdfium
 import pytest
 from api.bookkeeping.document_content import validate_document_magic_bytes
+from api.documents.upload_types import INBOX_UPLOAD_ACCEPT, INBOX_UPLOAD_TYPES, declared_document_type
 from api.money import js_math_round
 from api.settings import settings
 from api.supplier_invoices.extract_invoice_fields import html_to_text
@@ -34,6 +36,7 @@ from api.supplier_invoices.upload_and_extract import (
   sanitise_mime,
   slice_pdf_for_extraction,
 )
+from api.tests.fixtures.mail_html import MAIL_HTML_FIXTURES
 from api.tests.platform.ai_fakes import clean_ai_settings
 
 R = SharedInboxRecipient
@@ -161,6 +164,13 @@ class TestEmailAllowedMimeTypes:
     assert "text/html" not in UPLOAD_ALLOWED_MIME_TYPES
 
 
+class TestUploadAllowedMimeTypes:
+  def test_is_the_list_the_inbox_pickers_offer_from_so_a_picker_never_offers_what_this_route_refuses(self) -> None:
+    assert sorted(UPLOAD_ALLOWED_MIME_TYPES) == sorted(INBOX_UPLOAD_TYPES)
+    for ext in INBOX_UPLOAD_ACCEPT.split(","):
+      assert declared_document_type({"name": f"f{ext}", "type": ""}) in UPLOAD_ALLOWED_MIME_TYPES
+
+
 class TestEnsureHtmlDocument:
   def test_wraps_a_fragment_shaped_mail_body_into_a_full_document(self) -> None:
     out = ensure_html_document("<div>Faktura 123</div>").decode()
@@ -249,6 +259,81 @@ class TestHtmlToText:
 
   def test_the_cap_counts_utf16_code_units(self) -> None:
     assert html_to_text("\U0001f600\U0001f600", 3) == "\U0001f600\ud83d"
+
+
+MAIL_READINGS = {
+  "an Outlook invoice mail": [
+    "Hej,",
+    "Bifogat finns faktura 2025-0042 f&ouml;r november.",
+    "Att betala: 12 500,00 kr inkl. moms. F&ouml;rfallodag 2025-12-31.",
+    "Bankgiro 123-4567, OCR 20250042.",
+    "Med v&auml;nliga h&auml;lsningar",
+    "Anna Exempel",
+    "Exempel Leverant&ouml;r AB",
+  ],
+  "a web shop receipt": [
+    "Tack f&ouml;r ditt k&ouml;p!",
+    "Ordernummer: 100-2381",
+    "Kontorsstol Ergo & fotst&ouml;d 2\u00a0990,00 kr",
+    "Frakt 49,00 kr",
+    "Totalt 3\u00a0039,00 kr",
+    "Varav moms 25 %: 607,80 kr",
+  ],
+  "a receipt forwarded from Gmail": [
+    "---------- Forwarded message ---------",
+    "Från: Exempel Hosting <faktura@hosting.example>",
+    "Date: tis 25 nov. 2025 kl 09:14",
+    "Subject: Kvitto för betalning #48213",
+    "To: <ekonomi@foretaget.example>",
+    "Hej!",
+    "Vi har tagit emot din betalning på 1 249,00 kr för perioden 2025-11-01 till 2025-11-30.",
+    "Webbhotell Bas: 999,00 kr",
+    "Domän foretaget.example: 250,00 kr",
+    "Kortet slutar på 4242.",
+    "Detta mejl kan inte besvaras.",
+  ],
+  "a page saved from a supplier portal": [
+    "Exempel Leverant&ouml;r AB",
+    "Faktura 7781",
+    "Fakturadatum: 2025-11-03",
+    "Förfallodag: 2025-12-03",
+    "Konsulttimmar, 10 h 9\u00a0500,00",
+    "Moms 25 % 2 375,00",
+    "Summa att betala: 11 875,00 SEK",
+    "Bet.villkor 30 dagar netto. Dr&ouml;jsm&aring;lsr&auml;nta enligt r&auml;ntelagen.",
+    "<!-- generated 2025-11-03T08:00:00Z",
+  ],
+}
+
+
+class TestHtmlToTextOnMailAsSendersWriteIt:
+  @pytest.mark.parametrize(("name", "html"), MAIL_HTML_FIXTURES, ids=[name for name, _ in MAIL_HTML_FIXTURES])
+  def test_reads_the_mail_as_before(self, name: str, html: str) -> None:
+    assert html_to_text(html) == "\n".join(MAIL_READINGS[name])
+
+  def test_ends_a_comment_at_a_bang_closer_as_browsers_do_so_the_text_after_it_is_kept(self) -> None:
+    assert html_to_text("<p>a</p><!-- x --!><p>b</p><!-- y -->") == "a\nb"
+
+  # Each of these took seconds per 100 KB, searching the rest of the body again from every opening. The bound is
+  # checked after each size, the smaller first, so a slow step fails here instead of hanging the run.
+  @pytest.mark.parametrize(
+    "unit",
+    [
+      pytest.param("<script ", id="opening script tags without their >"),
+      pytest.param("<title ", id="opening title tags without their >"),
+      pytest.param("<!--", id="comments that never end"),
+      pytest.param("<br ", id="line breaks without their >"),
+      pytest.param("<hr ", id="rules without their >"),
+      pytest.param("<", id="tags without their >"),
+      pytest.param("\u00a0", id="a run of no-break spaces"),
+      pytest.param("\r", id="a run of carriage returns"),
+    ],
+  )
+  def test_answers_at_once_for_a_body_of_unclosed_markup(self, unit: str) -> None:
+    started = time.monotonic()
+    for kb in (256, 1024):
+      html_to_text(unit * (kb * 1024 // len(unit)))
+      assert time.monotonic() - started < 2
 
 
 # ── fallback-kontering.test.ts ────────────────────────────────────────────────────────────────────────────────────

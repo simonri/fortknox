@@ -37,6 +37,7 @@ from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
 from api.documents.inbox_item_state import WHERE_INBOX_ITEM_FREE, is_inbox_item_taken, item_stage
+from api.documents.upload_types import INBOX_UPLOAD_TYPES
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
@@ -56,7 +57,7 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 MAX_PAGES_FOR_AUTO_EXTRACT = 3
 MAX_PAGES_FOR_AUTO_EXTRACT_NATIVE = 8
 
-UPLOAD_ALLOWED_MIME_TYPES = frozenset({"application/pdf", "image/jpeg", "image/png", "image/heic", "image/heif", "image/webp"})
+UPLOAD_ALLOWED_MIME_TYPES = frozenset(INBOX_UPLOAD_TYPES)
 # The e-mail pipeline also takes HTML (the mail IS the underlag); never the upload routes.
 EMAIL_ALLOWED_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES | {"text/html"}
 
