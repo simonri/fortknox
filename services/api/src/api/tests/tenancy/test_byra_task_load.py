@@ -164,6 +164,8 @@ class TestLoadByraTasksForAgent:
     r_beta = await insert_rule(session, firm.team_id, firm.beta, firm.sara.id)
     # A client of another byrå team Sara is also in: not this team's list.
     other_team = await new_team(session, user, kind="byra", role="owner", name="Andra byrån")
+    # One transaction gives both memberships the same created_at, and the earliest one is the user's byrå team.
+    await session.execute(text("UPDATE team_members SET created_at = created_at + interval '1 day' WHERE team_id = :t"), {"t": other_team})
     other_client = await make_company(session, user, name="Annan AB", role="owner", active=False, team_id=other_team)
     await insert_rule(session, other_team, other_client, firm.sara.id)
     await insert_rule(session, firm.team_id, firm.gamma, firm.johan)
