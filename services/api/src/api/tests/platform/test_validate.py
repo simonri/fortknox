@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import pytest
 from api.common.error_messages import get_error_message
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, TypeMessage, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, min_len, regex, uuid, zod_output
+from api.common.zod import OMIT, TypeMessage, ZCoerceInt, ZInt, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, safe_parse, uuid, zod_output
 from api.common.zod import email as email_format
 from starlette.datastructures import QueryParams
 from starlette.requests import Request
@@ -235,3 +235,31 @@ class TestValidateBodyWithDomainSchemas:
     _, out = await refused_body(json_request(body), InvoiceSchema)
     assert len(out["errors"]) >= 2
     assert any("items" in e["field"] for e in out["errors"])
+
+
+class CappedItem(ZodModel):
+  n: Annotated[ZNumber, gt(0)]
+
+
+class CappedSchema(ZodModel):
+  note: Annotated[ZString, max_len(2)] = ""
+  rows: Annotated[list[CappedItem], min_len(1), max_len(2)]
+
+
+class TestZod467Sizes:
+  """What changed between Accounted's zod 4.4.3 and 4.6.7; the expected issues are zod 4.6.7's own output."""
+
+  @staticmethod
+  def issues(body: dict[str, Any]) -> list[tuple[str, str]]:
+    parsed = safe_parse(CappedSchema, body)
+    return [] if parsed.error is None else [(i.code, ".".join(map(str, i.path))) for i in parsed.error.issues]
+
+  def test_a_string_is_measured_in_code_points(self) -> None:
+    assert self.issues({"note": "😀😀", "rows": [{"n": 1}]}) == []
+    assert self.issues({"note": "😀😀😀", "rows": [{"n": 1}]}) == [("too_big", "note")]
+
+  def test_an_array_over_its_bound_reports_only_that(self) -> None:
+    assert self.issues({"rows": [{"n": -1}, {"n": "x"}, {"n": 1}]}) == [("too_big", "rows")]
+
+  def test_an_array_within_its_bound_reports_its_items(self) -> None:
+    assert self.issues({"rows": [{"n": -1}, {"n": 1}]}) == [("too_small", "rows.0.n")]

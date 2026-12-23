@@ -237,9 +237,10 @@ class _Check(AfterValidator):
   and the value it saw (`zod_value`), so ZodModel can run the checks after it and the object's refinements."""
 
 
-def _check(fn: Callable[[Any], Any], *, length: bool = False) -> AfterValidator:
+def _check(fn: Callable[[Any], Any], *, length: bool = False, cap: bool = False) -> AfterValidator:
   """`length`: a .min/.max/.length check, which Zod runs on anything with a length even after the value failed its
-  type (the check's `when`), so a string given for an array still reports the array's bounds."""
+  type (the check's `when`), so a string given for an array still reports the array's bounds. `cap`: it sets an upper bound, and
+  zod 4.6 refuses an array over its bound before parsing an item (capSize): that issue is the only one, and it aborts."""
 
   def run(value: Any) -> Any:
     try:
@@ -248,10 +249,13 @@ def _check(fn: Callable[[Any], Any], *, length: bool = False) -> AfterValidator:
       ctx = dict(e.context or {})
       ctx["zod_check"] = id(check)
       ctx["zod_value"] = value
+      if cap and e.type == "too_big" and isinstance(value, list):
+        ctx["zod_abort"] = True
       raise PydanticCustomError(e.type, e.message_template, ctx) from None
 
   check = _Check(run)
   object.__setattr__(check, "length_check", length)
+  object.__setattr__(check, "cap_check", cap)
   return check
 
 
@@ -525,6 +529,7 @@ def _container_checks(root: Any, errors: list[Any], data: Any) -> list[Any]:
     elif loc == prefix:
       whole.add(prefix)
   inserts: dict[int, list[Any]] = {}
+  capped: set[tuple[Any, ...]] = set()  # arrays over their bound: Zod never parsed their items
   for prefix, last in failed_items.items():
     if prefix in whole:
       continue
@@ -535,6 +540,11 @@ def _container_checks(root: Any, errors: list[Any], data: Any) -> list[Any]:
     else:
       raw, chain = data, _applied(root)
     if not isinstance(raw, list):
+      continue
+    over = _over_cap(chain, raw)
+    if over is not None:
+      capped.add(prefix)
+      inserts[last] = [{"type": over.type, "loc": prefix, "msg": over.message(), "input": raw, "ctx": over.context}]
       continue
     extra: list[Any] = []
     for item in chain:
@@ -551,9 +561,29 @@ def _container_checks(root: Any, errors: list[Any], data: Any) -> list[Any]:
     return errors
   out: list[Any] = []
   for i, err in enumerate(errors):
-    out.append(err)
+    loc = _clean(err["loc"])
+    if not any(len(loc) > len(prefix) and loc[: len(prefix)] == prefix for prefix in capped):
+      out.append(err)
     out += inserts.get(i, [])
   return out
+
+
+def _over_cap(chain: list[Any], raw: list[Any]) -> PydanticCustomError | None:
+  """sizeCaps: the first of an array's leading length checks whose upper bound it exceeds."""
+  for item in chain:
+    if not isinstance(item, _Check):
+      if isinstance(item, AfterValidator | PlainValidator):
+        break
+      continue
+    if not getattr(item, "length_check", False):
+      break
+    if getattr(item, "cap_check", False):
+      try:
+        item.func(raw)
+      except PydanticCustomError as e:
+        if e.type == "too_big":
+          return e
+  return None
 
 
 def _field_checks(root: Any, errors: list[Any]) -> list[Any]:
@@ -842,7 +872,7 @@ def max_len(n: int, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
     return value
 
-  return _check(check, length=True)
+  return _check(check, length=True, cap=True)
 
 
 def length(n: int, message: str | None = None) -> AfterValidator:
@@ -854,7 +884,7 @@ def length(n: int, message: str | None = None) -> AfterValidator:
       raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin=_kind(value))
     return value
 
-  return _check(check, length=True)
+  return _check(check, length=True, cap=True)
 
 
 def gte(n: float, message: str | None = None) -> AfterValidator:
