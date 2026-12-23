@@ -242,7 +242,7 @@ def is_account_vat_treatment(value: Any) -> bool:
   return isinstance(value, str) and value in ACCOUNT_VAT_TREATMENTS
 
 
-def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: int, account_number: str | None = None) -> dict[str, Any] | None:
+def resolve_vat_treatment_ruta(treatment: AccountVatTreatment, account_class: float, account_number: str | None = None) -> dict[str, Any] | None:
   """The momsdeklaration mapping (`{box, ...}`) of an account's configured VAT treatment for an account of the class,
   or None."""
   if account_class == 3:
