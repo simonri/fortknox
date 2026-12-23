@@ -1051,12 +1051,12 @@ src/components/bookkeeping/__tests__/journal-entry-list-series-filter.test.ts,te
 src/components/bookkeeping/__tests__/kontering-grid.test.ts,test,bookkeeping,9,122,done,apps/web/src/components/bookkeeping/kontering-grid.test.ts; cases 9/9; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/payment-line-dimensions.test.ts,test,bookkeeping,3,27,done,apps/web/src/components/bookkeeping/payment-line-dimensions.test.ts (vitest); cases 3/3
 src/components/bookkeeping/__tests__/payment-preview-lines.test.ts,test,bookkeeping,15,205,todo,
-src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,done,new at f55bc8614; apps/web/src/components/bookkeeping/phone-width-lists.test.ts (vitest); cases 10/10; bookkeeping.delta.07; Att bokföra is describe.skipIf until bookkeeping.web.09 ports ToBookList; the receipt-viewer case is split: the booking screen half runs
+src/components/bookkeeping/__tests__/phone-width-lists.test.ts,test,bookkeeping,10,129,done,new at f55bc8614; apps/web/src/components/bookkeeping/phone-width-lists.test.ts (vitest); cases 10/10; bookkeeping.delta.07; Att bokföra runs since bookkeeping.web.09 ported ToBookList; the receipt-viewer case is split: the booking screen half runs
 src/components/bookkeeping/__tests__/trailing-row-update.test.ts,test,bookkeeping,2,36,done,new at f55bc8614; apps/web/src/components/bookkeeping/trailing-row-update.test.ts (vitest); cases 2/2; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/underlag-pane.test.ts,test,bookkeeping,12,98,done,apps/web/src/components/bookkeeping/underlag-pane.test.ts (vitest); cases 12/12; ported early by bookkeeping.delta.06
 src/components/bookkeeping/__tests__/upload-list.test.ts,test,bookkeeping,7,96,done,apps/web/src/components/bookkeeping/upload-list.test.ts; cases 7/7; ported early by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/voucher-gap-notice.test.ts,test,bookkeeping,6,51,done,new at f55bc8614; apps/web/src/components/bookkeeping/voucher-gap-notice.test.ts (vitest); cases 6/6; bookkeeping.delta.07
-src/components/bookkeeping/__tests__/voucher-lines-table.test.ts,test,bookkeeping,7,87,todo,
+src/components/bookkeeping/__tests__/voucher-lines-table.test.ts,test,bookkeeping,7,87,done,apps/web/src/components/bookkeeping/voucher-lines-table.test.ts; cases 7/7 (11 vitest runs: the it.each expands to 5; its QuickReviewDialog run is it.fails behind_pin banking.delta.06)
 src/components/bookkeeping/__tests__/voucher-note-visible.test.ts,test,bookkeeping,4,59,done,apps/web/src/components/bookkeeping/voucher-note-visible.test.ts; cases 4/4; bookkeeping.delta.07
 src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,12,181,todo,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,todo,

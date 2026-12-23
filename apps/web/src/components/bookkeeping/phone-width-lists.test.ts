@@ -1,7 +1,7 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/phone-width-lists.test.ts. Fortknox: biome writes double
  * quotes and breaks long JSX over lines, so the pins read the double-quoted spellings and tolerate the breaks.
- * A subject that is still a stub (ToBookList, until bookkeeping.web.09 part 2) reads as "", and the case on
+ * A subject that is still a stub reads as "", and the case on
  * TransactionBookingDialog, still at the previous pin, is it.fails until banking.delta.06 lands.
  */
 import fs from "node:fs";
@@ -85,7 +85,7 @@ describe("Verifikationer rows on a phone", () => {
  * Att bokföra: the chip row was 492px wide at 390px and scrolled the whole
  * page sideways, with the labels wrapped onto two lines.
  */
-describe.skipIf(!TO_BOOK)("Att bokföra chips on a phone", () => {
+describe("Att bokföra chips on a phone", () => {
   it("keep one line each and scroll in their own row", () => {
     const start = TO_BOOK.indexOf("<SegmentedControl");
     const wrapper = TO_BOOK.slice(TO_BOOK.lastIndexOf("<div", start), start);
