@@ -112,6 +112,11 @@ INVOICER_ROUTES: dict[str, InvoicerRouteAccess] = {
   "GET /api/invoices/register-facts": "session",
   "GET /api/invoices/collection-cases": "session",
   "GET /api/invoices/register-coverage": "session",
+  # Fortknox-only: the invoice editor's reads and its confirm's voucher, computed in the browser in Accounted
+  # (api.invoices.editor_reads).
+  "GET /api/invoices/count": "session",
+  "GET /api/invoices/deduction-history": "session",
+  "POST /api/invoices/editor/voucher-preview": "session",
 }
 
 # Where an invoicer lands, and where a page outside INVOICER_PAGES sends them.

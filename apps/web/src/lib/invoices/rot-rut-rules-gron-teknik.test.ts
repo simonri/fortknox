@@ -17,6 +17,7 @@ import {
   GRON_TEKNIK_INVOICE_ERRORS,
   GRON_TEKNIK_MAX,
   GRON_TEKNIK_WORK_TYPES,
+  gronTeknikClaimCeiling,
   HOUSEWORK_TYPE_VALUES,
   HUS_DEDUCTION_TYPES,
   type ItemForDeduction,
@@ -202,23 +203,26 @@ describe("computeDeduction: grön teknik on arbete och material incl. moms", () 
       }),
     ).toBe(593.75);
     expect(
-      computeInvoiceDeductionTotal([
-        {
-          unit_price: 10000,
-          quantity: 1,
-          vat_rate: 25,
-          deduction_type: "rot",
-          work_type: "EL",
-        },
-        {
-          unit_price: 4000,
-          quantity: 1,
-          vat_rate: 25,
-          deduction_type: "rut",
-          work_type: "STAD",
-        },
-        { unit_price: 2000, quantity: 1, vat_rate: 25 },
-      ]),
+      computeInvoiceDeductionTotal(
+        [
+          {
+            unit_price: 10000,
+            quantity: 1,
+            vat_rate: 25,
+            deduction_type: "rot",
+            work_type: "EL",
+          },
+          {
+            unit_price: 4000,
+            quantity: 1,
+            vat_rate: 25,
+            deduction_type: "rut",
+            work_type: "STAD",
+          },
+          { unit_price: 2000, quantity: 1, vat_rate: 25 },
+        ],
+        { currency: "SEK" },
+      ),
     ).toBe(6250);
   });
 });
@@ -239,10 +243,25 @@ describe("Skatteverket's worked example (Sol AB, solceller)", () => {
       (sum, line) => sum + line.unit_price * line.quantity * 1.25,
       0,
     );
-    const reduction = computeInvoiceDeductionTotal(lines);
+    const reduction = computeInvoiceDeductionTotal(lines, { currency: "SEK" });
     expect(totalInclVat).toBe(200000);
     expect(reduction).toBe(29100);
     expect(totalInclVat - reduction).toBe(170900);
+  });
+});
+
+describe("grön teknik credit in whole kronor", () => {
+  // SFS 2020:1066 5 §: amounts in the begäran drop the öre. 1 002.80 + 250.70
+  // moms = 1 253.50 states kostnad 1 253, and 15 % of that is 187.95: the
+  // invoice credits 187, what the begäran may ask, not 188 (15 % of 1 254).
+  it("credits no more than the rate of the price with its öre dropped", () => {
+    expect(
+      computeInvoiceDeductionTotal([solar({ unit_price: 1002.8 })], {
+        currency: "SEK",
+      }),
+    ).toBe(187);
+    expect(gronTeknikClaimCeiling(0.15, 1253.5)).toBe(187);
+    expect(gronTeknikClaimCeiling(0.5, 1251.99)).toBe(625);
   });
 });
 

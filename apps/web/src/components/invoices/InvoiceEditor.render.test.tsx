@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TooltipProvider } from "@fortknox/ui/components/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -24,7 +25,9 @@ import type { CompanySettings, Customer } from "@/types";
  * entry-row-pointer-targets.test.ts): the editor mounts in its create and edit modes, and its two Fortknox-only reads
  * go to the routes that replace the supabase-js queries (GET /invoices/count, GET /invoices/deduction-history). With the
  * company's settings loaded it prints the payment summary from the web copies of the payment libs, and the send
- * confirm shows the verifikation POST /invoices/editor/voucher-preview proposes for the form's rows.
+ * confirm shows the verifikation POST /invoices/editor/voucher-preview proposes for the form's rows, with the
+ * periodiseringar it answers. ?intent=issue_paid opens the kontantfaktura confirm on the draft, with its voucher from
+ * POST /invoices/editor/cash-voucher-preview.
  */
 
 const apiFetch = vi.hoisted(() => vi.fn());
@@ -36,8 +39,9 @@ const router = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock("@/lib/navigation/app-router", () => ({ useAppRouter: () => router }));
+const url = vi.hoisted(() => ({ search: "" }));
 vi.mock("@/lib/navigation/use-search-params", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(url.search),
   usePathname: () => "/invoices/new",
 }));
 
@@ -52,6 +56,19 @@ const CUSTOMER = vi.hoisted(
       email: "kund@example.se",
       default_payment_terms: 30,
     }) as unknown as Customer,
+);
+
+const ACCOUNTS = vi.hoisted(() =>
+  [
+    ["1510", "Kundfordringar"],
+    ["1910", "Kassa"],
+    ["1930", "Företagskonto"],
+  ].map(([account_number, account_name]) => ({
+    id: account_number,
+    account_number,
+    account_name,
+    is_active: true,
+  })),
 );
 
 const settingsState = vi.hoisted(() => ({
@@ -71,9 +88,10 @@ vi.mock("@/lib/reference-data/hooks", () => ({
   }),
   useFiscalPeriods: () => ({ periods: [] }),
   useArticles: () => ({ articles: [] }),
-  useAccounts: () => ({ accounts: [] }),
+  useAccounts: () => ({ accounts: ACCOUNTS, isLoading: false }),
   useCashAccounts: () => ({ cashAccounts: [] }),
   useDimensions: () => ({ dimensions: [] }),
+  usePaymentBankLedger: () => "1930",
 }));
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual =
@@ -121,7 +139,7 @@ function renderEditor(node: ReactNode) {
   return render(
     <QueryClientProvider client={makeQueryClient()}>
       <IntlProvider locale="sv" messages={sv} timeZone="Europe/Stockholm">
-        {node}
+        <TooltipProvider>{node}</TooltipProvider>
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -129,6 +147,8 @@ function renderEditor(node: ReactNode) {
 
 beforeEach(() => {
   settingsState.settings = null;
+  url.search = "";
+  router.replace.mockReset();
   apiFetch.mockReset();
   apiFetch.mockImplementation(async (path: string) => {
     if (path === "/invoices/count") return json({ data: { count: 0 } });
@@ -255,6 +275,7 @@ describe("InvoiceEditor", () => {
               line_description: "Utgående moms",
             },
           ],
+          accrual_dates: ["2026-11-01", "2026-12-01"],
         });
       return json({ error: "not in this test" }, 500);
     });
@@ -317,5 +338,89 @@ describe("InvoiceEditor", () => {
     });
     expect((await screen.findAllByText("1510")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("3001").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Dessutom bokförs 2 periodiseringar, den första/),
+    ).toBeTruthy();
+  });
+
+  it("opens the kontantfaktura confirm on ?intent=issue_paid and issues nothing by itself", async () => {
+    url.search = "intent=issue_paid";
+    settingsState.settings = makeCompanySettings({
+      bankgiro: "5050-1055",
+      accounting_method: "cash",
+    } as Partial<CompanySettings>);
+    const answers = apiFetch.getMockImplementation();
+    apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.startsWith("/invoices/paid-at-issue-accounts"))
+        return json({
+          data: { provider_accounts: [], order_account: "1910" },
+        });
+      if (path === "/invoices/editor/cash-voucher-preview")
+        return json({
+          data: [
+            { account_number: "1910", debit_amount: 1250, credit_amount: 0 },
+            { account_number: "3001", debit_amount: 0, credit_amount: 1000 },
+            { account_number: "2611", debit_amount: 0, credit_amount: 250 },
+          ],
+        });
+      return answers?.(path, init);
+    });
+    const draft = {
+      ...makeInvoice({
+        status: "draft",
+        invoice_number: null,
+        customer_id: CUSTOMER.id,
+        invoice_date: "2026-05-01",
+        due_date: "2026-05-31",
+      }),
+      items: [
+        {
+          id: "33333333-3333-4333-8333-333333333333",
+          sort_order: 0,
+          line_type: "product",
+          description: "Konsulttimmar",
+          quantity: 2,
+          unit: "st",
+          unit_price: 500,
+          line_total: 1000,
+          vat_rate: 25,
+          vat_amount: 250,
+        },
+      ],
+    } as unknown as InvoiceForEdit;
+
+    renderEditor(<InvoiceEditor mode="edit" initial={draft} />);
+
+    expect(
+      await screen.findByText(
+        sv.invoice_editor_shell.action_issue_paid_confirm,
+      ),
+    ).toBeTruthy();
+    expect(router.replace).toHaveBeenCalledWith("/invoices/new", {
+      scroll: false,
+    });
+    expect(requested()).toContain(
+      `/invoices/paid-at-issue-accounts?invoice_id=${draft.id}`,
+    );
+    await waitFor(() =>
+      expect(requested()).toContain("/invoices/editor/cash-voucher-preview"),
+    );
+    const call = apiFetch.mock.calls.find(
+      (c) => c[0] === "/invoices/editor/cash-voucher-preview",
+    );
+    // The order's account wins, and kontantmetoden defers the ROT/RUT share.
+    expect(JSON.parse(call?.[1].body)).toMatchObject({
+      invoiceDate: "2026-05-01",
+      settlementAccountNumber: "1910",
+      deferDeductionShare: true,
+      items: [{ quantity: 2, unit_price: 500, vat_rate: 25 }],
+    });
+    expect((await screen.findAllByText("2611")).length).toBeGreaterThan(0);
+    expect(
+      apiFetch.mock.calls.filter(
+        ([path, init]) =>
+          init?.method !== undefined && !String(path).includes("preview"),
+      ),
+    ).toEqual([]);
   });
 });

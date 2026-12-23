@@ -412,10 +412,10 @@ export type VatTreatment =
   | "reduced_12" // 12% reduced rate
   | "reduced_6" // 6% reduced rate
   | "reverse_charge" // EU reverse charge (0%)
+  | "reverse_charge_domestic" // Domestic reverse charge, construction services (0%, ruta 41)
   | "export" // Non-EU export (0%)
-  // Fortknox web copy: held at b0b481b9d until invoicing.delta.18 (vat-rules.ts) brings its
-  // Record<VatTreatment> labels to the pin: 'reverse_charge_domestic' and 'outside_scope' are left out.
-  | "exempt"; // VAT exempt
+  | "exempt" // VAT exempt
+  | "outside_scope"; // No Swedish VAT: not a supply made in Sweden (dröjsmålsränta on a räntefaktura, no ruta)
 
 /**
  * The moms a learned counterparty template stores: a treatment, or 'unknown'

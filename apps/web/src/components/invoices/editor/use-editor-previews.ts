@@ -28,9 +28,20 @@ const DEBOUNCE_MS = 500;
 export interface PdfPreviewState extends PdfPreviewMeta {
   /** Blob URL of the latest good render; null before the first one. */
   url: string | null;
+  /**
+   * The same render's bytes, for the pane that draws the PDF itself
+   * (PdfCanvasPreview): the page cannot fetch its own blob: URL back under
+   * the app's connect-src (accounted#178).
+   */
+  blob: Blob | null;
   loading: boolean;
   /** Why the latest request failed; the previous render stays. */
   error: string | null;
+  /**
+   * The request body the latest good render came from: its exchange rate
+   * belongs to that body's currency and dates, not to edits made since.
+   */
+  renderedBody: string | null;
 }
 
 const EMPTY_META: PdfPreviewMeta = {
@@ -51,9 +62,18 @@ export function useInvoicePdfPreview(
   refreshKey = 0,
 ): PdfPreviewState {
   const locale = useLocale() as ErrorLocale;
-  const [result, setResult] = useState<{ url: string | null } & PdfPreviewMeta>(
-    { url: null, ...EMPTY_META },
-  );
+  const [result, setResult] = useState<
+    {
+      url: string | null;
+      blob: Blob | null;
+      renderedBody: string | null;
+    } & PdfPreviewMeta
+  >({
+    url: null,
+    blob: null,
+    renderedBody: null,
+    ...EMPTY_META,
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currentUrlRef = useRef<string | null>(null);
@@ -90,7 +110,7 @@ export function useInvoicePdfPreview(
         const url = URL.createObjectURL(blob);
         const previous = currentUrlRef.current;
         currentUrlRef.current = url;
-        setResult({ url, ...meta });
+        setResult({ url, blob, renderedBody: body, ...meta });
         setError(null);
         setLoading(false);
         // The <object> swaps to the new URL on this render; the old one may

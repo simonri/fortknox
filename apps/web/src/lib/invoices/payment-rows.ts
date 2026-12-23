@@ -14,9 +14,15 @@
  *   Betala online, and exactly one reference row.
  *
  * The reference row is the OCR reference when a giro prints and the invoice
- * is Swedish (invoiceShowsOcrReference), otherwise "Meddelande" / "Reference"
- * with the invoice number. It always prints: when the method rows exceed the
- * budget, the lowest-priority method rows are the ones left out.
+ * is Swedish, otherwise "Meddelande" / "Reference" with the invoice number
+ * (invoicePaymentReference, which the API reads too). It always prints: when
+ * the method rows exceed the budget, the lowest-priority method rows are the
+ * ones left out.
+ *
+ * An Autogiro invoice (invoices.autogiro_payer_number set) asks for no
+ * payment at all: Bankgirot debits the payer, so its one row is the payer
+ * number and nothing the customer could pay to prints (INVOICE_AUTOGIRO_TEXT
+ * is the sentence that goes with it).
  *
  * The caller passes the company with the invoice's payee already applied
  * (companyWithInvoicePaymentAccount): this module reads the flat bank fields.
@@ -24,12 +30,11 @@
  * Pure and isomorphic (no fs, no crypto): the invoice editor can import it.
  */
 
-import { generateOcrReference } from "@/lib/bankgiro/luhn";
 import { formatIbanGroups } from "@/lib/company/connection-iban";
 import {
+  invoicePaymentReference,
   invoicePrintsBankgiro,
   invoicePrintsPlusgiro,
-  invoiceShowsOcrReference,
 } from "@/lib/invoices/ocr-reference";
 import { bankCodeLabelKey } from "@/lib/invoices/payment-accounts";
 import type { Currency } from "@/types";
@@ -53,7 +58,8 @@ export type InvoicePaymentRowKey =
   | "bank_code"
   | "payment_link"
   | "ocr"
-  | "message";
+  | "message"
+  | "autogiro";
 
 export interface InvoicePaymentRow {
   key: InvoicePaymentRowKey;
@@ -85,6 +91,7 @@ export const INVOICE_PAYMENT_ROW_LABELS: Record<
     // never the bare invoice number.
     ocr: "OCR/Referens:",
     message: "Meddelande:",
+    autogiro: "Betalarnummer:",
   },
   en: {
     bankgiro: "Bankgiro:",
@@ -99,6 +106,29 @@ export const INVOICE_PAYMENT_ROW_LABELS: Record<
     payment_link: "Pay online:",
     ocr: "Reference:",
     message: "Reference:",
+    autogiro: "Payer number:",
+  },
+};
+
+/**
+ * What an Autogiro invoice says instead of asking to be paid. Bankgirot lets
+ * an ordinary invoice be the payer's notice of the debit only when it says
+ * the amount is debited by Autogiro (Bg Autogiro Användarmanual 3.2.2), so the
+ * PDF payment area and the invoice email both print this with the payer
+ * number row.
+ */
+export const INVOICE_AUTOGIRO_TEXT: Record<
+  Lang,
+  { heading: string; notice: string }
+> = {
+  sv: {
+    heading: "Autogiro",
+    notice: "Beloppet dras från ditt konto via Autogiro på förfallodagen.",
+  },
+  en: {
+    heading: "Autogiro",
+    notice:
+      "The amount is debited from your account by Autogiro on the due date.",
   },
 };
 
@@ -118,17 +148,28 @@ export interface InvoicePaymentRowsCompany {
   invoice_show_plusgiro?: boolean | null;
   invoice_show_swish?: boolean | null;
   invoice_show_ocr?: boolean | null;
+  /** The OCR carries Bankgirot's length digit (invoiceOcrReference). */
+  invoice_ocr_length_digit?: boolean | null;
 }
 
 export interface InvoicePaymentRowsInvoice {
   invoice_number?: string | null;
   currency?: string | null;
   payment_link_url?: string | null;
+  /** Set when Bankgirot debits the invoice (frozen at issue); null or absent when the customer pays it. */
+  autogiro_payer_number?: string | null;
 }
 
 function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
+}
+
+/** The payer number an Autogiro invoice is debited on, or null for an invoice the customer pays. */
+export function invoiceAutogiroPayerNumber(
+  invoice: Pick<InvoicePaymentRowsInvoice, "autogiro_payer_number">,
+): string | null {
+  return clean(invoice.autogiro_payer_number);
 }
 
 /** Whether the invoice prints a Swish row: a number is set and the company shows it. */
@@ -185,7 +226,8 @@ export function formatIbanForDisplay(value: string | null): string | null {
  * The rows a customer can pay with on their own: an account or number to pay
  * to, or the online payment link. BIC and the routing rows only qualify an
  * account, and the reference rows (OCR, Meddelande) say what to write with
- * the payment, so none of them makes an invoice payable.
+ * the payment, so none of them makes an invoice payable. The Autogiro row
+ * counts: the debit pays the invoice.
  */
 export const PAYABLE_PAYMENT_ROW_KEYS: ReadonlySet<InvoicePaymentRowKey> =
   new Set<InvoicePaymentRowKey>([
@@ -195,6 +237,7 @@ export const PAYABLE_PAYMENT_ROW_KEYS: ReadonlySet<InvoicePaymentRowKey> =
     "swish",
     "iban",
     "payment_link",
+    "autogiro",
   ]);
 
 /**
@@ -218,6 +261,19 @@ export function buildInvoicePaymentRows({
   lang: Lang;
 }): InvoicePaymentRow[] {
   const L = INVOICE_PAYMENT_ROW_LABELS[lang];
+  // Debited by Autogiro: the payer number is the only row, so the invoice
+  // never also asks the customer to pay it by hand.
+  const payerNumber = invoiceAutogiroPayerNumber(invoice);
+  if (payerNumber)
+    return [
+      {
+        key: "autogiro",
+        label: L.autogiro,
+        value: payerNumber,
+        emphasis: true,
+      },
+    ];
+
   const methods: InvoicePaymentRow[] = [];
   const push = (key: InvoicePaymentRowKey, value: string | null) => {
     if (value) methods.push({ key, label: L[key], value });
@@ -248,20 +304,14 @@ export function buildInvoicePaymentRows({
   );
   push("payment_link", clean(invoice.payment_link_url));
 
-  const invoiceNumber = clean(invoice.invoice_number);
-  const reference: InvoicePaymentRow = invoiceShowsOcrReference(company, lang)
-    ? {
-        key: "ocr",
-        label: L.ocr,
-        value: invoiceNumber ? generateOcrReference(invoiceNumber) : "-",
-        emphasis: true,
-      }
-    : {
-        key: "message",
-        label: L.message,
-        value: invoiceNumber ?? "-",
-        emphasis: true,
-      };
+  const quoted = invoicePaymentReference(company, invoice.invoice_number, lang);
+  const referenceKey = quoted.type === "ocr" ? "ocr" : "message";
+  const reference: InvoicePaymentRow = {
+    key: referenceKey,
+    label: L[referenceKey],
+    value: quoted.reference ?? "-",
+    emphasis: true,
+  };
 
   return [...methods.slice(0, INVOICE_PAYMENT_ROW_LIMIT - 1), reference];
 }

@@ -1,8 +1,10 @@
-// Web copy of Accounted's src/lib/invoices/rot-rut-rules.ts (invoicing; services/api api.invoices.rot_rut_rules),
+// Web copy of Accounted's src/lib/bookkeeping/rot-rut-rules.ts (invoicing; services/api api.invoices.rot_rut_rules),
 // verbatim and whole since invoicing.web.04 (the editor's deduction math, caps and line validation); parties.web.01
 // and invoicing.web.02 had copied the labels, work types and article helpers.
-import { computeLineNet } from "@/lib/invoices/line-amounts";
-import { roundOre } from "@/lib/money";
+import { sekOfForeign } from "@/lib/bookkeeping/currency-utils";
+import { computeLineNet, computeLineVat } from "@/lib/invoices/line-amounts";
+import { roundOre, truncateToWholeKronor } from "@/lib/money";
+import { formatAmount } from "@/lib/utils";
 import type { ArticleType, DeductionType } from "@/types";
 
 export type { DeductionType } from "@/types";
@@ -78,6 +80,13 @@ export const COMBINED_MAX = 75000;
  * rutavdrag för andra arbeten med upp till 75 000 kr per år". 2026 rule.
  */
 export const GRON_TEKNIK_MAX = 50000;
+
+/**
+ * Skatteverket, "Grön teknik: företag": where the grön teknik Begaran file is
+ * uploaded and signed. Linked from the payout dialog and the MCP file tool.
+ */
+export const GRON_TEKNIK_SERVICE_URL =
+  "https://www.skatteverket.se/foretag/skatterochavdrag/gronteknik.4.676f4884175c97df4192a42.html";
 
 /**
  * Every kind an invoice line can carry: the runtime twin of DeductionType
@@ -196,7 +205,7 @@ export interface DeductionCurrencyContext {
  *
  * The conversion is the SAME one the ledger leg applies before it debits BAS
  * 1513 (`generateRotRutLines` in lib/bookkeeping/invoice-entries.ts): per
- * amount, `Math.round(amount * rate * 100) / 100`. Sharing it is what keeps
+ * amount, `sekOfForeign`. Sharing it is what keeps
  * the begäran om utbetalning and the 1513 receivable from disagreeing about
  * what the Skatteverket claim is worth.
  *
@@ -213,7 +222,7 @@ export function deductionSekConverter(
   const rate = money?.exchangeRate;
   if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0)
     return null;
-  return (amount) => Math.round(amount * rate * 100) / 100;
+  return (amount) => sekOfForeign(amount, rate);
 }
 
 /**
@@ -519,12 +528,11 @@ export type ItemForDeduction = DeductionLineBase &
  * total and the 1513 debit both come from this function, so they agree on
  * the 0). The base is the line total INCLUDING VAT (HUSFL 6-9 §§: 30% av
  * arbetskostnaden inklusive moms for ROT, 50% for RUT; 15 or 50 % of arbete
- * och material inklusive moms for grön teknik). The per-line VAT is
- * reproduced with the exact rounding the write path stores on
- * invoice_items.vat_amount (Math.round(lineTotal * rate / 100 * 100) / 100
- * in build-invoice-write.ts), so the deduction and the stored VAT can never
- * disagree by an öre. The result is always >= 0 and <= line total incl. VAT
- * (no over-deduction even if percentages are tweaked).
+ * och material inklusive moms for grön teknik). The per-line VAT is the
+ * one the write path stores on invoice_items.vat_amount (computeLineVat, the
+ * shared rule in invoice-line-amounts.ts), so the deduction and the stored
+ * VAT can never disagree by an öre. The result is always >= 0 and <= line
+ * total incl. VAT (no over-deduction even if percentages are tweaked).
  */
 export function computeDeduction(item: ItemForDeduction): number {
   if (!item.deduction_type) return 0;
@@ -537,29 +545,132 @@ export function computeDeduction(item: ItemForDeduction): number {
     item.discount_percent,
   );
   if (lineTotal <= 0) return 0;
-  const rate = item.vat_rate ?? 0;
-  const lineVat =
-    rate > 0 ? Math.round(((lineTotal * rate) / 100) * 100) / 100 : 0;
-  const lineTotalInclVat = lineTotal + lineVat;
-  const raw = lineTotalInclVat * percent;
+  const lineTotalInclVat = roundOre(
+    lineTotal + lineVatAmount(item.vat_rate, lineTotal),
+  );
+  // The share is taken in whole öre times basis points, an exact integer
+  // product, so a half öre (RUT 50 % of an odd öre amount, ROT 30 % of one
+  // ending in 5 öre) reaches roundOre as a real tie. Kronor times 0.3 is not
+  // exact: 2,05 kr x 0.3 is 0.6149999999999999 and would round to 0,61, not
+  // 0,62. The quotient has far fewer than 15 significant digits, so roundOre
+  // reads it back as the exact decimal.
+  const inclVatOre = Math.round(lineTotalInclVat * 100);
+  const shareBasisPoints = Math.round(percent * 10_000);
+  const raw = (inclVatOre * shareBasisPoints) / 1_000_000;
   // Cap at line total incl. VAT: defensive against future rule changes that
   // would push percent past 1.0.
   const capped = Math.min(raw, lineTotalInclVat);
-  return Math.round(capped * 100) / 100;
+  return roundOre(capped);
+}
+
+/** The stored invoice_items.vat_amount of a line with this net total. */
+function lineVatAmount(
+  vatRate: number | null | undefined,
+  lineTotal: number,
+): number {
+  const rate = vatRate ?? 0;
+  return rate > 0 ? computeLineVat(lineTotal, rate) : 0;
 }
 
 /**
- * Sum the per-item deduction over an invoice. Returns the total to store
- * on invoices.deduction_total and to use as the 1513 debit amount.
+ * The most a grön teknik begäran may ask for one installation type: the
+ * type's rate of its price incl. moms, with the öre dropped from the price
+ * and from the result ("Uppgifter om belopp ska anges i hela krontal så att
+ * öretal faller bort", SFS 2020:1066 5 §). The invoice credits no more than
+ * this and the claim (gron-teknik-claim.ts) asks no more, so the 1513
+ * fordran and the begäran agree to the krona.
+ */
+export function gronTeknikClaimCeiling(
+  percent: number,
+  priceInclVat: number,
+): number {
+  return truncateToWholeKronor(percent * truncateToWholeKronor(priceInclVat));
+}
+
+/**
+ * The deduction each line carries, as the invoice stores, prints and books
+ * it (invoice_items.deduction_amount, and the 1513 lines of the verifikat;
+ * the header deduction_total is their sum). Aligned with `items`.
+ *
+ * SEK: every claim is rounded DOWN to whole kronor, the amount Skatteverket
+ * is asked for and pays: BegartBelopp per ROT or RUT claim (rot-rut-file.ts),
+ * and per grön teknik installation type the same amount capped at the type's
+ * rate of its whole-krona cost (gron-teknik-claim.ts). The öre come off the
+ * claim's largest lines, so the lines still add up to it. Before this the
+ * invoice kept the öre (418,75) while Skatteverket paid 418: "Att betala"
+ * (838 - 418,75 = 419,25) was not a whole-krona amount, a customer who rounded
+ * it up paid 1,25 kr more than the books expected, the bank match refused it,
+ * and every payout left an öre remainder on 1513.
+ *
+ * Other currencies keep the per-line öre amounts: their claim converts each
+ * line to SEK first and is rounded at the payout.
+ */
+export function computeLineDeductions(
+  items: readonly ItemForDeduction[],
+  options: { currency: string | null | undefined },
+): number[] {
+  const amounts = items.map((item) => computeDeduction(item));
+  if ((options.currency ?? "SEK") !== "SEK") return amounts;
+
+  // One claim per ROT or RUT invoice, one per grön teknik installation type.
+  const claims = new Map<string, number[]>();
+  items.forEach((item, index) => {
+    if (!item.deduction_type) return;
+    const key =
+      item.deduction_type === "gron_teknik"
+        ? `gron_teknik:${item.work_type?.trim() ?? ""}`
+        : item.deduction_type;
+    claims.set(key, [...(claims.get(key) ?? []), index]);
+  });
+
+  for (const [key, indexes] of claims) {
+    const sum = roundOre(indexes.reduce((total, i) => total + amounts[i], 0));
+    let claim = truncateToWholeKronor(sum);
+    if (key.startsWith("gron_teknik:")) {
+      const percent = deductionPercent(
+        "gron_teknik",
+        items[indexes[0]].work_type,
+      );
+      if (percent !== null) {
+        const cost = indexes.reduce((total, i) => {
+          const item = items[i];
+          const lineTotal = computeLineNet(
+            item.quantity,
+            item.unit_price,
+            item.discount_percent,
+          );
+          return total + lineTotal + lineVatAmount(item.vat_rate, lineTotal);
+        }, 0);
+        claim = Math.min(claim, gronTeknikClaimCeiling(percent, cost));
+      }
+    }
+    let excess = roundOre(sum - claim);
+    // Largest lines first, ties in line order, so the split is deterministic.
+    const order = [...indexes].sort((a, b) => amounts[b] - amounts[a] || a - b);
+    for (const i of order) {
+      if (excess <= 0) break;
+      const take = Math.min(amounts[i], excess);
+      amounts[i] = roundOre(amounts[i] - take);
+      excess = roundOre(excess - take);
+    }
+  }
+  return amounts;
+}
+
+/**
+ * Sum the per-line deductions (computeLineDeductions) over an invoice: the
+ * total to store on invoices.deduction_total, which the 1513 lines add up to.
  */
 export function computeInvoiceDeductionTotal(
-  items: ItemForDeduction[],
+  items: readonly ItemForDeduction[],
+  options: { currency: string | null | undefined },
 ): number {
-  let total = 0;
-  for (const item of items) {
-    total += computeDeduction(item);
-  }
-  return Math.round(total * 100) / 100;
+  return roundOre(
+    computeLineDeductions(items, options).reduce(
+      (total, amount) => total + amount,
+      0,
+    ),
+  );
 }
 
 /**
@@ -622,6 +733,14 @@ export const DEDUCTION_LINE_ERRORS = {
   gronTeknikMixed:
     "Grön teknik kan inte kombineras med ROT- eller RUT-rader på samma faktura: Skatteverket prövar dem i olika e-tjänster och ger inte båda för samma arbete. Dela upp i separata fakturor.",
 } as const;
+
+/**
+ * A skattereduktion is claimed on a faktura only: a quote, a proforma and a
+ * delivery note store none, so a line that claims one there is refused
+ * (buildInvoiceWriteData) instead of being saved without the claim.
+ */
+export const DEDUCTION_INVOICE_ONLY_ERROR =
+  "Skattereduktion (ROT, RUT, grön teknik) kan bara anges på en faktura, inte på en offert, proforma eller följesedel. Ta bort avdraget från raderna och lägg det på fakturan.";
 
 /** Invoice-level grön teknik prerequisites (validateInvoice). */
 export const GRON_TEKNIK_INVOICE_ERRORS = {
@@ -869,13 +988,6 @@ export function deductionCapWarnings(
   const priorRut = Math.max(0, priorYear?.rut ?? 0);
   const priorGronTeknik = Math.max(0, priorYear?.gron_teknik ?? 0);
 
-  // Warning-text amounts: sv-SE digits, always two decimals, same convention
-  // as maxText below.
-  const svAmount = (n: number): string =>
-    n.toLocaleString("sv-SE", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
   const maxTextOf = (max: number): string =>
     `${max.toLocaleString("sv-SE")} kr`;
 
@@ -896,13 +1008,13 @@ export function deductionCapWarnings(
     if (amount <= 0) return;
     const maxText = maxTextOf(max);
     const priorText =
-      prior > 0 ? ` plus ${wording.prior} (${svAmount(prior)} kr)` : "";
+      prior > 0 ? ` plus ${wording.prior} (${formatAmount(prior)} kr)` : "";
 
     if (amountSek === null) {
       // No booking rate: we cannot know whether the ceiling is breached.
       // Saying so beats both silence and a fabricated kronor comparison.
       warnings.push(
-        `${subject} på denna faktura (${svAmount(amount)} ${currencyLabel}) kan inte stämmas av mot ` +
+        `${subject} på denna faktura (${formatAmount(amount)} ${currencyLabel}) kan inte stämmas av mot ` +
           `årsmaximum ${maxText}: fakturan saknar växelkurs. ` +
           advice,
       );
@@ -911,8 +1023,8 @@ export function deductionCapWarnings(
     if (amountSek + prior <= max) return;
     const figure =
       currencyLabel === "SEK"
-        ? `${svAmount(amount)} kr`
-        : `${svAmount(amount)} ${currencyLabel} = ${svAmount(amountSek)} kr`;
+        ? `${formatAmount(amount)} kr`
+        : `${formatAmount(amount)} ${currencyLabel} = ${formatAmount(amountSek)} kr`;
     // Over the ceiling on its own: no remaining headroom can absorb it, so
     // "check your headroom" would be the wrong advice.
     const kindAdvice =
@@ -957,10 +1069,10 @@ export function deductionCapWarnings(
       const priorSum = priorRot + priorRut;
       const priorText =
         priorSum > 0
-          ? ` plus tidigare avdrag i år (${svAmount(priorSum)} kr)`
+          ? ` plus tidigare avdrag i år (${formatAmount(priorSum)} kr)`
           : "";
       warnings.push(
-        `ROT- och RUT-avdragen på denna faktura (${svAmount(thisInvoice)} kr)${priorText} överstiger tillsammans ` +
+        `ROT- och RUT-avdragen på denna faktura (${formatAmount(thisInvoice)} kr)${priorText} överstiger tillsammans ` +
           `det gemensamma årsmaximum ${maxTextOf(COMBINED_MAX)}. ` +
           advice,
       );

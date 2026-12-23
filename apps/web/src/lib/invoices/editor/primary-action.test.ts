@@ -1,6 +1,9 @@
 /** Port of Accounted's src/lib/invoices/editor/__tests__/primary-action.test.ts. */
 import { describe, expect, it } from "vitest";
-import { resolveChannelOptions } from "@/lib/invoices/editor/channel";
+import {
+  NO_MAILBOX_READY,
+  resolveChannelOptions,
+} from "@/lib/invoices/editor/channel";
 import {
   booksOnIssue,
   type PrimaryContext,
@@ -128,6 +131,23 @@ describe("resolveSendLabel", () => {
       }),
     ).toBe("action_send_peppol");
   });
+
+  it("a mailbox send names the provider, booking or not", () => {
+    expect(
+      resolveSendLabel({
+        documentType: "invoice",
+        channel: "kivra",
+        booksOnIssue: true,
+      }),
+    ).toBe("action_send_kivra");
+    expect(
+      resolveSendLabel({
+        documentType: "invoice",
+        channel: "billo",
+        booksOnIssue: false,
+      }),
+    ).toBe("action_send_billo");
+  });
 });
 
 describe("resolvePrimaryAction", () => {
@@ -166,7 +186,8 @@ describe("resolveEditorMenu", () => {
     isSandbox: false,
     customerSelected: true,
     customerEmail: "ekonomi@example.se",
-    peppolReady: false,
+    peppol: null,
+    mailboxReady: NO_MAILBOX_READY,
   });
 
   it("lists the channels with the primary one checked, then draft and create-only", () => {
@@ -178,6 +199,7 @@ describe("resolveEditorMenu", () => {
       ["channel_manual", false, true],
     ]);
     expect(menu?.actions.map((a) => a.label)).toEqual([
+      "action_issue_paid",
       "action_save_as_draft",
       "action_create_without_sending",
     ]);
@@ -203,7 +225,36 @@ describe("resolveEditorMenu", () => {
       { kind: "send", channel: "email" },
       { kind: "send", channel: "manual" },
     ]);
-    expect(menu?.actions).toEqual([]);
+    // A saved faktura draft can still go out as a kontantfaktura (crm#1281).
+    expect(menu?.actions).toEqual([
+      { intent: { kind: "issue_paid" }, label: "action_issue_paid" },
+    ]);
+  });
+
+  it("lists a ready mailbox as its own channel, picked like the others", () => {
+    const withMailboxes = resolveChannelOptions({
+      documentType: "invoice",
+      canEmail: true,
+      isSandbox: false,
+      customerSelected: true,
+      customerEmail: "ekonomi@example.se",
+      peppol: null,
+      mailboxReady: { kivra: true, billo: true },
+    });
+    const menu = resolveEditorMenu({
+      ...primary({ channel: "billo" }),
+      channelOptions: withMailboxes,
+    });
+    expect(menu?.channels.map((c) => [c.label, c.selected, c.intent])).toEqual([
+      ["channel_email", false, { kind: "send", channel: "email" }],
+      ["channel_manual", false, { kind: "send", channel: "manual" }],
+      ["channel_kivra", false, { kind: "send", channel: "kivra" }],
+      ["channel_billo", true, { kind: "send", channel: "billo" }],
+    ]);
+    expect(resolvePrimaryAction(primary({ channel: "billo" }))).toEqual({
+      intent: { kind: "send", channel: "billo" },
+      label: "action_send_billo",
+    });
   });
 
   it("has no menu for a received självfaktura", () => {
@@ -219,7 +270,8 @@ describe("resolveEditorMenu", () => {
       isSandbox: false,
       customerSelected: true,
       customerEmail: "ekonomi@example.se",
-      peppolReady: false,
+      peppol: null,
+      mailboxReady: NO_MAILBOX_READY,
     });
     const menu = resolveEditorMenu({
       ...primary({ channel: "manual" }),

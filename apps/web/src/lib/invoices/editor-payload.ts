@@ -10,6 +10,7 @@
  * argument, every function is a pure mapping from form data to wire body.
  */
 
+import { z } from "zod";
 import type { DeductionType } from "@/types";
 
 /** True when a dimensions bag ({sie_dim_no: code}) carries at least one value. */
@@ -95,6 +96,35 @@ export function sanitizeDeductionItems<T extends DeductionItemFields>(
   });
 }
 
+/**
+ * The VAT treatment the editor states for the invoice itself (#2906 wire
+ * pair). The editor offers one: omvänd betalningsskyldighet for construction
+ * services (crm#1007); null clears a stored statement.
+ */
+export interface EditorVatStatement {
+  /** outside_scope only ever rides on a preview: a räntefaktura draft keeps its own on save. */
+  vat_treatment: "reverse_charge_domestic" | "outside_scope" | null;
+  delivery_country: null;
+}
+
+/**
+ * The statement the domestic reverse charge checkbox makes. Ticked, it
+ * states reverse_charge_domestic. Unticked on a draft that had it, it clears
+ * the statement. Otherwise nothing is sent, so a treatment set through the
+ * API (an export or an intra-EU supply of goods) stays on the draft: the
+ * server keeps a stored pair the body does not mention.
+ */
+export function domesticReverseChargeStatement(input: {
+  checked: boolean;
+  /** The draft being edited already states reverse_charge_domestic. */
+  stored: boolean;
+}): EditorVatStatement | undefined {
+  if (input.checked)
+    return { vat_treatment: "reverse_charge_domestic", delivery_country: null };
+  if (input.stored) return { vat_treatment: null, delivery_country: null };
+  return undefined;
+}
+
 export interface InvoiceWritePayloadOptions {
   /** POST with save_as_draft: true (unnumbered draft, no invoice.created). */
   saveAsDraft?: boolean;
@@ -102,6 +132,8 @@ export interface InvoiceWritePayloadOptions {
   oreRounding: boolean;
   /** Invoice-level default dims: always sent so an edit can clear them ({} = none). */
   defaultDims: Record<string, string>;
+  /** The invoice's own VAT treatment (domesticReverseChargeStatement); absent = not sent. */
+  vatStatement?: EditorVatStatement;
 }
 
 /**
@@ -110,20 +142,31 @@ export interface InvoiceWritePayloadOptions {
  * inline, near-identical builders in InvoiceEditor.tsx: same dimension
  * pruning, same ROT/RUT privacy strip, same invoice-level personnummer /
  * housing sanitization.
+ *
+ * A skattereduktion is claimed on a faktura only, and the server refuses one
+ * on a quote, proforma or delivery note. The editor hides the Avdrag column
+ * on those, so a row flagged before the document type was switched is sent
+ * without its claim: what the document shows is what it saves.
  */
 export function buildInvoiceWritePayload<
   TItem extends DeductionItemFields & {
     dimensions?: Record<string, string> | null;
   },
-  TForm extends SelfBillingCarrierFields & { items: TItem[] },
+  TForm extends SelfBillingCarrierFields & {
+    items: TItem[];
+    document_type?: string;
+  },
 >(data: TForm, options: InvoiceWritePayloadOptions) {
-  const anyDeduction = data.items.some((i) => i.deduction_type);
-  const sanitizedItems = sanitizeDeductionItems(
-    pruneItemDimensions(data.items),
-  );
+  const items =
+    data.document_type && data.document_type !== "invoice"
+      ? data.items.map((item) => ({ ...item, deduction_type: null }))
+      : data.items;
+  const anyDeduction = items.some((i) => i.deduction_type);
+  const sanitizedItems = sanitizeDeductionItems(pruneItemDimensions(items));
   return {
     ...stripSelfBillingFields(data),
     ...(options.saveAsDraft ? { save_as_draft: true } : {}),
+    ...(options.vatStatement ?? {}),
     ore_rounding: options.oreRounding,
     default_dimensions: options.defaultDims,
     items: sanitizedItems,
@@ -155,6 +198,25 @@ export interface SelfBilledFormShape {
     unit_price: number;
     vat_rate: number;
   }>;
+}
+
+/** SelfBillingInvoiceItemSchema.shape.quantity of Accounted's lib/api/schemas.ts, which only the API has. */
+const SELF_BILLED_QUANTITY = z.number().positive("Quantity must be positive");
+
+/**
+ * The rows of a mottagen självfaktura whose quantity POST
+ * /api/invoices/self-billed refuses, read from its own item schema (a
+ * positive quantity). The editor's form schema takes 0 and negative for an
+ * invoice (lib/invoices/line-quantity.ts), so self-billed mode marks these
+ * rows inline instead of meeting a 400 after the click.
+ */
+export function selfBilledQuantityRefusals(
+  items: ReadonlyArray<{ quantity: number }>,
+): number[] {
+  const quantity = SELF_BILLED_QUANTITY;
+  return items.flatMap((item, index) =>
+    quantity.safeParse(item.quantity).success ? [] : [index],
+  );
 }
 
 /**

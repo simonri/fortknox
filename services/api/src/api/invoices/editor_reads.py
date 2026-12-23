@@ -9,7 +9,12 @@ routes (no routes.csv rows), scoped to the active company as the RLS policies sc
                                            customer: document_type 'invoice', no credited_invoice_id, status not draft,
                                            cancelled or credited, deduction_total > 0, ordered by id
   POST /invoices/editor/voucher-preview    proposeDraftSendLines (lib/invoices/editor/voucher-preview.ts) over the form's
-                                           rows: `{data: FormLine[]}`
+                                           rows, with draftAccrualEntryDates: `{data: FormLine[], accrual_dates}`
+  POST /invoices/editor/cash-voucher-preview
+                                           proposeDraftCashLines (same file), the kontantfaktura confirm's verifikat:
+                                           `{data: [{account_number, debit_amount, credit_amount}]}`
+  GET /invoices/paid-at-issue-accounts     Accounted's own route (src/app/api/invoices/paid-at-issue-accounts/route.ts),
+                                           what the kontantfaktura confirm offers
   POST /invoices/payment-proposal          proposePaymentLines (lib/bookkeeping/propose-payment-lines.ts), the rows the
                                            mark-paid dialog (PaymentBookingDialog, invoicing.web.05) pre-fills:
                                            `{data: FormLine[]}`
@@ -38,14 +43,23 @@ from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError
 from api.bookkeeping.propose_payment_lines import propose_payment_lines
 from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.bookkeeping.rows import pg_row
+from api.common.api_schemas._shared import Uuid
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response
 from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.route_context import RouteContext, with_route_context
-from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
+from api.common.validate import ValidationFailed, validate_query
+from api.common.zod import OMIT, ZodModel, zod_output
+from api.invoices.editor_voucher_preview import draft_accrual_entry_dates, propose_credit_note_send_lines, propose_draft_cash_lines, propose_draft_send_lines
 
 # The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
 from api.invoices.endpoints import router
+from api.invoices.paid_at_issue_accounts import load_paid_at_issue_provider_accounts, paid_at_issue_order_account
+
+
+class PaidAtIssueAccountsQuerySchema(ZodModel):
+  invoice_id: Uuid = OMIT
+
 
 _COUNT_SQL = "SELECT count(*) FROM invoices WHERE company_id = CAST(:c AS uuid)"
 
@@ -66,7 +80,7 @@ _DEDUCTION_HISTORY_SQL = """
   ORDER BY i.id
 """
 
-_VOUCHER_PREVIEW_KEYS = ("currency", "vatTreatment", "vatRegistered", "defaultVatRate", "items", "entityType")
+_VOUCHER_PREVIEW_KEYS = ("invoiceDate", "currency", "vatTreatment", "vatRegistered", "defaultVatRate", "items", "entityType")
 _PAYMENT_PROPOSAL_INVOICE_KEYS = ("total", "currency")
 _SEND_PROPOSAL_INVOICE_KEYS = ("total", "subtotal", "vat_amount", "currency")
 _CREDIT_PREVIEW_ORIGINAL_KEYS = ("total", "subtotal", "vat_amount", "currency")
@@ -74,6 +88,17 @@ _CREDIT_PREVIEW_ORIGINAL_KEYS = ("total", "subtotal", "vat_amount", "currency")
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data), status_code=status_code, headers=PRIVATE_NO_STORE_HEADERS)
+
+
+async def _voucher_input(request: Request) -> dict[str, Any] | None:
+  """The DraftVoucherInput body, or None when it is not one."""
+  try:
+    body = await request.json()
+  except ValueError:
+    return None
+  if not isinstance(body, dict) or any(key not in body for key in _VOUCHER_PREVIEW_KEYS) or not isinstance(body["items"], list):
+    return None
+  return body
 
 
 @router.get("/invoices/count", summary="How many invoices the company has (the editor's first-invoice check)", response_model=None)
@@ -105,6 +130,28 @@ async def list_deduction_history(ctx: RouteContext, customer_id: str) -> Respons
   return _json({"data": [pg_row(r) for r in rows]})
 
 
+@router.get("/invoices/paid-at-issue-accounts", summary="The accounts a kontantfaktura may be paid to, and its default", response_model=None)
+@with_route_context("invoice.paid_at_issue_accounts")
+async def get_paid_at_issue_accounts(request: Request, ctx: RouteContext) -> Response:
+  """What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop
+  stores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for
+  an invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's
+  default), else null."""
+  try:
+    query = validate_query(request.query_params, PaidAtIssueAccountsQuerySchema, log=ctx.log, operation="invoice.paid_at_issue_accounts")
+  except ValidationFailed as failed:
+    return failed.response
+  invoice_id = zod_output(query).get("invoice_id")
+  try:
+    async with ctx.session.begin_nested():
+      provider_accounts = await load_paid_at_issue_provider_accounts(ctx.session, ctx.company_id)
+      order_account = await paid_at_issue_order_account(ctx.session, ctx.company_id, invoice_id) if invoice_id else None
+  except DBAPIError as e:
+    ctx.log.exception("paid-at-issue accounts load failed", error=repr(e))
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return _json({"data": {"provider_accounts": provider_accounts, "order_account": order_account}})
+
+
 @router.post(
   "/invoices/editor/voucher-preview",
   summary="The verifikation the invoice editor's send confirm proposes for the form's rows",
@@ -112,16 +159,34 @@ async def list_deduction_history(ctx: RouteContext, customer_id: str) -> Respons
 )
 @with_route_context("invoice.editor_voucher_preview")
 async def preview_editor_voucher(request: Request, ctx: RouteContext) -> Response:
-  """`{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
-  DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
-  defaultDimensions?, entityType}; a body without those fields answers 400."""
-  try:
-    body = await request.json()
-  except ValueError:
-    body = None
-  if not isinstance(body, dict) or any(key not in body for key in _VOUCHER_PREVIEW_KEYS) or not isinstance(body["items"], list):
+  """`{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a
+  foreign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,
+  currency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those
+  fields answers 400."""
+  body = await _voucher_input(request)
+  if body is None:
     return _json({"error": "Ogiltig förfrågan"}, 400)
-  return _json({"data": propose_draft_send_lines(body)})
+  try:
+    return _json({"data": propose_draft_send_lines(body), "accrual_dates": draft_accrual_entry_dates(body)})
+  except ValueError:
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+
+
+@router.post(
+  "/invoices/editor/cash-voucher-preview",
+  summary="The one verifikation a kontantfaktura books, for the form's rows",
+  response_model=None,
+)
+@with_route_context("invoice.editor_cash_voucher_preview")
+async def preview_editor_cash_voucher(request: Request, ctx: RouteContext) -> Response:
+  """`{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no
+  priced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without
+  those fields answers 400."""
+  body = await _voucher_input(request)
+  account = body.get("settlementAccountNumber") if body is not None else None
+  if body is None or not isinstance(account, str) or not account:
+    return _json({"error": "Ogiltig förfrågan"}, 400)
+  return _json({"data": propose_draft_cash_lines(body, account, defer_deduction_share=body.get("deferDeductionShare") is True)})
 
 
 @router.post(

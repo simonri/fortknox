@@ -1,7 +1,7 @@
 // Web copy of Accounted's src/lib/transactions/underlag-read.ts, whole (banking.api.09; the server port is services/api/src/api/transactions/underlag_read.py). banking.api.09 copied the UnderlagFacts type; banking.web.02 completed the copy for QuickReviewDialog and TransactionDrawer.
 import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
+import { getVatTreatmentForRate } from "@/lib/bookkeeping/invoice-line-vat-treatment";
 import { vatTreatmentForRegistration } from "@/lib/bookkeeping/vat-registration";
-import { getVatTreatmentForRate } from "@/lib/invoices/vat-rules";
 import { roundOre } from "@/lib/money";
 import type { InvoiceExtractionResult, VatTreatment } from "@/types";
 

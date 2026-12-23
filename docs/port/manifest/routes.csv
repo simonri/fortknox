@@ -507,7 +507,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/late-payment-interest/invoices,POST,src/app/api/invoices/late-payment-interest/invoices/route.ts,invoicing,,route_context,,47,todo,
 /api/invoices/late-payment-interest,GET,src/app/api/invoices/late-payment-interest/route.ts,invoicing,,route_context,,22,todo,
 /api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,71,done,delta b0b481b9d..f55bc8614: +24/-8; GET /invoices/next-number
-/api/invoices/paid-at-issue-accounts,GET,src/app/api/invoices/paid-at-issue-accounts/route.ts,invoicing,,route_context,,40,todo,
+/api/invoices/paid-at-issue-accounts,GET,src/app/api/invoices/paid-at-issue-accounts/route.ts,invoicing,,route_context,,40,done,GET /invoices/paid-at-issue-accounts (services/api/src/api/invoices/editor_reads.py) (ported early by invoicing.delta.05)
 /api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
 /api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,done,POST /invoices/preview-pdf

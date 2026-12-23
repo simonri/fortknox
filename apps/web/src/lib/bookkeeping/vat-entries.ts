@@ -44,10 +44,7 @@ import type {
  * Get VAT rate from treatment
  */
 export function getVatRate(treatment: VatTreatment): number {
-  // The web's VatTreatment gains the two members named here with invoicing.delta.18 (vat-rules.ts).
-  switch (
-    treatment as VatTreatment | "reverse_charge_domestic" | "outside_scope"
-  ) {
+  switch (treatment) {
     case "standard_25":
       return 0.25;
     case "reduced_12":

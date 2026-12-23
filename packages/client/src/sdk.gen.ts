@@ -716,6 +716,8 @@ import type {
   GetOrderResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
+  GetPaidAtIssueAccountsData,
+  GetPaidAtIssueAccountsResponses,
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
@@ -1119,6 +1121,8 @@ import type {
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
   PreviewCreditNoteVoucherResponses,
+  PreviewEditorCashVoucherData,
+  PreviewEditorCashVoucherResponses,
   PreviewEditorVoucherData,
   PreviewEditorVoucherResponses,
   PreviewEfDeclarationData,
@@ -11080,11 +11084,33 @@ export const listDeductionHistory = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The accounts a kontantfaktura may be paid to, and its default
+ *
+ * What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop
+ * stores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for
+ * an invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's
+ * default), else null.
+ */
+export const getPaidAtIssueAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPaidAtIssueAccountsData, ThrowOnError>,
+): RequestResult<GetPaidAtIssueAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPaidAtIssueAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/paid-at-issue-accounts",
+    ...options,
+  });
+
+/**
  * The verifikation the invoice editor's send confirm proposes for the form's rows
  *
- * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
- * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
- * defaultDimensions?, entityType}; a body without those fields answers 400.
+ * `{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a
+ * foreign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,
+ * currency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those
+ * fields answers 400.
  */
 export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
   options?: Options<PreviewEditorVoucherData, ThrowOnError>,
@@ -11096,6 +11122,26 @@ export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/editor/voucher-preview",
+    ...options,
+  });
+
+/**
+ * The one verifikation a kontantfaktura books, for the form's rows
+ *
+ * `{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no
+ * priced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without
+ * those fields answers 400.
+ */
+export const previewEditorCashVoucher = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewEditorCashVoucherData, ThrowOnError>,
+): RequestResult<PreviewEditorCashVoucherResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewEditorCashVoucherResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/editor/cash-voucher-preview",
     ...options,
   });
 

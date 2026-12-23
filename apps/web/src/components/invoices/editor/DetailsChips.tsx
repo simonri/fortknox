@@ -2,8 +2,8 @@
 
 // Port of Accounted's src/components/invoices/editor/DetailsChips.tsx (invoicing.web.06, ported early by
 // invoicing.web.04); next-intl is use-intl.
-import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
+import { PlusIcon } from "@/components/icons";
 import {
   type DetailsChip,
   formatChipDate,
@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const CHIP_CLASS =
-  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-3 text-[12.5px] tabular-nums transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-10";
+  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-border bg-background px-3 text-xs tabular-nums transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-10";
 
 const ADD_CHIP_CLASS = cn(
   CHIP_CLASS,
@@ -90,7 +90,7 @@ export function DetailsChips({
             className={add ? ADD_CHIP_CLASS : CHIP_CLASS}
             onClick={() => onSelect(chip.kind)}
           >
-            {add && <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+            {add && <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {label}
           </button>
         );

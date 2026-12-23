@@ -17122,14 +17122,64 @@
         }
       }
     },
+    "/invoices/paid-at-issue-accounts": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The accounts a kontantfaktura may be paid to, and its default",
+        "description": "What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop\nstores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for\nan invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's\ndefault), else null.",
+        "operationId": "get_paid_at_issue_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/invoices/editor/voucher-preview": {
       "post": {
         "tags": [
           "invoices"
         ],
         "summary": "The verifikation the invoice editor's send confirm proposes for the form's rows",
-        "description": "`{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the\nDraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,\ndefaultDimensions?, entityType}; a body without those fields answers 400.",
+        "description": "`{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a\nforeign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,\ncurrency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those\nfields answers 400.",
         "operationId": "preview_editor_voucher",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/invoices/editor/cash-voucher-preview": {
+      "post": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The one verifikation a kontantfaktura books, for the form's rows",
+        "description": "`{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no\npriced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without\nthose fields answers 400.",
+        "operationId": "preview_editor_cash_voucher",
         "responses": {
           "200": {
             "description": "Successful Response",

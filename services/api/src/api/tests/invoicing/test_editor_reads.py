@@ -1,6 +1,7 @@
 """The invoice editor's browser reads and its send-confirm voucher (api.invoices.editor_reads, invoicing.web.04): each
 answers what the supabase-js query (or proposeDraftSendLines) handed the editor, for the active company only."""
 
+import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -10,11 +11,12 @@ import httpx
 import pytest
 from api.invoices import editor_reads
 from api.models.user import User
-from api.tests.invoicing.conftest import insert_customer, insert_invoice
+from api.tests.invoicing.conftest import insert_customer, insert_invoice, set_role
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -51,6 +53,8 @@ async def _deduction_invoice(session: AsyncSession, company: UUID, user: User, c
     ("GET", "/invoices/count"),
     ("GET", "/invoices/deduction-history?customer_id=33333333-3333-4333-8333-333333333333"),
     ("POST", "/invoices/editor/voucher-preview"),
+    ("POST", "/invoices/editor/cash-voucher-preview"),
+    ("GET", "/invoices/paid-at-issue-accounts"),
     ("POST", "/invoices/payment-proposal"),
     ("POST", "/invoices/send-proposal"),
     ("POST", "/invoices/editor/credit-note-voucher-preview"),
@@ -128,6 +132,7 @@ class TestDeductionHistory:
 class TestEditorVoucherPreview:
   _BODY: dict[str, Any] = {
     "invoiceNumber": None,
+    "invoiceDate": "2026-10-26",
     "currency": "SEK",
     "vatTreatment": "standard_25",
     "vatRegistered": True,
@@ -140,16 +145,112 @@ class TestEditorVoucherPreview:
   async def test_proposes_the_lines_proposeDraftSendLines_proposed(self, client: httpx.AsyncClient, company: UUID) -> None:
     response = await client.post("/invoices/editor/voucher-preview", json=self._BODY)
     assert response.status_code == 200
-    assert response.json() == {"data": editor_reads.propose_draft_send_lines(self._BODY)}
+    assert response.json() == {"data": editor_reads.propose_draft_send_lines(self._BODY), "accrual_dates": []}
     lines = response.json()["data"]
     assert sum(float(line["debit_amount"] or 0) for line in lines) == sum(float(line["credit_amount"] or 0) for line in lines) == 1250
 
   async def test_a_foreign_currency_proposes_nothing(self, client: httpx.AsyncClient, company: UUID) -> None:
-    assert (await client.post("/invoices/editor/voucher-preview", json={**self._BODY, "currency": "EUR"})).json() == {"data": []}
+    assert (await client.post("/invoices/editor/voucher-preview", json={**self._BODY, "currency": "EUR"})).json() == {
+      "data": [],
+      "accrual_dates": [],
+    }
 
   async def test_a_body_without_the_input_answers_400(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post("/invoices/editor/voucher-preview", json={"currency": "SEK"})).status_code == 400
     assert (await client.post("/invoices/editor/voucher-preview", content=b"not json")).status_code == 400
+
+  async def test_answers_the_periodisering_dates_with_the_lines(self, client: httpx.AsyncClient, company: UUID) -> None:
+    item = {**self._BODY["items"][0], "accrual_period_start": "2026-11-01", "accrual_period_end": "2026-12-31"}
+    body = (await client.post("/invoices/editor/voucher-preview", json={**self._BODY, "items": [item]})).json()
+    assert body["accrual_dates"] == ["2026-11-01", "2026-12-01"]
+    assert body["data"][1]["account_number"] == "2970"
+
+  async def test_answers_the_invoicing_only_role(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await set_role(session, company, user.id, "invoicer")
+    assert (await client.post("/invoices/editor/voucher-preview", json=self._BODY)).status_code == 200
+    assert (await client.get("/invoices/count")).status_code == 200
+
+  async def test_the_cash_preview_books_to_the_chosen_account(self, client: httpx.AsyncClient, company: UUID) -> None:
+    path = "/invoices/editor/cash-voucher-preview"
+    response = await client.post(path, json={**self._BODY, "settlementAccountNumber": "1940", "deferDeductionShare": True})
+    assert response.status_code == 200
+    assert response.json()["data"] == [
+      {"account_number": "1940", "debit_amount": 1250, "credit_amount": 0},
+      {"account_number": "3001", "debit_amount": 0, "credit_amount": 1000},
+      {"account_number": "2611", "debit_amount": 0, "credit_amount": 250},
+    ]
+    assert (await client.post(path, json=self._BODY)).status_code == 400
+
+
+class TestPaidAtIssueAccounts:
+  """Port of src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts (8 cases; the 401 above): crm#2323 and
+  crm#2324, over real webshop_store_settings and webshop_orders rows."""
+
+  _PATH = "/invoices/paid-at-issue-accounts"
+  _KLARNA: dict[str, Any] = {"mode": "book", "account": "1517"}
+
+  async def _stores(self, session: AsyncSession, company: UUID, user: User) -> None:
+    for platform, scope, account_map in (
+      ("woocommerce", "butik.example.se", {"klarna": self._KLARNA, "swish": {"mode": "book", "account": "1930"}, "bacs": {"mode": "invoice"}}),
+      ("shopify", "butik-2", {"klarna": self._KLARNA, "stripe": {"mode": "book", "account": "1518"}}),
+    ):
+      await session.execute(
+        text("""INSERT INTO webshop_store_settings (company_id, user_id, platform, store_scope, payment_method_account_map)
+            VALUES (:c, :u, :platform, :scope, CAST(:map AS jsonb))"""),
+        {"c": company, "u": user.id, "platform": platform, "scope": scope, "map": json.dumps(account_map)},
+      )
+
+  async def _order(self, session: AsyncSession, company: UUID, user: User, *, method: str = "klarna", is_paid: bool = True) -> UUID:
+    invoice = await insert_invoice(session, company, user.id, status="draft")
+    await session.execute(
+      text("""INSERT INTO webshop_orders (company_id, user_id, platform, store_scope, row_type, external_id, platform_order_id, order_number, status,
+          is_paid, order_date, currency, total, payment_method, invoice_id)
+          VALUES (:c, :u, 'woocommerce', 'butik.example.se', 'order', 'o-1', 'o-1', '1', 'processing', :paid, '2026-10-01', 'SEK', 125, :method, :i)"""),
+      {"c": company, "u": user.id, "paid": is_paid, "method": method, "i": invoice},
+    )
+    return invoice
+
+  async def _order_account(self, client: httpx.AsyncClient, invoice: UUID) -> str | None:
+    response = await client.get(self._PATH, params={"invoice_id": str(invoice)})
+    assert response.status_code == 200
+    return response.json()["data"]["order_account"]
+
+  async def test_400_for_an_invoice_id_that_is_not_a_uuid(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.get(self._PATH, params={"invoice_id": "nope"})).status_code == 400
+
+  async def test_lists_every_account_the_companys_stores_book_a_payment_method_to_once_each_sorted(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self._stores(session, company, user)
+    other = await make_company(session, user, name="Annat AB", active=False)
+    await session.execute(
+      text("""INSERT INTO webshop_store_settings (company_id, user_id, platform, store_scope, payment_method_account_map)
+          VALUES (:c, :u, 'woocommerce', 'annan', '{"x": {"mode": "book", "account": "1519"}}')"""),
+      {"c": other, "u": user.id},
+    )
+    assert (await client.get(self._PATH)).json() == {"data": {"provider_accounts": ["1517", "1518", "1930"], "order_account": None}}
+
+  @pytest.mark.parametrize(
+    ("method", "is_paid", "account"), [("klarna", True, "1517"), ("paypal", True, "1686"), ("klarna", False, None), ("bacs", True, None)]
+  )
+  async def test_defaults_to_the_account_the_orders_store_books_its_payment_method_to(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, method: str, is_paid: bool, account: str | None
+  ) -> None:
+    await self._stores(session, company, user)
+    assert await self._order_account(client, await self._order(session, company, user, method=method, is_paid=is_paid)) == account
+
+  async def test_gives_no_default_when_the_invoice_was_not_made_from_an_order(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self._stores(session, company, user)
+    assert await self._order_account(client, await insert_invoice(session, company, user.id, status="draft")) is None
+
+  async def test_answers_500_when_the_stores_cannot_be_read(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def boom(*_: Any) -> list[str]:
+      raise DBAPIError("SELECT", {}, Exception("boom"))
+
+    monkeypatch.setattr(editor_reads, "load_paid_at_issue_provider_accounts", boom)
+    assert (await client.get(self._PATH)).status_code == 500
 
 
 class TestPaymentProposal:

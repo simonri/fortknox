@@ -460,7 +460,7 @@ src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,15,363,don
 src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,invoicing,4,60,todo,
 src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,invoicing,5,91,todo,
 src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,8,124,done,delta b0b481b9d..f55bc8614: +53/-5; cases 8/8 (test_next_number_route.py)
-src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,invoicing,8,130,todo,
+src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,invoicing,8,130,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)
 src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,50,952,done,delta b0b481b9d..f55bc8614: +96/-6; cases 50/50 (test_preview_pdf_route.py)
@@ -1105,8 +1105,8 @@ src/components/inkorg/__tests__/remove-several.test.ts,test,documents,9,213,done
 src/components/inkorg/__tests__/waiting-row-is-text.test.ts,test,documents,2,30,done,"cases 2/2: apps/web/src/components/inkorg/waiting-row-is-text.test.ts, live since documents.web.02 ported InkorgList.tsx"
 src/components/invoices/__tests__/entry-row-pointer-targets.test.ts,test,invoicing,10,130,done,"apps/web/src/components/invoices/entry-row-pointer-targets.test.ts; cases 10/10, all running since invoicing.web.04 (the editor patterns accept the formatter's line breaks)"
 src/components/invoices/__tests__/invoice-editor-flow-gron-teknik.test.ts,test,invoicing,4,44,done,apps/web/src/components/invoices/invoice-editor-flow-gron-teknik.test.ts; cases 4/4 (ported early by invoicing.web.04)
-src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,404,delta,delta b0b481b9d..f55bc8614: +7/-122; apps/web/src/components/invoices/invoice-editor-flow.test.ts; cases 49/49 (ported early by invoicing.web.04)
-src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,22,249,delta,delta b0b481b9d..f55bc8614: +79/-0; apps/web/src/components/invoices/line-vat-rates.test.ts; cases 15/15 (ported early by invoicing.web.04)
+src/components/invoices/__tests__/invoice-editor-flow.test.ts,test,invoicing,40,404,done,delta b0b481b9d..f55bc8614: +7/-122; apps/web/src/components/invoices/invoice-editor-flow.test.ts; cases 40/40; brought to head early by invoicing.delta.05
+src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,22,249,done,delta b0b481b9d..f55bc8614: +79/-0; apps/web/src/components/invoices/line-vat-rates.test.ts; cases 22/22; brought to head early by invoicing.delta.05
 src/components/invoices/__tests__/link-voucher-amount.test.ts,test,invoicing,12,101,todo,
 src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
 src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,invoicing,11,111,todo,
@@ -3360,7 +3360,7 @@ src/lib/invoices/__tests__/build-invoice-write-gron-teknik.test.ts,test,invoicin
 src/lib/invoices/__tests__/build-invoice-write-vat-override.test.ts,test,invoicing,22,393,delta,delta b0b481b9d..f55bc8614: +174/-2; cases 12/12 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/build-invoice-write.test.ts,test,invoicing,43,1032,delta,delta b0b481b9d..f55bc8614: +247/-1; cases 32/32 (test_build_invoice_write.py)
 src/lib/invoices/__tests__/bulk-reconcile-supplier-vouchers.test.ts,test,invoicing,23,457,delta,delta b0b481b9d..f55bc8614: +208/-5; cases 11/11 (test_bulk_reconcile_supplier_vouchers.py)
-src/lib/invoices/__tests__/choose-foreign-payee.test.ts,test,invoicing,3,60,todo,
+src/lib/invoices/__tests__/choose-foreign-payee.test.ts,test,invoicing,3,60,done,apps/web/src/lib/invoices/choose-foreign-payee.test.ts; cases 3/3 (ported early by invoicing.delta.05)
 src/lib/invoices/__tests__/clear-settled-invoice-suggestions.test.ts,test,invoicing,5,125,done,cases 5/5 (test_clear_settled.py)
 src/lib/invoices/__tests__/complete-invoice-rows.test.ts,test,invoicing,6,203,done,cases 6/6 (test_complete_invoice_rows.py)
 src/lib/invoices/__tests__/consumer-credit.test.ts,test,invoicing,9,88,done,cases 9/9 (test_consumer_credit.py); ported early by invoicing.delta.03
@@ -3393,12 +3393,12 @@ src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,invoic
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,invoicing,46,1117,delta,delta b0b481b9d..f55bc8614: +280/-19; cases 34/34 (test_duplicate_payment_detection.py)
 src/lib/invoices/__tests__/duplicate-payment-guard.test.ts,test,invoicing,14,112,delta,delta b0b481b9d..f55bc8614: +0/-39; cases 21/21 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/duplicate-payment-sweep-params.test.ts,test,invoicing,3,128,done,cases 3/3 (test_duplicate_payment_candidates.py; the query string on the wire read as the SQL statement)
-src/lib/invoices/__tests__/editor-payload.test.ts,test,invoicing,25,614,delta,delta b0b481b9d..f55bc8614: +113/-4; cases 17/17 (editor-payload.test.ts)
+src/lib/invoices/__tests__/editor-payload.test.ts,test,invoicing,25,614,done,delta b0b481b9d..f55bc8614: +113/-4; apps/web/src/lib/invoices/editor-payload.test.ts; cases 24/24; brought to head early by invoicing.delta.05
 src/lib/invoices/__tests__/email-delivery-attention.test.ts,test,invoicing,16,130,done,cases 16/16 (apps/web/src/lib/invoices/email-delivery-attention.test.ts)
 src/lib/invoices/__tests__/email-recipients.test.ts,test,invoicing,10,159,done,cases 10/10 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/ensure-invoice-number.test.ts,test,invoicing,16,270,done,delta b0b481b9d..f55bc8614: +152/-1; cases 16/16 (test_pg_invoice_numbering.py; the mocked RPC is the real one); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/explaining-voucher-sets.test.ts,test,invoicing,11,255,delta,delta b0b481b9d..f55bc8614: +46/-58; cases 11/11 (test_duplicate_payment_detection.py)
-src/lib/invoices/__tests__/fine-print.test.ts,test,invoicing,3,32,todo,
+src/lib/invoices/__tests__/fine-print.test.ts,test,invoicing,3,32,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/fine-print.test.ts, cases 3/3 (left: the Python half)"
 src/lib/invoices/__tests__/fx-settlement-doors.test.ts,test,invoicing,15,152,todo,
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,227,done,delta b0b481b9d..f55bc8614: +6/-1; cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,351,delta,delta b0b481b9d..f55bc8614: +5/-2; cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1)
@@ -3444,7 +3444,7 @@ src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,test,invoicing,8
 src/lib/invoices/__tests__/late-interest-invoices.test.ts,test,invoicing,11,281,todo,
 src/lib/invoices/__tests__/late-payment-interest-report.test.ts,test,invoicing,16,249,todo,
 src/lib/invoices/__tests__/late-payment-interest.test.ts,test,invoicing,25,253,delta,delta b0b481b9d..f55bc8614: +144/-44; cases 18/18 (late_payment_interest)
-src/lib/invoices/__tests__/line-quantity.test.ts,test,invoicing,4,30,todo,
+src/lib/invoices/__tests__/line-quantity.test.ts,test,invoicing,4,30,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
 src/lib/invoices/__tests__/link-credit-note.test.ts,test,invoicing,43,682,todo,
 src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts,test,invoicing,58,1214,delta,delta b0b481b9d..f55bc8614: +489/-6; cases 36/36 (test_link_migrated_registration_vouchers.py)
 src/lib/invoices/__tests__/link-voucher-currency.pg.test.ts,pg_test,ledger,15,740,done,cases 15/15 (test_link_voucher_currency.py; the 6 link_supplier_invoice_to_voucher cases needs_stub on purchasing's RPC)
@@ -3557,7 +3557,7 @@ src/lib/invoices/__tests__/self-billed-sale-amounts.test.ts,test,invoicing,3,89,
 src/lib/invoices/__tests__/seller-registered-office.test.ts,test,invoicing,12,149,todo,
 src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,46,delta,delta b0b481b9d..f55bc8614: +3/-0; cases 3/3 (test_seller_vat_number.py)
 src/lib/invoices/__tests__/send-order-rollout.test.ts,test,invoicing,4,27,todo,
-src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,todo,
+src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,invoicing,5,196,todo,
 src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,invoicing,16,523,todo,
 src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,invoicing,5,406,todo,
@@ -3604,24 +3604,24 @@ src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,invoicing
 src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,test,invoicing,15,246,todo,
 src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,test,invoicing,7,90,todo,
 src/lib/invoices/distribution/__tests__/adapters.test.ts,test,invoicing,7,130,todo,
-src/lib/invoices/editor/__tests__/channel-customer-send-way.test.ts,test,invoicing,9,111,todo,
-src/lib/invoices/editor/__tests__/channel-send-order.test.ts,test,invoicing,7,85,todo,
-src/lib/invoices/editor/__tests__/channel.test.ts,test,invoicing,33,316,delta,delta b0b481b9d..f55bc8614: +207/-7; cases 16/16 (channel.test.ts)
-src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,invoicing,23,177,delta,delta b0b481b9d..f55bc8614: +107/-12; cases 10/10 (customer-reference.test.ts)
-src/lib/invoices/editor/__tests__/details.test.ts,test,invoicing,17,177,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 16/16 (details.test.ts)
-src/lib/invoices/editor/__tests__/foreign-payee-choice.test.ts,test,invoicing,13,268,todo,
+src/lib/invoices/editor/__tests__/channel-customer-send-way.test.ts,test,invoicing,9,111,done,apps/web/src/lib/invoices/editor/channel-customer-send-way.test.ts; cases 9/9 (ported early by invoicing.delta.05)
+src/lib/invoices/editor/__tests__/channel-send-order.test.ts,test,invoicing,7,85,done,apps/web/src/lib/invoices/editor/channel-send-order.test.ts; cases 7/7 (ported early by invoicing.delta.05)
+src/lib/invoices/editor/__tests__/channel.test.ts,test,invoicing,33,316,done,delta b0b481b9d..f55bc8614: +207/-7; apps/web/src/lib/invoices/editor/channel.test.ts; cases 33/33; brought to head early by invoicing.delta.05
+src/lib/invoices/editor/__tests__/customer-reference.test.ts,test,invoicing,23,177,done,delta b0b481b9d..f55bc8614: +107/-12; apps/web/src/lib/invoices/editor/customer-reference.test.ts; cases 23/23; brought to head early by invoicing.delta.05
+src/lib/invoices/editor/__tests__/details.test.ts,test,invoicing,17,177,done,delta b0b481b9d..f55bc8614: +7/-0; apps/web/src/lib/invoices/editor/details.test.ts; cases 17/17; brought to head early by invoicing.delta.05
+src/lib/invoices/editor/__tests__/foreign-payee-choice.test.ts,test,invoicing,13,268,done,apps/web/src/lib/invoices/editor/foreign-payee-choice.test.ts; cases 13/13 (ported early by invoicing.delta.05)
 src/lib/invoices/editor/__tests__/new-editor-params.test.ts,test,invoicing,10,79,done,cases 10/10 (new-editor-params.test.ts)
 src/lib/invoices/editor/__tests__/payment-summary.test.ts,test,invoicing,24,357,delta,delta b0b481b9d..f55bc8614: +81/-10; cases 18/18 (test_editor_payment_summary.py)
-src/lib/invoices/editor/__tests__/peppol-sending.test.ts,test,invoicing,5,61,todo,
-src/lib/invoices/editor/__tests__/preview-request.test.ts,test,invoicing,14,200,delta,"delta b0b481b9d..f55bc8614: +51/-0; cases 9/9 (preview-request.test.ts; the two schema cases pin the bodies as editor/preview-request.bodies.json, which test_editor_preview_request_bodies.py parses with the API InvoicePreviewSchema)"
-src/lib/invoices/editor/__tests__/primary-action.test.ts,test,invoicing,18,187,delta,delta b0b481b9d..f55bc8614: +40/-5; cases 16/16 (primary-action.test.ts)
+src/lib/invoices/editor/__tests__/peppol-sending.test.ts,test,invoicing,5,61,done,apps/web/src/lib/invoices/editor/peppol-sending.test.ts; cases 5/5 (ported early by invoicing.delta.05)
+src/lib/invoices/editor/__tests__/preview-request.test.ts,test,invoicing,14,200,done,"delta b0b481b9d..f55bc8614: +51/-0; apps/web/src/lib/invoices/editor/preview-request.test.ts; cases 14/14 (the schema cases pin the bodies as editor/preview-request.bodies.json, which tests/invoicing/test_editor_preview_request_bodies.py parses; the two new treatments behind_pin invoice-vat-override.ts); brought to head early by invoicing.delta.05"
+src/lib/invoices/editor/__tests__/primary-action.test.ts,test,invoicing,18,187,done,delta b0b481b9d..f55bc8614: +40/-5; apps/web/src/lib/invoices/editor/primary-action.test.ts; cases 18/18; brought to head early by invoicing.delta.05
 src/lib/invoices/editor/__tests__/rows.test.ts,test,invoicing,13,114,done,cases 13/13 (rows.test.ts)
-src/lib/invoices/editor/__tests__/send-sequence.test.ts,test,invoicing,30,461,delta,delta b0b481b9d..f55bc8614: +262/-1; cases 13/13 (send-sequence.test.ts)
-src/lib/invoices/editor/__tests__/status-line.test.ts,test,invoicing,14,127,delta,delta b0b481b9d..f55bc8614: +11/-0; cases 13/13 (status-line.test.ts)
-src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,12,118,delta,delta b0b481b9d..f55bc8614: +18/-0; cases 10/10 (summary-vat.test.ts)
+src/lib/invoices/editor/__tests__/send-sequence.test.ts,test,invoicing,30,461,done,delta b0b481b9d..f55bc8614: +262/-1; apps/web/src/lib/invoices/editor/send-sequence.test.ts; cases 30/30; brought to head early by invoicing.delta.05
+src/lib/invoices/editor/__tests__/status-line.test.ts,test,invoicing,14,127,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/invoices/editor/status-line.test.ts; cases 14/14; brought to head early by invoicing.delta.05
+src/lib/invoices/editor/__tests__/summary-vat.test.ts,test,invoicing,12,118,done,delta b0b481b9d..f55bc8614: +18/-0; apps/web/src/lib/invoices/editor/summary-vat.test.ts; cases 12/12; brought to head early by invoicing.delta.05
 src/lib/invoices/editor/__tests__/top-bar-meta.test.ts,test,invoicing,9,76,done,cases 9/9 (top-bar-meta.test.ts)
 src/lib/invoices/editor/__tests__/voucher-preview-matches-booking.test.ts,test,invoicing,2,164,todo,
-src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,20,294,delta,delta b0b481b9d..f55bc8614: +153/-0; cases 9/9 (test_editor_voucher_preview.py)
+src/lib/invoices/editor/__tests__/voucher-preview.test.ts,test,invoicing,20,294,done,delta b0b481b9d..f55bc8614: +153/-0; services/api/src/api/tests/invoicing/test_editor_voucher_preview.py; cases 20/20; brought to head early by invoicing.delta.05
 src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 13/13 (test_peppol_connector_transport.py)
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,delta,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,todo,

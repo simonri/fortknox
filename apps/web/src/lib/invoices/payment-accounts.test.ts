@@ -213,6 +213,9 @@ describe("invoice payment accounts", () => {
 
   it("requires payment accounts only for payable invoice documents", () => {
     expect(invoiceRequiresPaymentAccount(makeInvoice())).toBe(true);
+    expect(invoiceRequiresPaymentAccount(makeInvoice({ total: -500 }))).toBe(
+      false,
+    );
     expect(
       invoiceRequiresPaymentAccount(
         makeInvoice({ credited_invoice_id: "invoice-original" }),
@@ -265,11 +268,11 @@ describe("describeMissingInvoicePaymentAccount (#2126)", () => {
     expect(sv).toContain("bankgiro");
     expect(sv).toContain("plusgiro");
     expect(sv).toContain("Swish");
-    expect(sv).toContain("Inställningar → Fakturering");
+    expect(sv).toContain("Inställningar → Försäljning → Fakturor");
     expect(sv).not.toMatch(/valuta/i);
     expect(sv).not.toMatch(/IBAN/);
     expect(en).toContain("bankgiro");
-    expect(en).toContain("Settings → Invoicing");
+    expect(en).toContain("Settings → Sales → Invoices");
     expect(en).not.toMatch(/currency/i);
   });
 
@@ -278,9 +281,21 @@ describe("describeMissingInvoicePaymentAccount (#2126)", () => {
     expect(sv).toContain("EUR");
     expect(sv).toContain("IBAN");
     expect(sv).not.toContain("routing number");
-    expect(sv).toContain("Inställningar → Fakturering");
+    expect(sv).toContain("Inställningar → Försäljning → Fakturor");
     expect(en).toContain("EUR");
     expect(en).toContain("IBAN");
+  });
+
+  it("EUR: says a SEK account with an IBAN will do and names the setting that picks it (crm#1273)", () => {
+    const { sv, en } = describeMissingInvoicePaymentAccount("EUR");
+    // Not "a payment account for EUR": that read as an account in EUR.
+    expect(sv).not.toContain("betalningskonto för EUR");
+    expect(sv).toContain("konto i SEK");
+    expect(sv).toContain("Lägg till valuta");
+    expect(sv).toContain("Standard EUR");
+    expect(en).toContain("SEK account");
+    expect(en).toContain("Add currency");
+    expect(en).toContain("Default EUR");
   });
 
   it("USD/GBP: also offers the non-IBAN routing path", () => {

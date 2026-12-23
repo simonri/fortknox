@@ -3,6 +3,7 @@
 // Port of Accounted's src/components/invoices/editor/EditorStatusLine.tsx (invoicing.web.06, ported early by
 // invoicing.web.04); next-intl is use-intl.
 import { useTranslations } from "use-intl";
+import { InvoicePartiesNotice } from "@/components/invoices/InvoicePartiesNotice";
 import { AttnLine } from "@/components/ui/attn-line";
 import type { EditorStatusLine as StatusLine } from "@/lib/invoices/editor/status-line";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,10 @@ interface EditorStatusLineProps<TStep> {
   onAddPayee: () => void;
   /** Jump to the invoice date (it is in a locked or closed period). */
   onFixDate?: () => void;
-  /** Owner/admin may open the tax settings to add the VAT number; others are asked to get one. */
+  /**
+   * Owner/admin may open the tax settings to add the VAT number, and the
+   * company details to add its name and address; others are asked to.
+   */
   canEditTaxSettings?: boolean;
   className?: string;
 }
@@ -72,6 +76,14 @@ export function EditorStatusLine<TStep>({
         {t("status_seller_vat_missing")} {t("status_seller_vat_ask_admin")}
       </AttnLine>
     );
+  } else if (status.kind === "parties_missing") {
+    content = (
+      <InvoicePartiesNotice
+        verdict={status.verdict}
+        customerId={status.customerId}
+        canEditCompany={canEditTaxSettings}
+      />
+    );
   } else if (status.kind === "payee_missing") {
     content = canAddPayee ? (
       <AttnLine action={{ label: t("status_payee_add"), onClick: onAddPayee }}>
@@ -94,7 +106,7 @@ export function EditorStatusLine<TStep>({
             ? "status_split_deduction"
             : "status_split_other";
     content = (
-      <p className="text-[12.5px] leading-5 text-muted-foreground">
+      <p className="text-xs leading-5 text-muted-foreground">
         {t(key, { pages: status.pages })}
       </p>
     );

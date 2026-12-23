@@ -1,6 +1,7 @@
 // Web copy of Accounted's src/lib/invoices/payment-accounts.ts (invoicing; services/api
 // api.invoices.payment_accounts), verbatim: invoicing.web.04 replaces the stub the settings panel, the error messages
 // and the payee helpers read (tenancy.web.01, web_shell.api.01, banking.api.05) with the whole file.
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
 import { formatIbanGroups } from "@/lib/company/connection-iban";
 import {
   type CompanySettings,
@@ -13,7 +14,8 @@ import {
 export const INVOICE_PAYMENT_ACCOUNT_CURRENCIES: readonly Currency[] =
   CURRENCIES;
 
-const PAYMENT_FIELDS: readonly (keyof InvoicePaymentAccount)[] = [
+/** The fields of an invoice payment account: where a customer pays an invoice. */
+export const PAYMENT_FIELDS: readonly (keyof InvoicePaymentAccount)[] = [
   "bank_name",
   "clearing_number",
   "account_number",
@@ -187,10 +189,11 @@ export function hasUsableInvoicePaymentAccount(
 }
 
 export function invoiceRequiresPaymentAccount(
-  invoice: Pick<Invoice, "credited_invoice_id" | "document_type">,
+  invoice: Pick<Invoice, "credited_invoice_id" | "document_type"> &
+    Partial<Pick<Invoice, "total">>,
 ): boolean {
   return (
-    !invoice.credited_invoice_id &&
+    !isCreditNoteDocument(invoice) &&
     invoice.document_type !== "delivery_note" &&
     invoice.document_type !== "proforma" &&
     // A quote (offert) is never a payment request: nothing to pay to.
@@ -201,7 +204,7 @@ export function invoiceRequiresPaymentAccount(
 export function hasRequiredInvoicePaymentAccount(
   company: CompanySettings,
   invoice: Pick<Invoice, "credited_invoice_id" | "currency" | "document_type"> &
-    Partial<Pick<Invoice, "payment_details">>,
+    Partial<Pick<Invoice, "payment_details" | "total">>,
 ): boolean {
   return (
     !invoiceRequiresPaymentAccount(invoice) ||
@@ -230,19 +233,23 @@ export function describeMissingInvoicePaymentAccount(currency: Currency): {
 } {
   if (currency === "SEK") {
     return {
-      sv: "Fakturan saknar betalningsuppgifter: företaget har inget bankgiro, plusgiro, Swish-nummer eller bankkonto att skriva på fakturan. Lägg till ett under Inställningar → Fakturering och försök igen.",
-      en: "The invoice has no payment details: the company has no bankgiro, plusgiro, Swish number or bank account to print on the invoice. Add one under Inställningar → Fakturering (Settings → Invoicing) and try again.",
+      sv: "Fakturan saknar betalningsuppgifter: företaget har inget bankgiro, plusgiro, Swish-nummer eller bankkonto att skriva på fakturan. Lägg till ett under Inställningar → Försäljning → Fakturor och försök igen.",
+      en: "The invoice has no payment details: the company has no bankgiro, plusgiro, Swish number or bank account to print on the invoice. Add one under Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices) and try again.",
     };
   }
+  // The gap is almost always the choice, not a missing account (crm#1273):
+  // the company's SEK account with an IBAN can be the payee, and "a payment
+  // account for EUR" sent people looking for an account in EUR. Name the
+  // setting and each step on the way there.
   const routingSv = isNonIbanCurrency(currency)
-    ? `, eller med ${currency === "USD" ? "routing number" : "sort code"}, kontonummer och BIC,`
+    ? ` (eller ${currency === "USD" ? "routing number" : "sort code"}, kontonummer och BIC)`
     : "";
   const routingEn = isNonIbanCurrency(currency)
-    ? `, or with ${currency === "USD" ? "routing number" : "sort code"}, account number and BIC,`
+    ? ` (or its ${currency === "USD" ? "routing number" : "sort code"}, account number and BIC)`
     : "";
   return {
-    sv: `Fakturan är i ${currency}, men företaget saknar ett betalningskonto för ${currency}. Lägg till ett konto med IBAN${routingSv} för ${currency} under Inställningar → Fakturering och försök igen.`,
-    en: `The invoice is in ${currency}, but the company has no ${currency} payment account. Add an account with an IBAN${routingEn} for ${currency} under Inställningar → Fakturering (Settings → Invoicing) and try again.`,
+    sv: `Fakturan är i ${currency}, men inget bankkonto är valt för ${currency}. Det kan vara företagets vanliga konto i SEK: kunden betalar till kontots IBAN. Gå till Inställningar → Försäljning → Fakturor, Bankkonton för kundfakturor: fyll i kontots IBAN${routingSv} om det saknas, lägg till ${currency} under Lägg till valuta och välj kontot som Standard ${currency}. Försök sedan igen.`,
+    en: `The invoice is in ${currency}, but no bank account is chosen for ${currency}. It can be the company's usual SEK account: the customer pays to its IBAN. Go to Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices), Bank accounts for customer invoices: fill in the account's IBAN${routingEn} if it is missing, add ${currency} under Add currency and choose the account as Default ${currency}. Then try again.`,
   };
 }
 

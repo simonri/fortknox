@@ -10804,6 +10804,20 @@ export type ListDeductionHistoryResponses = {
   200: unknown;
 };
 
+export type GetPaidAtIssueAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/paid-at-issue-accounts";
+};
+
+export type GetPaidAtIssueAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type PreviewEditorVoucherData = {
   body?: never;
   path?: never;
@@ -10812,6 +10826,20 @@ export type PreviewEditorVoucherData = {
 };
 
 export type PreviewEditorVoucherResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewEditorCashVoucherData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/invoices/editor/cash-voucher-preview";
+};
+
+export type PreviewEditorCashVoucherResponses = {
   /**
    * Successful Response
    */

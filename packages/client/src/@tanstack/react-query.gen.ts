@@ -284,6 +284,7 @@ import {
   getOpenItems,
   getOrder,
   getOwnBankidIdentity,
+  getPaidAtIssueAccounts,
   getPaymentBatch,
   getPayrollConfig,
   getPeppol,
@@ -452,6 +453,7 @@ import {
   postSessionGate,
   previewContractRevenueYear,
   previewCreditNoteVoucher,
+  previewEditorCashVoucher,
   previewEditorVoucher,
   previewEfDeclaration,
   previewInvoiceEmail,
@@ -1081,6 +1083,7 @@ import type {
   GetOrderData,
   GetOrderError,
   GetOwnBankidIdentityData,
+  GetPaidAtIssueAccountsData,
   GetPaymentBatchData,
   GetPaymentBatchError,
   GetPayrollConfigData,
@@ -1318,6 +1321,7 @@ import type {
   PostSessionGateData,
   PreviewContractRevenueYearData,
   PreviewCreditNoteVoucherData,
+  PreviewEditorCashVoucherData,
   PreviewEditorVoucherData,
   PreviewEfDeclarationData,
   PreviewEfDeclarationError,
@@ -15851,12 +15855,46 @@ export const listDeductionHistoryOptions = (
     queryKey: listDeductionHistoryQueryKey(options),
   });
 
+export const getPaidAtIssueAccountsQueryKey = (
+  options?: Options<GetPaidAtIssueAccountsData>,
+) => createQueryKey("getPaidAtIssueAccounts", options);
+
+/**
+ * The accounts a kontantfaktura may be paid to, and its default
+ *
+ * What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop
+ * stores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for
+ * an invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's
+ * default), else null.
+ */
+export const getPaidAtIssueAccountsOptions = (
+  options?: Options<GetPaidAtIssueAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPaidAtIssueAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPaidAtIssueAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPaidAtIssueAccountsQueryKey(options),
+  });
+
 /**
  * The verifikation the invoice editor's send confirm proposes for the form's rows
  *
- * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
- * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
- * defaultDimensions?, entityType}; a body without those fields answers 400.
+ * `{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a
+ * foreign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,
+ * currency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those
+ * fields answers 400.
  */
 export const previewEditorVoucherMutation = (
   options?: Partial<Options<PreviewEditorVoucherData>>,
@@ -15872,6 +15910,37 @@ export const previewEditorVoucherMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await previewEditorVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The one verifikation a kontantfaktura books, for the form's rows
+ *
+ * `{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no
+ * priced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without
+ * those fields answers 400.
+ */
+export const previewEditorCashVoucherMutation = (
+  options?: Partial<Options<PreviewEditorCashVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewEditorCashVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewEditorCashVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewEditorCashVoucher({
         ...options,
         ...fnOptions,
         throwOnError: true,
