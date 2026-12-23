@@ -1152,8 +1152,8 @@ src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,tod
 src/components/reports/__tests__/general-ledger-export-query.test.ts,test,reports,3,102,todo,
 src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,reports,3,132,todo,
 src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,reports,3,82,todo,
-src/components/rules/__tests__/hand-written-rules.test.ts,test,bookkeeping,5,84,todo,
-src/components/rules/__tests__/rules-table-bleed.test.ts,test,bookkeeping,2,27,done,apps/web/src/components/rules/__tests__/rules-table-bleed.test.ts; cases 2/2 (the it.each is two cases; the BookingBlocks one skips until bookkeeping.web.11 replaces the stub)
+src/components/rules/__tests__/hand-written-rules.test.ts,test,bookkeeping,5,84,done,apps/web/src/components/rules/__tests__/hand-written-rules.test.ts; cases 5/5 (the AgentKnowledgeView half of the last case skips until agent.web.01 closes)
+src/components/rules/__tests__/rules-table-bleed.test.ts,test,bookkeeping,2,27,done,apps/web/src/components/rules/__tests__/rules-table-bleed.test.ts; cases 2/2 (the it.each is two cases)
 src/components/settings/__tests__/account-deletion.test.ts,test,tenancy,3,23,done,apps/web/src/components/settings/account-deletion.test.ts; cases 3/3
 src/components/settings/__tests__/agent-memory-panel-language.test.ts,test,tenancy,6,287,done,delta new at f55bc8614; apps/web/src/components/settings/agent-memory-panel-language.test.ts (vitest); cases 6/6 (the two company-card memory-line cases skipIf until agent's wiki catalog namespace lands; looksSwedish a private copy of the replaced swedish-ui-literal check)
 src/components/settings/__tests__/agent-memory-panel-read.test.ts,test,tenancy,3,63,done,delta new at f55bc8614; apps/web/src/components/settings/agent-memory-panel-read.test.ts (vitest; the read recorded through apiFetch); cases 3/3
@@ -4980,7 +4980,7 @@ tests/pg/account-reconciliation-settlements.pg.test.ts,pg_test,reconciliation,9,
 tests/pg/account-reconciliations.pg.test.ts,pg_test,reconciliation,7,151,done,"services/api/src/api/tests/reconciliation/test_pg_account_reconciliations.py; cases 7/7 (RLS reads on company_scope; the INSERT/UPDATE policies through signoff_store.insert_signoff/stamp_reopen, which now carry them; no DELETE policy = no delete path in the store or the routes; plus a viewer-reopen and a cross-company case for the write policies)"
 tests/pg/account-usage-counts-rpc.pg.test.ts,pg_test,ledger,6,260,done,delta b0b481b9d..f55bc8614: +79/-4; services/api/src/api/tests/ledger/test_pg_account_usage_counts.py; cases 6/6 (through api.accounts.usage.get_account_usage_counts; usage_count compared as int where the TS compared String()); ledger.delta.02: the summaries-vs-lines case
 tests/pg/account-vat-treatment-reconciliation.pg.test.ts,pg_test,reconciliation,1,41,done,services/api/src/api/tests/reconciliation/test_pg_account_vat_treatment_reconciliation.py; cases 1/1 (on the real chart_of_accounts; the replay of the repair migration over a drifted pre-OSS table has no counterpart: Fortknox has one baseline)
-tests/pg/accrual-installment-commit.pg.test.ts,pg_test,bookkeeping,22,798,todo,
+tests/pg/accrual-installment-commit.pg.test.ts,pg_test,bookkeeping,22,798,done,services/api/src/api/tests/bookkeeping/test_pg_accrual_installment_commit.py; cases 21/22 (the service_role case is the same call as the first: a session without a signed-in user)
 tests/pg/accrual-schedules.pg.test.ts,pg_test,bookkeeping,23,578,done,"delta b0b481b9d..f55bc8614: +209/-9; services/api/src/api/tests/bookkeeping/test_pg_accrual_schedules.py; cases 23/23 (RLS isolation via company_scope; 'lets owners delete only unposted rows' against the BEFORE DELETE triggers enforce_accrual_installment_delete_guard / enforce_accrual_schedule_delete_guard, revision 0005_accrual_delete_guards: the integrity half of the two DELETE policies kept in SQL, PLAN 4.1 step 5); at f55bc8614 by bookkeeping.delta.29: the 17xx/29xx ranges, release_day and replan_accrual_installments (accruals_service)"
 tests/pg/accrued-income-on-invoices.pg.test.ts,pg_test,invoicing,3,276,todo,
 tests/pg/agent-atom-registry.pg.test.ts,pg_test,agent,6,231,todo,
@@ -5035,7 +5035,7 @@ tests/pg/bank-account-selection.pg.test.ts,pg_test,banking,41,772,delta,"delta b
 tests/pg/bank-aggregator.pg.test.ts,pg_test,banking,27,433,todo,
 tests/pg/bank-anchor-audit.pg.test.ts,pg_test,banking,4,212,todo,
 tests/pg/bank-anchor-slice-direction.pg.test.ts,pg_test,banking,13,314,todo,
-tests/pg/bank-balance-facts.pg.test.ts,pg_test,bookkeeping,5,275,todo,
+tests/pg/bank-balance-facts.pg.test.ts,pg_test,bookkeeping,5,275,done,services/api/src/api/tests/reconciliation/test_pg_bank_balance_facts.py; cases 5/5 (the check over the real books is needs_stub: api.reports.service.generate_trial_balance)
 tests/pg/bank-booking-context.pg.test.ts,pg_test,banking,18,279,done,"cases 18/18 (services/api/src/api/tests/banking/test_pg_bank_booking_context.py, 39 rows; the anon row of 'denies %s company locking and posting' is not ported, DECISIONS banking.tests.01; races on a scratch database)"
 tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,banking,2,162,todo,
 tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,banking,2,145,todo,
@@ -5086,7 +5086,7 @@ tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,"services/api/s
 tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25, 8 needs_stub (reports.api.10, ledger)"
 tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,todo,
-tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,todo,
+tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,done,services/api/src/api/tests/banking/test_pg_bulk_book_commit_attribution.py; cases 4/4
 tests/pg/bulk-book-dimensions.pg.test.ts,pg_test,ledger,4,219,done,"services/api/src/api/tests/ledger/test_pg_bulk_book_dimensions.py; cases 4/4, all needs_stub api.transactions.service.bulk_book_transactions (banking ports the RPC); called as the member under as_user"
 tests/pg/bulk-book-link-bank-leg-room.pg.test.ts,pg_test,banking,10,330,todo,
 tests/pg/bulk-book-link-several-dates.pg.test.ts,pg_test,platform,5,225,done,services/api/src/api/tests/integrity/test_pg_bulk_book_link_several_dates.py; cases 5/5 (3 behind_pin: banking.delta.19)
@@ -5128,7 +5128,7 @@ tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"se
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,platform,3,107,done,"services/api/src/api/tests/integrity/test_pg_collection_settlement_resolution.py; cases 2/3, 1 dropped (grants)"
 tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,done,"services/api/src/api/tests/integrity/test_pg_collection_settlements.py; cases 16/16, the grants half of one case dropped"
 tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7, 4 needs_stub (invoicing.api.19), 1 dropped (grants)"
-tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,todo,
+tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,todo,
 tests/pg/committed-at-preservation.pg.test.ts,pg_test,vat,11,282,todo,
@@ -5185,7 +5185,7 @@ tests/pg/db-advisor-lockdowns.pg.test.ts,pg_test,platform,6,113,done,services/ap
 tests/pg/default-privileges.pg.test.ts,pg_test,platform,6,218,dropped,"cases 0/6; all 6 assert Supabase's default ACL for anon/authenticated/service_role and supabase/bootstrap.sql; Fortknox has no API roles or grants (PLAN 4.1 step 4) and no bootstrap.sql (Alembic builds the schema), so nothing is left to test (DECISIONS 2026-11-15)"
 tests/pg/deferred-tax.pg.test.ts,pg_test,tax,10,332,todo,
 tests/pg/definer-function-grants.pg.test.ts,pg_test,platform,9,401,done,"delta b0b481b9d..f55bc8614: +30/-0; services/api/src/api/tests/integrity/test_pg_definer_function_grants.py, unchanged: the pin adds 16 functions to SERVICE_ROLE_ONLY, the list of the grant ratchets dropped under PLAN 4.1 step 4; cases 3/9 (2 run against api.rate_limit.inbox: non-member refused, member and server path counted; 1 needs_stub: the trusted server path still numbers, api.invoices.service.peek_next_invoice_number/generate_delivery_note_number and api.supplier_invoices.service.get_next_arrival_number); 6 dropped under PLAN 4.1 step 4: the 3 grant ratchets and the 3 anon-shaped-caller refusals (no anon caller; a user-less caller is the trusted server path, DECISIONS 2026-11-15)"
-tests/pg/delete-empty-fiscal-period.pg.test.ts,pg_test,bookkeeping,13,248,todo,
+tests/pg/delete-empty-fiscal-period.pg.test.ts,pg_test,bookkeeping,13,248,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
 tests/pg/delete-last-voucher-correction-pointers.pg.test.ts,pg_test,bookkeeping,3,293,todo,
 tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_ib.py; cases 2/2 (engine.delete_last_voucher)
 tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13,638,todo,

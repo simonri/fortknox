@@ -1,4 +1,8 @@
-import type { LinePatternEntry } from "@/types";
+import {
+  type LinePatternEntry,
+  TRANSACTION_FALLBACK_DESCRIPTION,
+} from "@/types";
+import { stripBankNoise as stripBankMethodPhrases } from "./booking-templates";
 import {
   type ReverseChargeKind,
   reverseChargeKindForBasisAccount,
@@ -8,7 +12,8 @@ import {
  * Browser half of Accounted's src/lib/bookkeeping/counterparty-templates.ts (bookkeeping.api.04): the display
  * formatter the settings counterparty templates panel (CounterpartyTemplatesPanel) and BookDirectlyDialog render
  * learned counterparty names with; and the normalization and the counterparty template id convention, which the
- * transactions page's suggestions (category-suggestions.ts) and TemplatePicker need (copied by banking.web.02). The
+ * transactions page's suggestions (category-suggestions.ts) and TemplatePicker need (copied by banking.web.02);
+ * namesCounterparty, which the block matching (lib/booking-review/match.ts) needs (bookkeeping.web.11). The
  * matcher, the MappingResult builders and the learning path read categorization_templates rows and stay the API's
  * (services/api/src/api/bookkeeping/counterparty_templates.py, which carries the same functions). The direction
  * helpers are at the f55bc8614 pin (bookkeeping.delta.19): the card ledgers settle, and a pattern's reverse-charge
@@ -167,6 +172,31 @@ export function normalizeCounterpartyName(raw: string): string {
   // Drop trailing month/initials tokens before merchant-name normalization so
   // "ngrok JW" and "Ngrok Mars" collapse to the same canonical "ngrok".
   return normalizeMerchantName(stripTrailingNoiseTokens(cleaned));
+}
+
+/**
+ * Whether a bank descriptor names a counterparty at all. Some lines carry
+ * only the bank's payment-method wording and a number: Handelsbanken writes
+ * "INTERNET BET 4" on every internet-bank payment, whoever was paid. Such a
+ * line is neither learned as a counterparty nor matched against one: a
+ * template learned from "INTERNET BET 1" sits one edit away from every other
+ * internet payment, so the fuzzy tier offered its account for unrelated
+ * suppliers (PostHog PH 118). The phrases are the catalog matcher's list
+ * (stripBankNoise in ./booking-templates), not a second one; the persisted
+ * key (normalizeCounterpartyName) is untouched.
+ *
+ * Nor does the title a row is stored with when the bank sent no text at all
+ * (TRANSACTION_FALLBACK_DESCRIPTION, "Okänd transaktion"): every such row
+ * carries it, whoever was paid, so one booking of it was proposed for all
+ * of them. A template already learned under it (its key is the same text)
+ * is skipped by the matcher like any other key that names no one.
+ */
+export function namesCounterparty(raw: string): boolean {
+  if (
+    raw.trim().toLowerCase() === TRANSACTION_FALLBACK_DESCRIPTION.toLowerCase()
+  )
+    return false;
+  return /\p{L}/u.test(stripBankMethodPhrases(raw.toLowerCase()));
 }
 
 // ── Display and Counterparty Template ID Convention ──────────

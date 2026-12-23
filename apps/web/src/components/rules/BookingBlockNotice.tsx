@@ -1,13 +1,19 @@
 "use client";
 
-import { markPortStub } from "@/lib/port-stub";
+// Port of Accounted's src/components/rules/BookingBlockNotice.tsx. Fortknox: next-intl is use-intl, and
+// useSWR('/api/rules/blocks', fetchBlocks) is the TanStack query BookingBlocks reads, under the same key.
 
-/**
- * Stub of Accounted's src/components/rules/BookingBlockNotice.tsx (bookkeeping.web.11). The supplier-invoice review
- * renders it over every registration preview, so it must not throw: it renders nothing, which is what the real one
- * shows for a company without blocks, and marks itself. The posting itself still meets the block on the server.
- */
-export interface BookingBlockNoticeProps {
+import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "use-intl";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  factsFromLines,
+  grantCounterpartyKey,
+  matchBookingReviewRules,
+} from "@/lib/booking-review/match";
+import { blockCriteria, fetchBlocks } from "./BookingBlocks";
+
+interface BookingBlockNoticeProps {
   /** The verifikat the confirm posts, as previewed. */
   lines: ReadonlyArray<{
     account_number: string;
@@ -20,9 +26,48 @@ export interface BookingBlockNoticeProps {
   amountSek: number;
 }
 
-export function BookingBlockNotice(_props: BookingBlockNoticeProps) {
-  markPortStub(
-    "src/components/rules/BookingBlockNotice.tsx:BookingBlockNotice",
+/**
+ * The block (Spärr, accounted#130, #145) a supplier invoice about to be
+ * registered meets, said where the person registers it: one ochre sentence
+ * naming the block, telling them their confirm is the review it waits for.
+ * The same matching commit_journal_entry runs on the posted lines
+ * (lib/booking-review/match.ts); nothing shows while the rules load, for a
+ * company without blocks, or when none matches.
+ */
+export function BookingBlockNotice({
+  lines,
+  counterparty,
+  amountSek,
+}: BookingBlockNoticeProps) {
+  const t = useTranslations("rules.blocks");
+  const { data } = useQuery({
+    queryKey: ["/rules/blocks"],
+    queryFn: () => fetchBlocks("/rules/blocks"),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+  const active = (data?.rules ?? []).filter((rule) => !rule.revoked_at);
+  if (active.length === 0 || lines.length === 0) return null;
+  const matched = matchBookingReviewRules(
+    active,
+    factsFromLines(lines, [
+      {
+        counterpartyKey: grantCounterpartyKey(counterparty, null, null),
+        amountSek: Math.abs(amountSek),
+      },
+    ]),
   );
-  return null;
+  const first =
+    matched.length > 0
+      ? active.find((rule) => rule.id === matched[0].id)
+      : undefined;
+  if (!first) return null;
+  return (
+    <AttnLine>
+      {t("notice_registration", {
+        block: blockCriteria(t, first),
+        others: matched.length - 1,
+      })}
+    </AttnLine>
+  );
 }
