@@ -78,21 +78,21 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/auth/session-token,GET,src/app/api/auth/session-token/route.ts,auth,,route_context,,59,replaced,replaced: the SPA holds its own Auth0 access token (DECISIONS 2026-12-06 auth.api.04)
 /api/auth/signup,POST,src/app/api/auth/signup/route.ts,auth,,route_context,,144,done,delta b0b481b9d..f55bc8614: +10/-1; services/api/src/api/auth/signup.py POST /auth/signup
 /api/auth/sso,POST,src/app/api/auth/sso/route.ts,auth,,custom,,88,replaced,replaced by Universal Login's enterprise (SAML) connections (auth.web.01; DECISIONS 2026-12-06 auth.api.04)
-/api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,todo,
-/api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,todo,
-/api/bank/open-payments/banks,GET,src/app/api/bank/open-payments/banks/route.ts,banking,,route_context,,25,todo,
-/api/bank/open-payments/connections/[id]/poll,POST,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,banking,,route_context,,49,todo,
-/api/bank/open-payments/connections/[id]/restart,POST,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,banking,,route_context,,58,todo,
-/api/bank/open-payments/connections/[id],DELETE GET,src/app/api/bank/open-payments/connections/[id]/route.ts,banking,,route_context,,33,todo,
-/api/bank/open-payments/connections/[id]/select,POST,src/app/api/bank/open-payments/connections/[id]/select/route.ts,banking,,route_context,,71,todo,
-/api/bank/open-payments/connections/[id]/sync,POST,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,banking,,route_context,,35,todo,
-/api/bank/open-payments/connections,GET POST,src/app/api/bank/open-payments/connections/route.ts,banking,,route_context,,71,todo,
-/api/bank/open-payments/invites,POST,src/app/api/bank/open-payments/invites/route.ts,banking,,route_context,,54,todo,
-/api/bank/open-payments/switch-progress,GET,src/app/api/bank/open-payments/switch-progress/route.ts,banking,,route_context,,22,todo,
-/api/bank/open-payments/switch-reminders/cron,GET,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,banking,,custom,,21,todo,
-/api/bank/open-payments/sync/cron,GET,src/app/api/bank/open-payments/sync/cron/route.ts,banking,,custom,,18,todo,
-/api/bank/open-payments/unended-consents/cron,GET,src/app/api/bank/open-payments/unended-consents/cron/route.ts,banking,,custom,,21,todo,
-/api/bank/return,GET,src/app/api/bank/return/route.ts,banking,,custom,,31,todo,
+/api/bank/connections/[id]/ledgers,PATCH,src/app/api/bank/connections/[id]/ledgers/route.ts,banking,,route_context,,43,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py change_ledgers
+/api/bank/open-payments/banks/[bic],GET,src/app/api/bank/open-payments/banks/[bic]/route.ts,banking,,route_context,,27,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_bank
+/api/bank/open-payments/banks,GET,src/app/api/bank/open-payments/banks/route.ts,banking,,route_context,,25,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_banks
+/api/bank/open-payments/connections/[id]/poll,POST,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,banking,,route_context,,49,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py poll_connection
+/api/bank/open-payments/connections/[id]/restart,POST,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,banking,,route_context,,58,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py restart_connection
+/api/bank/open-payments/connections/[id],DELETE GET,src/app/api/bank/open-payments/connections/[id]/route.ts,banking,,route_context,,33,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_connection, disconnect_connection"
+/api/bank/open-payments/connections/[id]/select,POST,src/app/api/bank/open-payments/connections/[id]/select/route.ts,banking,,route_context,,71,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py select_accounts (after() is KeepAlive, background tasks of the response)"
+/api/bank/open-payments/connections/[id]/sync,POST,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,banking,,route_context,,35,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py sync_connection
+/api/bank/open-payments/connections,GET POST,src/app/api/bank/open-payments/connections/route.ts,banking,,route_context,,71,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_connections, start_connection"
+/api/bank/open-payments/invites,POST,src/app/api/bank/open-payments/invites/route.ts,banking,,route_context,,54,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py create_invite
+/api/bank/open-payments/switch-progress,GET,src/app/api/bank/open-payments/switch-progress/route.ts,banking,,route_context,,22,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py switch_progress
+/api/bank/open-payments/switch-reminders/cron,GET,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,banking,,custom,,21,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_switch_reminders (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/open-payments/sync/cron,GET,src/app/api/bank/open-payments/sync/cron/route.ts,banking,,custom,,18,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_sync (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/open-payments/unended-consents/cron,GET,src/app/api/bank/open-payments/unended-consents/cron/route.ts,banking,,custom,,21,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_unended_consents (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+/api/bank/return,GET,src/app/api/bank/return/route.ts,banking,,custom,,31,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py bank_return (GET /bank/return; the app origin must forward it, FOLLOWUPS)"
 /api/betala/[token],GET,src/app/api/betala/[token]/route.ts,banking,,custom,,15,todo,
 /api/betala/[token]/signing/[id]/poll,POST,src/app/api/betala/[token]/signing/[id]/poll/route.ts,banking,,custom,,45,todo,
 /api/betala/[token]/signing/[id]/restart,POST,src/app/api/betala/[token]/signing/[id]/restart/route.ts,banking,,custom,,50,todo,
@@ -258,10 +258,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/byra/tasks/rules,POST,src/app/api/byra/tasks/rules/route.ts,tenancy,,custom,,18,done,services/api/src/api/teams/task_endpoints.py POST /byra/tasks/rules
 /api/calendar/feed/[token],GET,src/app/api/calendar/feed/[token]/route.ts,tax,,custom,,173,todo,
 /api/calendar/feed,DELETE GET POST PUT,src/app/api/calendar/feed/route.ts,tax,,route_context,,200,todo,
-/api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,todo,
+/api/cash-accounts/[id]/archive,POST,src/app/api/cash-accounts/[id]/archive/route.ts,banking,,route_context,,38,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py archive_cash_account
 /api/cash-accounts/[id]/primary,POST,src/app/api/cash-accounts/[id]/primary/route.ts,banking,,route_context,,31,done,POST /cash-accounts/{cash_account_id}/primary
 /api/cash-accounts/[id],DELETE PATCH,src/app/api/cash-accounts/[id]/route.ts,banking,,route_context,,72,done,PATCH/DELETE /cash-accounts/{cash_account_id}
-/api/cash-accounts/ledger-suggestions,GET,src/app/api/cash-accounts/ledger-suggestions/route.ts,banking,,route_context,,37,todo,
+/api/cash-accounts/ledger-suggestions,GET,src/app/api/cash-accounts/ledger-suggestions/route.ts,banking,,route_context,,37,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py list_ledger_suggestions
 /api/cash-accounts/payee-defaults,GET PUT,src/app/api/cash-accounts/payee-defaults/route.ts,banking,,route_context,,51,done,GET/PUT /cash-accounts/payee-defaults
 /api/cash-accounts,GET POST,src/app/api/cash-accounts/route.ts,banking,,route_context,,61,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: GET/POST /cash-accounts
 /api/clients/[companyId]/client-number,PUT,src/app/api/clients/[companyId]/client-number/route.ts,tenancy,,route_context,,85,done,"services/api/src/api/teams/endpoints.py (PUT /clients/{company_id}/client-number), ported early by tenancy.delta.01"
@@ -518,16 +518,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,delta,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,delta,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
-/api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,todo,
-/api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,todo,
-/api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,todo,
-/api/koppla/[token]/connections/[id]/restart,POST,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,banking,,custom,,52,todo,
-/api/koppla/[token]/connections/[id],DELETE GET,src/app/api/koppla/[token]/connections/[id]/route.ts,banking,,custom,,35,todo,
-/api/koppla/[token]/connections/[id]/select,POST,src/app/api/koppla/[token]/connections/[id]/select/route.ts,banking,,custom,,66,todo,
-/api/koppla/[token]/connections/[id]/sync,POST,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,banking,,custom,,46,todo,
-/api/koppla/[token]/connections,POST,src/app/api/koppla/[token]/connections/route.ts,banking,,custom,,60,todo,
-/api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,todo,
-/api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,todo,
+/api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_bank
+/api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py list_link_banks
+/api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py poll_link_connection
+/api/koppla/[token]/connections/[id]/restart,POST,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,banking,,custom,,52,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py restart_link_connection
+/api/koppla/[token]/connections/[id],DELETE GET,src/app/api/koppla/[token]/connections/[id]/route.ts,banking,,custom,,35,done,"banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_connection, abandon_link_connection"
+/api/koppla/[token]/connections/[id]/select,POST,src/app/api/koppla/[token]/connections/[id]/select/route.ts,banking,,custom,,66,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py select_link_accounts
+/api/koppla/[token]/connections/[id]/sync,POST,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,banking,,custom,,46,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py sync_link_connection
+/api/koppla/[token]/connections,POST,src/app/api/koppla/[token]/connections/route.ts,banking,,custom,,60,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_connection
+/api/koppla/[token]/verification,GET,src/app/api/koppla/[token]/verification/route.ts,banking,,custom,,20,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
+/api/koppla/[token]/verification/start,POST,src/app/api/koppla/[token]/verification/start/route.ts,banking,,custom,,17,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
 /api/kpi/preferences,GET PUT,src/app/api/kpi/preferences/route.ts,reports,,route_context,,111,todo,
 /api/legal/accept,POST,src/app/api/legal/accept/route.ts,workspace,,route_context,,141,todo,
 /api/log,POST,src/app/api/log/route.ts,platform,,custom,,54,done,POST /log (services/api/src/api/common/endpoints.py); comment-only change upstream

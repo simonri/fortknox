@@ -11243,6 +11243,31 @@
         ]
       }
     },
+    "/cash-accounts/ledger-suggestions": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Suggest ledger accounts from the books",
+        "description": "The connected bank accounts whose own bookkeeping says they belong on another 19xx ledger account (crm#1066), each\nwith the evidence, the names, and the bank picker's own save request that would make the change. Read only.\n?connection_id= keeps the suggestions that involve an account of that connection.",
+        "operationId": "list_ledger_suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/cash-accounts/{cash_account_id}": {
       "patch": {
         "tags": [
@@ -11341,6 +11366,52 @@
         "summary": "Make a cash account the primary",
         "description": "An action, not a field: no body, eligibility is checked and the flag flips on two rows in one transaction\n(make_cash_account_primary). Owner/admin only. Only bookings made after the call follow the new primary.",
         "operationId": "make_primary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-accounts/{cash_account_id}/archive": {
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Archive a cash account",
+        "description": "Turn off a bank account that removal must keep (its ledger holds the company's own history, or a row on it was\nbooked), every row kept; a refusal names the reason in its own code (409). ?dry_run=true answers the same checks\nwithout writing. Owner/admin only.",
+        "operationId": "archive_cash_account",
         "security": [
           {
             "HTTPBearer": []
@@ -13006,6 +13077,1015 @@
             "schema": {
               "type": "string",
               "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/banks": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "List the banks to connect",
+        "description": "Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:\nfalse with the reason), not a refusal.",
+        "operationId": "list_banks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/banks/{bic}": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get a bank to connect",
+        "operationId": "get_bank",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bic"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "List the Open Payments bank connections",
+        "operationId": "list_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Start a bank consent",
+        "description": "Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own\npage (redirect). With replace_connection_id the new connection takes over from that one at account selection.",
+        "operationId": "start_connection",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get an Open Payments bank connection",
+        "operationId": "get_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Disconnect an Open Payments bank connection",
+        "operationId": "disconnect_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/poll": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Poll the signing of a bank consent",
+        "description": "The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank\nthat does not answer is a 5xx, and the poll asks again.",
+        "operationId": "poll_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/restart": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Restart the signing of a bank consent",
+        "description": "The body is optional and a malformed one is read as none.",
+        "operationId": "restart_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/select": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Choose the accounts of a bank connection",
+        "description": "The first import starts inside this request (the extended history the bank serves right after the consent); the\nanswer comes after a short wait and the import finishes after the response.",
+        "operationId": "select_accounts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/sync": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Fetch bank transactions now",
+        "operationId": "sync_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/invites": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Create a signatory link for a bank consent",
+        "description": "A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when\nrecipient_email is given. The URL is answered once and never stored. Owner/admin only.",
+        "operationId": "create_invite",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/switch-progress": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get the bank switch campaign's progress",
+        "description": "The campaign and where this company stands; owners and admins also get the totals across companies.",
+        "operationId": "switch_progress",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/connections/{connection_id}/ledgers": {
+      "patch": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Change the ledger accounts of a bank connection",
+        "description": "The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.\n?dry_run=true answers the moves without writing.",
+        "operationId": "change_ledgers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/return": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Forward a bank's redirect return",
+        "description": "The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes\non to the page the signing started from with the bank's parameters. No session is read (the browser may have none on\nthis origin): a target that is no trusted origin or no signing page answers the canonical home.",
+        "operationId": "bank_return",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/banks": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "List the banks to connect from a signatory link",
+        "operationId": "list_link_banks",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/banks/{bic}": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get a bank to connect from a signatory link",
+        "operationId": "get_link_bank",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "bic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bic"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Start a bank consent from a signatory link",
+        "description": "As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.",
+        "operationId": "start_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get the bank connection of a signatory link",
+        "operationId": "get_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Abandon a bank consent from a signatory link",
+        "description": "Only an attempt that never became a connection: a link must not disconnect a bank the company uses.",
+        "operationId": "abandon_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/poll": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Poll the signing from a signatory link",
+        "operationId": "poll_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/restart": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Restart the signing from a signatory link",
+        "operationId": "restart_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/select": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Choose the accounts from a signatory link",
+        "description": "The first import starts inside this request and finishes after the response, as on the session route. The link is\nconsumed: it has made its connection.",
+        "operationId": "select_link_accounts",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/sync": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Fetch bank transactions from a signatory link",
+        "operationId": "sync_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/verification": {
+      "get": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Get the payments verification from a signatory link",
+        "description": "Only when the sender offered payments. ?refresh=1 asks the provider again.",
+        "operationId": "get_link_verification",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/verification/start": {
+      "post": {
+        "tags": [
+          "bank-feed"
+        ],
+        "summary": "Start the payments verification from a signatory link",
+        "operationId": "start_link_verification",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
             }
           }
         ],

@@ -9,8 +9,12 @@ OPENPAYMENTS_SWITCH_MAILS=true lets the reminder cron and the byrå action send 
 import re
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import days_between_iso, today_iso_stockholm
+from api.common.port_stub import PortStub
 from api.common.zod import js_trim
 from api.settings import settings
 from api.transactions.bank_feed_coverage import bank_covered_by_open_payments
@@ -74,3 +78,9 @@ def enable_banking_closed_message(bank_name: str | None) -> str:
   if bank_covered_by_open_payments(bank):
     return f"{ENABLE_BANKING_CLOSED_MESSAGE} Koppla {bank} med BankID under Kopplingar i stället, så hämtas transaktionerna genom den nya leverantören."
   return f"{ENABLE_BANKING_CLOSED_MESSAGE} {bank} nås inte av den nya leverantören: importera kontoutdrag därifrån som fil under Importera, Bankfil."
+
+
+async def get_bank_switch_progress(session: AsyncSession, company_id: UUID, *, totals: bool) -> dict[str, Any]:
+  """getBankSwitchProgress: `{campaign: {on, deadline, days_left, passed}, company, totals}`: the campaign, where this
+  company stands, and with `totals` (the TS's service-role client) the counts across companies."""
+  raise PortStub("src/lib/bank-feed/switch-campaign.ts:getBankSwitchProgress")

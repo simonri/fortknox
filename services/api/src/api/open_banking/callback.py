@@ -32,6 +32,7 @@ from api.auth.require_auth import UnmarkedUserInfo
 from api.cash_accounts import configuration
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.ledger_slots import normalize_iban
+from api.cash_accounts.mirror_card_account import is_mirror_card_account
 from api.common import error_messages
 from api.common.security.csp import request_csp_nonce
 from api.companies import trusted_origin
@@ -41,7 +42,6 @@ from api.mcp import service as connect
 from api.open_banking import api_client, finalize_page, session_revocation, session_sharing, supersede
 from api.open_banking.account_currency import resolve_account_currency
 from api.open_banking.endpoints import router
-from api.open_banking.mirror_card_account import is_mirror_card_account
 from api.postgres import DBSession
 from api.users.service import user_service
 

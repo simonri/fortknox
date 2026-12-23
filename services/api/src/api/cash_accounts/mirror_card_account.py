@@ -1,5 +1,5 @@
 """Card sub-accounts that only MIRROR the main account (port of src/lib/bank-sync/mirror-card-account.ts, ported
-early by banking.api.01).
+early by banking.api.01; core, since the ledger suggestions read it).
 
 Svea Bank lists a debit-card settlement account next to the företagskonto (`BOKIO_Debit_Business`,
 `SVEA_MQ_Debit_B2B`): no IBAN, no BBAN, the main account's balance, and an opposite-sign twin of every card purchase

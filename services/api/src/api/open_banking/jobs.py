@@ -31,6 +31,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
+from api.cash_accounts.mirror_card_account import is_synced_account
 from api.common.concurrency import map_with_concurrency
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context, set_session_context
@@ -43,7 +44,6 @@ from api.events.bus import event_bus
 from api.integrations.context_factory import ExtensionServices
 from api.open_banking import api_client, bank_sync, cron_plan, sync_all, sync_failure_event, sync_lease
 from api.open_banking.consent_expiry_notification import send_consent_expiry_notification
-from api.open_banking.mirror_card_account import is_synced_account
 from api.open_banking.provider_circuit import ProviderCircuit, is_credential_rejection_error
 from api.open_banking.run_connection_sync import run_connection_sync
 from api.settings import settings

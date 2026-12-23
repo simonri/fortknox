@@ -44,7 +44,7 @@ files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"blocked by 
 files,src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 files,src/app/api/transactions/[id]/attach-document/route.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
 files,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_book_route.py
-files,src/app/api/transactions/[id]/book/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book); the booking and its storno go through the posting port with their business events"
+files,src/app/api/transactions/[id]/book/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book); the booking and its storno go through the posting port with their business events
 files,src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_transaction_cash_account_route.py
 files,src/app/api/transactions/[id]/cash-account/route.ts,done,services/api/src/api/transactions/endpoints.py (PATCH /transactions/{id}/cash-account)
 files,src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_categorize_route.py (+ categorize_fakes.py)
@@ -86,7 +86,7 @@ stubs,api.cash_accounts.service.find_pairable_cash_account_by_iban,done,ported: 
 crons,/api/extensions/enable-banking/health-probe/cron,replaced,"actor open_banking.health_probe, 30 4 * * * UTC (services/api/src/api/open_banking/jobs.py)"
 files,src/extensions/general/enable-banking/lib/consent-expiry-notification.ts,done,"services/api/src/api/open_banking/consent_expiry_notification.py (wraps the core mail; at the delta pin, banking.delta.08)"
 files,src/extensions/general/enable-banking/lib/account-currency.ts,done,"services/api/src/api/open_banking/account_currency.py (usable_currency public; at the delta pin, banking.delta.08)"
-files,src/lib/bank-sync/mirror-card-account.ts,done,"ported early by banking.api.01: services/api/src/api/open_banking/mirror_card_account.py; also web: apps/web/src/lib/bank-sync/mirror-card-account.ts (verbatim, banking.web.07); at the delta pin (banking.delta.07): services/api/src/api/open_banking/mirror_card_account.py and apps/web/src/lib/bank-sync/mirror-card-account.ts"
+files,src/lib/bank-sync/mirror-card-account.ts,done,ported early by banking.api.01: services/api/src/api/cash_accounts/mirror_card_account.py (moved to core by banking.api.10); also web: apps/web/src/lib/bank-sync/mirror-card-account.ts
 files,src/extensions/general/enable-banking/lib/session-revocation.ts,done,ported early by banking.api.01: services/api/src/api/open_banking/session_revocation.py (over auth's claim/finish RPC ports)
 files,src/lib/cash-accounts/configuration.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01 (readBankConfiguration, readBankCallbackConfiguration, finalizeBankCallback, buildBankChartAccounts) and banking.api.03 (saveBankAccountSelection + save_bank_account_selection RPC, disconnectBankConnection over the api.mcp.service.disconnect_bank_connection stub, attachSharedBankSession over api.auth.bank_session_attach): services/api/src/api/cash_accounts/configuration.py; the usage gate before a selection is saved (billing stub bank_accounts_selection_refusal)"
 db_objects,function:read_bank_configuration,done,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/cash_accounts/configuration.py read_bank_configuration_rpc; at the f55bc8614 pin (banking.delta.20): aggregator and bic in the snapshot
@@ -1097,7 +1097,7 @@ stubs,api.mcp.service.touch_connection,dropped,"deleted upstream at f55bc8614 wi
 stubs,api.mcp.service.revoke_by_handle,dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
 files,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/banking/test_transaction_book_engine_input.py
 files,src/app/api/transactions/[id]/book/__tests__/route.engine-input.json,done,"services/api/src/api/tests/banking/book.engine-input.json, copied verbatim"
-tests,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,"cases 5/5 (test_transaction_book_engine_input.py)"
+tests,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,cases 5/5 (test_transaction_book_engine_input.py)
 files,src/lib/transactions/filed-vat-categorize.ts,done,ported early by banking.api.01: services/api/src/api/transactions/filed_vat_categorize.py
 files,src/lib/transactions/__tests__/filed-vat-categorize.test.ts,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_lib.py
 tests,src/lib/transactions/__tests__/filed-vat-categorize.test.ts,done,cases 9/9 (test_filed_vat_categorize_lib.py)
@@ -1188,3 +1188,83 @@ stubs,web:apps/web/src/components/transactions/underlag-controller.ts,done,"impl
 stubs,web:apps/web/src/components/transactions/potential-matches.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
 stubs,web:apps/web/src/lib/transactions/salary-run-payouts.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
 stubs,web:apps/web/src/components/transactions/MatchVoucherDialog.tsx,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+files,src/app/api/bank/open-payments/banks/[bic]/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_bank
+files,src/app/api/bank/open-payments/banks/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_banks
+files,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py poll_connection
+files,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py restart_connection
+files,src/app/api/bank/open-payments/connections/[id]/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_connection, disconnect_connection"
+files,src/app/api/bank/open-payments/connections/[id]/select/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py select_accounts (after() is KeepAlive, background tasks of the response)"
+files,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py sync_connection
+files,src/app/api/bank/open-payments/connections/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_connections, start_connection"
+files,src/app/api/bank/open-payments/invites/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py create_invite
+files,src/app/api/bank/open-payments/switch-progress/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py switch_progress
+files,src/app/api/bank/connections/[id]/ledgers/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py change_ledgers
+files,src/app/api/bank/return/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py bank_return (GET /bank/return; the app origin must forward it, FOLLOWUPS)"
+files,src/app/api/bank/open-payments/sync/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_sync (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+files,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_switch_reminders (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+files,src/app/api/bank/open-payments/unended-consents/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_unended_consents (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+files,src/app/api/koppla/[token]/banks/[bic]/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_bank
+files,src/app/api/koppla/[token]/banks/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py list_link_banks
+files,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py poll_link_connection
+files,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py restart_link_connection
+files,src/app/api/koppla/[token]/connections/[id]/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_connection, abandon_link_connection"
+files,src/app/api/koppla/[token]/connections/[id]/select/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py select_link_accounts
+files,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py sync_link_connection
+files,src/app/api/koppla/[token]/connections/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_connection
+files,src/app/api/koppla/[token]/verification/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
+files,src/app/api/koppla/[token]/verification/start/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
+files,src/app/api/cash-accounts/[id]/archive/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py archive_cash_account
+files,src/app/api/cash-accounts/ledger-suggestions/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py list_ledger_suggestions
+files,src/lib/bank-feed/invites.ts,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_invites.py
+files,src/lib/bank-feed/invite-route.ts,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_invite_route.py
+files,src/lib/bank-feed/request-return.ts,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_request_return.py
+files,src/lib/bank-feed/return-url.ts,done,ported early by banking.api.10: services/api/src/api/transactions/bank_feed_return_url.py
+files,src/lib/cash-accounts/ledger-suggestions.ts,done,ported early by banking.api.10: services/api/src/api/cash_accounts/ledger_suggestions.py
+files,src/lib/cash-accounts/ledger-evidence.ts,done,ported early by banking.api.10: services/api/src/api/cash_accounts/ledger_evidence.py
+db_objects,function:cash_account_ledger_evidence,done,disposition=python_service services/api/src/api/cash_accounts/ledger_suggestions.py cash_account_ledger_evidence (the body verbatim)
+db_objects,function:cash_account_booked_rows,done,disposition=python_service services/api/src/api/cash_accounts/ledger_suggestions.py cash_account_booked_rows (the body verbatim)
+tests,src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_connection_ledgers_route.py; cases 10/10
+files,src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_connection_ledgers_route.py
+tests,src/app/api/bank/open-payments/__tests__/invites.test.ts,done,services/api/src/api/tests/banking/test_open_payments_invites_route.py; cases 8/8
+files,src/app/api/bank/open-payments/__tests__/invites.test.ts,done,services/api/src/api/tests/banking/test_open_payments_invites_route.py
+tests,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py; cases 19/19; CRON_SECRET and maxDuration have no counterpart, the keep-alive is pinned instead"
+files,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
+tests,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
+files,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
+tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; cases 1/5; dropped 1: CRON_SECRET (PLAN 4.5); the 3 cases that drive the real runUnendedConsentCron and revoke wait for the library, FOLLOWUPS banking.api.12"
+files,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron
+tests,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
+files,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py
+tests,src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_archive_route.py; cases 8/8
+files,src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_archive_route.py
+tests,src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_ledger_suggestions_route.py; cases 6/6
+files,src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_ledger_suggestions_route.py
+tests,src/app/api/koppla/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_koppla_routes.py; cases 18/18; maxDuration has no counterpart
+files,src/app/api/koppla/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_koppla_routes.py
+routes,src/app/api/bank/open-payments/banks/[bic]/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_bank
+routes,src/app/api/bank/open-payments/banks/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_banks
+routes,src/app/api/bank/open-payments/connections/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py poll_connection
+routes,src/app/api/bank/open-payments/connections/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py restart_connection
+routes,src/app/api/bank/open-payments/connections/[id]/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_connection, disconnect_connection"
+routes,src/app/api/bank/open-payments/connections/[id]/select/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py select_accounts (after() is KeepAlive, background tasks of the response)"
+routes,src/app/api/bank/open-payments/connections/[id]/sync/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py sync_connection
+routes,src/app/api/bank/open-payments/connections/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_connections, start_connection"
+routes,src/app/api/bank/open-payments/invites/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py create_invite
+routes,src/app/api/bank/open-payments/switch-progress/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py switch_progress
+routes,src/app/api/bank/connections/[id]/ledgers/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py change_ledgers
+routes,src/app/api/bank/return/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py bank_return (GET /bank/return; the app origin must forward it, FOLLOWUPS)"
+routes,src/app/api/bank/open-payments/sync/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_sync (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+routes,src/app/api/bank/open-payments/switch-reminders/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_switch_reminders (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+routes,src/app/api/bank/open-payments/unended-consents/cron/route.ts,done,banking.api.10: services/api/src/api/transactions/jobs.py run_open_payments_unended_consents (PLAN 4.5: no HTTP route; the actor waits in cron_placeholders until its library is ported)
+routes,src/app/api/koppla/[token]/banks/[bic]/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_bank
+routes,src/app/api/koppla/[token]/banks/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py list_link_banks
+routes,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py poll_link_connection
+routes,src/app/api/koppla/[token]/connections/[id]/restart/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py restart_link_connection
+routes,src/app/api/koppla/[token]/connections/[id]/route.ts,done,"banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_connection, abandon_link_connection"
+routes,src/app/api/koppla/[token]/connections/[id]/select/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py select_link_accounts
+routes,src/app/api/koppla/[token]/connections/[id]/sync/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py sync_link_connection
+routes,src/app/api/koppla/[token]/connections/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_connection
+routes,src/app/api/koppla/[token]/verification/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_verification
+routes,src/app/api/koppla/[token]/verification/start/route.ts,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py start_link_verification
+routes,src/app/api/cash-accounts/[id]/archive/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py archive_cash_account
+routes,src/app/api/cash-accounts/ledger-suggestions/route.ts,done,banking.api.10: services/api/src/api/cash_accounts/endpoints.py list_ledger_suggestions

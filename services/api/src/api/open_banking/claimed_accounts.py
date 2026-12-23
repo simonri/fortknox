@@ -13,7 +13,7 @@ company must never be tucked out of sight.
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from api.open_banking.mirror_card_account import is_mirror_card_account
+from api.cash_accounts.mirror_card_account import is_mirror_card_account
 
 
 def partition_by_claim[T: Mapping[str, Any]](accounts: Sequence[T]) -> tuple[list[T], list[T]]:

@@ -46,6 +46,7 @@ from starlette.responses import JSONResponse, Response
 from api.auth.rate_limit_http import check_rate_limit
 from api.cash_accounts import configuration
 from api.cash_accounts import service as cash_accounts_service
+from api.cash_accounts.mirror_card_account import is_mirror_card_account, is_synced_account
 from api.cash_accounts.selection_refusal import bank_account_label, iban_last4, ledger_synced_elsewhere_message
 from api.common import zod
 from api.common.errors import error_response
@@ -82,7 +83,6 @@ from api.open_banking.bank_sync import (
 )
 from api.open_banking.claimed_accounts import has_selectable_accounts
 from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE
-from api.open_banking.mirror_card_account import is_mirror_card_account, is_synced_account
 from api.open_banking.open_payments_sibling import find_open_payments_sibling, open_payments_sibling_message
 from api.open_banking.prefill_credentials import build_prefilled_credentials, wants_company_id
 from api.open_banking.psu_headers import psu_headers_of

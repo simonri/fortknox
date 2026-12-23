@@ -12,9 +12,9 @@ from collections.abc import Set as AbstractSet
 from datetime import UTC, date, datetime
 from typing import Any
 
+from api.cash_accounts.mirror_card_account import is_synced_account
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.open_banking.history_window import parse_utc_day
-from api.open_banking.mirror_card_account import is_synced_account
 
 SYNC_DUE_AFTER_MS = 23 * 60 * 60 * 1000
 INCREMENTAL_LOOKBACK_DAYS = 7

@@ -217,3 +217,26 @@ api.bookkeeping.vat_entries.vat_account_nature,bookkeeping,banking.delta.19,"src
 api.bookkeeping.invoice_clearing.clears_an_invoice,bookkeeping,banking.delta.19,"src/lib/bookkeeping/invoice-clearing.ts (port/bookkeeping's text, verbatim: at the merge take theirs)"
 api.agent.suggestion_log.business_account.business_account_of_lines,agent,banking.delta.19,"src/lib/suggestion-log/business-account.ts (the TS body, two pure functions: agent.api.25 closes the row on it)"
 api.bookkeeping.invoice_entries.books_foreign_amount_as_kronor,bookkeeping,banking.api.01,"src/lib/bookkeeping/bank-booking-context.ts:booksForeignAmountAsKronor (port/bookkeeping's text, verbatim: at the merge take theirs)"
+api.transactions.bank_feed_service.list_bank_feed_banks,banking,banking.api.10,src/lib/bank-feed/service.ts:listBankFeedBanks
+api.transactions.bank_feed_service.get_bank_feed_bank_details,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedBankDetails
+api.transactions.bank_feed_service.get_bank_feed_overview,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedOverview
+api.transactions.bank_feed_service.get_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:getBankFeedConnection
+api.transactions.bank_feed_service.start_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:startBankFeedConsent
+api.transactions.bank_feed_service.poll_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:pollBankFeedConsent
+api.transactions.bank_feed_service.restart_bank_feed_consent,banking,banking.api.10,src/lib/bank-feed/service.ts:restartBankFeedConsent
+api.transactions.bank_feed_service.select_bank_feed_accounts,banking,banking.api.10,src/lib/bank-feed/service.ts:selectBankFeedAccounts
+api.transactions.bank_feed_service.sync_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:syncBankFeedConnection
+api.transactions.bank_feed_service.disconnect_bank_feed_connection,banking,banking.api.10,src/lib/bank-feed/service.ts:disconnectBankFeedConnection
+api.transactions.bank_feed_door.open_bank_feed_door,banking,banking.api.10,src/lib/bank-feed/door.ts:openBankFeedDoor
+api.transactions.bank_feed_cron.run_open_payments_cron,banking,banking.api.10,src/lib/bank-feed/cron.ts:runOpenPaymentsCron (part 2 of banking.api.10)
+api.transactions.bank_feed_cron.run_unended_consent_cron,banking,banking.api.10,src/lib/bank-feed/unended-consents.ts:runUnendedConsentCron
+api.transactions.bank_feed_switch_campaign.get_bank_switch_progress,banking,banking.api.10,src/lib/bank-feed/switch-campaign.ts:getBankSwitchProgress
+api.transactions.bank_feed_switch_notifications.run_bank_switch_reminder_cron,banking,banking.api.10,src/lib/bank-feed/switch-notifications.ts:runBankSwitchReminderCron
+api.cash_accounts.ledger_change.change_bank_account_ledgers,banking,banking.api.10,src/lib/cash-accounts/ledger-change.ts:changeBankAccountLedgers
+api.transactions.payments.order_availability.get_payments_readiness,banking,banking.api.10,src/lib/payments/orders/availability.ts:getPaymentsReadiness
+api.transactions.payments.order_availability.get_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:getCompanyPaymentVerification
+api.transactions.payments.order_availability.start_company_payment_verification,banking,banking.api.10,src/lib/payments/orders/availability.ts:startCompanyPaymentVerification
+api.transactions.payments.order_sync.sync_payment_order_statuses,banking,banking.api.10,src/lib/payments/orders/sync.ts:syncPaymentOrderStatuses
+api.transactions.payments.order_outcome_notify.notify_failed_payments,banking,banking.api.10,src/lib/payments/orders/outcome-notify.ts:notifyFailedPayments
+api.transactions.payments.order_verification_sweep.sweep_payment_verifications,banking,banking.api.10,src/lib/payments/orders/verification-sweep.ts:sweepPaymentVerifications
+api.transactions.bank_return_bounce.is_return_bounce_target,mcp,banking.api.10,src/lib/connect/return-bounce.ts (the whole file as a value copy; core may not import api.mcp: mcp.api.08 closes the row on it)

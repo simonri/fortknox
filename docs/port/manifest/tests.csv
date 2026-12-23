@@ -111,12 +111,12 @@ src/app/api/auth/password-reset/__tests__/route.test.ts,test,auth,5,101,done,"se
 src/app/api/auth/session-token/__tests__/route.test.ts,test,auth,4,88,dropped,cases 0/4: the route is replaced (the SPA holds its Auth0 token)
 src/app/api/auth/signup/__tests__/route.test.ts,test,auth,14,256,done,delta b0b481b9d..f55bc8614: +65/-0; services/api/src/api/tests/auth/test_signup_routes.py; cases 14/14
 src/app/api/auth/sso/__tests__/route.test.ts,test,auth,4,77,dropped,cases 0/4: the route is replaced by Universal Login connections
-src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,test,banking,10,162,todo,
-src/app/api/bank/open-payments/__tests__/invites.test.ts,test,banking,8,138,todo,
-src/app/api/bank/open-payments/__tests__/routes.test.ts,test,banking,19,291,todo,
-src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,test,banking,5,84,todo,
-src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,banking,5,183,todo,
-src/app/api/bank/return/__tests__/route.test.ts,test,banking,5,62,todo,
+src/app/api/bank/connections/[id]/ledgers/__tests__/route.test.ts,test,banking,10,162,done,services/api/src/api/tests/banking/test_bank_connection_ledgers_route.py; cases 10/10
+src/app/api/bank/open-payments/__tests__/invites.test.ts,test,banking,8,138,done,services/api/src/api/tests/banking/test_open_payments_invites_route.py; cases 8/8
+src/app/api/bank/open-payments/__tests__/routes.test.ts,test,banking,19,291,done,"services/api/src/api/tests/banking/test_open_payments_routes.py; cases 19/19; CRON_SECRET and maxDuration have no counterpart, the keep-alive is pinned instead"
+src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,test,banking,5,84,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
+src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,banking,5,183,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; cases 1/5; dropped 1: CRON_SECRET (PLAN 4.5); the 3 cases that drive the real runUnendedConsentCron and revoke wait for the library, FOLLOWUPS banking.api.12"
+src/app/api/bank/return/__tests__/route.test.ts,test,banking,5,62,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 src/app/api/betala/__tests__/routes.test.ts,test,banking,20,366,todo,
 src/app/api/billing/__tests__/checkout.test.ts,test,billing,30,666,todo,
 src/app/api/billing/__tests__/invoices.test.ts,test,billing,6,173,todo,
@@ -230,11 +230,11 @@ src/app/api/calendar/feed/[token]/__tests__/route.test.ts,test,tax,8,146,todo,
 src/app/api/calendar/feed/__tests__/route.test.ts,test,tax,12,218,todo,
 src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,167,done,cases 10/10 (test_cash_account_delete_route.py)
 src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,315,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 24/24 (test_cash_account_update_route.py)
-src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,banking,8,152,todo,
+src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,banking,8,152,done,services/api/src/api/tests/banking/test_cash_account_archive_route.py; cases 8/8
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,banking,10,163,done,cases 10/10 (test_cash_account_primary_route.py)
 src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py; plus the it.each of 10 rows)
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
-src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,banking,6,168,todo,
+src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,banking,6,168,done,services/api/src/api/tests/banking/test_ledger_suggestions_route.py; cases 6/6
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)
 src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,tenancy,7,118,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 7/7
 src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,142,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 9/9 (BANK_SWITCH_* statuses behind_pin)
@@ -472,7 +472,7 @@ src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,test,invoi
 src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,38,872,delta,delta b0b481b9d..f55bc8614: +581/-16; cases 13/13 (test_recurring_run_and_cron.py TestRecurringCron/TestRecurringCronBillingPeriod; plus the hourly UTC trigger pinned)
 src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,104,delta,delta b0b481b9d..f55bc8614: +67/-126; cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,12,363,delta,delta b0b481b9d..f55bc8614: +32/-1; cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
-src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,todo,
+src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,done,services/api/src/api/tests/banking/test_koppla_routes.py; cases 18/18; maxDuration has no counterpart
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,todo,
 src/app/api/legal/accept/__tests__/route.test.ts,test,workspace,7,88,todo,
 src/app/api/mcp-oauth/authorize/__tests__/route.allowlist.test.ts,test,mcp,6,236,todo,

@@ -27,6 +27,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.cash_accounts.mirror_card_account import is_synced_account
 from api.events.bus import event_bus
 from api.open_banking import sync_lease as lease
 from api.open_banking.api_client import (
@@ -45,7 +46,6 @@ from api.open_banking.bank_sync import (
   persist_bank_sync_failure,
 )
 from api.open_banking.cron_plan import incremental_lookback_days, to_ms
-from api.open_banking.mirror_card_account import is_synced_account
 from api.open_banking.rate_limit_message import retry_after_seconds
 from api.open_banking.run_connection_sync import run_connection_sync
 from api.open_banking.sync_failure_event import emit_bank_sync_failed

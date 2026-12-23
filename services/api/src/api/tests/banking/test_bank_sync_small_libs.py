@@ -9,8 +9,8 @@
 from typing import Any
 
 from api.cash_accounts.ledger_slots import bank_ledger_name, holder_adoptable_by, overflow_ledger_slots, payment_details_point_at, seeded_row_belongs_to_another
+from api.cash_accounts.mirror_card_account import MIRROR_CARD_ACCOUNT_NAMES, is_mirror_card_account, is_synced_account
 from api.open_banking.initial_sync_error import INITIAL_SYNC_DEFERRED, INITIAL_SYNC_INCOMPLETE, INITIAL_SYNC_TIMEOUT, classify_initial_sync_error
-from api.open_banking.mirror_card_account import MIRROR_CARD_ACCOUNT_NAMES, is_mirror_card_account, is_synced_account
 
 
 class TestClassifyInitialSyncError:
