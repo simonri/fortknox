@@ -9,6 +9,14 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.settings import settings
+
+
+def current_app_version() -> str | None:
+  """src/lib/reports/app-version.ts currentAppVersion (behaving stub until reports.api.02): the running software version,
+  stamped on räkenskapsinformation that BFNAR 2013:2 p. 9.16 wants dated. The commit SHA's first 12 characters, None
+  off a deploy. The deployed commit is FORTKNOX_RELEASE where Accounted read VERCEL_GIT_COMMIT_SHA."""
+  return settings.RELEASE[:12] if settings.RELEASE else None
 
 
 async def record_app_release(raw_version: str | None) -> str | None:

@@ -968,7 +968,7 @@ files,src/lib/core/bookkeeping/correction-paths.ts,done,"apps/web/src/lib/bookke
 files,src/lib/core/bookkeeping/__tests__/correction-paths.test.ts,done,apps/web/src/lib/bookkeeping/correction-paths.test.ts; cases 15/15 (periodLockVerdict is a test-local reduction; the server verdict is api.bookkeeping.period_status); the server lists are pinned by test_parity_bookkeeping_api16_part3.py
 tests,src/lib/core/bookkeeping/__tests__/correction-paths.test.ts,done,apps/web/src/lib/bookkeeping/correction-paths.test.ts; cases 15/15 (periodLockVerdict is a test-local reduction; the server verdict is api.bookkeeping.period_status); the server lists are pinned by test_parity_bookkeeping_api16_part3.py
 files,src/lib/bookkeeping/result-account-ranges.ts,done,"also web: apps/web/src/lib/bookkeeping/result-account-ranges.ts (copied by bookkeeping.delta.01 for the verifikat page's basDeferralDirection); the server port is bookkeeping.api.15's; server port ported early by bookkeeping.delta.02: services/api/src/api/bookkeeping/result_account_ranges.py (the Ny periodisering target_account refine), cases in tests/bookkeeping/test_accrual_due_date.py"
-files,src/lib/core/bookkeeping/voucher-owner.ts,todo,"also web: apps/web/src/lib/bookkeeping/voucher-owner.ts (the VoucherOwner types, copied by bookkeeping.delta.01, and VOUCHER_OWNER_SOURCES with mayHaveVoucherOwner, copied by bookkeeping.delta.06 for JournalEntryList); the resolver is bookkeeping.api.17's"
+files,src/lib/core/bookkeeping/voucher-owner.ts,done,"services/api/src/api/bookkeeping/voucher_owner.py (each read in its savepoint; a refused read answers no owner, as the TS); also web: apps/web/src/lib/bookkeeping/voucher-owner.ts (the VoucherOwner types, copied by bookkeeping.delta.01, and VOUCHER_OWNER_SOURCES with mayHaveVoucherOwner, copied by bookkeeping.delta.06 for JournalEntryList); the resolver is bookkeeping.api.17's"
 files,src/lib/core/bookkeeping/date-fixed-source-types.ts,done,"services/api/src/api/bookkeeping/storno_target.py DATE_FIXED_SOURCE_TYPES (read by journal_entry_corrections.py), pinned by test_parity_bookkeeping_api16_part3.py; also web: inlined in apps/web/src/lib/bookkeeping/correction-paths.ts"
 chunks,bookkeeping.delta.01,done,"7 of 7 delta rows closed (part 1: packs/README, undo-year-end-closing, the verifikat, list, loading and periodiseringar pages; part 2: the årsredovisning page and its pages row); web only, no test cases in the chunk"
 stubs,web:source-pin suites waiting on bookkeeping.delta.01,done,"bookkeeping.delta.01 is done, so waitingFor no longer names it; the -detail-loading-states.test.ts bookkeeping list case (LIST_LOADING_AT_PREVIOUS_PIN) is green"
@@ -1726,3 +1726,34 @@ files,src/lib/core/bookkeeping/__tests__/storno-target.test.ts,done,services/api
 tests,src/lib/core/bookkeeping/__tests__/storno-target.test.ts,done,services/api/src/api/tests/bookkeeping/test_storno_target.py; cases 27/27 on real periods and verifikat; parity test_parity_bookkeeping_api17.py over 3000 cases of correctionDateInFirstOpenPeriod
 files,src/lib/core/bookkeeping/__tests__/voucher-gaps.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_gaps.py; cases 16/16 on real rows (detect_voucher_gaps itself answers, so the leading gap before A97 is listed too; the RLS refusal is write_allowed=False)"
 tests,src/lib/core/bookkeeping/__tests__/voucher-gaps.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_gaps.py; cases 16/16 on real rows (detect_voucher_gaps itself answers, so the leading gap before A97 is listed too; the RLS refusal is write_allowed=False)"
+files,src/lib/core/bookkeeping/year-end-business-events.ts,done,services/api/src/api/bookkeeping/year_end_business_events.py; parity test_parity_bookkeeping_api17_part2.py; no caller of the close events until the posting port (bookkeeping.api.18)
+files,src/lib/core/documents/staged-upload.ts,done,services/api/src/api/bookkeeping/staged_upload.py (re-exported from api.bookkeeping.service)
+files,src/lib/links/link-basis.ts,done,services/api/src/api/bookkeeping/link_basis.py; parity test_parity_bookkeeping_api17_part2.py; also web: apps/web/src/lib/links/link-basis.ts (the vocabulary the browser reads)
+files,src/lib/links/stamp.ts,done,services/api/src/api/bookkeeping/link_stamp.py; ported early by bookkeeping.api.17; committingOperationId is a behaving stub of agent.api.24
+files,src/lib/posting/mapping-version.ts,done,services/api/src/api/bookkeeping/mapping_version.py; ported early by bookkeeping.api.17; parity test_parity_bookkeeping_api17_part2.py; currentAppVersion is a behaving stub of reports.api.02
+files,src/lib/core/bookkeeping/__tests__/voucher-owner.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_owner.py; cases 21/21 on real rows (plus the component, nedskrivning and refused-read cases); reversal-hooks classification case unskipped"
+tests,src/lib/core/bookkeeping/__tests__/voucher-owner.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_owner.py; cases 21/21 on real rows (plus the component, nedskrivning and refused-read cases); reversal-hooks classification case unskipped"
+files,src/lib/core/documents/__tests__/staged-upload.test.ts,done,services/api/src/api/tests/bookkeeping/test_staged_upload.py; cases 5/5
+tests,src/lib/core/documents/__tests__/staged-upload.test.ts,done,services/api/src/api/tests/bookkeeping/test_staged_upload.py; cases 5/5
+files,src/lib/core/documents/__tests__/underlag-counts.test.ts,done,services/api/src/api/tests/bookkeeping/test_underlag_counts.py; cases 3/3 on real rows
+tests,src/lib/core/documents/__tests__/underlag-counts.test.ts,done,services/api/src/api/tests/bookkeeping/test_underlag_counts.py; cases 3/3 on real rows
+files,src/lib/links/__tests__/link-basis.test.ts,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
+tests,src/lib/links/__tests__/link-basis.test.ts,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
+files,src/lib/links/__tests__/link-basis-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
+tests,src/lib/links/__tests__/link-basis-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
+files,src/lib/links/__tests__/link-writer-scan.ts,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
+tests,src/lib/links/__tests__/link-writer-scan.ts,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
+stubs,api.bookkeeping.service.read_uploaded_file,done,ported: services/api/src/api/bookkeeping/staged_upload.py
+stubs,api.bookkeeping.service.count_underlag_for_journal_entries,done,"ported: services/api/src/api/bookkeeping/underlag_counts.py, wrapped in a savepoint by service"
+stubs,api.bookkeeping.service.link_basis_columns,done,ported: services/api/src/api/bookkeeping/link_stamp.py (bookkeeping.api.17)
+stubs,api.bookkeeping.link_basis.RULE_LINK_BASES,done,ported: services/api/src/api/bookkeeping/link_basis.py
+stubs,web:apps/web/src/lib/links/link-basis.ts RULE_LINK_BASES,done,ported: apps/web/src/lib/links/link-basis.ts
+stubs,api.bookkeeping.posting_port.link_basis_columns,done,ported: services/api/src/api/bookkeeping/link_stamp.py
+stubs,api.bookkeeping.posting_port.posting_evidence,done,ported: services/api/src/api/bookkeeping/year_end_business_events.py
+stubs,api.bookkeeping.posting_port.mapping_version,done,ported: services/api/src/api/bookkeeping/mapping_version.py
+stubs,api.bookkeeping.posting_port.year_end_storno_business_event,done,ported: services/api/src/api/bookkeeping/year_end_business_events.py
+stubs,api.bookkeeping.voucher_owner.VOUCHER_OWNER_SOURCES,done,ported: services/api/src/api/bookkeeping/voucher_owner.py
+stubs,api.bookkeeping.voucher_owner.resolve_voucher_owner,done,ported: services/api/src/api/bookkeeping/voucher_owner.py
+stubs,api.bookkeeping.service.is_company_folder_object,done,ported: services/api/src/api/bookkeeping/storage_key.py (bookkeeping.delta.28)
+stubs,api.bookkeeping.link_basis.link_basis_for_reconciliation_method,done,ported: services/api/src/api/bookkeeping/link_basis.py
+chunks,bookkeeping.api.17,done,

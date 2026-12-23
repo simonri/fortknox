@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from api.bookkeeping import documents_bucket
+from api.bookkeeping import documents_bucket, underlag_counts
 from api.bookkeeping import service as bookkeeping
 from api.bookkeeping.documents_bucket import StoredBlob
 from api.common.structured_errors import get_error_entry
@@ -450,8 +450,20 @@ class InvoiceRefs:
 @pytest.fixture
 def invoice_refs(monkeypatch: pytest.MonkeyPatch) -> InvoiceRefs:
   fake = InvoiceRefs()
-  monkeypatch.setattr(bookkeeping, "get_invoice_references_for_journal_entries", fake)
+  monkeypatch.setattr(underlag_counts, "get_invoice_references_for_journal_entries", fake)
   return fake
+
+
+def fail_reads(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, table: str) -> None:
+  """Every read of `table` fails from here on."""
+  real = session.execute
+
+  async def execute(statement: Any, *args: Any, **kwargs: Any) -> Any:
+    if f"FROM {table}" in str(statement):
+      raise RuntimeError("boom")
+    return await real(statement, *args, **kwargs)
+
+  monkeypatch.setattr(session, "execute", execute)
 
 
 async def entries(session: AsyncSession, tenant: Seeded, n: int) -> list[UUID]:
@@ -573,29 +585,15 @@ class TestCounts:
     assert data == {str(a): 1}
 
   async def test_returns_500_when_a_lookup_fails(
-    self, client: httpx.AsyncClient, tenant: Seeded, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    real = bookkeeping._underlag_rows
-
-    async def failing(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-      if "FROM document_attachments" in sql:
-        raise RuntimeError("boom")
-      return await real(session, sql, params)
-
-    monkeypatch.setattr(bookkeeping, "_underlag_rows", failing)
+    fail_reads(session, monkeypatch, "document_attachments")
     assert (await client.get(counts_url([JE_ID]))).status_code == 500
 
   async def test_returns_500_when_the_inget_underlag_kravs_read_fails(
-    self, client: httpx.AsyncClient, tenant: Seeded, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, tenant: Seeded, session: AsyncSession, invoice_refs: InvoiceRefs, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    real = bookkeeping._underlag_rows
-
-    async def failing(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-      if "FROM journal_entry_no_doc_required" in sql:
-        raise RuntimeError("boom")
-      return await real(session, sql, params)
-
-    monkeypatch.setattr(bookkeeping, "_underlag_rows", failing)
+    fail_reads(session, monkeypatch, "journal_entry_no_doc_required")
     assert (await client.get(counts_url([JE_ID]))).status_code == 500
 
   async def test_reports_customer_invoices_pointing_at_an_entry_apart_from_document_counts(

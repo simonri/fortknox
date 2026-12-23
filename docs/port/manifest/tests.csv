@@ -2882,7 +2882,7 @@ src/lib/core/bookkeeping/__tests__/storno-service.test.ts,test,bookkeeping,84,22
 src/lib/core/bookkeeping/__tests__/storno-target.test.ts,test,bookkeeping,27,310,done,services/api/src/api/tests/bookkeeping/test_storno_target.py; cases 27/27 on real periods and verifikat; parity test_parity_bookkeeping_api17.py over 3000 cases of correctionDateInFirstOpenPeriod
 src/lib/core/bookkeeping/__tests__/voucher-delete-guard.test.ts,test,bookkeeping,11,148,done,ported early by bookkeeping.delta.03: services/api/src/api/tests/bookkeeping/test_voucher_delete_guard.py; cases 11/11 (the it.each is 1; plus a real-Postgres read that fails)
 src/lib/core/bookkeeping/__tests__/voucher-gaps.test.ts,test,bookkeeping,16,304,done,"services/api/src/api/tests/bookkeeping/test_voucher_gaps.py; cases 16/16 on real rows (detect_voucher_gaps itself answers, so the leading gap before A97 is listed too; the RLS refusal is write_allowed=False)"
-src/lib/core/bookkeeping/__tests__/voucher-owner.test.ts,test,bookkeeping,21,297,todo,
+src/lib/core/bookkeeping/__tests__/voucher-owner.test.ts,test,bookkeeping,21,297,done,"services/api/src/api/tests/bookkeeping/test_voucher_owner.py; cases 21/21 on real rows (plus the component, nedskrivning and refused-read cases); reversal-hooks classification case unskipped"
 src/lib/core/bookkeeping/__tests__/year-end-invariants.pg.test.ts,pg_test,closing,6,253,done,services/api/src/api/tests/bookkeeping/test_pg_year_end_invariants.py; cases 6/6
 src/lib/core/bookkeeping/__tests__/year-end-service.engine-input.test.ts,test,bookkeeping,6,510,done,"new at f55bc8614; services/api/src/api/tests/bookkeeping/test_year_end_service_engine_input.py; cases 6/6, all behind_pin, strict xfail, until bookkeeping.delta.28 brings year-end-service.ts to head; 3 of them also needs_stub api.bookkeeping.posting_mode.posting_events_mode (bookkeeping.api.18); all six green against an uncommitted draft; bookkeeping.delta.26"
 src/lib/core/bookkeeping/__tests__/year-end-service.test.ts,test,bookkeeping,89,2311,done,delta b0b481b9d..f55bc8614: +631/-19; services/api/src/api/tests/bookkeeping/test_year_end_service.py; cases 89/89 (bookkeeping.delta.26; behind_pin lifted by bookkeeping.delta.28)
@@ -2891,11 +2891,11 @@ src/lib/core/documents/__tests__/document-immutability.pg.test.ts,pg_test,docume
 src/lib/core/documents/__tests__/document-service.test.ts,test,bookkeeping,100,2150,done,"delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 2): services/api/src/api/tests/bookkeeping/test_document_content.py (31) + test_document_service.py (75, of them 4 Fortknox-only: a failing deferred emit, a rolled-back delete, the bucket's name order, an inbox item changed mid-delete, part 3 added three on removing shared files); cases 102/102"
 src/lib/core/documents/__tests__/link-to-journal-entry.test.ts,test,bookkeeping,4,72,done,services/api/src/api/tests/bookkeeping/test_link_to_journal_entry.py; cases 4/4 (real rows)
 src/lib/core/documents/__tests__/office-magic-bytes.test.ts,test,bookkeeping,4,47,done,services/api/src/api/tests/bookkeeping/test_office_magic_bytes.py; cases 4/4
-src/lib/core/documents/__tests__/staged-upload.test.ts,test,bookkeeping,5,88,todo,
+src/lib/core/documents/__tests__/staged-upload.test.ts,test,bookkeeping,5,88,done,services/api/src/api/tests/bookkeeping/test_staged_upload.py; cases 5/5
 src/lib/core/documents/__tests__/storage-key.test.ts,test,bookkeeping,22,208,done,services/api/src/api/tests/bookkeeping/test_storage_key.py; cases 24/24; ported early by bookkeeping.delta.28
 src/lib/core/documents/__tests__/storage-proxy.test.ts,test,bookkeeping,20,259,done,"delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 2): services/api/src/api/tests/bookkeeping/test_storage_proxy_helpers.py; cases 20/20 (the rewrite's app URL is passed explicitly, both origins are FORTKNOX_API_BASE_URL in Fortknox)"
 src/lib/core/documents/__tests__/supplier-invoice-underlag.test.ts,test,bookkeeping,19,518,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 2): services/api/src/api/tests/bookkeeping/test_supplier_invoice_underlag.py; cases 19/19 (real rows; the embed FK-name case is the entry's own period vs a locked period whose closing_entry_id is the entry)
-src/lib/core/documents/__tests__/underlag-counts.test.ts,test,bookkeeping,3,86,todo,
+src/lib/core/documents/__tests__/underlag-counts.test.ts,test,bookkeeping,3,86,done,services/api/src/api/tests/bookkeeping/test_underlag_counts.py; cases 3/3 on real rows
 src/lib/cron/__tests__/run-ledger.test.ts,test,events,14,144,done,"services/api/src/api/tests/events/test_run_ledger.py; cases 14/14 (real cron_runs; a refusing or hanging client in place of the mocked one), plus a start with no limit whose warning carries limitMs None"
 src/lib/cron/__tests__/schedule.test.ts,test,events,8,82,done,services/api/src/api/tests/events/test_cron_schedule.py; cases 8/8 (plus the parity of SCHEDULED_JOBS with crons.csv)
 src/lib/cron/__tests__/watch.test.ts,test,events,28,470,done,"services/api/src/api/tests/events/test_cron_watch.py; cases 28/28 (real cron_runs; the two RPCs answered as the TS mocked them, their SQL ports tested at the end)"
@@ -3626,9 +3626,9 @@ src/lib/invoices/transports/__tests__/connector.test.ts,test,invoicing,14,271,de
 src/lib/invoices/transports/__tests__/index.test.ts,test,invoicing,3,54,delta,"delta b0b481b9d..f55bc8614: +8/-5; cases 3/3 (test_peppol_connector_transport.py, plus one port-only PortStub case)"
 src/lib/legal/__tests__/acceptance.test.ts,test,workspace,10,102,todo,
 src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,todo,
-src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,todo,
-src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,todo,
-src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,todo,
+src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
+src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
+src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
 src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,todo,
 src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,todo,
 src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7

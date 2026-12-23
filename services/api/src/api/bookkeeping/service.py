@@ -2,7 +2,7 @@
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar, Literal, TypedDict
@@ -51,8 +51,12 @@ from api.bookkeeping.journal_rpc import cancel_orphaned_entry as cancel_orphaned
 from api.bookkeeping.journal_rpc import commit_journal_entry as commit_journal_entry
 from api.bookkeeping.journal_rpc import next_voucher_number as next_voucher_number
 from api.bookkeeping.link_basis import LinkBasisColumns as LinkBasisColumns
+from api.bookkeeping.link_stamp import link_basis_columns as link_basis_columns
 from api.bookkeeping.packs import PackSyncResult as PackSyncResult
 from api.bookkeeping.packs import sync_system_packs as sync_system_packs
+from api.bookkeeping.staged_upload import UploadedFile as UploadedFile
+from api.bookkeeping.staged_upload import UploadedFileResult as UploadedFileResult
+from api.bookkeeping.staged_upload import read_uploaded_file as read_uploaded_file
 from api.bookkeeping.storage_key import DocumentObjectDownload as DocumentObjectDownload
 from api.bookkeeping.storage_key import StoredObject as StoredObject
 from api.bookkeeping.storage_key import document_storage_path_candidates as document_storage_path_candidates
@@ -73,6 +77,7 @@ from api.bookkeeping.storage_proxy import resolve_upstream_storage_url as resolv
 from api.bookkeeping.storage_proxy import storage_token_from_authorization as storage_token_from_authorization
 from api.bookkeeping.storage_proxy import to_same_origin_storage_request as to_same_origin_storage_request
 from api.bookkeeping.supplier_invoice_underlag import sweep_floating_supplier_invoice_documents as sweep_floating_supplier_invoice_documents
+from api.bookkeeping.underlag_counts import UnderlagCounts as UnderlagCounts
 from api.bookkeeping.validate_period_duration import parse_date_parts as parse_date_parts
 from api.bookkeeping.validate_period_duration import validate_period_duration as validate_period_duration
 from api.common.database_refusal import database_refusal
@@ -1576,108 +1581,13 @@ async def get_invoice_references_for_journal_entries(session: AsyncSession, comp
   return await port(session, company_id, journal_entry_ids)
 
 
-def link_basis_columns(door: str, evidence: Mapping[str, Any] | None = None) -> LinkBasisColumns:
-  """src/lib/links/stamp.ts linkBasisColumns (behaving stub until bookkeeping.api.18, which validates the evidence): the
-  link_basis / link_evidence columns a writer spreads into the write that creates a link. A person's door becomes
-  client_asserted on a machine credential and system_derived on cron or system, as resolveLinkBasis; the
-  pending-operation scope (agent_proposed_user_approved) is the owner's to add with its commit scope."""
-  from api.bookkeeping.actor_context import get_actor
-  from api.common.link_basis import door_link_basis
-
-  actor = get_actor()
-  kept = {key: value for key, value in (evidence or {}).items() if value is not None}
-  return {"link_basis": door_link_basis(door, actor.type if actor is not None else None), "link_evidence": kept or None}
-
-
-# underlag-counts.ts: ids per read, the size every caller has used since the counts route capped it there.
-UNDERLAG_COUNTS_CHUNK = 50
-
-
-async def _underlag_rows(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-  """One read of countUnderlagForJournalEntries; a failed read raises (the TS threw the first read error)."""
-  from sqlalchemy import text
+async def count_underlag_for_journal_entries(session: AsyncSession, company_id: UUID | str, journal_entry_ids: Sequence[str]) -> UnderlagCounts:
+  """underlag_counts.count_underlag_for_journal_entries in a savepoint: a read that fails raises (the TS threw the first
+  read error) and leaves the request's transaction usable for the 500 it becomes."""
+  from api.bookkeeping import underlag_counts
 
   async with session.begin_nested():
-    return [dict(r) for r in (await session.execute(text(sql), params)).mappings().all()]
-
-
-async def count_underlag_for_journal_entries(session: AsyncSession, company_id: UUID | str, journal_entry_ids: list[str]) -> dict[str, dict[str, Any]]:
-  """src/lib/core/documents/underlag-counts.ts countUnderlagForJournalEntries (behaving stub until bookkeeping.api.17):
-  per requested entry, `counts` (distinct underlag documents: direct attachments plus the ANCHORED documents of
-  supplier invoices that reference the entry, BFL 5 kap 7 §), `invoice_references` (customer invoices pointing at it)
-  and `no_doc_required` (the "Inget underlag krävs" reason). Entries with none are absent. The ids must already be
-  validated UUIDs."""
-  out: dict[str, dict[str, Any]] = {"counts": {}, "invoice_references": {}, "no_doc_required": {}}
-  for start in range(0, len(journal_entry_ids), UNDERLAG_COUNTS_CHUNK):
-    ids = list(journal_entry_ids[start : start + UNDERLAG_COUNTS_CHUNK])
-    values = {"c": str(company_id), "ids": ids}
-    direct = await _underlag_rows(
-      session,
-      """
-        SELECT id, journal_entry_id FROM document_attachments
-        WHERE company_id = CAST(:c AS uuid) AND is_current_version = true AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
-      """,
-      values,
-    )
-    si = await _underlag_rows(
-      session,
-      """
-        SELECT si.document_id, si.registration_journal_entry_id, si.payment_journal_entry_id, d.journal_entry_id AS document_journal_entry_id
-        FROM supplier_invoices si
-        LEFT JOIN document_attachments d ON d.id = si.document_id
-        WHERE si.company_id = CAST(:c AS uuid) AND si.document_id IS NOT NULL
-          AND (si.registration_journal_entry_id = ANY(CAST(:ids AS uuid[])) OR si.payment_journal_entry_id = ANY(CAST(:ids AS uuid[])))
-      """,
-      values,
-    )
-    sip = await _underlag_rows(
-      session,
-      """
-        SELECT p.journal_entry_id, si.document_id, d.journal_entry_id AS document_journal_entry_id
-        FROM supplier_invoice_payments p
-        LEFT JOIN supplier_invoices si ON si.id = p.supplier_invoice_id
-        LEFT JOIN document_attachments d ON d.id = si.document_id
-        WHERE p.company_id = CAST(:c AS uuid) AND p.journal_entry_id = ANY(CAST(:ids AS uuid[]))
-      """,
-      values,
-    )
-    exempt = await _underlag_rows(
-      session,
-      """
-        SELECT journal_entry_id, reason FROM journal_entry_no_doc_required
-        WHERE company_id = CAST(:c AS uuid) AND journal_entry_id = ANY(CAST(:ids AS uuid[]))
-      """,
-      values,
-    )
-    invoice_refs = await get_invoice_references_for_journal_entries(session, company_id, ids)
-
-    # Distinct doc ids per entry: a supplier invoice's document referenced from both FK paths, or already directly
-    # linked, must not double count.
-    docs_by_entry: dict[str, set[str]] = {}
-
-    def add(journal_entry_id: Any, document_id: Any, docs: dict[str, set[str]] = docs_by_entry) -> None:
-      if journal_entry_id and document_id:
-        docs.setdefault(str(journal_entry_id), set()).add(str(document_id))
-
-    for row in direct:
-      add(row["journal_entry_id"], row["id"])
-    for row in si:
-      if not row["document_journal_entry_id"]:
-        continue  # unanchored: not underlag
-      add(row["registration_journal_entry_id"], row["document_id"])
-      add(row["payment_journal_entry_id"], row["document_id"])
-    for row in sip:
-      if not row["document_journal_entry_id"]:
-        continue  # unanchored
-      add(row["journal_entry_id"], row["document_id"])
-
-    # Referenced entries outside the requested set (an SI FK can point at an entry the caller didn't ask about) must
-    # not leak into the response.
-    requested = set(ids)
-    out["counts"].update({entry: len(docs) for entry, docs in docs_by_entry.items() if entry in requested})
-    out["invoice_references"].update({entry: len(refs) for entry, refs in invoice_refs.items() if entry in requested})
-    out["no_doc_required"].update({str(r["journal_entry_id"]): r["reason"] for r in exempt if str(r["journal_entry_id"]) in requested})
-  return out
+    return await underlag_counts.count_underlag_for_journal_entries(session, company_id, journal_entry_ids)
 
 
 async def verifikat_without_documents(
@@ -1730,53 +1640,3 @@ async def list_verifikat_missing_underlag(
   missing-document predicate narrowed by the list's filters; answers `{ok, total_count, ids, ...}`. Stub (PLAN 4.10),
   needed by documents.delta.03 (tests/pg/document-surfaces-unification)."""
   raise PortStub("function:list_verifikat_missing_underlag")
-
-
-# What documents.delta.01's routes call of src/lib/core/documents/staged-upload.ts (bookkeeping.api.17, not ported yet):
-# a stub that already behaves as the TS does, so the routes keep working until the owner replaces it with its port
-# (stubs/documents.csv).
-
-
-@dataclass(frozen=True, slots=True)
-class UploadedFile:
-  name: str
-  content: bytes
-  type: str
-
-
-@dataclass(frozen=True, slots=True)
-class UploadedFileResult:
-  ok: bool
-  file: UploadedFile | None = None
-  code: Literal["DOC_UPLOAD_NO_FILE", "DOCUMENT_UPLOAD_NOT_FOUND"] | None = None
-
-
-async def read_uploaded_file(form: Any, company_id: UUID | str, user_id: UUID | str) -> UploadedFileResult:
-  """readUploadedFile: the multipart `file`, or the object a large upload staged first (`upload_id`, `file_name`,
-  `mime_type`), read back from the caller's own pending prefix and removed once read."""
-  from starlette.datastructures import UploadFile
-
-  from api.bookkeeping.document_content import build_pending_document_storage_path
-  from api.bookkeeping.document_service import bucket
-  from api.common.invariants.uuid import is_uuid
-  from api.common.zod import js_trim
-
-  inline = form.get("file")
-  if isinstance(inline, UploadFile):
-    return UploadedFileResult(ok=True, file=UploadedFile(inline.filename or "", await inline.read(), inline.content_type or ""))
-  upload_id, file_name, mime_type = form.get("upload_id"), form.get("file_name"), form.get("mime_type")
-  if mime_type is None:
-    mime_type = ""
-  if not is_uuid(upload_id) or not isinstance(file_name, str) or not isinstance(mime_type, str):
-    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
-  file_name, mime_type = js_trim(file_name), js_trim(mime_type)
-  if not 1 <= len(file_name.encode("utf-16-le")) // 2 <= 255 or len(mime_type.encode("utf-16-le")) // 2 > 120:
-    return UploadedFileResult(ok=False, code="DOC_UPLOAD_NO_FILE")
-
-  store = bucket()
-  pending_path = build_pending_document_storage_path(str(company_id), str(user_id), upload_id, file_name)
-  blob, error = await store.download(pending_path)
-  if error is not None or blob is None:
-    return UploadedFileResult(ok=False, code="DOCUMENT_UPLOAD_NOT_FOUND")
-  await store.remove([pending_path])
-  return UploadedFileResult(ok=True, file=UploadedFile(file_name, blob.data, mime_type))

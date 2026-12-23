@@ -253,7 +253,7 @@ async def document_counts(request: Request, ctx: RouteContext) -> Response:
     counted = await bookkeeping.count_underlag_for_journal_entries(ctx.session, ctx.company_id, ids)
   except Exception as err:
     return _error(_message(err), 500)
-  return _json({"data": counted["counts"], "invoice_references": counted["invoice_references"], "no_doc_required": counted["no_doc_required"]})
+  return _json({"data": counted.counts, "invoice_references": counted.invoice_references, "no_doc_required": counted.no_doc_required})
 
 
 @router.get("/documents/inbox-available", summary="Inbox documents available as underlag", response_model=None)
