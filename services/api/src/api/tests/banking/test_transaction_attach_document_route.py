@@ -67,9 +67,10 @@ async def log_writes(session: AsyncSession, *tables: str) -> AsyncIterator[Calla
   """The tables written inside the block, one entry per written row, in order."""
   await session.execute(text("CREATE TEMP TABLE writes (n serial, tbl text)"))
   await session.execute(
-    text(
-      "CREATE OR REPLACE FUNCTION pg_temp.log_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO writes (tbl) VALUES (TG_TABLE_NAME); RETURN NEW; END $$"
-    )
+    text("""
+      CREATE OR REPLACE FUNCTION pg_temp.log_write() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN INSERT INTO writes (tbl) VALUES (TG_TABLE_NAME); RETURN NEW; END $$
+    """)
   )
   for table in tables:
     await session.execute(text(f"CREATE TRIGGER log_write AFTER UPDATE ON {table} FOR EACH ROW EXECUTE FUNCTION pg_temp.log_write()"))
