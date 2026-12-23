@@ -23,6 +23,7 @@ from api.bookkeeping import (
   journal_queries,
   journal_rpc,
   payment_sync,
+  posting_port,
   supplier_invoice_underlag,
   voucher_delete_guard,
   voucher_gaps,
@@ -31,6 +32,8 @@ from api.bookkeeping import (
 )
 from api.bookkeeping.cash_account_voucher_series import resolve_cash_account_voucher_series
 from api.bookkeeping.fiscal_year_service import OperationContext
+from api.bookkeeping.ledger_business_events import voucher_storno_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_error_code, pg_row
 from api.bookkeeping.service import bookkeeping_error_response
@@ -454,8 +457,8 @@ async def commit_journal_entry(request: Request, ctx: RouteContext, entry_id: st
   if guard is not None and not guard["ok"]:
     return error_response_from_code(guard["code"], ctx.log, details=guard["details"], request_id=ctx.request_id)
 
-  # Posting port off path (the TS default until bookkeeping.api.18): the plain commit.
-  posted = await engine.commit_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, "user_accept")
+  # A draft made through the posting port carries its event link already: the commit records nothing in any mode.
+  posted = await posting_port.commit_journal_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id=entry_id, commit_method="user_accept")
   if guard is not None and guard["ok"] and guard["acknowledged"]:
     await voucher_warnings_guard.record_voucher_warnings_acknowledged(
       ctx.session,
@@ -513,8 +516,14 @@ async def reverse_journal_entry(request: Request, ctx: RouteContext, entry_id: s
         status_code=400,
       )
     allow_deep_chain = parsed.data.allow_deep_chain is True
-  # The posting port (bookkeeping.api.18) is off: the TS default, a plain engine storno.
-  reversal = await engine.reverse_entry(ctx.session, ctx.company_id, ctx.user.id, entry_id, None, allow_deep_chain=allow_deep_chain)
+  reversal = await posting_port.reverse_journal_entry(
+    ctx.session,
+    ctx.company_id,
+    ctx.user.id,
+    entry_id=entry_id,
+    options={"allowDeepChain": allow_deep_chain},
+    event=lambda: voucher_storno_business_event(entry_id=entry_id, occurred_on=today_iso_stockholm(), link_basis=link_basis_columns("user_created")),
+  )
   # The object the verifikat books, if any: a storno leaves it as it was (an invoice stays open), so the answer names
   # it and its own action.
   owned_by = await voucher_owner.voucher_owner_or_null(ctx.session, ctx.company_id, {"id": entry_id})

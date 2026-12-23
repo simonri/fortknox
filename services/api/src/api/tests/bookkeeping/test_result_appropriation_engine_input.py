@@ -10,8 +10,7 @@ The TS mocked the ingående balans and the period's lines. Here every scenario h
 verifikat, which the repair reads; the close's IB (reports' get_opening_balances) is replaced as the TS did. This run's
 ids are mapped to the fixture's.
 
-The other three cases run with POSTING_EVENTS shadow; the posting port and its mode are bookkeeping.api.18
-(api.bookkeeping.posting_mode is a stub), so they are needs_stub on it. The close's scenarios hand the omföring the
+The other three cases run with POSTING_EVENTS shadow. The close's scenarios hand the omföring the
 door's link basis as the close does; the repair records system_derived on its own.
 """
 
@@ -26,11 +25,12 @@ from api.bookkeeping import engine
 from api.bookkeeping.result_appropriation import generate_result_appropriation
 from api.bookkeeping.result_appropriation_repair import post_historical_result_repair
 from api.reports import service as reports
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
-from api.tests.fixtures.engine_input import event_inserts, event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_inserts, event_links_of, left_out, record_engine_call, without_event_links
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,7 +38,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 FIXTURE = Path(__file__).parent / "fixtures" / "result_appropriation.engine-input.json"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 PERIOD = "00000000-0000-4000-8000-00000000f002"
@@ -108,7 +107,7 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) 
     calls: list[list[Any]] = []
 
     async def create_journal_entry(*args: Any, _calls: list[list[Any]] = calls, _index: int = index, **kwargs: Any) -> dict[str, Any]:
-      _calls.append([args[0], str(args[1]), str(args[2]), *args[3:], *([kwargs] if kwargs else [])])
+      _calls.append([args[0], str(args[1]), str(args[2]), args[3], *left_out(args)[4:], *([kwargs] if kwargs else [])])
       return {"id": f"je-{_index}", "voucher_series": "A", "voucher_number": _index + 2, "entry_date": args[3]["entry_date"]}
 
     account, net = scenario["ib"]
@@ -135,18 +134,17 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) 
 
 class TestResultAppropriationEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session)
     assert [{"name": r["name"], "createJournalEntry": r["calls"]} for r in runs] == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [r["event_writes"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     for run, before in zip(await run_scenarios(monkeypatch, session), off, strict=True):
       [call] = run["calls"]
       assert without_event_links(call) == before["calls"][0], run["name"]
@@ -156,21 +154,19 @@ class TestResultAppropriationEngineInput:
       assert [e["id"] for e in await events_of(session, event_ids(run))] == [link["id"]], run["name"]
       assert run["event_writes"] == 1, run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session)
     assert [r["calls"] for r in refused] == [r["calls"] for r in off]
     assert [r["event_writes"] for r in refused] == [1 for _ in refused]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
     profit, loss, surplus, repair = [(await events_of(session, event_ids(run)))[0] for run in runs]
     matches(

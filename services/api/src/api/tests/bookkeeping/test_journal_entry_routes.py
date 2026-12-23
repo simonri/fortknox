@@ -325,8 +325,7 @@ class TestReverse:
     entry_id = str(uuid4())
     res = await client.post(f"{URL}/{entry_id}/reverse", json={"allow_deep_chain": True})
     assert res.status_code == 200
-    assert calls.args[0][1:] == (s.company_id, s.user_id, entry_id, None)
-    assert calls.kwargs[0] == {"allow_deep_chain": True}
+    assert calls.args[0][1:] == (s.company_id, s.user_id, entry_id, None, {"allowDeepChain": True})
 
   async def test_tests_an_empty_body_with_the_js_whitespace_set(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fortknox-only: JS .trim() keeps \\x1c (not JSON: 400) and strips U+FEFF (empty body: reverse)."""
@@ -336,7 +335,7 @@ class TestReverse:
     assert calls.args == []
     res = await client.post(f"{URL}/{uuid4()}/reverse", content="\ufeff\ufeff".encode())
     assert res.status_code == 200
-    assert calls.kwargs[0] == {"allow_deep_chain": False}
+    assert calls.args[0][5] == {"allowDeepChain": False}
 
   # Advice, never a refusal: an agent or a bulk flow may mean to reverse an invoice's verifikat on its own, so the storno
   # is posted and the answer names the invoice and its own action.

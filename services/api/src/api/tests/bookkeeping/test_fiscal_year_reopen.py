@@ -184,7 +184,7 @@ class TestReopen:
 
     assert result == FiscalYearReopenOutcome(ok=True, period_name="2025/2026", reversed=ENTRIES, superseded_versions=1)
     assert state_change == [(company, period, "2025/2026", True, user.id)]
-    assert stornos == [(str(company), str(user.id), e["id"]) for e in ENTRIES]
+    assert [call[:3] for call in stornos] == [(str(company), str(user.id), e["id"]) for e in ENTRIES]
     assert detached == [(company, str(period), CLOSING)]
     assert [e.type for e in emitted] == ["period.unlocked"]
 
@@ -338,10 +338,10 @@ class TestReopenOnPostgres:
     s = await seed(session)
     reverse = service.reverse_through_port
 
-    async def refuse_the_closing_entry(session: AsyncSession, company_id: str, user_id: str, entry_id: str) -> Any:
+    async def refuse_the_closing_entry(session: AsyncSession, company_id: str, user_id: str, entry_id: str, **event: Any) -> Any:
       if entry_id == str(s.closing_id):
         await refuse_writes(session, "journal_entries")
-      return await reverse(session, company_id, user_id, entry_id)
+      return await reverse(session, company_id, user_id, entry_id, **event)
 
     with monkeypatch.context() as stopped:
       stopped.setattr(service, "reverse_through_port", refuse_the_closing_entry)

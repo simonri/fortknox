@@ -9,10 +9,8 @@ are other modules' and called through their stubs until those land (RULINGS 14).
 Amounts are the TS's doubles; the blocker and warning strings are Swedish and render verbatim in the bokslut wizard,
 numbers printed as JS prints them. The thrown errors keep the TS's English keywords the route maps.
 
-Posting port (step 2g): the TS posts every verifikat of the close through lib/posting, which hands the engine its input
-unchanged and, only while POSTING_EVENTS is on, records one business event per verifikat. The port is bookkeeping.api.18
-and not ported yet; with POSTING_EVENTS off, the default, the engine calls here are the whole of it. `posting` (what the
-door saw: its link basis) is taken and handed on, so the port has it when it lands.
+Every verifikat of the close goes through api.bookkeeping.posting_port, which hands the engine its input unchanged and,
+only while POSTING_EVENTS is on, records one business event per verifikat. `posting` is what the door saw: its link basis.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS log.error, logged without a traceback
@@ -22,7 +20,7 @@ import math
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import text
@@ -30,7 +28,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_data.result_accounts import is_arets_resultat_account
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
 from api.bookkeeping.kontantmetod_cutoff import (
   KontantmetodCutoffAssessment,
   assess_kontantmetod_cutoff,
@@ -60,6 +58,12 @@ from api.bookkeeping.suggest_fiscal_period import next_fiscal_year_range
 from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling
 from api.bookkeeping.validate_period_duration import check_period_duration
 from api.bookkeeping.voucher_gaps import list_voucher_gaps
+from api.bookkeeping.year_end_business_events import (
+  opening_balance_business_event,
+  system_derived_link_basis,
+  year_end_closing_business_event,
+  year_end_storno_business_event,
+)
 from api.common.dates import has_ended, today_iso_stockholm
 from api.common.format import format_currency
 from api.common.js_error import UNDEFINED
@@ -761,7 +765,7 @@ async def execute_year_end_closing(
     )
   except Exception:
     if revaluation_result and revaluation_result.get("entry"):
-      await _safe_reverse(session, company_id, user_id, revaluation_result["entry"]["id"], "currency revaluation")
+      await _safe_reverse(session, company_id, user_id, revaluation_result["entry"]["id"], "currency revaluation", period_id, posting)
     raise
 
   # 3. The closing preview (revaluation included), without the omföring disclosure.
@@ -775,11 +779,17 @@ async def execute_year_end_closing(
     raise YearEndError(f"Bokslutsverifikationen balanserar inte: debet={_plain(closing_balance.total_debit)}, kredit={_plain(closing_balance.total_credit)}")
 
   # 4. The closing entry via the journal engine, in the company's series for year_end.
-  closing_entry = await engine.create_journal_entry(
+  closing_entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    event=lambda: year_end_closing_business_event(
+      fiscal_period_id=period_id,
+      period_end=period["period_end"],
+      net_result=preview["netResult"],
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    ),
+    input_={
       "fiscal_period_id": period_id,
       "entry_date": period["period_end"],
       "description": f"Årsbokslut {period['name']}",
@@ -799,7 +809,7 @@ async def execute_year_end_closing(
     if abs(result_net) > ORE_TOLERANCE:
       raise YearEndError(f"Resultatkonton (klass 3-8) saknar nollställning efter bokslut: nettot är {js_number(result_net)} SEK")
   except Exception:
-    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry")
+    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry", period_id, posting)
     raise
 
   # 5. closing_entry_id on the period.
@@ -841,8 +851,8 @@ async def execute_year_end_closing(
     pass  # the TS left this update's error unread
   over_tolerance = [d for d in continuity["discrepancies"] if abs(_num(d["difference"])) > ORE_TOLERANCE]
   if over_tolerance:
-    await _safe_reverse(session, company_id, user_id, opening_balance_entry["id"], "opening balance entry")
-    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry")
+    await _safe_reverse(session, company_id, user_id, opening_balance_entry["id"], "opening balance entry", next_period["id"], posting)
+    await _safe_reverse(session, company_id, user_id, closing_entry["id"], "closing entry", period_id, posting)
     details = "; ".join(
       f"{d['account_number']}: UB={_js(d['previous_ub_net'])}, IB={_js(d['current_ib_net'])}, diff={_js(d['difference'])}" for d in over_tolerance
     )
@@ -937,9 +947,22 @@ async def generate_opening_balances(
       "lines": lines,
     }
 
+  # One event for the IB, whichever attempt posts it: its id is made once.
+  event_id = str(uuid4())
+
+  def opening_event() -> dict[str, Any]:
+    return opening_balance_business_event(
+      event_id=event_id,
+      fiscal_period_id=next_period_id,
+      period_start=next_period["period_start"],
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    )
+
   # The project bags are copied from posted history, so the registry must not refuse them (replay_dimensions).
   try:
-    opening_entry = await engine.create_journal_entry(session, company_id, user_id, entry_input(opening_lines), replay_dimensions=True)
+    opening_entry = await posting_port.post_journal_entry(
+      session, company_id, user_id, event=opening_event, input_=entry_input(opening_lines), options={"replayDimensions": True}
+    )
   except Exception as err:
     # Retry per account only when nothing can have been posted: the draft never reached commit, or the commit was
     # refused with a Postgres code (its transaction rolled back), and a re-read finds no posted IB.
@@ -960,7 +983,9 @@ async def generate_opening_balances(
       entityType="fiscal_period",
       entityId=str(next_period_id),
     )
-    opening_entry = await engine.create_journal_entry(session, company_id, user_id, entry_input(build_opening_balance_lines(account_totals, {})))
+    opening_entry = await posting_port.post_journal_entry(
+      session, company_id, user_id, event=opening_event, input_=entry_input(build_opening_balance_lines(account_totals, {}))
+    )
 
   update_error = await link_opening_balance(session, company_id, next_period_id, opening_entry["id"])
   if update_error is not None:
@@ -1057,11 +1082,23 @@ async def _rows_or_raise(session: AsyncSession, sql: str, params: dict[str, Any]
     return [pg_row(r) for r in (await session.execute(text(sql), params)).mappings().all()]
 
 
-async def _safe_reverse(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, label: str) -> None:
+async def _safe_reverse(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, label: str, fiscal_period_id: str, posting: Posting | None
+) -> None:
   """Best-effort storno for the rollback paths: a failure is logged and swallowed so the caller re-raises the
   original invariant error."""
   try:
-    await engine.reverse_entry(session, company_id, user_id, entry_id)
+    await posting_port.reverse_journal_entry(
+      session,
+      company_id,
+      user_id,
+      entry_id=entry_id,
+      event=lambda: year_end_storno_business_event(
+        fiscal_period_id=fiscal_period_id,
+        occurred_on=today_iso_stockholm(),
+        link_basis=system_derived_link_basis(posting() if posting is not None else None),
+      ),
+    )
   except Exception as err:
     _reraise_stub(err)
     log.error(

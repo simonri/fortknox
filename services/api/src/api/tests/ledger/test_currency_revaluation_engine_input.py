@@ -9,8 +9,7 @@ real rows (one company per scenario, as each TS scenario had a fresh mock), the 
 mapped to the fixture's.
 
 The TS's other three cases run the scenarios with POSTING_EVENTS=shadow (the event link, a refused event write, the
-business terms of each event). The posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is
-a stub), so they are needs_stub on it.
+business terms of each event).
 """
 
 import json
@@ -21,12 +20,13 @@ from typing import Any
 
 import pytest
 from api.agent.commit_scope import run_in_operation_commit
-from api.bookkeeping import service as bookkeeping_service
+from api.bookkeeping import engine
 from api.currency import revaluation, riksbanken
 from api.models.user import User
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_accruals_route_engine_input import BUSINESS_TERMS, UUID_RE, events_of
-from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
 from api.tests.ledger.conftest import insert_entry, insert_period
 from api.tests.ledger.test_currency_revaluation import insert_invoice, insert_supplier_invoice
 from api.tests.tenancy.conftest import make_company
@@ -39,7 +39,6 @@ FIXTURE = Path(__file__).parent / "fixtures" / "currency_revaluation.engine-inpu
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 FISCAL_PERIOD = "00000000-0000-4000-8000-00000000f001"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 def _invoice(currency: str, total: int, rate: float) -> dict[str, Any]:
@@ -108,13 +107,13 @@ async def run_scenarios(session: AsyncSession, user: User, monkeypatch: pytest.M
     calls: list[list[Any]] = []
 
     async def create(*args: Any, calls: list[list[Any]] = calls, index: int = index) -> dict[str, Any]:
-      calls.append(record_engine_call(list(args)))
+      calls.append(record_engine_call(left_out(args)))
       return {"id": f"je-{index}", "voucher_series": "A", "voucher_number": index + 1, "entry_date": args[3]["entry_date"]}
 
     async def rate(currency: str, day: Any = None, session: Any = None, rates: dict[str, str] = scenario["rates"]) -> Any:
       return None if currency not in rates else {"currency": currency, "rate": Decimal(rates[currency]), "date": "2025-12-31"}
 
-    monkeypatch.setattr(bookkeeping_service, "create_journal_entry", create)
+    monkeypatch.setattr(engine, "create_journal_entry", create)
     monkeypatch.setattr(riksbanken, "fetch_exchange_rate", rate)
     user_id = scenario.get("user", user.id)
     result = await revaluation.execute_currency_revaluation(session, company, "2025-12-31", booked_in, user_id)
@@ -133,11 +132,10 @@ class TestExecuteCurrencyRevaluationEngineInput:
     runs = await run_scenarios(session, user, monkeypatch)
     assert [{"name": r["name"], "createJournalEntry": r["createJournalEntry"]} for r in runs] == fixture()
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(session, user, monkeypatch)
     for run, off_run in zip(shadow, fixture(), strict=True):
       [call] = run["createJournalEntry"]
@@ -147,20 +145,18 @@ class TestExecuteCurrencyRevaluationEngineInput:
       assert {k: v for k, v in link.items() if k != "id"} == {"role": "produced", "onFailure": "log"}
       assert [e["id"] for e in await events_of(session, [link["id"]])] == [link["id"]], run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     # The TS refused the business_events insert (42501) and also counted one attempted event write per posting; the
     # database refuses it here, so the attempts are not counted.
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(session, user, monkeypatch)
     assert [run["createJournalEntry"] for run in refused] == [run["createJournalEntry"] for run in fixture()]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(session, user, monkeypatch)
     events = [(await events_of(session, [event_links_of(run["createJournalEntry"][0])[0]["id"]]))[0] for run in runs]
     # A gain of 500 on the receivable and a loss of 1 000 on the payable: a net loss of 500.
@@ -182,7 +178,9 @@ class TestExecuteCurrencyRevaluationEngineInput:
     assert events[0]["mapping_version"].startswith("se.currency-revaluation@")
     assert [(e["amount"], e["amount_sek"]) for e in events[1:]] == [(750, 750), (100, 100)]
 
-    # Approved from a staged run_currency_revaluation: the event names the operation.
+  @pytest.mark.needs_stub("api.agent.commit_scope.run_in_operation_commit")
+  async def test_approved_from_a_staged_operation_the_event_names_it(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     operation = "00000000-0000-4000-8000-0000000c0001"
     staged = await run_in_operation_commit(operation, lambda: run_scenarios(session, user, monkeypatch))
     [first] = await events_of(session, [event_links_of(staged[0]["createJournalEntry"][0])[0]["id"]])

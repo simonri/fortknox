@@ -11,10 +11,8 @@ not.
 
 The balansdag itself is refused here: the year-end close values it and keeps it (ÅRL 4 kap. 13 §).
 
-The TS posts and reverses through the posting port, which hands the engine its input unchanged and, only while
-POSTING_EVENTS is on, records the business events first (currency_revaluation_business_event,
-year_end_storno_business_event). The port is bookkeeping's and not ported yet; with POSTING_EVENTS off, the default,
-the engine calls are the whole of it (as in api.currency.revaluation.execute_currency_revaluation).
+It posts and reverses through the posting port, which hands the engine its input unchanged and, only while POSTING_EVENTS
+is on, records the business events first (currency_revaluation_business_event, year_end_storno_business_event).
 """
 
 from datetime import date
@@ -25,7 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
 from api.bookkeeping import service as bookkeeping_service
 from api.common.dates import add_days_iso
 from api.common.js_error import database_error_fields
@@ -117,11 +115,17 @@ async def execute_monthly_currency_revaluation(
   if len(preview["items"]) == 0 or len(preview["lines"]) == 0:
     return None
 
-  entry = await bookkeeping_service.create_journal_entry(
+  entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    event=lambda: revaluation.currency_revaluation_business_event(
+      fiscal_period_id=str(fiscal_period_id),
+      closing_date=month_end,
+      net_effect=preview["netEffect"],
+      link_basis=dict(posting_port.link_basis_columns("user_created")),
+    ),
+    input_={
       "fiscal_period_id": str(fiscal_period_id),
       "entry_date": month_end,
       "description": f"Omvärdering utländsk valuta {month_end} (månadsskifte)",
@@ -132,6 +136,15 @@ async def execute_monthly_currency_revaluation(
   )
 
   reversal_date = add_days_iso(month_end, 1)
-  reversal = await engine.reverse_entry(session, company_id, user_id, str(entry["id"]), reversal_date)
+  reversal = await posting_port.reverse_journal_entry(
+    session,
+    company_id,
+    user_id,
+    entry_id=str(entry["id"]),
+    reversal_date=reversal_date,
+    event=lambda: posting_port.year_end_storno_business_event(
+      fiscal_period_id=str(fiscal_period_id), occurred_on=reversal_date, link_basis=posting_port.link_basis_columns("user_created")
+    ),
+  )
 
   return {"entry": entry, "reversal": reversal, "preview": preview}

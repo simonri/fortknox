@@ -9,8 +9,7 @@ proposeOveravskrivningar, which the TS ran for real, is its TS body while closin
 period is a real row of an aktiebolag; the ids recorded are mapped to the fixture's.
 
 The TS's other three cases run the scenarios with POSTING_EVENTS=shadow (the event link, a refused event write, the
-business terms of each event). The posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is
-a stub), so they are needs_stub on it.
+business terms of each event).
 """
 
 import json
@@ -26,10 +25,11 @@ from api.agent.commit_scope import run_in_operation_commit
 from api.bookkeeping import engine
 from api.closing import service as closing
 from api.models.user import User
+from api.settings import settings
 from api.tests.bookkeeping.conftest import insert_period, refuse_writes
 from api.tests.bookkeeping.test_accruals_route_engine_input import BUSINESS_TERMS, events_of
 from api.tests.bookkeeping.test_dispositioner_routes import propose_overavskrivningar
-from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
 from api.tests.tenancy.conftest import fake_while_stubbed
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,7 +39,6 @@ FIXTURE = Path(__file__).parent / "fixtures" / "bokslutsdispositioner_route.engi
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
@@ -137,7 +136,7 @@ async def run_scenarios(
     calls: list[list[Any]] = []
 
     async def create(*args: Any, calls: list[list[Any]] = calls) -> dict[str, Any]:
-      calls.append(record_engine_call(list(args)))
+      calls.append(record_engine_call(left_out(args)))
       n = len(calls)
       return {"id": f"je-{n}", "voucher_series": "A", "voucher_number": n, "entry_date": args[3]["entry_date"]}
 
@@ -155,11 +154,10 @@ class TestBokslutsdispositionerEngineInput:
     recorded = await run_scenarios(client, session, user, company, monkeypatch)
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(client, session, user, company, monkeypatch)
     off = json.loads(FIXTURE.read_text(encoding="utf-8"))
     for run, off_run in zip(shadow, off, strict=True):
@@ -173,22 +171,20 @@ class TestBokslutsdispositionerEngineInput:
         links.append(link["id"])
       assert [e["id"] for e in await events_of(session, links)] == links, run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     # The TS refused the business_events insert (42501) and also counted one attempted event write per verifikat; the
     # database refuses it here, so the attempts are not counted.
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(client, session, user, company, monkeypatch)
     assert [run["createJournalEntry"] for run in refused] == [run["createJournalEntry"] for run in json.loads(FIXTURE.read_text(encoding="utf-8"))]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, calculators: None, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
     runs = await run_scenarios(client, session, user, company, monkeypatch, period=period)
     events = [await events_of(session, [link["id"] for call in run["createJournalEntry"] for link in event_links_of(call)]) for run in runs]
@@ -216,7 +212,13 @@ class TestBokslutsdispositionerEngineInput:
       ("se.closing.appropriations", 8000),
       ("expense.personnel", 2426),
     ]
-    # Inside an approval the event names the operation.
+
+  @pytest.mark.needs_stub("api.agent.commit_scope.run_in_operation_commit")
+  async def test_inside_an_approval_the_event_names_the_operation(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
+    period = await insert_period(session, company, user.id, "2025-01-01", "2025-12-31", name="2025")
     operation = "00000000-0000-4000-8000-0000000c0001"
     staged = await run_in_operation_commit(operation, lambda: run_scenarios(client, session, user, company, monkeypatch, period=period))
     [first] = await events_of(session, [event_links_of(staged[0]["createJournalEntry"][0])[0]["id"]])

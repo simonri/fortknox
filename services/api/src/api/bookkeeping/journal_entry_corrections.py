@@ -2,8 +2,7 @@
 correctJournalEntryMetadata, strikeJournalEntryLines and redateJournalEntry, and getJournalEntryRattelseLog, ported
 early by bookkeeping.api.02 for the dashboard routes; the dry-run previews (previewMetadataCorrection,
 previewLineRattelse, previewRedate and their pre-reads), which the v1 operations and MCP tools use, by
-bookkeeping.api.09; at the f55bc8614 pin by bookkeeping.delta.26). redate_journal_entry calls recordate_entry itself,
-the posting port's POSTING_EVENTS=off path, until bookkeeping.api.18 ports the port.
+bookkeeping.api.09; at the f55bc8614 pin by bookkeeping.delta.26).
 
 The dry run (the MCP staging preview and v1 ?dry_run=true) replays the RPCs' and recordate_entry's rules as reads and
 answers the resulting lines. It never calls an RPC, the engine or the account backfill, so it spends no voucher number
@@ -18,6 +17,7 @@ BFL 5 kap 5 § permits exactly two correction tracks:
 """
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import text
@@ -25,11 +25,12 @@ from sqlalchemy.exc import DBAPIError
 
 from api.accounts import account_backfill
 from api.accounts import service as ledger
-from api.bookkeeping import engine, period_service, storno_service
+from api.bookkeeping import engine, period_service, posting_port
 from api.bookkeeping.correction_bank_leg import is_bank_ledger_account
 from api.bookkeeping.correction_chain import CORRECTION_CHAIN_GUARD_DEPTH, correction_chain_depth
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.import_vat_base import refuse_corrected_import_vat_without_base
+from api.bookkeeping.ledger_business_events import correction_business_events
 from api.bookkeeping.line_balance import line_balance
 from api.bookkeeping.own_correction_flow import assert_no_own_correction_flow, salary_run_own_flow_refusal
 from api.bookkeeping.rows import pg_row
@@ -47,6 +48,7 @@ from api.bookkeeping.service import (
 )
 from api.bookkeeping.storno_target import DATE_FIXED_SOURCE_TYPES, StornoTarget, standing_storno_of
 from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.js_json import js_number, utf16_sort_key
 from api.common.port_stub import PortStub
@@ -176,12 +178,23 @@ def _bookkeeping_failure(err: BaseException) -> OperationOutcome:
   return OperationOutcome(ok=False, code=code if isinstance(code, str) else "BOOKKEEPING_DATABASE_ERROR", error=err)
 
 
-async def redate_journal_entry(ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> OperationOutcome:
+async def redate_journal_entry(
+  ctx: OperationContext, entry_id: str, input_: dict[str, Any], *, dry_run: bool = False, posting: Callable[[], dict[str, Any]] | None = None
+) -> OperationOutcome:
+  """redateJournalEntry: move a posted verifikat to another date (recordate_entry) through the posting port. `posting` is
+  what the door saw (its link basis), read only while POSTING_EVENTS is on."""
   if dry_run:
     return await _preview_redate(ctx, entry_id, input_)
   try:
-    result = await storno_service.recordate_entry(
-      ctx.session, ctx.company_id, ctx.user_id, entry_id, input_["new_entry_date"], allow_deep_chain=input_.get("allow_deep_chain")
+    result = await posting_port.correct_journal_entry(
+      ctx.session,
+      ctx.company_id,
+      ctx.user_id,
+      entry_id=entry_id,
+      **correction_business_events(
+        entry_id=entry_id, occurred_on=today_iso_stockholm, link_basis=lambda: posting().get("linkBasis") if posting is not None else None
+      ),
+      correction={"new_date": input_["new_entry_date"], "options": {"allow_deep_chain": input_.get("allow_deep_chain")}},
     )
   except PortStub:
     # Another module's missing port is not a failed recordate: surface it.

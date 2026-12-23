@@ -6,7 +6,7 @@ that nullifies the original, a corrected (rättelse) entry with the right data, 
 reversed_by_id and correction_of_id (BFL 5 kap 5 §). This module orchestrates the flow; every journal write goes
 through api.bookkeeping.engine (PLAN 4.3).
 
-`business_events` are the posting port's links (bookkeeping.api.18): absent, nothing is written for them.
+`business_events` are the posting port's links: absent, nothing is written for them.
 """
 
 # ruff: noqa: TRY400 - log.error is the TS console.error, logged without a traceback

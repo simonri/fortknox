@@ -13,8 +13,7 @@ A key the TS left undefined is absent from `evidence`.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 
 from api.bookkeeping.link_basis import LinkBasisColumns
 from api.bookkeeping.posting_kinds import kind_for_source_type
@@ -81,8 +80,7 @@ def voucher_correction_business_event(
   return _event("ledger.correction", occurred_on, link_basis, journal_entry_id=entry_id, mapping_version=mapping_version)
 
 
-@dataclass(frozen=True, slots=True)
-class CorrectionBusinessEvents:
+class CorrectionBusinessEvents(TypedDict):
   storno_event: Callable[[], dict[str, Any]]
   correction_event: Callable[[], dict[str, Any]]
 

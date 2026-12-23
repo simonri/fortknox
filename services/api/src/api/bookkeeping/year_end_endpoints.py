@@ -8,6 +8,7 @@ statement is reports', and the verifikat go through the bookkeeping engine. Unti
 
 import re
 from decimal import Decimal
+from functools import partial
 from typing import Annotated, Any, Literal
 
 from fastapi import Request
@@ -18,12 +19,15 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
+from api.bookkeeping.accruals_business_events import year_end_accrual_business_event
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.closing import service as closing
+from api.closing.dispositions_business_event import year_end_disposition_business_event
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
 from api.common.file_response import file_response
@@ -758,14 +762,20 @@ async def accruals_post(request: Request, ctx: RouteContext, period_id: str) -> 
       )
       # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the periodisering's event
       # (ledger.accrual, or payroll.vacation_liability_adjusted: yearEndAccrualBusinessEvent, basis user_created) is
-      # recorded first and linked to the draft before a number is drawn. The port and its mode are bookkeeping.api.18
-      # (api.bookkeeping.posting_mode is still a stub) and the event bookkeeping.api.13, so this is the port's `off`
-      # path, the TS default: createJournalEntry with no business event.
-      entry = await engine.create_journal_entry(
+      # recorded first and linked to the draft before a number is drawn.
+      entry = await posting_port.post_journal_entry(
         ctx.session,
         ctx.company_id,
         ctx.user.id,
-        {
+        event=partial(
+          year_end_accrual_business_event,
+          accrual=item.kind,
+          fiscal_period_id=period_id,
+          period_end=period["period_end"],
+          amount=proposal["amount"],
+          link_basis=dict(link_basis_columns("user_created")),
+        ),
+        input_={
           "fiscal_period_id": period_id,
           "entry_date": period["period_end"],
           "description": description,
@@ -1082,15 +1092,20 @@ async def dispositioner_post(request: Request, ctx: RouteContext, period_id: str
       if not proposal:
         continue
       # Posting port (step 2g): the engine gets the input unchanged; while POSTING_EVENTS is on, the disposition's
-      # year_end.closing event (yearEndDispositionBusinessEvent, basis user_created) is recorded first and linked to
-      # the draft before a number is drawn. The port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode
-      # is still a stub) and the event closing's, so this is the port's `off` path, the TS default: createJournalEntry
-      # with no business event.
-      entry = await engine.create_journal_entry(
+      # year_end.closing event is recorded first and linked to the draft before a number is drawn.
+      entry = await posting_port.post_journal_entry(
         ctx.session,
         ctx.company_id,
         ctx.user.id,
-        {
+        event=partial(
+          year_end_disposition_business_event,
+          disposition=proposal["kind"],
+          fiscal_period_id=period_id,
+          period_end=period["period_end"],
+          amount=proposal["amount"],
+          link_basis=link_basis_columns("user_created"),
+        ),
+        input_={
           "fiscal_period_id": period_id,
           "entry_date": period["period_end"],
           "description": f"Bokslutsdisposition: {proposal['label']}",

@@ -7,9 +7,8 @@ adds createInvoiceJournalEntry, buildInvoiceJournalEntryInput, createCreditNoteJ
 bookkeeping.delta.21 brings them to f55bc8614 with buildInvoicePaymentLines, createInvoiceCashPartialEntry and
 checkPriorCashRecognition. The TS re-exports of invoice-accounts.ts and invoice-lines.ts are kept as re-exports here.
 
-The posting port (lib/posting, bookkeeping.api.18) is not ported: the entries go to the engine directly, which is what
-the port does with POSTING_EVENTS off (the default). The doors' `posting` callback is accepted and never called, as the
-port calls it only while events are on.
+The entries go through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records the business event first. The doors' `posting` callback says what the door saw; it is read only then.
 """
 
 import math
@@ -25,11 +24,24 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import engine, posting_port
 from api.bookkeeping.accrued_cost_guard import assert_accrued_income_lines_bookable
+from api.bookkeeping.invoice_business_events import (
+  InvoicePaymentLineFacts,
+  credit_note_business_event,
+  invoice_payment_business_event,
+  invoice_registration_business_event,
+)
 from api.bookkeeping.invoice_lines import INVOICE_FX_RATE_MISSING as INVOICE_FX_RATE_MISSING
 from api.bookkeeping.invoice_lines import InvoiceFxRateMissingError as InvoiceFxRateMissingError
-from api.bookkeeping.invoice_lines import build_credit_note_lines, build_invoice_registration_lines, invoice_cash_bank_sek
+from api.bookkeeping.invoice_lines import (
+  build_credit_note_lines,
+  build_invoice_registration_lines,
+  credit_note_deduction_split,
+  installment_output_vat,
+  invoice_cash_bank_sek,
+  split_deduction_share,
+)
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines as build_invoice_cash_lines
 from api.bookkeeping.invoice_lines import build_invoice_cash_partial_lines as build_invoice_cash_partial_lines
 from api.bookkeeping.invoice_lines import build_invoice_description as build_invoice_description
@@ -248,7 +260,18 @@ async def create_invoice_payment_journal_entry(
   }
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(bank_transaction, settlement_account_number)]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: invoice_payment_business_event(
+      invoice,
+      input_,
+      InvoicePaymentLineFacts(payment_account=settlement_account_number, generated=True, bank_line=bool(bank_transaction)),
+      posting() if posting else None,
+    ),
+    input_=input_,
+  )
 
 
 async def build_invoice_journal_entry_input(
@@ -310,7 +333,15 @@ async def create_invoice_journal_entry(
   input_ = await build_invoice_journal_entry_input(session, company_id, invoice, entity_type, customer_name, options)
   if not input_:
     return None
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  door_posting: Posting | None = (options or {}).get("posting")
+  user_edited_lines = bool((options or {}).get("customLines"))
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: invoice_registration_business_event(invoice, door_posting() if door_posting else None, user_edited_lines=user_edited_lines),
+    input_=input_,
+  )
 
 
 async def create_credit_note_journal_entry(
@@ -333,6 +364,8 @@ async def create_credit_note_journal_entry(
     return None
 
   lines = build_credit_note_lines(credit_note, entity_type, original_voucher_ref, options)
+  # A credit of part of the share (the customer's, and what a payout booked) takes back only that moms.
+  part_of_share = credit_note_deduction_split(credit_note, (options or {}).get("deductionBookedSek")) is not None
   base_description = build_invoice_description("Kreditfaktura", credit_note.get("invoice_number"), customer_name, str(credit_note["id"]))
   input_ = {
     "fiscal_period_id": fiscal_period_id,
@@ -342,7 +375,14 @@ async def create_credit_note_journal_entry(
     "source_id": str(credit_note["id"]),
     "lines": lines,
   }
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+  def event() -> dict[str, Any]:
+    vat = abs(installment_output_vat(lines))
+    return credit_note_business_event(
+      {**credit_note, "vat_amount": vat, "vat_amount_sek": vat} if part_of_share else credit_note, posting() if posting else None
+    )
+
+  return await posting_port.post_journal_entry(session, company_id, user_id, event=event, input_=input_)
 
 
 async def create_invoice_cash_entry(
@@ -372,6 +412,8 @@ async def create_invoice_cash_entry(
   built = build_invoice_cash_lines(
     invoice, entity_type, customer_name, settlement_account_number, invoice_cash_bank_sek(bank_transaction), overpayment_account, options
   )
+  # Bokslutsmetoden's first step books only the moms of the customer's share: the event states that.
+  two_steps = bool((options or {}).get("deferDeductionShare")) and split_deduction_share(invoice.get("items"), invoice.get("currency")) is not None
   input_: dict[str, Any] = {
     "fiscal_period_id": fiscal_period_id,
     "entry_date": payment_date,
@@ -382,7 +424,17 @@ async def create_invoice_cash_entry(
   }
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(bank_transaction, settlement_account_number)]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+  def event() -> dict[str, Any]:
+    vat = installment_output_vat(input_["lines"])
+    return invoice_payment_business_event(
+      {**invoice, "vat_amount": vat, "vat_amount_sek": vat} if two_steps else invoice,
+      input_,
+      InvoicePaymentLineFacts(payment_account=settlement_account_number, generated=True, bank_line=bool(bank_transaction)),
+      posting() if posting else None,
+    )
+
+  return await posting_port.post_journal_entry(session, company_id, user_id, event=event, input_=input_)
 
 
 async def create_invoice_cash_partial_entry(
@@ -411,7 +463,19 @@ async def create_invoice_cash_partial_entry(
     "source_id": str(invoice_id),
     "lines": installment["lines"],
   }
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+
+  def event() -> dict[str, Any]:
+    seen = posting()
+    vat = installment_output_vat(input_["lines"])
+    payment_account = next((line["account_number"] for line in input_["lines"] if (line.get("debit_amount") or 0) > 0), None)
+    return invoice_payment_business_event(
+      {**seen["invoice"], "vat_amount": vat, "vat_amount_sek": vat},
+      input_,
+      InvoicePaymentLineFacts(payment_account=payment_account, generated=True, bank_line=False),
+      seen.get("context"),
+    )
+
+  return await posting_port.post_journal_entry(session, company_id, user_id, event=event, input_=input_)
 
 
 _UUIDS = ARRAY(PG_UUID(as_uuid=True))

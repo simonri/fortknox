@@ -117,8 +117,10 @@ class TestLedgerBusinessEvents:
 
     events = correction_business_events(entry_id="je-1", occurred_on=lambda: "2026-05-02", link_basis=link_basis, mapping_version=lambda: "rule@1")
     assert asked == []
-    assert events.storno_event() == voucher_storno_business_event(entry_id="je-1", occurred_on="2026-05-02", link_basis=basis)
-    assert events.correction_event() == voucher_correction_business_event(entry_id="je-1", occurred_on="2026-05-02", link_basis=basis, mapping_version="rule@1")
+    assert events["storno_event"]() == voucher_storno_business_event(entry_id="je-1", occurred_on="2026-05-02", link_basis=basis)
+    assert events["correction_event"]() == voucher_correction_business_event(
+      entry_id="je-1", occurred_on="2026-05-02", link_basis=basis, mapping_version="rule@1"
+    )
 
 
 class TestPostingKinds:

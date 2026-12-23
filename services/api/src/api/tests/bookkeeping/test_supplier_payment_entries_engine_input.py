@@ -9,8 +9,7 @@ signed payment order. Every argument of every create_journal_entry call is recor
 ones dropped, with the seeded company and user as the fixture's ids.
 
 The door's posting context (`posting`) is read only while the port is on, passed here positionally in the TS order.
-The other four run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+The other four run the scenarios with POSTING_EVENTS shadow and strict.
 """
 
 import json
@@ -24,10 +23,11 @@ import pytest_asyncio
 from api.bookkeeping import engine, supplier_invoice_entries
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.bookkeeping.supplier_bank_match_entry import create_supplier_bank_match_entry
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
-from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_inserts, event_links_of, record_engine_call
+from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_inserts, event_links_of, left_out, record_engine_call
 from api.tests.fixtures.pg import Seeded, seed_company
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,7 +41,6 @@ PERIOD = "00000000-0000-4000-8000-00000000f001"
 CASH_ACCOUNT = "00000000-0000-4000-8000-00000000ca01"
 OPERATION = "00000000-0000-4000-8000-00000000e002"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 def invoice_id(index: int) -> str:
@@ -159,7 +158,7 @@ def supplier(name: str, supplier_type: str) -> dict[str, Any]:
 
 def posting_context(link_basis: str, settled_amount: float, link_evidence: dict[str, Any] | None = None) -> dict[str, Any]:
   """What the door hands down for the event (read only while the port is on)."""
-  return {"linkBasis": {"link_basis": link_basis, "link_evidence": link_evidence}, "settledAmount": settled_amount}
+  return {"link_basis": {"link_basis": link_basis, "link_evidence": link_evidence}, "settled_amount": settled_amount}
 
 
 # One generator call each, as a door makes it. With `no_period` no open fiscal period covers the date, so the generator
@@ -377,7 +376,7 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, 
       return None if _no_period else PERIOD
 
     async def create_journal_entry(*args: Any, _calls: list[list[Any]] = calls, _index: int = index, **kwargs: Any) -> dict[str, Any]:
-      _calls.append([args[0], ids[str(args[1])], ids[str(args[2])], *args[3:], *([kwargs] if kwargs else [])])
+      _calls.append([args[0], ids[str(args[1])], ids[str(args[2])], args[3], *left_out(args)[4:], *([kwargs] if kwargs else [])])
       return {"id": f"je-{_index}", **args[3]}
 
     monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
@@ -413,7 +412,7 @@ class TestSupplierPaymentGeneratorsEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session, seeded)
     recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "outcome": r["outcome"]} for r in runs]
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -421,13 +420,12 @@ class TestSupplierPaymentGeneratorsEngineInput:
     # Off, the door's context is never even read.
     assert [r["postingReads"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session, seeded)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session, seeded)
     for run, before in zip(shadow, off, strict=True):
       assert run["outcome"] == before["outcome"], run["name"]
@@ -444,25 +442,23 @@ class TestSupplierPaymentGeneratorsEngineInput:
         assert call[5:7] == [RECORDED_UNDEFINED, RECORDED_UNDEFINED], run["name"]
         assert event_links_of(call) == [{"id": events[0]["id"], "role": "produced", "onFailure": "log"}], run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session, seeded)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session, seeded)
     assert [{"calls": r["calls"], "outcome": r["outcome"]} for r in refused] == [{"calls": r["calls"], "outcome": r["outcome"]} for r in off]
     # The write was tried once per posting, and refused.
     assert [r["eventInserts"] for r in refused] == [len(r["calls"]) for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_posting_before_the_engine_is_called(
     self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     for run in await run_scenarios(monkeypatch, session, seeded):
       assert run["calls"] == [], run["name"]
       if "no open fiscal period" in run["name"]:
@@ -470,9 +466,8 @@ class TestSupplierPaymentGeneratorsEngineInput:
       else:
         assert run["outcome"] == {"threw": "BookkeepingDatabaseError"}, run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, seeded: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session, seeded)
     events = {r["name"]: await events_of(session, event_ids(r)) for r in runs}
 

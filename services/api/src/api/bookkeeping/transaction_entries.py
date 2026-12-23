@@ -1,8 +1,7 @@
 """Journal entries for a bank transaction (port of lib/bookkeeping/transaction-entries.ts).
 
-The posting port (lib/posting, bookkeeping.api.18) is not ported: the entry goes to the engine directly, which is what
-the port does with POSTING_EVENTS off (the default). The doors' `businessEvent` option is accepted and not read;
-transaction_business_event builds the event the port will record from it.
+The entry goes through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records transaction_business_event first, built from the doors' `businessEvent` option.
 
 Amounts compute in the TS's doubles (to_double in, js_math_round / round_ore_double for its rounding) and leave as
 Decimal (from_double), as the engine's CreateJournalEntryLineInput carries them. A line whose TS `dimensions` was
@@ -315,7 +314,7 @@ async def create_transaction_journal_entry(
   company's first räkenskapsår (the aktiekapital deposit paid in before registration) books on that year's first day,
   when it is open and unlocked, with the real date in the text (BFL 5 kap 7 §); any other date without an open period
   gives None. The transaction's cash account may carry its own verifikationsserie. `options.rubricVersion` is stamped on
-  the verifikat; `options.businessEvent` waits for the posting port (the module docstring).
+  the verifikat; `options.businessEvent` is what the door knows about the posting, for its business event.
   """
   # Lines first: a broken mapping raises InvalidMappingResultError before any period lookup.
   lines = build_transaction_entry_lines(transaction, mapping_result)
@@ -359,4 +358,12 @@ async def create_transaction_journal_entry(
   }
   if voucher_series:
     input_["voucher_series"] = voucher_series
-  return await engine.create_journal_entry(session, company_id, user_id, input_, None, (options or {}).get("rubricVersion"))
+  rubric_version = (options or {}).get("rubricVersion")
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: transaction_business_event(transaction, mapping_result, (options or {}).get("businessEvent"), rubric_version),
+    input_=input_,
+    rubric_version=rubric_version,
+  )

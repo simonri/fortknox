@@ -34,7 +34,7 @@ def captured(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     state["period_date"] = date
     return state["fiscal_period_id"]
 
-  async def create_journal_entry(_session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any]) -> dict[str, Any]:
+  async def create_journal_entry(_session: Any, _company_id: Any, _user_id: Any, input_: dict[str, Any], *_: Any) -> dict[str, Any]:
     return input_
 
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)

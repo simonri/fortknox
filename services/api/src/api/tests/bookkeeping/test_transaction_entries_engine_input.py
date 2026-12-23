@@ -7,8 +7,7 @@ adapter always passes createJournalEntry's commitMethod and rubricVersion positi
 earliest period and the cash account are read from real rows, recorded under the fixture's ids.
 
 The scenarios run with the business event context the doors pass, as the options createTransactionJournalEntry takes
-after the notes (a dict with the TS's keys, passed positionally). The last two cases run POSTING_EVENTS shadow; the posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+after the notes (a dict with the TS's keys, passed positionally). The last two cases run POSTING_EVENTS shadow.
 """
 
 import json
@@ -19,10 +18,11 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from api.bookkeeping import engine, transaction_entries
+from api.settings import settings
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches, trim_trailing_undefined
 from api.tests.fixtures.accounted_rows import make_transaction
-from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call
+from api.tests.fixtures.engine_input import event_inserts, event_links_of, left_out, record_engine_call
 from api.tests.fixtures.pg import Seeded, insert_cash_account, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +31,6 @@ pytestmark = pytest.mark.asyncio
 
 FIXTURE = Path(__file__).parent / "fixtures" / "transaction_entries.engine-input.json"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 def mapping(**overrides: Any) -> dict[str, Any]:
@@ -153,8 +152,7 @@ async def run_scenarios(
       return None if _no_period else "period-1"
 
     async def create_journal_entry(*args: Any, _calls: list[list[Any]] = calls, _index: int = index, **kwargs: Any) -> dict[str, Any]:
-      # The engine's None defaults (commit method, rubric version) are the TS's undefined.
-      _calls.append([*(UNDEFINED if a is None and i > 3 else a for i, a in enumerate(args)), *([kwargs] if kwargs else [])])
+      _calls.append([*left_out(args), *([kwargs] if kwargs else [])])
       return {"id": f"je-{_index}", **args[3]}
 
     monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
@@ -196,7 +194,7 @@ class TestCreateTransactionJournalEntryEngineInput:
   async def test_hands_the_engine_exactly_what_main_handed_it(
     self, session: AsyncSession, seeded: Seeded, cash_account: str, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session, seeded, cash_account)
     recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]]} for r in runs]
     expected = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]]} for r in json.loads(FIXTURE.read_text(encoding="utf-8"))]
@@ -204,13 +202,12 @@ class TestCreateTransactionJournalEntryEngineInput:
     # Off writes nothing but the verifikat.
     assert [r["eventInserts"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_six_arguments_plus_only_the_event_link(
     self, session: AsyncSession, seeded: Seeded, cash_account: str, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session, seeded, cash_account, uuid_ids=True)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session, seeded, cash_account, uuid_ids=True)
     for run, before in zip(shadow, off, strict=True):
       assert len(run["calls"]) == 1, run["name"]
@@ -225,11 +222,10 @@ class TestCreateTransactionJournalEntryEngineInput:
       assert call[7] == {"businessEvent": {"id": events[0]["id"], "role": "produced", "onFailure": "log"}}, run["name"]
       assert event_links_of(call) == [call[7]["businessEvent"]], run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms_for_each_scenario(
     self, session: AsyncSession, seeded: Seeded, cash_account: str, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session, seeded, cash_account, uuid_ids=True)
     events = {r["name"]: (await events_of(session, event_ids(r)))[0] for r in runs}
 

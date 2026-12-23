@@ -12,9 +12,6 @@ from typing import Any
 
 import pytest
 
-# The posting port (bookkeeping.api.18), as test_accruals_route_engine_input.py names it.
-POSTING_PORT = "api.bookkeeping.posting_mode.posting_events_mode"
-
 LINES: list[dict[str, Any]] = [
   {"account_number": "1689", "debit_amount": 500, "credit_amount": 0},
   {"account_number": "3001", "debit_amount": 0, "credit_amount": 320},
@@ -36,7 +33,6 @@ class TestInstallmentOutputVat:
 
 
 class TestCreateInvoiceCashPartialEntryTheEvent:
-  @pytest.mark.needs_stub(POSTING_PORT)
   @pytest.mark.asyncio
   async def test_states_the_installment_not_the_invoice_its_moms_share_and_the_kronor_on_its_payment_leg(self, monkeypatch: pytest.MonkeyPatch) -> None:
     from api.bookkeeping import engine
@@ -44,9 +40,9 @@ class TestCreateInvoiceCashPartialEntryTheEvent:
     port = importlib.import_module("api.bookkeeping.posting_port")
     requests: list[dict[str, Any]] = []
 
-    async def post_journal_entry(request: dict[str, Any]) -> dict[str, Any]:
-      requests.append(request)
-      return {"id": "je-1", **request["input"]}
+    async def post_journal_entry(_session: Any, _company_id: str, _user_id: str, *, event: Any, input_: dict[str, Any]) -> dict[str, Any]:
+      requests.append({"event": event, "input": input_})
+      return {"id": "je-1", **input_}
 
     async def find_fiscal_period(*_: Any) -> str:
       return "period-1"
@@ -63,7 +59,7 @@ class TestCreateInvoiceCashPartialEntryTheEvent:
       "2026-09-30",
       lambda: {
         "invoice": {"id": "inv-1", "customer_id": "cust-1", "currency": "SEK", "exchange_rate": None, "vat_treatment": "standard_25"},
-        "context": {"settledAmount": 500},
+        "context": {"settled_amount": 500},
       },
     )
     request = requests[0]
@@ -81,4 +77,8 @@ class TestCreateInvoiceCashPartialEntryTheEvent:
     assert event["amount"] == 500
     assert event["amountSek"] == 500
     assert len(event["taxAmounts"]) == 1
-    assert {k: event["taxAmounts"][0][k] for k in ("tax", "treatment", "amount_sek")} == {"tax": "vat", "treatment": "standard_25", "amount_sek": 90.71}
+    assert {k: event["taxAmounts"][0][k] for k in ("tax", "treatment", "amount_sek")} == {
+      "tax": "vat",
+      "treatment": "standard_25",
+      "amount_sek": Decimal("90.71"),
+    }

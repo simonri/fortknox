@@ -18,8 +18,6 @@ closed for real, and only the answers a scenario needs to go wrong are injected.
 as in the TS, and the omföring and the object balances are replaced as the TS did. This run's ids are mapped to the
 fixture's. The real trial balance is sorted by account number where the TS's mock listed the closing account last, so
 the fixture's ingående balans lines are compared in that order.
-
-The three that run with POSTING_EVENTS shadow wait for the posting port (bookkeeping.api.18).
 """
 
 import inspect
@@ -38,6 +36,7 @@ from api.bookkeeping.service import BookkeepingDatabaseError
 from api.common.dates import today_iso_stockholm
 from api.currency import revaluation
 from api.reports import service as reports
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
@@ -49,7 +48,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 FIXTURE = Path(__file__).parent / "fixtures" / "year_end_service.engine-input.json"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 CLOSING = "00000000-0000-4000-8000-00000000f001"
@@ -280,19 +278,18 @@ async def terms(session: AsyncSession, run: dict[str, Any]) -> list[dict[str, An
 
 class TestYearEndCloseEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session)
     recorded = [{"name": r["name"], "calls": [[fn, *call] for fn, call in zip(r["functions"], r["calls"], strict=True)]} for r in runs]
     assert recorded == expected_calls()
     assert [r["event_writes"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session)
     for run, before in zip(shadow, off, strict=True):
       assert run["functions"] == before["functions"], run["name"]
@@ -315,27 +312,25 @@ class TestYearEndCloseEngineInput:
     assert set(options) == {"replayDimensions", "businessEvent"}
     assert (options["replayDimensions"], options["businessEvent"]["role"]) == (True, "produced")
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session)
     assert [(r["functions"], r["calls"]) for r in refused] == [(r["functions"], r["calls"]) for r in off]
     assert [r["event_writes"] for r in refused] == [len(r["calls"]) for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
     closing, opening = await terms(session, runs[0])
     matches(
       closing,
       {
-        "kind": "year_end_service.closing",
+        "kind": "year_end.closing",
         "category": None,
         "occurred_on": "2025-12-31",
         "subject_type": "fiscal_period",
@@ -373,7 +368,7 @@ class TestYearEndCloseEngineInput:
     # The stornos of a failed close: system_derived, still naming the approval, dated the day.
     events = await terms(session, named(runs, CONTINUITY_FAILS))
     assert [(e["kind"], e["subject_id"]) for e in events] == [
-      ("year_end_service.closing", CLOSING),
+      ("year_end.closing", CLOSING),
       ("ledger.opening_balance", NEXT),
       ("ledger.storno", NEXT),
       ("ledger.storno", CLOSING),
@@ -429,7 +424,7 @@ async def close_with_revaluation(monkeypatch: pytest.MonkeyPatch, session: Async
   async def nothing(*_: Any, **__: Any) -> None:
     return None
 
-  monkeypatch.setenv("POSTING_EVENTS", "")
+  monkeypatch.setattr(settings, "POSTING_EVENTS", "")
   monkeypatch.setattr(revaluation, "execute_currency_revaluation", execute_currency_revaluation)
   monkeypatch.setattr(year_end_service, "generate_result_appropriation", nothing)
   monkeypatch.setattr(engine, "create_journal_entry", create_journal_entry)

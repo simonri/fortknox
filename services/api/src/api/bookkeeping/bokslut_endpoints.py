@@ -16,6 +16,7 @@ from starlette.responses import Response
 from api.agent import service as operations
 from api.bookkeeping import fiscal_year_reopen
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_error_code, pg_row, pg_value
 from api.bookkeeping.voucher_series_resolver import format_voucher
@@ -476,6 +477,8 @@ async def reopen(request: Request, ctx: RouteContext, period_id: str) -> Respons
     confirm_name=body.confirm_name,
     confirm_not_adopted=body.confirm_annual_report_not_adopted,
     refresh_registry=_refresh_registry(ctx),
+    # The posting port's events, while POSTING_EVENTS is on: the owner reopened the year.
+    posting=lambda: {"linkBasis": link_basis_columns("user_created")},
   )
   if not result.ok:
     if result.stopped_at:

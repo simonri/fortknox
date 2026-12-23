@@ -13,8 +13,7 @@ committed together with every pending month (commit_accrual_dissolution).
 Not run, though in the fixture: the three scenarios named "before the function exists", a database without the two
 commit functions (PGRST202, outcome posted_unclaimed). Both are engine code here, so they cannot be missing.
 
-The other three cases run the scenarios with POSTING_EVENTS=shadow; the posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+The other three cases run the scenarios with POSTING_EVENTS=shadow.
 """
 
 import json
@@ -34,6 +33,7 @@ from api.bookkeeping.accruals_service import AccrualScheduleSpec
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.service import EntryAlreadyReversedError
 from api.common.dates import today_iso_stockholm
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
 from api.tests.fixtures.engine_input import UNDEFINED, event_inserts, event_links_of, record_engine_call, without_event_links
@@ -54,7 +54,6 @@ SUPPLIER_INVOICE = "00000000-0000-4000-8000-0000000b0001"
 INVOICE = "00000000-0000-4000-8000-0000000b0002"
 OPERATION = "00000000-0000-4000-8000-0000000c0001"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 # A scenario of a database without the commit functions (see the module docstring).
 NO_FUNCTION = "before the function exists"
 # The engine calls that carry a business event link while the port is on.
@@ -396,19 +395,18 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) 
 
 class TestAccrualScheduleServiceEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session)
     expected = [s for s in json.loads(FIXTURE.read_text(encoding="utf-8")) if not s["name"].startswith(NO_FUNCTION)]
     assert [{"name": r["name"], "calls": r["calls"]} for r in runs] == expected
     assert [r["eventInserts"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session)
     for run, off_run in zip(shadow, off, strict=True):
       assert [fn for fn, *_ in run["calls"]] == [fn for fn, *_ in off_run["calls"]], run["name"]
@@ -428,21 +426,19 @@ class TestAccrualScheduleServiceEngineInput:
       assert [e["id"] for e in run["events"]] == links, run["name"]
       assert run["eventInserts"] == len(links), run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session)
     assert [r["calls"] for r in refused] == [r["calls"] for r in off]
     assert [r["eventInserts"] for r in refused] == [len([c for c in r["calls"] if c[0] in LINKED_CALLS]) for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
     today = today_iso_stockholm()
 
@@ -499,12 +495,16 @@ class TestAccrualScheduleServiceEngineInput:
         },
       )
 
-    # The cron's commit actor makes a dissolution system_derived; inside an approval the event names the operation.
+    # The cron's commit actor makes a dissolution system_derived.
     cron = await run_with_actor(CommitActor("cron"), lambda: run_scenarios(monkeypatch, session))
     first = cron[0]["events"][0]
     matches(first, {"evidence": {"link_basis": "system_derived"}})
     actor = await scalar(session, "SELECT actor_type FROM business_events WHERE id = CAST(:id AS uuid)", id=first["id"])
     assert actor == "cron"
+
+  @pytest.mark.needs_stub("api.agent.commit_scope.run_in_operation_commit")
+  async def test_inside_an_approval_the_event_names_the_operation(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     staged = await run_in_operation_commit(OPERATION, lambda: run_scenarios(monkeypatch, session))
     matches(
       staged[0]["events"][0],

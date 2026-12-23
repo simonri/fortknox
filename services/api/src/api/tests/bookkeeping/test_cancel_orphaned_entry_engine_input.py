@@ -7,8 +7,7 @@ through the port. Every argument of reverse_entry is recorded; the gap explanati
 voucher_gap_explanations table.
 
 The other three cases run the scenarios with POSTING_EVENTS
-shadow and strict; the posting port and its mode are bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so
-they are needs_stub on it.
+shadow and strict.
 """
 
 import json
@@ -20,9 +19,10 @@ import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.cancel_orphaned_entry import reverse_orphaned_journal_entry
 from api.bookkeeping.service import CannotReverseNonPostedError
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.test_accruals_route_engine_input import events_of
-from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, seed_recorded_company, without_event_links
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,7 +31,6 @@ pytestmark = pytest.mark.asyncio
 FIXTURE = Path(__file__).parent / "fixtures" / "cancel_orphaned_entry.engine-input.json"
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 GAP_EXPLANATION = "Verifikation som inte kunde kopplas; automatisk storno."
 
 SCENARIOS: list[dict[str, Any]] = [
@@ -68,12 +67,13 @@ async def _gap_explanations(session: AsyncSession) -> list[dict[str, Any]]:
 
 
 async def run_scenarios(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+  await seed_recorded_company(session, COMPANY, USER)
   out: list[dict[str, Any]] = []
   for index, scenario in enumerate(SCENARIOS):
     reversals: list[list[Any]] = []
 
     async def reverse(*args: Any, refuse: bool = bool(scenario.get("refuse")), _calls: list[list[Any]] = reversals, **kwargs: Any) -> dict[str, Any]:
-      _calls.append([*args, *([kwargs] if kwargs else [])])
+      _calls.append([*left_out(args), *([kwargs] if kwargs else [])])
       if refuse:
         raise CannotReverseNonPostedError("reversed")
       return {"id": f"storno-{args[3]}", "status": "posted"}
@@ -94,18 +94,17 @@ async def run_scenarios(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) 
 
 class TestOrphanedVerifikatCompensationEngineInput:
   async def test_hands_the_engine_exactly_what_it_got_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     recorded = await run_scenarios(session, monkeypatch)
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert (await session.execute(text("SELECT count(*) FROM business_events WHERE company_id = CAST(:c AS uuid)"), {"c": COMPANY})).scalar_one() == 0
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_reverses_with_the_same_call_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(session, monkeypatch)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(session, monkeypatch)
     events: list[list[dict[str, Any]]] = []
     for run, off_run in zip(shadow, off, strict=True):
@@ -125,23 +124,21 @@ class TestOrphanedVerifikatCompensationEngineInput:
     )
     assert (events[1][0]["kind"], events[1][0]["subject_type"]) == ("ledger.storno", "transaction")
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_reverses_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(session, monkeypatch)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(session, monkeypatch)
     assert refused == off
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_compensation_before_the_engine_no_gap_documented(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     for run in await run_scenarios(session, monkeypatch):
       assert run["reversals"] == [], run["name"]
       assert run["gapExplanations"] == [], run["name"]

@@ -4,8 +4,7 @@
 through this one function.
 
 The rows, the link and the booking are real, where the TS answered canned data; only the refused booking of the last
-scenario is replaced. The recorded ids are mapped onto the fixture's. The event cases wait for the posting port
-(bookkeeping.api.18): a refused event write is the database refusing the
+scenario is replaced. The recorded ids are mapped onto the fixture's. A refused event write is the database refusing the
 business_events insert, and the event a call links is its business_event_entries row."""
 
 import json
@@ -23,6 +22,7 @@ from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.reconciliation import actions
 from api.reconciliation.residual import book_residual_and_link
+from api.settings import settings
 from api.tests.fixtures.engine_input import UNDEFINED, record_engine_call, without_event_links
 from api.tests.fixtures.pg import Seeded, seed_company
 from api.tests.reconciliation.fakes import install_fakes
@@ -33,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "residual.engine-input.json"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
@@ -204,52 +203,48 @@ def matches(actual: dict[str, Any], expected: dict[str, Any]) -> None:
 
 class TestReconciliationResidualEngineInput:
   async def test_hands_the_engine_exactly_what_it_got_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(session, monkeypatch)
     assert [r.recorded() for r in runs] == json.loads(FIXTURE.read_text())
     assert [e for r in runs for e in r.events] == []
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_books_with_the_same_call_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(session, monkeypatch)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(session, monkeypatch)
     for before, run, scenario in zip(off, shadow, SCENARIOS, strict=True):
       assert (run.junction, run.unmatched, run.outcome) == (before.junction, before.unmatched, before.outcome), run.name
       assert [without_event_links(p) for p in run.postings] == before.postings, run.name
-      assert len(run.events) == 1, run.name
-      # The refused booking drafts nothing, so its event has no verifikat to link.
+      # The refused booking's savepoint takes its event too (the TS kept one linked to nothing).
+      assert len(run.events) == (0 if scenario.refuse else 1), run.name
       assert run.links == ([] if scenario.refuse else [(run.events[0]["id"], "produced")]), run.name
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_books_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(session, monkeypatch)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(session, monkeypatch, refuse_event=True)
     assert [r.recorded() for r in refused] == [r.recorded() for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_booking_before_the_engine_and_undoes_the_links(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     refused = await run_scenarios(session, monkeypatch, refuse_event=True)
     for run, scenario in zip(refused, SCENARIOS, strict=True):
       assert (run.postings, run.junction) == ([], []), run.name
       assert run.unmatched == len(scenario.rows), run.name
       assert run.outcome == {"error": "BookkeepingDatabaseError"}, run.name
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_the_residual_as_ledger_manual_of_its_bank_line_filed_under_its_kind(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(session, monkeypatch)
     common = {"kind": "ledger.manual", "subject_type": "transaction", "currency": "SEK", "party_type": None, "jurisdiction": "SE"}
     matches(
@@ -276,7 +271,7 @@ class TestReconciliationResidualEngineInput:
       },
     )
     matches(runs[2].events[0], {**common, "category": None, "amount": 0.01})
-    for run in runs:
+    for run in (r for r, scenario in zip(runs, SCENARIOS, strict=True) if not scenario.refuse):
       assert str(run.events[0]["mapping_version"]).startswith("se.reconciliation-residual@")
     # On a key, the caller's own booking is client_asserted.
     on_key = await run_scenarios(session, monkeypatch, actor="api_key")

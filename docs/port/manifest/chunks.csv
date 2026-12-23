@@ -380,7 +380,7 @@ bookkeeping.api.14,bookkeeping,api,1,29,3491,src/lib/bookkeeping/accruals/manual
 bookkeeping.api.15,bookkeeping,api,1,27,3215,src/lib/bookkeeping/ledger-carried-sek.ts,src/lib/bookkeeping/template-line-edit.ts,done,
 bookkeeping.api.16,bookkeeping,api,1,22,3345,src/lib/bookkeeping/to-book.ts,src/lib/core/bookkeeping/date-fixed-source-types.ts,done,
 bookkeeping.api.17,bookkeeping,api,1,16,3129,src/lib/core/bookkeeping/fiscal-year-reopen.ts,src/lib/links/link-basis.ts,done,
-bookkeeping.api.18,bookkeeping,api,1,14,2535,src/lib/links/record-links.ts,src/lib/rules/track-record.ts,todo,
+bookkeeping.api.18,bookkeeping,api,1,14,2535,src/lib/links/record-links.ts,src/lib/rules/track-record.ts,done,"all rows closed in 2 parts; record links, event categories and evidence, ledger adapter, the posting port with its store and projection; bookkeeping's, currency's and reconciliation residual's producers post through it; other modules' producers open (FOLLOWUPS)"
 bookkeeping.web.09,bookkeeping,web,1,20,3486,src/app/(dashboard)/att-bokfora/page.tsx,src/components/bookkeeping/VoucherPeekLink.tsx,todo,
 bookkeeping.web.10,bookkeeping,web,1,23,3447,src/components/bookkeeping/VoucherWarningsDialog.tsx,src/components/bookkeeping/year-end/LossCarryforwardRegister.tsx,todo,
 bookkeeping.web.11,bookkeeping,web,1,7,1060,src/components/bookkeeping/year-end/ManualAccrualsEditor.tsx,src/components/rules/HandWrittenRules.tsx,todo,

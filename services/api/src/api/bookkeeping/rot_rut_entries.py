@@ -21,9 +21,8 @@ leg's `recognition` replaces the 1513 credit with the share's försäljning and 
   Credit 30xx Försäljning                  [paid, excl. moms]
   Credit 26xx Utgående moms                [moms in paid]
 
-The posting port (lib/posting, bookkeeping.api.18) is not ported: the entries go to the engine directly, which is what
-the port does with POSTING_EVENTS off (the default). The doors' `posting` callback is accepted and never called, as the
-port does with the mode off.
+The entries go through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records the business event first. The doors' `posting` callback says what the door saw; it is read only then.
 
 The params keep the TS's camelCase keys. Amounts are computed in the TS's doubles and booked as the Decimal of the
 double's shortest digits; the engine is called through its module (`engine.find_fiscal_period`,
@@ -38,8 +37,9 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine, settlement_account
+from api.bookkeeping import engine, posting_port, settlement_account
 from api.bookkeeping.invoice_lines import installment_output_vat
+from api.bookkeeping.rot_rut_business_events import rot_rut_payout_business_event, rot_rut_reclaim_business_event, rot_rut_reclassification_business_event
 from api.common.js_json import js_number
 from api.common.shared_types import CreateJournalEntryLineInput, DeductionType
 from api.invoices import service as invoicing
@@ -199,7 +199,15 @@ async def create_rot_rut_payout_set_entry(
     "source_id": params["legs"][0]["requestId"],
     "lines": built["lines"],
   }
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: rot_rut_payout_business_event(
+      payment_date=params["paymentDate"], amount=built["total"], recognised_vat_sek=built["recognisedVatSek"], context=posting() if posting else None
+    ),
+    input_=input_,
+  )
 
 
 async def create_rot_rut_payout_entry(
@@ -272,7 +280,17 @@ async def create_rot_rut_reclaim_entry(
     "source_id": params["requestId"],
     "lines": lines,
   }
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  total = 0.0
+  for leg in legs:
+    total = total + leg["amount"]
+  refused_total = from_double(round_ore_double(total))
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: rot_rut_reclaim_business_event(booking_date=params["bookingDate"], amount=refused_total, context=posting() if posting else None),
+    input_=input_,
+  )
 
 
 async def create_migrated_deduction_entry(
@@ -309,4 +327,12 @@ async def create_migrated_deduction_entry(
       {"account_number": "1510", "debit_amount": Decimal(0), "credit_amount": from_double(amount), "line_description": description},
     ],
   }
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: rot_rut_reclassification_business_event(
+      invoice_id=params["invoiceId"], booking_date=params["bookingDate"], amount=from_double(amount), context=posting() if posting else None
+    ),
+    input_=input_,
+  )

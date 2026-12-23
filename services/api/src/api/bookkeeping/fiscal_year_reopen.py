@@ -33,6 +33,7 @@ from api.bookkeeping.period_service import fetch_period
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.bookkeeping.year_end_undo import reopen_storno_business_event as reopen_storno_business_event
 from api.bookkeeping.year_end_undo import reverse_through_port
 from api.common import fiscal_year_reopen as rpc
 from api.common.logger import create_logger
@@ -60,6 +61,7 @@ _KNOWN_RPC_CODES = frozenset(
 # Re-fetches the company's TIC snapshot (companies.tic_snapshot) when it is stale or lacks
 # FISCAL_YEAR_REOPEN_REGISTRY_KEYS. Called only when the gate reports the registry unusable. A raise keeps the gate
 # closed.
+type Posting = Callable[[], dict[str, Any]]
 type RefreshRegistry = Callable[[], Awaitable[Any]]
 
 
@@ -82,25 +84,6 @@ class FiscalYearReopenOutcome:
   code: str | None = None
   blockers: list[dict[str, Any]] | None = None
   stopped_at: str | None = None
-
-
-def reopen_storno_business_event(*, period_id: str, occurred_on: str, link_basis: dict[str, Any] | None = None) -> dict[str, Any]:
-  """The event of one storno the reopen makes (kind ledger.storno, linked with role reversal), dated the day it is made:
-  the subject is the year reopened, as for the stornos the year-end close makes of its own verifikat. One event per
-  storno, each verifikat posted on its own. Built only while POSTING_EVENTS is on, which waits for the posting port
-  (bookkeeping.api.18)."""
-  basis = link_basis or {}
-  link_evidence = basis.get("link_evidence")
-  return {
-    "kind": "ledger.storno",
-    "category": None,
-    "occurredOn": occurred_on,
-    "subject": {"type": "fiscal_period", "id": period_id},
-    "evidence": {"link_basis": basis.get("link_basis"), "link_evidence": link_evidence},
-    "pendingOperationId": (link_evidence or {}).get("pending_operation_id"),
-    "mappingVersion": None,
-    "jurisdiction": "SE",
-  }
 
 
 def _failure_code(code: str | None) -> str:
@@ -228,12 +211,18 @@ async def _with_revaluation_reversals(session: AsyncSession, company_id: UUID, p
   return [*(e for e in kept if e["kind"] in in_next_year), *reversals, *(e for e in kept if e["kind"] not in in_next_year)]
 
 
-async def _reverse_if_posted(session: AsyncSession, company_id: UUID, user_id: UUID, entry: dict[str, Any]) -> bool:
-  """Post the storno of one verifikat unless it is already reversed, through the posting port (its off path until
-  bookkeeping.api.18: the engine gets the call it always did)."""
+async def _reverse_if_posted(session: AsyncSession, company_id: UUID, user_id: UUID, entry: dict[str, Any], period_id: str, posting: Posting | None) -> bool:
+  """Post the storno of one verifikat unless it is already reversed, through the posting port."""
   try:
     async with session.begin_nested():
-      await reverse_through_port(session, str(company_id), str(user_id), entry["id"])
+      await reverse_through_port(
+        session,
+        str(company_id),
+        str(user_id),
+        entry["id"],
+        period_id=period_id,
+        link_basis=lambda: posting().get("linkBasis") if posting is not None else None,
+      )
   except (CannotReverseNonPostedError, EntryAlreadyReversedError):
     # A concurrent run (or the previous one) got there first: the storno stands, which is what this step wants.
     return False
@@ -261,10 +250,12 @@ async def reopen_closed_fiscal_year(
   confirm_name: str,
   confirm_not_adopted: bool,
   refresh_registry: RefreshRegistry,
+  posting: Posting | None = None,
 ) -> FiscalYearReopenOutcome:
   """Reopen the year. `confirm_name` must restate the year's name and `confirm_not_adopted` is the owner's statement
   that the årsredovisning was not signed, adopted at a stämma or filed outside Fortknox; both are checked in the
-  database again and recorded in audit_log."""
+  database again and recorded in audit_log. `posting` is what the door saw (its link basis), for the stornos' business
+  events, read only while POSTING_EVENTS is on."""
   form = await _form_blocker(session, company_id)
   if form:
     return FiscalYearReopenOutcome(ok=False, code="FISCAL_YEAR_REOPEN_INELIGIBLE", blockers=[form])
@@ -293,7 +284,7 @@ async def reopen_closed_fiscal_year(
   reversed_entries: list[dict[str, Any]] = []
   for entry in entries:
     try:
-      if await _reverse_if_posted(session, company_id, user_id, entry):
+      if await _reverse_if_posted(session, company_id, user_id, entry, period_id, posting):
         reversed_entries.append(entry)
     except PortStub:
       raise

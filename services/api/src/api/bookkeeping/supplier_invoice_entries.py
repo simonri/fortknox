@@ -8,9 +8,8 @@ kontering (buildSupplierInvoicePrivatelyPaidLines, largestExpenseAccount) and th
 supplier_invoice_registration_lines; SI_FX_RATE_MISSING, SupplierInvoiceFxRateMissingError and to_sek_or_throw are
 re-exported from it.
 
-The posting port (lib/posting, bookkeeping.api.18) is not ported: the entries go to the engine directly, which is what
-the port does with POSTING_EVENTS off (the default). The doors' `posting` callback is accepted and never called, as the
-port does then.
+The entries go through the posting port, which hands the engine the input unchanged and, while POSTING_EVENTS is on,
+records the business event first. The doors' `posting` callback says what the door saw; it is read only then.
 
 The arithmetic is the TS's, in doubles (plain left-to-right sums); line amounts leave as Decimal (the double's shortest
 digits), as invoice_lines does. Invoices and items are the rows as dicts; the engine and the momskoder read are called
@@ -24,13 +23,18 @@ from typing import Any
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import chart_vat_treatments, engine
+from api.bookkeeping import chart_vat_treatments, engine, posting_port
 from api.bookkeeping.accrued_cost_guard import assert_accrued_cost_lines_bookable
 from api.bookkeeping.booking_mode import supplier_invoice_registration_date
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.line_side import credit_natural, debit_natural
 from api.bookkeeping.ore_rounding import fx_difference_line
 from api.bookkeeping.slp_lines import is_slp_pension_account
+from api.bookkeeping.supplier_invoice_business_events import (
+  supplier_credit_note_business_event,
+  supplier_invoice_payment_business_event,
+  supplier_invoice_registration_business_event,
+)
 from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
 from api.bookkeeping.supplier_invoice_line_totals import supplier_invoice_totals_tolerance
 from api.bookkeeping.supplier_invoice_registration_lines import SI_FX_RATE_MISSING as SI_FX_RATE_MISSING
@@ -128,7 +132,13 @@ async def create_supplier_invoice_registration_entry(
   input_ = await build_supplier_invoice_registration_entry_input(session, company_id, invoice, items, supplier_type, supplier_name)
   if not input_:
     return None
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_registration_business_event(invoice, posting() if posting else None),
+    input_=input_,
+  )
 
 
 async def build_supplier_invoice_registration_entry_input(
@@ -290,7 +300,15 @@ async def create_supplier_invoice_payment_entry(
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(dict(bank_transaction), built["creditAccount"])]
   input_["lines"] = built["lines"]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_payment_business_event(
+      invoice, input_, payment_account=built["creditAccount"], generated=True, bank_line=bool(bank_transaction), context=posting() if posting else None
+    ),
+    input_=input_,
+  )
 
 
 def build_supplier_invoice_cash_lines(
@@ -429,7 +447,15 @@ async def create_supplier_invoice_cash_entry(
   if bank_transaction:
     input_["bank_booking_context"] = [bank_booking_context(dict(bank_transaction), payment_account)]
   input_["lines"] = built["lines"]
-  return await engine.create_journal_entry(session, company_id, user_id, input_)
+  return await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: supplier_invoice_payment_business_event(
+      invoice, input_, payment_account=payment_account, generated=True, bank_line=bool(bank_transaction), context=posting() if posting else None
+    ),
+    input_=input_,
+  )
 
 
 def build_supplier_invoice_privately_paid_lines(
@@ -531,18 +557,20 @@ async def create_supplier_credit_note_entry(
     "Kreditfaktura leverantör", credit_note.get("supplier_invoice_number"), supplier_name, f"(ankomstnr {_js_str(credit_note['arrival_number'])})"
   )
   lines = await _build_supplier_credit_note_lines(session, company_id, credit_note, items, supplier_type, desc, invoice_payable_sek)
-  return await engine.create_journal_entry(
+  input_ = {
+    "fiscal_period_id": fiscal_period_id,
+    "entry_date": credit_note["invoice_date"],
+    "description": desc,
+    "source_type": "supplier_credit_note",
+    "source_id": credit_note["id"],
+    "lines": lines,
+  }
+  return await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
-      "fiscal_period_id": fiscal_period_id,
-      "entry_date": credit_note["invoice_date"],
-      "description": desc,
-      "source_type": "supplier_credit_note",
-      "source_id": credit_note["id"],
-      "lines": lines,
-    },
+    event=lambda: supplier_credit_note_business_event(credit_note, posting() if posting else None),
+    input_=input_,
   )
 
 

@@ -595,10 +595,7 @@
             "p_commit_method": "bulk_accept",
             "p_actor_type": "user",
             "p_actor_label": null,
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "shadow"
           }
         ]
@@ -670,10 +667,7 @@
             ],
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "shadow",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -703,9 +697,7 @@
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_notes": "Länkad",
-            "p_event_ids": [
-              "<event 0>"
-            ],
+            "p_event_ids": ["<event 0>"],
             "p_event_mode": "shadow",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -769,9 +761,7 @@
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_notes": "Auto-länkad",
-            "p_event_ids": [
-              "<event 0>"
-            ],
+            "p_event_ids": ["<event 0>"],
             "p_event_mode": "shadow",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -841,10 +831,7 @@
             "p_notes": "Utlägg maj",
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_transaction_id": "00000000-0000-4000-8000-0000000b0001",
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "shadow",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -929,10 +916,7 @@
             ],
             "p_actor_type": "user",
             "p_actor_label": null,
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "shadow"
           }
         ]
@@ -1182,10 +1166,7 @@
             "p_commit_method": "bulk_accept",
             "p_actor_type": "user",
             "p_actor_label": null,
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "strict"
           }
         ]
@@ -1257,10 +1238,7 @@
             ],
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "strict",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -1290,9 +1268,7 @@
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_notes": "Länkad",
-            "p_event_ids": [
-              "<event 0>"
-            ],
+            "p_event_ids": ["<event 0>"],
             "p_event_mode": "strict",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -1356,9 +1332,7 @@
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_company_id": "00000000-0000-4000-8000-00000000c001",
             "p_notes": "Auto-länkad",
-            "p_event_ids": [
-              "<event 0>"
-            ],
+            "p_event_ids": ["<event 0>"],
             "p_event_mode": "strict",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -1428,10 +1402,7 @@
             "p_notes": "Utlägg maj",
             "p_user_id": "00000000-0000-4000-8000-00000000a001",
             "p_transaction_id": "00000000-0000-4000-8000-0000000b0001",
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "strict",
             "p_actor_type": "user",
             "p_actor_label": null
@@ -1516,10 +1487,7 @@
             ],
             "p_actor_type": "user",
             "p_actor_label": null,
-            "p_event_ids": [
-              "<event 0>",
-              "<event 1>"
-            ],
+            "p_event_ids": ["<event 0>", "<event 1>"],
             "p_event_mode": "strict"
           }
         ]

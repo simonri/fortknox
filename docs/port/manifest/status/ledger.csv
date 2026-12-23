@@ -331,7 +331,7 @@ tests,src/lib/currency/__tests__/ecb.test.ts,done,services/api/src/api/tests/led
 files,src/lib/bookkeeping/account-balance.ts,done,"services/api/src/api/accounts/account_balance.py (floor through api.common.account_ib_floor, lines through api.reconciliation.gl_balance.sum_account_balance; DECISIONS 2026-12-12)"
 files,src/lib/bookkeeping/__tests__/account-balance.test.ts,done,services/api/src/api/tests/ledger/test_account_balance.py
 tests,src/lib/bookkeeping/__tests__/account-balance.test.ts,done,services/api/src/api/tests/ledger/test_account_balance.py; cases 4/4 (real rows instead of queued answers)
-files,src/lib/bookkeeping/currency-revaluation-monthly.ts,done,"services/api/src/api/currency/revaluation_monthly.py (posting port as the engine calls, POSTING_EVENTS off); parity tests/parity/ledger/test_parity_ledger_api09.py (isMonthEnd)"
+files,src/lib/bookkeeping/currency-revaluation-monthly.ts,done,"services/api/src/api/currency/revaluation_monthly.py (through the posting port since bookkeeping.api.18); parity tests/parity/ledger/test_parity_ledger_api09.py (isMonthEnd)"
 files,src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py
 tests,src/lib/bookkeeping/__tests__/currency-revaluation-monthly.test.ts,done,services/api/src/api/tests/ledger/test_currency_revaluation_monthly.py; cases 4/4
 files,src/app/api/bookkeeping/accounts/oss-countries/route.ts,done,"services/api/src/api/accounts/endpoints.py (set_oss_account_countries; the rules are vat's PortStub api.vat.service.set_oss_account_countries, stubs/ledger.csv)"

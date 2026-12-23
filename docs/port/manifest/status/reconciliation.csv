@@ -199,7 +199,7 @@ files,src/lib/reconciliation/__tests__/link-limits.test.ts,done,services/api/src
 tests,src/lib/reconciliation/__tests__/link-limits.test.ts,done,cases 8/8 (services/api/src/api/tests/reconciliation/test_link_limits.py)
 files,src/lib/reconciliation/__tests__/residual.engine-input.json,done,services/api/src/api/tests/fixtures/residual.engine-input.json (verbatim)
 files,src/lib/reconciliation/__tests__/residual.engine-input.test.ts,done,services/api/src/api/tests/reconciliation/test_residual_engine_input.py
-tests,src/lib/reconciliation/__tests__/residual.engine-input.test.ts,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_residual_engine_input.py; 4 needs_stub api.bookkeeping.posting_mode.posting_events_mode, bookkeeping.api.18)"
+tests,src/lib/reconciliation/__tests__/residual.engine-input.test.ts,done,"cases 5/5 (services/api/src/api/tests/reconciliation/test_residual_engine_input.py; the event cases through the posting port since bookkeeping.api.18)"
 files,src/lib/reconciliation/skattekonto-ledger-plan.ts,done,services/api/src/api/reconciliation/skattekonto_ledger_plan.py; ported early by reconciliation.delta.03 (the skattekonto engine reads it); its own tests stay with reconciliation.api.05
 files,src/lib/reconciliation/ledger-settlement-store.ts,done,services/api/src/api/reconciliation/ledger_settlement_store.py; ported early by reconciliation.delta.04 (the reading half by reconciliation.delta.03)
 chunks,reconciliation.delta.03,done,"13 of 13 file rows closed (2 parts; voucher-candidate.test.ts dropped, gone upstream); the cases on code a later chunk brings to the pin wait, behind_pin on items.ts, service.ts, residual.ts, signoff.ts, suggestions.ts (reconciliation.delta.05) and gl-balance.ts (delta.04)"

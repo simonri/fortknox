@@ -20,16 +20,18 @@ from starlette.responses import Response
 
 from api.agent import service as operations
 from api.bookkeeping import (
-  engine,
   journal_queries,
   missing_underlag,
   no_doc_required,
+  posting_port,
   underlag_counts,
   verifikat_list_rpc,
   verifikat_search,
   voucher_warnings_guard,
 )
 from api.bookkeeping.fiscal_year_service import OperationContext
+from api.bookkeeping.ledger_business_events import manual_voucher_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.missing_underlag import MissingUnderlagFilters, MissingUnderlagQueryError
 from api.bookkeeping.router import router
 from api.bookkeeping.service import bookkeeping_error_response, list_fiscal_period_entries_with_related
@@ -369,13 +371,17 @@ async def create_journal_entry(request: Request, ctx: RouteContext) -> Response:
   if guard is not None and not guard["ok"]:
     return error_response_from_code(guard["code"], ctx.log, details=guard["details"], request_id=ctx.request_id)
 
-  # Posting port (step 2i): off, the TS default until bookkeeping.api.18 ports the port and its POSTING_EVENTS modes,
-  # it hands the engine the body unchanged.
+  # Posting port (step 2i): the engine gets the body unchanged and, while POSTING_EVENTS is on, the voucher's event (the
+  # kind its source type names, user_created) is linked to the draft before a number is drawn. A draft records its event
+  # now; its later commit records nothing.
+  def event() -> dict[str, Any]:
+    return manual_voucher_business_event(source_type=body.get("source_type"), entry_date=body["entry_date"], link_basis=link_basis_columns("user_created"))
+
   try:
     if as_draft:
-      entry = await engine.create_draft_entry(ctx.session, ctx.company_id, ctx.user.id, body)
+      entry = await posting_port.draft_journal_entry(ctx.session, ctx.company_id, ctx.user.id, event=event, input_=body)
     else:
-      entry = await engine.create_journal_entry(ctx.session, ctx.company_id, ctx.user.id, body)
+      entry = await posting_port.post_journal_entry(ctx.session, ctx.company_id, ctx.user.id, event=event, input_=body)
     if guard is not None and guard["ok"] and guard["acknowledged"]:
       await voucher_warnings_guard.record_voucher_warnings_acknowledged(
         ctx.session,

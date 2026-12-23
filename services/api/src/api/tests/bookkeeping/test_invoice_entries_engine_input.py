@@ -7,8 +7,7 @@ every registration door; create_credit_note_journal_entry the one behind every k
 create_journal_entry call is recorded (record_engine_call), trailing absent ones dropped.
 
 The first case runs with the port off. The other four
-run the scenarios with POSTING_EVENTS shadow and strict; the posting port and its mode are bookkeeping.api.18
-(api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+run the scenarios with POSTING_EVENTS shadow and strict.
 """
 
 import json
@@ -22,9 +21,10 @@ import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry, create_invoice_journal_entry
 from api.bookkeeping.service import BookkeepingDatabaseError
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
-from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import RECORDED_UNDEFINED, event_links_of, left_out, record_engine_call, seed_recorded_company, without_event_links
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,7 +37,6 @@ CUSTOMER = "00000000-0000-4000-8000-00000000b001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
 OPERATION = "00000000-0000-4000-8000-00000000e002"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 def invoice_id(index: int) -> str:
@@ -153,8 +152,8 @@ CUSTOM_LINES = [
   {"account_number": "2611", "debit_amount": 0, "credit_amount": 300, "line_description": "Utgående moms 25 %"},
 ]
 
-USER_CREATED = {"linkBasis": {"link_basis": "user_created", "link_evidence": None}}
-STAGED = {"linkBasis": {"link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": OPERATION}}}
+USER_CREATED = {"link_basis": {"link_basis": "user_created", "link_evidence": None}}
+STAGED = {"link_basis": {"link_basis": "agent_proposed_user_approved", "link_evidence": {"pending_operation_id": OPERATION}}}
 
 EUR_INVOICE = invoice(
   2,
@@ -353,6 +352,8 @@ def trim_trailing_undefined(call: list[Any]) -> list[Any]:
 
 async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: Any = None) -> list[dict[str, Any]]:
   fake_invoice_owner_stubs(monkeypatch)
+  if session is not None:
+    await seed_recorded_company(session, COMPANY, USER)
   out: list[dict[str, Any]] = []
   for index, scenario in enumerate(SCENARIOS):
     calls: list[list[Any]] = []
@@ -361,7 +362,7 @@ async def run_scenarios(monkeypatch: pytest.MonkeyPatch, session: Any = None) ->
       return None if _no_period else PERIOD
 
     async def create_journal_entry(*args: Any, _calls: list[list[Any]] = calls, _index: int = index, **kwargs: Any) -> dict[str, Any]:
-      _calls.append([*args, *([kwargs] if kwargs else [])])
+      _calls.append([*left_out(args), *([kwargs] if kwargs else [])])
       return {"id": f"je-{_index}", **args[3]}
 
     monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
@@ -432,7 +433,7 @@ def _event_ids(run: dict[str, Any]) -> list[str]:
 
 class TestCustomerInvoiceGeneratorsEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch)
     recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "outcome": r["outcome"]} for r in runs]
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -440,13 +441,12 @@ class TestCustomerInvoiceGeneratorsEngineInput:
     # Off, the door's context is never even read.
     assert [r["postingReads"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session)
     for run, before in zip(shadow, off, strict=True):
       assert run["outcome"] == before["outcome"], run["name"]
@@ -462,23 +462,21 @@ class TestCustomerInvoiceGeneratorsEngineInput:
         assert without_event_links(call) == trim_trailing_undefined(before_call), run["name"]
         assert [{k: v for k, v in link.items() if k != "id"} for link in event_links_of(call)] == [{"role": "produced", "onFailure": "log"}], run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session)
     assert [{"calls": r["calls"], "outcome": r["outcome"]} for r in refused] == [{"calls": r["calls"], "outcome": r["outcome"]} for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_posting_before_the_engine_is_called(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     for run in await run_scenarios(monkeypatch, session):
       assert run["calls"] == [], run["name"]
       if "no open fiscal period" in run["name"]:
@@ -486,9 +484,8 @@ class TestCustomerInvoiceGeneratorsEngineInput:
       else:
         assert run["outcome"] == {"threw": "BookkeepingDatabaseError"}, run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
     events = {r["name"]: await events_of(session, _event_ids(r)) for r in runs}
 

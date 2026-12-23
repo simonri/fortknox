@@ -349,3 +349,4 @@ api.agent.commit_scope.committing_operation_id,agent,bookkeeping.api.17,"src/lib
 api.reports.service.current_app_version,reports,bookkeeping.api.17,"src/lib/reports/app-version.ts:currentAppVersion (behaving stub: the TS body, moved from api.common.endpoints.app_version)"
 api.supplier_invoices.purchase_categories.is_purchase_category_code,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:isPurchaseCategoryCode (behaving stub, the TS body over the codes)"
 api.supplier_invoices.purchase_categories.port_category_for,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:portCategoryFor (behaving stub, the TS body)"
+api.closing.dispositions_business_event.year_end_disposition_business_event,closing,bookkeeping.api.18,"src/lib/bokslut/dispositions-business-event.ts:yearEndDispositionBusinessEvent (behaving stub, the TS body)"

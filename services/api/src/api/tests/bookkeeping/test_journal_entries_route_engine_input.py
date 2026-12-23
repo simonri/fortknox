@@ -17,8 +17,7 @@ they were (a None one is the TS's absent argument), then the keyword arguments t
 object with the TS's camelCase keys. reverse, correct and recordate always pass that object in the TS, so it is
 recorded even when empty. The company and user ids of this run are mapped to the fixture's.
 
-The TS's other cases run the scenarios with POSTING_EVENTS=shadow and strict. The posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+The TS's other cases run the scenarios with POSTING_EVENTS=shadow and strict.
 """
 
 import json
@@ -33,6 +32,7 @@ import pytest
 from api.bookkeeping import engine, storno_service
 from api.bookkeeping.service import AccountsNotInChartError, CannotReverseNonPostedError, MeaninglessCorrectionError
 from api.models.user import User
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.fixtures.engine_input import UNDEFINED, calls_without_event_links, event_links_of, record_engine_call, role_for_kind
 from sqlalchemy import text
@@ -44,7 +44,6 @@ FIXTURE = Path(__file__).parent / "fixtures" / "journal_entries_route.engine-inp
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 TODAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # (the TS name, the module, the Python name, whether the TS always passes its options object)
@@ -152,7 +151,8 @@ def _number(value: Any) -> Any:
 def _record(args: tuple[Any, ...], kwargs: dict[str, Any], *, always_options: bool) -> list[Any]:
   options = {_camel(k): v for k, v in kwargs.items() if v is not None}
   positional = [UNDEFINED if i > 0 and a is None else a for i, a in enumerate(args)]
-  return record_engine_call([*positional, *([options] if options or always_options else [])])
+  given = isinstance(args[-1], dict) and always_options  # the posting port hands reverse_entry its options positionally
+  return record_engine_call([*positional, *([options] if options or (always_options and not given) else [])])
 
 
 def posted(id_: str, **extra: Any) -> dict[str, Any]:
@@ -194,7 +194,7 @@ async def _event_rows(session: AsyncSession, company: UUID) -> list[dict[str, An
     text("""
       SELECT id::text AS id, kind, category, occurred_on::text AS occurred_on, subject_type, subject_id::text AS subject_id, party_type,
              party_id::text AS party_id, amount::float8 AS amount, currency, mapping_version, jurisdiction, actor_type, evidence
-        FROM business_events WHERE company_id = :c ORDER BY created_at, id
+        FROM business_events WHERE company_id = :c ORDER BY created_at, ctid
     """),
     {"c": company},
   )
@@ -232,26 +232,30 @@ def view(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
   return [{k: run[k] for k in ("name", "calls", "outcome")} for run in runs]
 
 
+def without_empty_options(calls: dict[str, list[list[Any]]]) -> dict[str, list[list[Any]]]:
+  """The calls without an options object holding nothing, which without_event_links drops with the link it held."""
+  return {name: [[len(call) - 2, *call[1:-1]] if call[-1] == {} else call for call in calls_] for name, calls_ in calls.items()}
+
+
 class TestDashboardVoucherDoorsEngineInput:
   async def test_hands_the_engine_and_the_storno_service_exactly_what_they_got_before_the_port(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(client, session, user, company, monkeypatch)
     assert view(runs) == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [e for run in runs for e in run["events"]] == []
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_calls_the_engine_the_same_plus_only_one_event_link_per_new_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(client, session, user, company, monkeypatch)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(client, session, user, company, monkeypatch)
     for run, before in zip(shadow, off, strict=True):
       assert run["outcome"] == before["outcome"], run["name"]
-      assert calls_without_event_links(run["calls"]) == before["calls"], run["name"]
+      assert calls_without_event_links(run["calls"]) == without_empty_options(before["calls"]), run["name"]
       links = [link for calls in run["calls"].values() for call in calls for link in event_links_of(call)]
       assert [link["id"] for link in links] == [e["id"] for e in run["events"]], run["name"]
       for link, event in zip(links, run["events"], strict=True):
@@ -263,24 +267,22 @@ class TestDashboardVoucherDoorsEngineInput:
     assert count["correct: a posted voucher corrected with new lines and its own text"] == 2
     assert count["recordate: a posted voucher moved to the right year"] == 2
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_books_with_exactly_the_off_calls(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(client, session, user, company, monkeypatch)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     assert view(await run_scenarios(client, session, user, company, monkeypatch)) == view(off)
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_every_door_that_records_one_before_the_engine(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(client, session, user, company, monkeypatch)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     refused = await run_scenarios(client, session, user, company, monkeypatch)
     for run, before in zip(refused, off, strict=True):
       if run["name"].startswith("commit:"):
@@ -290,11 +292,10 @@ class TestDashboardVoucherDoorsEngineInput:
       assert run["calls"] == {}, run["name"]
       assert run["outcome"]["status"] >= 400, run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms_the_persons_own_voucher_storno_and_correction(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     events = {run["name"]: run["events"] for run in await run_scenarios(client, session, user, company, monkeypatch)}
     common = {
       "category": None,
@@ -345,4 +346,6 @@ class TestDashboardVoucherDoorsEngineInput:
       "subject_type": "journal_entry",
       "subject_id": entry_id(9),
     }
-    assert [e["kind"] for e in events["recordate: a posted voucher moved to the right year"]] == ["ledger.storno", "ledger.correction"]
+    redated = events["recordate: a posted voucher moved to the right year"]
+    assert [e["kind"] for e in redated] == ["ledger.storno", "ledger.correction"]
+    assert [e["evidence"] for e in redated] == [{"link_basis": "user_created"}] * 2

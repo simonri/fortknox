@@ -5,8 +5,7 @@ Moves the prior year's result off the form's "årets resultat" account (AB 2099,
 account (2098 / 2068) as a SEPARATE verifikat in the new period, so the IB entry stays a faithful mirror of the
 prior UB (the continuity check reads IB only from the opening_balance entry).
 
-The posting port (lib/posting, bookkeeping.api.18) is not ported: the entry goes to the engine directly, which is what
-the port does with POSTING_EVENTS off (the default). `posting` is accepted and never called, as the TS leaves it then.
+The entry goes through the posting port; `posting` is what the close's door saw, read only while POSTING_EVENTS is on.
 """
 
 from collections.abc import Callable
@@ -19,9 +18,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine
+from api.bookkeeping import posting_port
 from api.bookkeeping.period_service import fetch_period, find_next_period
 from api.bookkeeping.prior_result import ORE_TOLERANCE, PriorResultCarry, carry_after_dispositions, prior_result_carry
+from api.bookkeeping.year_end_business_events import result_appropriation_business_event
 from api.common.dates import add_days_iso
 from api.companies.entity_type import EntityType, resolve_company_entity_type, result_closing_accounts
 from api.money import round_ore_double
@@ -202,11 +202,17 @@ async def post_result_appropriation(
   """Post a plan from plan_result_appropriation as its own verifikat (source_type result_appropriation, in the company's
   series for it), dated the period's first day. The close posts through generate_result_appropriation; an SIE import
   posts one it has first held against the file's #IB."""
-  entry = await engine.create_journal_entry(
+  entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    event=lambda: result_appropriation_business_event(
+      fiscal_period_id=plan.period_id,
+      period_start=plan.period_start,
+      amount=plan.amount,
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    ),
+    input_={
       "fiscal_period_id": plan.period_id,
       "entry_date": plan.period_start,
       "description": f"Omföring av föregående års resultat ({plan.result_account} → {plan.prior_result_account})",

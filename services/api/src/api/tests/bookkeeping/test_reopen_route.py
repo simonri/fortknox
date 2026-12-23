@@ -4,8 +4,7 @@
 - src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.test.ts (5): what the reopen hands the
   engine, call by call, against Accounted's committed fixture (fixtures/reopen_route.engine-input.json, copied verbatim)
 
-Four of the engine-input cases run with POSTING_EVENTS=shadow or strict. The posting port and its mode are
-bookkeeping.api.18 (api.bookkeeping.posting_mode is a stub), so they are needs_stub on it.
+Four of the engine-input cases run with POSTING_EVENTS=shadow or strict.
 """
 
 import json
@@ -17,14 +16,15 @@ from uuid import UUID
 import httpx
 import pytest
 from api.agent import service as agent
+from api.bookkeeping import engine
 from api.bookkeeping import fiscal_year_reopen as service
-from api.bookkeeping import year_end_undo
 from api.bookkeeping.fiscal_year_reopen import FiscalYearReopenEligibilityOutcome, FiscalYearReopenOutcome
 from api.bookkeeping.service import BookkeepingDatabaseError, EntryAlreadyReversedError
 from api.common import fiscal_year_reopen as rpc
 from api.models.user import User
+from api.settings import settings
 from api.tests.bookkeeping.conftest import anonymous, answers, error_code, insert_period, refuse_writes
-from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
+from api.tests.fixtures.engine_input import event_links_of, left_out, record_engine_call, without_event_links
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -170,7 +170,6 @@ COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 CLOSED = "00000000-0000-4000-8000-00000000f025"
 NEXT = "00000000-0000-4000-8000-00000000f026"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 
 
 def entry(kind: str, n: int) -> dict[str, Any]:
@@ -211,7 +210,7 @@ async def run_scenarios(
     calls: list[list[Any]] = []
 
     async def reverse(*args: Any, calls: list[list[Any]] = calls, answer: dict[int, str] | None = answer) -> dict[str, Any]:
-      calls.append(record_engine_call(list(args)))
+      calls.append(record_engine_call(left_out(args)))
       match (answer or {}).get(len(calls) - 1):
         case "already":
           raise EntryAlreadyReversedError
@@ -219,7 +218,7 @@ async def run_scenarios(
           raise BookkeepingDatabaseError("post_reversal_entry", "refused")
       return {"id": f"storno-{args[3]}", "status": "posted"}
 
-    monkeypatch.setattr(year_end_undo, "reverse_entry", reverse)
+    monkeypatch.setattr(engine, "reverse_entry", reverse)
     answers(monkeypatch, rpc, "get_fiscal_year_reopen_eligibility", {"ok": True, "eligible": True, "blockers": []})
     closing = next((e["id"] for e in entries if e["kind"] == "closing_entry"), None)
     result = {
@@ -244,6 +243,11 @@ async def events(session: AsyncSession, period: UUID) -> list[dict[str, Any]]:
   return [dict(r) for r in rows.mappings()]
 
 
+def refused_links(runs: list[dict[str, Any]]) -> set[str]:
+  """The event links of the storno calls the engine answered with an error."""
+  return {link["id"] for run, (_, _, answer) in zip(runs, SCENARIOS, strict=True) for index in answer or {} for link in event_links_of(run["reversals"][index])}
+
+
 class TestReopenEngineInput:
   async def test_hands_the_engine_exactly_what_it_got_before_the_port(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
@@ -252,47 +256,45 @@ class TestReopenEngineInput:
     assert runs == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert await events(session, period) == []
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_reverses_with_the_same_calls_plus_only_one_event_link_per_storno(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs, period = await run_scenarios(client, session, user, company, monkeypatch)
     off = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [{**r, "reversals": [without_event_links(c) for c in r["reversals"]]} for r in runs] == off
     links = [link for r in runs for c in r["reversals"] for link in event_links_of(c)]
     assert {(link["role"], link["onFailure"]) for link in links} == {("reversal", "log")}
-    assert sorted(link["id"] for link in links) == sorted(str(e["id"]) for e in await events(session, period))
+    # A storno the engine refuses takes its event with it: the savepoint holds both (the TS kept the event).
+    assert len({link["id"] for link in links}) == len(links)
+    assert {str(e["id"]) for e in await events(session, period)} == {link["id"] for link in links} - refused_links(runs)
     assert len(links) == sum(len(r["reversals"]) for r in runs)
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_reverses_with_exactly_the_off_calls(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs, _ = await run_scenarios(client, session, user, company, monkeypatch)
     assert runs == json.loads(FIXTURE.read_text(encoding="utf-8"))
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_reopen_before_its_first_storno(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     runs, _ = await run_scenarios(client, session, user, company, monkeypatch)
     for run in runs:
       assert run["reversals"] == [], run["name"]
       assert run["outcome"] == {"status": 500, "body": {"error": "FISCAL_YEAR_REOPEN_INCOMPLETE"}}
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_each_storno_as_ledger_storno_of_the_year_reopened_the_owners_own_act(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs, period = await run_scenarios(client, session, user, company, monkeypatch)
     recorded = await events(session, period)
-    assert len(recorded) == sum(len(r["reversals"]) for r in runs)
+    assert len(recorded) == sum(len(r["reversals"]) for r in runs) - len(refused_links(runs))
     for business_event in recorded:
       assert (business_event["kind"], business_event["subject_type"], business_event["actor_type"]) == ("ledger.storno", "fiscal_period", "user")
       assert (business_event["category"], business_event["amount"], business_event["mapping_version"]) == (None, None, None)

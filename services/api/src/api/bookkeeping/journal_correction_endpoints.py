@@ -12,18 +12,14 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.agent import service as operations
-from api.bookkeeping import (
-  journal_entry_corrections,
-  journal_entry_references,
-  journal_entry_transactions,
-  storno_service,
-  voucher_owner,
-  voucher_warnings_guard,
-)
+from api.bookkeeping import journal_entry_corrections, journal_entry_references, journal_entry_transactions, posting_port, voucher_owner, voucher_warnings_guard
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.ledger_business_events import correction_business_events
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.router import router
 from api.bookkeeping.rows import pg_row
 from api.common.api_schemas.journal import CorrectEntryMetadataSchema, CorrectJournalEntryAppSchema, RecordateJournalEntrySchema, StrikeLinesSchema
+from api.common.dates import today_iso_stockholm
 from api.common.errors import error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
@@ -125,22 +121,26 @@ async def correct_journal_entry(request: Request, ctx: RouteContext, entry_id: s
   if not voucher_guard["ok"]:
     return error_response_from_code(voucher_guard["code"], ctx.log, request_id=ctx.request_id, details=voucher_guard["details"])
 
-  # Posting port off path (the TS default until bookkeeping.api.18): the plain correct_entry.
-  result = await storno_service.correct_entry(
-    ctx.session,
-    ctx.company_id,
-    ctx.user.id,
-    entry_id,
-    body["lines"],
-    description=body.get("description"),
-    allow_deep_chain=body.get("allow_deep_chain"),
+  options = {
+    "description": body.get("description"),
+    "allow_deep_chain": body.get("allow_deep_chain"),
     # The "Debet och kredit var omkastade" confirm (crm#1397).
     **({"sides_swapped": True} if body.get("sides_swapped") else {}),
     # The rättelse's own date; the storno keeps the original's. correct_entry finds its period (crm#1368).
     **({"new_entry_date": body["entry_date"]} if body.get("entry_date") else {}),
     # A locked or closed original: the storno (and, without a date of its own, the rättelse) is dated in the first open
     # period.
-    in_first_open_period_when_locked=True,
+    "in_first_open_period_when_locked": True,
+  }
+  # While POSTING_EVENTS is on, ledger.storno and ledger.correction of the verifikat, which the person asked for
+  # (user_created), each linked to its own new verifikat.
+  result = await posting_port.correct_journal_entry(
+    ctx.session,
+    ctx.company_id,
+    ctx.user.id,
+    entry_id=entry_id,
+    **correction_business_events(entry_id=entry_id, occurred_on=today_iso_stockholm, link_basis=lambda: link_basis_columns("user_created")),
+    correction={"lines": body["lines"], "options": options},
   )
   corrected_id = ((result or {}).get("corrected") or {}).get("id")
   if corrected_id:
@@ -207,8 +207,7 @@ async def recordate(request: Request, ctx: RouteContext, entry_id: str) -> Respo
     body = zod_output(await validate_body(request, RecordateJournalEntrySchema))
   except ValidationFailed as e:
     return e.response
-  # The posting port's events (bookkeeping.api.18) are off: the TS default.
-  outcome = await journal_entry_corrections.redate_journal_entry(_ctx(ctx), entry_id, body)
+  outcome = await journal_entry_corrections.redate_journal_entry(_ctx(ctx), entry_id, body, posting=lambda: {"linkBasis": link_basis_columns("user_created")})
   if not outcome.ok:
     return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
   if outcome.dry_run:

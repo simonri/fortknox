@@ -397,8 +397,8 @@ class TestPost:
     assert tax_input["resultBeforeTax"] == 592_722.21
     [call] = mocks.called("create_journal_entry")
     # The posting port's off path: the engine's four arguments (the TS's trailing commitMethod and rubricVersion are
-    # undefined, so there are none here).
-    assert len(call) == 4
+    # undefined).
+    assert call[4:] == (None, None)
     assert call[2] == user.id
     assert call[3]["source_id"] == str(period)
 

@@ -17,9 +17,8 @@ A deferral posts on max(release date, posting_floor_date, company lock date + 1)
 the interim account never goes negative. An upplupen kostnad (expense on 29xx) or upplupen intäkt (revenue on 17xx)
 covers months before the invoice and posts on the last day of each month, never moved by the floor or a lock.
 
-Accounted hands every input to the engine through its posting port (src/lib/posting/port.ts), which passes it on
-unchanged and, while POSTING_EVENTS is shadow or strict, also records a business event per verifikat. The port and the
-events (accruals/business-events.ts) are bookkeeping.api.18 and .13; until then the engine is called directly.
+Every input goes to the engine through api.bookkeeping.posting_port, which passes it on unchanged and, while
+POSTING_EVENTS is shadow or strict, also records a business event per verifikat.
 
 Supabase calls whose error the TS ignored run in a savepoint (a refusal never fails the run).
 """
@@ -32,6 +31,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
+from functools import partial
 from typing import Any, cast
 from uuid import UUID
 
@@ -40,8 +40,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import engine, journal_rpc
+from api.bookkeeping import engine, journal_rpc, posting_port
 from api.bookkeeping.accruals_accounts import is_accrued_cost_account, is_accrued_income_account
+from api.bookkeeping.accruals_business_events import accrual_dissolution_business_event, accrual_storno_business_event
 from api.bookkeeping.accruals_compute import (
   compute_installments,
   day_after,
@@ -60,6 +61,7 @@ from api.bookkeeping.accruals_errors import (
 )
 from api.bookkeeping.correction_chain import live_entry_of
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError
 from api.common.dates import today_iso_stockholm
@@ -368,6 +370,10 @@ async def _manual_origin_stands(session: AsyncSession, company_id: UUID | str, s
   return cache[origin_id]
 
 
+def _dissolution_event(schedule: Mapping[str, Any], occurred_on: str, amount: Any) -> dict[str, Any]:
+  return accrual_dissolution_business_event(schedule=schedule, occurred_on=occurred_on, amount=amount, link_basis=dict(link_basis_columns("user_created")))
+
+
 async def post_due_installments(
   session: AsyncSession,
   company_id: UUID | str,
@@ -438,11 +444,14 @@ async def post_due_installments(
       description = f"Periodisering {month_label}: {schedule['description']}" if schedule.get("description") else f"Periodisering {month_label}"
       # Draft first: it holds no voucher number, so a month another run takes in the meantime costs a cancelled draft and
       # nothing else.
-      draft = await engine.create_draft_entry(
+      # The event is dated the month the share belongs to: its last day for an upplupen kostnad or intäkt (its entry date,
+      # never moved), its first for a deferral.
+      draft = await posting_port.draft_journal_entry(
         session,
         company_id,
         acting_user,
-        {
+        event=partial(_dissolution_event, schedule, entry_date if is_accrued_schedule(schedule) else installment["period_month"], installment["amount"]),
+        input_={
           "fiscal_period_id": fiscal_period_id,
           "entry_date": entry_date,
           "description": description,
@@ -453,7 +462,7 @@ async def post_due_installments(
       )
 
       # The voucher number and the month's pending to posted in one transaction, under the month's row lock.
-      committed = await engine.commit_accrual_installment(session, company_id, acting_user, draft, installment["id"])
+      committed = await posting_port.commit_sql_posting(session, company_id, acting_user, fn="commit_accrual_installment", args=[draft, installment["id"]])
       if committed["outcome"] == "not_pending":
         log.info(
           "accrual installment already taken by another run; draft cancelled, nothing posted",
@@ -530,11 +539,13 @@ async def dissolve_schedule_now(
     raise RuntimeError(f"Ingen öppen räkenskapsperiod för {entry_date}")
 
   description = f"Periodisering, slutupplösning: {schedule['description']}" if schedule.get("description") else "Periodisering, slutupplösning"
-  draft = await engine.create_draft_entry(
+  draft = await posting_port.draft_journal_entry(
     session,
     company_id,
     user_id,
-    {
+    # The rest dissolved by decision today.
+    event=partial(_dissolution_event, schedule, today, amount),
+    input_={
       "fiscal_period_id": fiscal_period_id,
       "entry_date": entry_date,
       "description": description,
@@ -547,7 +558,7 @@ async def dissolve_schedule_now(
   # The voucher number, every pending month and the schedule's completion in one transaction, for exactly the months the
   # amount was added up from.
   link = {"scheduleId": schedule["id"], "installmentIds": [i["id"] for i in pending]}
-  committed = await engine.commit_accrual_dissolution(session, company_id, user_id, draft, link)
+  committed = await posting_port.commit_sql_posting(session, company_id, user_id, fn="commit_accrual_dissolution", args=[draft, link])
   if committed["outcome"] == "not_pending":
     # The posting run booked a month, a credit cancelled them or a re-plan replaced them since they were read. Nothing
     # was posted: the draft had no number and is cancelled, and no month was touched.
@@ -928,8 +939,30 @@ def reversal_date_within(year: _FiscalYearBounds | None, reversal_date: str | No
   return reversal_date if reversal_date and year and year[0] <= reversal_date <= year[1] else None
 
 
+async def _storno_dissolution(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, schedule: Mapping[str, Any], entry_id: str, reversal_date: str | None
+) -> None:
+  """stornoDissolution: storno a dissolution through the posting port, recording ledger.storno of the schedule's invoice,
+  user_created: the invoice was credited. The TS's system_derived storno undoes its own duplicate after a lost claim,
+  which cannot happen here (the claim and the posting are one transaction)."""
+  await posting_port.reverse_journal_entry(
+    session,
+    company_id,
+    user_id,
+    entry_id=entry_id,
+    reversal_date=reversal_date,
+    event=lambda: accrual_storno_business_event(schedule=schedule, occurred_on=today_iso_stockholm(), link_basis=dict(link_basis_columns("user_created"))),
+  )
+
+
 async def _storno_installment_dissolution(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, own_year: _FiscalYearBounds | None, reversal_date: str | None
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  schedule: Mapping[str, Any],
+  entry_id: str,
+  own_year: _FiscalYearBounds | None,
+  reversal_date: str | None,
 ) -> bool:
   """stornoInstallmentDissolution: storno a posted month's dissolution for a credit. True when a storno was booked,
   False when nothing was left to reverse. Raises when a storno fails.
@@ -939,7 +972,7 @@ async def _storno_installment_dissolution(
   original, so the books still carry the month. Its live correction is stornoed in its place, or the credit leaves it
   standing on the interim account and on the cost or revenue account."""
   try:
-    await engine.reverse_entry(session, company_id, user_id, entry_id, reversal_date_within(own_year, reversal_date))
+    await _storno_dissolution(session, company_id, user_id, schedule, entry_id, reversal_date_within(own_year, reversal_date))
     return True
   except Exception as error:
     if not _is_already_reversed(error):
@@ -966,8 +999,8 @@ async def _storno_installment_dissolution(
   except DBAPIError as e:
     raise RuntimeError(f"Failed to load the corrected dissolution: {pg_error_message(e)}") from e
   try:
-    await engine.reverse_entry(
-      session, company_id, user_id, live.id, reversal_date_within(cast(_FiscalYearBounds, tuple(live_year)) if live_year else None, reversal_date)
+    await _storno_dissolution(
+      session, company_id, user_id, schedule, live.id, reversal_date_within(cast(_FiscalYearBounds, tuple(live_year)) if live_year else None, reversal_date)
     )
     return True
   except Exception as error:
@@ -1046,7 +1079,7 @@ async def cancel_schedules(
         continue
       try:
         own_year = (year_start, year_end) if year_start else None
-        if await _storno_installment_dissolution(session, company_id, user_id, journal_entry_id, own_year, reversal_date):
+        if await _storno_installment_dissolution(session, company_id, user_id, schedule, journal_entry_id, own_year, reversal_date):
           reversed_count += 1
       except Exception as error:
         schedule_failures += 1

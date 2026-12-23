@@ -36,6 +36,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any, Literal, NoReturn
 from uuid import UUID
 
@@ -44,7 +45,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import customer_invoice_underlag, engine, storno_service, supplier_invoice_underlag
+from api.bookkeeping import customer_invoice_underlag, engine, posting_port, supplier_invoice_underlag
 from api.bookkeeping.chart_vat_treatments import chart_vat_treatments_loader
 from api.bookkeeping.credit_note_state import is_credit_note_document, is_settled_credit_note
 from api.bookkeeping.invoice_lines import (
@@ -55,7 +56,10 @@ from api.bookkeeping.invoice_lines import (
   header_to_sek_or_throw,
 )
 from api.bookkeeping.kontantmetod_cutoff_texts import legacy_kontantmetod_vandning_warning as legacy_kontantmetod_vandning_warning
+from api.bookkeeping.ledger_business_events import correction_business_events
 from api.bookkeeping.line_balance import line_balance
+from api.bookkeeping.mapping_version import mapping_version
+from api.bookkeeping.posting_types import EventSource
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
 from api.bookkeeping.service import get_revenue_account
 from api.bookkeeping.supplier_invoice_description import build_supplier_description
@@ -68,7 +72,8 @@ from api.bookkeeping.vat_entries import (
 )
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.bookkeeping.written_off_as_of import invoices_written_off_as_of
-from api.common.dates import add_days_iso
+from api.bookkeeping.year_end_business_events import kontantmetod_cutoff_business_event, system_derived_link_basis, year_end_storno_business_event
+from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.invariants.account_number import is_account_number
 from api.common.js_json import js_number, js_stringify, js_to_number, utf16_sort_key
 from api.common.port_stub import PortStub
@@ -2349,7 +2354,12 @@ class FailedCorrection:
 
 
 async def _correct_paid_before_posting(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, item: PaidBeforePosting, carry_entry_id: str
+  session: AsyncSession,
+  company_id: UUID | str,
+  user_id: UUID | str,
+  item: PaidBeforePosting,
+  carry_entry_id: str,
+  posting: Callable[[], dict[str, Any]] | None = None,
 ) -> CorrectedPayment | None:
   """Correct one cash verifikat E against its carry with correct_entry (BFL 5 kap 5 §: storno plus rättelse, both on E's
   own date). None when E is no longer posted: it was corrected already."""
@@ -2373,16 +2383,26 @@ async def _correct_paid_before_posting(
   )
   voucher = format_voucher(carry) if carry["voucher_number"] is not None else carry["id"]
   async with session.begin_nested():
-    done = await storno_service.correct_entry(
+    done = await posting_port.correct_journal_entry(
       session,
       company_id,
       user_id,
-      item.entry_id,
-      corrected_lines,
-      preloaded_original=original,
-      description=paid_before_posting_correction_description(voucher),
-      # The cut-off moves a right booking to its clearing account; the template it was booked from was not rejected.
-      keep_learned_templates=True,
+      entry_id=item.entry_id,
+      **correction_business_events(
+        entry_id=item.entry_id,
+        occurred_on=today_iso_stockholm,
+        link_basis=lambda: posting().get("linkBasis") if posting is not None else None,
+        mapping_version=lambda: mapping_version("kontantmetodCutoff"),
+      ),
+      correction={
+        "lines": corrected_lines,
+        "options": {
+          "preloaded_original": original,
+          "description": paid_before_posting_correction_description(voucher),
+          # The cut-off moves a right booking to its clearing account; the template it was booked from was not rejected.
+          "keep_learned_templates": True,
+        },
+      },
     )
   return CorrectedPayment(
     side=item.side,
@@ -2533,16 +2553,18 @@ async def record_kontantmetod_cutoff_link(
   return {"ok": True, "marker_id": str(marker_id), "kind": kind, "journal_entry_id": entry_id}
 
 
-async def _create_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any]) -> dict[str, Any]:
+async def _create_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: dict[str, Any], event: EventSource) -> dict[str, Any]:
   # Each verifikat is its own savepoint, as each was its own RPC in the TS: a refused one leaves the transaction usable
   # for the compensating storno and for what posted before it.
   async with session.begin_nested():
-    return await engine.create_journal_entry(session, company_id, user_id, input_)
+    return await posting_port.post_journal_entry(session, company_id, user_id, event=event, input_=input_)
 
 
-async def _reverse_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, reversal_date: str) -> dict[str, Any]:
+async def _reverse_entry(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str, reversal_date: str, event: EventSource
+) -> dict[str, Any]:
   async with session.begin_nested():
-    return await engine.reverse_entry(session, company_id, user_id, entry_id, reversal_date)
+    return await posting_port.reverse_journal_entry(session, company_id, user_id, entry_id=entry_id, reversal_date=reversal_date, event=event)
 
 
 async def _link_refusal(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, plan: KontantmetodCarryPlan, entry_id: str) -> str | None:
@@ -2591,8 +2613,8 @@ async def post_kontantmetod_cutoff(
   it to stand). A carry that could neither be linked nor stornoed also stops the run: it stands unlinked, so a re-run
   would carry the invoice a second time.
 
-  `posting` is what the door saw (its link basis) for the posting port, whose off path this is until bookkeeping.api.18:
-  the engine gets the same calls and no business event is built, so it is not called."""
+  `posting` is what the door saw (its link basis) for the posting port's business events, read only while
+  POSTING_EVENTS is on."""
   if unknown_vat_treatment:
     raise ValueError(
       f"{len(unknown_vat_treatment)} fakturor saknar momsinställning och kan inte tas med i bokslutsavgränsningen: "
@@ -2603,6 +2625,21 @@ async def post_kontantmetod_cutoff(
       f"{len(stray_vat_on_zero_rate)} fakturor har moms trots en momsfri momsinställning (export, omvänd betalningsskyldighet eller undantagen) "
       + "och kan inte tas med i bokslutsavgränsningen: "
       + f"{', '.join(stray_vat_on_zero_rate[:10])}. Rätta fakturorna och kör om."
+    )
+
+  def carry_event(plan: KontantmetodCarryPlan) -> dict[str, Any]:
+    return kontantmetod_cutoff_business_event(
+      fiscal_period_id=fiscal_period_id,
+      occurred_on=period_end,
+      **carry_business_event_facts(plan),
+      link_basis=posting().get("linkBasis") if posting is not None else None,
+    )
+
+  def storno_event() -> dict[str, Any]:
+    return year_end_storno_business_event(
+      fiscal_period_id=fiscal_period_id,
+      occurred_on=today_iso_stockholm(),
+      link_basis=system_derived_link_basis(posting() if posting is not None else None),
     )
 
   size = max(1, min(KONTANTMETOD_CUTOFF_CHUNK_SIZE if chunk_size is None else chunk_size, KONTANTMETOD_CUTOFF_CHUNK_SIZE))
@@ -2620,7 +2657,7 @@ async def post_kontantmetod_cutoff(
       "lines": plan.lines,
     }
     try:
-      entry = await _create_entry(session, company_id, user_id, entry_input)
+      entry = await _create_entry(session, company_id, user_id, entry_input, partial(carry_event, plan))
     except Exception as e:
       if not result.posted and not result.compensated:
         raise
@@ -2636,7 +2673,7 @@ async def post_kontantmetod_cutoff(
       try:
         # Same date, so the pair nets to zero inside the closed year's final VAT period. No marker exists for this entry,
         # so the engine's carry checks do not apply to it.
-        storno = await _reverse_entry(session, company_id, user_id, entry["id"], period_end)
+        storno = await _reverse_entry(session, company_id, user_id, entry["id"], period_end, storno_event)
       except Exception as storno_error:
         log.error(  # noqa: TRY400 - the TS log.error, without a traceback
           "kontantmetod carry could not be linked AND its compensating storno failed: an unlinked carry stands, manual correction required",
@@ -2667,7 +2704,7 @@ async def post_kontantmetod_cutoff(
     if not carry_entry_id:
       continue
     try:
-      corrected = await _correct_paid_before_posting(session, company_id, user_id, item, carry_entry_id)
+      corrected = await _correct_paid_before_posting(session, company_id, user_id, item, carry_entry_id, posting)
     except PortStub:
       raise
     except Exception as e:

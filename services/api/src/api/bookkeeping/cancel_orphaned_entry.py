@@ -24,9 +24,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import cash_account_busy, engine
+from api.bookkeeping import cash_account_busy, engine, posting_port
+from api.bookkeeping.ledger_business_events import voucher_storno_business_event
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_message
 from api.bookkeeping.service import EntryAlreadyReversedError, get_unused_voucher_allocation
+from api.common.dates import today_iso_stockholm
 from api.common.port_stub import PortStub
 
 log = structlog.get_logger("cancel-orphaned-entry")
@@ -118,8 +121,8 @@ async def reverse_orphaned_journal_entry(
   can preserve the original conflict response.
 
   `storno_event` is the door's own ledger.storno event for the posting port; without one the event is ledger.storno of
-  the verifikat reversed, system_derived. With POSTING_EVENTS off, the only mode until the port lands
-  (bookkeeping.api.18), the port hands the engine its input unchanged and builds no event, so neither is read here.
+  the verifikat reversed, system_derived: nobody chose this storno, the compensation did. Under strict a failed event
+  write stops the storno like any other failure here.
 
   A storno refused by the busy bank-account lock (cash_account_busy: its lines insert, or the compare-and-set that
   marks the original reversed, which the engine reports as EntryAlreadyReversedError after cancelling its own reversal)
@@ -127,10 +130,14 @@ async def reverse_orphaned_journal_entry(
   Given up on the first refusal, the verifikat stayed posted beside a bank row that still read as unbooked, and the
   row was then booked a second time.
   """
+
+  def default_event() -> dict[str, Any]:
+    return voucher_storno_business_event(entry_id=journal_entry_id, occurred_on=today_iso_stockholm(), link_basis=link_basis_columns("system_derived"))
+
   retry_delays = cash_account_busy.CASH_ACCOUNT_BUSY_RETRY.delays_ms
   for attempt in range(len(retry_delays) + 1):
     try:
-      await engine.reverse_entry(session, company_id, user_id, journal_entry_id)
+      await posting_port.reverse_journal_entry(session, company_id, user_id, entry_id=journal_entry_id, event=storno_event or default_event)
       return
     except PortStub:
       # A missing port is not a failed storno to log and step over (DECISIONS, bookkeeping.api.01 fix round 3).

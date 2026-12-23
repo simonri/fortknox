@@ -13,6 +13,7 @@ the bookkeeping engine and error classes, the Riksbanken rate), so a stub is rep
 import math
 from datetime import date, datetime
 from decimal import Decimal
+from functools import partial
 from typing import Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 
@@ -512,9 +513,8 @@ async def execute_currency_revaluation(
 ) -> CurrencyRevaluationResultWithExclusions | None:
   """Post the revaluation for a fiscal period as one verifikat with source_type 'currency_revaluation' (series A).
 
-  The TS goes through the posting port (step 2g), which hands the engine its input unchanged and, only while
-  POSTING_EVENTS is on, records ledger.currency_revaluation first (currency_revaluation_business_event). The port is
-  bookkeeping's and not ported yet; with POSTING_EVENTS off, the default, the engine call is the whole of it.
+  Through the posting port, which hands the engine its input unchanged and, only while POSTING_EVENTS is on, records
+  ledger.currency_revaluation first (currency_revaluation_business_event).
 
   Returns None when nothing is to be revalued. Raises CurrencyRevaluationAlreadyExistsError when a posted revaluation
   already exists for the period (idempotency), AccountingMethodUnavailableError when the settings cannot be read
@@ -551,11 +551,17 @@ async def execute_currency_revaluation(
   if len(preview["items"]) == 0 or len(preview["lines"]) == 0:
     return None
 
-  entry = await bookkeeping_service.create_journal_entry(
+  entry = await posting_port.post_journal_entry(
     session,
     company_id,
     user_id if user_id is not None else company_id,
-    {
+    event=lambda: currency_revaluation_business_event(
+      fiscal_period_id=str(fiscal_period_id),
+      closing_date=closing_date,
+      net_effect=preview["netEffect"],
+      link_basis=dict(posting_port.link_basis_columns("user_created")),
+    ),
+    input_={
       "fiscal_period_id": str(fiscal_period_id),
       "entry_date": closing_date,
       "description": f"Omvärdering utländsk valuta {closing_date}",
@@ -646,14 +652,12 @@ async def sync_currency_revaluation_reversals(
 
   Not a storno: the valuation was right on balansdagen, and a storno stays in its original's year (BFL 5 kap 5 §).
   The återföring is an ordinary verifikat in the next year, dated its first day, source_type currency_revaluation,
-  naming the revaluation it turns back in source_id, with every line on the opposite side. Through the engine (the
-  posting port with POSTING_EVENTS off, see execute_currency_revaluation).
+  naming the revaluation it turns back in source_id, with every line on the opposite side. Through the
+  posting port, as execute_currency_revaluation; `link_basis` is the closing door's.
 
   Idempotent, and it keeps the pair in step: a revaluation that already has its återföring gets none again, and the
   återföring of a revaluation that has been stornoed since is stornoed. `next_period` (an async callable answering
   {id, period_start}) is resolved only when there is something to post or storno."""
-  from api.bookkeeping import engine
-
   try:
     revaluation_rows = (
       (
@@ -720,12 +724,15 @@ async def sync_currency_revaluation_reversals(
 
   result: CurrencyRevaluationReversals = {"posted": [], "stornoed": []}
 
+  def storno_event() -> dict[str, Any]:
+    return posting_port.year_end_storno_business_event(fiscal_period_id=str(nxt["id"]), occurred_on=today_iso_stockholm(), link_basis=link_basis)  # type: ignore[arg-type]
+
   for revaluation in revaluation_rows:
     reversals = reversals_of.get(revaluation["id"], [])
 
     if revaluation["status"] != "posted":
       for entry_id in reversals:
-        await engine.reverse_entry(session, company_id, user_id, entry_id)
+        await posting_port.reverse_journal_entry(session, company_id, user_id, entry_id=entry_id, event=storno_event)
         result["stornoed"].append(entry_id)
       continue
 
@@ -735,11 +742,18 @@ async def sync_currency_revaluation_reversals(
     if not lines:
       continue
 
-    entry = await bookkeeping_service.create_journal_entry(
+    entry = await posting_port.post_journal_entry(
       session,
       company_id,
       user_id,
-      {
+      event=partial(
+        currency_revaluation_business_event,
+        fiscal_period_id=str(nxt["id"]),
+        closing_date=str(nxt["period_start"]),
+        net_effect=_result_effect(lines),
+        link_basis=link_basis,  # type: ignore[arg-type]
+      ),
+      input_={
         "fiscal_period_id": str(nxt["id"]),
         "entry_date": str(nxt["period_start"]),
         "description": f"Återföring omvärdering utländsk valuta {revaluation['entry_date']}",

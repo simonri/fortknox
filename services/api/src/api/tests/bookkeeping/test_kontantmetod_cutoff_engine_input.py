@@ -12,8 +12,6 @@ carries are real posted rows (the writer reads both back for the correction), re
 replaced in its module, and this run's ids are mapped to the fixture's. A business event's subject must be a UUID, which
 the fixture's 'je-cash' is not, so the TS gave the cash verifikat a second id in the shadow and strict runs; a real row
 has a UUID in every run, so that switch has no counterpart.
-
-The four that run with POSTING_EVENTS shadow or strict wait for the posting port (bookkeeping.api.18).
 """
 
 import json
@@ -26,6 +24,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.bookkeeping import customer_invoice_underlag, engine, kontantmetod_cutoff, storno_service, supplier_invoice_underlag
 from api.common.dates import today_iso_stockholm
+from api.settings import settings
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.bookkeeping.test_invoice_payment_entries_engine_input import as_recorded, event_ids, events_of, matches
@@ -40,7 +39,6 @@ pytestmark = pytest.mark.asyncio
 cutoff: Any = kontantmetod_cutoff
 
 FIXTURE = Path(__file__).parent / "fixtures" / "kontantmetod_cutoff.engine-input.json"
-POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 COMPANY = "00000000-0000-4000-8000-00000000c001"
 USER = "00000000-0000-4000-8000-00000000a001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
@@ -330,18 +328,17 @@ def correction_links(on_failure: str) -> list[tuple[str, str]]:
 
 class TestPostKontantmetodCutoffEngineInput:
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(monkeypatch, session)
     assert [{"name": r["name"], "calls": r["calls"]} for r in runs] == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [r["event_writes"] for r in runs] == [0 for _ in runs]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     shadow = await run_scenarios(monkeypatch, session)
     for run, before in zip(shadow, off, strict=True):
       assert [fn for fn, *_ in run["calls"]] == [fn for fn, *_ in before["calls"]], run["name"]
@@ -355,26 +352,29 @@ class TestPostKontantmetodCutoffEngineInput:
       # One event per carry and per storno, two per correction.
       ids = links_of(run)
       assert len(set(ids)) == len(ids), run["name"]
-      assert [e["id"] for e in await events_of(session, ids)] == ids, run["name"]
+      # A posting the engine refuses (each time the run's last) takes its event with it: the savepoint holds both (the TS
+      # kept the event).
+      refused = run["name"].startswith(("a carry neither linked nor stornoed", "a carry refused by the engine mid-run"))
+      kept = ids[:-1] if refused else ids
+      assert [e["id"] for e in await events_of(session, kept)] == kept, run["name"]
+      assert len(await events_of(session, ids)) == len(kept), run["name"]
       assert run["event_writes"] == len(ids), run["name"]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_shadow_a_refused_event_write_still_posts_with_exactly_the_off_call(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "off")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "off")
     off = await run_scenarios(monkeypatch, session)
     await refuse_writes(session, "business_events")
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     refused = await run_scenarios(monkeypatch, session)
     assert [r["calls"] for r in refused] == [r["calls"] for r in off]
     assert [r["event_writes"] for r in refused] == [sum(2 if fn == "correctEntry" else 1 for fn, *_ in r["calls"]) for r in off]
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_with_posting_events_strict_a_refused_correction_event_stops_the_correction_before_correct_entry_drafts_anything(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "strict")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "strict")
     # Either event refused: both are recorded before the storno is drafted, so correct_entry never runs and no voucher
     # number is drawn for the rättelse.
     for kind in ("ledger.storno", "ledger.correction"):
@@ -395,9 +395,8 @@ class TestPostKontantmetodCutoffEngineInput:
     assert [(link["role"], link["onFailure"]) for link in links] == correction_links("abort")
     assert all(UUID_RE.match(link["id"]) for link in links)
 
-  @pytest.mark.needs_stub(POSTING_MODE)
   async def test_records_what_happened_in_business_terms(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("POSTING_EVENTS", "shadow")
+    monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     runs = await run_scenarios(monkeypatch, session)
     events = [await events_of(session, links_of(run)) for run in runs]
     customer, credit, supplier, reverse_charge = events[0]
@@ -447,7 +446,7 @@ class TestPostKontantmetodCutoffEngineInput:
     # A storno the writer makes of its own carry: system_derived, naming the approval, dated the day.
     today = today_iso_stockholm()
     stornos = [(run["period"], e) for run, run_events in zip(runs[:5], events[:5], strict=True) for e in run_events if e["kind"] == "ledger.storno"]
-    assert len(stornos) == 2
+    assert len(stornos) == 1  # the refused storno's event went with it (the TS kept both)
     for period, storno in stornos:
       matches(
         storno,
