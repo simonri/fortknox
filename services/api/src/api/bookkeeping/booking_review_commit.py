@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping import booking_review, journal_rpc
+from api.bookkeeping import booking_review_rpc, journal_rpc
 from api.bookkeeping.actor_context import CommitActor
 from api.bookkeeping.service import BookingReviewLimitError, BookingReviewRequiredError
 
@@ -78,7 +78,7 @@ async def commit_as_reviewed(
     raise BookingReviewRequiredError(entry_id)
   error: journal_rpc.RpcError | None = None
   try:
-    await booking_review.commit_reviewed_journal_entry(session, company_id, entry_id, user_id, rubric_version, actor.label if actor else None)
+    await booking_review_rpc.commit_reviewed_journal_entry(session, company_id, entry_id, user_id, rubric_version, actor.label if actor else None)
   except journal_rpc.RpcError as e:
     error = e
   limit = booking_review_limit_error(error)

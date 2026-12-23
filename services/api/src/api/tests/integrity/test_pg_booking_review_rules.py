@@ -13,12 +13,9 @@
   4. Storno and import drafts are never matched, whatever their lines.
   5. With any booking_review limit in company_attest_limits, the reviewer needs one that covers the bank amount.
 
-The three RPCs and the two matching helpers are python_service; the RPCs are stubs in api.bookkeeping.booking_review
-until bookkeeping.api.13 ports src/lib/booking-review, so every case that saves a rule is needs_stub. The others run
-today: the immutability trigger (booking_review_rules_immutable, kept SQL), with its rows written directly where the TS
-saved and archived them through the stubs; the members' read, through the CompanyScoped hook (company_scope, PLAN 4.2);
-the matching helpers; the commit gate with a rule and a stamp written directly; and the commit of a company without
-rules. In section 2 both sides are one Python function, so each helper is held to the values Accounted's SQL
+The RPCs are api.bookkeeping.booking_review_rpc and the matching helpers api.bookkeeping.booking_review. The members' read
+goes through the CompanyScoped hook (company_scope, PLAN 4.2); a few cases write a rule or a stamp row directly.
+In section 2 both sides are one Python function, so each helper is held to the values Accounted's SQL
 answers (the TS's expected classes; for grant_counterparty_key, the keys Accounted's SQL function gives the samples).
 
 A step "as" a person is `as_user` (their signed-in session); the connection's own role and the service role are both
@@ -38,13 +35,8 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
-from api.bookkeeping.booking_review import (
-  archive_booking_review_rule,
-  commit_reviewed_journal_entry,
-  grant_counterparty_key,
-  save_booking_review_rule,
-  vat_classes_from_lines,
-)
+from api.bookkeeping.booking_review import grant_counterparty_key, vat_classes_from_lines
+from api.bookkeeping.booking_review_rpc import archive_booking_review_rule, commit_reviewed_journal_entry, save_booking_review_rule
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.companies.scoping import company_scope
 from api.models.platform import BookingReviewRule
@@ -53,8 +45,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-NEEDS_RULES = pytest.mark.needs_stub("api.bookkeeping.booking_review (save/archive_booking_review_rule, commit_reviewed_journal_entry)")
 
 DATE = date(2026, 6, 1)
 SERVICE = "service"
@@ -265,7 +255,6 @@ async def insert_rule(session: AsyncSession, w: World, accounts: list[str], *, r
 
 
 class TestBookingReviewRulesWrittenByAnOwnerOrAdminThroughTheFunctionsOnly:
-  @NEEDS_RULES
   async def test_saves_a_rule_as_the_owner_and_as_an_admin_normalised_with_an_audit_row(self, session: AsyncSession, w: World) -> None:
     result = await step(
       session,
@@ -298,7 +287,6 @@ class TestBookingReviewRulesWrittenByAnOwnerOrAdminThroughTheFunctionsOnly:
     assert by_admin.error is None
     assert by_admin.result["ok"] is True and by_admin.result["version"] == 1
 
-  @NEEDS_RULES
   async def test_refuses_a_member_a_viewer_a_call_without_a_session_and_the_service_role(self, session: AsyncSession, w: World) -> None:
     for as_ in (w.member_id, w.viewer_id):
       expect_refused(await step(session, w, as_, save(session, w, vat="none")), "BOOKING_REVIEW_RULE_FORBIDDEN", "42501")
@@ -309,7 +297,6 @@ class TestBookingReviewRulesWrittenByAnOwnerOrAdminThroughTheFunctionsOnly:
     assert service.code == "42501"
     assert await scalar(session, "SELECT count(*)::int FROM booking_review_rules WHERE company_id = :c", c=w.company_id) == 0
 
-  @NEEDS_RULES
   @pytest.mark.parametrize(
     ("args", "prefix"),
     [
@@ -324,7 +311,6 @@ class TestBookingReviewRulesWrittenByAnOwnerOrAdminThroughTheFunctionsOnly:
   async def test_refuses(self, session: AsyncSession, w: World, args: dict[str, Any], prefix: str) -> None:
     expect_refused(await step(session, w, w.owner_id, save(session, w, **args)), prefix, "22023")
 
-  @NEEDS_RULES
   async def test_supersedes_a_rule_with_a_new_version_and_archives_a_rule_both_in_audit_log(self, session: AsyncSession, w: World) -> None:
     v1 = await save_rule(session, w, counterparty="Spotify AB")
     v2 = await save_rule(session, w, counterparty="Spotify AB", amount_from=500, supersedes=v1["rule_id"])
@@ -520,7 +506,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     await insert_rule(session, w, ["6540"], revoked=True)
     assert posted_number(await commit_as(session, w, await bank_draft(session, w), "api_key", "api_key")) == 1
 
-  @NEEDS_RULES
   async def test_refuses_an_api_key_a_bulk_accept_and_a_plain_commit_by_the_person_before_a_number_is_drawn(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, counterparty="Spotify AB")
     entry_id = await bank_draft(session, w)
@@ -541,7 +526,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     assert await sequences(session, w) == before
     assert await stamp(session, entry_id) is None
 
-  @NEEDS_RULES
   async def test_posts_the_draft_from_a_person_review_as_that_person_with_a_stamp(self, session: AsyncSession, w: World) -> None:
     rule = await save_rule(session, w, counterparty="Spotify AB")
     entry_id = await bank_draft(session, w)
@@ -555,7 +539,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     assert stamped["limit_sek"] is None
     assert stamped["rules"] == [{"id": str(rule["id"]), "rule_id": str(rule["rule_id"]), "version": 1}]
 
-  @NEEDS_RULES
   async def test_lets_the_service_role_commit_on_behalf_of_the_reviewer_it_names_never_a_viewer_or_nobody(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, accounts=["6540"])
     entry_id = await bank_draft(session, w)
@@ -565,7 +548,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     stamped = await stamp(session, entry_id)
     assert stamped is not None and stamped["reviewed_by"] == w.admin_id
 
-  @NEEDS_RULES
   async def test_refuses_a_session_that_names_someone_else_and_a_viewer_session(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, accounts=["6540"])
     entry_id = await bank_draft(session, w)
@@ -574,7 +556,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     state = await entry_state(session, entry_id)
     assert state["status"] == "draft" and state["voucher_number"] == 0
 
-  @NEEDS_RULES
   async def test_does_not_count_a_stamp_from_an_earlier_transaction(self, session: AsyncSession, w: World) -> None:
     rule = await save_rule(session, w, accounts=["6540"])
     entry_id = await bank_draft(session, w)
@@ -587,7 +568,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     )
     expect_refused(await commit_as(session, w, entry_id, "user", "user_accept", w.owner_id), "BOOKING_REVIEW_REQUIRED", "P0001")
 
-  @NEEDS_RULES
   async def test_commits_a_draft_no_rule_matches_as_before_from_any_door_without_a_stamp(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, counterparty="Telia Sverige AB")
     entry_id = await bank_draft(session, w)
@@ -602,7 +582,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     entry_id = await bank_draft(session, w)
     assert posted_number(await commit_as(session, w, entry_id, "api_key", "api_key")) == 1
 
-  @NEEDS_RULES
   @pytest.mark.parametrize(
     ("args", "matched"),
     [
@@ -631,13 +610,11 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
     else:
       assert posted_number(result) == 1
 
-  @NEEDS_RULES
   async def test_matches_a_manual_samlingsverifikat_that_books_the_bank_row(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, counterparty="Spotify AB")
     entry_id = await bank_draft(session, w, source_type="manual")
     expect_refused(await commit_as(session, w, entry_id, "user", "bulk_accept"), "BOOKING_REVIEW_REQUIRED", "P0001")
 
-  @NEEDS_RULES
   async def test_leaves_an_archived_rule_out(self, session: AsyncSession, w: World) -> None:
     rule = await save_rule(session, w, counterparty="Spotify AB")
     assert (await step(session, w, w.owner_id, archive(session, w, rule["rule_id"]))).error is None
@@ -649,7 +626,6 @@ class TestCommitJournalEntryRefusesAMatchedDraftWithoutAPersonReviewedCommit:
 
 
 class TestStornoAndImportsAreNeverMatched:
-  @NEEDS_RULES
   @pytest.mark.parametrize("source_type", ["storno", "import"])
   async def test_commits_a_draft_with_the_same_lines_and_bank_row_from_an_api_key(self, session: AsyncSession, w: World, source_type: str) -> None:
     await save_rule(session, w, counterparty="Spotify AB", accounts=["6540"], vat="standard_25")
@@ -668,7 +644,6 @@ async def limit(session: AsyncSession, w: World, user_id: UUID, max_amount: int 
   )
 
 
-@NEEDS_RULES
 class TestACoveringBookingReviewLimitWhenTheCompanyHasSetAny:
   async def test_refuses_a_reviewer_without_a_booking_review_limit_once_the_company_has_set_one(self, session: AsyncSession, w: World) -> None:
     await save_rule(session, w, counterparty="Spotify AB")

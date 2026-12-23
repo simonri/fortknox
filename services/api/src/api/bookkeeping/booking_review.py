@@ -1,65 +1,152 @@
-"""Hard blocks on booking (accounted#130): the rule writers, the reviewed commit and the matching
-(src/lib/booking-review/rules.ts and match.ts, src/lib/bookkeeping/booking-review-commit.ts, and the python_service
-RPCs save_booking_review_rule, archive_booking_review_rule and commit_reviewed_journal_entry of migration
-20261031150000 with their helpers booking_review_vat_classes and grant_counterparty_key).
+"""Hard blocks on booking (accounted#130): what a booking review rule judges and matches (src/lib/booking-review/match.ts,
+and the python_service helpers booking_review_vat_classes, grant_counterparty_key, booking_review_entry_parties and
+booking_review_entry_matches of migrations 20261031150000 and 20261109170100).
 
-The matching commit_journal_entry asks last (booking_review_entry_matches and its helpers, bookkeeping.delta.29) is
-ported. The three RPCs are stubs (PLAN 4.10), needed by platform.tests.04
-(tests/integrity/test_pg_booking_review_rules.py); bookkeeping.api.13 ports them with src/lib/booking-review. The
-refusals are the RPCs' RAISEs: an exception whose message starts with the code (BOOKING_REVIEW_RULE_FORBIDDEN, ...) and
-whose `code` is the SQLSTATE, as api.bookkeeping.journal_rpc.RpcError.
+A booking review rule (booking_review_rules) names what a person always reviews before it is booked: accounts, a
+counterparty, an amount from, a VAT treatment, or any mix. A booking of a purchase (BOOKING_REVIEW_SOURCES) matches when
+every criterion the rule sets matches: the verifikat touches any of the accounts; its VAT lines carry the treatment; and
+one party it books (a bank row, the supplier invoice's supplier, the underlag's seller) has the counterparty's identity
+and moves at least the amount in SEK, the two judged together, so a samlingsverifikat matches when one of its rows does.
+
+The TS kept this twice, for the doors and in SQL for commit_journal_entry; here both ask the one rule_matches. The doors
+ask first (booking_review_check, booking_review_operation_gate, booking_review_proposals), so a refusal at the commit is
+the last line, not the first. The rules are read and written in booking_review_rules, the RPCs are booking_review_rpc.
 """
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
-from typing import Any, Literal
+from decimal import Decimal, InvalidOperation
+from typing import Any, Literal, TypedDict, cast
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
+from api.bookkeeping.rows import pg_row
+from api.common.shared_types import JournalEntrySourceType
+from api.money import round_ore
 from api.vat.moms_box_mapping import booking_vat_role
 
 type BookingReviewVatClass = Literal["standard_25", "reduced_12", "reduced_6", "reverse_charge", "none"]
 
 
-async def save_booking_review_rule(
-  session: Any,
-  company_id: UUID | str,
-  accounts: Sequence[str] | None = None,
-  counterparty: str | None = None,
-  amount_from_sek: Decimal | int | None = None,
-  vat_treatment: str | None = None,
-  note: str | None = None,
-  supersedes: UUID | str | None = None,
-) -> dict[str, Any]:
-  """`save_booking_review_rule(...)`: `{ok, id, rule_id, version, superseded_id}`, by an owner or admin of the
-  company from a signed-in session, logged to audit_log."""
-  raise PortStub("supabase/migrations/20261031150000_*.sql:save_booking_review_rule")
+# What a rule judges a journal entry by, per source type: bank_rows, the bank rows it books (bank_booking_context; a draft
+# that books none is never matched); supplier_invoice, the invoice it registers, or under kontantmetoden pays (then also
+# its bank rows), by the supplier card's name and the total in SEK; inbox_item, the Inkorg underlag booked without a bank
+# row or as an utlägg, by the reading's seller when present, never the claimant, and the gross; None, never matched. Every
+# source type is listed (tests/bookkeeping/test_booking_review_match.py): a new one needs a decision whether a block holds
+# it.
+type BookingReviewSource = Literal["bank_rows", "supplier_invoice", "inbox_item"]
+
+BOOKING_REVIEW_VAT_CLASSES: tuple[BookingReviewVatClass, ...] = ("standard_25", "reduced_12", "reduced_6", "reverse_charge", "none")
+
+BOOKING_REVIEW_SOURCES: Mapping[JournalEntrySourceType, BookingReviewSource | None] = {
+  "bank_transaction": "bank_rows",
+  "manual": "bank_rows",
+  "supplier_invoice_registered": "supplier_invoice",
+  "supplier_invoice_cash_payment": "supplier_invoice",
+  "inbox_item": "inbox_item",
+  # The payment of a registered invoice settles a purchase judged when it was registered: 2440 against the bank, no VAT.
+  # Attest governs paying it, and match_batch_allocate posts it where no person's review can stamp.
+  "supplier_invoice_paid": None,
+  # The invoice's own registration lines on the other side, judged with it.
+  "supplier_credit_note": None,
+  # The company's own issued documents and their payments: the booking follows the invoice 1:1, and refusing it leaves an
+  # issued invoice outside the books.
+  "invoice_created": None,
+  "invoice_paid": None,
+  "invoice_cash_payment": None,
+  "credit_note": None,
+  "reminder_fee": None,
+  "rot_rut_payout": None,
+  "rot_rut_reclaim": None,
+  "rot_rut_reclassification": None,
+  "customer_loss": None,
+  "counterparty_setoff": None,
+  "collection_settlement": None,
+  "stripe_payout": None,
+  "webshop_order": None,
+  "pos_daily_sales": None,
+  # An utlägg is judged on its cost lines and gross. Its seller comes from the Inkorg reading when there is one; the
+  # claimant is never a counterparty.
+  "expense_claim": "inbox_item",
+  "supplier_invoice_privately_paid": None,
+  # Repaying a booked claim, directly or on a payslip, moves only the liability and the bank. The purchase was judged when
+  # the claim was registered.
+  "expense_payout": None,
+  "salary_payment": None,
+  # Corrections and history: storno and rättelse (BFL 5 kap 5 §), imports.
+  "storno": None,
+  "correction": None,
+  "import": None,
+  "opening_balance": None,
+  # Period and year-end mechanics, posted from what is already booked.
+  "year_end": None,
+  "result_appropriation": None,
+  "vat_settlement": None,
+  "currency_revaluation": None,
+  "accrual": None,
+  "system": None,
+  "tax_account": None,
+}
 
 
-async def archive_booking_review_rule(session: Any, company_id: UUID | str, rule_id: UUID | str) -> dict[str, Any]:
-  """`archive_booking_review_rule(p_company_id, p_rule_id)`: `{ok, id, rule_id, version}` of the archived version."""
-  raise PortStub("supabase/migrations/20261031150000_*.sql:archive_booking_review_rule")
+class BookingReviewRule(TypedDict):
+  """A version of a rule as booking_review_rules keeps it (JSON values, the amount a Decimal)."""
+
+  id: str
+  # The rule across its versions: the id of its first version.
+  rule_id: str
+  version: int
+  accounts: list[str] | None
+  counterparty_key: str | None
+  counterparty_label: str | None
+  amount_from_sek: Decimal | None
+  vat_treatment: BookingReviewVatClass | None
+  note: str | None
+  valid_from: str
+  created_by: str
+  created_at: str
+  revoked_at: str | None
+  revoked_by: str | None
+  revoked_reason: Literal["archived", "superseded"] | None
 
 
-async def commit_reviewed_journal_entry(
-  session: Any,
-  company_id: UUID | str,
-  entry_id: UUID | str,
-  reviewer_id: UUID | str | None = None,
-  rubric_version: str | None = None,
-  actor_label: str | None = None,
-) -> dict[str, int]:
-  """`commit_reviewed_journal_entry(...)`: a person's reviewed commit, stamped in booking_review_stamps in the same
-  transaction; `{voucher_number}`. The session's user reviews; the user-less server path names the reviewer."""
-  raise PortStub("supabase/migrations/20261031150000_*.sql:commit_reviewed_journal_entry")
+class MatchedBookingReviewRule(TypedDict):
+  """A matched rule as a decision records it."""
+
+  id: str
+  rule_id: str
+  version: int
+
+
+@dataclass(frozen=True, slots=True)
+class BookingReviewBankRow:
+  """One party a booking books: grant_counterparty_key of it ('' when its text names no one) and what it moves in SEK,
+  without sign (None when the ledger does not say: it reaches no amount)."""
+
+  counterparty_key: str
+  amount_sek: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class BookingReviewFacts:
+  """What a booking is judged on: every account the verifikat touches (or, for a suggestion, the accounts it names), the
+  parties it books, and the VAT its lines carry. `vat_classes` is None when not known yet (a suggestion without a VAT
+  treatment): any VAT criterion then counts as met, so it asks."""
+
+  accounts: Sequence[str]
+  bank_rows: Sequence[BookingReviewBankRow]
+  vat_classes: Sequence[BookingReviewVatClass] | None
 
 
 def _amount(value: Any) -> Decimal:
-  return Decimal(str(value)) if value is not None else Decimal(0)
+  """`Number(x) || 0`: what is no number (a staged preview's lines are JSON) counts as 0."""
+  try:
+    amount = Decimal(str(value)) if value is not None else Decimal(0)
+  except InvalidOperation:
+    return Decimal(0)
+  return Decimal(0) if amount.is_nan() else amount
 
 
 def vat_classes_from_lines(lines: Sequence[Mapping[str, Any]]) -> list[BookingReviewVatClass]:
@@ -80,8 +167,10 @@ def vat_classes_from_lines(lines: Sequence[Mapping[str, Any]]) -> list[BookingRe
       credit += c
     elif role != "other_vat":
       classes.add(role)
+  # In öre, as the database sums numeric: lines that net to zero carry no input VAT.
+  vat = round_ore(vat)
   if vat != 0:
-    gross = max(debit, credit)
+    gross = max(round_ore(debit), round_ore(credit))
     share = abs(vat) / gross if gross > 0 else None
     rates: tuple[tuple[Decimal, BookingReviewVatClass], ...] = (
       (Decimal("0.25"), "standard_25"),
@@ -117,10 +206,54 @@ def grant_counterparty_key(merchant_name: str | None, original_description: str 
   return key
 
 
-# match.ts BOOKING_REVIEW_SOURCES: the source types a rule judges. Storno, rättelse, imports, the company's own issued
-# documents, settlements of what was judged at registration, and period and year-end mechanics are never matched.
-_BANK_ROW_SOURCES = ("bank_transaction", "manual")
-_REVIEW_SOURCES = (*_BANK_ROW_SOURCES, "supplier_invoice_registered", "supplier_invoice_cash_payment", "inbox_item", "expense_claim")
+def bank_row_facts(tx: Mapping[str, Any]) -> BookingReviewBankRow:
+  """bankRowFacts: a bank row as a rule judges it."""
+  sek = tx.get("amount_sek")
+  return BookingReviewBankRow(
+    grant_counterparty_key(tx.get("merchant_name"), tx.get("original_description"), tx.get("description")),
+    abs(_amount(sek if sek is not None else tx["amount"])),
+  )
+
+
+def vat_classes_of_treatment(treatment: str | None) -> list[BookingReviewVatClass] | None:
+  """vatClassesOfTreatment: the VAT a suggestion's treatment books, before there are lines; None when it names none, so a
+  VAT criterion counts as met and the suggestion asks."""
+  match treatment:
+    case "standard_25" | "reduced_12" | "reduced_6":
+      return [treatment]
+    case "reverse_charge" | "reverse_charge_domestic":
+      return ["reverse_charge"]
+    case "export" | "exempt":
+      return ["none"]
+    case _:
+      return None
+
+
+def facts_from_lines(lines: Sequence[Mapping[str, Any]], bank_rows: Sequence[BookingReviewBankRow]) -> BookingReviewFacts:
+  """factsFromLines: the facts of a verifikat's lines and the parties it books."""
+  return BookingReviewFacts(list(dict.fromkeys(line["account_number"] for line in lines)), bank_rows, vat_classes_from_lines(lines))
+
+
+def rule_matches(rule: BookingReviewRule, facts: BookingReviewFacts) -> bool:
+  """ruleMatches: whether the rule matches the booking, every criterion it sets. An archived version never does."""
+  if rule["revoked_at"]:
+    return False
+  if rule["accounts"] and not any(account in facts.accounts for account in rule["accounts"]):
+    return False
+  if rule["vat_treatment"] and facts.vat_classes is not None and rule["vat_treatment"] not in facts.vat_classes:
+    return False
+  key, amount_from = rule["counterparty_key"], rule["amount_from_sek"]
+  if key is None and amount_from is None:
+    return True
+  return any(
+    (key is None or row.counterparty_key == key) and (amount_from is None or (row.amount_sek is not None and row.amount_sek >= amount_from))
+    for row in facts.bank_rows
+  )
+
+
+def match_booking_review_rules(rules: Sequence[BookingReviewRule], facts: BookingReviewFacts) -> list[MatchedBookingReviewRule]:
+  """matchBookingReviewRules: the active rules that match the booking, as a decision records them."""
+  return [{"id": r["id"], "rule_id": r["rule_id"], "version": r["version"]} for r in rules if rule_matches(r, facts)]
 
 
 # booking_review_entry_parties before its counterparty key: the text columns grant_counterparty_key reads, and the SEK
@@ -163,48 +296,56 @@ _PARTIES = text("""
 
 
 @dataclass(frozen=True, slots=True)
-class BookingReviewParty:
-  """One party a booking books: a bank row, the supplier invoice's supplier, the underlag's seller."""
+class BookingReviewParty(BookingReviewBankRow):
+  """A party with its kind: a bank row, the supplier invoice's supplier, the underlag's seller."""
 
   kind: str
-  counterparty_key: str
-  amount_sek: Decimal | None
 
 
 async def booking_review_entry_parties(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> list[BookingReviewParty]:
   """`booking_review_entry_parties(p_company_id, p_entry_id)`: the parties a rule's counterparty and amount are judged
   on. The claimant of an utlägg is never one; its seller comes from the Inkorg reading when there is one."""
   rows = await session.execute(_PARTIES, {"company_id": str(company_id), "entry_id": str(entry_id)})
-  return [BookingReviewParty(r.kind, grant_counterparty_key(r.name, r.original_description, r.description), r.amount_sek) for r in rows]
+  return [BookingReviewParty(grant_counterparty_key(r.name, r.original_description, r.description), r.amount_sek, r.kind) for r in rows]
 
 
-def _meets_party(rule: Any, parties: Sequence[BookingReviewParty]) -> bool:
-  """The counterparty and the amount are judged on one party together, so a samlingsverifikat matches when one does."""
-  if rule.counterparty_key is None and rule.amount_from_sek is None:
-    return True
-  return any(
-    (rule.counterparty_key is None or p.counterparty_key == rule.counterparty_key)
-    and (rule.amount_from_sek is None or (p.amount_sek is not None and p.amount_sek >= rule.amount_from_sek))
-    for p in parties
+_COLUMNS = (
+  "id, rule_id, version, accounts, counterparty_key, counterparty_label, amount_from_sek, vat_treatment, note, valid_from,"
+  + " created_by, created_at, revoked_at, revoked_by, revoked_reason"
+)
+
+
+def _rule(row: Any) -> BookingReviewRule:
+  return cast(BookingReviewRule, {**pg_row(row), "amount_from_sek": row["amount_from_sek"]})
+
+
+async def active_booking_review_rules(session: AsyncSession, company_id: UUID | str, *, in_force_only: bool = False) -> list[BookingReviewRule]:
+  """The company's active rules, oldest first; `in_force_only` leaves out one dated ahead, as the commit gate does."""
+  rows = await session.execute(
+    text(f"""
+      SELECT {_COLUMNS} FROM public.booking_review_rules
+       WHERE company_id = :c AND revoked_at IS NULL AND (NOT :in_force_only OR valid_from <= now())
+       ORDER BY created_at, id
+    """),
+    {"c": str(company_id), "in_force_only": in_force_only},
   )
+  return [_rule(r) for r in rows.mappings()]
 
 
-async def booking_review_entry_matches(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> list[dict[str, Any]]:
+async def all_booking_review_rules(session: AsyncSession, company_id: UUID | str) -> list[BookingReviewRule]:
+  """Every version of every rule, newest first."""
+  rows = await session.execute(
+    text(f"SELECT {_COLUMNS} FROM public.booking_review_rules WHERE company_id = :c ORDER BY created_at DESC LIMIT 500"), {"c": str(company_id)}
+  )
+  return [_rule(r) for r in rows.mappings()]
+
+
+async def booking_review_entry_matches(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> list[MatchedBookingReviewRule]:
   """`booking_review_entry_matches(p_company_id, p_entry_id)`: the company's active rules the draft matches, every
   criterion a rule sets, oldest first, as `{id, rule_id, version}`. A bank booking or a manual entry that books no bank
   row is never matched."""
   params = {"company_id": str(company_id), "entry_id": str(entry_id)}
-  rules = (
-    await session.execute(
-      text("""
-        SELECT r.id, r.rule_id, r.version, r.accounts, r.vat_treatment, r.counterparty_key, r.amount_from_sek, r.valid_from <= now() AS in_force
-          FROM public.booking_review_rules r
-         WHERE r.company_id = :company_id AND r.revoked_at IS NULL
-         ORDER BY r.created_at, r.id
-      """),
-      params,
-    )
-  ).all()
+  rules = await active_booking_review_rules(session, company_id, in_force_only=True)
   if not rules:
     return []
 
@@ -218,7 +359,8 @@ async def booking_review_entry_matches(session: AsyncSession, company_id: UUID |
       params,
     )
   ).one_or_none()
-  if entry is None or entry.source_type not in _REVIEW_SOURCES or (entry.source_type in _BANK_ROW_SOURCES and entry.bank_rows == 0):
+  source = BOOKING_REVIEW_SOURCES.get(entry.source_type) if entry is not None else None
+  if source is None or (source == "bank_rows" and entry.bank_rows == 0):
     return []
 
   lines = [
@@ -233,14 +375,4 @@ async def booking_review_entry_matches(session: AsyncSession, company_id: UUID |
       )
     ).mappings()
   ]
-  accounts = {line["account_number"] for line in lines}
-  vat = vat_classes_from_lines(lines)
-  parties = await booking_review_entry_parties(session, company_id, entry_id)
-  return [
-    {"id": str(r.id), "rule_id": str(r.rule_id), "version": r.version}
-    for r in rules
-    if r.in_force
-    and (r.accounts is None or not accounts.isdisjoint(r.accounts))
-    and (r.vat_treatment is None or r.vat_treatment in vat)
-    and _meets_party(r, parties)
-  ]
+  return match_booking_review_rules(rules, facts_from_lines(lines, await booking_review_entry_parties(session, company_id, entry_id)))
