@@ -4,15 +4,17 @@ payment", read by the calculation engine, the AGI generator and the KU route so 
 The TS computes in doubles; so does this port (amounts go through `to_double` on the way in). The TaxableBenefits
 amounts stay doubles, as the TS numbers they are: callers that persist or print one convert at their boundary.
 
-Rule: one benefit type on the payslip, the payment lowers it (never below zero); two or more, refuse rather than
-guess which benefit the payment is for.
+Rule: a payment lowers one benefit type, never below zero.
+- A payment row that names its benefit (benefit_type, crm#1492) lowers that type; a named type that is not on the payslip
+  lowers nothing.
+- An unnamed payment lowers the payslip's only benefit type; next to two or more it is refused rather than guessed, since
+  the AGI reports each type in its own field.
 """
 
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from api.common.format import intl_decimal
+from api.common.format import format_currency
 from api.money import js_math_round, round_ore_double, to_double
 
 BENEFIT_ITEM_TYPES: tuple[str, ...] = (
@@ -39,8 +41,12 @@ BENEFIT_LABELS: dict[str, str] = {
 PAYMENT_BENEFIT_TYPES: tuple[str, ...] = ("bike", "car", "meals", "housing", "wellness", "other")
 
 
+def benefit_item_type_of(benefit_type: str) -> str:
+  return f"benefit_{benefit_type}"
+
+
 def payment_benefit_label(benefit_type: str) -> str:
-  return BENEFIT_LABELS[f"benefit_{benefit_type}"]
+  return BENEFIT_LABELS[benefit_item_type_of(benefit_type)]
 
 
 # Explicit bruttolöneavdrag rows. Keyed on item type, not on is_gross_deduction: derived sick/VAB/parental rows
@@ -66,6 +72,8 @@ class BenefitLine:
   amount: float
   description: str = ""
   from_recurring_line: bool = False
+  benefit_type: str | None = None
+  """On a payment row: the benefit it pays for (employee_benefits.benefit_type)."""
 
 
 @dataclass
@@ -75,7 +83,7 @@ class TaxableBenefits:
   gross_total: float = 0.0
   paid: float = 0.0
   reduction: float = 0.0
-  reduced_type: str | None = None
+  reduced_types: list[str] = field(default_factory=list)
   taxable_total: float = 0.0
 
 
@@ -89,12 +97,7 @@ class TaxableBenefitsResult:
 def _line(li: Any) -> BenefitLine:
   if isinstance(li, BenefitLine):
     return li
-  return BenefitLine(item_type=li["item_type"], amount=to_double(li["amount"]))
-
-
-def format_kronor(amount: Any) -> str:
-  """Display only (warning text): absolute amount, öre kept when present. Not money math."""
-  return intl_decimal(abs(to_double(amount)), minimum_fraction_digits=0, maximum_fraction_digits=2)
+  return BenefitLine(item_type=li["item_type"], amount=to_double(li["amount"]), benefit_type=li.get("benefit_type"))
 
 
 def find_double_benefit_adjustments(lines: list[BenefitLine], benefits: TaxableBenefits) -> list[BenefitLine]:
@@ -126,7 +129,7 @@ def collect_described_lines(stored_rows: list[dict[str, Any]], derived_recurring
 
 def describe_double_benefit_adjustments(employee_name: str, lines: list[BenefitLine], benefits: TaxableBenefits) -> list[str]:
   return [
-    f'{employee_name}: bruttolöneavdraget "{s.description}" ({format_kronor(s.amount)} kr) '
+    f'{employee_name}: bruttolöneavdraget "{s.description}" ({format_currency(abs(s.amount))}) '
     + ("tas bort under Återkommande lönerader på den anställde" if s.from_recurring_line else "tas bort på lönebeskedet")
     for s in find_double_benefit_adjustments(lines, benefits)
   ]
@@ -180,51 +183,63 @@ def resolve_taxable_benefits(lines: list[Any]) -> TaxableBenefitsResult:
   for li in benefit_lines:
     gross_by_type[li.item_type] = _r(gross_by_type.get(li.item_type, 0.0) + li.amount)
 
-  payment_sum = 0.0
+  # Payslip deductions are negative. A positive row is a repayment TO the employee and must never lower a förmånsvärde,
+  # hence no abs. Rows are summed per benefit they name (None: unnamed).
+  payment_sum_by_target: dict[str | None, float] = {}
   for li in items:
-    if li.item_type == BENEFIT_PAYMENT_ITEM_TYPE:
-      payment_sum += li.amount
-  # Math.max(0, r(-paymentSum)); -0 compares equal to 0 and Math.max(0, -0) is +0.
-  neg = _r(-payment_sum)
-  paid = neg if neg > 0 or math.isnan(neg) else 0.0
-
-  unreduced = TaxableBenefits(
-    gross_by_type=gross_by_type,
-    taxable_by_type=dict(gross_by_type),
-    gross_total=gross_total,
-    paid=paid,
-    reduction=0.0,
-    reduced_type=None,
-    taxable_total=gross_total,
-  )
-  if paid == 0:
-    return TaxableBenefitsResult(ok=True, benefits=unreduced)
+    if li.item_type != BENEFIT_PAYMENT_ITEM_TYPE:
+      continue
+    named = benefit_item_type_of(li.benefit_type) if li.benefit_type in PAYMENT_BENEFIT_TYPES else None
+    payment_sum_by_target[named] = payment_sum_by_target.get(named, 0.0) + li.amount
 
   payable = [t for t in BENEFIT_ITEM_TYPES if gross_by_type.get(t, 0.0) > 0]
-  if not payable:
-    return TaxableBenefitsResult(ok=True, benefits=unreduced)
-  if len(payable) > 1:
-    names = ", ".join(BENEFIT_LABELS[t] for t in payable)
-    return TaxableBenefitsResult(
-      ok=False,
-      error=(
-        f"Nettolöneavdraget för förmån kan inte kopplas till en bestämd förmån: lönebeskedet har flera förmånstyper ({names}). "
-        + "En betalning sänker bara värdet på den förmån den avser, och förmånerna redovisas i olika fält i arbetsgivardeklarationen. "
-        + "Behåll en förmånstyp, eller ta bort avdraget och ange förmånens värde efter betalning på förmånsraden."
-      ),
-    )
-  type_ = payable[0]
-  gross = gross_by_type.get(type_, 0.0)
-  reduction = _r(min(paid, gross))
+  paid_for: dict[str, float] = {}
+  paid = 0.0
+  for named, payment_sum in payment_sum_by_target.items():
+    group_paid = _r(-payment_sum)
+    if group_paid <= 0:
+      continue
+    paid = _r(paid + group_paid)
+    target = named
+    if target is None:
+      # An unnamed payment with no benefit on the payslip lowers nothing: plain net deduction.
+      if not payable:
+        continue
+      if len(payable) > 1:
+        names = ", ".join(BENEFIT_LABELS[t] for t in payable)
+        return TaxableBenefitsResult(
+          ok=False,
+          error=(
+            f"Nettolöneavdraget för förmån kan inte kopplas till en bestämd förmån: lönebeskedet har flera förmånstyper ({names}). "
+            + "En betalning sänker bara värdet på den förmån den avser, och förmånerna redovisas i olika fält i arbetsgivardeklarationen. "
+            + "Ange på avdragsraden vilken förmån den betalar, eller ta bort avdraget och ange förmånens värde efter betalning på förmånsraden."
+          ),
+        )
+      target = payable[0]
+    paid_for[target] = _r(paid_for.get(target, 0.0) + group_paid)
+
+  taxable_by_type = dict(gross_by_type)
+  reduced_types: list[str] = []
+  reduction = 0.0
+  for type_ in payable:
+    # A named benefit that is not on the payslip lowers nothing.
+    gross = gross_by_type[type_]
+    cut = _r(min(paid_for.get(type_, 0.0), gross))
+    if cut <= 0:
+      continue
+    taxable_by_type[type_] = _r(gross - cut)
+    reduction = _r(reduction + cut)
+    reduced_types.append(type_)
+
   return TaxableBenefitsResult(
     ok=True,
     benefits=TaxableBenefits(
       gross_by_type=gross_by_type,
-      taxable_by_type={**gross_by_type, type_: _r(gross - reduction)},
+      taxable_by_type=taxable_by_type,
       gross_total=gross_total,
       paid=paid,
       reduction=reduction,
-      reduced_type=type_ if reduction > 0 else None,
-      taxable_total=_r(gross_total - reduction),
+      reduced_types=reduced_types,
+      taxable_total=_r(gross_total - reduction) if reduction > 0 else gross_total,
     ),
   )

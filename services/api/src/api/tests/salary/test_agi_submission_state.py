@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/agi-submission-state.test.ts (30 cases): the run-scoped AGI filing state, the
+"""Port of src/lib/salary/__tests__/agi-submission-state.test.ts (34 cases): the run-scoped AGI filing state, the
 correction run sharing its period with a filed run, the receipt served from agi_declarations, and the run page / AGI
 panel derivations pinned against the correction timeline."""
 
@@ -177,6 +177,51 @@ class TestReceiptServedFromAgiDeclarations:
     assert resolve_run_agi_kvittensnummer(self.filed_run, record) == "K1"
 
 
+class TestThePeriodsRecordedReceipts:
+  """agi_kvittenser: the original filed and was signed on 14 July, the correction for the same month on 2 August, and
+  the period record has moved on to it."""
+
+  original: dict[str, Any] = {"id": "r1", "agi_generated_at": "2026-07-13T09:00:00Z", "agi_submitted_at": "2026-07-14T08:30:00+00:00"}
+  correction: dict[str, Any] = {"id": "r2", "agi_generated_at": "2026-08-01T09:00:00Z", "agi_submitted_at": "2026-08-02T09:00:00+00:00"}
+  period_record: dict[str, Any] = {
+    "status": "signed",
+    "kvittensnummer": "K2",
+    "signeradAv": "191212121212",
+    "signeradTid": "2026-08-02T09:00:00Z",
+    "submittedAt": "2026-08-02T09:00:00+00:00",
+    "submittedAtEstimated": False,
+    "source": "declaration",
+    "receipts": [
+      {"kvittensnummer": "K2", "signeradAv": "191212121212", "signeradTid": "2026-08-02T09:00:00Z"},
+      {"kvittensnummer": "K1", "signeradAv": "197001011234", "signeradTid": "2026-07-14T08:30:00Z"},
+    ],
+  }
+
+  def test_the_original_of_a_corrected_month_shows_its_own_kvittens(self) -> None:
+    assert resolve_run_agi_kvittensnummer(self.original, self.period_record) == "K1"
+    assert resolve_run_agi_submission(self.original, self.period_record) == {
+      "status": "signed",
+      "kvittensnummer": "K1",
+      "signeradAv": "197001011234",
+      "signeradTid": "2026-07-14T08:30:00Z",
+      "submittedAt": "2026-07-14T08:30:00Z",
+      "submittedAtEstimated": False,
+      "source": "declaration",
+    }
+
+  def test_the_correction_keeps_the_period_record_without_the_periods_receipt_list(self) -> None:
+    own = resolve_run_agi_submission(self.correction, self.period_record)
+    assert own == {k: v for k, v in self.period_record.items() if k != "receipts"}
+
+  def test_a_run_that_has_not_filed_owns_no_recorded_receipt(self) -> None:
+    unfiled = {"id": "r3", "agi_generated_at": "2026-08-05T09:00:00Z", "agi_submitted_at": None}
+    assert resolve_run_agi_submission(unfiled, {"receipts": self.period_record["receipts"]}) is None
+
+  def test_a_filed_run_whose_signing_moment_matches_no_recorded_receipt_shows_no_number(self) -> None:
+    stamped_elsewhere = {**self.original, "agi_submitted_at": "2026-07-20T10:00:00+00:00"}
+    assert resolve_run_agi_kvittensnummer(stamped_elsewhere, self.period_record) is None
+
+
 def _panel_view(run: dict[str, Any], submission: dict[str, Any] | None) -> dict[str, Any]:
   """AGIPanel: the in-flight machine is PERIOD-scoped (Skatteverket locks a period), the receipt RUN-scoped."""
   own = resolve_run_agi_submission(run, submission)
@@ -191,7 +236,7 @@ def _panel_view(run: dict[str, Any], submission: dict[str, Any] | None) -> dict[
 
 
 def _rail_agi_step(run: dict[str, Any], submission: dict[str, Any] | None) -> dict[str, Any]:
-  """RunProgressBar: the kvittens renders only on the signed step."""
+  """The run's AGI step: a kvittens is attributed only to a signed declaration."""
   state = derive_agi_filing_state(run, submission)
   return {"state": state, "kvittens": resolve_run_agi_kvittensnummer(run, submission) if state == "signed" else None}
 

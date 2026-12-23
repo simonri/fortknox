@@ -100,6 +100,7 @@ def _line_input(li: dict[str, Any]) -> dict[str, Any]:
     "isVacationBasis": li["is_vacation_basis"],
     "isGrossDeduction": li["is_gross_deduction"],
     "isNetDeduction": li["is_net_deduction"],
+    "benefitType": li.get("benefit_type"),
   }
 
 
@@ -435,7 +436,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     # the payslip math); valid_to is filtered here, as in the TS.
     recurring = await attempt(
       session,
-      "SELECT id, item_type, description, amount, account_number, valid_to FROM employee_recurring_lines "
+      "SELECT id, item_type, description, amount, account_number, benefit_type, valid_to FROM employee_recurring_lines "
       + "WHERE employee_id = CAST(CAST(:e AS text) AS uuid) AND company_id = :c AND is_active = true AND valid_from <= CAST(:p AS text)::date ORDER BY ctid",
       {"e": emp_id, "c": company_id, "p": payment_date},
     )
@@ -458,6 +459,8 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
           "amount": round_ore_double(_num(r["amount"])),
           **flags,
           "account_number": r.get("account_number") or get_line_item_account(r["item_type"], employment_type),
+          # The benefit a payment row pays for travels with the payslip row: the engine and the AGI read it there.
+          "benefit_type": r.get("benefit_type"),
           "sort_order": 250 + idx,
           "source_recurring_line_id": r["id"],
         }
@@ -546,7 +549,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
 
     # 8e2. An employee's payment for a benefit lowers the taxable förmånsvärde; a payslip that cannot say which
     # benefit it is for is refused by name. A same-amount bruttolöneavdrag only warns.
-    resolution = resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"]} for li in line_items])
+    resolution = resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"], "benefit_type": li["benefitType"]} for li in line_items])
     if not resolution.ok or resolution.benefits is None:
       return _fail("VALIDATION_ERROR", benefit_payment_refusal_details(employee_name, resolution.error or ""))
     double_benefit_adjustments += describe_double_benefit_adjustments(

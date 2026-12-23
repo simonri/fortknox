@@ -1,14 +1,14 @@
-"""Port of src/lib/salary/__tests__/agi-xml.test.ts (56 cases): generate_agi_xml (root, Avsandare, Blankettgemensamt,
-HU, IU, the F-skatt FK125 IU, fail-fast on missing data, Frånvarouppgift, nolldeklaration) and
-build_individuppgifter_snapshot. The TS mocked decryptPersonnummer; here the generator's decrypt is faked the same way.
+"""Port of src/lib/salary/__tests__/agi-xml.test.ts (93 cases): generate_agi_xml (root, Avsandare, Blankettgemensamt,
+HU, IU with its three underlag families, FK048, FK050/FK051 and the skattefält, fail-fast on missing data,
+Frånvarouppgift, nolldeklaration), find_missing_company_data and build_individuppgifter_snapshot. The TS mocked decryptPersonnummer; here the generator's decrypt is faked the same way.
 Byte-exact output over random inputs is pinned separately by tests/parity/salary/agi_xml."""
 
 import re
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from api.salary.agi import xml_generator
-from api.salary.agi.xml_generator import AGIIncompleteDataError, build_individuppgifter_snapshot, generate_agi_xml
+from api.salary.agi.xml_generator import AGIIncompleteDataError, build_individuppgifter_snapshot, find_missing_company_data, generate_agi_xml
 
 
 @pytest.fixture(autouse=True)
@@ -43,6 +43,14 @@ TOTALS: dict[str, Any] = {
 
 def xml(company: dict[str, Any] | None = None, employees: list[dict[str, Any]] | None = None, totals: dict[str, Any] | None = None) -> str:
   return generate_agi_xml(company or COMPANY, EMPLOYEES if employees is None else employees, totals or TOTALS)
+
+
+def _has(out: str, code: str) -> bool:
+  return f'faltkod="{code}"' in out
+
+
+def _field(tag: str, code: str, value: Any) -> str:
+  return f'<gem:{tag} faltkod="{code}">{value}</gem:{tag}>'
 
 
 class TestRootStructure:
@@ -131,6 +139,19 @@ class TestHuvuduppgift:
     for code in ("060", "061", "062"):
       assert f'faltkod="{code}"' not in hu
 
+  def test_emits_regionalt_stod_as_fk471_underlag_and_fk476_avdrag(self) -> None:
+    # FK487 is the avgift after the avdrag (IK587, kontroll B_006).
+    hu = _hu(xml(totals={**TOTALS, "totalAvgifterAmount": 24075 - 7100, "regionalSupport": {"underlag": 75000, "deduction": 7100}}))
+    assert _field("UlagRegionaltStod", "471", 75000) in hu
+    assert _field("AvdragRegionaltStod", "476", 7100) in hu
+    assert _field("SummaArbAvgSlf", "487", 16975) in hu
+
+  def test_emits_neither_fk471_nor_fk476_without_regionalt_stod(self) -> None:
+    for totals in (TOTALS, {**TOTALS, "regionalSupport": None}, {**TOTALS, "regionalSupport": {"underlag": 9, "deduction": 0}}):
+      out = xml(totals=totals)
+      assert not _has(out, "471")
+      assert not _has(out, "476")
+
   def test_never_emits_fk499_total_sjuklonekostnad(self) -> None:
     out = xml()
     assert 'faltkod="499"' not in out
@@ -187,6 +208,7 @@ class TestIndividuppgift:
     assert "FormanBil" not in out
 
   def test_omits_empty_or_zero_fields(self) -> None:
+    # Both fixtures withhold tax: FK001 is the one field declared even at 0 (kontroll S_183).
     for line in xml().split("\n"):
       if "faltkod" in line:
         assert not re.search(r">0</", line)
@@ -197,6 +219,48 @@ class TestIndividuppgift:
     assert "A&amp;B &lt;Admin&gt;" in out
 
 
+EJ_ULAG_SA_EMPLOYEE: dict[str, Any] = {
+  "personnummer": "emp2_encrypted",
+  "specificationNumber": 3,
+  "grossSalary": 15000,
+  "taxWithheld": 0,
+  "avgifterBasis": 0,
+  "underlag": "ej_socialavgifter",
+}
+
+
+class TestEjUnderlagForSocialavgifterIu:
+  """FK131: the underlag picks the cash field, so the same payment never appears as both FK011 and FK131."""
+
+  def test_emits_fk131_with_the_payment_amount(self) -> None:
+    assert _field("KontantErsattningEjUlagSA", "131", 15000) in xml(employees=[EJ_ULAG_SA_EMPLOYEE])
+
+  def test_does_not_emit_fk011_and_declares_fk001_as_0(self) -> None:
+    out = xml(employees=[EJ_ULAG_SA_EMPLOYEE])
+    assert not _has(out, "011")
+    assert _field("AvdrPrelSkatt", "001", 0) in out
+
+  def test_declares_every_benefit_in_its_ej_ulag_sa_field(self) -> None:
+    benefits = {"grossSalary": 600, "benefitOther": 450, "benefitCar": 900, "benefitFuel": 120, "housingBenefit": "smahus"}
+    out = xml(employees=[{**EJ_ULAG_SA_EMPLOYEE, **benefits}])
+    assert _field("KontantErsattningEjUlagSA", "131", 600) in out
+    assert _field("SkatteplOvrigaFormanerEjUlagSA", "132", 450) in out
+    assert _field("SkatteplBilformanEjUlagSA", "133", 900) in out
+    assert _field("DrivmVidBilformanEjUlagSA", "134", 120) in out
+    assert _field("BostadsformanSmahusEjUlagSA", "137", 1) in out
+    assert [code for code in ("011", "012", "013", "018", "041", "043") if _has(out, code)] == []
+
+  def test_keeps_the_default_underlag_on_the_ulag_ag_fields(self) -> None:
+    benefits = {"grossSalary": 600, "benefitOther": 450, "benefitCar": 900, "benefitFuel": 120, "housingBenefit": "ej_smahus"}
+    out = xml(employees=[{**{k: v for k, v in EJ_ULAG_SA_EMPLOYEE.items() if k != "underlag"}, **benefits}])
+    assert _field("KontantErsattningUlagAG", "011", 600) in out
+    assert _field("SkatteplOvrigaFormanerUlagAG", "012", 450) in out
+    assert _field("SkatteplBilformanUlagAG", "013", 900) in out
+    assert _field("DrivmVidBilformanUlagAG", "018", 120) in out
+    assert _field("BostadsformanEjSmahusUlagAG", "043", 1) in out
+    assert [code for code in ("131", "132", "133", "134", "137", "138") if _has(out, code)] == []
+
+
 F_SKATT_EMPLOYEE: dict[str, Any] = {
   "personnummer": "emp2_encrypted",
   "specificationNumber": 3,
@@ -204,18 +268,188 @@ F_SKATT_EMPLOYEE: dict[str, Any] = {
   "taxWithheld": 0,
   "avgifterBasis": 0,
   "underlag": "egenavgifter",
+  "benefitOther": 1200,
+  "benefitCar": 900,
+  "benefitFuel": 120,
+  "housingBenefit": "smahus",
 }
 
 
 class TestFSkattPayeeIu:
-  def test_emits_kontant_ersattning_ulag_ea_fk125(self) -> None:
-    assert '<gem:KontantErsattningUlagEA faltkod="125">15000</gem:KontantErsattningUlagEA>' in xml(employees=[F_SKATT_EMPLOYEE])
+  """FK125 (#82): underlag for the recipient's egenavgifter, not FK131 (no underlag for SA at all)."""
 
-  def test_emits_no_fk011_or_fk131_and_fk001_as_0_for_the_f_skatt_payment(self) -> None:
+  def test_declares_cash_in_fk125_and_every_benefit_in_its_ulag_ea_field(self) -> None:
     out = xml(employees=[F_SKATT_EMPLOYEE])
-    assert 'faltkod="011"' not in out
-    assert 'faltkod="131"' not in out
-    assert '<gem:AvdrPrelSkatt faltkod="001">0</gem:AvdrPrelSkatt>' in out
+    assert _field("KontantErsattningUlagEA", "125", 15000) in out
+    assert _field("SkatteplOvrigaFormanerUlagEA", "126", 1200) in out
+    assert _field("SkatteplBilformanUlagEA", "127", 900) in out
+    assert _field("DrivmVidBilformanUlagEA", "128", 120) in out
+    # S_157: FK123/FK124 need FK126, which carries the housing amount.
+    assert _field("BostadsformanSmahusUlagEA", "123", 1) in out
+    assert _field("AvdrPrelSkatt", "001", 0) in out
+    assert [code for code in ("011", "012", "013", "018", "041", "131", "132", "133", "134", "137") if _has(out, code)] == []
+
+  def test_uses_fk124_for_a_housing_benefit_outside_a_smahus(self) -> None:
+    out = xml(employees=[{**F_SKATT_EMPLOYEE, "housingBenefit": "ej_smahus"}])
+    assert _field("BostadsformanEjSmahusUlagEA", "124", 1) in out
+    assert not _has(out, "123")
+
+
+PAID: dict[str, Any] = {"personnummer": "emp1_encrypted", "specificationNumber": 1, "grossSalary": 30000, "taxWithheld": 9000, "avgifterBasis": 30000}
+
+
+class TestFk048OnlyNextToABenefitS017Accepts:
+  """Kontroll S_017: FK048 needs one of FK012, FK013, FK132, FK133, FK126 or FK127 (#82)."""
+
+  BASE: ClassVar[dict[str, Any]] = {**PAID, "benefitsAdjusted": True}
+  FK048 = _field("FormanHarJusterats", "048", 1)
+
+  @staticmethod
+  def _passes_s_017(out: str) -> bool:
+    return not _has(out, "048") or any(_has(out, code) for code in ("012", "013", "132", "133", "126", "127"))
+
+  @pytest.mark.parametrize(
+    ("fields", "code"),
+    [
+      ({"benefitOther": 1200}, "012"),
+      ({"benefitCar": 4000}, "013"),
+      ({"underlag": "egenavgifter", "benefitOther": 1200}, "126"),
+      ({"underlag": "egenavgifter", "benefitCar": 4000}, "127"),
+      ({"underlag": "ej_socialavgifter", "benefitOther": 450}, "132"),
+      ({"underlag": "ej_socialavgifter", "benefitCar": 4000}, "133"),
+    ],
+  )
+  def test_emits_fk048_next_to_the_benefit(self, fields: dict[str, Any], code: str) -> None:
+    out = xml(employees=[{**self.BASE, **fields}])
+    assert self.FK048 in out
+    assert _has(out, code)
+    assert self._passes_s_017(out)
+
+  @pytest.mark.parametrize("fields", [{}, {"benefitFuel": 600}, {"underlag": "egenavgifter"}, {"underlag": "ej_socialavgifter"}])
+  def test_drops_fk048_where_s_017_would_reject_it(self, fields: dict[str, Any]) -> None:
+    out = xml(employees=[{**self.BASE, **fields}])
+    assert not _has(out, "048")
+    assert self._passes_s_017(out)
+
+  def test_never_emits_fk048_when_no_decision_is_recorded(self) -> None:
+    assert not _has(xml(employees=[{**self.BASE, "benefitsAdjusted": False, "benefitOther": 1200}]), "048")
+
+
+class TestABenefitPaidInFullIsDeclaredAs0:
+  """Teknisk beskrivning 5.3: paid in full by nettolöneavdrag, the field is still declared, with 0."""
+
+  def test_emits_fk013_and_fk012_as_0_for_a_benefit_valued_at_0(self) -> None:
+    out = xml(employees=[{**PAID, "benefitCar": 0, "benefitOther": 0}])
+    assert _field("SkatteplBilformanUlagAG", "013", 0) in out
+    assert _field("SkatteplOvrigaFormanerUlagAG", "012", 0) in out
+
+  def test_uses_the_family_field_for_the_0_as_well(self) -> None:
+    assert _field("SkatteplBilformanUlagEA", "127", 0) in xml(employees=[{**PAID, "underlag": "egenavgifter", "benefitCar": 0}])
+    assert _field("SkatteplBilformanEjUlagSA", "133", 0) in xml(employees=[{**PAID, "underlag": "ej_socialavgifter", "benefitCar": 0}])
+
+  def test_leaves_both_fields_out_when_there_is_no_benefit(self) -> None:
+    out = xml(employees=[PAID])
+    assert not _has(out, "012")
+    assert not _has(out, "013")
+
+  def test_keeps_fk048_next_to_an_fk013_of_0(self) -> None:
+    assert _field("FormanHarJusterats", "048", 1) in xml(employees=[{**PAID, "benefitCar": 0, "benefitsAdjusted": True}])
+
+
+class TestBilersattningAndTraktamenteFlags:
+  """FK050 and FK051 are KRYSS fields: 1 when ticked, otherwise left out."""
+
+  FK050 = _field("Bilersattning", "050", 1)
+  FK051 = _field("Traktamente", "051", 1)
+  BOTH: ClassVar[dict[str, Any]] = {**PAID, "mileageAllowancePaid": True, "traktamentePaid": True}
+
+  def test_emits_fk050_when_a_tax_free_milersattning_was_paid(self) -> None:
+    out = xml(employees=[{**PAID, "mileageAllowancePaid": True}])
+    assert self.FK050 in out
+    assert not _has(out, "051")
+
+  def test_emits_fk051_when_a_tax_free_traktamente_was_paid(self) -> None:
+    out = xml(employees=[{**PAID, "traktamentePaid": True}])
+    assert self.FK051 in out
+    assert not _has(out, "050")
+
+  def test_emits_both_flags_once_each_when_both_were_paid(self) -> None:
+    out = xml(employees=[self.BOTH])
+    assert (out.count(self.FK050), out.count(self.FK051)) == (1, 1)
+
+  def test_leaves_both_fields_out_when_neither_was_paid(self) -> None:
+    for emp in (PAID, {**PAID, "mileageAllowancePaid": False, "traktamentePaid": False}):
+      out = xml(employees=[emp])
+      assert not _has(out, "050")
+      assert not _has(out, "051")
+
+  def test_sets_the_flags_in_every_underlag_family(self) -> None:
+    for underlag in ("egenavgifter", "ej_socialavgifter"):
+      out = xml(employees=[{**self.BOTH, "underlag": underlag}])
+      assert self.FK050 in out
+      assert self.FK051 in out
+
+  def test_keeps_a_borttag_iu_free_of_the_flags(self) -> None:
+    out = xml(employees=[{**self.BOTH, "removed": True}])
+    assert _field("Borttag", "205", 1) in out
+    assert not _has(out, "050")
+    assert not _has(out, "051")
+
+
+class TestEveryIuCarriesASkattefalt:
+  """Kontroll S_183 (crm#1265): without FK205 one of the skattefält must have a value; S_175: at most one."""
+
+  ZERO_TAX: ClassVar[dict[str, Any]] = {
+    "personnummer": "emp2_encrypted",
+    "specificationNumber": 2,
+    "grossSalary": 9000,
+    "taxWithheld": 0,
+    "avgifterBasis": 9000,
+  }
+
+  @staticmethod
+  def _ius(out: str) -> list[str]:
+    return [block.split("</gem:IU>")[0] for block in out.split("<gem:IU>")[1:]]
+
+  @staticmethod
+  def _skattefalt(iu: str) -> list[str]:
+    return [code for code in ("001", "274", "275", "094", "114", "253", "276") if _has(iu, code)]
+
+  def test_declares_fk001_as_0_for_a_paid_employee_with_no_tax_withheld(self) -> None:
+    [iu] = self._ius(xml(employees=[self.ZERO_TAX]))
+    assert _field("KontantErsattningUlagAG", "011", 9000) in iu
+    assert _field("AvdrPrelSkatt", "001", 0) in iu
+
+  def test_declares_fk001_as_0_on_a_benefit_only_iu(self) -> None:
+    [iu] = self._ius(xml(employees=[{**self.ZERO_TAX, "grossSalary": 0, "avgifterBasis": 0, "benefitOther": 1200}]))
+    assert not _has(iu, "011")
+    assert _field("SkatteplOvrigaFormanerUlagAG", "012", 1200) in iu
+    assert _field("AvdrPrelSkatt", "001", 0) in iu
+
+  def test_declares_fk001_as_0_when_the_withheld_tax_is_below_one_krona(self) -> None:
+    [iu] = self._ius(xml(employees=[{**self.ZERO_TAX, "taxWithheld": 0.6}]))
+    assert _field("AvdrPrelSkatt", "001", 0) in iu
+
+  def test_leaves_a_normal_employee_unchanged(self) -> None:
+    [iu] = self._ius(xml(employees=[EMPLOYEES[0]]))
+    assert _field("KontantErsattningUlagAG", "011", 40000) in iu
+    assert _field("AvdrPrelSkatt", "001", 12000) in iu
+
+  def test_keeps_a_borttag_iu_free_of_fk001(self) -> None:
+    [iu] = self._ius(xml(employees=[{**self.ZERO_TAX, "removed": True}]))
+    assert _field("Borttag", "205", 1) in iu
+    assert self._skattefalt(iu) == []
+
+  def test_gives_every_non_borttag_iu_of_a_mixed_roster_exactly_one_skattefalt(self) -> None:
+    roster = [
+      *EMPLOYEES,
+      {**self.ZERO_TAX, "specificationNumber": 3},
+      {**self.ZERO_TAX, "specificationNumber": 4, "grossSalary": 5000, "avgifterBasis": 0, "underlag": "ej_socialavgifter"},
+      {**self.ZERO_TAX, "specificationNumber": 5, "removed": True},
+    ]
+    ius = self._ius(xml(employees=roster))
+    assert [self._skattefalt(iu) for iu in ius] == [["001"], ["001"], ["001"], ["001"], []]
+    assert _has(ius[4], "205")
 
 
 class TestFailFastOnMissingData:
@@ -241,11 +475,30 @@ class TestFailFastOnMissingData:
     assert {"organisationsnummer", "telefon", "e-post"} <= set(raised.value.missing_fields)
 
 
+class TestFindMissingCompanyData:
+  """The check generation and staging share (crm#1435)."""
+
+  def test_finds_nothing_when_the_company_data_is_complete(self) -> None:
+    assert find_missing_company_data(COMPANY) is None
+
+  def test_names_each_missing_field_and_the_settings_label_it_is_filled_in_under(self) -> None:
+    gap = find_missing_company_data({**COMPANY, "orgNumber": "", "contactPhone": " "})
+    assert isinstance(gap, AGIIncompleteDataError)
+    assert gap.missing_fields == ["organisationsnummer", "telefon"]
+    assert str(gap) == (
+      "AGI kan inte genereras, följande uppgifter saknas: organisationsnummer, telefon. "
+      + "Fyll i organisationsnummer under Inställningar → Företagsuppgifter; telefon under Inställningar → Moms och skatt → "
+      + "Kontaktperson för skatteärenden (eller Telefon under Inställningar → Företagsuppgifter)."
+    )
+
+
 class TestBuildIndividuppgifterSnapshot:
-  def test_builds_the_snapshot_without_a_personnummer(self) -> None:
-    snapshot = build_individuppgifter_snapshot(EMPLOYEES)
-    assert len(snapshot) == 2
-    assert all("personnummer" not in s for s in snapshot)
+  def test_stores_no_personnummer_in_clear_or_sealed(self) -> None:
+    # FK570 rides on specificationNumber (#58). The exact rows leave no room for a personnummer.
+    assert build_individuppgifter_snapshot(EMPLOYEES) == [
+      {"specificationNumber": 1, "grossSalary": 40000, "taxWithheld": 12000, "avgifterBasis": 40000, "removed": False},
+      {"specificationNumber": 2, "grossSalary": 35000, "taxWithheld": 10500, "avgifterBasis": 35000, "removed": False},
+    ]
 
   def test_preserves_specification_number_for_correction_reference(self) -> None:
     assert [s["specificationNumber"] for s in build_individuppgifter_snapshot(EMPLOYEES)] == [1, 2]
@@ -272,6 +525,9 @@ WITH_ABSENCE: list[dict[str, Any]] = [
     "absenceEvents": [{"date": "2026-04-20", "type": "parental", "hours": 8, "specifikationsnummer": 1}],
   },
 ]
+
+
+FRANVARO_BLOCK = re.compile(r" {2}<gem:Franvarouppgift>\n[\s\S]*?\n {2}</gem:Franvarouppgift>\n")
 
 
 def _one_event(event: dict[str, Any], base: dict[str, Any] = WITH_ABSENCE[0]) -> list[dict[str, Any]]:
@@ -346,11 +602,44 @@ class TestFranvarouppgift:
     block = out[out.index("<gem:Franvarouppgift>") : out.index("</gem:Franvarouppgift>")]
     for code in ("201", "006", "821", "215", "822", "823"):
       assert f'faltkod="{code}"' in block
-    # The element group is not an element of the schema.
-    assert "FranvaroChoice" not in block
+
+  def test_emits_franvaro_typ_as_a_direct_child_never_inside_a_franvaro_choice_wrapper(self) -> None:
+    """PH 217: Franvarouppgift is an xs:all in komponent schema 1.1. The blocks mirror Skatteverket's example files."""
+    out = xml(employees=WITH_ABSENCE)
+    assert "FranvaroChoice" not in out
+    blocks = FRANVARO_BLOCK.findall(out)
+    assert len(blocks) == 3
+
+    def block(day: str, person: str, *typ: str) -> str:
+      lines = [
+        _field("AgRegistreradId", "201", "165561234567"),
+        _field("RedovisningsPeriod", "006", "202604"),
+        _field("FranvaroDatum", "821", day),
+        _field("BetalningsmottagarId", "215", person),
+        _field("FranvaroSpecifikationsnummer", "822", 1),
+        *typ,
+      ]
+      return "\n".join(["  <gem:Franvarouppgift>", *(f"    {line}" for line in lines), "  </gem:Franvarouppgift>", ""])
+
+    vab = (_field("FranvaroTyp", "823", "TILLFALLIG_FORALDRAPENNING"), _field("FranvaroTimmarTFP", "825", 8))
+    parental = (_field("FranvaroTyp", "823", "FORALDRAPENNING"), _field("FranvaroTimmarFP", "827", 8))
+    assert blocks[0] == block("2026-04-15", "199001011234", *vab)
+    assert blocks[2] == block("2026-04-20", "198506159876", *parental)
 
   def test_omits_the_section_when_no_employee_has_absence_events(self) -> None:
     assert "Franvarouppgift" not in xml()
+
+  def test_emits_none_once_the_first_declaration_is_filed_and_nothing_else_changes(self) -> None:
+    """Kontroll ba_824: a file with a Frånvarouppgift for a filed period is not uploaded at all."""
+    first = generate_agi_xml(COMPANY, WITH_ABSENCE, TOTALS)
+    rattelse = generate_agi_xml(COMPANY, WITH_ABSENCE, TOTALS, True)
+    assert first.count("<gem:Franvarouppgift>") == 3
+    assert "Franvarouppgift" not in rattelse
+
+    def without_franvaro(out: str) -> str:
+      return re.sub(r"<gem:Skapad>[^<]*</gem:Skapad>", "", FRANVARO_BLOCK.sub("", out), count=1)
+
+    assert without_franvaro(rattelse) == without_franvaro(first)
 
 
 ZERO_TOTALS: dict[str, Any] = {"totalTax": 0, "totalAvgifterBasis": 0, "totalAvgifterAmount": 0, "avgifterByCategory": {}}

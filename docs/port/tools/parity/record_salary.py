@@ -454,6 +454,8 @@ BENEFIT_TYPES = ["benefit_car", "benefit_housing", "benefit_meals", "benefit_wel
 
 def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = [[[]], [[{"itemType": "benefit_car", "amount": 6664}, {"itemType": "net_deduction_benefit_payment", "amount": -6664}]]]
+  # Which benefit a payment names (crm#1492), from its own generator so the other fixtures keep their inputs.
+  naming = random.Random(SEED + 1)
   while len(out) < n:
     lines = []
     kinds = rng.sample(BENEFIT_TYPES, rng.choice([1, 1, 1, 2]))
@@ -467,6 +469,19 @@ def benefit_line_cases(rng: random.Random, n: int) -> list[list[object]]:
         )
       else:
         lines.append({"itemType": rng.choice(["gross_deduction_pension", "monthly_salary", "net_deduction_other"]), "amount": money(rng)})
+    for line in lines:
+      if line["itemType"] == "net_deduction_benefit_payment" and naming.random() < 0.5:
+        line["benefitType"] = naming.choice([kinds[0].removeprefix("benefit_"), kinds[-1].removeprefix("benefit_"), "car", "other", "unknown", None])
+    out.append([lines])
+  # Several benefit types, each with a payment of its own, and now and then an unnamed one beside them.
+  for _ in range(200):
+    lines = []
+    for kind in naming.sample(BENEFIT_TYPES, naming.choice([2, 2, 3])):
+      lines.append({"itemType": kind, "amount": naming.randint(1, 10**6) / 100})
+      lines.append({"itemType": "net_deduction_benefit_payment", "amount": -naming.randint(1, 10**6) / 100, "benefitType": kind.removeprefix("benefit_")})
+    if naming.random() < 0.2:
+      lines.append({"itemType": "net_deduction_benefit_payment", "amount": -naming.randint(1, 10**6) / 100})
+    naming.shuffle(lines)
     out.append([lines])
   return out
 

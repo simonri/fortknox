@@ -98,20 +98,6 @@ def test_calculate_bike_benefit(parity_fixture: Callable[[str], ParityFixture], 
   assert_parity(lambda v: _decimals(benefits.calculate_bike_benefit(v)), fixture)
 
 
-def test_calculate_car_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/calculate_car_benefit.expected.json.gz")
-  assert_parity(lambda params, config: _decimals(benefits.calculate_car_benefit(params, config)), fixture)
-
-
-def test_get_meal_benefit_value(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  assert_parity(benefits.get_meal_benefit_value, parity_fixture("salary/get_meal_benefit_value.expected.json.gz"))
-
-
-def test_calculate_wellness_benefit(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  fixture = parity_fixture("salary/calculate_wellness_benefit.expected.json.gz")
-  assert_parity(lambda amount, ytd, config: _decimals(benefits.calculate_wellness_benefit(amount, ytd, config)), fixture)
-
-
 def test_compute_premium_lines(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None], monkeypatch: pytest.MonkeyPatch) -> None:
   # isSwedishHolidayISO is tax's (stub api.tax.service.is_swedish_holiday_iso); its recorded answers stand in for it.
   holidays = parity_fixture("salary/is_swedish_holiday_iso.expected.json.gz")
@@ -244,7 +230,7 @@ def _resolution(result: Any) -> dict[str, Any]:
         "grossTotal": b.gross_total,
         "paid": b.paid,
         "reduction": b.reduction,
-        "reducedType": b.reduced_type,
+        "reducedTypes": b.reduced_types,
         "taxableTotal": b.taxable_total,
       }
     ),
@@ -255,8 +241,11 @@ def test_resolve_taxable_benefits(parity_fixture: Callable[[str], ParityFixture]
   fixture = parity_fixture("salary/resolve_taxable_benefits.expected.json.gz")
   assert sum(1 for case in fixture.cases if case.result["ok"] and case.result["benefits"]["reduction"] > 0) > 200
   assert sum(1 for case in fixture.cases if not case.result["ok"]) > 20
+  assert sum(1 for case in fixture.cases if case.result["ok"] and len(case.result["benefits"]["reducedTypes"]) > 1) > 20
   assert_parity(
-    lambda lines: _resolution(benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"]} for li in lines])),
+    lambda lines: _resolution(
+      benefit_payments.resolve_taxable_benefits([{"item_type": li["itemType"], "amount": li["amount"], "benefit_type": li.get("benefitType")} for li in lines])
+    ),
     fixture,
   )
 

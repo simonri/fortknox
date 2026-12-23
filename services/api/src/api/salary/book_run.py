@@ -1,10 +1,11 @@
 """Shared salary-run booking orchestration (port of src/lib/salary/book-run.ts, ported early by salary.api.01 and
-brought to f55bc8614 by salary.delta.02, but for previewPaidSalaryRunBooking, the v1 dry run).
+brought to f55bc8614 by salary.delta.02 and .05).
 
 `book_paid_salary_run` is the booking core of POST /salary/runs/{id}/book: load the paid run and roster, refuse a
 payment date still ahead without the caller's confirmation (crm#1216) or in a locked period, book a nollkörning
 without vouchers (the engine forbids zero vouchers), otherwise post 1-4 verifikationer through
 create_salary_run_entries, advance paid -> booked, emit salary_run.booked and sync the vacation ledger (non-fatal).
+`preview_paid_salary_run_booking` is its v1 dry run: the same refusals, nothing claimed or posted.
 `advance_and_book_salary_run` is the pending-operation executor path (MCP gnubok_book_salary_run): the staged
 operation's approval is the authorization, so it walks a calculated run through review/approved/paid first, under the
 approval rules every door shares (approve_run), and back when its booking did not complete.
@@ -30,8 +31,9 @@ from api.salary.approve_run import emit_run_approved, validate_run_for_approval
 from api.salary.expense_claim_lines import assert_linked_expense_claims_open, roster_has_linked_expense_claims, settle_expense_claims_for_booked_run
 from api.salary.payout_date import payment_date_ahead_refusal
 from api.salary.rows import attempt, db_message, json_row, json_rows, update_returning
-from api.salary.salary_entries import create_salary_run_entries, salary_run_data_from_rows
+from api.salary.salary_entries import build_salary_run_entry_lines, create_salary_run_entries, salary_run_data_from_rows
 from api.salary.vacation_ledger import sync_vacation_ledger_for_employees
+from api.salary.vacation_liability_method import run_remeasures_vacation_liability
 from api.salary.ytd import refresh_run_ytd
 
 BookRunResult = dict[str, Any]
@@ -331,12 +333,9 @@ async def _book_claimed_run(
   }
 
 
-async def book_paid_salary_run(
-  session: AsyncSession, *, company_id: Any, user_id: Any, salary_run_id: str, log: Any, confirm_payment_date_ahead: bool = False
-) -> BookRunResult:
-  """paid -> booked: the run must already be paid. Refused before anything is posted when it is not found, not paid,
-  its payment date is still ahead without the confirmation, or in a locked period."""
-  args = {"company_id": company_id, "user_id": user_id, "salary_run_id": salary_run_id, "log": log}
+async def _load_paid_run_for_booking(session: AsyncSession, company_id: Any, salary_run_id: str, confirm_payment_date_ahead: bool) -> BookRunResult:
+  """The paid run and its roster, or why it cannot be booked: not found, not paid, a payment date still ahead without
+  the confirmation, or one in a locked period. One read for every door that books a paid run, so they refuse alike."""
   found = await attempt(
     session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": salary_run_id, "c": company_id}
   )
@@ -353,7 +352,55 @@ async def book_paid_salary_run(
   roster = await _load_roster(session, company_id, salary_run_id)
   if not roster["ok"]:
     return roster
-  return await _book_loaded_run(session, args, run, roster["data"])
+  return {"ok": True, "data": {"run": run, "roster": roster["data"]}}
+
+
+async def book_paid_salary_run(
+  session: AsyncSession, *, company_id: Any, user_id: Any, salary_run_id: str, log: Any, confirm_payment_date_ahead: bool = False
+) -> BookRunResult:
+  """paid -> booked: the dashboard book route and the v1 :book verb. The run must already be paid."""
+  loaded = await _load_paid_run_for_booking(session, company_id, salary_run_id, confirm_payment_date_ahead)
+  if not loaded["ok"]:
+    return loaded
+  args = {"company_id": company_id, "user_id": user_id, "salary_run_id": salary_run_id, "log": log}
+  return await _book_loaded_run(session, args, loaded["data"]["run"], loaded["data"]["roster"])
+
+
+async def preview_paid_salary_run_booking(
+  session: AsyncSession, *, company_id: Any, salary_run_id: str, confirm_payment_date_ahead: bool = False
+) -> BookRunResult:
+  """What book_paid_salary_run would do, after the same refusals, without claiming the run or posting: the v1 dry run.
+  Which verifikationer exist follows the booking's own mapper (overrides, F-skatt rows)."""
+  loaded = await _load_paid_run_for_booking(session, company_id, salary_run_id, confirm_payment_date_ahead)
+  if not loaded["ok"]:
+    return loaded
+  run, roster = loaded["data"]["run"], loaded["data"]["roster"]
+
+  claims_check = await assert_linked_expense_claims_open(session, company_id, roster)
+  if not claims_check["ok"]:
+    return _failure(claims_check["code"], details=claims_check["details"])
+
+  preview: dict[str, Any] = {"id": salary_run_id, "would_advance_status_from": "paid", "would_advance_status_to": "booked"}
+  if is_nollkorning(run):
+    note = "Nollkörning: the run has no amounts, so it is booked without journal entries; the AGI nolldeklaration is the only artefact for the period."
+    return {"ok": True, "data": {**preview, "nollkorning": True, "would_post_entries": [], "note": note}}
+
+  engine_input = salary_run_data_from_rows(run, roster)
+  would_post: list[str] = []
+  # The booking's own line builder decides, so a run whose only amount is a förmånsvärde previews no salary voucher
+  # (crm#1596). The description and bank account name lines, they never add or drop one.
+  if build_salary_run_entry_lines(engine_input, "", "")["salaryLines"]:
+    would_post.append("salary (gross + tax withholding + net payment)")
+  if any(_cents(employee["avgifter_amount"]) != 0 for employee in engine_input["employees"]):
+    would_post.append("arbetsgivaravgifter")
+  if run_remeasures_vacation_liability(run.get("calculation_params")):
+    would_post.append("vacation liability remeasurement (semesterlöneskuld: computed at booking, as of the payment date)")
+  elif any(sum(to_double(sre.get(column) or 0) for sre in roster) > 0 for column in ("vacation_accrual", "vacation_accrual_avgifter")):
+    would_post.append("vacation accrual")
+  if any(li["item_type"] == "gross_deduction_pension" and _cents(li["amount"]) != 0 for sre in roster for li in sre["line_items"]):
+    would_post.append("pension provision and SLP")
+  note = "A live call validates all 1-4 verifikationer before posting the first (createSalaryRunEntries). Voucher numbers are assigned at commit time."
+  return {"ok": True, "data": {**preview, "nollkorning": False, "would_post_entries": would_post, "note": note}}
 
 
 async def _advance(session: AsyncSession, company_id: Any, salary_run_id: str, values: dict[str, Any], from_status: str) -> BookRunResult | None:

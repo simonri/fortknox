@@ -10,10 +10,13 @@ The record is keyed by PERIOD, but a period can hold more than one run: correcti
 OWN kvittens, so every function here first resolves the record against the run before trusting it.
 
 Records keep the TS's AgiSubmissionState keys (status, signeringslank, kvittensnummer, signeradAv, signeradTid,
-submittedAt, submittedAtEstimated, source, inlamningId, tillstand, meddelande, salaryRunId, updatedAt).
+submittedAt, submittedAtEstimated, source, inlamningId, tillstand, meddelande, salaryRunId, updatedAt, receipts).
+`receipts` holds every kvittens recorded for the period (agi_kvittenser), newest signing first, each {kvittensnummer,
+signeradAv?, signeradTid?}: the period record follows the latest declaration, and a run that filed before a correction
+finds its own receipt there.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from api.common.pdf.number_text import js_date_parse_ms
@@ -56,7 +59,41 @@ def resolve_run_agi_submission(run: AgiFilingRun, submission: AgiSubmissionState
      kvittens stamp comes from the same moment, so a receipt signed at another moment is another declaration's.
   3. `updatedAt` against `run.agi_generated_at`: a record older than the run's XML describes what the XML replaced,
      and a run with no XML owns nothing.
+
+  When the period record is not the run's, a filed run still owns the recorded receipt (`receipts`) whose signing
+  moment stamped its agi_submitted_at: the original of a corrected month keeps its kvittens. The answer never carries
+  `receipts`: it describes one run.
   """
+  own = _resolve_period_record(run, submission)
+  if own is None:
+    return _own_recorded_receipt(run, submission.get("receipts") if submission else None)
+  if own.get("receipts") is None:
+    return own
+  return {key: value for key, value in own.items() if key != "receipts"}
+
+
+def _own_recorded_receipt(run: AgiFilingRun, receipts: Sequence[Mapping[str, Any]] | None) -> AgiSubmissionState | None:
+  """A filed run's receipt among the period's recorded kvittenser, matched on signing moment."""
+  submitted_at = _epoch(run.get("agi_submitted_at"))
+  if submitted_at is None or not receipts:
+    return None
+  receipt = next((candidate for candidate in receipts if _epoch(candidate.get("signeradTid")) == submitted_at), None)
+  if receipt is None:
+    return None
+  record: dict[str, Any] = {
+    "status": "signed",
+    "kvittensnummer": receipt["kvittensnummer"],
+    "signeradTid": receipt["signeradTid"],
+    "submittedAt": receipt["signeradTid"],
+    "submittedAtEstimated": False,
+    "source": "declaration",
+  }
+  if receipt.get("signeradAv"):
+    record["signeradAv"] = receipt["signeradAv"]
+  return record
+
+
+def _resolve_period_record(run: AgiFilingRun, submission: AgiSubmissionState | None) -> AgiSubmissionState | None:
   if not submission or not submission.get("status"):
     return None
 
@@ -102,7 +139,8 @@ def derive_agi_filing_state(run: AgiFilingRun, submission: AgiSubmissionState | 
 
 def resolve_run_agi_kvittensnummer(run: AgiFilingRun, submission: AgiSubmissionState | None) -> str | None:
   """The kvittensnummer the run may show as its own receipt: None unless the record is signed and provably the run's,
-  so no two runs of a month ever show the same kvittens."""
+  so no two runs of a month ever show the same kvittens. A filed run whose receipt the period record has moved past shows
+  its own recorded receipt; with none recorded it renders as filed without a number."""
   own = resolve_run_agi_submission(run, submission)
   if not own or own.get("status") != "signed":
     return None

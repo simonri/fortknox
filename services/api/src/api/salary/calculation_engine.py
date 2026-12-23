@@ -282,7 +282,7 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
   )
 
   # Step 5: förmånsvärden, after what the employee paid for the benefit via nettolöneavdrag (never below zero).
-  resolution = resolve_taxable_benefits([BenefitLine(item_type=li["itemType"], amount=li["amount"]) for li in line_items])
+  resolution = resolve_taxable_benefits([BenefitLine(item_type=li["itemType"], amount=li["amount"], benefit_type=li.get("benefitType")) for li in line_items])
   if not resolution.ok or resolution.benefits is None:
     raise ValueError(resolution.error)
   benefits = resolution.benefits
