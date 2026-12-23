@@ -20,6 +20,7 @@ from api.common.js_error import database_error_fields, js_str
 from api.common.zod import safe_parse, zod_output
 from api.money import js_math_round, round_ore_double, to_double
 from api.salary.account_mapping import get_line_item_account
+from api.salary.base_salary_line import refresh_run_employee_salary_type, run_monthly_salary_for
 from api.salary.benefit_payments import (
   benefit_payment_refusal_details,
   collect_described_lines,
@@ -32,14 +33,15 @@ from api.salary.calculation_engine import calculate_salary, monthly_base_salary
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
 from api.salary.derive_absence_line_items import AbsenceInputError, load_and_derive_absence
 from api.salary.deviation_period import month_window, run_deviation_window
+from api.salary.line_item_roles import is_base_salary_display_line
 from api.salary.one_off_tax import validate_one_off_tax_line
 from api.salary.payroll_config import PayrollConfigMissingError, load_payroll_config, serialize_payroll_config
 from api.salary.recurring_lines import recurring_line_flags
 from api.salary.rows import attempt, insert_many_returning, json_row, json_rows, update_returning
-from api.salary.shift_premium_engine import compute_premium_lines
+from api.salary.shift_premium_engine import compute_premium_lines, premium_pay_basis
 from api.salary.tax_tables import TaxTableUnavailableError, fetch_all_tax_table_rates_for_run
 from api.salary.vaxa_stod import vaxa_stod_refund_warning
-from api.salary.work_schedule import daily_divisor, degree_adjusted_monthly_salary, hourly_divisor, scheduled_hours_per_day
+from api.salary.work_schedule import daily_divisor, degree_adjusted_monthly_salary, scheduled_hours_per_day
 from api.salary.ytd import compute_prior_ytd, load_opening_balances
 
 # Benefit type -> line item type of the derived benefit rows.
@@ -80,15 +82,6 @@ def _num(value: Any) -> float:
 
 def _r(x: float) -> float:
   return js_math_round(x * 100) / 100
-
-
-def effective_hourly_rate(emp: dict[str, Any]) -> float:
-  """The base hourly rate of the shift premiums: an hourly employee's own rate; a monthly employee's degree-adjusted
-  monthly salary over hourly_divisor(hours_per_week) (173 at 40 h)."""
-  if emp["salary_type"] == "hourly":
-    return emp.get("hourly_rate") or 0
-  monthly = degree_adjusted_monthly_salary(emp.get("monthly_salary"), emp.get("employment_degree"))
-  return js_math_round((monthly / hourly_divisor(emp.get("hours_per_week"))) * 100) / 100 if monthly > 0 else 0
 
 
 def _line_input(li: dict[str, Any]) -> dict[str, Any]:
@@ -283,6 +276,26 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     employment_type = emp["employment_type"]
     employee_name = f"{js_str(emp.get('first_name'))} {js_str(emp.get('last_name'))}"
 
+    # 8-. A row whose pay type snapshot predates a switch between hourly and monthly pay gets the snapshot and its
+    # Grundlön/Timlön line brought in line first. It never had a monthly salary of its own, so it is priced from the
+    # employee's, the figure the refresh writes back (crm#1337).
+    stale_salary_type = bool(sre.get("salary_type") and emp.get("salary_type") and sre["salary_type"] != emp["salary_type"])
+    run_monthly_salary = run_monthly_salary_for(emp) if stale_salary_type else sre.get("monthly_salary")
+    if stale_salary_type:
+      hourly = emp["salary_type"] == "hourly"
+      error = await refresh_run_employee_salary_type(
+        session,
+        company_id=company_id,
+        salary_run_employee_id=sre_id,
+        salary_type=emp["salary_type"],
+        monthly_salary=run_monthly_salary,
+        amount=round_ore_double(_num(emp.get("hourly_rate")) * _num(sre.get("hours_worked"))) if hourly else 0,
+        quantity=sre.get("hours_worked") if hourly else None,
+        unit_price=emp.get("hourly_rate") if hourly else None,
+      )
+      if error is not None:
+        return _db_error(error)
+
     # 8a. Absence from the per-day records. The cutover karens adjustment applies only while the 12-month
     # högriskskydd lookback still reaches pre-cutover time.
     opening = opening_by_employee.get(emp_id)
@@ -298,7 +311,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
         employee_id=emp_id,
         # The pay the deductions come off: a 10 % employee's karensavdrag is taken from 10 % of the salary. Hourly pay
         # has no such salary (a stale one must never be deducted from timlön): its sick pay is priced from the timlön.
-        monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree")),
+        monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(run_monthly_salary, emp.get("employment_degree")),
         salary_type="hourly" if hourly_pay else "monthly",
         hourly_rate=emp.get("hourly_rate") if hourly_pay else None,
         payroll_config=config,
@@ -371,7 +384,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     if emp["salary_type"] == "monthly":
       base_amount = monthly_base_salary(
         {
-          "monthlySalary": sre.get("monthly_salary") or 0,
+          "monthlySalary": run_monthly_salary or 0,
           "employmentDegree": emp.get("employment_degree"),
           "employmentStart": emp.get("employment_start"),
           "employmentEnd": emp.get("employment_end"),
@@ -508,11 +521,11 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       return _db_error(error)
     derived_premium_rows: list[dict[str, Any]] = []
     if premium_rules and worked_day_rows:
-      base_hourly_rate = effective_hourly_rate(
+      pay = premium_pay_basis(
         {
           "salary_type": emp["salary_type"],
           "hourly_rate": emp.get("hourly_rate"),
-          "monthly_salary": sre.get("monthly_salary"),
+          "monthly_salary": run_monthly_salary,
           "employment_degree": emp.get("employment_degree"),
           "hours_per_week": hours_per_week,
         }
@@ -520,7 +533,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       shifts = [
         {"work_date": row["work_date"], "hours": _num(row["hours"]), "start_time": row["start_time"], "end_time": row["end_time"]} for row in worked_day_rows
       ]
-      premium_lines = compute_premium_lines(employee_id=emp_id, base_hourly_rate=base_hourly_rate, worked_days=shifts, rules=premium_rules)
+      premium_lines = compute_premium_lines(employee_id=emp_id, base_hourly_rate=pay.hourly_rate, worked_days=shifts, rules=premium_rules)
       derived_premium_rows = [
         {
           "salary_run_employee_id": sre_id,
@@ -547,7 +560,13 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     # 8e. The line items fed to the engine: the manual rows (everything the calculation derives was re-derived
     # above) plus the fresh derivations.
     stored_lines: list[dict[str, Any]] = sre.get("line_items") or []
-    manual_line_items = [{**_line_input(li), "oneOffTaxPercent": li.get("one_off_tax_percent")} for li in stored_lines if not is_calculated_line(li)]
+    # A base salary line of the row's pay type, or of the one it had before a switch, is display only.
+    pay_types = [emp["salary_type"], sre.get("salary_type")]
+    manual_line_items = [
+      {**_line_input(li), "oneOffTaxPercent": li.get("one_off_tax_percent")}
+      for li in stored_lines
+      if not is_calculated_line(li) and not is_base_salary_display_line(li["item_type"], pay_types)
+    ]
     line_items = [
       *manual_line_items,
       *({**_line_input({**li, "is_net_deduction": False})} for li in absence["lineItems"]),
@@ -571,7 +590,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
       {
         "employmentType": employment_type,
         "salaryType": emp["salary_type"],
-        "monthlySalary": sre.get("monthly_salary") or 0,
+        "monthlySalary": run_monthly_salary or 0,
         "hourlyRate": emp.get("hourly_rate") or None,
         "hoursWorked": hours_worked,
         "employmentDegree": emp.get("employment_degree"),

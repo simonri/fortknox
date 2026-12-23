@@ -194,6 +194,20 @@ class TestCalculateRoute:
     assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
     assert [li["item_type"] for li in await line_items(session, sre)] == ["monthly_salary", "vab"]
 
+  async def test_a_row_from_before_a_switch_of_pay_type_is_priced_from_the_employee_and_brought_in_line(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    """crm#1337: added on timlön, then moved to a 30 000 monthly salary at 50 %."""
+    run_id, _, sre = await draft(session, company, user, employee={"employment_degree": 50})
+    await session.execute(text("UPDATE salary_run_employees SET salary_type = 'hourly', monthly_salary = 0 WHERE id = :s"), {"s": sre})
+    await session.execute(
+      text("UPDATE salary_line_items SET item_type = 'hourly_salary', description = 'Timlön' WHERE salary_run_employee_id = :s"), {"s": sre}
+    )
+    assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
+    emp = await row(session, "salary_run_employees", sre)
+    assert (emp["salary_type"], float(emp["monthly_salary"]), float(emp["gross_salary"])) == ("monthly", 30000, 15000)
+    assert [(li["item_type"], li["description"], float(li["amount"])) for li in await line_items(session, sre)] == [("monthly_salary", "Grundlön", 15000)]
+
   async def test_a_recurring_payment_that_names_its_benefit_lowers_only_that_benefit(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

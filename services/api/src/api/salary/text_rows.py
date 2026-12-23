@@ -2,7 +2,7 @@
 
 Ported early for its first callers: the amount message by platform.delta.03 (lib/api/schemas.ts), the text rules by
 salary.delta.01 (the recurring-line commands), the content rule of every payslip row and the vacation row rule by
-salary.delta.02 (the payslip-line commands). The payslip order comes with salary.api.12.
+salary.delta.02 (the payslip-line commands), the payslip order by salary.delta.06 (the payslip data).
 """
 
 from collections.abc import Mapping
@@ -15,6 +15,12 @@ from api.common.zod import js_trim
 from api.salary.line_item_roles import payslip_line_sign
 
 TEXT_ROW_ITEM_TYPE = "text"
+
+# Stored sort_order of a recurring text row (plus its index); the display order comes from payslip_line_order.
+RECURRING_TEXT_SORT_ORDER = 10
+
+# Display bands, in payslip order.
+PAYSLIP_LINE_BAND = {"baseSalary": 0, "recurringText": 1, "manualText": 2, "other": 3}
 
 # Longest text a row may carry after normalisation, in UTF-16 units as in the TS.
 TEXT_ROW_MAX_LENGTH = 200
@@ -93,3 +99,18 @@ def validate_payslip_line_content(line: Mapping[str, Any]) -> dict[str, str] | N
   if sign == "negative" and amount > 0:
     return {"field": "amount", "message": POSITIVE_DEDUCTION_MESSAGE}
   return None
+
+
+def payslip_line_band(line: Mapping[str, Any]) -> int:
+  """Which display band a row belongs to."""
+  if line.get("item_type") in ("monthly_salary", "hourly_salary"):
+    return PAYSLIP_LINE_BAND["baseSalary"]
+  if is_text_row(line):
+    return PAYSLIP_LINE_BAND["recurringText" if line.get("source_recurring_line_id") else "manualText"]
+  return PAYSLIP_LINE_BAND["other"]
+
+
+def payslip_line_order(line: Mapping[str, Any]) -> tuple[int, float]:
+  """The sort key of the payslip order (comparePayslipLines), shared by the PDF and the run-employee page: the base
+  salary row, the recurring text rows, manual text rows, then every other row by sort_order. Stable on ties."""
+  return payslip_line_band(line), float(line.get("sort_order") or 0)

@@ -55,4 +55,4 @@ def test_calculate_lone_vaxling(parity_fixture: Callable[[str], ParityFixture], 
 
 
 def test_day_value_sek(parity_fixture: Callable[[str], ParityFixture], assert_parity: Callable[..., None]) -> None:
-  assert_parity(lambda emp: _decimals(day_value_sek(emp)), parity_fixture("salary/day_value_sek.expected.json.gz"), args=_doubles)
+  assert_parity(lambda *a: _decimals(day_value_sek(*a)), parity_fixture("salary/day_value_sek.expected.json.gz"), args=_doubles)

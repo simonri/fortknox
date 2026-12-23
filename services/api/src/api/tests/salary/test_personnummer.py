@@ -70,7 +70,7 @@ class TestSamordningsnummer:
   def test_still_enforces_the_luhn_checksum_on_the_offset_form(self) -> None:
     result = validate_personnummer("199001619808")
     assert result["valid"] is False
-    assert "Luhn" in result["error"]
+    assert result["error"] == "Personnumrets kontrollsiffra stämmer inte. Kontrollera alla 12 siffror."
 
   def test_rejects_days_32_60_which_are_neither_a_day_nor_an_offset_day(self) -> None:
     assert validate_personnummer("199001329805")["valid"] is False

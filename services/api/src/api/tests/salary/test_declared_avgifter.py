@@ -1,14 +1,15 @@
-"""Port of src/lib/salary/__tests__/declared-avgifter.test.ts (13 cases): Skatteverket's per-sats arbetsgivaravgifter on
+"""Port of src/lib/salary/__tests__/declared-avgifter.test.ts (16 cases): Skatteverket's per-sats arbetsgivaravgifter on
 whole-krona underlag. The whole input space is pinned by the parity fixtures (tests/parity/salary/declared_avgifter_*)."""
 
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 from api.salary.declared_avgifter import (
   DeclaredAvgifterParams,
   compute_declared_avgifter,
   compute_declared_avgifter_with_overrides,
   declared_avgifter_by_category,
+  declared_avgifter_for_run,
   reporting_category,
   resolve_declared_avgifter_params,
 )
@@ -121,3 +122,50 @@ class TestResolveDeclaredAvgifterParams:
     legacy = DeclaredAvgifterParams(standard_rate=0.3142, youth_cap=None, vaxa_cap=None)
     assert resolve_declared_avgifter_params(None) == legacy
     assert resolve_declared_avgifter_params({"avgifterYouthSalaryCap": "bogus"}) == legacy
+
+
+class TestDeclaredAvgifterForRun:
+  """crm#1149."""
+
+  ROW: ClassVar[dict[str, Any]] = {
+    "avgifter_basis": 3456.78,
+    "avgifter_rate": 0.3142,
+    "avgifter_category": "standard",
+    "employee": {"f_skatt_status": "a_skatt"},
+  }
+
+  def test_declares_the_whole_krona_avgift_where_the_ore_exact_one_is_1086_12(self) -> None:
+    # 3 456,78 x 31,42 % = 1 086,120..., the engine's öre-exact avgift 1 086,12. The AGI declares underlag 3 456 and
+    # Skatteverket draws trunc(3 456 x 31,42 %) = 1 085.
+    declared = declared_avgifter_for_run([self.ROW], {"avgifterTotal": 0.3142})
+    assert declared.total_underlag == 3456
+    assert declared.total_amount == 1085
+
+  def test_applies_the_agi_row_rules(self) -> None:
+    # Borttag and F-skatt rows add nothing, a basis override is inert, an amount override counts.
+    declared = declared_avgifter_for_run(
+      [
+        self.ROW,
+        # Borttag tombstone: the earlier submission stays on file.
+        {**self.ROW, "removed_from_agi": True},
+        # F-skatt payee: no underlag, its overrides ignored.
+        {
+          **self.ROW,
+          "avgifter_basis": 0,
+          "avgifter_basis_override": 15000,
+          "avgifter_amount_override": 4713,
+          "employee": {"f_skatt_status": "f_skatt"},
+        },
+        # Basis-only override never reaches the IU: the filed 3 456,78 counts.
+        {**self.ROW, "avgifter_basis_override": 40000},
+        # Amount override (FoU-style): its manual amount is declared.
+        {**self.ROW, "avgifter_amount_override": 500.75},
+      ],
+      {"avgifterTotal": 0.3142},
+    )
+    # Two computing rows: trunc(6 912 x 31,42 %) = 2 171; plus trunc(500,75) = 500.
+    assert declared.total_amount == 2171 + 500
+    assert declared.total_underlag == 6912 + 3456
+
+  def test_declares_nothing_for_an_empty_roster(self) -> None:
+    assert declared_avgifter_for_run([], None).total_amount == 0

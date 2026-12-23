@@ -12,7 +12,8 @@ issued with either snapshot or not yet, stored deviation windows equal to and di
 override columns set and unset (zero included), the tax table snapshot against the employee's own table, engångsskatt
 percentages, unsorted line items with and without quantity, the växa-stöd refund step, and two-decimal amounts whose
 double sums drift (totalEmployerCost and the effective net). The personnummer is a raw 12-digit value, which
-decryptPersonnummer passes through on both sides. Seeded, so a re-record reproduces the files.
+decryptPersonnummer passes through on both sides. Base salary, recurring and manual text rows shuffled among the others
+pin the payslip order; the requested extra tax and an F-skatt payee pin the effective figures. Seeded, so a re-record reproduces the files.
 """
 
 import json
@@ -112,6 +113,11 @@ def _line_items(rng: random.Random) -> list[dict[str, object]]:
     if rng.random() < 0.5:
       item["quantity"] = rng.choice([1, 2, 0.5, 8, 160])
       item["unit_price"] = _money(rng, -2000, 40000)
+    kind = rng.random()
+    if kind < 0.6:
+      item["item_type"] = rng.choice(["monthly_salary", "hourly_salary", "bonus", "text", "text"])
+      if item["item_type"] == "text":
+        item["source_recurring_line_id"] = rng.choice([None, "r1"])
     roll = rng.random()
     if roll < 0.2:
       item["one_off_tax_percent"] = rng.choice([30, 34, 12.5, 0, 50])
@@ -149,6 +155,8 @@ def _sre(rng: random.Random) -> dict[str, object]:
     "calculation_breakdown": breakdown,
     "line_items": _line_items(rng),
   }
+  if rng.random() < 0.4:
+    sre["extra_tax_withheld"] = rng.choice([None, 0, 500, 1234.5])
   snap = rng.random()
   if snap < 0.4:
     sre["tax_table_number"] = rng.choice([None, 29, 33, 34, 35])
@@ -162,7 +170,7 @@ def _sre(rng: random.Random) -> dict[str, object]:
 
 
 def _employee(rng: random.Random) -> dict[str, object]:
-  return {
+  emp: dict[str, object] = {
     "first_name": rng.choice(["Anna", "Bo", "Åsa"]),
     "last_name": rng.choice(["Exempelsson", "Ek", "Öberg"]),
     "personnummer": rng.choice(["199001019802", "198506159802", "200301011234"]),
@@ -172,6 +180,9 @@ def _employee(rng: random.Random) -> dict[str, object]:
     "clearing_number": rng.choice([None, "", "8327", "6000"]),
     "bank_account_number": rng.choice([None, "", "9876543", "123", "1234567890"]),
   }
+  if rng.random() < 0.5:
+    emp["f_skatt_status"] = rng.choice([None, "a_skatt", "f_skatt", "fa_skatt"])
+  return emp
 
 
 def payslip_cases(rng: random.Random, n: int) -> list[list[object]]:

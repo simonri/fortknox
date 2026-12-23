@@ -140,7 +140,7 @@ def validate_personnummer(personnummer: str) -> dict[str, Any]:
     return {"valid": False, "error": "Ogiltig dag"}
 
   if not payment_files.luhn_validate(digits[2:]):
-    return {"valid": False, "error": "Ogiltigt kontrollnummer (Luhn)"}
+    return {"valid": False, "error": "Personnumrets kontrollsiffra stämmer inte. Kontrollera alla 12 siffror."}
 
   return {"valid": True}
 

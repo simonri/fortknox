@@ -33,8 +33,9 @@ LEGACY_OPENING_ROW: dict[str, Any] = {
 
 # The keys the categorized model adds, at the only values a legacy fixture may produce.
 NEW_LEDGER_DEFAULTS: dict[str, Any] = {"unpaid_days": 0, "advance_days": 0, "saved_days_taken": {}}
-# netLiability equals totalLiability whenever no förskottsskuld is loaded, so its neutral value is the captured total.
-NEW_LIABILITY_ROW_DEFAULTS: dict[str, Any] = {"advanceVacationDebt": 0, "netLiability": 66235.68}
+# netLiability equals totalLiability whenever no förskottsskuld is loaded, so its neutral value is the captured total. A
+# five-day week has no separate days-off figure (vacationDaysOffRemaining null).
+NEW_LIABILITY_ROW_DEFAULTS: dict[str, Any] = {"advanceVacationDebt": 0, "netLiability": 66235.68, "vacationDaysOffRemaining": None}
 NEW_LIABILITY_TOTALS_DEFAULTS: dict[str, Any] = {"advanceVacationDebt": 0, "netLiability": 66235.68}
 
 LEGACY_BOOKED_SRE: dict[str, Any] = {"vacation_accrual": 4200, "vacation_accrual_avgifter": 1319.64, "avgifter_rate": 0.3142}
@@ -105,13 +106,22 @@ class TestVacationLiabilityWithoutCategorizedFields:
     assert legacy_shape == {
       "asOfDate": "2026-12-31",
       "closedYear": None,
+      "remeasuredAt": None,
       "rows": [
         {
           "accruedAmount": 50400,
           "accruedAvgifter": 15835.68,
           "avgifterRate": 0.3142,
+          "computedAvgifter": 0,
+          "computedLiability": 0,
+          "dayValue": 0,
+          "dayValueEstimated": True,
+          "earningPay": 0,
           "employeeId": str(ledger.employee_id),
           "employeeName": "Anna Andersson",
+          "employmentStart": "2015-01-01",
+          "liabilityChangeAccount": "7290",
+          "liabilityDays": 14.5,
           "personnummerLast4": "0000",
           "totalLiability": 66235.68,
           "vacationDaysEntitled": 19.5,
@@ -119,9 +129,17 @@ class TestVacationLiabilityWithoutCategorizedFields:
           "vacationDaysSaved": 7,
           "vacationDaysTaken": 12,
           "vacationRule": "procentregeln",
+          "variablePay": 0,
         }
       ],
-      "totals": {"accruedAmount": 50400, "accruedAvgifter": 15835.68, "totalLiability": 66235.68},
+      "totals": {
+        "accruedAmount": 50400,
+        "accruedAvgifter": 15835.68,
+        "computedAvgifter": 0,
+        "computedLiability": 0,
+        "computedTotal": 0,
+        "totalLiability": 66235.68,
+      },
       "vacationYearStart": "2026-01-01",
     }
 
@@ -178,6 +196,7 @@ class TestPayslipDataWithAKnownNet:
         "vacationAccrualAvgifter": 1319.74,
       },
       "employmentType": "Anställd",
+      "extraTaxWithheld": 0,
       "grossSalary": 35000,
       # quantity and unitPrice are undefined in the TS snapshot.
       "lineItems": [{"amount": 35000, "description": "Grundlön", "quantity": None, "unitPrice": None}],

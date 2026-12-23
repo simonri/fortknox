@@ -13,7 +13,7 @@ ONE workflow, two phases on the same year boundary:
   the bookkeeping engine when |drift| > 1 kr.
 
 Day valuation (BFNAR 2016:10 per-employee, simplified and shown in the review report before anything commits):
-  sammalöneregeln (monthly): monthly/dailyDivisor + monthly x tillägg
+  sammalöneregeln (monthly): monthly/dailyDivisor per day off, over the paid days it uses, + monthly x tillägg
   procentregeln (monthly)  : monthly x 12 x rate / entitled days
   procentregeln (hourly)   : hourly x hours_per_week x 52 x rate / entitled
 Avgifter on the liability use per-employee age tiers at the settlement year (born <= 1937 exempt, fyllt 67 vid årets
@@ -39,10 +39,12 @@ from api.common.js_json import js_key_order, js_to_number
 from api.money import from_double, round_ore_double, sum_ore, to_double
 from api.public_v1 import service as public_v1
 from api.reports import service as reports
+from api.salary.calculation_policy import VacationDayValue
 from api.salary.personnummer import calculate_age_at_year_start, decrypt_personnummer
 from api.salary.rows import attempt, db_message, insert_returning, json_rows, sqlstate, update_returning, upsert_many_returning
 from api.salary.vacation_category import day_before, remaining_saved_days
 from api.salary.vacation_ledger import get_vacation_year_basis, sync_vacation_ledger_for_employees
+from api.salary.vacation_net_days import paid_days_per_day_off
 from api.salary.vacation_pay_rate import resolve_vacation_pay_rate
 from api.salary.vacation_year import get_vacation_year_bounds
 from api.salary.work_schedule import daily_divisor, degree_adjusted_monthly_salary
@@ -55,6 +57,8 @@ REDUCED_AVGIFTER_RATE = 0.1021
 REDUCED_AVGIFT_AGE = 67
 # Book an adjustment only beyond this drift (öre noise is not a bokslut post).
 DRIFT_TOLERANCE_SEK = 1
+# 4,6 % of the månadslön per paid day: 25 paid days are 115 % of a month whatever the week looks like.
+PERCENT_4_6_DAY_SHARE = 0.046
 
 _ROSTER_COLUMNS = (
   "id, first_name, last_name, personnummer, vacation_rule, vacation_days_per_year, vacation_pay_rate, semestertillagg_rate, "
@@ -67,14 +71,15 @@ _LEDGER_COLUMNS = (
 _LEADING_INT = re.compile(r"[+-]?[0-9]+")
 
 
-def day_value_sek(emp: dict[str, Any]) -> float:
-  """The simplified BFNAR 2016:10 value of one vacation day in SEK, shared by the year-close, the MCP vacation-balance
+def day_value_sek(emp: dict[str, Any], day_value_policy: VacationDayValue = "daily_divisor") -> float:
+  """The simplified BFNAR 2016:10 value of one paid vacation day (the unit the ledger counts) in SEK, shared by the year-close, the MCP vacation-balance
   tool and the v1 vacation-balance route, so all three agree on the semesterlöneskuld estimate and a kollektivavtal
   semesterlön rate (employees.vacation_pay_rate) reaches every one of them.
 
   `emp` carries the DayValueEmployee fields: vacation_rule, vacation_days_per_year, vacation_pay_rate, salary_type,
   monthly_salary, employment_degree, hourly_rate, hours_per_week, workdays_per_week and optionally
-  semestertillagg_rate (sammalöneregeln tillägg per day; absent or null = statutory 0.43 %)."""
+  semestertillagg_rate (sammalöneregeln tillägg per day; absent or null = statutory 0.43 %). `day_value_policy` is the
+  company's vacation_day_value convention; it only changes the sammalöneregeln dagslön."""
   rate = resolve_vacation_pay_rate(emp["vacation_days_per_year"], emp.get("vacation_pay_rate"))
   days_per_year = max(to_double(emp["vacation_days_per_year"]), 1)
   if emp["salary_type"] == "hourly":
@@ -84,11 +89,15 @@ def day_value_sek(emp: dict[str, Any]) -> float:
   # monthly_salary is the full-time salary; a part-timer's vacation day is worth a day of the pay they actually earn.
   monthly = degree_adjusted_monthly_salary(emp.get("monthly_salary"), emp.get("employment_degree"))
   if emp["vacation_rule"] == "sammaloneregeln":
-    # Dagslön + semestertillägg per day at the employee's configured rate (many CBAs use 0.8 %); the statutory floor
-    # 0.43 % when absent.
+    # Dagslön + semestertillägg per paid day at the employee's configured rate (many CBAs use 0.8 %); the statutory
+    # floor 0.43 % when absent. The salary runs per day off, and on a short week a day off uses more than one paid day,
+    # so the dagslön is spread over the paid days it covers. The tillägg is per paid day (Semesterlagen 16 a §).
     tillagg = emp.get("semestertillagg_rate")
     tillagg = 0.0043 if tillagg is None else to_double(tillagg)
-    return round_ore_double(monthly / daily_divisor(emp.get("workdays_per_week")) + monthly * tillagg)
+    if day_value_policy == "percent_4_6":
+      return round_ore_double(monthly * PERCENT_4_6_DAY_SHARE + monthly * tillagg)
+    per_day_off = paid_days_per_day_off(to_double(emp["vacation_days_per_year"]), emp.get("workdays_per_week"))
+    return round_ore_double(monthly / daily_divisor(emp.get("workdays_per_week")) / per_day_off + monthly * tillagg)
   return round_ore_double((monthly * 12 * rate) / days_per_year)
 
 

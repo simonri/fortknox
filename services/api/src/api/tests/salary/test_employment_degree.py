@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from api.money import js_math_round
-from api.salary import run_calculation, semesterberedning
+from api.salary import run_calculation, semesterberedning, shift_premium_engine
 from api.salary.derive_absence_line_items import derive_absence_line_items
 from api.salary.semesterberedning import day_value_sek
 from api.salary.work_schedule import daily_divisor, degree_adjusted_monthly_salary, scheduled_hours_per_day
@@ -118,13 +118,16 @@ class TestSourcePins:
   def test_the_absence_derivation_is_fed_the_degree_adjusted_salary(self) -> None:
     call = re.search(r"load_and_derive_absence\([\s\S]*?\n\s*\)", self.RUN_CALCULATION)
     assert call is not None, "load_and_derive_absence call not found"
-    assert 'monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree"))' in call.group(0)
-    assert not re.search(r"monthly_salary=sre(\.get\(\"monthly_salary\"\)|\[\"monthly_salary\"\])", call.group(0))
+    assert 'monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(run_monthly_salary, emp.get("employment_degree"))' in call.group(0)
+    # run_monthly_salary: the row's monthly salary, or the employee's after a switch of pay type (crm#1337).
+    assert not re.search(r"monthly_salary=(sre(\.get\(\"monthly_salary\"\)|\[\"monthly_salary\"\])|run_monthly_salary\b)", call.group(0))
 
   def test_the_premium_hourly_rate_is_derived_from_the_degree_adjusted_salary(self) -> None:
-    fn = inspect.getsource(run_calculation.effective_hourly_rate)
-    assert 'degree_adjusted_monthly_salary(emp.get("monthly_salary"), emp.get("employment_degree"))' in fn
-    assert not re.search(r"monthly = emp(\.get\(\"monthly_salary\"\)|\[\"monthly_salary\"\])", fn)
+    # The pay basis lives in the engine (premium_pay_basis), so the settings example prices the same way.
+    fn = inspect.getsource(shift_premium_engine.premium_pay_basis)
+    assert 'degree_adjusted_monthly_salary(full_time, emp.get("employment_degree"))' in fn
+    assert re.search(r"hourly_rate=round_ore_double\(actual / hourly_divisor", fn)
+    assert "premium_pay_basis(" in self.RUN_CALCULATION
 
   def test_the_vacation_day_value_is_derived_from_the_degree_adjusted_salary(self) -> None:
     fn = inspect.getsource(semesterberedning.day_value_sek)

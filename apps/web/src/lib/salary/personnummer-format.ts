@@ -73,7 +73,11 @@ export function validatePersonnummer(personnummer: string): {
   // Luhn check on digits 3-12 (YYMMDDNNNN, 10 digits)
   const luhnDigits = digits.slice(2);
   if (!luhnValidate(luhnDigits)) {
-    return { valid: false, error: "Ogiltigt kontrollnummer (Luhn)" };
+    return {
+      valid: false,
+      error:
+        "Personnumrets kontrollsiffra stämmer inte. Kontrollera alla 12 siffror.",
+    };
   }
 
   return { valid: true };

@@ -1,4 +1,7 @@
-"""employee-commands.ts: the create_employee / update_employee commands every door runs. These cases pin each branch
+"""Port of src/lib/salary/__tests__/employee-commands.test.ts (19 cases) on real rows, with cases of the port's own: the
+create_employee / update_employee commands every door runs. The writable set is read off the request schemas (crm#1133):
+it is pinned to the schemas, is_active to update only, and a tampered pending_operations row cannot reach another
+column. The other cases pin each branch
 against the migrated database: the encrypted-pair contract, the writable-column filter, the EF owner rule, the bank
 and jämkning gates, the duplicate personnummer, the immutable identity, the merged-state rules and the CHECK
 constraint mapped back to the validator's sentence.
@@ -8,8 +11,11 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.api_schemas.salary import CreateEmployeeSchema, UpdateEmployeeSchema
 from api.models.user import User
-from api.salary.employee_commands import create_employee, update_employee
+from api.salary import employee_commands
+from api.salary.employee_commands import EMPLOYEE_CREATE_COLUMNS, EMPLOYEE_UPDATE_COLUMNS, SealedIdentity, create_employee, seal_personnummer, update_employee
+from api.salary.employee_update_rules import EMPLOYEE_UPDATE_REQUEST_ONLY_KEYS
 from api.salary.employment_rules import EF_OWNER_EMPLOYMENT_ERROR
 from api.salary.jamkning_rules import JAMKNING_END_REQUIRED, JAMKNING_START_REQUIRED
 from api.salary.personnummer import encrypt_personnummer, mask_personnummer
@@ -34,6 +40,47 @@ def _input(**values: Any) -> dict[str, Any]:
     "employment_start": "2026-01-01",
     **values,
   }
+
+
+class TestWritableColumns:
+  def test_are_the_keys_of_the_request_schemas_minus_personnummer_and_the_request_only_keys(self) -> None:
+    request_only = {"personnummer", "sammaloneregeln_kollektivavtal_confirmed"}
+    assert set(CreateEmployeeSchema.model_fields) - request_only == EMPLOYEE_CREATE_COLUMNS
+    assert set(UpdateEmployeeSchema.model_fields) - request_only == EMPLOYEE_UPDATE_COLUMNS
+
+  def test_never_include_a_request_only_key_the_kollektivavtal_confirmation_is_no_column(self) -> None:
+    key = "sammaloneregeln_kollektivavtal_confirmed"
+    assert key in EMPLOYEE_UPDATE_REQUEST_ONLY_KEYS
+    assert key in UpdateEmployeeSchema.model_fields
+    assert key not in EMPLOYEE_UPDATE_COLUMNS
+
+  @pytest.mark.parametrize("column", ["personnummer", "personnummer_last4", "id", "company_id", "user_id"])
+  def test_never_include_the_identity_or_tenancy_columns(self, column: str) -> None:
+    assert column not in EMPLOYEE_CREATE_COLUMNS
+    assert column not in EMPLOYEE_UPDATE_COLUMNS
+
+  def test_carry_is_active_on_update_only_a_new_employee_is_always_created_active(self) -> None:
+    # The create schema itself drops the key, so no door can create an inactive employee.
+    assert "is_active" not in CreateEmployeeSchema.model_fields
+    # Apart from that one key the two verbs write the same columns.
+    assert EMPLOYEE_UPDATE_COLUMNS - EMPLOYEE_CREATE_COLUMNS == {"is_active"}
+    assert EMPLOYEE_CREATE_COLUMNS - EMPLOYEE_UPDATE_COLUMNS == set()
+
+
+class TestSealPersonnummer:
+  def test_seals_a_valid_personnummer_ciphertext_and_last_four_digits_never_the_plaintext(self) -> None:
+    sealed = seal_personnummer("190001010008")
+    assert isinstance(sealed, SealedIdentity)
+    assert sealed.personnummer_last4 == "0008"
+    assert "190001010008" not in sealed.personnummer_encrypted
+
+  def test_refuses_an_empty_value_a_masked_display_value_and_a_wrong_check_digit_without_echoing_the_input(self) -> None:
+    for empty in ("", None):
+      refusal = seal_personnummer(empty)
+      assert isinstance(refusal, str) and "kan inte tömmas" in refusal
+    masked = seal_personnummer("19000101-XXXX")
+    assert isinstance(masked, str) and "Maskerat" in masked
+    assert seal_personnummer("190001010000") == "Personnumrets kontrollsiffra stämmer inte. Kontrollera alla 12 siffror."
 
 
 @pytest.mark.asyncio
@@ -89,6 +136,23 @@ class TestCreateEmployee:
       "details": {"field": "personnummer"},
     }
 
+  async def test_announces_the_new_employee_with_ids_only_never_on_a_dry_run_or_a_refusal(
+    self, session: AsyncSession, user: User, company: UUID, emitted: list[dict[str, Any]]
+  ) -> None:
+    pair = _input()
+    assert (await create_employee(session, company_id=company, user_id=user.id, staged=pair, dry_run=True))["ok"] is True
+    assert emitted == []
+
+    created = await create_employee(session, company_id=company, user_id=user.id, staged=pair)
+    announced = {
+      "type": "employee.created",
+      "payload": {"employeeId": created["data"]["employee_id"], "userId": str(user.id), "companyId": str(company)},
+    }
+    assert emitted == [announced]
+
+    assert (await create_employee(session, company_id=company, user_id=user.id, staged=pair))["code"] == "EMPLOYEE_DUPLICATE_PERSONNUMMER"
+    assert emitted == [announced]
+
   async def test_hands_another_refusal_back_as_internal_error(self, session: AsyncSession, user: User, company: UUID) -> None:
     await refuse(session, "employees", when="BEFORE INSERT", message="boom")
     result = await create_employee(session, company_id=company, user_id=user.id, staged=_input())
@@ -113,6 +177,45 @@ class TestUpdateEmployee:
     assert data["changes"] == {"first_name": "Berit", "monthly_salary": 32000, "is_active": False}
     assert (data["previous"]["first_name"], data["row"]["first_name"]) == ("Anna", "Berit")
     assert float((await row(session, "employees", employee))["monthly_salary"]) == 32000
+
+  @pytest.mark.parametrize(
+    ("stored", "patch"),
+    [
+      # The reactivation reaches the row.
+      pytest.param(False, {"is_active": True}, id="is_active true for an inactive employee"),
+      # The same single-column write the soft delete makes.
+      pytest.param(True, {"is_active": False}, id="is_active false"),
+      # Written beside another field instead of dropped.
+      pytest.param(False, {"is_active": True, "phone": "0700000000"}, id="the flag beside another field"),
+    ],
+  )
+  async def test_writes_is_active_and_nothing_the_patch_does_not_name(
+    self, session: AsyncSession, user: User, company: UUID, stored: bool, patch: dict[str, Any]
+  ) -> None:
+    employee = await insert_employee(session, company, user.id, monthly_salary=35000, tax_table_number=33, is_active=stored)
+    before = await row(session, "employees", employee)
+    result = await update_employee(session, company_id=company, employee_id=str(employee), patch=patch)
+    assert result["ok"] is True
+    assert (result["data"]["employee_id"], result["data"]["is_active"]) == (str(employee), patch["is_active"])
+    after = await row(session, "employees", employee)
+    assert {k: v for k, v in after.items() if v != before[k] and k != "updated_at"} == patch
+
+  async def test_scopes_the_read_and_the_write_to_the_company_and_the_employee(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id, monthly_salary=35000, tax_table_number=33, is_active=False)
+    colleague = await insert_employee(session, company, user.id, personnummer="190101010008", is_active=False)
+    other = await make_company(session, user, active=False)
+    foreign = await insert_employee(session, other, user.id, is_active=False)
+
+    assert (await update_employee(session, company_id=company, employee_id=str(employee), patch={"is_active": True}))["ok"] is True
+    assert [(await row(session, "employees", e))["is_active"] for e in (employee, colleague, foreign)] == [True, False, False]
+
+  async def test_drops_columns_outside_the_schema_from_a_tampered_patch_and_writes_the_rest(self, session: AsyncSession, user: User, company: UUID) -> None:
+    employee = await insert_employee(session, company, user.id, monthly_salary=35000, tax_table_number=33)
+    before = await row(session, "employees", employee)
+    patch = {"phone": "0700000000", "company_id": str(uuid4()), "user_id": str(uuid4()), "personnummer_last4": "9999"}
+    assert (await update_employee(session, company_id=company, employee_id=str(employee), patch=patch))["ok"] is True
+    after = await row(session, "employees", employee)
+    assert {k: v for k, v in after.items() if v != before[k] and k != "updated_at"} == {"phone": "0700000000"}
 
   async def test_keeps_the_identity_immutable(self, session: AsyncSession, user: User, company: UUID) -> None:
     for key in ("personnummer", "personnummer_encrypted"):
@@ -142,6 +245,42 @@ class TestUpdateEmployee:
     assert result["ok"] is True
     assert {m: float((await row(session, "salary_run_employees", r))["monthly_salary"]) for m, r in rows.items()} == {7: 32000, 8: 25000, 6: 30000}
     assert float((await row(session, "salary_line_items", base))["amount"]) == 32000
+
+  async def test_leaves_draft_runs_alone_when_the_salary_is_unchanged_and_on_a_dry_run(
+    self, session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    employee = await insert_employee(session, company, user.id, monthly_salary=35000, tax_table_number=33)
+    run = await insert_run(session, company, user.id)
+    await insert_run_employee(session, company, run, employee, monthly_salary=35000)
+    await refuse(session, "salary_run_employees", when="BEFORE UPDATE OF monthly_salary")
+    invalidated: list[str] = []
+
+    async def invalidate(_session: AsyncSession, _company_id: Any, *, employee_id: str) -> None:
+      invalidated.append(employee_id)
+
+    monkeypatch.setattr(employee_commands, "invalidate_run_calculation", invalidate)
+    for patch, dry_run in (({"phone": "0700000000"}, False), ({"monthly_salary": 35000}, False), ({"monthly_salary": 38000}, True)):
+      result = await update_employee(session, company_id=company, employee_id=str(employee), patch=patch, dry_run=dry_run)
+      assert result["ok"] is True
+    # An unchanged input clears no calculation either.
+    assert invalidated == []
+    stored = await row(session, "employees", employee)
+    assert (stored["phone"], float(stored["monthly_salary"])) == ("0700000000", 35000)
+
+  async def test_a_dry_run_validates_the_merged_row_and_answers_it_masked_in_the_callers_columns_writing_nothing(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    employee = await insert_employee(session, company, user.id, monthly_salary=35000, tax_table_number=33)
+    await refuse(session, "employees", when="BEFORE UPDATE")
+    result = await update_employee(
+      session, company_id=company, employee_id=str(employee), patch={"phone": "0700000000"}, dry_run=True, columns="id, personnummer, phone"
+    )
+    assert result["ok"] is True
+    data = result["data"]
+    assert set(data["row"]) == {"id", "personnummer_masked", "phone"}
+    assert data["row"]["phone"] == "0700000000"
+    assert data["previous"]["phone"] is None
+    assert data["changes"] == {"phone": "0700000000"}
 
   async def test_answers_employee_not_found_outside_the_company(self, session: AsyncSession, user: User, company: UUID) -> None:
     other = await make_company(session, user, active=False)

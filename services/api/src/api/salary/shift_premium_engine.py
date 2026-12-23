@@ -6,10 +6,13 @@ won by the applicable rule with the highest priority, then premium percent. A da
 08:00-17:00. Amounts are baseHourlyRate x hours x premium_percent / 100, rounded to öre as the TS did.
 """
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from api.money import js_round2
+from api.money import js_round2, round_ore_double, to_double
+from api.salary.work_schedule import degree_adjusted_monthly_salary, hourly_divisor
 from api.tax import service as tax
 
 MINUTES_PER_DAY = 24 * 60
@@ -24,6 +27,35 @@ DEFAULT_DESCRIPTIONS = {
   "ob_night": "OB natt",
   "ob_holiday": "OB helgdag",
 }
+
+
+@dataclass(frozen=True, slots=True)
+class PremiumMonthlySalary:
+  full_time: float
+  actual: float
+
+
+@dataclass(frozen=True, slots=True)
+class PremiumPayBasis:
+  """What an employee's premiums are priced from. monthly_salary (the divisor forms' base) is None for hourly pay."""
+
+  hourly_rate: float
+  monthly_salary: PremiumMonthlySalary | None = None
+
+
+def premium_pay_basis(emp: Mapping[str, Any]) -> PremiumPayBasis:
+  """Hourly-paid: the stored hourly_rate, no månadslön. Monthly-paid: the degree-adjusted monthly salary over
+  hourly_divisor(hours_per_week) (173 at 40 h), plus the full-time and the actual månadslön. monthly_salary is the
+  full-time salary and hours_per_week the part-time schedule, so the raw column over the part-time divisor would price
+  a 10 % employee's hour ten times too high."""
+  if emp["salary_type"] == "hourly":
+    return PremiumPayBasis(hourly_rate=to_double(emp.get("hourly_rate") or 0))
+  full_time = to_double(emp.get("monthly_salary") or 0)
+  actual = degree_adjusted_monthly_salary(full_time, emp.get("employment_degree"))
+  return PremiumPayBasis(
+    hourly_rate=round_ore_double(actual / hourly_divisor(emp.get("hours_per_week"))) if actual > 0 else 0,
+    monthly_salary=PremiumMonthlySalary(full_time=full_time, actual=actual),
+  )
 
 
 def _r(x: float) -> float:
