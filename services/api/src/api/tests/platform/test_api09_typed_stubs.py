@@ -1,4 +1,4 @@
-"""The typed stubs platform.api.09 added for other modules' files (RULINGS 1), pinned to the TS they stand in for.
+"""The typed stubs platform.api.09 added for other modules' files (RULINGS 1; move_twins is ported since banking.api.13), pinned to the TS they stand in for.
 
 - api.signing.logo.SigningLogo / MailLogo: src/lib/signing/logo.ts's interfaces (corporate.api.07 ports the file).
 - api.signing.brand.SigningSenderBrand: src/lib/signing/brand.ts's interface (corporate.api.07).

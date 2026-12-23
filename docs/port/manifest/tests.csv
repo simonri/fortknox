@@ -2679,16 +2679,16 @@ src/lib/cash-accounts/__tests__/ledger-change.test.ts,test,banking,27,563,done,b
 src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,test,banking,29,231,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_evidence_lib.py; cases 29/29
 src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,banking,19,133,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 19/19 (test_bank_sync_small_libs.py)
 src/lib/cash-accounts/__tests__/ledger-suggestion-client.test.ts,test,banking,13,216,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-suggestion-client.test.ts; cases 13/13
-src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,banking,19,237,todo,
-src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,test,banking,12,285,todo,
-src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,banking,3,29,todo,
+src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,banking,19,237,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/ledger-suggestion-view.test.ts; cases 19/19
+src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,test,banking,12,285,done,banking.api.13: services/api/src/api/tests/banking/test_ledger_suggestions_lib.py; cases 12/12
+src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,banking,3,29,done,banking.api.13: services/api/src/api/tests/banking/test_load_card_ledgers.py; cases 3/3
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,banking,60,972,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 60/60 (test_cash_account_orphaned_ledgers.py; real rows; the removed readers are test helpers over load_counter_leg_topology and describe_cash_account_siblings, as upstream)"
 src/lib/cash-accounts/__tests__/physical-account-key.test.ts,test,banking,12,89,done,ported by banking.delta.09: cases 12/12 (test_cash_account_physical_account_key.py; plus the folded and failed-read answers)
 src/lib/cash-accounts/__tests__/primary.test.ts,test,banking,10,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 10/10 (6 in test_cash_account_primary_lib.py, the 4 paymentBankRow cases in vitest apps/web/src/lib/cash-accounts/primary.test.ts)"
 src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,test,banking,6,88,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-iban-of-other-account.test.ts; cases 6/6
 src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,banking,8,109,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-number-of-other-account.test.ts; cases 8/8
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,banking,2,24,done,ported early by banking.delta.03: cases 2/2 (test_cash_account_resolve_default_lib.py)
-src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,banking,9,150,todo,
+src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,banking,9,150,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_selection_refusal_lib.py; cases 9/9
 src/lib/cash-accounts/__tests__/service.test.ts,test,banking,79,1196,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 79/79 (test_cash_account_service_lib.py; the onboarding-preview it.each is still needs_stub on import_export)
 src/lib/categories/__tests__/inbox-purchase-category.test.ts,test,purchasing,27,356,todo,
 src/lib/categories/__tests__/invoice-words-account.test.ts,test,purchasing,13,103,todo,
@@ -3133,7 +3133,7 @@ src/lib/extensions/__tests__/payment-links.test.ts,test,integrations_core,14,276
 src/lib/extensions/__tests__/registry.test.ts,test,integrations_core,8,202,done,"delta b0b481b9d..f55bc8614: +69/-28 ported: services/api/src/api/tests/integrations_core/test_registry.py; cases 8/8 (getByCapability case gone; get/getAll stay synchronous and load the configured integrations first (delta.05); the context is built on the emitter's session, never anonymous: the two B15 cases pin the factory's session and a failing factory)"
 src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,6,83,done,"delta b0b481b9d..f55bc8614: +9/-38 ported: services/api/src/api/tests/integrations_core/test_sectors.py; cases 6/6 (SECTORS/getSector/getExtensionsBySector cases gone, unique slugs over getAllExtensions, unknown sector incl. 'constructor'; +5 Fortknox cases: catalog coverage, shipped config and the enabled set)"
 src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
-src/lib/feed-sync/__tests__/connector-routes.test.ts,test,banking,22,361,todo,
+src/lib/feed-sync/__tests__/connector-routes.test.ts,test,banking,22,361,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py; cases 22/22
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
 src/lib/forecast/__tests__/adapters.test.ts,test,reports,23,507,todo,
 src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,todo,

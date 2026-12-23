@@ -641,7 +641,7 @@ describe("AccountPickerDialog at the delta pin", () => {
         from_ledger_name: "Övriga bankkonton",
         to_ledger: "1920",
         to_ledger_name: "PlusGiro",
-        basis: "voucher_hits",
+        basis: "transactions",
         hits: 46,
         balance_date: null,
         booked_rows: 0,

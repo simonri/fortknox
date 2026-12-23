@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/cash-accounts/ledger-suggestion-view.ts (banking.api.13; browser half, ported early by banking.delta.01; LedgerEvidenceBasis and LedgerSuggestionKind are strings until lib/cash-accounts/ledger-evidence.ts is ported).
+// Port of Accounted's src/lib/cash-accounts/ledger-suggestion-view.ts (banking.api.13), with the two types it reads from ledger-evidence.ts, whose decision runs in the API.
 /**
  * A ledger-account suggestion as the API answers it and the UI reads it
  * (crm#1066): GET /api/cash-accounts/ledger-suggestions, the notice on
@@ -13,8 +13,8 @@
  * Pure: no Supabase, no logger, safe in the client bundle.
  */
 
-type LedgerEvidenceBasis = string;
-type LedgerSuggestionKind = string;
+type LedgerEvidenceBasis = "transactions" | "balance";
+type LedgerSuggestionKind = "move" | "swap" | "one_sided_swap";
 
 /** One bank account of a suggestion. */
 export interface LedgerSuggestionAccount {

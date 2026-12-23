@@ -6617,16 +6617,16 @@ src/lib/cash-accounts/__tests__/ledger-change.test.ts,test,api,563,banking,banki
 src/lib/cash-accounts/__tests__/ledger-evidence.test.ts,test,api,231,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_ledger_evidence_lib.py
 src/lib/cash-accounts/__tests__/ledger-slots.test.ts,test,api,133,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_bank_sync_small_libs.py
 src/lib/cash-accounts/__tests__/ledger-suggestion-client.test.ts,test,api,216,banking,banking.api.13,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-suggestion-client.test.ts; cases 13/13
-src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,api,237,banking,banking.api.13,todo,
-src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,test,api,285,banking,banking.api.13,todo,
-src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,api,29,banking,banking.api.13,todo,
+src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,test,api,237,banking,banking.api.13,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/ledger-suggestion-view.test.ts
+src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,test,api,285,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_ledger_suggestions_lib.py
+src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,test,api,29,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_load_card_ledgers.py
 src/lib/cash-accounts/__tests__/orphaned-ledgers.test.ts,test,api,972,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_orphaned_ledgers.py
 src/lib/cash-accounts/__tests__/physical-account-key.test.ts,test,api,89,banking,banking.delta.09,done,ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_physical_account_key.py
 src/lib/cash-accounts/__tests__/primary.test.ts,test,api,104,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_primary_lib.py and apps/web/src/lib/cash-accounts/primary.test.ts
 src/lib/cash-accounts/__tests__/printed-iban-of-other-account.test.ts,test,api,88,banking,banking.api.13,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-iban-of-other-account.test.ts
 src/lib/cash-accounts/__tests__/printed-number-of-other-account.test.ts,test,api,109,banking,banking.api.13,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/printed-number-of-other-account.test.ts
 src/lib/cash-accounts/__tests__/resolve-default-cash-account.test.ts,test,api,24,banking,banking.delta.09,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_cash_account_resolve_default_lib.py
-src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,api,150,banking,banking.api.13,todo,
+src/lib/cash-accounts/__tests__/selection-refusal.test.ts,test,api,150,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_selection_refusal_lib.py
 src/lib/cash-accounts/__tests__/service.test.ts,test,api,1196,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_service_lib.py
 src/lib/cash-accounts/archive-codes.ts,lib,api,12,banking,banking.api.13,done,ported early by banking.delta.09: services/api/src/api/cash_accounts/manage.py CASH_ACCOUNT_REMOVAL_CODES; the dialog list is apps/web/src/lib/cash-accounts/archive-codes.ts (tenancy.delta.04)
 src/lib/cash-accounts/bank-logos.ts,lib,api,40,reconciliation,reconciliation.api.01,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/reconciliation/bank_logos.py and apps/web/src/lib/reconciliation/bank-logos.ts (only a comment changed; both keep their Fortknox location)
@@ -6643,11 +6643,11 @@ src/lib/cash-accounts/ledger-change.ts,lib,api,497,banking,banking.api.13,done,b
 src/lib/cash-accounts/ledger-evidence.ts,lib,api,275,banking,banking.api.13,done,ported early by banking.api.10: services/api/src/api/cash_accounts/ledger_evidence.py
 src/lib/cash-accounts/ledger-slots.ts,lib,api,241,banking,banking.api.05,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.api.01: services/api/src/api/cash_accounts/ledger_slots.py (the web copy is still the CURRENCY_LEDGER_DEFAULTS owner-value stub); physical_account_key, same_cash_account, payment_details_point_at, seeded_row_belongs_to_another; the web copy gains paymentDetailsPointAt"
 src/lib/cash-accounts/ledger-suggestion-client.ts,lib,api,162,banking,banking.api.13,done,ported early by banking.delta.07: apps/web/src/lib/cash-accounts/ledger-suggestion-client.ts (browser-only)
-src/lib/cash-accounts/ledger-suggestion-view.ts,lib,api,243,banking,banking.api.13,todo,
+src/lib/cash-accounts/ledger-suggestion-view.ts,lib,api,243,banking,banking.api.13,done,banking.api.13: apps/web/src/lib/cash-accounts/ledger-suggestion-view.ts (browser-only reads; the API builds the shape in api/cash_accounts/ledger_suggestions.py)
 src/lib/cash-accounts/ledger-suggestions.ts,lib,api,249,banking,banking.api.13,done,ported early by banking.api.10: services/api/src/api/cash_accounts/ledger_suggestions.py
-src/lib/cash-accounts/load-card-ledgers.ts,lib,api,60,banking,banking.api.13,todo,
+src/lib/cash-accounts/load-card-ledgers.ts,lib,api,60,banking,banking.api.13,done,banking.api.13: services/api/src/api/cash_accounts/load_card_ledgers.py
 src/lib/cash-accounts/manage.ts,lib,api,852,banking,banking.api.05,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/manage.py (createCardAccount, archiveCashAccount with the archive_cash_account RPC, the typed identity of updateCashAccount)"
-src/lib/cash-accounts/move-twins.ts,lib,api,37,banking,banking.api.13,todo,
+src/lib/cash-accounts/move-twins.ts,lib,api,37,banking,banking.api.13,done,banking.api.13: services/api/src/api/cash_accounts/move_twins.py
 src/lib/cash-accounts/primary.ts,lib,api,106,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/primary.py (with the make_cash_account_primary RPC); paymentBankRow is browser-only: apps/web/src/lib/cash-accounts/primary.ts
 src/lib/cash-accounts/resolve-account.ts,lib,api,33,banking,banking.api.05,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/cash_accounts/service.py resolve_account; the web copy apps/web/src/lib/cash-accounts/resolve-account.ts
 src/lib/cash-accounts/selection-refusal.ts,lib,api,170,banking,banking.api.13,done,ported early by banking.delta.07: services/api/src/api/cash_accounts/selection_refusal.py
@@ -7620,11 +7620,11 @@ src/lib/extensions/settings-panel-registry.tsx,lib,web,39,integrations_core,inte
 src/lib/extensions/types.ts,lib,api,190,integrations_core,integrations_core.api.01,done,"delta b0b481b9d..f55bc8614: +55/-104 ported: services/api/src/api/integrations/types.py: Sector, RouteDefinition, SidebarItem, ReportDefinition, SettingsPanelDefinition, TaxCodeDefinition, DimensionDefinition, MappingRuleTypeDefinition, the lifecycle hooks and ctx.storage removed, is_anonymous on the context, the three route modes refused in combination at construction (the TS union); enable-banking's settings_panel line dropped as upstream; also web: apps/web/src/lib/extensions/types.ts (Sector removed)"
 src/lib/extensions/use-extension-data.ts,lib,web,86,integrations_core,integrations_core.web.05,done,apps/web/src/lib/extensions/use-extension-data.ts (/extensions/{sector}/{slug}/data through apiFetch)
 src/lib/extensions/workspace-registry.tsx,lib,web,13,integrations_core,integrations_core.web.05,done,apps/web/src/lib/extensions/workspace-registry.tsx; ported early by integrations_core.web.01
-src/lib/feed-sync/__tests__/connector-routes.test.ts,test,api,361,banking,banking.api.13,todo,
+src/lib/feed-sync/__tests__/connector-routes.test.ts,test,api,361,banking,banking.api.13,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.api.06,done,services/api/src/api/tests/banking/test_feed_sync_cursor_window.py
-src/lib/feed-sync/connector-routes.ts,lib,api,601,banking,banking.api.13,todo,
+src/lib/feed-sync/connector-routes.ts,lib,api,601,banking,banking.api.13,done,banking.api.13: services/api/src/api/transactions/feed_connector_routes.py
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,done,services/api/src/api/transactions/feed_sync.py
-src/lib/feed-sync/sync-outcome.ts,lib,api,87,banking,banking.api.13,todo,
+src/lib/feed-sync/sync-outcome.ts,lib,api,87,banking,banking.api.13,done,banking.api.13: apps/web/src/lib/feed-sync/sync-outcome.ts (browser-only)
 src/lib/forecast/__tests__/adapters.test.ts,test,api,507,reports,reports.api.10,todo,
 src/lib/forecast/__tests__/build.test.ts,test,api,145,reports,reports.api.11,todo,
 src/lib/forecast/__tests__/project.test.ts,test,api,106,reports,reports.api.11,todo,

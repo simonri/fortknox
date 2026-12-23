@@ -1465,3 +1465,21 @@ stubs,api.cash_accounts.ledger_change.change_bank_account_ledgers,done,ported: b
 stubs,api.transactions.sync_hold_message.sync_hold_message,done,ported: banking.api.13
 stubs,web:apps/web/src/lib/bank-sync/sync-hold-message.ts syncHoldMessage,done,ported: banking.api.13
 stubs,web:apps/web/src/lib/cash-accounts/invoice-payee-rules.ts,done,ported whole by tenancy.delta.04; pinned by banking.api.13 (isLedgerCurrency imported; resolveDomesticBankAccount stays a private copy until purchasing brings lib/bankgiro/domestic-account.ts to the web)
+files,src/lib/cash-accounts/ledger-suggestion-view.ts,done,banking.api.13: apps/web/src/lib/cash-accounts/ledger-suggestion-view.ts (browser-only reads; the API builds the shape in api/cash_accounts/ledger_suggestions.py)
+files,src/lib/cash-accounts/load-card-ledgers.ts,done,banking.api.13: services/api/src/api/cash_accounts/load_card_ledgers.py
+files,src/lib/cash-accounts/move-twins.ts,done,banking.api.13: services/api/src/api/cash_accounts/move_twins.py
+files,src/lib/feed-sync/connector-routes.ts,done,banking.api.13: services/api/src/api/transactions/feed_connector_routes.py
+files,src/lib/feed-sync/sync-outcome.ts,done,banking.api.13: apps/web/src/lib/feed-sync/sync-outcome.ts (browser-only)
+files,src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/ledger-suggestion-view.test.ts
+tests,src/lib/cash-accounts/__tests__/ledger-suggestion-view.test.ts,done,banking.api.13: vitest apps/web/src/lib/cash-accounts/ledger-suggestion-view.test.ts; cases 19/19
+files,src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_ledger_suggestions_lib.py
+tests,src/lib/cash-accounts/__tests__/ledger-suggestions.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_ledger_suggestions_lib.py; cases 12/12
+files,src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_load_card_ledgers.py
+tests,src/lib/cash-accounts/__tests__/load-card-ledgers.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_load_card_ledgers.py; cases 3/3
+files,src/lib/cash-accounts/__tests__/selection-refusal.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_selection_refusal_lib.py
+tests,src/lib/cash-accounts/__tests__/selection-refusal.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_cash_account_selection_refusal_lib.py; cases 9/9
+files,src/lib/feed-sync/__tests__/connector-routes.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py
+tests,src/lib/feed-sync/__tests__/connector-routes.test.ts,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py; cases 22/22
+stubs,api.cash_accounts.load_card_ledgers,done,ported: services/api/src/api/cash_accounts/load_card_ledgers.py (banking.api.13)
+stubs,api.cash_accounts.move_twins.LedgerMoveTwins,done,ported: services/api/src/api/cash_accounts/move_twins.py (banking.api.13)
+stubs,web:apps/web/src/lib/feed-sync/sync-outcome.ts types,done,ported: apps/web/src/lib/feed-sync/sync-outcome.ts (banking.api.13)
