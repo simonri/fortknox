@@ -462,7 +462,7 @@ class TestUpdateSalesOrder:
     assert checks == []
 
   async def test_updates_header_only_when_no_lines_are_given_keeping_stored_totals(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await insert_order(session, company, user, your_reference="Anna", our_reference="Bo", default_dimensions='{"1": "KS01"}')
+    await insert_order(session, company, user, your_reference="Anna", our_reference="Bo", invoice_marking="PO-1", default_dimensions='{"1": "KS01"}')
     await insert_item(session, company)
     before = await items_of(session)
     result = await update(session, company, notes="Leverans till lagret", requested_delivery_date="2026-09-15")
@@ -481,7 +481,16 @@ class TestUpdateSalesOrder:
       "Bo",
       {"1": "KS01"},
     )
+    assert order["invoice_marking"] == "PO-1"
     assert await items_of(session) == before
+
+  async def test_writes_the_orders_marking_and_null_clears_it(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await insert_order(session, company, user, status="confirmed", invoice_marking="PO-1000")
+    await insert_item(session, company)
+    for marking in ("PO-4711", None):
+      result = await update(session, company, invoice_marking=marking)
+      assert result.ok
+      assert (await row(session, "sales_orders", ORDER) or {})["invoice_marking"] == marking
 
   async def test_replaces_lines_updates_kept_lines_by_id_inserts_new_ones_deletes_omitted_ones_recomputes_totals(
     self, session: AsyncSession, company: UUID, user: User
@@ -578,12 +587,22 @@ class TestCreateSalesOrder:
       "currency": "SEK",
     }
     assert (order["subtotal"], order["vat_amount"], order["total"]) == (1000, 250, 1250)
+    # No Märkning stated: the order has none, and its invoices take the card's.
+    assert order["invoice_marking"] is None
     # The customer facts the lines were VAT-validated under travel with the order.
     assert (order["customer_type_snapshot"], order["customer_vat_validated_snapshot"]) == ("swedish_business", False)
     lines = await items_of(session, order["id"])
     assert len(lines) == 2
     assert (lines[0]["sales_order_id"], lines[0]["company_id"], lines[0]["line_type"]) == (order["id"], company, "product")
     assert (lines[1]["line_type"], lines[1]["quantity"], lines[1]["line_total"]) == ("text", 0, 0)
+
+  async def test_stores_the_marking_stated_for_the_order(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await order_customer(session, company, user)
+    result = await create_sales_order(
+      session, company_id=company, user_id=user.id, input_={"customer_id": str(CUSTOMER), "invoice_marking": "PO-4711", "items": [BASE_LINE]}
+    )
+    assert result.ok and result.order is not None
+    assert (await row(session, "sales_orders", result.order["id"]) or {})["invoice_marking"] == "PO-4711"
 
   async def test_rolls_the_header_back_when_the_line_insert_fails(self, session: AsyncSession, company: UUID, user: User) -> None:
     await order_customer(session, company, user)

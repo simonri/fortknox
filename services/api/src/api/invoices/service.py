@@ -151,6 +151,18 @@ def to_single_line(text: str | None) -> str:
 mentions_period_placeholder = _recurring_placeholders.mentions_period_placeholder
 
 
+def flatten_zod_error(error: Any) -> dict[str, Any]:
+  """ZodError.flatten()."""
+  form: list[str] = []
+  fields: dict[str, list[str]] = {}
+  for issue in error.issues:
+    if issue.path:
+      fields.setdefault(str(issue.path[0]), []).append(issue.message)
+    else:
+      form.append(issue.message)
+  return {"formErrors": form, "fieldErrors": fields}
+
+
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
   """The user-edited issuance lines of mark-sent/send (src/lib/invoices/issuance-custom-lines.ts, ported early by
   invoicing.api.01): {ok: true, lines} (lines None when none were given) or {ok: false, error: invalid_body |
@@ -166,14 +178,7 @@ def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
     return {"ok": True, "lines": None}
   parsed = safe_parse(MarkInvoiceSentSchema, raw_body)
   if not parsed.success:
-    form: list[str] = []
-    fields: dict[str, list[str]] = {}
-    for issue in parsed.error.issues:
-      if issue.path:
-        fields.setdefault(str(issue.path[0]), []).append(issue.message)
-      else:
-        form.append(issue.message)
-    return {"ok": False, "error": "invalid_body", "details": {"formErrors": form, "fieldErrors": fields}}
+    return {"ok": False, "error": "invalid_body", "details": flatten_zod_error(parsed.error)}
   lines = zod_output(parsed.data).get("lines")
   if not lines:
     return {"ok": True, "lines": None}

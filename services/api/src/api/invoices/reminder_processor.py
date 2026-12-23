@@ -379,14 +379,14 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
   # page and the audit trail show them.
   try:
     async with session.begin_nested():
-      action_token = (
+      reminder_id, action_token = (
         await session.execute(
           text("""
             INSERT INTO invoice_reminders (invoice_id, user_id, company_id, reminder_level, email_to, interest_amount, interest_rate,
                                            interest_from_date, interest_days, reminder_fee, fee_journal_entry_id)
             VALUES (CAST(:i AS uuid), CAST(:u AS uuid), CAST(:c AS uuid), :level, :email, :ia, :ir, CAST(CAST(:ifd AS text) AS date), :idays, :fee,
                     CAST(:fje AS uuid))
-            RETURNING action_token
+            RETURNING id, action_token
           """),
           {
             "i": invoice["id"],
@@ -402,7 +402,7 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
             "fje": fee_journal_entry_id,
           },
         )
-      ).scalar_one()
+      ).one()
   except Exception as reminder_error:
     _log.error(f"Failed to create reminder record for invoice {number}:", error=repr(reminder_error))
     await _commit(session, invoice["company_id"])
@@ -427,6 +427,9 @@ async def _process_invoice(session: AsyncSession, invoice: dict[str, Any]) -> Re
 
   if send_result["success"]:
     _log.info(f"Sent level {reminder_level} reminder for invoice {number} to {customer['email']}")
+    # The answer page opens only the link of a reminder that went out (reminder_answer).
+    await session.execute(text("UPDATE invoice_reminders SET status = 'sent', sent_at = now() WHERE id = :id"), {"id": reminder_id})
+    await _commit(session, invoice["company_id"])
     if invoice["status"] == "sent":
       await session.execute(text("UPDATE invoices SET status = 'overdue' WHERE id = CAST(:i AS uuid)"), {"i": invoice["id"]})
       await _commit(session, invoice["company_id"])

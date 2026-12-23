@@ -17973,6 +17973,7 @@
           "invoices"
         ],
         "summary": "The reminder behind a public action link",
+        "description": "{view, brand}: ReminderAnswerView and the invoice company's white-label brand (null without one).",
         "operationId": "get_reminder_action",
         "responses": {
           "200": {
@@ -18508,6 +18509,7 @@
           "sales-orders"
         ],
         "summary": "Get a sales order",
+        "description": "One order with lines and derived quantities, and the proforma or offert it was created from (source_document).",
         "operationId": "get_order",
         "security": [
           {

@@ -1,8 +1,8 @@
 "use client";
 
-// Port of Accounted's src/components/sales-orders/SalesOrderForm.tsx (invoicing.web.07), ported at the pin b0b481b9d.
-// Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter (router.back() is the
-// router history's back) and next-intl is use-intl.
+// Port of Accounted's src/components/sales-orders/SalesOrderForm.tsx (invoicing.web.07), at the f55bc8614 pin by
+// invoicing.delta.02. Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter
+// (router.back() is the router history's back) and next-intl is use-intl.
 
 import { Button } from "@fortknox/ui/components/button";
 import { DetailSection } from "@fortknox/ui/components/detail-section";
@@ -19,34 +19,40 @@ import {
 import { Textarea } from "@fortknox/ui/components/textarea";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useRouter } from "@tanstack/react-router";
-import { Plus, Tags, Trash2 } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import CustomerCombobox from "@/components/customers/CustomerCombobox";
 import LineDimensionFields from "@/components/dimensions/LineDimensionFields";
+import { HashtagIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import ArticleCombobox from "@/components/invoices/ArticleCombobox";
 import {
   FALLBACK_VAT_RATE,
   resolveLineVatRates,
 } from "@/components/invoices/line-vat-rates";
 import UnitPicker from "@/components/invoices/UnitPicker";
-import { formatQty, todayIso } from "@/components/sales-orders/labels";
+import { formatQty } from "@/components/sales-orders/labels";
+import {
+  articleLineName,
+  documentLanguageOf,
+  planArticleNameSwap,
+} from "@/lib/articles/line-name";
 import { sortArticles } from "@/lib/articles/sort";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { hasDimensionValues } from "@/lib/invoices/editor-payload";
-import { computeLineNet } from "@/lib/invoices/line-amounts";
-import { roundOre } from "@/lib/money";
+import { computeLineNet, computeLineVat } from "@/lib/invoices/line-amounts";
+import { parseDecimalInput, roundOre } from "@/lib/money";
 import { useAppRouter } from "@/lib/navigation/app-router";
 import {
   useArticles,
   useCompanySettings,
   useCustomers,
 } from "@/lib/reference-data/hooks";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, formatRowAmount } from "@/lib/utils";
 import {
   type Article,
   CURRENCIES,
@@ -98,6 +104,14 @@ function compactDims(dims: Record<string, string>): string {
 interface SalesOrderFormProps {
   mode: "create" | "edit";
   initial?: SalesOrder;
+  /**
+   * Set by a page that carries Avbryt and the primary in its top bar: the
+   * form takes this id and renders no button row of its own; the page's
+   * button submits it through the `form` attribute.
+   */
+  formId?: string;
+  /** Tells the host while a submit is running, for its button's loading state. */
+  onSubmittingChange?: (submitting: boolean) => void;
 }
 
 let keyCounter = 0;
@@ -107,8 +121,7 @@ function nextKey(): string {
 }
 
 function parseNumber(value: string): number {
-  const n = Number.parseFloat(value.replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
+  return parseDecimalInput(value) ?? 0;
 }
 
 function lineFromItem(item: SalesOrderItem): LineState {
@@ -171,7 +184,12 @@ function blankTextLine(): LineState {
  * periodisering, payment links). POST on create, PATCH on edit; existing
  * line ids ride along on edit so delivered/invoiced history survives.
  */
-export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
+export default function SalesOrderForm({
+  mode,
+  initial,
+  formId,
+  onSubmittingChange,
+}: SalesOrderFormProps) {
   const t = useTranslations("sales_order_form");
   const tCommon = useTranslations("common");
   const errorLocale = useLocale() as ErrorLocale;
@@ -179,7 +197,9 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
   const { history } = useRouter();
   const { toast } = useToast();
 
-  const { customers, isLoading: customersLoading } = useCustomers();
+  const { customers, isLoading: customersLoading } = useCustomers({
+    keepId: initial?.customer_id,
+  });
   const { articles: articleRows } = useArticles();
   const articles = useMemo(
     () => sortArticles(articleRows.filter((a) => a.active !== false)),
@@ -190,7 +210,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
     initial?.customer_id ?? "",
   );
   const [orderDate, setOrderDate] = useState<string>(
-    initial?.order_date ?? todayIso(),
+    initial?.order_date ?? todayIsoStockholm(),
   );
   const [requestedDeliveryDate, setRequestedDeliveryDate] = useState<string>(
     initial?.requested_delivery_date ?? "",
@@ -201,6 +221,11 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
   );
   const [ourReference, setOurReference] = useState<string>(
     initial?.our_reference ?? "",
+  );
+  // The order's own Märkning. Left empty, each invoice from the order takes
+  // the customer card's when it is created.
+  const [invoiceMarking, setInvoiceMarking] = useState<string>(
+    initial?.invoice_marking ?? "",
   );
   const [notes, setNotes] = useState<string>(initial?.notes ?? "");
   const [lines, setLines] = useState<LineState[]>(() => {
@@ -215,6 +240,9 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
     {},
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
   // Dimension tagging (kostnadsställe/projekt): the pickers render only when
   // company_settings.dimensions_enabled; stored bags round-trip either way.
   // defaultDims is the order's default_dimensions, copied onto the invoice.
@@ -302,7 +330,12 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
     const rateAllowed = vatOptions.some((o) => o.rate === article.vat_rate);
     updateLine(key, {
       article_id: article.id,
-      description: article.name,
+      // The order lines become the invoice lines: the English benämning for
+      // an English-language customer, like the invoice editor (crm#1084).
+      description: articleLineName(
+        article,
+        documentLanguageOf(selectedCustomer),
+      ),
       unit: article.unit,
       unit_price: String(article.price_excl_vat),
       vat_rate: rateAllowed ? article.vat_rate : vatPlan.defaultRate,
@@ -314,6 +347,24 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
     const previousDefault = vatPlan.defaultRate;
     setCustomerId(nextId);
     const nextCustomer = customers.find((c) => c.id === nextId) ?? null;
+    // Article lines whose text is still the article's name follow the new
+    // customer's language (same rule as the invoice editor).
+    const nameSwaps = planArticleNameSwap({
+      items: lines,
+      articles,
+      from: documentLanguageOf(selectedCustomer),
+      to: documentLanguageOf(nextCustomer),
+    });
+    if (nameSwaps.length > 0) {
+      const byIndex = new Map(
+        nameSwaps.map((swap) => [swap.index, swap.description]),
+      );
+      setLines((prev) =>
+        prev.map((l, i) =>
+          byIndex.has(i) ? { ...l, description: byIndex.get(i) as string } : l,
+        ),
+      );
+    }
     const nextDefault = resolveLineVatRates(nextCustomer).defaultRate;
     // Only lines still on the previous default follow the customer switch;
     // an explicitly chosen rate is left alone (same rule as the invoice editor).
@@ -340,7 +391,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
         l.discount_percent ? parseNumber(l.discount_percent) : null,
       );
       subtotal = roundOre(subtotal + net);
-      vat = roundOre(vat + roundOre((net * l.vat_rate) / 100));
+      vat = roundOre(vat + computeLineVat(net, l.vat_rate));
     }
     return { subtotal, vat, total: roundOre(subtotal + vat) };
   }, [lines]);
@@ -397,6 +448,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
       currency,
       your_reference: yourReference.trim() || null,
       our_reference: ourReference.trim() || null,
+      invoice_marking: invoiceMarking.trim() || null,
       notes: notes.trim() || null,
       items,
     };
@@ -448,15 +500,14 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8" noValidate>
-      <DetailSection kicker={t("section_customer")}>
+    <form id={formId} onSubmit={handleSubmit} className="space-y-8" noValidate>
+      <DetailSection kicker={t("section_customer")} className="max-w-[760px]">
         <div className="max-w-md">
           <CustomerCombobox
             value={customerId}
             customers={customers}
             keepId={initial?.customer_id}
             onChange={handleCustomerChange}
-            className="h-12 font-display text-base"
             aria-required
             aria-invalid={errors.customer ? true : undefined}
             loading={customersLoading}
@@ -469,7 +520,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
         </div>
       </DetailSection>
 
-      <DetailSection kicker={t("section_details")}>
+      <DetailSection kicker={t("section_details")} className="max-w-[760px]">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="so-order-date">{t("order_date_label")}</Label>
@@ -483,7 +534,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="so-delivery-date">
+            <Label htmlFor="so-delivery-date" optional>
               {t("requested_delivery_date_label")}
             </Label>
             <Input
@@ -510,7 +561,9 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="so-your-ref">{t("your_reference_label")}</Label>
+            <Label htmlFor="so-your-ref" optional>
+              {t("your_reference_label")}
+            </Label>
             <Input
               id="so-your-ref"
               value={yourReference}
@@ -519,7 +572,9 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="so-our-ref">{t("our_reference_label")}</Label>
+            <Label htmlFor="so-our-ref" optional>
+              {t("our_reference_label")}
+            </Label>
             <Input
               id="so-our-ref"
               value={ourReference}
@@ -527,8 +582,22 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
               maxLength={200}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="so-invoice-marking" optional>
+              {t("invoice_marking_label")}
+            </Label>
+            <Input
+              id="so-invoice-marking"
+              value={invoiceMarking}
+              onChange={(e) => setInvoiceMarking(e.target.value)}
+              placeholder={t("invoice_marking_placeholder")}
+              maxLength={200}
+            />
+          </div>
           <div className="space-y-2 sm:col-span-2 lg:col-span-3">
-            <Label htmlFor="so-notes">{t("notes_label")}</Label>
+            <Label htmlFor="so-notes" optional>
+              {t("notes_label")}
+            </Label>
             <Textarea
               id="so-notes"
               value={notes}
@@ -551,7 +620,10 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
       </DetailSection>
 
       <DetailSection kicker={t("section_lines")}>
-        <div className="overflow-x-auto">
+        {/* relative: the cells' absolutely placed helpers (sr-only text, a
+            select's hidden native element) stay inside the scroller instead of
+            widening the page on a phone. */}
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -741,7 +813,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
                           "whitespace-nowrap text-right tabular-nums",
                         )}
                       >
-                        {!isText && formatCurrency(lineNet(line), currency)}
+                        {!isText && formatRowAmount(lineNet(line), currency)}
                       </td>
                       <td className={cn(TD_CLASS, "pr-0 text-right")}>
                         <span className="inline-flex items-center gap-1">
@@ -762,7 +834,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
                                   : "text-muted-foreground"
                               }
                             >
-                              <Tags className="h-4 w-4" />
+                              <HashtagIcon className="h-4 w-4" />
                             </Button>
                           )}
                           <Button
@@ -774,17 +846,17 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
                             aria-label={t("remove_row")}
                             className="text-muted-foreground hover:text-destructive"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <TrashIcon className="h-4 w-4" />
                           </Button>
                         </span>
                       </td>
                     </tr>
                     {/* Per-line dims override: merged over the order default on
-                        the invoice line this order line becomes. */}
+                      the invoice line this order line becomes. */}
                     {dimsOpen && (
                       <tr>
                         <td colSpan={8} className={cn(TD_CLASS, "pl-0 pr-0")}>
-                          <div className="space-y-1 rounded-lg border border-border bg-muted/30 p-3">
+                          <div className="space-y-1 rounded-lg p-3 bg-control shadow-raised">
                             <div className="max-w-md">
                               <LineDimensionFields
                                 dimensions={line.dimensions}
@@ -819,7 +891,6 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() =>
               setLines((prev) => [
                 ...prev,
@@ -827,13 +898,12 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
               ])
             }
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <PlusIcon className="h-4 w-4" />
             {t("add_row")}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => setLines((prev) => [...prev, blankTextLine()])}
             className="text-muted-foreground"
           >
@@ -854,7 +924,7 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
               {formatCurrency(totals.vat, currency)}
             </span>
           </div>
-          <div className="flex justify-between border-t border-border pt-2">
+          <div className="flex justify-between border-t-hairline pt-2">
             <span>{t("total")}</span>
             <span className="font-display text-xl tabular-nums">
               {formatCurrency(totals.total, currency)}
@@ -863,19 +933,22 @@ export default function SalesOrderForm({ mode, initial }: SalesOrderFormProps) {
         </div>
       </DetailSection>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => history.back()}
-          disabled={isSubmitting}
-        >
-          {tCommon("cancel")}
-        </Button>
-        <Button type="submit" loading={isSubmitting}>
-          {mode === "edit" ? t("submit_edit") : t("submit_create")}
-        </Button>
-      </div>
+      {/* The page's top bar carries the buttons when the form has an id. */}
+      {!formId && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => history.back()}
+            disabled={isSubmitting}
+          >
+            {tCommon("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {mode === "edit" ? t("submit_edit") : t("submit_create")}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

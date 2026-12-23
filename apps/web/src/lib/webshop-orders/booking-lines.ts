@@ -1,4 +1,5 @@
-// Web copy of Accounted's src/lib/webshop-orders/booking-lines.ts (webshops.api.05) at the pin b0b481b9d, verbatim
+// Web copy of Accounted's src/lib/webshop-orders/booking-lines.ts (webshops.api.05) at the pin b0b481b9d, verbatim, with
+// defaultEntryDate from f55bc8614
 // (EXECUTOR web-copy rule): the order booking dialogs (invoicing.web.07) prefill from it in the browser.
 
 import { roundOre as round } from "@/lib/money";
@@ -90,6 +91,18 @@ export const WEBSHOP_PREFILL_ACCOUNTS: readonly string[] = [
   ...Object.values(VAT_ACCOUNT_BY_RATE),
   ROUNDING_ACCOUNT,
 ];
+
+/**
+ * The day an order's sale is booked on: the day it was paid, else the day it
+ * was placed. Bokför's default verifikat date, and the date of a
+ * kontantfaktura made from the order (crm#2322), so both book the sale on the
+ * same day.
+ */
+export function defaultEntryDate(
+  order: Pick<WebshopOrder, "paid_date" | "order_date">,
+): string {
+  return (order.paid_date ?? order.order_date).slice(0, 10);
+}
 
 /**
  * Resolve the prefilled payment counter-account for an order from the

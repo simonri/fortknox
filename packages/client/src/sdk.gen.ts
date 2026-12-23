@@ -11551,6 +11551,8 @@ export const runRecurringScheduleNow = <ThrowOnError extends boolean = false>(
 
 /**
  * The reminder behind a public action link
+ *
+ * {view, brand}: ReminderAnswerView and the invoice company's white-label brand (null without one).
  */
 export const getReminderAction = <ThrowOnError extends boolean = false>(
   options?: Options<GetReminderActionData, ThrowOnError>,
@@ -11876,6 +11878,8 @@ export const deleteOrder = <ThrowOnError extends boolean = false>(
 
 /**
  * Get a sales order
+ *
+ * One order with lines and derived quantities, and the proforma or offert it was created from (source_document).
  */
 export const getOrder = <ThrowOnError extends boolean = false>(
   options: Options<GetOrderData, ThrowOnError>,

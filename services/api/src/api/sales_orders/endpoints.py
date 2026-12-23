@@ -36,7 +36,7 @@ from api.customers.protect_personal_number import mask_embedded_customer
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.sales_orders.create_invoice import create_invoice_from_sales_order
-from api.sales_orders.load import decorate, fetch_invoiced_quantities, load_sales_order
+from api.sales_orders.load import decorate, fetch_invoiced_quantities, load_sales_order, load_sales_order_source_document
 from api.sales_orders.register_delivery import register_sales_order_delivery
 from api.sales_orders.result import code_from_pg_error, service_failure_response
 from api.sales_orders.transitions import transition_sales_order
@@ -116,10 +116,16 @@ async def create_order(request: Request, ctx: RouteContext) -> Response:
 @router.get("/sales-orders/{order_id}", summary="Get a sales order", response_model=None)
 @with_route_context("sales_order.get")
 async def get_order(ctx: RouteContext, order_id: str) -> Response:
+  """One order with lines and derived quantities, and the proforma or offert it was created from (source_document)."""
   result = await load_sales_order(ctx.session, ctx.company_id, order_id)
   if not result.ok:
     return service_failure_response(result, ctx.log, ctx.request_id)
-  return _json({"data": result.order})
+  order = result.order or {}
+  # The row is a pointer, not the order: a failed read leaves it out.
+  source_document, error = await load_sales_order_source_document(ctx.session, ctx.company_id, order.get("source_invoice_id"))
+  if error is not None:
+    ctx.log.warning("sales order source document read failed", orderId=order_id, error=repr(error))
+  return _json({"data": {**order, "source_document": source_document}})
 
 
 @router.patch("/sales-orders/{order_id}", summary="Update a sales order", response_model=None)

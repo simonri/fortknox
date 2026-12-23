@@ -27,7 +27,6 @@ const AT_PREVIOUS_PIN: Record<string, string> = {
     "banking.delta.05",
   "apps/web/src/components/transactions/TransactionInboxCard.tsx":
     "banking.delta.06",
-  "apps/web/src/routes/_app/orders/index.tsx": "invoicing.delta.02",
   "apps/web/src/routes/_app/supplier-invoices/index.tsx": "purchasing.delta.02",
   "apps/web/src/components/extensions/general/InvoiceInboxWorkspace.tsx":
     "integrations_core.delta.03",

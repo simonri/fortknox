@@ -1,10 +1,10 @@
-// Port of Accounted's src/components/sales-orders/labels.ts (invoicing.web.07, ported early by invoicing.web.03).
+// Port of Accounted's src/components/sales-orders/labels.ts (invoicing.web.07; at the f55bc8614 pin by invoicing.delta.02).
 
 import type { SalesOrderProgress, SalesOrderStatus } from "@/types";
 
 /**
- * Presentation maps for kundorder status and progress. Chips mark exceptions
- * (design.md convention 5): a draft and a cancelled order deviate from the
+ * Presentation maps for kundorder status and progress. Chips mark exceptions:
+ * a draft and a cancelled order deviate from the
  * normal flow and get a Badge; confirmed and completed render as muted text.
  */
 export const STATUS_LABEL_KEY: Record<SalesOrderStatus, string> = {
@@ -32,15 +32,6 @@ export const INVOICING_LABEL_KEY: Record<SalesOrderProgress, string> = {
   partial: "invoicing_partial",
   full: "invoicing_full",
 };
-
-/** Today as an ISO calendar date in the browser's local timezone. */
-export function todayIso(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
 
 /** Renders a quantity without trailing zeros (2 -> "2", 2.5 -> "2,5" via toLocaleString). */
 export function formatQty(n: number | null | undefined): string {

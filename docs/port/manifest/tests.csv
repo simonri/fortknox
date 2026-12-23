@@ -419,19 +419,19 @@ src/app/api/inkorg/items/removed/__tests__/route.test.ts,test,documents,3,66,don
 src/app/api/inkorg/items/restore/__tests__/route.test.ts,test,documents,6,89,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestRestore); cases 6/6 (the it.each of 4 as one parametrized test)
 src/app/api/inkorg/portals/[id]/__tests__/route.test.ts,test,documents,9,125,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortal); cases 9/9 (5 read from the database)
 src/app/api/inkorg/portals/__tests__/route.test.ts,test,documents,11,159,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestPortals); cases 11/11 (7 read from the database)
-src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,invoicing,6,165,todo,
-src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,19,426,delta,delta b0b481b9d..f55bc8614: +79/-0; cases 14/14 (test_invoice_id_route.py TestPatch; the narrowed VAT rates are patched as the TS mocked them)
+src/app/api/invoices/[id]/__tests__/invoicer-issue.test.ts,test,invoicing,6,165,done,"cases 6/6 (test_invoicer_issue.py; the company-scoped session is auth's stub, recorded)"
+src/app/api/invoices/[id]/__tests__/patch.test.ts,test,invoicing,19,426,done,"delta b0b481b9d..f55bc8614: +79/-0; cases 19/19 (test_invoice_id_route.py TestPatch, TestPatchDeliveryAddress; the narrowed VAT rates are patched as the TS mocked them)"
 src/app/api/invoices/[id]/__tests__/route.test.ts,test,invoicing,10,289,done,cases 10/10 (test_invoice_id_route.py TestDelete and the credit-note/article PATCH cases)
 src/app/api/invoices/[id]/archived-pdf/__tests__/route.test.ts,test,invoicing,7,125,todo,
 src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,test,invoicing,5,92,todo,
 src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,invoicing,10,192,todo,
-src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,delta,delta b0b481b9d..f55bc8614: +8/-2; cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
+src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,done,delta b0b481b9d..f55bc8614: +8/-2; cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
 src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,invoicing,6,129,done,cases 6/6 (test_cancel_route.py)
 src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,todo,
 src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,todo,
 src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,todo,
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,30,810,delta,delta b0b481b9d..f55bc8614: +345/-10; cases 16/16 (test_convert_route.py)
-src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,491,delta,delta b0b481b9d..f55bc8614: +7/-2; cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
+src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,491,done,delta b0b481b9d..f55bc8614: +7/-2; cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
 src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9,148,todo,
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
 src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,test,invoicing,6,98,todo,
@@ -470,7 +470,7 @@ src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,17,504,del
 src/app/api/invoices/recurring/cron/__tests__/route-claim-races.test.ts,test,invoicing,31,874,todo,
 src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,test,invoicing,11,314,todo,
 src/app/api/invoices/recurring/cron/__tests__/route.test.ts,test,invoicing,38,872,delta,delta b0b481b9d..f55bc8614: +581/-16; cases 13/13 (test_recurring_run_and_cron.py TestRecurringCron/TestRecurringCronBillingPeriod; plus the hourly UTC trigger pinned)
-src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,104,delta,delta b0b481b9d..f55bc8614: +67/-126; cases 7/7 (test_invoice_reminders.py TestReminderActionGet; plus 4 POST cases the TS lacked)
+src/app/api/invoices/reminders/action/__tests__/route.test.ts,test,invoicing,5,104,done,delta b0b481b9d..f55bc8614: +67/-126; cases 5/5 (test_invoice_reminders.py TestReminderActionPost); brought to head early by invoicing.delta.02
 src/app/api/invoices/self-billed/__tests__/route.test.ts,test,invoicing,12,363,delta,delta b0b481b9d..f55bc8614: +32/-1; cases 10/10 (test_self_billed_route.py; the VAT rules and the verifikat are real; one case patches the permitted set as the TS mocked it)
 src/app/api/koppla/__tests__/routes.test.ts,test,banking,18,329,todo,
 src/app/api/kpi/preferences/__tests__/route.test.ts,test,reports,14,237,todo,
@@ -651,8 +651,8 @@ src/app/api/salary/tax-tables/status/__tests__/route.test.ts,test,salary,3,61,to
 src/app/api/salary/vacation-liability/__tests__/routes.test.ts,test,salary,12,158,todo,
 src/app/api/sales-orders/__tests__/create-invoice.test.ts,test,invoicing,10,208,done,cases 10/10 (test_sales_order_routes.py TestCreateInvoice; the mocked builder is the real one; the over-invoice trigger fires on a competing invoice)
 src/app/api/sales-orders/__tests__/deliver.test.ts,test,invoicing,9,159,done,cases 9/9 (test_sales_order_routes.py TestDeliver)
-src/app/api/sales-orders/__tests__/id-route.test.ts,test,invoicing,21,343,delta,"delta b0b481b9d..f55bc8614: +39/-2; cases 18/19 (test_sales_order_routes.py TestGet/TestPatch/TestDelete; the FK refusals are real cancelled invoices still linked). Dropped: 'treats a null delete result as the same conflict', unreachable against Postgres: DELETE ... RETURNING always yields a (possibly empty) list, never null"
-src/app/api/sales-orders/__tests__/route.test.ts,test,invoicing,13,209,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 12/12 (test_sales_order_routes.py TestList/TestCreate)
+src/app/api/sales-orders/__tests__/id-route.test.ts,test,invoicing,21,343,done,"delta b0b481b9d..f55bc8614: +39/-2; cases 20/21 (test_sales_order_routes.py TestGet/TestPatch/TestDelete; the FK refusals are real cancelled invoices still linked). Dropped: 'treats a null delete result as the same conflict', unreachable against Postgres: DELETE ... RETURNING always yields a (possibly empty) list, never null; brought to head early by invoicing.delta.02"
+src/app/api/sales-orders/__tests__/route.test.ts,test,invoicing,13,209,done,delta b0b481b9d..f55bc8614: +10/-0; cases 13/13 (test_sales_order_routes.py TestList/TestCreate); brought to head early by invoicing.delta.02
 src/app/api/sales-orders/__tests__/transition.test.ts,test,invoicing,8,126,done,cases 8/8 (test_sales_order_routes.py TestTransition)
 src/app/api/sandbox/cleanup/cron/__tests__/route.test.ts,test,onboarding,11,307,todo,
 src/app/api/sandbox/seed/__tests__/articles.test.ts,test,onboarding,8,96,todo,
@@ -3460,12 +3460,12 @@ src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,13,130,delta,del
 src/lib/invoices/__tests__/open-invoice-search.test.ts,test,invoicing,20,341,todo,
 src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,invoicing,3,72,todo,
 src/lib/invoices/__tests__/overdue.test.ts,test,invoicing,26,294,todo,
-src/lib/invoices/__tests__/paid-at-issue.test.ts,test,invoicing,8,49,todo,
+src/lib/invoices/__tests__/paid-at-issue.test.ts,test,invoicing,8,49,done,cases 8/8 (test_paid_at_issue.py); ported early by invoicing.delta.02
 src/lib/invoices/__tests__/paid-at.test.ts,test,invoicing,2,27,done,cases 2/2 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/paid-events.test.ts,test,invoicing,6,127,done,cases 6/6 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/part-invoice-suggestions.test.ts,test,invoicing,12,221,todo,
 src/lib/invoices/__tests__/payment-confirmation.test.ts,test,invoicing,6,36,delta,delta b0b481b9d..f55bc8614: +4/-0; cases 5/5 (test_api07_early_lib_tests.py)
-src/lib/invoices/__tests__/payment-date.test.ts,test,invoicing,3,21,todo,
+src/lib/invoices/__tests__/payment-date.test.ts,test,invoicing,3,21,done,cases 3/3 (test_paid_at_issue.py); ported early by invoicing.delta.02
 src/lib/invoices/__tests__/payment-history-gap.test.ts,test,invoicing,10,148,delta,delta b0b481b9d..f55bc8614: +1/-1; cases 10/10 (test_api07_libs.py)
 src/lib/invoices/__tests__/payment-qr.test.ts,test,invoicing,40,409,delta,delta b0b481b9d..f55bc8614: +72/-2; cases 33/33 (test_payment_qr.py)
 src/lib/invoices/__tests__/payment-reference-fields.test.ts,test,invoicing,10,216,todo,
@@ -4155,7 +4155,7 @@ src/lib/reference-data/__tests__/fiscal-scope.test.ts,test,ledger,19,148,done,de
 src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,done,apps/web/src/lib/reference-data/keep-row.test.ts; ported early by ledger.delta.02; cases 4/4
 src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 6/6
 src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 4/4
-src/lib/reminders/__tests__/answer.test.ts,test,invoicing,10,158,todo,
+src/lib/reminders/__tests__/answer.test.ts,test,invoicing,10,158,done,"cases 9/10 (test_invoice_reminders.py TestLoadReminderAnswer, TestRecordReminderAnswer). Dropped: 'keeps the answer without the note while the note column is not there yet': the column exists in every Fortknox database; ported early by invoicing.delta.02"
 src/lib/reminders/__tests__/automatic.test.ts,test,invoicing,9,98,todo,
 src/lib/reminders/__tests__/batch-commit.test.ts,test,invoicing,6,133,todo,
 src/lib/reminders/__tests__/batch-dialog.test.ts,test,invoicing,16,214,todo,
@@ -4469,7 +4469,7 @@ src/lib/sales-orders/__tests__/progress.test.ts,test,invoicing,22,201,done,cases
 src/lib/sales-orders/__tests__/register-delivery.test.ts,test,invoicing,13,330,done,cases 13/13 (test_sales_order_services.py TestRegisterSalesOrderDelivery; the null update result is a line deleted after the read)
 src/lib/sales-orders/__tests__/result.test.ts,test,invoicing,8,83,done,"cases 8/8 (test_sales_order_libs.py TestCodeFromPgError, TestFail)"
 src/lib/sales-orders/__tests__/transitions.test.ts,test,invoicing,11,173,done,cases 11/11 (test_sales_order_services.py TestTransitionSalesOrder; the lost race is a competing status write)
-src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,25,549,delta,"delta b0b481b9d..f55bc8614: +38/-1; cases 23/23 (test_sales_order_services.py TestUpdateSalesOrder, TestCreateSalesOrder, TestHasOpenInvoices)"
+src/lib/sales-orders/__tests__/write.test.ts,test,invoicing,25,549,done,"delta b0b481b9d..f55bc8614: +38/-1; cases 25/25 (test_sales_order_services.py TestUpdateSalesOrder, TestCreateSalesOrder, TestHasOpenInvoices); brought to head early by invoicing.delta.02"
 src/lib/sandbox/__tests__/cleanup-failure.test.ts,test,onboarding,2,48,todo,
 src/lib/sandbox/__tests__/demo-pages.test.ts,test,onboarding,3,19,todo,
 src/lib/sandbox/__tests__/ensure-agent.test.ts,test,onboarding,4,36,todo,

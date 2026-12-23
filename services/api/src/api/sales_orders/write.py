@@ -99,10 +99,11 @@ async def create_sales_order(
         await session.execute(
           text("""
             INSERT INTO sales_orders (company_id, user_id, customer_id, customer_type_snapshot, customer_vat_validated_snapshot, status,
-                                      source_invoice_id, order_date, requested_delivery_date, currency, your_reference, our_reference, notes,
+                                      source_invoice_id, order_date, requested_delivery_date, currency, your_reference, our_reference,
+                                      invoice_marking, notes,
                                       default_dimensions, subtotal, vat_amount, total)
             VALUES (CAST(:c AS uuid), CAST(:u AS uuid), CAST(:customer AS uuid), :ctype, :cvat, 'draft', CAST(:source AS uuid),
-                    CAST(CAST(:order_date AS text) AS date), CAST(CAST(:delivery AS text) AS date), :currency, :yref, :oref, :notes,
+                    CAST(CAST(:order_date AS text) AS date), CAST(CAST(:delivery AS text) AS date), :currency, :yref, :oref, :marking, :notes,
                     CAST(:dims AS jsonb), :subtotal, :vat, :total)
             RETURNING id
           """),
@@ -118,6 +119,7 @@ async def create_sales_order(
             "currency": input_.get("currency") or "SEK",
             "yref": input_.get("your_reference"),
             "oref": input_.get("our_reference"),
+            "marking": input_.get("invoice_marking"),
             "notes": input_.get("notes"),
             "dims": json.dumps(input_.get("default_dimensions") or {}),
             "subtotal": _numeric(lines.totals["subtotal"]),
@@ -267,7 +269,17 @@ async def update_sales_order(session: AsyncSession, *, company_id: Any, order_id
     "vat_amount": _numeric(totals["vat_amount"]),
     "total": _numeric(totals["total"]),
   }
-  for key in ("customer_id", "order_date", "requested_delivery_date", "currency", "your_reference", "our_reference", "notes", "default_dimensions"):
+  for key in (
+    "customer_id",
+    "order_date",
+    "requested_delivery_date",
+    "currency",
+    "your_reference",
+    "our_reference",
+    "invoice_marking",
+    "notes",
+    "default_dimensions",
+  ):
     if key in input_:
       sets[key] = json.dumps(input_[key]) if key == "default_dimensions" else input_[key]
   casts = {"customer_id": "uuid", "order_date": "date", "requested_delivery_date": "date", "default_dimensions": "jsonb"}

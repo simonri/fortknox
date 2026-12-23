@@ -1,9 +1,10 @@
 "use client";
 
-// Port of Accounted's src/components/orders/CreateInvoiceFromOrderDialog.tsx (invoicing.web.07), ported at the pin
-// b0b481b9d. Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter and
-// next-intl is use-intl. POST /webshop-orders/{id}/create-invoice is webshops' route, not ported yet
-// (stubs/invoicing.csv), so the confirm answers 404 and the dialog toasts the failure until it lands.
+// Port of Accounted's src/components/orders/CreateInvoiceFromOrderDialog.tsx (invoicing.web.07), at the f55bc8614 pin
+// by invoicing.delta.02. Fortknox: fetch('/api/...') goes through apiFetch, next/navigation's router is useAppRouter
+// and next-intl is use-intl. POST /webshop-orders/{id}/create-invoice and GET /extensions/ext/shopify/orders/{id}/
+// customer are webshops' routes, not ported yet (stubs/invoicing.csv): until they land the confirm toasts the failure
+// and the contact lookup reads as unavailable.
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -15,16 +16,23 @@ import {
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
 import { VTD_CLASS, VTH_CLASS } from "@fortknox/ui/components/dry-table";
+import { Input } from "@fortknox/ui/components/input";
+import { Label } from "@fortknox/ui/components/label";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { useState } from "react";
+import type { ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import CustomerCombobox from "@/components/customers/CustomerCombobox";
+import { AttnLine } from "@/components/ui/attn-line";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAppRouter } from "@/lib/navigation/app-router";
-import { cn, formatCurrency } from "@/lib/utils";
+import { useCustomers } from "@/lib/reference-data/hooks";
+import { cn, formatCurrency, formatDate, formatRowAmount } from "@/lib/utils";
+import { defaultEntryDate } from "@/lib/webshop-orders/booking-lines";
 import type { WebshopOrder } from "@/types";
 
 interface CreateInvoiceFromOrderDialogProps {
@@ -32,6 +40,51 @@ interface CreateInvoiceFromOrderDialogProps {
   onOpenChange: (open: boolean) => void;
   order: WebshopOrder;
   onCreated: () => void;
+  /**
+   * Skapa kontantfaktura (crm#2322): the draft is dated the day the order was
+   * paid and opens with the kontantfaktura confirm, where the account the
+   * store books the payment method to is chosen (crm#2323).
+   */
+  paidAtIssue?: boolean;
+}
+
+/** The new customer as typed or prefilled in the dialog. */
+interface CustomerDraft {
+  name: string;
+  company: string;
+  email: string;
+}
+
+/**
+ * The Shopify contact lookup: idle until it runs, `withheld` when the store
+ * did not share the customer's name, `unavailable` when it could not answer
+ * (extension off, store disconnected, Shopify down).
+ */
+type ContactLookup = "idle" | "loading" | "ready" | "withheld" | "unavailable";
+
+/** The Shopify extension's on-demand answer (GET .../orders/:id/customer). */
+interface ShopifyContactAnswer {
+  name: string | null;
+  company: string | null;
+  email: string | null;
+  withheld: string[];
+}
+
+const EMPTY_DRAFT: CustomerDraft = { name: "", company: "", email: "" };
+// Light client check; the route validates the address properly.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * A Shopify order row carries no names by design (crm#1032), so the
+ * customer is confirmed here instead of taken from the row.
+ */
+function needsCustomerInput(order: WebshopOrder): boolean {
+  return (
+    order.platform === "shopify" &&
+    !order.customer_company &&
+    !order.customer_name &&
+    !order.customer_email
+  );
 }
 
 /**
@@ -40,12 +93,19 @@ interface CreateInvoiceFromOrderDialogProps {
  * to review before sending. The customer is matched by e-mail or created from
  * the order's billing snapshot server-side; the scraped orgnr is shown here
  * for the user to eyeball since it never auto-lands on legal invoice fields.
+ *
+ * For a Shopify order the billing contact is fetched from the store when the
+ * dialog opens (core calls the extension route by URL, never by import; with
+ * the extension off the fetch simply fails and the fields start empty). The
+ * user confirms or edits it, or picks an existing customer; the contact is
+ * only ever stored on the customer the invoice is created for.
  */
 export default function CreateInvoiceFromOrderDialog({
   open,
   onOpenChange,
   order,
   onCreated,
+  paidAtIssue = false,
 }: CreateInvoiceFromOrderDialogProps) {
   const t = useTranslations("webshop_orders");
   const locale = useLocale() as ErrorLocale;
@@ -53,8 +113,85 @@ export default function CreateInvoiceFromOrderDialog({
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
+  const confirmCustomer = needsCustomerInput(order);
+  // '' = a new customer from the fields below.
+  const [customerId, setCustomerId] = useState("");
+  const [draft, setDraft] = useState<CustomerDraft>(EMPTY_DRAFT);
+  const [lookup, setLookup] = useState<ContactLookup>("idle");
+  // Bumped by the retry action after a failed lookup: fetches again without
+  // clearing what the user typed meanwhile.
+  const [lookupAttempt, setLookupAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!open || !confirmCustomer) return;
+    setCustomerId("");
+    setDraft(EMPTY_DRAFT);
+  }, [open, confirmCustomer, order.id]);
+
+  useEffect(() => {
+    if (!open || !confirmCustomer) return;
+    let cancelled = false;
+    setLookup("loading");
+    apiFetch(`/extensions/ext/shopify/orders/${order.id}/customer`)
+      .then(async (res) =>
+        res.ok ? ((await res.json()) as ShopifyContactAnswer) : null,
+      )
+      .then((answer) => {
+        if (cancelled) return;
+        if (!answer) {
+          setLookup("unavailable");
+          return;
+        }
+        // On a retry, a field the store leaves empty keeps what the user typed.
+        setDraft((typed) => ({
+          name: answer.name ?? typed.name,
+          company: answer.company ?? typed.company,
+          email: answer.email ?? typed.email,
+        }));
+        setLookup(
+          answer.withheld.includes("name") && !answer.name && !answer.company
+            ? "withheld"
+            : "ready",
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setLookup("unavailable");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, confirmCustomer, order.id, lookupAttempt]);
+
   const customerLabel =
     order.customer_company || order.customer_name || t("invoice_no_customer");
+
+  const newCustomer = confirmCustomer && customerId === "";
+  const draftMissingName =
+    newCustomer && !draft.name.trim() && !draft.company.trim();
+  const draftEmailInvalid =
+    newCustomer &&
+    draft.email.trim() !== "" &&
+    !EMAIL_RE.test(draft.email.trim());
+  const blocked =
+    (newCustomer && lookup === "loading") ||
+    draftMissingName ||
+    draftEmailInvalid;
+
+  function requestBody(): Record<string, unknown> {
+    const kind = paidAtIssue ? { paid_at_issue: true } : {};
+    if (!confirmCustomer) return kind;
+    if (customerId) return { ...kind, customer_id: customerId };
+    return {
+      ...kind,
+      customer: {
+        name: draft.name.trim() || null,
+        company: draft.company.trim() || null,
+        email: draft.email.trim() || null,
+      },
+    };
+  }
+  // The kontantfaktura's date, the day Bokför books the same order.
+  const paidDay = formatDate(defaultEntryDate(order));
 
   async function handleCreate() {
     setSubmitting(true);
@@ -62,7 +199,7 @@ export default function CreateInvoiceFromOrderDialog({
       const res = await apiFetch(`/webshop-orders/${order.id}/create-invoice`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(requestBody()),
       });
       const json = (await res.json()) as { invoice_id?: string };
       if (!res.ok || !json.invoice_id) {
@@ -76,8 +213,14 @@ export default function CreateInvoiceFromOrderDialog({
         });
         return;
       }
-      toast({ title: t("invoice_created") });
       onCreated();
+      if (paidAtIssue) {
+        // The draft with the kontantfaktura confirm open: nothing is issued
+        // or booked until the user confirms there.
+        router.push(`/invoices/${json.invoice_id}/edit?intent=issue_paid`);
+        return;
+      }
+      toast({ title: t("invoice_created") });
       router.push(`/invoices/${json.invoice_id}`);
     } catch {
       toast({ title: t("invoice_create_failed"), variant: "destructive" });
@@ -88,31 +231,55 @@ export default function CreateInvoiceFromOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent size="form">
         <DialogHeader>
           {/* data-ph-mask: order number and customer name are user data */}
           <DialogTitle data-ph-mask="">
-            {t("invoice_title", { number: order.order_number })}
+            {t(paidAtIssue ? "cash_invoice_title" : "invoice_title", {
+              number: order.order_number,
+            })}
           </DialogTitle>
           <DialogDescription data-ph-mask="">
-            {t("invoice_description", { customer: customerLabel })}
+            {paidAtIssue
+              ? confirmCustomer
+                ? t("cash_invoice_description_confirm", { date: paidDay })
+                : t("cash_invoice_description", {
+                    customer: customerLabel,
+                    date: paidDay,
+                  })
+              : confirmCustomer
+                ? t("invoice_description_confirm")
+                : t("invoice_description", { customer: customerLabel })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
-          <div className="space-y-1">
-            <div>{customerLabel}</div>
-            {order.customer_email && (
-              <div className="text-muted-foreground">
-                {order.customer_email}
-              </div>
-            )}
-            {order.customer_orgnr && (
-              <div className="text-muted-foreground">
-                {t("invoice_orgnr_hint", { orgnr: order.customer_orgnr })}
-              </div>
-            )}
-          </div>
+          {confirmCustomer ? (
+            <OrderInvoiceCustomerFields
+              customerId={customerId}
+              onCustomerIdChange={setCustomerId}
+              draft={draft}
+              onDraftChange={setDraft}
+              lookup={lookup}
+              onRetryLookup={() => setLookupAttempt((n) => n + 1)}
+              missingName={draftMissingName}
+              invalidEmail={draftEmailInvalid}
+            />
+          ) : (
+            <div className="space-y-1">
+              <div>{customerLabel}</div>
+              {order.customer_email && (
+                <div className="text-muted-foreground">
+                  {order.customer_email}
+                </div>
+              )}
+              {order.customer_orgnr && (
+                <div className="text-muted-foreground">
+                  {t("invoice_orgnr_hint", { orgnr: order.customer_orgnr })}
+                </div>
+              )}
+            </div>
+          )}
 
           {order.line_items.length > 0 && (
             <table className="w-full border-collapse text-[13px]">
@@ -132,7 +299,7 @@ export default function CreateInvoiceFromOrderDialog({
                       {item.quantity} × {item.name}
                     </td>
                     <td className={cn(VTD_CLASS, "text-right tabular-nums")}>
-                      {formatCurrency(
+                      {formatRowAmount(
                         item.total + item.total_tax,
                         order.currency,
                       )}
@@ -159,11 +326,160 @@ export default function CreateInvoiceFromOrderDialog({
           >
             {t("cancel")}
           </Button>
-          <Button onClick={handleCreate} disabled={submitting}>
-            {submitting ? t("invoice_creating") : t("invoice_confirm")}
+          <Button onClick={handleCreate} disabled={submitting || blocked}>
+            {submitting
+              ? t("invoice_creating")
+              : t(paidAtIssue ? "cash_invoice_confirm" : "invoice_confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface OrderInvoiceCustomerFieldsProps {
+  customerId: string;
+  onCustomerIdChange: (id: string) => void;
+  draft: CustomerDraft;
+  onDraftChange: (draft: CustomerDraft) => void;
+  lookup: ContactLookup;
+  onRetryLookup: () => void;
+  missingName: boolean;
+  invalidEmail: boolean;
+}
+
+/**
+ * Pick an existing customer, or confirm the new one prefilled from the
+ * store. Its own component so only these orders load the customer register.
+ */
+function OrderInvoiceCustomerFields({
+  customerId,
+  onCustomerIdChange,
+  draft,
+  onDraftChange,
+  lookup,
+  onRetryLookup,
+  missingName,
+  invalidEmail,
+}: OrderInvoiceCustomerFieldsProps) {
+  const t = useTranslations("webshop_orders");
+  const tc = useTranslations("common");
+  const { customers, isLoading } = useCustomers();
+  const fetching = lookup === "loading";
+  // The withheld and unavailable lines already ask for the customer; no
+  // second hint then.
+  const showRequired =
+    missingName &&
+    !fetching &&
+    lookup !== "withheld" &&
+    lookup !== "unavailable";
+  const set =
+    (field: keyof CustomerDraft) => (e: ChangeEvent<HTMLInputElement>) =>
+      onDraftChange({ ...draft, [field]: e.target.value });
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label htmlFor="order-invoice-customer" className="text-xs">
+          {t("invoice_customer_label")}
+        </Label>
+        <CustomerCombobox
+          id="order-invoice-customer"
+          value={customerId}
+          customers={customers}
+          onChange={onCustomerIdChange}
+          loading={isLoading}
+          placeholder={t("invoice_customer_search")}
+          noneLabel={t("invoice_customer_new")}
+        />
+      </div>
+
+      {customerId === "" && (
+        <div className="space-y-3">
+          {fetching && (
+            <p className="text-xs text-muted-foreground">
+              {t("invoice_customer_fetching")}
+            </p>
+          )}
+          {lookup === "withheld" && (
+            <AttnLine>{t("invoice_customer_withheld")}</AttnLine>
+          )}
+          {lookup === "unavailable" && (
+            <AttnLine action={{ label: tc("retry"), onClick: onRetryLookup }}>
+              {t("invoice_customer_unavailable")}
+            </AttnLine>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="order-invoice-customer-name" className="text-xs">
+                {t("invoice_customer_name")}
+              </Label>
+              <Input
+                id="order-invoice-customer-name"
+                data-ph-mask=""
+                autoComplete="off"
+                value={draft.name}
+                onChange={set("name")}
+                disabled={fetching}
+                aria-describedby={
+                  showRequired ? "order-invoice-customer-name-hint" : undefined
+                }
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <Label
+                htmlFor="order-invoice-customer-company"
+                className="text-xs"
+              >
+                {t("invoice_customer_company")}
+              </Label>
+              <Input
+                id="order-invoice-customer-company"
+                data-ph-mask=""
+                autoComplete="off"
+                value={draft.company}
+                onChange={set("company")}
+                disabled={fetching}
+              />
+            </div>
+          </div>
+          {showRequired && (
+            <p
+              id="order-invoice-customer-name-hint"
+              className="text-xs text-muted-foreground"
+            >
+              {t("invoice_customer_required")}
+            </p>
+          )}
+          <div className="space-y-1">
+            <Label htmlFor="order-invoice-customer-email" className="text-xs">
+              {t("invoice_customer_email")}
+            </Label>
+            <Input
+              id="order-invoice-customer-email"
+              type="email"
+              data-ph-mask=""
+              autoComplete="off"
+              value={draft.email}
+              onChange={set("email")}
+              disabled={fetching}
+              aria-invalid={invalidEmail}
+              aria-describedby={
+                invalidEmail ? "order-invoice-customer-email-error" : undefined
+              }
+            />
+            {invalidEmail && (
+              <p
+                id="order-invoice-customer-email-error"
+                className="text-xs text-destructive"
+                role="alert"
+              >
+                {t("invoice_customer_email_invalid")}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

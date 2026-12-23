@@ -1,14 +1,13 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/orders/page.tsx (invoicing.web.02); its loading.tsx is the route's
-// pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api),
-// next/link is the router's Link, next/dynamic is lib/dynamic and next-intl is use-intl. The /webshop-orders routes are
-// the webshops module's and not ported yet, so the list answers 404 and the page shows its load-failed state until
-// they land.
+// Port of Accounted's src/app/(dashboard)/orders/page.tsx (invoicing.web.02; at the f55bc8614 pin by
+// invoicing.delta.02); its loading.tsx is the route's pendingComponent (ListPageSkeleton). Fortknox: fetch('/api/...')
+// goes through apiFetch (the API path minus /api), next/link is the router's Link, next/dynamic is lib/dynamic and
+// next-intl is use-intl. The /webshop-orders routes are the webshops module's and not ported yet, so the list answers
+// 404 and the page shows its load-failed state until they land.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
-import { Checkbox } from "@fortknox/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,9 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import {
-  CHECKBOX_REVEAL_CLASS,
   HOVER_REVEAL_CLASS,
-  QUIET_LINK_CLASS,
+  RowSelectCheckbox,
   TD_CLASS,
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
@@ -26,21 +24,30 @@ import { PageHeader } from "@fortknox/ui/components/page-header";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MoreHorizontal, ShoppingCart } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ContextPicker } from "@/components/common/ContextPicker";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EllipsisHorizontalIcon, ShoppingCartIcon } from "@/components/icons";
+import { BulkSelectionBar } from "@/components/ui/bulk-selection-bar";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { LateReveal } from "@/components/ui/late-reveal";
 import { dynamic } from "@/lib/dynamic";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useBulkSelection } from "@/lib/hooks/use-bulk-selection";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
-import { useRangeSelect } from "@/lib/hooks/use-range-select";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
+import { getCountryName } from "@/lib/vat/country-codes";
+import {
+  isCancelledWithoutRefund,
+  isVoidable,
+  isVoidOutdated,
+  webshopOrderBookingStatus,
+} from "@/lib/webshop-orders/booking-status";
 import type { WebshopOrder, WebshopStoreSettings } from "@/types";
 
 export const Route = createFileRoute("/_app/orders/")({
@@ -65,20 +72,46 @@ const BulkOrderBookingDialog = dynamic(
   () => import("@/components/orders/BulkOrderBookingDialog"),
 );
 
+/** A row of GET /api/webshop-orders: the order and whether a storno released it. */
+type OrderListRow = WebshopOrder & { booking_released?: boolean };
+
+/**
+ * Where a row's verifikat leaves it. A storno releases the order from the
+ * verifikat it names (booking_released, isWebshopBookingReleased): it is not
+ * booked and books again with Bokför, while Skapa faktura, Skapa
+ * kontantfaktura, the mark and the void (isVoidable) stay closed as long as it
+ * names one, since deleting the storno posts that verifikat again.
+ */
+function bookingOf(order: OrderListRow): {
+  booked: boolean;
+  namesVerifikat: boolean;
+} {
+  return {
+    booked:
+      webshopOrderBookingStatus(order, {
+        released: order.booking_released === true,
+      }) === "booked",
+    namesVerifikat: order.journal_entry_id !== null,
+  };
+}
+
 /**
  * A row can join the bulk sweep exactly when its single-row Bokför button
  * would render: unbooked, uninvoiced, not marked as booked outside the
  * integration, and either a refund or a paid order. Legacy-overlap rows stay
  * selectable on purpose: the server guard decides and the per-order failure
- * report explains (no dead-end soft guard).
+ * report explains (no dead-end soft guard). An order the store cancelled
+ * without a refund is left out: the sweep refuses it, and its row offers
+ * Markera som makulerad instead (Bokför sits in its menu).
  */
-function isBulkBookable(order: WebshopOrder, canWrite: boolean): boolean {
+function isBulkBookable(order: OrderListRow, canWrite: boolean): boolean {
   return (
     canWrite &&
-    order.journal_entry_id === null &&
+    !bookingOf(order).booked &&
     order.invoice_id === null &&
     order.manually_booked_at === null &&
-    (order.row_type === "refund" || order.is_paid)
+    (order.row_type === "refund" || order.is_paid) &&
+    !isCancelledWithoutRefund(order)
   );
 }
 
@@ -113,7 +146,7 @@ function OrdersPage() {
   const errorLocale = useLocale() as ErrorLocale;
   const { canWrite } = useCanWrite();
   const { toast } = useToast();
-  const [rows, setRows] = useState<WebshopOrder[]>([]);
+  const [rows, setRows] = useState<OrderListRow[]>([]);
   const [stores, setStores] = useState<StoreFacet[]>([]);
   const [settings, setSettings] = useState<WebshopStoreSettings[]>([]);
   const [count, setCount] = useState(0);
@@ -128,8 +161,9 @@ function OrdersPage() {
   const [invoicingOrder, setInvoicingOrder] = useState<WebshopOrder | null>(
     null,
   );
+  // Skapa kontantfaktura (crm#2322) opens the same dialog for a cash invoice.
+  const [invoicingPaid, setInvoicingPaid] = useState(false);
   const [markingOrder, setMarkingOrder] = useState<WebshopOrder | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // Snapshot of the selection the bulk dialog opened with: the list refresh
   // after a partial failure clears the live selection, but the dialog must
   // keep showing its per-order report.
@@ -137,9 +171,6 @@ function OrdersPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    // A reload changes which rows exist and which are still bookable
-    // (tab/page/store switch, or a completed sweep): start selection over.
-    setSelectedIds(new Set());
     try {
       const storeParam = storeScope
         ? `&store_scope=${encodeURIComponent(storeScope)}`
@@ -149,7 +180,7 @@ function OrdersPage() {
       );
       if (!res.ok) throw new Error(`list failed: ${res.status}`);
       const json = (await res.json()) as {
-        data: WebshopOrder[];
+        data: OrderListRow[];
         count: number | null;
         stores: StoreFacet[];
       };
@@ -168,6 +199,12 @@ function OrdersPage() {
 
   useEffect(() => {
     void load();
+  }, [load]);
+  // The list the page shows now: an action that finishes after a filter
+  // change refreshes the new filter, not the one it started under.
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
   }, [load]);
 
   useEffect(() => {
@@ -229,19 +266,82 @@ function OrdersPage() {
     [load, t, toast, errorLocale],
   );
 
+  // Markera som makulerad: an order the store cancelled leaves Att bokföra
+  // without a verifikat. Undone like the booked mark (unmarkOrder).
+  const voidOrder = useCallback(
+    async (order: WebshopOrder) => {
+      try {
+        const res = await apiFetch(`/webshop-orders/${order.id}/mark-booked`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voided: true }),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || json?.error) {
+          toast({
+            title: t("void_failed"),
+            description: getErrorMessage(json, {
+              context: "transaction",
+              statusCode: res.status,
+              locale: errorLocale,
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        toast({ title: t("void_done", { number: order.order_number }) });
+        void loadRef.current();
+      } catch {
+        toast({ title: t("void_failed"), variant: "destructive" });
+      }
+    },
+    [t, toast, errorLocale],
+  );
+
+  // A booked order whose verifikat lacks its orderunderlag (archiving never
+  // fails a booking) gets it here. Idempotent: a verifikat that already has
+  // one answers already_attached and nothing is filed twice.
+  const createUnderlag = useCallback(
+    async (order: WebshopOrder) => {
+      try {
+        const res = await apiFetch(`/webshop-orders/${order.id}/underlag`, {
+          method: "POST",
+        });
+        const json = (await res.json().catch(() => null)) as {
+          data?: { already_attached: boolean };
+        } | null;
+        if (!res.ok || !json?.data) {
+          toast({
+            title: t("underlag_create_failed"),
+            description: getErrorMessage(json, {
+              context: "transaction",
+              statusCode: res.status,
+              locale: errorLocale,
+            }),
+            variant: "destructive",
+          });
+          return;
+        }
+        toast({
+          title: json.data.already_attached
+            ? t("underlag_already_attached")
+            : t("underlag_attached"),
+        });
+      } catch {
+        toast({ title: t("underlag_create_failed"), variant: "destructive" });
+      }
+    },
+    [t, toast, errorLocale],
+  );
+
   const selectableIds = visibleRows
     .filter((o) => isBulkBookable(o, canWrite))
     .map((o) => o.id);
 
-  const range = useRangeSelect({
-    visibleIds: selectableIds,
-    selectedIds,
-    setSelectedIds,
-  });
-  const toggleSelect = useCallback(
-    (id: string, extend?: boolean) => range.toggle(id, extend),
-    [range],
-  );
+  // A tab, page or store switch, or a sweep that books rows, changes which
+  // rows are bookable: the selection follows (useBulkSelection prunes).
+  const selection = useBulkSelection(selectableIds);
+  const { selectedIds, toggle: toggleSelect } = selection;
 
   const openBulkBooking = useCallback(() => {
     setBulkOrders(rows.filter((o) => selectedIds.has(o.id)));
@@ -296,31 +396,36 @@ function OrdersPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="hidden h-3.5 w-16 md:block" />
+              <Skeleton className="ml-auto h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-16" />
+            </div>
+          ))}
+        </LateReveal>
       ) : loadFailed ? (
-        <div className="space-y-4 py-8 text-center">
-          <p className="text-sm text-muted-foreground">{t("load_failed")}</p>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
-            {t("retry")}
-          </Button>
-        </div>
+        <LoadError title={t("load_failed_title")} onRetry={() => void load()} />
       ) : visibleRows.length === 0 && (tab !== "all" || storeScope) ? (
         // Filtered to nothing: the orders exist, so no connect-your-shop CTA.
         // A live region so a filter change that empties the list is announced.
-        <div role="status" aria-live="polite">
-          <EmptyState
-            icon={ShoppingCart}
-            title={t("empty_filtered_title")}
-            description={t("empty_filtered_description")}
-          />
-        </div>
+        <p
+          role="status"
+          aria-live="polite"
+          className="py-3 text-[13px] text-muted-foreground"
+        >
+          {t("empty_filtered_title")}
+        </p>
       ) : visibleRows.length === 0 ? (
         <EmptyState
-          icon={ShoppingCart}
+          icon={ShoppingCartIcon}
           title={t("empty_title")}
           description={t("empty_description")}
           actionLabel={t("empty_action")}
@@ -333,54 +438,35 @@ function OrdersPage() {
         <div className="stagger-enter">
           {/* Bulkbar (transactions-page pattern): hidden until at least one
               bookable order is selected via the hover checkboxes. */}
-          {selectedIds.size > 0 && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-1 py-2.5 text-[12.5px] animate-fade-in">
-              <span className="whitespace-nowrap">
-                <strong className="font-semibold tabular-nums">
-                  {selectedIds.size}
-                </strong>{" "}
-                {t("bulk_selected", { count: selectedIds.size })}
-              </span>
-              <Button size="sm" onClick={openBulkBooking}>
-                {t("bulk_book_selected")}
-              </Button>
-              {selectedIds.size < selectableIds.length && (
-                <button
-                  type="button"
-                  className={QUIET_LINK_CLASS}
-                  onClick={() => {
-                    setSelectedIds(new Set(selectableIds));
-                    range.resetAnchor();
-                  }}
-                >
-                  {t("bulk_select_all", { count: selectableIds.length })}
-                </button>
-              )}
-              <button
-                type="button"
-                className={QUIET_LINK_CLASS}
-                onClick={() => {
-                  setSelectedIds(new Set());
-                  range.resetAnchor();
-                }}
-              >
-                {t("bulk_clear")}
-              </button>
-            </div>
-          )}
-          {/* Negative margin + matching padding: lets the hover-revealed
-              selection checkbox hang into the page margins without being
-              clipped by the overflow container (transactions-page pattern). */}
-          <div className="-mx-5 overflow-x-auto px-5 md:-mx-8 md:px-8">
+          <BulkSelectionBar
+            selection={selection}
+            selectableCount={selectableIds.length}
+            countLabel={t("bulk_selected", { count: selectedIds.size })}
+            selectAllLabel={t("bulk_select_all", {
+              count: selectableIds.length,
+            })}
+            clearLabel={t("bulk_clear")}
+          >
+            <Button onClick={openBulkBooking}>{t("bulk_book_selected")}</Button>
+          </BulkSelectionBar>
+          {/* Negative margin: the list bleeds 8px past the gutter, and the
+              scroller reaches exactly the panel padding. The scroller clips
+              whatever hangs outside the table, so the selection checkbox
+              has a column of its own (transactions-page pattern). */}
+          <div className="-mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Accounted's decorative selection-column header, kept as is */}
-                  <th className={cn(TH_CLASS, "w-0 !p-0")} aria-hidden="true" />
-                  <th className={TH_CLASS}>{t("col_date")}</th>
+                  <th
+                    className={cn(TH_CLASS, "w-7 !pl-0 !pr-2")}
+                    aria-hidden="true"
+                  />
+                  <th className={cn(TH_CLASS, "!pl-0")}>{t("col_date")}</th>
                   <th className={TH_CLASS}>{t("col_order")}</th>
                   {multiStore && <th className={TH_CLASS}>{t("col_store")}</th>}
                   <th className={TH_CLASS}>{t("col_customer")}</th>
+                  <th className={TH_CLASS}>{t("col_country")}</th>
                   <th className={TH_CLASS}>{t("col_payment_method")}</th>
                   <th className={cn(TH_CLASS, "text-right")}>
                     {t("col_total")}
@@ -400,9 +486,18 @@ function OrdersPage() {
                     isSelected={selectedIds.has(order.id)}
                     onToggleSelect={toggleSelect}
                     onBook={() => setBookingOrder(order)}
-                    onInvoice={() => setInvoicingOrder(order)}
+                    onInvoice={() => {
+                      setInvoicingPaid(false);
+                      setInvoicingOrder(order);
+                    }}
+                    onCashInvoice={() => {
+                      setInvoicingPaid(true);
+                      setInvoicingOrder(order);
+                    }}
                     onMarkBooked={() => setMarkingOrder(order)}
+                    onVoid={() => void voidOrder(order)}
                     onUnmark={() => void unmarkOrder(order)}
+                    onCreateUnderlag={() => void createUnderlag(order)}
                     t={t}
                   />
                 ))}
@@ -410,7 +505,7 @@ function OrdersPage() {
             </table>
           </div>
           {count > PAGE_SIZE && (
-            <div className="mt-4 flex items-center justify-between text-[12.5px] text-muted-foreground">
+            <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
               <span>
                 {t("pagination", {
                   from: page * PAGE_SIZE + 1,
@@ -421,7 +516,6 @@ function OrdersPage() {
               <div className="flex gap-2">
                 <Button
                   variant="outline"
-                  size="sm"
                   disabled={page === 0}
                   onClick={() => setPage((p) => p - 1)}
                 >
@@ -429,7 +523,6 @@ function OrdersPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  size="sm"
                   disabled={(page + 1) * PAGE_SIZE >= count}
                   onClick={() => setPage((p) => p + 1)}
                 >
@@ -476,7 +569,7 @@ function OrdersPage() {
           orders={bulkOrders}
           settingsFor={settingsFor}
           onBooked={() => {
-            setSelectedIds(new Set());
+            selection.clear();
             void load();
           }}
         />
@@ -488,6 +581,7 @@ function OrdersPage() {
             if (!open) setInvoicingOrder(null);
           }}
           order={invoicingOrder}
+          paidAtIssue={invoicingPaid}
           onCreated={() => {
             setInvoicingOrder(null);
             void load();
@@ -520,11 +614,14 @@ function OrderRow({
   onToggleSelect,
   onBook,
   onInvoice,
+  onCashInvoice,
   onMarkBooked,
+  onVoid,
   onUnmark,
+  onCreateUnderlag,
   t,
 }: {
-  order: WebshopOrder;
+  order: OrderListRow;
   multiStore: boolean;
   canWrite: boolean;
   selectable: boolean;
@@ -532,15 +629,19 @@ function OrderRow({
   onToggleSelect: (id: string, extend?: boolean) => void;
   onBook: () => void;
   onInvoice: () => void;
+  onCashInvoice: () => void;
   onMarkBooked: () => void;
+  onVoid: () => void;
   onUnmark: () => void;
-  t: ReturnType<typeof useTranslations>;
+  onCreateUnderlag: () => void;
+  t: ReturnType<typeof useTranslations<"webshop_orders">>;
 }) {
+  const locale = useLocale() === "en" ? "en" : "sv";
   // Radix' onCheckedChange carries no mouse event: the preceding click records
   // whether shift was held, for range selection.
   const shiftHeld = useRef(false);
   const isRefund = order.row_type === "refund";
-  const booked = order.journal_entry_id !== null;
+  const { booked, namesVerifikat } = bookingOf(order);
   const invoiced = order.invoice_id !== null;
   const manuallyMarked = order.manually_booked_at !== null;
   // Cross-marked rows (legacy_transaction_id) keep their action buttons: the
@@ -554,14 +655,29 @@ function OrderRow({
     !manuallyMarked &&
     (isRefund || order.is_paid);
   const invoiceable =
-    canWrite && !isRefund && !booked && !invoiced && !manuallyMarked;
+    canWrite && !isRefund && !namesVerifikat && !invoiced && !manuallyMarked;
   // Secondary actions live in the overflow menu so the cell keeps one text
   // button (the two-button layout used to overflow the panel width).
-  const markable = canWrite && !booked && !invoiced && !manuallyMarked;
+  const markable = canWrite && !namesVerifikat && !invoiced && !manuallyMarked;
   const unmarkable = canWrite && manuallyMarked;
-  // Paid + invoiceable: Bokför holds the button, Skapa faktura is offered in
-  // the menu. Unpaid orders already show Skapa faktura as the button.
-  const invoiceViaMenu = bookable && invoiceable;
+  // The store cancelled the order and refunded nothing: Markera som
+  // makulerad holds the button, and Bokför and Skapa faktura move to the
+  // menu (the status says Avbruten, so booking it is the exception).
+  const voidable = canWrite && isVoidable(order);
+  const primary = voidable
+    ? "void"
+    : bookable
+      ? "book"
+      : invoiceable
+        ? "invoice"
+        : null;
+  // Whatever does not hold the button is offered in the menu: Skapa faktura
+  // on a paid order (Bokför holds it), both on a voidable one.
+  const bookViaMenu = bookable && primary !== "book";
+  const invoiceViaMenu = invoiceable && primary !== "invoice";
+  // Skapa kontantfaktura (crm#2322): only for an order the customer has paid
+  // (the route refuses an unpaid one), wherever the button sits.
+  const cashInvoiceable = invoiceable && order.is_paid;
 
   return (
     <tr
@@ -570,29 +686,26 @@ function OrderRow({
         isSelected && "bg-secondary/40",
       )}
     >
-      {/* Hover-revealed selection checkbox (transactions-page pattern):
-          zero-width cell, the checkbox hangs in the left page margin so the
-          date column stays where it was. Selected rows keep it visible. */}
-      <td className={cn(TD_CLASS, "relative w-0 !p-0 select-none")}>
+      {/* Hover-revealed selection checkbox in a real first column
+          (transactions-page pattern): hung in the page margin, the list's
+          scroller clipped half of it. Selected rows keep it visible. */}
+      <td className={cn(TD_CLASS, "w-7 !pl-0 !pr-2 select-none")}>
         {selectable && (
-          <Checkbox
+          <RowSelectCheckbox
             checked={isSelected}
             onClick={(e) => {
               shiftHeld.current = e.shiftKey;
             }}
             onCheckedChange={() => onToggleSelect(order.id, shiftHeld.current)}
             aria-label={t("select_order_aria", { number: order.order_number })}
-            className={cn(
-              "absolute -left-5 top-1/2 -translate-y-1/2 border-foreground duration-150 md:-left-6",
-              isSelected ? "opacity-100" : CHECKBOX_REVEAL_CLASS,
-            )}
+            className="block"
           />
         )}
       </td>
       <td
         className={cn(
           TD_CLASS,
-          "whitespace-nowrap tabular-nums text-muted-foreground",
+          "!pl-0 whitespace-nowrap date-figures text-muted-foreground",
         )}
       >
         {formatDate(order.order_date)}
@@ -634,11 +747,24 @@ function OrderRow({
           <span className="text-muted-foreground">{"–"}</span>
         )}
       </td>
+      {/* ISO code in the cell, the country name in the native tooltip. For
+          Shopify this is where the goods go, which decides the VAT treatment
+          (crm#1032). */}
+      <td
+        className={cn(TD_CLASS, "whitespace-nowrap text-muted-foreground")}
+        title={
+          order.customer_country
+            ? getCountryName(order.customer_country, locale)
+            : undefined
+        }
+      >
+        {order.customer_country ?? ""}
+      </td>
       <td className={cn(TD_CLASS, "whitespace-nowrap text-muted-foreground")}>
         {order.payment_method_title || order.payment_method || ""}
       </td>
       <td className={cn(TD_CLASS, "whitespace-nowrap text-right tabular-nums")}>
-        {formatCurrency(order.total, order.currency)}
+        {formatRowAmount(order.total, order.currency)}
       </td>
       <td className={cn(TD_CLASS, "whitespace-nowrap")}>
         <OrderStatus order={order} t={t} />
@@ -655,32 +781,42 @@ function OrderRow({
           {/* Hover-revealed (touch keeps it visible): the status chip
               already says which rows wait, so a button on every row only
               repeats it. */}
-          {bookable ? (
+          {primary === "void" ? (
             <Button
               variant="outline"
-              size="sm"
+              className={HOVER_REVEAL_CLASS}
+              onClick={onVoid}
+            >
+              {t("action_void")}
+            </Button>
+          ) : primary === "book" ? (
+            <Button
+              variant="outline"
               className={HOVER_REVEAL_CLASS}
               onClick={onBook}
             >
               {t("action_book")}
             </Button>
-          ) : invoiceable ? (
+          ) : primary === "invoice" ? (
             <Button
               variant="outline"
-              size="sm"
               className={HOVER_REVEAL_CLASS}
               onClick={onInvoice}
             >
               {t("action_create_invoice")}
             </Button>
           ) : null}
-          {(invoiceViaMenu || markable || unmarkable) && (
+          {(bookViaMenu ||
+            invoiceViaMenu ||
+            markable ||
+            unmarkable ||
+            namesVerifikat) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   className={cn(
                     "shrink-0",
                     HOVER_REVEAL_CLASS,
@@ -690,13 +826,25 @@ function OrderRow({
                     number: order.order_number,
                   })}
                 >
-                  <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                  <EllipsisHorizontalIcon className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {bookViaMenu && (
+                  <DropdownMenuItem onSelect={onBook}>
+                    {t("action_book")}
+                  </DropdownMenuItem>
+                )}
                 {invoiceViaMenu && (
                   <DropdownMenuItem onSelect={onInvoice}>
                     {t("action_create_invoice")}
+                  </DropdownMenuItem>
+                )}
+                {/* A paid order's receipt as a faktura (crm#2322): issued
+                    paid, dated the day the order was paid. */}
+                {cashInvoiceable && (
+                  <DropdownMenuItem onSelect={onCashInvoice}>
+                    {t("action_create_cash_invoice")}
                   </DropdownMenuItem>
                 )}
                 {markable && (
@@ -706,7 +854,26 @@ function OrderRow({
                 )}
                 {unmarkable && (
                   <DropdownMenuItem onSelect={onUnmark}>
-                    {t("action_unmark_booked")}
+                    {order.manually_voided
+                      ? t("action_unvoid")
+                      : t("action_unmark_booked")}
+                  </DropdownMenuItem>
+                )}
+                {/* The verifikat the order names (also one a storno
+                    reversed) holds the orderunderlag; the second item files
+                    it when it is missing. */}
+                {namesVerifikat && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to={`/bookkeeping/${order.journal_entry_id}` as string}
+                    >
+                      {t("action_open_entry")}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {namesVerifikat && canWrite && (
+                  <DropdownMenuItem onSelect={onCreateUnderlag}>
+                    {t("action_create_underlag")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -720,62 +887,81 @@ function OrderRow({
 
 /**
  * Chips mark exceptions only (design convention 5): booked rows render as
- * muted text; deviations (unbooked-but-paid, unpaid, legacy overlap, remote
- * drift) get a Badge.
+ * muted text; deviations (unbooked-but-paid, unpaid, cancelled in the store,
+ * legacy overlap, remote drift) get a Badge. Which one comes from
+ * webshopOrderBookingStatus, the same status the v1 and MCP order list
+ * reports.
  */
 function OrderStatus({
   order,
   t,
 }: {
-  order: WebshopOrder;
-  t: ReturnType<typeof useTranslations>;
+  order: OrderListRow;
+  t: ReturnType<typeof useTranslations<"webshop_orders">>;
 }) {
   if (order.remote_changed_after_freeze) {
     return <Badge variant="warning">{t("status_remote_changed")}</Badge>;
   }
-  if (order.journal_entry_id) {
-    return (
-      <span className="text-xs text-muted-foreground">
-        {t("status_booked")}
-      </span>
-    );
+  switch (
+    webshopOrderBookingStatus(order, {
+      released: order.booking_released === true,
+    })
+  ) {
+    case "booked":
+      return (
+        <span className="text-xs text-muted-foreground">
+          {t("status_booked")}
+        </span>
+      );
+    // Marked as handled outside the integration: a normal done state, so
+    // muted text, not a chip (convention 5). Links to the referenced
+    // verifikat when the user picked one.
+    case "marked_booked":
+      return order.manually_booked_journal_entry_id ? (
+        <Link
+          to={
+            `/bookkeeping/${order.manually_booked_journal_entry_id}` as string
+          }
+          className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground"
+        >
+          {t("status_marked_booked")}
+        </Link>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {t("status_marked_booked")}
+        </span>
+      );
+    // Voided after the store cancelled it: done, nothing booked. When the
+    // store has since reopened the order or refunded money on it, the void
+    // no longer holds: a warning chip, and the menu's undo is the way back.
+    case "voided":
+      return isVoidOutdated(order) ? (
+        <Badge variant="warning">{t("status_voided_store_changed")}</Badge>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {t("status_voided")}
+        </span>
+      );
+    case "invoiced":
+      return (
+        <Link
+          to={`/invoices/${order.invoice_id}` as string}
+          className="text-xs text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground"
+        >
+          {t("status_invoiced")}
+        </Link>
+      );
+    case "in_transactions":
+      return (
+        <Link to="/transactions">
+          <Badge variant="outline">{t("status_in_transactions")}</Badge>
+        </Link>
+      );
+    case "cancelled":
+      return <Badge variant="secondary">{t("status_cancelled")}</Badge>;
+    case "unpaid":
+      return <Badge variant="secondary">{t("status_unpaid")}</Badge>;
+    case "to_book":
+      return <Badge variant="warning">{t("status_to_book")}</Badge>;
   }
-  // Marked as handled outside the integration: a normal done state, so muted
-  // text, not a chip (convention 5). Links to the referenced verifikat when
-  // the user picked one.
-  if (order.manually_booked_at) {
-    return order.manually_booked_journal_entry_id ? (
-      <Link
-        to={`/bookkeeping/${order.manually_booked_journal_entry_id}` as string}
-        className="text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
-      >
-        {t("status_marked_booked")}
-      </Link>
-    ) : (
-      <span className="text-xs text-muted-foreground">
-        {t("status_marked_booked")}
-      </span>
-    );
-  }
-  if (order.invoice_id) {
-    return (
-      <Link
-        to={`/invoices/${order.invoice_id}` as string}
-        className="text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
-      >
-        {t("status_invoiced")}
-      </Link>
-    );
-  }
-  if (order.legacy_transaction_id) {
-    return (
-      <Link to="/transactions">
-        <Badge variant="outline">{t("status_in_transactions")}</Badge>
-      </Link>
-    );
-  }
-  if (!order.is_paid && order.row_type === "order") {
-    return <Badge variant="secondary">{t("status_unpaid")}</Badge>;
-  }
-  return <Badge variant="warning">{t("status_to_book")}</Badge>;
 }

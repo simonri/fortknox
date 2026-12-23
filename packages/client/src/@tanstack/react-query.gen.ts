@@ -16563,6 +16563,8 @@ export const getReminderActionQueryKey = (
 
 /**
  * The reminder behind a public action link
+ *
+ * {view, brand}: ReminderAnswerView and the invoice company's white-label brand (null without one).
  */
 export const getReminderActionOptions = (
   options?: Options<GetReminderActionData>,
@@ -17046,6 +17048,8 @@ export const getOrderQueryKey = (options: Options<GetOrderData>) =>
 
 /**
  * Get a sales order
+ *
+ * One order with lines and derived quantities, and the proforma or offert it was created from (source_document).
  */
 export const getOrderOptions = (options: Options<GetOrderData>) =>
   queryOptions<

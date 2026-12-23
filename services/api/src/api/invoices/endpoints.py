@@ -707,8 +707,8 @@ def _series_locked(document_type: str) -> bool:
 
 
 def _bind_invoice_value(key: str, value: Any) -> Any:
-  if key in ("default_dimensions", "payment_details"):
-    return None if value is None and key == "payment_details" else json.dumps(value)
+  if key in ("default_dimensions", "payment_details", "delivery_address"):
+    return None if value is None and key != "default_dimensions" else json.dumps(value)
   if isinstance(value, float):
     return from_double(value)
   return value
@@ -723,6 +723,7 @@ _INVOICE_CASTS = {
   "exchange_rate_date": "date",
   "default_dimensions": "jsonb",
   "payment_details": "jsonb",
+  "delivery_address": "jsonb",
   "payment_cash_account_id": "uuid",
 }
 
@@ -757,7 +758,9 @@ async def update_invoice(request: Request, ctx: RouteContext, invoice_id: str) -
   # An omitted document_type means "unchanged", never "invoice".
   existing_type = existing["document_type"] or "invoice"
   document_type = input_.get("document_type") or existing_type
-  if existing_type != document_type and (_series_locked(existing_type) or _series_locked(document_type)):
+  # Quotes, delivery notes and (since 20261012161600) proformas each number in their own series, so a numbered draft keeps
+  # its type; an unnumbered faktura or proforma still switches freely.
+  if existing_type != document_type and (_series_locked(existing_type) or _series_locked(document_type) or bool(existing["invoice_number"])):
     return error_response_from_code(
       "INVOICE_UPDATE_DOCUMENT_TYPE_LOCKED", ctx.log, request_id=ctx.request_id, details={"from": existing_type, "to": document_type}
     )

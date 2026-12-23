@@ -5549,8 +5549,11 @@ export interface WebshopOrder {
   manually_booked_by: string | null;
   /** Optional informational reference to the existing verifikat. */
   manually_booked_journal_entry_id: string | null;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests to the pin:
-  // manually_voided is left out.
+  /**
+   * The manual mark voids the row (makulerad): the store cancelled the order
+   * and nothing is booked. False when the mark says it was booked outside.
+   */
+  manually_voided: boolean;
   created_at: string;
   updated_at: string;
 }

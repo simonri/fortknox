@@ -20,7 +20,6 @@ from api.invoices.vat_rules import VatRateOption
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -167,11 +166,7 @@ class TestPatch:
     "columns",
     [
       pytest.param({"status": "sent", "invoice_number": "F-1"}, id="a sent invoice"),
-      pytest.param(
-        {"invoice_number": "F-1", "journal_entry_id": "je"},
-        id="a draft that already carries a journal entry",
-        marks=behind_pin("files", "src/app/api/invoices/[id]/__tests__/patch.test.ts", "invoices_draft_has_no_verifikat refuses a draft with a verifikat"),
-      ),
+      pytest.param({"invoice_number": "F-1", "journal_entry_id": "je"}, id="a draft that already carries a journal entry"),
       pytest.param({"is_self_billed": True, "external_invoice_number": "K-1"}, id="a received self-billing invoice"),
       pytest.param({"invoice_number": "KR-F-2026001", "credited_invoice_id": "credit"}, id="a credit-note draft"),
     ],
@@ -182,6 +177,8 @@ class TestPatch:
     if columns.get("journal_entry_id") == "je":
       from api.tests.invoicing.conftest import insert_draft_entry
 
+      # Postgres refuses such a row; the route's own guard is what this asks (rolled back with the test).
+      await session.execute(text("ALTER TABLE invoices DROP CONSTRAINT invoices_draft_has_no_verifikat"))
       columns = {**columns, "journal_entry_id": await insert_draft_entry(session, company, user.id)}
     if columns.get("credited_invoice_id") == "credit":
       original = await insert_invoice(session, company, user.id, status="sent", invoice_number="F-2026001")
@@ -330,6 +327,57 @@ class TestPatch:
     assert res.json()["error"]["details"]["invalidArticleIds"] == [str(foreign_article)]
     assert (await invoice_row(session, INVOICE))["updated_at"] == before["updated_at"]
     assert await items_of(session, INVOICE) == []
+
+  async def test_refuses_to_turn_a_numbered_faktura_draft_into_a_proforma(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await customer(session, company, user)
+    await draft(session, company, user, invoice_number="F-042", document_type="invoice")
+    res = await patch(client, {**VALID_BODY, "document_type": "proforma"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_UPDATE_DOCUMENT_TYPE_LOCKED"
+    assert res.json()["error"]["details"] == {"from": "invoice", "to": "proforma"}
+    assert (await invoice_row(session, INVOICE))["document_type"] == "invoice"
+
+
+DELIVERY_FIELDS = {
+  "name": "Lagret",
+  "address_line1": "Hamngatan 1",
+  "address_line2": None,
+  "postal_code": "111 47",
+  "city": "Stockholm",
+  "country": "",
+}
+
+
+class TestPatchDeliveryAddress:
+  """The delivery address from the editor (crm#1547)."""
+
+  async def seed(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await customer(session, company, user)
+    await draft(session, company, user, invoice_number=None, delivery_address=json.dumps({**DELIVERY_FIELDS, "name": "Gamla lagret", "country": None}))
+
+  async def test_saves_it_with_an_unstated_country_as_null(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.seed(session, company, user)
+    assert (await patch(client, {**VALID_BODY, "delivery_address": DELIVERY_FIELDS})).status_code == 200
+    assert (await invoice_row(session, INVOICE))["delivery_address"] == {**DELIVERY_FIELDS, "country": None}
+
+  async def test_clears_it_when_every_field_is_empty(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.seed(session, company, user)
+    empty = dict.fromkeys(DELIVERY_FIELDS, "")
+    assert (await patch(client, {**VALID_BODY, "delivery_address": empty})).status_code == 200
+    # SQL NULL, not a jsonb null.
+    assert await session.scalar(text("SELECT delivery_address IS NULL FROM invoices WHERE id = :id"), {"id": INVOICE}) is True
+
+  async def test_leaves_it_alone_when_the_body_does_not_carry_it(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.seed(session, company, user)
+    assert (await patch(client)).status_code == 200
+    assert (await invoice_row(session, INVOICE))["delivery_address"]["name"] == "Gamla lagret"
+
+  async def test_refuses_a_country_that_is_not_a_code(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.seed(session, company, user)
+    assert (await patch(client, {**VALID_BODY, "delivery_address": {**DELIVERY_FIELDS, "country": "Norge"}})).status_code == 400
+    assert (await invoice_row(session, INVOICE))["delivery_address"]["name"] == "Gamla lagret"
 
 
 async def test_is_editable_draft_matches_the_detail_pages_gate() -> None:

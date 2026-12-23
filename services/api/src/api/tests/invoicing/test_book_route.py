@@ -12,8 +12,10 @@ from uuid import UUID
 
 import httpx
 import pytest
+from api.bookkeeping.delivered_invoice_document import DeliveredInvoiceDocument
 from api.invoices import book_service
 from api.models.user import User
+from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing.conftest import insert_document, insert_invoice, upsert_settings
 from api.tests.ledger.conftest import anonymous
@@ -179,7 +181,9 @@ async def test_books_the_revenue_entry_and_links_it(
   entry = await journal_entry_id(session)
   assert body["journal_entry_id"] == str(entry)
   assert body["data"]["journal_entry_id"] == str(entry)
-  [(_, company_arg, user_arg, invoice_arg, entity_type, customer_name)] = calls
+  [(_, company_arg, user_arg, invoice_arg, entity_type, customer_name, options)] = calls
+  # The posting port's event: a person booked the invoice with the Bokför step.
+  assert options["posting"]()["linkBasis"]["link_basis"] == "user_created"
   assert (str(company_arg), str(user_arg), str(invoice_arg["id"]), entity_type, customer_name) == (
     str(company),
     str(user.id),
@@ -212,25 +216,21 @@ async def test_links_the_delivered_pdf_to_the_deferred_journal_entry(client: htt
   res = await client.post(URL)
   assert res.status_code == 200
   entry = await journal_entry_id(session)
-  linked = (await session.execute(text("SELECT journal_entry_id FROM document_attachments WHERE id = :d"), {"d": document})).scalar_one()
-  assert linked == entry
+  linked = (await session.execute(text("SELECT journal_entry_id, link_basis FROM document_attachments WHERE id = :d"), {"d": document})).one()
+  assert tuple(linked) == (entry, "system_derived")
 
 
-async def test_warns_when_the_delivered_pdf_cannot_be_found(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-  """The latest_sent_invoice_delivery_document read failing books anyway, with the PDF_LINK_FAILED warning."""
+async def test_warns_when_the_delivered_pdf_cannot_be_found(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """The delivery history read failing books anyway, with the PDF_LINK_FAILED warning."""
   await seed(session, company, user)
-  from api.documents import service as documents_service
 
-  original = documents_service.latest_sent_invoice_delivery_document
+  async def failing(*args: Any) -> DeliveredInvoiceDocument:
+    return DeliveredInvoiceDocument(error=RpcError("delivery lookup failed", "08006"))
 
-  async def failing(*args: Any) -> Any:
-    raise RuntimeError("boom")
-
-  book_service.latest_sent_invoice_delivery_document = failing  # type: ignore[assignment]
-  try:
-    res = await client.post(URL)
-  finally:
-    book_service.latest_sent_invoice_delivery_document = original  # type: ignore[assignment]
+  monkeypatch.setattr(book_service, "delivered_invoice_document", failing)
+  res = await client.post(URL)
   assert res.status_code == 200
   assert res.json()["warnings"] == [
     {"code": "PDF_LINK_FAILED", "message": "Fakturan bokfördes, men den arkiverade PDF-filen kunde inte kopplas till verifikationen."}

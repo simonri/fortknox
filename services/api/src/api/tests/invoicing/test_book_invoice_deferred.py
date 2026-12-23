@@ -14,6 +14,7 @@ from uuid import UUID
 
 import pytest
 import structlog
+from api.bookkeeping.delivered_invoice_document import DeliveredInvoiceDocument
 from api.bookkeeping.service import FiscalPeriodNotFoundError
 from api.invoices import book_service
 from api.invoices.book_service import INVOICE_BOOKABLE_STATUSES, book_invoice_deferred
@@ -54,7 +55,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
     f.cancel_calls.append(args)
 
   async def latest(session: AsyncSession, *args: Any) -> Any:
-    return f.document_id
+    return DeliveredInvoiceDocument(f.document_id)
 
   async def link(session: AsyncSession, *args: Any) -> Any:
     f.link_calls.append(args)
@@ -66,7 +67,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
 
   monkeypatch.setattr(book_service, "create_invoice_journal_entry", create)
   monkeypatch.setattr(book_service, "cancel_orphaned_payment_entry", cancel)
-  monkeypatch.setattr(book_service, "latest_sent_invoice_delivery_document", latest)
+  monkeypatch.setattr(book_service, "delivered_invoice_document", latest)
   monkeypatch.setattr(book_service, "link_to_journal_entry", link)
   monkeypatch.setattr(book_service, "create_schedules_for_customer_invoice", schedules)
   return f
@@ -101,7 +102,8 @@ async def test_books_the_revenue_entry_claims_the_invoice_and_links_the_delivere
   assert result.journal_entry_id == str(entry_id)
   assert result.warnings == []
   assert len(fakes.create_calls) == 1
-  company_arg, user_arg, invoice_arg, entity_type, customer_name = fakes.create_calls[0]
+  company_arg, user_arg, invoice_arg, entity_type, customer_name, options = fakes.create_calls[0]
+  assert options["posting"]()["linkBasis"]["link_basis"] == "user_created"
   assert (company_arg, user_arg, invoice_arg["id"], entity_type, customer_name) == (company, user.id, invoice["id"], "aktiebolag", "Kunden AB")
   assert fakes.link_calls == [(company, "document-1", str(entry_id), {"link_basis": "system_derived", "link_evidence": None})]
   assert len(fakes.schedule_calls) == 1

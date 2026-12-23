@@ -191,6 +191,7 @@ function makeOrder(overrides: Partial<WebshopOrder>): WebshopOrder {
     manually_booked_at: null,
     manually_booked_by: null,
     manually_booked_journal_entry_id: null,
+    manually_voided: false,
     created_at: "2026-10-10T10:00:00Z",
     updated_at: "2026-10-10T10:00:00Z",
     ...overrides,

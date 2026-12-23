@@ -72,6 +72,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     Link: ({ to, children }: { to: string; children: ReactNode }) => (
       <a href={to}>{children}</a>
     ),
+    useRouter: () => ({ history: { back: vi.fn() } }),
   };
 });
 vi.mock("@/contexts/CompanyContext", async (importOriginal) => {
@@ -530,7 +531,9 @@ describe("/orders", () => {
       "/webshop-orders": () => json({ detail: "Not Found" }, 404),
     });
     await renderPage(OrdersRoute.options.component);
-    expect(await screen.findByText(sv.webshop_orders.load_failed)).toBeTruthy();
+    expect(
+      await screen.findByText(sv.webshop_orders.load_failed_title),
+    ).toBeTruthy();
   });
 });
 
@@ -549,14 +552,22 @@ describe("/sales-orders/$id/edit", () => {
     );
   });
 
-  it("returns to the list when the order cannot be read", async () => {
+  it("says the order is not there on a 404, and offers a retry when the read failed", async () => {
     vi.spyOn(SalesOrderEditRoute, "useParams").mockReturnValue({
       id: "o1",
     } as never);
     respond({ "/sales-orders/o1": () => json({ error: "x" }, 404) });
     await renderPage(SalesOrderEditRoute.options.component);
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/sales-orders"),
-    );
+    expect(
+      await screen.findByText(sv.sales_order_detail.not_found),
+    ).toBeTruthy();
+    cleanup();
+    respond({ "/sales-orders/o1": () => json({ error: "x" }, 500) });
+    await renderPage(SalesOrderEditRoute.options.component);
+    expect(
+      await screen.findByText(sv.sales_order_form.load_failed_title),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: sv.common.retry })).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

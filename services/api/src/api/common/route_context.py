@@ -258,7 +258,7 @@ def with_route_context(
         # invoicer.
         handler_session: Any = route_session
         if invoicer_role.is_invoicer_role(resolved.role):
-          access = invoicer_role.invoicer_route_access(request.method, pathname)
+          access = invoicer_role.invoicer_route_access(request.method, f"/api{pathname}")
           if not access:
             user_log.warning("invoicer role refused outside its routes")
             record_shadow(TodayOutcome("deny", code="INVOICER_ROUTE_NOT_ALLOWED", by="gate"))

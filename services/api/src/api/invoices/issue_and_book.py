@@ -323,8 +323,12 @@ async def issue_and_book_invoice(
   settings: Mapping[str, Any],
   log: Any = _log,
   custom_lines: Sequence[Mapping[str, Any]] | None = None,
+  paid_at_issue: str | None = None,
 ) -> IssueResult:
-  """Issue a draft without an email: the guards, the F-number, mark sent and book, archive, delivery, event."""
+  """Issue a draft without an email: the guards, the F-number, mark sent and book, archive, delivery, event.
+  `paid_at_issue` is the settlement account of a kontantfaktura; this file's delta (invoicing.delta.11) ports that path."""
+  if paid_at_issue is not None:
+    raise PortStub("src/lib/invoices/issue-and-book-invoice.ts:paidAtIssue")
   if invoice_lacks_customer(invoice):
     return IssueResult(ok=False, error_code="INVOICE_CUSTOMER_MISSING")
 

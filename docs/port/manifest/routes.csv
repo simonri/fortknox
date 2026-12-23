@@ -462,14 +462,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/archived-pdf,GET,src/app/api/invoices/[id]/archived-pdf/route.ts,invoicing,,route_context,,82,todo,
 /api/invoices/[id]/attachments/[documentId],DELETE,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,invoicing,,route_context,,33,todo,
 /api/invoices/[id]/attachments,GET POST,src/app/api/invoices/[id]/attachments/route.ts,invoicing,,route_context,,69,todo,
-/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,,33,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/book
+/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,,33,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/book
 /api/invoices/[id]/cancel,POST,src/app/api/invoices/[id]/cancel/route.ts,invoicing,,route_context,,42,done,POST /invoices/{invoice_id}/cancel; ported early by invoicing.delta.01
 /api/invoices/[id]/collection/actions,POST,src/app/api/invoices/[id]/collection/actions/route.ts,invoicing,,route_context,,64,todo,
 /api/invoices/[id]/collection/forwards,POST,src/app/api/invoices/[id]/collection/forwards/route.ts,invoicing,,route_context,,49,todo,
 /api/invoices/[id]/collection/possible-payments,POST,src/app/api/invoices/[id]/collection/possible-payments/route.ts,invoicing,,route_context,,47,todo,
 /api/invoices/[id]/collection,GET POST,src/app/api/invoices/[id]/collection/route.ts,invoicing,,route_context,,185,todo,
 /api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +37/-5; POST /invoices/{invoice_id}/convert (emits invoice.created)
-/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
+/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
 /api/invoices/[id]/customer-loss,GET POST,src/app/api/invoices/[id]/customer-loss/route.ts,invoicing,,route_context,,112,todo,
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
 /api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,todo,
@@ -515,7 +515,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,,126,delta,delta b0b481b9d..f55bc8614: +67/-46; POST /invoices/recurring/{schedule_id}/run
 /api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,delta,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
 /api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,,196,delta,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring
-/api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,delta,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action
+/api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,done,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action; brought to head early by invoicing.delta.02
 /api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
 /api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,delta,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
 /api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,todo,
@@ -761,7 +761,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,todo,
 /api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
 /api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
-/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,delta,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}
+/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,done,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}; brought to head early by invoicing.delta.02
 /api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/transition
 /api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,153,todo,

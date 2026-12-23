@@ -26,6 +26,7 @@ from api.bookkeeping.accruals_accounts import DEFAULT_DEFERRED_REVENUE_ACCOUNT
 from api.common.zod import js_trim
 from api.currency import riksbanken
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
+from api.invoices.delivery_address import normalize_delivery_address
 from api.invoices.line_amounts import compute_line_net
 from api.invoices.rot_rut_rules import compute_deduction, compute_invoice_deduction_total, validate_invoice
 from api.invoices.service import INVOICE_POSTING_ACCOUNT_REGEX
@@ -308,6 +309,8 @@ async def build_invoice_write_data(
     "vat_treatment_override": vat_override["vat_treatment"],
     "delivery_country": vat_override["delivery_country"],
     "invoice_marking": _trim(input_.get("invoice_marking")) or None,
+    # Present only when the input carried it: an omitted address leaves the column alone.
+    **({"delivery_address": normalize_delivery_address(input_["delivery_address"])} if "delivery_address" in input_ else {}),
     "payment_link_url": _trim(input_.get("payment_link_url")) or None,
     "payment_link_auto": input_["payment_link_auto"] if input_.get("payment_link_auto") is not None else True,
     "ore_rounding": input_.get("ore_rounding"),
