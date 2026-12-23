@@ -340,10 +340,10 @@ files,src/app/api/invoices/reminders/action/route.ts,done,delta b0b481b9d..f55bc
 routes,src/app/api/invoices/reminders/action/route.ts,done,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action; brought to head early by invoicing.delta.02
 files,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +67/-126; services/api/src/api/tests/invoicing/test_invoice_reminders.py; brought to head early by invoicing.delta.02
 tests,src/app/api/invoices/reminders/action/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +67/-126; cases 5/5 (test_invoice_reminders.py TestReminderActionPost); brought to head early by invoicing.delta.02
-files,src/app/api/invoices/reminders/cron/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/invoices/jobs.py actor invoices.reminders over api.invoices.reminder_processor.process_overdue_reminders (invoicing.api.11); unscheduled and gated by REMINDERS_SENDING_ENABLED (off) as in Accounted
-routes,src/app/api/invoices/reminders/cron/route.ts,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
-files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_invoice_reminders.py
-tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
+files,src/app/api/invoices/reminders/cron/route.ts,dropped,"deleted upstream (d1fdf1559); the actor invoices.reminders and its body removed from services/api/src/api/invoices/jobs.py, with the service delegate process_overdue_reminders; the successor is lib/reminders (its own rows)"
+routes,src/app/api/invoices/reminders/cron/route.ts,dropped,deleted upstream (d1fdf1559); the actor invoices.reminders removed
+files,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,dropped,deleted upstream (d1fdf1559) with its subject; its cases removed from services/api/src/api/tests/invoicing/test_invoice_reminders.py
+tests,src/app/api/invoices/reminders/cron/__tests__/route.test.ts,dropped,deleted upstream (d1fdf1559) with its subject; cases 0/5
 files,src/lib/invoices/__tests__/reminders-enabled.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-5; services/api/src/api/tests/invoicing/test_invoice_reminders.py (ported early by invoicing.api.02)
 tests,src/lib/invoices/__tests__/reminders-enabled.test.ts,delta,delta b0b481b9d..f55bc8614: +7/-5; cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor)
 files,src/app/api/rot-rut/payout-requests/route.ts,delta,delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/invoices/rot_rut_endpoints.py (GET /rot-rut/payout-requests)
@@ -746,7 +746,7 @@ stubs,api.invoices.service.find_rot_rut_payout_match,done,ported: services/api/s
 stubs,api.invoices.service.match_transaction_to_rot_rut_payout,done,ported: services/api/src/api/invoices/rot_rut_match_transaction.py (service delegate); banking's route test runs it over the TS's seams
 stubs,api.invoices.service.find_rot_rut_payout_set_match,done,ported: services/api/src/api/invoices/rot_rut_payout_set_matching.py (service delegate); needs_stub marker removed in banking/test_ingest_pipeline.py
 stubs,api.invoices.service.OPEN_ROT_RUT_PAYOUT_STATUSES,done,"ported: services/api/src/api/invoices/rot_rut_payout_matching.py, re-exported from service"
-stubs,api.invoices.service.process_overdue_reminders,done,ported: services/api/src/api/invoices/reminder_processor.py (service delegate)
+stubs,api.invoices.service.process_overdue_reminders,done,"ported by invoicing.api.11; the delegate was removed with its only caller, the reminder job, in invoicing.delta.04 (deleted upstream)"
 files,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
 tests,src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,delta,"delta b0b481b9d..f55bc8614: +3/-1; cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint; the ported render sites, the TS's send, v1 and pending-operations sites land with their chunks)"
 files,src/lib/invoices/__tests__/render-invoice-pdf.test.ts,delta,delta b0b481b9d..f55bc8614: +75/-2; services/api/src/api/tests/invoicing/test_render_invoice_pdf.py
@@ -1235,3 +1235,4 @@ files,src/lib/invoices/recurring-schedule-run.ts,done,services/api/src/api/invoi
 files,src/lib/invoices/recurring-schedule-claim.ts,done,services/api/src/api/invoices/recurring_schedule_claim.py; ported early by invoicing.delta.04
 files,src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_claim_races.py (TestTheJobCutShort*)
 tests,src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,done,"cases 11/11 (test_recurring_claim_races.py TestTheJobCutShortNeverBillsItsPeriodTwice/TestTheJobCutShortByAKillAfterEachStep, with the real service on the claim races' scratch database)"
+chunks,invoicing.delta.04,done,"13/13 rows closed at the pin f55bc8614 (3 parts), with their routes and tests; the reminder cron and its test are deleted upstream"

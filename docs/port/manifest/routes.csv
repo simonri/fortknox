@@ -1347,7 +1347,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/push-notifications/cron,GET,src/app/api/extensions/push-notifications/cron/route.ts,channels,,custom,,83,dropped,deleted upstream at f55bc8614
 /api/extensions/stripe/sync/cron,GET,src/app/api/extensions/stripe/sync/cron/route.ts,webshops,,custom,yes,136,dropped,deleted upstream at f55bc8614
 /api/import/sie/mappings,DELETE GET POST PUT,src/app/api/import/sie/mappings/route.ts,import_export,,route_context,yes,199,dropped,deleted upstream at f55bc8614
-/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
+/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,dropped,deleted upstream (d1fdf1559); the actor invoices.reminders removed
 /api/notices,GET,src/app/api/notices/route.ts,agent,,route_context,yes,19,dropped,deleted upstream at f55bc8614
 /api/pending-operations/[id],PATCH,src/app/api/pending-operations/[id]/route.ts,agent,,route_context,yes,255,dropped,deleted upstream at f55bc8614
 /api/reconciliation/bank/status,GET,src/app/api/reconciliation/bank/status/route.ts,reconciliation,,route_context,yes,53,dropped,removed upstream: GET /reconciliation/bank/status dropped with its test and client; get_reconciliation_status stays (the account status reads it)

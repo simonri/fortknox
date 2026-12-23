@@ -3,9 +3,6 @@
 - src/app/api/invoices/reminders/action/__tests__/route.test.ts (5): POST /invoices/reminders/action over a real
   reminder row and its invoice. The GET (Fortknox's own) gets two cases, with resolve_brand_for_company mocked.
 - src/lib/reminders/__tests__/answer.test.ts (9 of 10): the retry without a note column has no counterpart.
-- src/app/api/invoices/reminders/cron/__tests__/route.test.ts (5): the route is the `invoices.reminders` actor
-  (send_invoice_reminders); the flag-flipped cases patch the flag and the processor (the TS's vi.doMock), the 503 is the
-  `disabled` summary and the refused run raises.
 - src/lib/invoices/__tests__/reminders-enabled.test.ts (2), its subject ported early.
 """
 
@@ -18,13 +15,11 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.common.token_rate_limit import create_token_rate_limiter
-from api.invoices import jobs as invoice_jobs
-from api.invoices import reminder_action_endpoints, reminder_answer, reminders_enabled
-from api.invoices import service as invoices_service
+from api.invoices import reminder_action_endpoints, reminder_answer
 from api.invoices.reminder_answer import ReminderAnswer, load_reminder_answer, record_reminder_answer
 from api.invoices.reminders_enabled import REMINDERS_SENDING_ENABLED, reminders_active_for
 from api.models.user import User
-from api.tests.invoicing.conftest import FakeEmailService, insert_customer, insert_invoice, upsert_settings
+from api.tests.invoicing.conftest import insert_customer, insert_invoice, upsert_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -300,73 +295,6 @@ class TestReminderActionPost:
     assert await guess(60, "203.0.113.7") == 429
     # Another network keeps its own budget.
     assert await guess(61, "198.51.100.7") == 404
-
-
-# ── cron/__tests__/route.test.ts ────────────────────────────────────────────────────────────────────────────────
-
-
-class TestRemindersSendingEnabledFlag:
-  def test_is_off_re_enabling_automatic_reminder_sending_is_a_deliberate_founder_decision(self) -> None:
-    assert REMINDERS_SENDING_ENABLED is False
-
-
-@pytest.fixture
-def processor(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-  calls: list[Any] = []
-  summary: dict[str, Any] = {
-    "processed": 2,
-    "sent": 1,
-    "failed": 1,
-    "results": [
-      {"invoiceId": "inv-1", "invoiceNumber": "F-1001", "customerEmail": "kund@testbrand.example", "reminderLevel": 1, "success": True},
-      {"invoiceId": "inv-2", "invoiceNumber": "F-1002", "customerEmail": "kund2@testbrand.example", "reminderLevel": 2, "success": False, "error": "bounce"},
-    ],
-  }
-
-  async def process() -> dict[str, Any]:
-    calls.append(True)
-    return summary
-
-  monkeypatch.setattr(invoices_service, "process_overdue_reminders", process)
-  return calls
-
-
-@pytest.mark.asyncio
-class TestReminderJobDisabled:
-  async def test_returns_disabled_and_never_invokes_the_reminder_processor(self, processor: list[Any]) -> None:
-    result = await invoice_jobs.send_invoice_reminders()
-    assert result.disabled is True
-    assert processor == []
-
-  async def test_the_actor_is_the_one_gated_body_and_is_unscheduled(self) -> None:
-    # POST mirrored GET (the operator's manual trigger): here the actor is the only entry, with no cron trigger.
-    from api.worker import broker
-
-    declared = broker.get_actor("invoices.reminders")
-    assert declared.options.get("cron_trigger") is None
-    assert invoice_jobs.invoices_reminders.__wrapped__ is not None  # type: ignore[attr-defined]
-
-
-@pytest.mark.asyncio
-class TestReminderJobEnabled:
-  @pytest.fixture(autouse=True)
-  def flag_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(reminders_enabled, "REMINDERS_SENDING_ENABLED", True)
-
-  async def test_runs_the_reminder_pipeline_and_reports_the_summary(self, processor: list[Any], email_service: FakeEmailService) -> None:
-    result = await invoice_jobs.send_invoice_reminders()
-    assert processor == [True]
-    assert (result.success, result.processed, result.sent, result.failed) == (True, 2, 1, 1)
-    assert result.results == [
-      {"invoiceNumber": "F-1001", "reminderLevel": 1, "success": True},
-      {"invoiceNumber": "F-1002", "reminderLevel": 2, "success": False, "error": "bounce"},
-    ]
-
-  async def test_still_refuses_to_run_when_the_email_service_is_not_configured(self, processor: list[Any], email_service: FakeEmailService) -> None:
-    email_service.configured = False
-    with pytest.raises(invoice_jobs.EmailServiceNotConfiguredError):
-      await invoice_jobs.send_invoice_reminders()
-    assert processor == []
 
 
 # ── reminders-enabled.test.ts ───────────────────────────────────────────────────────────────────────────────────

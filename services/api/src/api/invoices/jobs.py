@@ -1,11 +1,5 @@
 """Invoicing's worker jobs (invoicing.api.02).
 
-The invoice reminder job replaces GET/POST /api/invoices/reminders/cron (PLAN 4.5). Accounted gated it behind
-REMINDERS_SENDING_ENABLED (off since May 2026) and had it unscheduled (no vercel.json entry since PR #559), with POST as
-the secret-bearing operator's manual trigger. The actor therefore has no cron trigger: an operator enqueues it. While
-the flag is off it does nothing; the route's 503 `{disabled: true}` is the summary it returns. A refused run (no email
-service) raises, so the worker records the failure, where the route answered INVOICE_SEND_EMAIL_NOT_CONFIGURED.
-
 The recurring invoice job replaces GET/POST /api/invoices/recurring/cron: hourly at the top of the hour (UTC), as
 vercel.json ran it. Each schedule's run is api.invoices.recurring_schedule_run, in sessions of its own: the claim commits
 before the invoice is created, and the record before its email leaves.
@@ -17,7 +11,7 @@ The delivery PII redaction job replaces Accounted's pg_cron job `SELECT public.r
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -29,66 +23,14 @@ from api.bookkeeping.rows import pg_row
 from api.common.cron_context import CronContext, CronFailure, CronItemContext, with_cron_context
 from api.common.dates import add_days_iso
 from api.common.db import DBContext, set_session_context
-from api.invoices import reminders_enabled
-from api.invoices import service as invoices_service
 from api.invoices.delivery_evidence import redact_expired_invoice_delivery_pii
 from api.invoices.recurring_run_date import get_stockholm_date_hour
 from api.invoices.recurring_schedule_claim import RunSessions, is_held_for_a_person, write_unless_run_since
 from api.invoices.recurring_schedule_run import run_recurring_schedule
 from api.invoices.recurring_schedule_service import compute_next_run_date, roll_next_run_date_forward
-from api.mailer.service import get_email_service
 from api.onboarding import service as onboarding_service
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
-
-
-class EmailServiceNotConfiguredError(RuntimeError):
-  """INVOICE_SEND_EMAIL_NOT_CONFIGURED: the run is refused before any reminder is processed."""
-
-
-@dataclass(slots=True)
-class ReminderRunSummary:
-  disabled: bool = False
-  success: bool = False
-  processed: int = 0
-  sent: int = 0
-  failed: int = 0
-  results: list[dict[str, Any]] = field(default_factory=list)
-
-
-@with_cron_context("cron.invoice_reminders")
-async def send_invoice_reminders(ctx: CronContext) -> ReminderRunSummary:
-  if not reminders_enabled.REMINDERS_SENDING_ENABLED:
-    ctx.log.info("invoice reminders feature is disabled; skipping run")
-    return ReminderRunSummary(disabled=True)
-
-  if not get_email_service().is_configured():
-    ctx.log.error("email service not configured; skipping reminder run")
-    raise EmailServiceNotConfiguredError("INVOICE_SEND_EMAIL_NOT_CONFIGURED")
-
-  result = await invoices_service.process_overdue_reminders()
-  ctx.log.info("reminder cron summary", processed=result["processed"], sent=result["sent"], failed=result["failed"])
-  return ReminderRunSummary(
-    success=True,
-    processed=result["processed"],
-    sent=result["sent"],
-    failed=result["failed"],
-    results=[
-      {
-        "invoiceNumber": r.get("invoiceNumber"),
-        "reminderLevel": r.get("reminderLevel"),
-        "success": r.get("success"),
-        **({"error": r["error"]} if r.get("error") is not None else {}),
-      }
-      for r in result["results"]
-    ],
-  )
-
-
-@actor(actor_name="invoices.reminders", priority=TaskPriority.LOW)
-async def invoices_reminders() -> None:
-  await send_invoice_reminders()
-
 
 # ── recurring/cron ───────────────────────────────────────────────────────────────────────────────────────────────
 

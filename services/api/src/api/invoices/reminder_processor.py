@@ -6,7 +6,7 @@ statement on a session without a company context (as the recurring invoice job r
 invoice is worked in a session scoped to its company. The fee voucher and the reminder row are committed before the
 mail goes out: the mailed action link must name a row that exists, as each PostgREST write committed on its own.
 
-Reached only through the invoices.reminders job, which does nothing while REMINDERS_SENDING_ENABLED is off.
+Nothing calls it: Accounted deleted the sender and its cron route (d1fdf1559), and the job went with invoicing.delta.04.
 """
 
 import math

@@ -731,17 +731,6 @@ async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[st
   return cast(dict[str, dict[str, Any]], await impl(session, args))
 
 
-async def process_overdue_reminders() -> dict[str, Any]:
-  """src/lib/invoices/reminder-processor.ts processOverdueReminders: send the due reminder level of every overdue
-  invoice of every company with reminders on, book the påminnelseavgift and record the reminder row; the run summary
-  {processed, sent, failed, results: [{invoiceId, invoiceNumber, customerEmail, reminderLevel, success, error?}]}.
-  Ported by invoicing.api.11 (api.invoices.reminder_processor); the reminder job reaches it only once
-  REMINDERS_SENDING_ENABLED is turned on."""
-  from api.invoices.reminder_processor import process_overdue_reminders as impl
-
-  return dict(await impl())
-
-
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
   """Re-derive the VAT header of the customer's open drafts after a customer write. Best effort: answers the number
   of drafts updated and never raises. Ported by invoicing.api.13 (api.invoices.sync_draft_vat_headers)."""

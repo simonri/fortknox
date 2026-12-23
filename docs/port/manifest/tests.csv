@@ -5704,7 +5704,7 @@ src/app/api/documents/search/__tests__/route.test.ts,test,documents,4,55,dropped
 src/app/api/extensions/[sector]/[slug]/settings/__tests__/route.test.ts,test,integrations_core,4,91,dropped,deleted upstream with the settings route; TestSettingsRoute removed; cases 0/0
 src/app/api/extensions/push-notifications/cron/__tests__/route.test.ts,test,channels,4,114,dropped,deleted upstream at f55bc8614
 src/app/api/import/sie/mappings/__tests__/route.test.ts,test,import_export,20,477,dropped,deleted upstream at f55bc8614
-src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 (test_invoice_reminders.py; the 503 is the actor's disabled summary and the refused run raises)
+src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,invoicing,5,146,dropped,deleted upstream (d1fdf1559) with its subject; cases 0/5
 src/app/api/notices/__tests__/route.test.ts,test,agent,2,65,dropped,deleted upstream at f55bc8614
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,dropped,deleted upstream at f55bc8614
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,dropped,deleted upstream at f55bc8614

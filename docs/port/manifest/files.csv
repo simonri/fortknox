@@ -12757,8 +12757,8 @@ src/app/api/extensions/push-notifications/cron/route.ts,route,api,83,channels,ch
 src/app/api/extensions/stripe/sync/cron/route.ts,route,api,136,webshops,webshops.api.01,dropped,deleted upstream at f55bc8614
 src/app/api/import/sie/mappings/__tests__/route.test.ts,test,api,477,import_export,import_export.api.01,dropped,deleted upstream at f55bc8614
 src/app/api/import/sie/mappings/route.ts,route,api,199,import_export,import_export.api.01,dropped,deleted upstream at f55bc8614
-src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/invoicing/test_invoice_reminders.py
-src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/invoices/jobs.py actor invoices.reminders over api.invoices.reminder_processor.process_overdue_reminders (invoicing.api.11); unscheduled and gated by REMINDERS_SENDING_ENABLED (off) as in Accounted
+src/app/api/invoices/reminders/cron/__tests__/route.test.ts,test,api,146,invoicing,invoicing.api.02,dropped,deleted upstream (d1fdf1559) with its subject; its cases removed from services/api/src/api/tests/invoicing/test_invoice_reminders.py
+src/app/api/invoices/reminders/cron/route.ts,route,api,55,invoicing,invoicing.api.02,dropped,"deleted upstream (d1fdf1559); the actor invoices.reminders and its body removed from services/api/src/api/invoices/jobs.py, with the service delegate process_overdue_reminders; the successor is lib/reminders (its own rows)"
 src/app/api/notices/__tests__/route.test.ts,test,api,65,agent,agent.api.01,dropped,deleted upstream at f55bc8614
 src/app/api/notices/route.ts,route,api,19,agent,agent.api.01,dropped,deleted upstream at f55bc8614
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,api,582,agent,agent.api.01,dropped,deleted upstream at f55bc8614
