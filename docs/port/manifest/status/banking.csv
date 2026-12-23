@@ -776,7 +776,7 @@ files,src/components/transactions/TransactionPartsSection.tsx,done,apps/web/src/
 files,src/components/transactions/bank-row-lines.ts,done,apps/web/src/components/transactions/bank-row-lines.ts; ported early by banking.delta.06
 files,src/components/transactions/use-held-underlag.ts,done,apps/web/src/components/transactions/use-held-underlag.ts; ported early by banking.delta.06
 files,src/app/api/transactions/[id]/parts/route.ts,done,GET /transactions/{transaction_id}/parts (services/api/src/api/transactions/records_endpoints.py); ported early by banking.delta.06
-routes,/api/transactions/[id]/parts,done,GET /transactions/{transaction_id}/parts; ported early by banking.delta.06
+routes,src/app/api/transactions/[id]/parts/route.ts,done,GET /transactions/{transaction_id}/parts; ported early by banking.delta.06
 files,src/lib/transactions/parts-read.ts,done,services/api/src/api/transactions/parts_read.py; also web: apps/web/src/lib/transactions/parts-read.ts (the shapes); ported early by banking.delta.06
 files,src/app/api/transactions/[id]/parts/__tests__/route.test.ts,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
 tests,src/app/api/transactions/[id]/parts/__tests__/route.test.ts,done,cases 6/6 (services/api/src/api/tests/banking/test_transaction_parts.py); ported early by banking.delta.06
