@@ -13,8 +13,9 @@ from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodMod
 # tests/parity/bookkeeping/test_parity_owner_values.py). The default asset / accumulated-depreciation / expense
 # accounts per asset category.
 DEFAULT_ACCOUNTS_BY_CATEGORY: dict[str, dict[str, str]] = {
-  "immaterial": {"asset": "1010", "accumulated": "1019", "expense": "7810"},
+  "immaterial": {"asset": "1090", "accumulated": "1099", "expense": "7810"},
   "building": {"asset": "1110", "accumulated": "1119", "expense": "7821"},
+  "land": {"asset": "1130", "accumulated": "1118", "expense": "7820"},
   "land_improvement": {"asset": "1150", "accumulated": "1159", "expense": "7824"},
   "machinery": {"asset": "1210", "accumulated": "1219", "expense": "7831"},
   "equipment": {"asset": "1220", "accumulated": "1229", "expense": "7832"},
@@ -423,21 +424,25 @@ async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_
 
 _ASSETS = "src/lib/bokslut/assets/"
 
-type AssetCategory = Literal["immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
+type AssetCategory = Literal["immaterial", "building", "land", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
 type WritableDepreciationMethod = Literal["linear"]
+type AssetAcquisitionType = Literal["purchase", "business_acquisition", "merger", "reclassification"]
 type AssetDisposalType = Literal["sale", "scrap", "business_transfer"]
 type AssetDisposalVatTreatment = Literal["standard_25", "reverse_charge", "export", "exempt"]
 
 # asset-api.ts ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS.
-ASSET_CATEGORIES: tuple[str, ...] = ("immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible")
+ASSET_CATEGORIES: tuple[str, ...] = ("immaterial", "building", "land", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible")
 DEPRECIATION_METHODS: tuple[str, ...] = ("linear",)
 ASSET_DISPOSAL_TYPES: tuple[str, ...] = ("sale", "scrap", "business_transfer")
 ASSET_DISPOSAL_VAT_TREATMENTS: tuple[str, ...] = ("standard_25", "reverse_charge", "export", "exempt")
+# acquisition-type.ts ASSET_ACQUISITION_TYPES.
+ASSET_ACQUISITION_TYPES: tuple[str, ...] = ("purchase", "business_acquisition", "merger", "reclassification")
 
 # asset-service.ts BAS_RANGES_BY_CATEGORY: the legitimate account span per category, [from, to] inclusive.
 BAS_RANGES_BY_CATEGORY: dict[str, dict[str, tuple[str, str]]] = {
   "immaterial": {"asset": ("1010", "1099"), "accumulated": ("1010", "1099"), "expense": ("7810", "7819")},
   "building": {"asset": ("1100", "1199"), "accumulated": ("1100", "1199"), "expense": ("7820", "7829")},
+  "land": {"asset": ("1130", "1149"), "accumulated": ("1100", "1199"), "expense": ("7820", "7829")},
   "land_improvement": {"asset": ("1150", "1159"), "accumulated": ("1150", "1159"), "expense": ("7820", "7829")},
   "machinery": {"asset": ("1210", "1219"), "accumulated": ("1210", "1219"), "expense": ("7830", "7839")},
   "equipment": {"asset": ("1220", "1229"), "accumulated": ("1220", "1229"), "expense": ("7830", "7839")},
@@ -451,20 +456,34 @@ def in_bas_range(account: str, range_: tuple[str, str]) -> bool:
   raise PortStub(_ASSETS + "asset-service.ts:inBasRange")
 
 
-def default_accounts_for_category(category: str, framework: str | None) -> dict[str, str]:
-  """{asset, accumulated, expense}: the category default, the acquired pair 1090/1099 for immaterial when the
-  framework is not 'k3'."""
+def default_accounts_for_category(category: str, framework: str | None, *, internally_generated: bool = False) -> dict[str, str]:
+  """{asset, accumulated, expense}: the category default; 1010/1019/7810 for the company's own development
+  (immaterial, `internally_generated`) under 'k3'."""
   raise PortStub(_ASSETS + "asset-service.ts:defaultAccountsForCategory")
 
 
 def asset_delete_block_reason(asset: dict[str, Any], has_posted_depreciation_rows: bool) -> str | None:
-  """'disposed' | 'depreciation_posted' | None: the one definition of "reached the books"."""
+  """'disposed' | 'depreciation_posted' | None: the one definition of "reached the books" (a posted component
+  replacement or nedskrivning on `asset` counts as posted)."""
   raise PortStub(_ASSETS + "asset-service.ts:assetDeleteBlockReason")
 
 
 def validate_components(asset: dict[str, Any]) -> dict[str, list[str]]:
-  """{errors: [Swedish message]} for {acquisition_cost, k3_components} (amounts as the doubles Zod saw)."""
+  """{errors: [Swedish message]} for {acquisition_cost, acquisition_date?, k3_components} (amounts as the doubles Zod
+  saw)."""
   raise PortStub(_ASSETS + "k3-components.ts:validateComponents")
+
+
+def land_row_valid(row: dict[str, Any]) -> bool:
+  """Whether the asset as it will be stored is a lawful land row: no salvage value, opening, start date or components
+  on category 'land'; True for every other category."""
+  raise PortStub(_ASSETS + "asset-service.ts:landRowValid")
+
+
+def plan_component_patch(existing: dict[str, Any], body: dict[str, Any]) -> Any:
+  """The ComponentPatchPlan update_asset() writes the components from (`body` is UpdateAssetSchema's parse output).
+  Raises AssetComponentsInvalidError, ASSET_CORRECTION_BLOCKED, AssetOpeningDepreciationInvalidError."""
+  raise PortStub(_ASSETS + "asset-service.ts:planComponentPatch")
 
 
 def validate_opening_depreciation(value: dict[str, Any], today: str | None = None) -> list[dict[str, str]]:
@@ -501,8 +520,9 @@ async def has_posted_depreciation(session: Any, company_id: Any, asset_id: str) 
   raise PortStub(_ASSETS + "asset-service.ts:hasPostedDepreciation")
 
 
-async def update_asset(session: Any, company_id: Any, asset_id: str, body: dict[str, Any]) -> dict[str, Any]:
-  """The updated row. Raises AssetNotFoundError, ASSET_CORRECTION_BLOCKED, AssetOpeningDepreciationInvalidError."""
+async def update_asset(session: Any, company_id: Any, asset_id: str, body: dict[str, Any], *, user_id: Any) -> dict[str, Any]:
+  """The updated row. Raises AssetNotFoundError, ASSET_CORRECTION_BLOCKED, AssetOpeningDepreciationInvalidError,
+  AssetComponentsInvalidError, AssetOwnDevelopmentAccountError."""
   raise PortStub(_ASSETS + "asset-service.ts:updateAsset")
 
 
@@ -520,6 +540,30 @@ class AssetNotFoundError(Exception):
   """asset-service.ts AssetNotFoundError (the TS class body)."""
 
   code = "ASSET_NOT_FOUND"
+
+
+class AssetComponentsInvalidError(Exception):
+  """asset-service.ts AssetComponentsInvalidError (the TS class body)."""
+
+  code = "INVALID_K3_COMPONENTS"
+  name = "AssetComponentsInvalidError"
+
+  def __init__(self, errors: list[str]) -> None:
+    super().__init__(" ".join(errors))
+    self.errors = errors
+
+
+class AssetOwnDevelopmentAccountError(Exception):
+  """asset-service.ts AssetOwnDevelopmentAccountError (the TS class body)."""
+
+  code = "OWN_DEVELOPMENT_ACCOUNT"
+  name = "AssetOwnDevelopmentAccountError"
+
+  def __init__(self) -> None:
+    super().__init__(
+      "Bara en tillgång på konto 1010-1019 (balanserade utgifter för utvecklingsarbeten) kan markeras som eget "
+      + "utvecklingsarbete. Flytta den till konto 1010 först om det är eget utvecklingsarbete."
+    )
 
 
 class AssetDeleteBlockedError(Exception):
@@ -569,9 +613,13 @@ class CreateAssetSchema(ZodModel):
   name: Annotated[ZString, min_len(1)]
   category: AssetCategory
   acquisition_date: _IsoDate
+  acquisition_type: AssetAcquisitionType = OMIT
   acquisition_cost: Annotated[ZMoney, gt(0)]
   salvage_value: Annotated[ZMoney, gte(0)] = OMIT
-  useful_life_months: Annotated[ZInt, gt(0)]
+  # 0 only for land, which is never depreciated.
+  useful_life_months: Annotated[ZInt, gte(0)]
+  depreciation_start_date: _IsoDate | None = None
+  internally_generated: ZBool = OMIT
   depreciation_method: WritableDepreciationMethod = OMIT
   restvarde_target: None = None
   bas_asset_account: _BasAccount = OMIT
@@ -597,8 +645,27 @@ class CreateAssetSchema(ZodModel):
       ctx.add("Anskaffningskonto och ackumulerade-avskrivningar-konto måste vara olika konton.", ["bas_accumulated_account"])
     # validateK3Components
     if value.get("k3_components") is not None:
-      for message in validate_components({"acquisition_cost": value.get("acquisition_cost"), "k3_components": value["k3_components"]})["errors"]:
+      components = {
+        "acquisition_cost": value.get("acquisition_cost"),
+        "acquisition_date": value.get("acquisition_date"),
+        "k3_components": value["k3_components"],
+      }
+      for message in validate_components(components)["errors"]:
         ctx.add(message, ["k3_components"])
+    # validateLifeAndStart
+    life = value.get("useful_life_months")
+    if category == "land":
+      if life is not None and life != 0:
+        ctx.add("Mark skrivs inte av: ange 0 månader.", ["useful_life_months"])
+      if not land_row_valid(value):
+        ctx.add("Mark har inget restvärde, inget redan avskrivet belopp, inget startdatum och inga komponenter.", ["category"])
+    elif life == 0:
+      ctx.add("Nyttjandeperioden måste vara minst 1 månad (0 gäller bara mark).", ["useful_life_months"])
+    start, acquired = value.get("depreciation_start_date"), value.get("acquisition_date")
+    if start and acquired and start < acquired:
+      ctx.add("Avskrivningen kan inte börja före anskaffningsdatum.", ["depreciation_start_date"])
+    if value.get("internally_generated") and category != "immaterial":
+      ctx.add("Eget utvecklingsarbete är en immateriell tillgång.", ["internally_generated"])
     for issue in validate_opening_depreciation(value):
       ctx.add(issue["message"], [issue["path"]])
     ctx.done()
@@ -610,11 +677,13 @@ class UpdateAssetSchema(ZodModel):
 
   name: Annotated[ZString, min_len(1)] = OMIT
   notes: ZString | None = None
+  acquisition_type: AssetAcquisitionType = OMIT
   category: AssetCategory = OMIT
   acquisition_date: _IsoDate = OMIT
   acquisition_cost: Annotated[ZMoney, gt(0)] = OMIT
   salvage_value: Annotated[ZMoney, gte(0)] = OMIT
-  useful_life_months: Annotated[ZInt, gt(0)] = OMIT
+  useful_life_months: Annotated[ZInt, gte(0)] = OMIT
+  depreciation_start_date: _IsoDate | None = None
   depreciation_method: WritableDepreciationMethod = OMIT
   restvarde_target: None = None
   bas_asset_account: _BasAccount = OMIT
@@ -623,6 +692,7 @@ class UpdateAssetSchema(ZodModel):
   k3_components: list[K3ComponentSchema] | None = None
   opening_accumulated_depreciation: Annotated[ZMoney, gte(0)] = OMIT
   opening_depreciation_date: _IsoDate | None = None
+  own_development: ZBool = OMIT
 
 
 class DisposeAssetSchema(ZodModel):

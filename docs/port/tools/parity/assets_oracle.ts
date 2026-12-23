@@ -3,15 +3,17 @@
  * the TS by a parity test) and the closing rules its tests run as TS bodies while closing stubs them. Recorded by
  * record_assets.py into services/api/src/api/tests/parity/assets/:
  *
- * - ownerValues: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
+ * - ownerValues: ASSET_CATEGORIES, ASSET_ACQUISITION_TYPES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
  *   BAS_RANGES_BY_CATEGORY (entries in key order) and DEFAULT_ACCOUNTS_BY_CATEGORY.
- * - assetErrors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError.
+ * - assetErrors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError,
+ *   AssetComponentsInvalidError, AssetOwnDevelopmentAccountError.
  * - schemaIssues: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema safeParse (success, data as JSON text,
  *   every issue's code, path and message).
- * - rule: the pure rules (inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, validateComponents,
- *   validateOpeningDepreciation with an explicit today, findK2ExcludedAccount + k2ExcludedAccountMessages).
+ * - rule: the pure rules (inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, landRowValid,
+ *   validateComponents, validateOpeningDepreciation with an explicit today, findK2ExcludedAccount + k2ExcludedAccountMessages).
  */
 
+import { ASSET_ACQUISITION_TYPES } from "@/lib/bokslut/assets/acquisition-type";
 import {
   ASSET_CATEGORIES,
   ASSET_DISPOSAL_TYPES,
@@ -22,13 +24,16 @@ import {
   UpdateAssetSchema,
 } from "@/lib/bokslut/assets/asset-api";
 import {
+  AssetComponentsInvalidError,
   AssetDeleteBlockedError,
   AssetNotFoundError,
+  AssetOwnDevelopmentAccountError,
   assetDeleteBlockReason,
   BAS_RANGES_BY_CATEGORY,
   DEFAULT_ACCOUNTS_BY_CATEGORY,
   defaultAccountsForCategory,
   inBasRange,
+  landRowValid,
 } from "@/lib/bokslut/assets/asset-service";
 import {
   findK2ExcludedAccount,
@@ -43,6 +48,7 @@ import {
 export function ownerValues(): Record<string, unknown> {
   return {
     ASSET_CATEGORIES: [...ASSET_CATEGORIES],
+    ASSET_ACQUISITION_TYPES: [...ASSET_ACQUISITION_TYPES],
     DEPRECIATION_METHODS: [...DEPRECIATION_METHODS],
     ASSET_DISPOSAL_TYPES: [...ASSET_DISPOSAL_TYPES],
     ASSET_DISPOSAL_VAT_TREATMENTS: [...ASSET_DISPOSAL_VAT_TREATMENTS],
@@ -79,6 +85,10 @@ export function assetErrors(): Record<string, unknown> {
     delete_disposed: shape(new AssetDeleteBlockedError("disposed")),
     delete_posted: shape(new AssetDeleteBlockedError("depreciation_posted")),
     opening_invalid: shape(new AssetOpeningDepreciationInvalidError(issues)),
+    components_invalid: shape(
+      new AssetComponentsInvalidError(["Första.", "Andra."]),
+    ),
+    own_development: shape(new AssetOwnDevelopmentAccountError()),
   };
 }
 
@@ -113,9 +123,13 @@ export function rule(kind: string, ...args: any[]): unknown {
     case "inBasRange":
       return inBasRange(args[0], args[1]);
     case "defaultAccountsForCategory":
-      return defaultAccountsForCategory(args[0], args[1]);
+      return defaultAccountsForCategory(args[0], args[1], {
+        internallyGenerated: args[2],
+      });
     case "assetDeleteBlockReason":
       return assetDeleteBlockReason(args[0], args[1]);
+    case "landRowValid":
+      return landRowValid(args[0]);
     case "validateComponents":
       return validateComponents(args[0]);
     case "validateOpeningDepreciation":

@@ -3,12 +3,13 @@ rules the asset route tests run as TS bodies (api.tests.assets.closing_fakes) wh
 docs/port/tools/parity/record_assets.py (parity:assets_oracle.ts).
 
 - owner_values: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
-  BAS_RANGES_BY_CATEGORY and DEFAULT_ACCOUNTS_BY_CATEGORY (entries in key order).
-- errors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError.
-- schemas: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema over 942 bodies (success, the parsed data as
+  ASSET_ACQUISITION_TYPES, BAS_RANGES_BY_CATEGORY and DEFAULT_ACCOUNTS_BY_CATEGORY (entries in key order).
+- errors: AssetNotFoundError, AssetDeleteBlockedError per reason, AssetOpeningDepreciationInvalidError,
+  AssetComponentsInvalidError, AssetOwnDevelopmentAccountError.
+- schemas: CreateAssetSchema / UpdateAssetSchema / DisposeAssetSchema over 956 bodies (success, the parsed data as
   JSON text, every issue's code, path and message in order). CreateAssetSchema's refinement runs the rules below.
-- rules: inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, validateComponents,
-  validateOpeningDepreciation and the K2 guard over 893 cases.
+- rules: inBasRange, defaultAccountsForCategory, assetDeleteBlockReason, landRowValid,
+  validateComponents, validateOpeningDepreciation and the K2 guard over 940 cases.
 """
 
 from decimal import Decimal
@@ -41,6 +42,7 @@ def _doubles(value: Any) -> Any:
 def owner_values() -> dict[str, Any]:
   return {
     "ASSET_CATEGORIES": list(closing.ASSET_CATEGORIES),
+    "ASSET_ACQUISITION_TYPES": list(closing.ASSET_ACQUISITION_TYPES),
     "DEPRECIATION_METHODS": list(closing.DEPRECIATION_METHODS),
     "ASSET_DISPOSAL_TYPES": list(closing.ASSET_DISPOSAL_TYPES),
     "ASSET_DISPOSAL_VAT_TREATMENTS": list(closing.ASSET_DISPOSAL_VAT_TREATMENTS),
@@ -62,6 +64,8 @@ def asset_errors() -> dict[str, Any]:
     "delete_disposed": shape(closing.AssetDeleteBlockedError("disposed")),
     "delete_posted": shape(closing.AssetDeleteBlockedError("depreciation_posted")),
     "opening_invalid": shape(closing.AssetOpeningDepreciationInvalidError(issues)),
+    "components_invalid": shape(closing.AssetComponentsInvalidError(["Första.", "Andra."])),
+    "own_development": shape(closing.AssetOwnDevelopmentAccountError()),
   }
 
 
@@ -80,9 +84,11 @@ def rule(kind: str, *raw: Any) -> Any:
   if kind == "inBasRange":
     return closing.in_bas_range(args[0], tuple(args[1]))
   if kind == "defaultAccountsForCategory":
-    return closing.default_accounts_for_category(args[0], args[1])
+    return closing.default_accounts_for_category(args[0], args[1], internally_generated=args[2])
   if kind == "assetDeleteBlockReason":
     return closing.asset_delete_block_reason(args[0], args[1])
+  if kind == "landRowValid":
+    return closing.land_row_valid(args[0])
   if kind == "validateComponents":
     return closing.validate_components(args[0])
   if kind == "validateOpeningDepreciation":
@@ -106,11 +112,11 @@ def test_error_classes_match_ts(parity_fixture, assert_parity) -> None:
 
 def test_asset_schemas_match_zod(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("assets/schemas.expected.json.gz")
-  assert len(fixture.cases) == 942
+  assert len(fixture.cases) == 956
   assert_parity(schema_issues, fixture)
 
 
 def test_closing_rules_match_ts(parity_fixture, assert_parity) -> None:
   fixture = parity_fixture("assets/rules.expected.json.gz")
-  assert len(fixture.cases) == 893
+  assert len(fixture.cases) == 940
   assert_parity(rule, fixture)

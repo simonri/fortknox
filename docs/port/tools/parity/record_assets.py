@@ -1,4 +1,4 @@
-"""Re-record the assets module's parity fixtures (assets.api.01) from Accounted (PLAN §6.2).
+"""Re-record the assets module's parity fixtures (assets.api.01, assets.delta.01) from Accounted (PLAN §6.2).
 
   docs/port/tools/parity/setup.sh                      # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_assets.py   # writes the *.expected.json.gz files
@@ -6,7 +6,7 @@
 | Fixture                                  | TS (parity:assets_oracle.ts)                       | Python                                     |
 | ---------------------------------------- | -------------------------------------------------- | ------------------------------------------ |
 | assets/owner_values.expected.json.gz     | ownerValues (the register's constants)             | api.closing.service value stubs (ruling 1) |
-| assets/errors.expected.json.gz           | assetErrors (the three error classes)              | api.closing.service error class stubs      |
+| assets/errors.expected.json.gz           | assetErrors (the error classes)                    | api.closing.service error class stubs      |
 | assets/schemas.expected.json.gz          | schemaIssues (Create/Update/DisposeAssetSchema)    | api.closing.service schema stubs           |
 | assets/rules.expected.json.gz            | rule (the pure rules the route tests run for real) | api.tests.assets.closing_fakes             |
 
@@ -25,12 +25,15 @@ RUN = HERE / "run.mjs"
 ASSETS = HERE.parents[3] / "services/api/src/api/tests/parity/assets"
 SEED = 20261119
 
-CATEGORIES = ["immaterial", "building", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
+CATEGORIES = ["immaterial", "building", "land", "land_improvement", "machinery", "equipment", "vehicle", "computer", "other_tangible"]
 ACCOUNTS = ["1010", "1019", "1030", "1039", "1090", "1099", "1081", "1110", "1119", "1150", "1159", "1210", "1219", "1220", "1229", "1224", "1226",
             "1240", "1249", "1269", "1270", "1280", "1290", "1299", "1370", "1930", "2240", "7810", "7819", "7821", "7831", "7832", "7839", "7840",
             "123", "12345", "abcd", ""]  # fmt: skip
 ENTITY_TYPES = [None, "enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening"]
 OPENING_DATES = ["2020-12-31", "2021-12-31", "2022-01-01", "2024-12-31", "2025-06-30", "2999-12-31", "2024-13-45", "20241231", None]
+COMPONENT_IDS = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]
+COMPONENT_DATES = ["2019-01-01", "2022-01-01", "2023-05-31", "2024-12-31", "2022-1-1", None]
+ACQUISITION_TYPES = ["purchase", "business_acquisition", "merger", "reclassification", "gift"]
 AMOUNTS = [0, 0.004, 0.5, 1, 1.005, 99.99, 1000, 10_000, 59_999.995, 60_000.5, 99_999.99, 100_000, 100_000.01, 100_001, -1, -0.01]
 
 
@@ -46,6 +49,18 @@ def _components(rng: random.Random, total: float) -> list[dict[str, object]]:
       "cost": rng.choice([cost, cost, cost + rng.choice([0.5, 1, 1.5, 2, -3]), 0, -5]),
     }
     component["useful_life_months"] = rng.choice([60, 600, 240, 0, 12.5, -1])
+    if rng.random() < 0.1:
+      component["useful_life_months"] = None
+    if rng.random() < 0.2:
+      component["component_id"] = rng.choice(COMPONENT_IDS)
+    if rng.random() < 0.3:
+      component["acquisition_date"] = rng.choice(COMPONENT_DATES)
+    if rng.random() < 0.3:
+      component["depreciation_start_date"] = rng.choice(COMPONENT_DATES)
+    if rng.random() < 0.4:
+      component["opening_accumulated_depreciation"] = rng.choice([0, 10, cost, cost + 1, -1, 0.004])
+      if rng.random() < 0.8:
+        component["opening_depreciation_date"] = rng.choice(COMPONENT_DATES)
     if rng.random() < 0.4:
       component["salvage_value"] = rng.choice([0, 10, cost, cost + 1, -1])
     out.append(component)
@@ -86,6 +101,23 @@ def create_bodies(rng: random.Random) -> list[dict[str, object]]:
     {**base, "bas_asset_account": "1210", "bas_accumulated_account": "1210"},
     {**base, "bas_asset_account": "1220", "bas_accumulated_account": "1229", "bas_expense_account": "7810"},
     {**base, "category": "immaterial", "bas_asset_account": "1010", "bas_accumulated_account": "1039"},
+    {**base, "useful_life_months": 0},
+    {**base, "category": "land", "useful_life_months": 0},
+    {**base, "category": "land"},
+    {**base, "category": "land", "useful_life_months": 0, "salvage_value": 1},
+    {**base, "category": "land", "useful_life_months": 0, "depreciation_start_date": "2022-02-01"},
+    {**base, "category": "land", "useful_life_months": 0, "k3_components": [{"name": "Mark", "cost": 100_000, "useful_life_months": None}]},
+    {**base, "depreciation_start_date": "2021-12-31"},
+    {**base, "depreciation_start_date": "2022-02-01"},
+    {**base, "depreciation_start_date": None},
+    {**base, "internally_generated": True},
+    {**base, "category": "immaterial", "internally_generated": True},
+    {
+      **base,
+      "opening_accumulated_depreciation": 90_000.01,
+      "opening_depreciation_date": "2024-12-31",
+      "k3_components": [{"name": "Stomme", "cost": 100_000, "useful_life_months": 60, "salvage_value": 10_000}],
+    },
   ]
   for _ in range(400):
     body: dict[str, object] = {
@@ -109,6 +141,12 @@ def create_bodies(rng: random.Random) -> list[dict[str, object]]:
       body["k3_components"] = _components(rng, float(body["acquisition_cost"]))  # type: ignore[arg-type]
     if rng.random() < 0.1:
       body["depreciation_method"] = rng.choice(["linear", "declining_balance_20"])
+    if rng.random() < 0.2:
+      body["acquisition_type"] = rng.choice(ACQUISITION_TYPES)
+    if rng.random() < 0.2:
+      body["depreciation_start_date"] = rng.choice(COMPONENT_DATES)
+    if rng.random() < 0.1:
+      body["internally_generated"] = rng.choice([True, False, "ja"])
     out.append(body)
   return out
 
@@ -129,6 +167,8 @@ def update_bodies(rng: random.Random) -> list[dict[str, object]]:
     {"category": "immaterial"},
     {"bas_asset_account": "1370"},
     {"restvarde_target": None},
+    {"own_development": True},
+    {"own_development": "ja"},
   ]
   keys = [
     "name",
@@ -138,6 +178,9 @@ def update_bodies(rng: random.Random) -> list[dict[str, object]]:
     "acquisition_cost",
     "salvage_value",
     "useful_life_months",
+    "acquisition_type",
+    "depreciation_start_date",
+    "own_development",
     "bas_asset_account",
     "opening_accumulated_depreciation",
     "opening_depreciation_date",
@@ -149,7 +192,10 @@ def update_bodies(rng: random.Random) -> list[dict[str, object]]:
     "acquisition_date": ["2022-01-01", "2022-1-1", None],
     "acquisition_cost": [1, 0, -1, 100_000.5, "1"],
     "salvage_value": [0, -1, 10.5],
-    "useful_life_months": [1, 0, 1.5, 60],
+    "useful_life_months": [1, 0, 1.5, 60, -1],
+    "acquisition_type": list(ACQUISITION_TYPES),
+    "depreciation_start_date": list(COMPONENT_DATES),
+    "own_development": [True, False, "ja"],
     "bas_asset_account": ACCOUNTS,
     "opening_accumulated_depreciation": AMOUNTS,
     "opening_depreciation_date": OPENING_DATES,
@@ -198,19 +244,38 @@ def rule_cases(rng: random.Random) -> list[list[object]]:
       out.append(["inBasRange", account, rng_range])
   for category in CATEGORIES:
     for framework in ("k2", "k3", None):
-      out.append(["defaultAccountsForCategory", category, framework])
+      for own in (False, True):
+        out.append(["defaultAccountsForCategory", category, framework, own])
   for disposed in (None, "2026-06-30", ""):
     for je in (None, "je-1"):
       for posted in (True, False):
         out.append(["assetDeleteBlockReason", {"disposed_at": disposed, "disposal_journal_entry_id": je}, posted])
+  out.append(["assetDeleteBlockReason", {"components": [{"derecognition_journal_entry_id": "je-1"}]}, False])
+  out.append(["assetDeleteBlockReason", {"components": [{"derecognition_journal_entry_id": None}], "value_adjustments": []}, False])
+  out.append(["assetDeleteBlockReason", {"value_adjustments": [{"id": "v-1"}]}, False])
+  for category in ("land", "machinery"):
+    for extra in (
+      {},
+      {"salvage_value": 1},
+      {"salvage_value": 0, "opening_accumulated_depreciation": "0"},
+      {"opening_accumulated_depreciation": 5},
+      {"depreciation_start_date": "2022-02-01"},
+      {"k3_components": []},
+      {"k3_components": [{}]},
+    ):
+      out.append(["landRowValid", {"category": category, **extra}])
   out.append(["validateComponents", {"acquisition_cost": 100_000, "k3_components": None}])
   out.append(["validateComponents", {"acquisition_cost": 100_000, "k3_components": []}])
   out.append(["validateComponents", {"acquisition_cost": 100_000, "k3_components": "x"}])
   for _ in range(300):
     total = rng.choice([100_000, 120_000, 12_345.67, 0.1 + 0.2])
-    out.append(
-      ["validateComponents", {"acquisition_cost": total, "k3_components": _components(rng, total) or [{"name": "A", "cost": total, "useful_life_months": 1}]}]
-    )
+    asset: dict[str, object] = {
+      "acquisition_cost": total,
+      "k3_components": _components(rng, total) or [{"name": "A", "cost": total, "useful_life_months": 1}],
+    }
+    if rng.random() < 0.7:
+      asset["acquisition_date"] = "2022-01-01"
+    out.append(["validateComponents", asset])
   for _ in range(400):
     value: dict[str, object] = {"acquisition_cost": rng.choice([100_000, 0.3, 50_000.5]), "acquisition_date": rng.choice(["2022-01-01", "2024-12-31"])}
     if rng.random() < 0.5:
@@ -220,7 +285,8 @@ def rule_cases(rng: random.Random) -> list[list[object]]:
     if rng.random() < 0.8:
       value["opening_depreciation_date"] = rng.choice(OPENING_DATES + [""])
     if rng.random() < 0.3:
-      value["k3_components"] = rng.choice([None, [], [{"name": "A", "cost": 1, "useful_life_months": 1}]])
+      value["k3_components"] = rng.choice([None, [], [{"name": "A", "cost": 1, "useful_life_months": 1}],
+        [{"name": "A", "cost": 60_000.5, "useful_life_months": 1, "salvage_value": 0.5}, {"name": "Mark", "cost": 5, "useful_life_months": None}]])
     out.append(["validateOpeningDepreciation", value, rng.choice(["2025-06-30", "2024-12-31", "2026-11-19"])])
   for entity in ENTITY_TYPES:
     for accounts in (["1010", "1039"], ["1030", "1019"], ["1370"], ["2240"], ["1030", "1039"], [None, "1081"], ["", "9999"], []):
@@ -231,7 +297,7 @@ def rule_cases(rng: random.Random) -> list[list[object]]:
 def record(export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-  subprocess.run(["node", str(RUN), "parity:assets_oracle.ts", export, str(inputs), "--out", str(out)], check=True)
+  subprocess.run(["node", str(RUN), "parity:assets_oracle.ts", export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:

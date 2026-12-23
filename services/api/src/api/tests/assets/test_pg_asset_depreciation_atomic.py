@@ -13,9 +13,11 @@ serialisation races and the flag that must not outlive its transaction) run on a
 """
 
 import asyncio
+import inspect
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from datetime import date
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -34,7 +36,7 @@ from api.tests.assets.pg_assets import (
   last_voucher_number,
   schedule_rows,
 )
-from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_user, refused, seed_company
+from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_posted_journal_entry, insert_user, refused, seed_company
 from api.tests.fixtures.scratch import scratch_database
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -540,13 +542,25 @@ class TestOpeningEditsAndDepreciationPostingShareTheAssetRowLock:
     assert (await read(engine, lambda s: entry_state(s, entry_id)) or {}).get("status") == "posted"
     assert await read(engine, lambda s: last_voucher_number(s, seed)) == before + 1
 
-  async def test_legacy_callers_cannot_omit_the_opening_snapshot_for_a_migrated_asset(self, session: AsyncSession) -> None:
+  async def test_a_zero_opening_snapshot_cannot_post_for_a_migrated_asset(self, session: AsyncSession) -> None:
     seed = await seed_company(session)
     asset_id = await insert_asset(session, seed)
     await session.execute(EDIT_SQL, {"id": asset_id, "amount": 1000, "d": "2026-03-31"})
     entry_id = await insert_depreciation_draft(session, seed)
     error = await rpc_refusal(commit_depreciation(session, seed, asset_id, entry_id))
     assert (error.code, error.message) == ("PT409", "ASSET_OPENING_CHANGED")
+    assert (await entry_state(session, entry_id) or {}).get("status") == "draft"
+    assert await schedule_rows(session, asset_id) == []
+
+  async def test_the_call_without_an_opening_snapshot_is_gone(self, session: AsyncSession) -> None:
+    # Migration 20261012100800 dropped the 7-argument wrapper: the old call shape must not post with opening 0.
+    parameters = inspect.signature(assets.commit_asset_depreciation).parameters
+    assert [name for name in ("expected_opening_amount", "expected_opening_date") if parameters[name].default is not inspect.Parameter.empty] == []
+    seed = await seed_company(session)
+    asset_id = await insert_asset(session, seed)
+    entry_id = await insert_depreciation_draft(session, seed)
+    with pytest.raises(TypeError):
+      await assets.commit_asset_depreciation(session, seed.company_id, str(asset_id), str(entry_id), str(seed.fiscal_period_id), 20000)  # type: ignore[call-arg]
     assert (await entry_state(session, entry_id) or {}).get("status") == "draft"
     assert await schedule_rows(session, asset_id) == []
 
@@ -559,3 +573,97 @@ class TestOpeningEditsAndDepreciationPostingShareTheAssetRowLock:
       error = await rpc_refusal(commit_with_opening(session, seed, asset_id, entry_id, 0, None))
     assert error.code == "42501"
     assert (await entry_state(session, entry_id) or {}).get("status") == "draft"
+
+
+async def insert_component(session: AsyncSession, seed: Seeded, asset_id: UUID, name: str, cost: int) -> str:
+  component_id = str(uuid4())
+  await session.execute(
+    text("""
+      INSERT INTO asset_components (id, user_id, company_id, asset_id, name, cost, salvage_value, useful_life_months, acquisition_date)
+      VALUES (:id, :u, :c, :a, :n, :cost, 0, 60, '2026-01-01')
+    """),
+    {"id": component_id, "u": seed.user_id, "c": seed.company_id, "a": asset_id, "n": name, "cost": cost},
+  )
+  return component_id
+
+
+async def stored_split(session: AsyncSession, schedule_id: UUID) -> dict[str, int]:
+  rows = await session.execute(text("SELECT component_id::text, amount FROM depreciation_schedule_components WHERE schedule_id = :s"), {"s": schedule_id})
+  return {component_id: int(amount) for component_id, amount in rows}
+
+
+class TestTheComponentSplit:
+  """The f55bc8614 bodies of the two RPCs (migration 20261031200101): p_components, depreciation_schedule_components
+  and what counts as "reached the books". Accounted pins them in asset-components.pg.test.ts (assets.tests.02)."""
+
+  async def _seed(self, session: AsyncSession) -> tuple[Seeded, UUID, UUID, str, str]:
+    seed = await seed_company(session)
+    asset_id = await insert_asset(session, seed)
+    frame = await insert_component(session, seed, asset_id, "Stomme", 60000)
+    roof = await insert_component(session, seed, asset_id, "Tak", 40000)
+    return seed, asset_id, await insert_depreciation_draft(session, seed), frame, roof
+
+  async def _commit(self, session: AsyncSession, seed: Seeded, asset_id: UUID, entry_id: UUID, components: Any) -> dict[str, Any]:
+    rows = await assets.commit_asset_depreciation(
+      session, seed.company_id, str(asset_id), str(entry_id), str(seed.fiscal_period_id), 20000, 0, None, components
+    )
+    return rows[0]
+
+  async def test_stores_the_split_and_replaces_the_one_an_adopted_unposted_row_carried(self, session: AsyncSession) -> None:
+    seed, asset_id, entry_id, frame, roof = await self._seed(session)
+    stale = await insert_unposted_schedule(session, seed, asset_id)
+    await session.execute(
+      text("INSERT INTO depreciation_schedule_components (schedule_id, component_id, company_id, amount) VALUES (:s, CAST(:k AS uuid), :c, 1)"),
+      {"s": stale, "k": frame, "c": seed.company_id},
+    )
+    row = await self._commit(session, seed, asset_id, entry_id, [{"component_id": frame, "amount": 12000}, {"component_id": roof, "amount": 8000}])
+    await commit_checks(session)
+    assert row["schedule_id"] == stale
+    assert await stored_split(session, stale) == {frame: 12000, roof: 8000}
+
+  async def test_refuses_a_split_that_does_not_cover_the_active_components_or_the_voucher(self, session: AsyncSession) -> None:
+    seed, asset_id, entry_id, frame, roof = await self._seed(session)
+    both = [{"component_id": frame, "amount": 12000}, {"component_id": roof, "amount": 8000}]
+    for components, expected in (
+      (None, ("PT409", "ASSET_COMPONENTS_CHANGED")),
+      (both[:1], ("PT409", "ASSET_COMPONENTS_CHANGED")),
+      ([both[0], {**both[1], "expected_opening_amount": 5}], ("PT409", "ASSET_OPENING_CHANGED")),
+      ([both[0], {**both[1], "amount": -1}], ("22023", "Invalid component split")),
+    ):
+      error = await rpc_refusal(self._commit(session, seed, asset_id, entry_id, components))
+      assert (error.code, error.message) == expected
+    assert (await rpc_refusal(self._commit(session, seed, asset_id, entry_id, [both[0], {**both[1], "amount": 7000}]))).code == "23514"
+    assert (await entry_state(session, entry_id) or {}).get("status") == "draft"
+    assert await schedule_rows(session, asset_id) == []
+
+  async def test_refuses_a_split_for_an_asset_without_components(self, session: AsyncSession) -> None:
+    seed = await seed_company(session)
+    asset_id = await insert_asset(session, seed)
+    entry_id = await insert_depreciation_draft(session, seed)
+    error = await rpc_refusal(self._commit(session, seed, asset_id, entry_id, [{"component_id": str(uuid4()), "amount": 20000}]))
+    assert (error.code, error.message) == ("PT409", "ASSET_COMPONENTS_CHANGED")
+
+  @pytest.mark.parametrize("trace", ["replaced component", "nedskrivning"])
+  async def test_the_delete_answers_depreciation_posted_once_a_replacement_or_a_nedskrivning_has_a_voucher(self, session: AsyncSession, trace: str) -> None:
+    seed = await seed_company(session)
+    asset_id = await insert_asset(session, seed)
+    entry_id = await insert_posted_journal_entry(session, seed, voucher_number=1, entry_date=date(2026, 6, 30))
+    if trace == "nedskrivning":
+      await session.execute(
+        text("""
+          INSERT INTO asset_value_adjustments (user_id, company_id, asset_id, kind, adjustment_date, fiscal_period_id, amount, reason,
+                                               expense_account, accumulated_account, journal_entry_id)
+          VALUES (:u, :c, :a, 'impairment', '2026-06-30', :fp, 1000, 'Nedskrivning', '7730', '1218', :e)
+        """),
+        {"u": seed.user_id, "c": seed.company_id, "a": asset_id, "fp": seed.fiscal_period_id, "e": entry_id},
+      )
+    else:
+      component_id = await insert_component(session, seed, asset_id, "Maskin", 100000)
+      # As commit_asset_component_replacement derecognises, past guard_asset_components.
+      await session.execute(text("SELECT set_config('gnubok.asset_component_derecognition', 'on', true)"))
+      await session.execute(
+        text("UPDATE asset_components SET derecognised_at = '2026-06-30', derecognition_journal_entry_id = :e WHERE id = CAST(:id AS uuid)"),
+        {"e": entry_id, "id": component_id},
+      )
+    assert await assets.delete_never_posted_asset(session, seed.company_id, asset_id) == "depreciation_posted"
+    assert await asset_exists(session, asset_id)

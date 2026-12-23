@@ -90,8 +90,8 @@ async def insert_unposted_schedule(session: AsyncSession, seed: Seeded, asset_id
 
 
 async def commit_depreciation(session: AsyncSession, seed: Seeded, asset_id: UUID, entry_id: UUID, amount: int | Decimal = 20000) -> dict[str, Any]:
-  """COMMIT_SQL: the 7-argument overload (no opening snapshot). Returns the RPC's one row."""
-  rows = await assets.commit_asset_depreciation(session, seed.company_id, str(asset_id), str(entry_id), str(seed.fiscal_period_id), amount)
+  """COMMIT_SQL: opening snapshot 0 / no date, an asset without a migrated opening balance. Returns the RPC's one row."""
+  rows = await assets.commit_asset_depreciation(session, seed.company_id, str(asset_id), str(entry_id), str(seed.fiscal_period_id), amount, 0, None)
   return rows[0]
 
 

@@ -1,5 +1,5 @@
 """Asset register services: the two asset-row-locked RPCs assets owns (db_objects assets, python_service), ported by
-assets.tests.01 from their latest bodies (migrations 20260923142743 and 20260921181008):
+assets.tests.01 and brought to their f55bc8614 bodies by assets.delta.01 (migrations 20261031200101 and 20261031200301):
 
 - `commit_asset_depreciation` posts a planenlig avskrivning voucher and writes its depreciation_schedules link in one
   transaction, under the asset row lock. Only api.bookkeeping.engine.create_asset_depreciation_entry calls it (PLAN
@@ -60,19 +60,22 @@ async def commit_asset_depreciation(
   entry_id: str,
   fiscal_period_id: str,
   planned_depreciation: Decimal | float | int,
-  expected_opening_amount: Decimal | float | int = 0,
-  expected_opening_date: str | date | None = None,
+  expected_opening_amount: Decimal | float | int,
+  expected_opening_date: str | date | None,
+  components: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
   """The `commit_asset_depreciation(p_company_id, p_asset_id, p_entry_id, p_fiscal_period_id, p_planned_depreciation,
-  p_expected_opening_amount, p_expected_opening_date, p_actor_type, p_actor_label)` RPC: under the asset row lock,
-  commit the year_end depreciation draft through commit_journal_entry and write its depreciation_schedules link, in
-  one transaction. The 7-argument overload (no opening snapshot) is the defaults: an opening of (0, NULL).
+  p_expected_opening_amount, p_expected_opening_date, p_actor_type, p_actor_label, p_components)` RPC: under the asset
+  row lock, commit the year_end depreciation draft through commit_journal_entry and write its depreciation_schedules
+  link, in one transaction. The opening snapshot is required (0 and None for an asset without a migrated opening).
+  `components` is the split of a K3 component asset, [{component_id, amount, expected_opening_amount,
+  expected_opening_date}], stored in depreciation_schedule_components.
 
   The actor is the run_with_actor() scope (api.bookkeeping.actor_context), which commit_journal_entry reads. Returns
   the RPC's rows [{voucher_number, schedule_id}]. Refusals, as RpcError with the SQL's SQLSTATE: 42501 the caller may
   not write to the company, 23514 a non-positive amount or one the draft does not book, P0002 the asset is gone,
-  PT409 'ASSET_OPENING_CHANGED', 22023 no year_end draft of this company and period, 23505 the (asset, period) is
-  already posted."""
+  PT409 'ASSET_OPENING_CHANGED' or 'ASSET_COMPONENTS_CHANGED', 22023 an invalid split or no year_end draft of this
+  company and period, 23505 the (asset, period) is already posted."""
   try:
     async with session.begin_nested():
       return await _commit_asset_depreciation(
@@ -84,6 +87,7 @@ async def commit_asset_depreciation(
         _numeric(planned_depreciation),
         _numeric(expected_opening_amount),
         _date(expected_opening_date),
+        components,
       )
   except DBAPIError as e:
     raise RpcError(pg_error_message(e), pg_error_code(e) or "P0001") from e
@@ -98,6 +102,7 @@ async def _commit_asset_depreciation(
   planned: Decimal,
   expected_opening_amount: Decimal,
   expected_opening_date: date | None,
+  components: list[dict[str, Any]] | None,
 ) -> list[dict[str, Any]]:
   # Same guard as commit_asset_disposal: an end user must be a member who may write.
   if _context_user(session) is not None and not await caller_can_write_company(session, UUID(company_id)):
@@ -131,6 +136,10 @@ async def _commit_asset_depreciation(
   # by opening updates (IS DISTINCT FROM: numeric equality, NULL-safe on the date).
   if asset["opening_accumulated_depreciation"] != expected_opening_amount or asset["opening_depreciation_date"] != expected_opening_date:
     raise RpcError("ASSET_OPENING_CHANGED", "PT409")
+
+  # The same for the component split: it must cover the active components as they stand under the lock and sum to the
+  # voucher.
+  split = await journal_rpc.check_asset_component_split(session, asset_id, components, planned)
 
   # Pin what this RPC can post: a year_end draft of this company and period.
   entry_user_id = (
@@ -174,6 +183,11 @@ async def _commit_asset_depreciation(
   if schedule is not None and schedule[1] is not None:
     raise RpcError(f"Depreciation is already posted for asset {asset_id} in this fiscal period", "23505")
 
+  # An unposted proposal adopted below (a fresh one, or one released by the storno of its voucher) drops the split it
+  # carried while still unposted.
+  if schedule is not None:
+    await session.execute(text("DELETE FROM depreciation_schedule_components WHERE schedule_id = :id"), {"id": schedule[0]})
+
   # Voucher first, link second, inside one transaction: a failure at the link step takes the voucher commit (and its
   # sequence increment) down with it.
   committed = await journal_rpc.commit_journal_entry(session, company_id, entry_id)
@@ -195,6 +209,15 @@ async def _commit_asset_depreciation(
         {"u": entry_user_id[0] or asset["user_id"], "c": company_id, "a": asset_id, "fp": fiscal_period_id, "p": planned, "e": entry_id},
       )
     ).scalar_one()
+
+  if split:
+    await session.execute(
+      text("""
+        INSERT INTO depreciation_schedule_components (schedule_id, component_id, company_id, amount)
+        VALUES (:s, CAST(:component AS uuid), :c, :amount)
+      """),
+      [{"s": schedule_id, "component": component_id, "c": company_id, "amount": amount} for component_id, amount in split],
+    )
 
   return [{"voucher_number": committed["voucher_number"], "schedule_id": schedule_id}]
 
@@ -232,17 +255,24 @@ async def _delete_never_posted_asset(session: AsyncSession, company_id: str, ass
 
   # Read AFTER the lock is held. A posting that was in flight has committed by now and its link is visible; one that
   # starts later waits on the lock.
+  # A component replacement (K3 17.21A) and a nedskrivning posted a voucher too.
   posted = (
     await session.execute(
       text("""
-        SELECT 1 FROM depreciation_schedules
-         WHERE company_id = :c AND asset_id = CAST(:a AS uuid) AND journal_entry_id IS NOT NULL
-         LIMIT 1
+        SELECT EXISTS (
+          SELECT 1 FROM depreciation_schedules
+           WHERE company_id = :c AND asset_id = CAST(:a AS uuid) AND journal_entry_id IS NOT NULL
+        ) OR EXISTS (
+          SELECT 1 FROM asset_components
+           WHERE company_id = :c AND asset_id = CAST(:a AS uuid) AND derecognition_journal_entry_id IS NOT NULL
+        ) OR EXISTS (
+          SELECT 1 FROM asset_value_adjustments WHERE company_id = :c AND asset_id = CAST(:a AS uuid)
+        )
       """),
       {"a": asset_id, "c": company_id},
     )
-  ).first()
-  if posted is not None:
+  ).scalar_one()
+  if posted:
     return "depreciation_posted"
 
   await session.execute(
