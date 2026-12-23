@@ -1,23 +1,30 @@
-"""Booking-time duplicate guard for bank transactions (ports of src/lib/transactions/booking-duplicate-detection.ts
-and booking-duplicate-guard.ts, ported early by banking.api.01).
+"""Booking-time duplicate detection for bank transactions (port of src/lib/transactions/booking-duplicate-detection.ts,
+at the f55bc8614 pin since banking.delta.11; the guard over it is api.transactions.booking_duplicate_guard).
 
 A bank movement can land in `transactions` twice (a CSV import on top of a PSD2 sync, a drifted external_id), or be
 booked already through a flow that posts straight to the ledger (an invoice marked paid, a salary payout). Booking
 the bank line on top creates two verifikationer for one affärshändelse (felaktig bokföring per BFL). Before a row
 becomes a verifikat this looks for an already-booked sibling transaction sharing (date window, amount, account), then
-for an unlinked posted voucher whose 19xx leg books the same movement. A hit is a warning: the user confirms with
-force=true bound to the reviewed candidate.
+for an unlinked posted voucher whose 19xx leg books the same movement, then for a samlingsverifikat entered outside the
+feed that holds the row's day. A hit is a warning: the user confirms with force=true bound to the reviewed candidate.
+
+Identity beats content: two rows of ONE feed that its ids prove to be two entries are never twins, however alike they
+look (ids_prove_distinct_bookings). Cross-channel pairs, and same-feed copies the ids cannot tell apart, are judged on
+content.
 
 Every amount comparison is in SEK (journal_entry_lines' debit/credit are SEK by construction). The arithmetic is the
 TS's float arithmetic: amounts are read as PostgREST's JSON numbers.
 """
 
 import math
+import re
+from calendar import monthrange
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, TypedDict
+from typing import Any, NamedTuple, NotRequired, TypedDict
 from uuid import UUID
 
+import structlog
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -25,13 +32,23 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
+from api.auth.read_in_slices import ID_READ_CHUNK
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.cash_accounts.ledger_slots import same_cash_account
+from api.cash_accounts.twins import read_physical_keys
 from api.common.invariants.account_number import is_account_number
-from api.common.logger import Logger
-from api.currency.currency_utils import resolve_sek_amount_or_null
+from api.common.utils import chunk
+from api.common.zod import js_trim
+from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null, sek_of_foreign
 from api.money import js_math_round, round_ore_double, to_double
+from api.reconciliation.second_leg import read_second_legs
+from api.transactions.external_id import ids_prove_distinct_bookings
 from api.transactions.is_booked import get_primary_journal_entry_id
+from api.transactions.voucher_bank_leg import BANK_LEG_ROOM_TOLERANCE, holders_on_account, read_bank_leg_holders
+
+log = structlog.get_logger("transactions/booking-duplicate-detection")
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 _DAY_MS = 24 * 3600 * 1000
@@ -46,6 +63,9 @@ UNVERIFIED_VOUCHER_DATE_WINDOW_DAYS = 1
 BANK_ACCOUNT_LOW = 1910
 BANK_ACCOUNT_HIGH = 1949
 
+_IDENTITY_COLUMNS = "external_id, import_source, bank_connection_id, provider_transaction_id, bank_file_import_id"
+_LINKED_TX_COLUMNS = f"id, date, amount, currency, cash_account_id, journal_entry_id, {_IDENTITY_COLUMNS}"
+
 
 def is_bank_range_account(account: str) -> bool:
   """isBankRangeAccount: an account inside the range the ledger guards scan when a bank row names no account.
@@ -53,7 +73,28 @@ def is_bank_range_account(account: str) -> bool:
   return is_account_number(account) and str(BANK_ACCOUNT_LOW) <= account <= str(BANK_ACCOUNT_HIGH)
 
 
+class CoveringVoucherFacts(TypedDict):
+  """What a covering samlingsverifikat holds on the row's account, in the row's direction (kr, positive): what it books,
+  what transactions already linked to it hold of that, and the part no transaction is linked to."""
+
+  booked: float
+  held: float
+  unlinked: float
+
+
+class SkattekontoTaxDoubleFacts(TypedDict):
+  """The skattekonto half's finding (api.transactions.skattekonto_tax_double): the tax account the booking would clear a
+  second time, and the skattekonto account the verifikat found moves."""
+
+  tax_account: str
+  skattekonto_account: str
+
+
 class BookedDuplicateCandidate(TypedDict):
+  """An already-booked transaction or voucher that looks like the same movement. `covering` is set only by
+  detect_covering_voucher (`amount` is then what the verifikat books on the account), `skattekonto` only by
+  detect_skattekonto_tax_double."""
+
   transaction_id: str | None
   journal_entry_id: str
   voucher_label: str
@@ -65,6 +106,8 @@ class BookedDuplicateCandidate(TypedDict):
   amount_in_currency: float | None
   amount_verified: bool
   unverified_reason: str | None
+  covering: NotRequired[CoveringVoucherFacts]
+  skattekonto: NotRequired[SkattekontoTaxDoubleFacts]
 
 
 def _num(value: Any) -> float:
@@ -83,7 +126,7 @@ def _to_ore(amount: Any) -> float:
   return n if math.isnan(n) else js_math_round(n * 100)
 
 
-def _date_ms(value: Any) -> float:
+def date_ms(value: Any) -> float:
   """`new Date(value).getTime()` for a 'YYYY-MM-DD' (or ISO timestamp) value; NaN when unparseable."""
   if isinstance(value, datetime):
     return value.timestamp() * 1000
@@ -129,7 +172,7 @@ def resolve_transaction_amount_sek(tx: Mapping[str, Any]) -> float | None:
   if tx.get("exchange_rate") is not None:
     rate = _num(tx["exchange_rate"])
     if math.isfinite(rate) and rate > 0:
-      return round_ore_double(abs(amount) * rate)
+      return to_double(sek_of_foreign(abs(amount), rate))
   return None
 
 
@@ -141,12 +184,20 @@ async def _rows(session: AsyncSession, sql: Any, params: dict[str, Any]) -> list
     return None
 
 
+async def _rows_by_ids(session: AsyncSession, company_id: UUID | str, columns: str, table: str, id_column: str, ids: list[str]) -> list[dict[str, Any]] | None:
+  return await _rows(
+    session,
+    text(f"SELECT {columns} FROM {table} WHERE company_id = :c AND {id_column} = ANY(:ids) ORDER BY id").bindparams(_IDS),
+    {"c": company_id, "ids": ids},
+  )
+
+
 async def detect_booked_duplicate_transaction(
   session: AsyncSession, company_id: UUID | str, target: Mapping[str, Any], opts: Mapping[str, Any] | None = None
 ) -> BookedDuplicateCandidate | None:
-  """An already-booked sibling transaction sharing (±3 day window, öre amount in the same currency, compatible cash
-  account), with booked-ness from all three anchors. Fail-open (a read error answers None). Deterministic pick:
-  closest date, then earliest date, then lowest id."""
+  """An already-booked sibling transaction sharing (±3 day window, öre amount in the same currency, one bank account),
+  with booked-ness from all three anchors, that the ids do not prove to be another booking. Fail-open (a read error
+  answers None). Deterministic pick: closest date, then earliest date, then lowest id."""
   target_ore = _to_ore(target.get("amount"))
   if target_ore == 0 or math.isnan(target_ore):
     return None
@@ -154,14 +205,15 @@ async def detect_booked_duplicate_transaction(
   exclude_je = set((opts or {}).get("excludeJournalEntryIds") or [])
   target_currency = (target.get("currency") or "SEK").upper()
 
-  target_ms = _date_ms(target["date"])
+  target_ms = date_ms(target["date"])
   if math.isnan(target_ms):
     return None
   window_ms = SIBLING_DUPLICATE_DATE_WINDOW_DAYS * _DAY_MS
   rows = await _rows(
     session,
-    """
-      SELECT id, date, amount, currency, amount_sek, exchange_rate, description, cash_account_id, journal_entry_id
+    f"""
+      SELECT id, date, amount, currency, amount_sek, exchange_rate, description, cash_account_id, journal_entry_id,
+             public.is_transaction_booked(id) AS is_booked, {_IDENTITY_COLUMNS}
         FROM transactions
        WHERE company_id = :c AND date >= CAST(:lo AS date) AND date <= CAST(:hi AS date) AND id <> CAST(:id AS uuid)
        ORDER BY id ASC LIMIT 500
@@ -174,57 +226,41 @@ async def detect_booked_duplicate_transaction(
   target_account = None if target.get("cash_account_id") is None else str(target["cash_account_id"])
 
   def matches(r: dict[str, Any]) -> bool:
-    if r["id"] in exclude_tx:
+    # Not booked by a live verifikat: open work, not a booked twin.
+    if r["id"] in exclude_tx or r["is_booked"] is False or ids_prove_distinct_bookings(target, r):
       return False
     if (r["currency"] or "SEK").upper() != target_currency:
       return False
     if _to_ore(r["amount"]) != target_ore:
       return False
-    if target_account is not None and r["cash_account_id"] is not None and r["cash_account_id"] != target_account:
-      return False
-    row_ms = _date_ms(r["date"])
+    row_ms = date_ms(r["date"])
     return math.isfinite(row_ms) and abs(row_ms - target_ms) <= window_ms
 
-  found = [r for r in rows if matches(r)]
+  same_movement = [r for r in rows if matches(r)]
+  if not same_movement:
+    return None
+  # Last, because it is the one test that may need a read: a reconnect's twin row is not another account.
+  physical_keys = await read_physical_keys(session, company_id, [target_account, *(r["cash_account_id"] for r in same_movement)])
+  found = [r for r in same_movement if same_cash_account(target_account, r["cash_account_id"], physical_keys)]
   if not found:
     return None
 
   unanchored = [r["id"] for r in found if r["journal_entry_id"] is None]
   payments: list[dict[str, Any]] = []
   links: list[dict[str, Any]] = []
-  if unanchored:
-    params = {"c": company_id, "ids": unanchored}
-    links = (
-      await _rows(
-        session,
-        text("SELECT transaction_id, journal_entry_id FROM transaction_voucher_links WHERE company_id = :c AND transaction_id = ANY(:ids)").bindparams(_IDS),
-        params,
-      )
-      or []
-    )
-    ip = (
-      await _rows(
-        session,
-        text("SELECT transaction_id, journal_entry_id FROM invoice_payments WHERE company_id = :c AND transaction_id = ANY(:ids)").bindparams(_IDS),
-        params,
-      )
-      or []
-    )
-    sp = (
-      await _rows(
-        session,
-        text("SELECT transaction_id, journal_entry_id FROM supplier_invoice_payments WHERE company_id = :c AND transaction_id = ANY(:ids)").bindparams(_IDS),
-        params,
-      )
-      or []
-    )
-    payments = [*ip, *sp]
+  # Each read fails on its own: a missing anchor can only hide a sibling, never make one.
+  for ids in chunk(unanchored, ID_READ_CHUNK):
+    for table, into in (("transaction_voucher_links", links), ("invoice_payments", payments), ("supplier_invoice_payments", payments)):
+      anchors = await _rows_by_ids(session, company_id, "transaction_id, journal_entry_id", table, "transaction_id", ids)
+      if anchors is None:
+        log.warning("sibling anchors partly unreadable: deciding on the anchors read", table=table)
+      into.extend(anchors or [])
 
   booked = [(r, je) for r in found if (je := get_primary_journal_entry_id(r, payments, links)) is not None and je not in exclude_je]
   if not booked:
     return None
 
-  booked.sort(key=lambda x: (abs(_date_ms(x[0]["date"]) - target_ms), x[0]["date"], x[0]["id"]))
+  booked.sort(key=lambda x: (abs(date_ms(x[0]["date"]) - target_ms), x[0]["date"], x[0]["id"]))
   best, best_je = booked[0]
 
   voucher_label = ""
@@ -232,7 +268,7 @@ async def detect_booked_duplicate_transaction(
   je_rows = await _rows(session, "SELECT voucher_series, voucher_number, entry_date FROM journal_entries WHERE id = CAST(:id AS uuid)", {"id": best_je})
   if je_rows and len(je_rows) == 1:
     j = je_rows[0]
-    voucher_label = f"{j['voucher_series'] if j['voucher_series'] is not None else 'A'}{j['voucher_number'] if j['voucher_number'] is not None else ''}"
+    voucher_label = format_voucher(j)
     entry_date = j["entry_date"] if j["entry_date"] is not None else best["date"]
 
   row_currency = (best["currency"] or "SEK").upper()
@@ -259,8 +295,10 @@ async def detect_ledger_duplicate_voucher(
   session: AsyncSession, company_id: UUID | str, target: Mapping[str, Any], opts: Mapping[str, Any] | None = None
 ) -> BookedDuplicateCandidate | None:
   """An unlinked posted voucher (±7 days) whose 19xx leg on the bank line's own ledger books the same movement in
-  the same direction and SEK amount; vouchers linked to another transaction or a bank-line invoice payment, and
-  storno/correction entries, are excluded, except a voucher whose linking transaction is itself the target's twin.
+  the same direction and SEK amount; vouchers linked to another transaction (its pointer, a bulk link, or the bank row a
+  bank_transaction verifikat was booked from) or a bank-line invoice payment, and storno/correction entries, are
+  excluded, except a voucher whose linking transaction is itself the target's twin and one that is a second leg on this
+  account (read_second_legs). `target["settlement_account"]`, when given, skips the cash-account lookup.
   A target with no SEK value matches on date (±1 day), account and direction alone (amount_verified False)."""
   target_ore = _to_ore(target.get("amount"))
   if target_ore == 0 or math.isnan(target_ore):
@@ -271,18 +309,13 @@ async def detect_ledger_duplicate_voucher(
   target_currency = (target.get("currency") or "SEK").upper()
   target_account = None if target.get("cash_account_id") is None else str(target["cash_account_id"])
 
-  date_ms = _date_ms(target["date"])
-  if math.isnan(date_ms):
+  target_ms = date_ms(target["date"])
+  if math.isnan(target_ms):
     return None
   window_ms = VOUCHER_DUPLICATE_DATE_WINDOW_DAYS * _DAY_MS
-  low_date, high_date = _iso_day(date_ms - window_ms), _iso_day(date_ms + window_ms)
+  low_date, high_date = _iso_day(target_ms - window_ms), _iso_day(target_ms + window_ms)
 
-  settlement_account: str | None = None
-  if target_account:
-    ca = await _rows(
-      session, "SELECT ledger_account FROM cash_accounts WHERE company_id = :c AND id = CAST(:id AS uuid)", {"c": company_id, "id": target_account}
-    )
-    settlement_account = ca[0]["ledger_account"] if ca and len(ca) == 1 else None
+  settlement_account = _trimmed((await _with_settlement_account(session, company_id, target))["settlement_account"])
 
   amount_column = "debit_amount" if inbound else "credit_amount"
 
@@ -297,7 +330,7 @@ async def detect_ledger_duplicate_voucher(
   try:
     lines = await fetch_entry_lines(
       session,
-      entry_columns="id, entry_date, description, voucher_series, voucher_number, status, source_type, company_id",
+      entry_columns="id, entry_date, description, voucher_series, voucher_number, status, source_type, source_id, company_id",
       line_columns="account_number, debit_amount, credit_amount",
       filter_entries=lambda q: q.eq("company_id", str(company_id)).eq("status", "posted").gte("entry_date", low_date).lte("entry_date", high_date),
       filter_lines=filter_lines,
@@ -311,73 +344,102 @@ async def detect_ledger_duplicate_voucher(
   same_movement = [ln for ln in lines if ln["journal_entry"]["id"] not in exclude_je and ln["journal_entry"]["source_type"] not in ("storno", "correction")]
   if target_sek is None:
     unverified_ms = UNVERIFIED_VOUCHER_DATE_WINDOW_DAYS * _DAY_MS
-    candidates = [ln for ln in same_movement if math.isfinite(leg_ms := _date_ms(ln["journal_entry"]["entry_date"])) and abs(leg_ms - date_ms) <= unverified_ms]
+    candidates = [
+      ln for ln in same_movement if math.isfinite(leg_ms := date_ms(ln["journal_entry"]["entry_date"])) and abs(leg_ms - target_ms) <= unverified_ms
+    ]
   else:
     candidates = [ln for ln in same_movement if abs(round_ore_double(_num(ln["debit_amount"] if inbound else ln["credit_amount"])) - target_sek) < 0.01]
   if not candidates:
     return None
 
-  entry_ids = [ln["journal_entry"]["id"] for ln in candidates]
-  params = {"c": company_id, "ids": entry_ids}
-  tx_links = (
-    await _rows(
-      session,
-      text(
-        "SELECT id, date, amount, currency, cash_account_id, journal_entry_id FROM transactions WHERE company_id = :c AND journal_entry_id = ANY(:ids)"
-      ).bindparams(_IDS),
-      params,
-    )
-    or []
-  )
-  pay_links = (
-    await _rows(
-      session,
-      text("SELECT journal_entry_id, transaction_id FROM invoice_payments WHERE company_id = :c AND journal_entry_id = ANY(:ids)").bindparams(_IDS),
-      params,
-    )
-    or []
+  entry_ids = list(dict.fromkeys(ln["journal_entry"]["id"] for ln in candidates))
+  tx_links: list[dict[str, Any]] = []
+  pay_links: list[dict[str, Any]] = []
+  bulk_links: list[dict[str, Any]] = []
+  for ids in chunk(entry_ids, ID_READ_CHUNK):
+    tx = await _rows_by_ids(session, company_id, _LINKED_TX_COLUMNS, "transactions", "journal_entry_id", ids)
+    pay = await _rows_by_ids(session, company_id, "journal_entry_id, transaction_id", "invoice_payments", "journal_entry_id", ids)
+    bulk = await _rows_by_ids(session, company_id, "transaction_id, journal_entry_id", "transaction_voucher_links", "journal_entry_id", ids)
+    if tx is None or pay is None or bulk is None:
+      # An unread link would read as an orphan, and every candidate would be called this row's duplicate.
+      log.warning("ledger duplicate links unreadable: no duplicate warning shown")
+      return None
+    tx_links += tx
+    pay_links += pay
+    bulk_links += bulk
+
+  # Which linked vouchers are a second leg on the row's own account. Without a settlement account, and when the read
+  # fails, every link counts.
+  held_ids = list(dict.fromkeys(r["journal_entry_id"] for r in [*tx_links, *bulk_links]))
+  second_legs: set[str] = set()
+  if settlement_account:
+    try:
+      second_legs = await read_second_legs(session, company_id, settlement_account, held_ids)
+    except Exception as err:
+      log.warning("second legs unreadable: links on other accounts count as this one", error=str(err))
+
+  async def linked_rows(ids: list[str]) -> dict[str, dict[str, Any]]:
+    rows = await _rows_by_ids(session, company_id, _LINKED_TX_COLUMNS, "transactions", "id", ids) if ids else None
+    return {r["id"]: r for r in rows or []}
+
+  bulk_rows = await linked_rows(list(dict.fromkeys(ln["transaction_id"] for ln in bulk_links)))
+
+  # The bank row a bank_transaction verifikat was booked FROM is that verifikat's identity even while the row's pointer
+  # does not name it (a parallel booking between its commit and its link, or a lost link).
+  def source_row_id(je: Mapping[str, Any]) -> str | None:
+    return je["source_id"] if je["source_type"] == "bank_transaction" and je["source_id"] != str(target["id"]) else None
+
+  source_rows = await linked_rows(list(dict.fromkeys(i for ln in candidates if (i := source_row_id(ln["journal_entry"])))))
+  physical_keys = await read_physical_keys(
+    session, company_id, [target_account, *(r["cash_account_id"] for r in [*tx_links, *bulk_rows.values(), *source_rows.values()])]
   )
 
   def linked_tx_matches_target(r: dict[str, Any]) -> bool:
-    if r["id"] == str(target["id"]):
+    if r["id"] == str(target["id"]) or ids_prove_distinct_bookings(target, r):
       return False
     if (r["currency"] or "SEK").upper() != target_currency:
       return False
     if _to_ore(r["amount"]) != target_ore:
       return False
-    if target_account is not None and r["cash_account_id"] is not None and r["cash_account_id"] != target_account:
+    if not same_cash_account(target_account, r["cash_account_id"], physical_keys):
       return False
-    linked_ms = _date_ms(r["date"])
-    return math.isfinite(linked_ms) and abs(linked_ms - date_ms) <= window_ms
+    linked_ms = date_ms(r["date"])
+    return math.isfinite(linked_ms) and abs(linked_ms - target_ms) <= window_ms
 
-  linked_by_entry: dict[str, list[dict[str, Any]]] = {}
+  linked_by_entry: dict[str, dict[str, dict[str, Any] | None]] = {}
   for r in tx_links:
-    if r["journal_entry_id"]:
-      linked_by_entry.setdefault(r["journal_entry_id"], []).append(r)
+    linked_by_entry.setdefault(r["journal_entry_id"], {})[r["id"]] = r
+  for ln in bulk_links:
+    # A bulk link counts as a link even when its row could not be read: the voucher is reconciled to something.
+    linked_by_entry.setdefault(ln["journal_entry_id"], {}).setdefault(ln["transaction_id"], bulk_rows.get(ln["transaction_id"]))
+  for ln in candidates:
+    source = source_rows.get(source_row_id(ln["journal_entry"]) or "")
+    if source:
+      linked_by_entry.setdefault(ln["journal_entry"]["id"], {}).setdefault(source["id"], source)
   # Only a payment row carrying a bank transaction means "reconciled to a bank line".
   payment_linked = {r["journal_entry_id"] for r in pay_links if r["journal_entry_id"] and r["transaction_id"]}
 
   survivors: list[tuple[dict[str, Any], str | None]] = []
   for ln in candidates:
     entry_id = ln["journal_entry"]["id"]
-    tx_rows = linked_by_entry.get(entry_id, [])
-    twins = sorted(r["id"] for r in tx_rows if linked_tx_matches_target(r))
+    tx_rows = linked_by_entry.get(entry_id, {})
+    twins = sorted(r["id"] for r in tx_rows.values() if r and linked_tx_matches_target(r))
     if twins:
       survivors.append((ln, twins[0]))
       continue
-    if tx_rows or entry_id in payment_linked:
+    if (tx_rows and entry_id not in second_legs) or entry_id in payment_linked:
       continue
     survivors.append((ln, None))
   if not survivors:
     return None
 
-  survivors.sort(key=lambda s: (abs(_date_ms(s[0]["journal_entry"]["entry_date"]) - date_ms), s[0]["journal_entry"]["id"], s[0]["account_number"]))
+  survivors.sort(key=lambda s: (abs(date_ms(s[0]["journal_entry"]["entry_date"]) - target_ms), s[0]["journal_entry"]["id"], s[0]["account_number"]))
   best, twin = survivors[0]
   je = best["journal_entry"]
   return {
     "transaction_id": twin,
     "journal_entry_id": je["id"],
-    "voucher_label": f"{je['voucher_series'] if je['voucher_series'] is not None else 'A'}{je['voucher_number'] if je['voucher_number'] is not None else ''}",
+    "voucher_label": format_voucher(je),
     "entry_date": je["entry_date"],
     "description": je["description"],
     "amount": round_ore_double(_num(best["debit_amount"] if inbound else best["credit_amount"])),
@@ -389,20 +451,182 @@ async def detect_ledger_duplicate_voucher(
   }
 
 
+def _trimmed(value: Any) -> str | None:
+  return (js_trim(value) or None) if isinstance(value, str) else None
+
+
+async def _with_settlement_account(session: AsyncSession, company_id: UUID | str, target: Mapping[str, Any]) -> Mapping[str, Any]:
+  """The target with its settlement ledger account, looked up from its cash account when the caller did not resolve it.
+  None when the row has no cash account or the lookup finds none: the ledger scan then covers the bank range, and the
+  covering check stays silent."""
+  if "settlement_account" in target:
+    return target
+  if not target.get("cash_account_id"):
+    return {**target, "settlement_account": None}
+  rows = await _rows(
+    session,
+    "SELECT ledger_account FROM cash_accounts WHERE company_id = :c AND id = CAST(:id AS uuid)",
+    {"c": company_id, "id": str(target["cash_account_id"])},
+  )
+  return {**target, "settlement_account": rows[0]["ledger_account"] if rows else None}
+
+
+_ISO_DAY = re.compile(r"(\d{4})-(\d{2})-(\d{2})", re.ASCII)
+
+
+def covering_voucher_window_end(row_date: str, settlement_account: str) -> str | None:
+  """The last day a samlingsverifikat may be dated and still hold a row of `row_date`, or None for a malformed date. On a
+  bank account (1910-1949) only the row's own day: a gemensam verifikation covers affärshändelser of one kind on one day
+  (BFL 5 kap. 6 §). A payment provider's account (1686) is booked per week or month and dated at the period's end or
+  early in the next month, so the window reaches the end of the next month (löpande bokföring of a non-cash event is due
+  in the month after it, BFL 5 kap. 2 §)."""
+  match = _ISO_DAY.fullmatch(row_date)
+  if not match:
+    return None
+  if is_bank_range_account(settlement_account):
+    return row_date
+  years, month0 = divmod(int(match[2]), 12)
+  year = int(match[1]) + years
+  return f"{year:04d}-{month0 + 1:02d}-{monthrange(year, month0 + 1)[1]:02d}"
+
+
+def covering_voucher_source_types(settlement_account: str) -> list[str]:
+  """Which verifikat count as a samlingsverifikat entered outside the feed: only a hand-entered one on a bank account
+  (an imported verifikat there books one movement), an imported period summary too on a payment provider's account."""
+  return ["manual"] if is_bank_range_account(settlement_account) else ["manual", "import"]
+
+
+class CoveringVoucher(NamedTuple):
+  entry: Mapping[str, Any]
+  facts: CoveringVoucherFacts
+
+
+def pick_covering_voucher(amount_sek: float, lines: Sequence[Mapping[str, Any]], held_by_entry: Mapping[str, float]) -> CoveringVoucher | None:
+  """The verifikat among `lines` (all on the row's account, inside the window) whose part in the row's direction that no
+  transaction holds is at least the row's amount. The earliest wins, then the lowest id, so a force re-detect returns
+  the candidate the user reviewed."""
+  magnitude = round_ore_double(abs(amount_sek))
+  if magnitude == 0:
+    return None
+  entries: dict[str, Mapping[str, Any]] = {}
+  booked_by_entry: dict[str, float] = {}
+  for line in lines:
+    amount = _num(line["debit_amount"] if amount_sek > 0 else line["credit_amount"])
+    if not math.isfinite(amount) or amount <= 0:
+      continue
+    entry = line["journal_entry"]
+    entries.setdefault(entry["id"], entry)
+    booked_by_entry[entry["id"]] = booked_by_entry.get(entry["id"], 0.0) + amount
+  fitting: list[CoveringVoucher] = []
+  for entry_id, booked in booked_by_entry.items():
+    held = round_ore_double(held_by_entry.get(entry_id, 0.0))
+    unlinked = round_ore_double(booked - held)
+    if magnitude <= unlinked + BANK_LEG_ROOM_TOLERANCE:
+      fitting.append(CoveringVoucher(entries[entry_id], {"booked": round_ore_double(booked), "held": held, "unlinked": unlinked}))
+  return min(fitting, key=lambda f: (f.entry["entry_date"], f.entry["id"]), default=None)
+
+
+async def detect_covering_voucher(
+  session: AsyncSession, company_id: UUID | str, target: Mapping[str, Any], opts: Mapping[str, Any] | None = None
+) -> BookedDuplicateCandidate | None:
+  """A posted samlingsverifikat entered outside the feed (covering_voucher_source_types), on the row's settlement
+  account and dated inside the covering window, that books the account in the row's direction and still has at least the
+  row's amount that no transaction is linked to. Booking the row would book the sale a second time (BFL 5 kap. 1-2 §),
+  and neither other half sees it: no sibling is booked, and the verifikat books the period's sum.
+
+  Silent (None) for a row without a settlement account, a non-SEK row, a zero row, and on any read error."""
+  try:
+    if not is_kronor_currency(target.get("currency")):
+      return None
+    amount_sek = round_ore_double(_num(target.get("amount")))
+    if not math.isfinite(amount_sek) or amount_sek == 0:
+      return None
+    account = _trimmed((await _with_settlement_account(session, company_id, target))["settlement_account"])
+    if not account or not is_account_number(account):
+      return None
+    row_date = _date_text(target["date"])
+    window_end = covering_voucher_window_end(row_date, account)
+    if not window_end:
+      return None
+    excluded = set((opts or {}).get("excludeJournalEntryIds") or [])
+
+    def in_window(q: EntryLinesQuery) -> EntryLinesQuery:
+      return (
+        q.eq("company_id", str(company_id))
+        .eq("status", "posted")
+        .in_("source_type", covering_voucher_source_types(account))
+        .gte("entry_date", row_date)
+        .lte("entry_date", window_end)
+      )
+
+    lines = [
+      ln
+      for ln in await fetch_entry_lines(
+        session,
+        entry_columns="id, entry_date, description, voucher_series, voucher_number",
+        line_columns="debit_amount, credit_amount",
+        filter_entries=in_window,
+        filter_lines=lambda q: q.eq("account_number", account).gt("debit_amount" if amount_sek > 0 else "credit_amount", 0),
+        attach_entries_as="journal_entry",
+      )
+      if ln["journal_entry"] and ln["journal_entry"]["id"] not in excluded
+    ]
+    if not lines:
+      return None
+
+    holders = await read_bank_leg_holders(session, company_id, [ln["journal_entry"]["id"] for ln in lines], [str(target["id"])])
+    if holders is None:
+      return None
+    cash_account_id = None if target.get("cash_account_id") is None else str(target["cash_account_id"])
+    held_by_entry = {
+      entry_id: sum(
+        abs(h.amount)
+        for h in holders_on_account(on_entry, cash_account_id=cash_account_id, currency="SEK")
+        if (h.amount > 0 if amount_sek > 0 else h.amount < 0)
+      )
+      for entry_id, on_entry in holders.items()
+    }
+    pick = pick_covering_voucher(amount_sek, lines, held_by_entry)
+    if pick is None:
+      return None
+    return {
+      "transaction_id": None,
+      "journal_entry_id": pick.entry["id"],
+      "voucher_label": format_voucher(pick.entry),
+      "entry_date": pick.entry["entry_date"],
+      "description": pick.entry["description"],
+      "amount": pick.facts["booked"],
+      "account_number": account,
+      "currency": None,
+      "amount_in_currency": None,
+      "amount_verified": True,
+      "unverified_reason": None,
+      "covering": pick.facts,
+    }
+  except Exception as err:
+    log.warning("covering voucher probe failed: no covering warning shown", error=str(err))
+    return None
+
+
 async def detect_booking_duplicate(
   session: AsyncSession, company_id: UUID | str, target: Mapping[str, Any], opts: Mapping[str, Any] | None = None
 ) -> BookedDuplicateCandidate | None:
-  """The unified guard: a booked sibling transaction first, then a ledger-only voucher; None when neither fires.
-  `target` is `{id, date, amount, currency, amount_sek, exchange_rate, cash_account_id}`; `opts` the same-batch
-  `{excludeTransactionIds, excludeJournalEntryIds}`."""
+  """The unified guard: a booked sibling transaction first, then a ledger-only voucher that books the same movement,
+  then a samlingsverifikat that holds the row's day; None when none fires. `target` is `{id, date, amount, currency,
+  amount_sek, exchange_rate, cash_account_id}`, optionally with `settlement_account` and the identity columns
+  (ids_prove_distinct_bookings; a door that omits them gets the content-only comparison, which can over-warn but never
+  lets a real double through); `opts` the same-batch `{excludeTransactionIds, excludeJournalEntryIds}`."""
   sibling = await detect_booked_duplicate_transaction(session, company_id, target, opts)
   if sibling:
     return sibling
-  return await detect_ledger_duplicate_voucher(session, company_id, target, opts)
+  # Both ledger halves judge the row on its settlement account: read it once.
+  resolved = await _with_settlement_account(session, company_id, target)
+  return await detect_ledger_duplicate_voucher(session, company_id, resolved, opts) or await detect_covering_voucher(session, company_id, resolved, opts)
 
 
 def booking_target(tx: Mapping[str, Any]) -> dict[str, Any]:
-  """The BookingTarget of a transactions row (the FX trio rides along: `amount` is in `currency`)."""
+  """The BookingTarget of a transactions row (the FX trio rides along: `amount` is in `currency`; the identity
+  columns tell two provider bookings apart)."""
   return {
     "id": str(tx["id"]),
     "date": _date_text(tx["date"]),
@@ -411,6 +635,11 @@ def booking_target(tx: Mapping[str, Any]) -> dict[str, Any]:
     "amount_sek": tx.get("amount_sek"),
     "exchange_rate": tx.get("exchange_rate"),
     "cash_account_id": None if tx.get("cash_account_id") is None else str(tx["cash_account_id"]),
+    "external_id": tx.get("external_id"),
+    "import_source": tx.get("import_source"),
+    "bank_connection_id": None if tx.get("bank_connection_id") is None else str(tx["bank_connection_id"]),
+    "provider_transaction_id": tx.get("provider_transaction_id"),
+    "bank_file_import_id": None if tx.get("bank_file_import_id") is None else str(tx["bank_file_import_id"]),
   }
 
 
@@ -449,72 +678,17 @@ async def record_duplicate_dismissal(session: AsyncSession, company_id: UUID | s
   )
 
 
-async def run_booking_duplicate_guard(
-  session: AsyncSession,
-  company_id: UUID | str,
-  user_id: UUID | str,
-  target: Mapping[str, Any],
-  override: Mapping[str, Any],
-  log: Logger,
-  *,
-  exclude: Mapping[str, Any] | None = None,
-  record_dismissal: bool = True,
-  via: str | None = None,
-) -> dict[str, Any]:
-  """runBookingDuplicateGuard: `{ok: True}`, or `{ok: False, code: TRANSACTION_BOOK_POSSIBLE_DUPLICATE, details:
-  {candidate}}`, or `{ok: False, code: TRANSACTION_BOOK_FORCE_CANDIDATE_MISMATCH, details}`. A force must name the
-  re-detected candidate (its journal_entry_id or transaction_id); an honoured force records the dismissal (unless
-  `record_dismissal` is False, the dry runs). Detection failures are fail-open without force, a mismatch with it."""
-  force = bool(override.get("force"))
-  try:
-    candidate = await detect_booking_duplicate(session, company_id, target, exclude)
-    if not force:
-      if candidate:
-        return {"ok": False, "code": "TRANSACTION_BOOK_POSSIBLE_DUPLICATE", "details": {"candidate": candidate}}
-      return {"ok": True}
-    expected_tx = override.get("expected_duplicate_transaction_id")
-    expected_je = override.get("expected_duplicate_journal_entry_id")
-    if not candidate or not (
-      (candidate["journal_entry_id"] and candidate["journal_entry_id"] == expected_je)
-      or (candidate["transaction_id"] and candidate["transaction_id"] == expected_tx)
-    ):
-      return {
-        "ok": False,
-        "code": "TRANSACTION_BOOK_FORCE_CANDIDATE_MISMATCH",
-        "details": {
-          "expected_duplicate_transaction_id": expected_tx,
-          "expected_duplicate_journal_entry_id": expected_je,
-          "detected_transaction_id": candidate["transaction_id"] if candidate else None,
-          "detected_journal_entry_id": candidate["journal_entry_id"] if candidate else None,
-        },
-      }
-    log.warning(
-      "booking-time duplicate guard bypassed",
-      reason="force=true",
-      transactionId=target["id"],
-      dismissedTransactionId=candidate["transaction_id"],
-      dismissedJournalEntryId=candidate["journal_entry_id"],
-    )
-    if record_dismissal:
-      try:
-        await record_duplicate_dismissal(session, company_id, user_id, str(target["id"]), dismissal_payload(str(target["id"]), candidate, via))
-      except Exception as log_err:
-        log.error("failed to append duplicate-dismissal behandlingshistorik", error=str(log_err))  # noqa: TRY400 - logged as the TS log.error did
-  except Exception as err:
-    if force:
-      return {"ok": False, "code": "TRANSACTION_BOOK_FORCE_CANDIDATE_MISMATCH", "details": {"detection_failed": True}}
-    log.warning("booking-time duplicate detection failed (continuing)", error=str(err))
-  return {"ok": True}
-
-
 __all__: Sequence[str] = [
   "BookedDuplicateCandidate",
   "booking_target",
+  "covering_voucher_source_types",
+  "covering_voucher_window_end",
   "detect_booked_duplicate_transaction",
   "detect_booking_duplicate",
+  "detect_covering_voucher",
   "detect_ledger_duplicate_voucher",
   "dismissal_payload",
+  "pick_covering_voucher",
   "record_duplicate_dismissal",
   "resolve_transaction_amount_sek",
-  "run_booking_duplicate_guard",
 ]

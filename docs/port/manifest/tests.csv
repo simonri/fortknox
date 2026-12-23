@@ -4649,11 +4649,11 @@ src/lib/transactions/__tests__/bank-link.parity.test.ts,test,banking,4,257,done,
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,banking,27,235,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 27/27 (vitest: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,banking,13,139,done,cases 13/13 (apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest))
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,banking,19,357,done,"cases 19/19 (apps/web/src/lib/transactions/batch-duplicates.test.ts, vitest)"
-src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,banking,22,375,todo,
-src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,85,1479,delta,"delta b0b481b9d..f55bc8614: +592/-10; cases 53/53 (services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors))"
-src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,banking,8,144,todo,
-src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,delta,"delta b0b481b9d..f55bc8614: +5/-5; cases 11/11 (services/api/src/api/tests/banking/test_booking_duplicate_guard.py (it.each parametrized, 12 pytest items))"
-src/lib/transactions/__tests__/booking-duplicate-many-candidates.test.ts,test,banking,7,201,todo,
+src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,banking,22,375,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 22/22 (services/api/src/api/tests/banking/test_booking_duplicate_covering.py, real rows; the filters the TS asserted on are pinned by rows just outside them)"
+src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,banking,85,1479,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 85/85 (services/api/src/api/tests/banking/test_booking_duplicate_detection.py, real rows in the date window, booked through the three anchors)"
+src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,banking,8,144,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 8/8 (services/api/src/api/tests/banking/test_booking_duplicate_guard_skattekonto.py)
+src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,banking,11,252,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 11/11 (services/api/src/api/tests/banking/test_booking_duplicate_guard.py, it.each parametrized, 12 pytest items)"
+src/lib/transactions/__tests__/booking-duplicate-many-candidates.test.ts,test,banking,7,201,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: cases 7/7 (services/api/src/api/tests/banking/test_booking_duplicate_many_candidates.py, slices of 100 ids kept; no 1000-row page here)"
 src/lib/transactions/__tests__/booking-precedent.test.ts,test,banking,25,321,todo,
 src/lib/transactions/__tests__/booking-screen-fill.test.ts,test,banking,7,67,todo,
 src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,banking,8,145,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
@@ -4739,7 +4739,7 @@ src/lib/transactions/__tests__/review-choice.test.ts,test,banking,18,198,done,"c
 src/lib/transactions/__tests__/row-category-label.test.ts,test,banking,7,72,done,"cases 7/7 (apps/web/src/lib/transactions/row-category-label.test.ts, vitest)"
 src/lib/transactions/__tests__/row-title.test.ts,test,banking,10,60,done,"cases 9/10 (apps/web/src/lib/transactions/row-title.test.ts, vitest) (the customerPhoneMatches case dropped: bankRowTitle never writes the row, and the matcher is the API's, tested there)"
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,banking,13,152,done,ported early by banking.delta.03: cases 13/13 (test_salary_run_payouts_lib.py)
-src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,banking,21,275,todo,
+src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,banking,21,275,done,ported early by banking.delta.11: cases 21/21 (services/api/src/api/tests/banking/test_skattekonto_tax_double.py)
 src/lib/transactions/__tests__/split-match.test.ts,test,banking,13,112,done,cases 13/13 (apps/web/src/lib/transactions/split-match.test.ts); ported early by banking.delta.04
 src/lib/transactions/__tests__/stale-bank-anchor.test.ts,test,banking,8,152,todo,
 src/lib/transactions/__tests__/text-search.test.ts,test,banking,4,25,done,ported early by banking.delta.03: cases 4/4 (test_text_search_lib.py)

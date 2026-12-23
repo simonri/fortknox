@@ -57,7 +57,7 @@ from api.events.types import TransactionCategorized, event
 from api.invoices.service import OperationOutcome
 from api.onboarding import service as onboarding
 from api.public_v1 import service as public_v1
-from api.transactions import booking_duplicate, document_attach, inbox_underlag, is_booked, manage
+from api.transactions import booking_duplicate, booking_duplicate_guard, document_attach, inbox_underlag, is_booked, manage
 from api.transactions.categorize_core import fiscal_period_for_date
 from api.transactions.invoice_match_suggestion import find_invoice_match_suggestion
 
@@ -197,7 +197,7 @@ async def book_transaction(request: Request, ctx: RouteContext, transaction_id: 
     )
 
   # Booking-time duplicate guard (felaktig bokföring per BFL when one movement gets two verifikationer).
-  verdict = await booking_duplicate.run_booking_duplicate_guard(
+  verdict = await booking_duplicate_guard.run_booking_duplicate_guard(
     ctx.session, ctx.company_id, ctx.user.id, booking_duplicate.booking_target(transaction), body, log
   )
   if not verdict["ok"]:
@@ -397,7 +397,9 @@ async def categorize_transaction(request: Request, ctx: RouteContext, transactio
       bookable["code"], tx_log, request_id=request_id, details={"journal_entry_id": bookable["journalEntryId"], "via": bookable["via"]}
     )
 
-  verdict = await booking_duplicate.run_booking_duplicate_guard(session, company_id, ctx.user.id, booking_duplicate.booking_target(transaction), body, tx_log)
+  verdict = await booking_duplicate_guard.run_booking_duplicate_guard(
+    session, company_id, ctx.user.id, booking_duplicate.booking_target(transaction), body, tx_log
+  )
   if not verdict["ok"]:
     return error_response_from_code(verdict["code"], tx_log, request_id=request_id, details=verdict["details"])
 

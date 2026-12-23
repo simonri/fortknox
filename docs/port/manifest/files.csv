@@ -10688,11 +10688,11 @@ src/lib/transactions/__tests__/bank-link.parity.test.ts,test,api,257,banking,ban
 src/lib/transactions/__tests__/bank-sync-chip-state.test.ts,test,api,235,banking,banking.api.06,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-chip-state.test.ts (vitest)
 src/lib/transactions/__tests__/bank-sync-store.test.ts,test,api,139,banking,banking.api.07,done,apps/web/src/lib/transactions/bank-sync-store.test.ts (vitest)
 src/lib/transactions/__tests__/batch-duplicates.test.ts,test,api,357,banking,banking.api.07,done,banking.delta.01: apps/web/src/lib/transactions/batch-duplicates.test.ts
-src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,api,375,banking,banking.delta.11,todo,
-src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,api,1479,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +592/-10; services/api/src/api/tests/banking/test_booking_duplicate_detection.py (real rows in the date window, booked through the three anchors)"
-src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,api,144,banking,banking.delta.11,todo,
-src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,api,252,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +5/-5; services/api/src/api/tests/banking/test_booking_duplicate_guard.py (it.each parametrized, 12 pytest items)"
-src/lib/transactions/__tests__/booking-duplicate-many-candidates.test.ts,test,api,201,banking,banking.delta.11,todo,
+src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,test,api,375,banking,banking.delta.11,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_booking_duplicate_covering.py, real rows; the filters the TS asserted on are pinned by rows just outside them"
+src/lib/transactions/__tests__/booking-duplicate-detection.test.ts,test,api,1479,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_booking_duplicate_detection.py, real rows in the date window, booked through the three anchors"
+src/lib/transactions/__tests__/booking-duplicate-guard.skattekonto.test.ts,test,api,144,banking,banking.delta.11,done,delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_booking_duplicate_guard_skattekonto.py
+src/lib/transactions/__tests__/booking-duplicate-guard.test.ts,test,api,252,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_booking_duplicate_guard.py, it.each parametrized, 12 pytest items"
+src/lib/transactions/__tests__/booking-duplicate-many-candidates.test.ts,test,api,201,banking,banking.delta.11,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.11: services/api/src/api/tests/banking/test_booking_duplicate_many_candidates.py, slices of 100 ids kept; no 1000-row page here"
 src/lib/transactions/__tests__/booking-precedent.test.ts,test,api,321,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/booking-screen-fill.test.ts,test,api,67,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,test,api,145,banking,banking.api.07,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_bulk_book_dimension_policy.py
@@ -10778,7 +10778,7 @@ src/lib/transactions/__tests__/review-choice.test.ts,test,api,198,banking,bankin
 src/lib/transactions/__tests__/row-category-label.test.ts,test,api,72,banking,banking.api.19,done,banking.delta.01: apps/web/src/lib/transactions/row-category-label.test.ts
 src/lib/transactions/__tests__/row-title.test.ts,test,api,60,banking,banking.api.19,done,banking.delta.01: apps/web/src/lib/transactions/row-title.test.ts
 src/lib/transactions/__tests__/salary-run-payouts.test.ts,test,api,152,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_salary_run_payouts_lib.py
-src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,api,275,banking,banking.api.19,todo,
+src/lib/transactions/__tests__/skattekonto-tax-double.test.ts,test,api,275,banking,banking.api.19,done,ported early by banking.delta.11: services/api/src/api/tests/banking/test_skattekonto_tax_double.py
 src/lib/transactions/__tests__/split-match.test.ts,test,api,112,banking,banking.api.09,done,"apps/web/src/lib/transactions/split-match.test.ts (vitest); cases 13/13; at the new pin, ported early by banking.delta.04"
 src/lib/transactions/__tests__/stale-bank-anchor.test.ts,test,api,152,banking,banking.api.19,todo,
 src/lib/transactions/__tests__/text-search.test.ts,test,api,25,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/tests/banking/test_text_search_lib.py
@@ -10795,8 +10795,8 @@ src/lib/transactions/bank-sync-signal.ts,lib,api,26,banking,banking.api.06,done,
 src/lib/transactions/bank-sync-store.ts,lib,api,127,banking,banking.api.07,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: apps/web/src/lib/transactions/bank-sync-store.ts (verbatim; browser-only useSyncExternalStore state)
 src/lib/transactions/batch-allocation-events.ts,lib,api,165,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +8/-0; ported early by banking.api.02: services/api/src/api/transactions/batch_allocation_events.py (whole file)
 src/lib/transactions/batch-duplicates.ts,lib,api,217,banking,banking.api.07,done,"at f55bc8614: apps/web/src/lib/transactions/batch-duplicates.ts (browser-only), brought by banking.delta.01"
-src/lib/transactions/booking-duplicate-detection.ts,lib,api,1263,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +536/-73; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py
-src/lib/transactions/booking-duplicate-guard.ts,lib,api,287,banking,banking.api.07,delta,delta b0b481b9d..f55bc8614: +156/-44; ported early by banking.api.01: services/api/src/api/transactions/booking_duplicate.py run_booking_duplicate_guard
+src/lib/transactions/booking-duplicate-detection.ts,lib,api,1263,banking,banking.api.07,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.11: services/api/src/api/transactions/booking_duplicate.py; the web copy keeps the candidate type
+src/lib/transactions/booking-duplicate-guard.ts,lib,api,287,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.11: services/api/src/api/transactions/booking_duplicate_guard.py (run_booking_duplicate_guard, run_skattekonto_tax_guard)"
 src/lib/transactions/booking-precedent.ts,lib,api,230,banking,banking.api.18,todo,
 src/lib/transactions/booking-screen-fill.ts,lib,api,49,banking,banking.api.18,todo,
 src/lib/transactions/bulk-book.ts,lib,api,1239,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +898/-153; ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC; parity: tests/parity/banking/bulk_book_lines)"
@@ -10812,7 +10812,7 @@ src/lib/transactions/detail-columns.ts,lib,api,41,banking,banking.api.18,todo,
 src/lib/transactions/direct-booking-settings.ts,lib,api,29,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/direct_booking_settings.py
 src/lib/transactions/direct-booking.ts,lib,api,188,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +154/-1; services/api/src/api/transactions/direct_booking.py (books_without_review and the three thresholds, for the MCP server and agent read.ts; parity tests/parity/banking/test_parity_banking_api07.py). The page's copy lands with banking.web.02; also web: apps/web/src/lib/transactions/direct-booking.ts (whole; copied by banking.web.02)"
 src/lib/transactions/document-attach.ts,lib,api,770,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +457/-22; ported early by banking.api.01: services/api/src/api/transactions/document_attach.py
-src/lib/transactions/external-id.ts,lib,api,572,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +325/-28; services/api/src/api/transactions/external_id.py (FALLBACK_DESCRIPTION by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07; reconcileStableExternalIds and shiftIsoDate here); parity tests/parity/banking/test_parity_banking_api08.py; notBooked in reconcile_stable_external_ids ported early by banking.delta.08"
+src/lib/transactions/external-id.ts,lib,api,572,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +325/-28; services/api/src/api/transactions/external_id.py (FALLBACK_DESCRIPTION by banking.api.04, amountToOre and buildStableExternalIds by banking.api.05, normalizeImportedDescription, contentBucketKey and descriptionsBridge by banking.api.07; reconcileStableExternalIds and shiftIsoDate here); parity tests/parity/banking/test_parity_banking_api08.py; notBooked in reconcile_stable_external_ids ported early by banking.delta.08; idsProveDistinctBookings ported early by banking.delta.11"
 src/lib/transactions/filed-vat-bulk-book.ts,lib,api,104,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/filed_vat_bulk_book.py
 src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,todo,
 src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,todo,
@@ -10852,8 +10852,8 @@ src/lib/transactions/review-choice.ts,lib,api,93,banking,banking.api.19,done,por
 src/lib/transactions/row-category-label.ts,lib,api,26,banking,banking.api.19,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/row-category-label.ts
 src/lib/transactions/row-title.ts,lib,api,35,banking,banking.api.19,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/row-title.ts
 src/lib/transactions/salary-run-payouts.ts,lib,api,229,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/transactions/salary_run_payouts.py
-src/lib/transactions/skattekonto-tax-accounts.ts,lib,api,57,banking,banking.api.19,todo,
-src/lib/transactions/skattekonto-tax-double.ts,lib,api,335,banking,banking.api.19,todo,"also web: apps/web/src/lib/transactions/skattekonto-tax-double.ts (the candidate types, ported early by banking.delta.04); the detector is open"
+src/lib/transactions/skattekonto-tax-accounts.ts,lib,api,57,banking,banking.api.19,done,ported early by banking.delta.11: services/api/src/api/transactions/skattekonto_tax_accounts.py
+src/lib/transactions/skattekonto-tax-double.ts,lib,api,335,banking,banking.api.19,done,"ported early by banking.delta.11: services/api/src/api/transactions/skattekonto_tax_double.py; also web: apps/web/src/lib/transactions/skattekonto-tax-double.ts (the candidate types, banking.delta.04)"
 src/lib/transactions/split-match.ts,lib,api,117,banking,banking.api.09,done,"apps/web/src/lib/transactions/split-match.ts (verbatim, browser-only); at the new pin, ported early by banking.delta.04"
 src/lib/transactions/stale-bank-anchor.ts,lib,api,138,banking,banking.api.19,todo,
 src/lib/transactions/text-search.ts,lib,api,25,banking,banking.api.19,done,ported early by banking.delta.03: services/api/src/api/transactions/text_search.py
@@ -10862,7 +10862,7 @@ src/lib/transactions/unbooked.ts,lib,api,80,banking,banking.api.09,delta,delta b
 src/lib/transactions/underlag-key.ts,lib,api,12,banking,banking.api.19,todo,
 src/lib/transactions/underlag-read.ts,lib,api,177,banking,banking.api.09,delta,delta b0b481b9d..f55bc8614: +9/-1; ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
 src/lib/transactions/underlag-status.ts,lib,api,47,banking,banking.api.09,done,apps/web/src/lib/transactions/underlag-status.ts (verbatim; browser-only: the transactions page and TransactionHistoryList); NEEDS_DOC_SOURCE_TYPES read from the web owner stub @/lib/worklist/types
-src/lib/transactions/voucher-bank-leg.ts,lib,api,332,banking,banking.api.19,todo,
+src/lib/transactions/voucher-bank-leg.ts,lib,api,332,banking,banking.api.19,todo,"in part by banking.delta.11: services/api/src/api/transactions/voucher_bank_leg.py (BANK_LEG_ROOM_TOLERANCE, readBankLegHolders, holdersOnAccount); bankLegRoom, booksDirection, fitsBankLeg and the refusal texts are open"
 src/lib/ui-state/__tests__/client.test.ts,test,api,80,auth,auth.web.02,done,delta b0b481b9d..f55bc8614: +20/-1; apps/web/src/lib/ui-state/client.test.ts; cases 8/8 (the API client's post is the mock where the TS stubbed fetch; path /user/ui-state)
 src/lib/ui-state/__tests__/fab-preference.test.ts,test,api,51,auth,auth.web.03,done,apps/web/src/lib/ui-state/fab-preference.test.ts; cases 4/4
 src/lib/ui-state/__tests__/ordered-save.test.ts,test,api,193,auth,auth.api.05,done,apps/web/src/lib/ui-state/ordered-save.test.ts; cases 10/10

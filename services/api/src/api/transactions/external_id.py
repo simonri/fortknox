@@ -2,7 +2,8 @@
 ported early by banking.api.04 for the Enable Banking convert_transaction; amount_to_ore and
 build_stable_external_ids, ported early by banking.api.05 for the Enable Banking sync; normalize_imported_description,
 content_bucket_key and descriptions_bridge, ported early by banking.api.07 for the bank-import duplicate preview;
-reconcile_stable_external_ids and shift_iso_date with the ingest pipeline, banking.api.08)."""
+reconcile_stable_external_ids and shift_iso_date with the ingest pipeline, banking.api.08; ids_prove_distinct_bookings
+for the booking-time duplicate guard, ported early by banking.delta.11)."""
 
 import math
 import re
@@ -267,3 +268,47 @@ def _iso_date_prefix(ms: float) -> str:
   y, m, d = _civil_from_days(math.floor(ms / _MS_PER_DAY))
   year = f"{y:04d}" if 0 <= y <= 9999 else f"{'-' if y < 0 else '+'}{abs(y):06d}"
   return f"{year}-{m:02d}-{d:02d}"[:10]
+
+
+PROVIDER_BOOKING_ID_SOURCES: frozenset[str] = frozenset({"stripe"})
+"""Import feeds whose stored external_id is the provider's own per-booking reference: a different id is a different
+booking. Ids derived from content or position never qualify."""
+
+BOOKING_DATE_ID_SOURCES: frozenset[str] = frozenset({"enable_banking", "open_payments"})
+"""Bank feeds whose stored external_id is the build_stable_external_ids key. A different id alone proves nothing, but
+its booking date does (unless both rows carry one bank id: a re-dated entry), and so do two different bank ids within
+one date and amount."""
+
+_BOOKING_DATE_ID = js_re(r"^(.+)_(\d{4}-\d{2}-\d{2})_(-?\d+)_(\d+)$")
+
+
+def ids_prove_distinct_bookings(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+  """True when the ids ALONE prove two rows are different bookings. Both must come from the same feed (import_source and
+  bank_connection_id) and carry an external_id; then a per-booking feed needs different ids, a booking-date feed two
+  dates or amounts, or two bank ids (provider_transaction_id), under one account scope, and a file import two rows of
+  one uploaded file (bank_file_import_id). False whenever the ids cannot speak: callers then judge on content."""
+
+  def field(row: Mapping[str, Any], key: str) -> str | None:
+    return None if row.get(key) is None else str(row[key])
+
+  source = field(a, "import_source")
+  if source is None or field(b, "import_source") != source or field(a, "bank_connection_id") != field(b, "bank_connection_id"):
+    return False
+  id_a, id_b = field(a, "external_id"), field(b, "external_id")
+  if not id_a or not id_b or id_a == id_b:
+    return False
+  if source in PROVIDER_BOOKING_ID_SOURCES:
+    return True
+  if source in BOOKING_DATE_ID_SOURCES:
+    key_a, key_b = _BOOKING_DATE_ID.search(id_a), _BOOKING_DATE_ID.search(id_b)
+    if key_a is None or key_b is None or key_a[1] != key_b[1]:
+      return False
+    bank_a = js_trim(field(a, "provider_transaction_id") or "") or None
+    bank_b = js_trim(field(b, "provider_transaction_id") or "") or None
+    if bank_a is not None and bank_a == bank_b:
+      return False
+    if key_a[2] != key_b[2] or key_a[3] != key_b[3]:
+      return True
+    return bank_a is not None and bank_b is not None and bank_a != bank_b
+  file_a = field(a, "bank_file_import_id")
+  return file_a is not None and file_a == field(b, "bank_file_import_id")
