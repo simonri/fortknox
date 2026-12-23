@@ -132,3 +132,21 @@ async def test_a_failed_meeting_with_the_other_accounts_never_fails_the_booking(
   outcome = await world.run([await world.tx(-100)], dry_run=False, entry_description="Avgifter", manual_lines=FEES)
   assert outcome.ok, outcome
   assert await world.state() == (1, 1)
+
+
+class TestBankLegRoom:
+  """GitHub #3507: rows may only take what other rows leave of the verifikat's bank leg."""
+
+  async def test_rows_do_not_take_a_bank_leg_other_rows_already_hold(self, world: World) -> None:
+    je = await world.entry([("6570", 100, 0), ("1930", 0, 100)])
+    first = await world.tx(-100)
+    assert (await world.run([first], dry_run=False, existing_journal_entry_id=je)).ok
+    before = await world.state()
+    second, third = await world.tx(-40), await world.tx(-60)
+    outcome = await world.run([second, third], dry_run=False, existing_journal_entry_id=je)
+    assert (outcome.ok, outcome.code) == (False, "VOUCHER_BANK_LEG_CONSUMED")
+    details = outcome.details
+    assert {k: float(details[k]) for k in ("tx_sum", "booked", "held", "remaining")} == {"tx_sum": -100, "booked": -100, "held": -100, "remaining": 0}
+    assert (details["journal_entry_id"], details["voucher_number"], details["account"]) == (je, 31, "1930")
+    assert "A-31" in outcome.message_sv and "1930" in outcome.message_sv
+    assert await world.state() == before
