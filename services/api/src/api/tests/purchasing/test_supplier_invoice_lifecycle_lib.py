@@ -1,9 +1,13 @@
-"""Port of src/lib/supplier-invoices/__tests__/lifecycle.test.ts (37) and stages.test.ts (5): the app-side overdue
+"""Port of src/lib/supplier-invoices/__tests__/lifecycle.test.ts (37) and stages.test.ts (22, the chip words case on the web
+copy): the app-side overdue
 predicate, the attest and bank-entered guards, the verifikat field lock (#1230) and the derived lifecycle stage.
 
 The overdue assertions mirror update_overdue_supplier_invoices(); the pg-real test pins the SQL side, this file the app
 side, so the two cannot drift apart silently.
 """
+
+from itertools import product
+from typing import Any
 
 import pytest
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
@@ -19,7 +23,17 @@ from api.supplier_invoices.lifecycle import (
   payable_supplier_invoice_statuses,
   resolve_unsettled_status,
 )
-from api.supplier_invoices.lifecycle_stages import SUPPLIER_INVOICE_STAGES, count_by_stage, derive_stage, stage_index, stages_for
+from api.supplier_invoices.lifecycle_stages import (
+  SUPPLIER_INVOICE_STAGES,
+  bank_entered_holds,
+  count_by_stage,
+  derive_stage,
+  has_open_bank_payment_order,
+  open_payment_marker,
+  stage_index,
+  stages_for,
+)
+from api.transactions.payments.order_status import PAYMENT_ORDER_STATUSES, payment_order_waits_for
 
 TODAY = "2026-07-27"
 PAST = "2026-07-01"
@@ -211,36 +225,176 @@ class TestCanMarkSupplierInvoiceBankEntered:
 
 # stages.test.ts
 
-BASE = {"status": "registered", "approved_at": None, "is_credit_note": False, "in_open_batch": False, "reconciled": False}
+BASE: Any = {"status": "registered", "approved_at": None, "is_credit_note": False, "in_open_batch": False, "reconciled": False}
+# A company with an attest step: faktureringsmetoden with the attest policy on.
+ATTESTING: Any = {**BASE, "accounting_method": "accrual", "attest_policy_on": True}
+ATTESTED: tuple[dict[str, Any], ...] = ({"approved_at": "2026-09-06T10:00:00Z"}, {"status": "approved"}, {"status": "overdue", "approved_at": "x"})
+WITHOUT_ATTEST = ("incoming", "registered", "in_file", "paid", "reconciled")
+BATCH = {"id": "batch-1", "created_at": "2026-10-01T08:00:00Z"}
+
+
+def order_in(status: str) -> dict[str, Any]:
+  return {"id": "order-1", "status": status, "created_at": "2026-10-15T13:54:35Z", "provider_status": None, "provider_error_code": None}
+
+
+def covered(status: str, *, batch: Any = None, order: Any = None, **extra: Any) -> dict[str, Any]:
+  return {"status": status, "open_payment": {"batch": batch, "payment_order": order}, **extra}
 
 
 class TestSupplierInvoiceStages:
   def test_walks_the_ladder_from_registered_to_reconciled(self) -> None:
-    assert derive_stage(BASE) == "registered"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "overdue"}) == "registered"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "approved_at": "2026-09-06T10:00:00Z"}) == "approved"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "approved"}) == "approved"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "approved_at": "2026-09-06T10:00:00Z", "in_open_batch": True}) == "in_file"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "paid", "approved_at": "2026-09-06T10:00:00Z"}) == "paid"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "paid", "reconciled": True}) == "reconciled"  # type: ignore[arg-type]
+    assert derive_stage(ATTESTING) == "registered"
+    assert derive_stage({**ATTESTING, "status": "overdue"}) == "registered"
+    assert derive_stage({**ATTESTING, "approved_at": "2026-09-06T10:00:00Z"}) == "approved"
+    assert derive_stage({**ATTESTING, "status": "approved"}) == "approved"
+    assert derive_stage({**ATTESTING, "approved_at": "2026-09-06T10:00:00Z", "in_open_batch": True}) == "in_file"
+    assert derive_stage({**ATTESTING, "status": "paid", "approved_at": "2026-09-06T10:00:00Z"}) == "paid"
+    assert derive_stage({**ATTESTING, "status": "paid", "reconciled": True}) == "reconciled"
 
   def test_takes_credit_notes_and_credited_invoices_off_the_ladder(self) -> None:
-    assert derive_stage({**BASE, "is_credit_note": True}) == "credited"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "credited"}) == "credited"  # type: ignore[arg-type]
-    assert derive_stage({**BASE, "status": "reversed", "approved_at": "x"}) == "credited"  # type: ignore[arg-type]
+    assert derive_stage({**BASE, "is_credit_note": True}) == "credited"
+    assert derive_stage({**BASE, "status": "credited"}) == "credited"
+    assert derive_stage({**BASE, "status": "reversed", "approved_at": "x"}) == "credited"
     assert stage_index("credited") == -1
 
   def test_a_paid_invoice_still_in_an_old_batch_reads_as_paid_not_in_file(self) -> None:
-    assert derive_stage({**BASE, "status": "paid", "in_open_batch": True}) == "paid"  # type: ignore[arg-type]
+    assert derive_stage({**BASE, "status": "paid", "in_open_batch": True}) == "paid"
 
-  def test_kontantmetod_companies_skip_the_attest_step(self) -> None:
-    assert list(stages_for("cash")) == ["incoming", "registered", "in_file", "paid", "reconciled"]
-    assert list(stages_for("accrual")) == list(SUPPLIER_INVOICE_STAGES)
-    assert list(stages_for(None)) == list(SUPPLIER_INVOICE_STAGES)
+  def test_only_faktureringsmetoden_with_the_attest_policy_on_has_the_attest_step(self) -> None:
+    assert stages_for("cash", True) == WITHOUT_ATTEST
+    assert stages_for("cash", False) == WITHOUT_ATTEST
+    assert stages_for("accrual", True) == SUPPLIER_INVOICE_STAGES
+    assert stages_for(None, True) == SUPPLIER_INVOICE_STAGES
+    assert stages_for("accrual", False) == WITHOUT_ATTEST
+    assert stages_for("accrual", None) == WITHOUT_ATTEST
+
+  def test_keeps_an_attested_kontantmetod_invoice_on_its_own_ladder(self) -> None:
+    cash = {**BASE, "accounting_method": "cash", "attest_policy_on": True}
+    for attested in ATTESTED:
+      assert derive_stage({**cash, **attested}) == "registered"
+    # The later steps are the same on both ladders.
+    assert derive_stage({**cash, "status": "approved", "in_open_batch": True}) == "in_file"
+    assert derive_stage({**cash, "status": "paid", "approved_at": "x", "reconciled": True}) == "reconciled"
+    # Faktureringsmetoden with the policy on, and a caller that does not say the method, still attest.
+    assert derive_stage({**ATTESTING, "status": "approved"}) == "approved"
+    assert derive_stage({**ATTESTING, "accounting_method": None, "status": "approved"}) == "approved"
+
+  def test_keeps_an_attested_invoice_of_a_company_without_an_attest_policy_on_its_own_ladder(self) -> None:
+    no_policy = {**BASE, "accounting_method": "accrual", "attest_policy_on": False}
+    for attested in ATTESTED:
+      assert derive_stage({**no_policy, **attested}) == "registered"
+    assert derive_stage({**no_policy, "in_open_batch": True}) == "in_file"
+    assert derive_stage({**BASE, "accounting_method": "accrual", "status": "approved"}) == "registered"
+
+  def test_always_answers_a_step_on_the_company_ladder(self) -> None:
+    statuses = ("registered", "approved", "overdue", "partially_paid", "disputed", "paid")
+    for method, policy_on, status, approved_at, in_batch in product(("cash", "accrual"), (True, False), statuses, (None, "x"), (False, True)):
+      facts = {"accounting_method": method, "attest_policy_on": policy_on, "status": status, "approved_at": approved_at, "in_open_batch": in_batch}
+      assert derive_stage({**BASE, **facts}) in stages_for(method, policy_on)
 
   def test_counts_invoices_per_stage(self) -> None:
-    empty = {"approved_at": None, "batch": None, "paid": None, "reconciled_through": None}
-    counts = count_by_stage([{"stage": "registered", **empty}, {"stage": "registered", **empty}, {"stage": "paid", **empty}])  # type: ignore[list-item]
+    empty = {"approved_at": None, "batch": None, "payment_order": None, "paid": None, "reconciled_through": None}
+    lifecycles: Any = [{"stage": "registered", **empty}, {"stage": "registered", **empty}, {"stage": "paid", **empty}]
+    counts = count_by_stage(lifecycles)
     assert counts["registered"] == 2
     assert counts["paid"] == 1
     assert counts["reconciled"] == 0
+
+
+class TestOpenPaymentMarker:
+  """crm#1243"""
+
+  def test_marks_an_unsettled_invoice_a_bank_payment_covers_before_a_file(self) -> None:
+    order = order_in("accepted")
+    assert open_payment_marker(covered("registered", order=order)) == "bank_payment"
+    assert open_payment_marker(covered("overdue", batch=BATCH, order=order)) == "bank_payment"
+    assert open_payment_marker(covered("approved", batch=BATCH)) == "payment_file"
+    assert open_payment_marker(covered("partially_paid", batch=BATCH)) == "payment_file"
+
+  def test_says_nothing_when_nothing_covers_the_invoice(self) -> None:
+    assert open_payment_marker({"status": "registered"}) is None
+    assert open_payment_marker({"status": "registered", "open_payment": None}) is None
+    assert open_payment_marker(covered("approved")) is None
+
+  def test_says_nothing_on_a_settled_invoice_or_a_credit_note_whatever_still_points_at_it(self) -> None:
+    for status in ("paid", "credited", "reversed"):
+      assert open_payment_marker(covered(status, batch=BATCH, order=order_in("accepted"))) is None
+    assert open_payment_marker(covered("registered", batch=BATCH, order=order_in("accepted"), is_credit_note=True)) is None
+
+
+class TestABankPaymentThatWaitsForAPersonIsAMarkerOfItsOwn:
+  """crm#1925"""
+
+  def test_reads_an_order_nobody_has_approved_or_signed_as_unsigned(self) -> None:
+    assert open_payment_marker(covered("approved", order=order_in("draft"))) == "bank_payment_unsigned"
+    assert open_payment_marker(covered("approved", order=order_in("approved"))) == "bank_payment_unsigned"
+
+  def test_reads_an_order_that_has_gone_to_the_bank_as_in_payment(self) -> None:
+    for status in ("submitted", "awaiting_signature", "awaiting_second_signer", "accepted", "executed"):
+      assert open_payment_marker(covered("approved", order=order_in(status))) == "bank_payment"
+
+  def test_unsigned_exactly_when_the_order_waits_for_a_person_for_every_status(self) -> None:
+    for status in PAYMENT_ORDER_STATUSES:
+      unsigned = open_payment_marker(covered("approved", order=order_in(status))) == "bank_payment_unsigned"
+      assert unsigned == (payment_order_waits_for({"status": status}) is not None)
+
+  def test_still_wins_over_a_tick_and_a_file_and_says_nothing_on_a_settled_invoice(self) -> None:
+    ticked = covered("approved", batch=BATCH, order=order_in("draft"), **TICK)
+    assert open_payment_marker(ticked, "2026-11-12") == "bank_payment_unsigned"
+    assert open_payment_marker(covered("paid", order=order_in("draft"))) is None
+
+  def test_counts_as_an_open_bank_payment_order_either_way(self) -> None:
+    assert has_open_bank_payment_order("bank_payment") is True
+    assert has_open_bank_payment_order("bank_payment_unsigned") is True
+    assert has_open_bank_payment_order("bank_entered") is False
+    assert has_open_bank_payment_order("payment_file") is False
+    assert has_open_bank_payment_order(None) is False
+
+
+# 12 500 kr due 30 Nov, ticked on 10 Nov.
+TICK: dict[str, Any] = {"bank_entered_at": "2026-11-10T09:00:00Z", "due_date": "2026-11-30", "remaining_amount": 12500}
+TICKED: dict[str, Any] = {"status": "approved", **TICK}
+TICK_TODAY = "2026-11-12"
+
+
+class TestTheInlagdIBankenTickAsAPaymentUnderWay:
+  """crm#1824"""
+
+  def test_marks_a_ticked_invoice_that_has_not_fallen_due_the_due_date_itself_included(self) -> None:
+    assert open_payment_marker(TICKED, TICK_TODAY) == "bank_entered"
+    assert open_payment_marker({**TICKED, "due_date": TICK_TODAY}, TICK_TODAY) == "bank_entered"
+    assert open_payment_marker({**TICKED, "status": "partially_paid", "remaining_amount": 2500}, TICK_TODAY) == "bank_entered"
+    assert open_payment_marker({**TICKED, "status": "registered"}, TICK_TODAY) == "bank_entered"
+
+  def test_lets_go_of_the_tick_once_the_invoice_has_fallen_due_and_is_still_unpaid(self) -> None:
+    # The day after the due date, before the nightly flip has stored 'overdue'.
+    assert open_payment_marker({**TICKED, "due_date": "2026-11-11"}, TICK_TODAY) is None
+    assert open_payment_marker({**TICKED, "status": "overdue", "due_date": "2026-11-01"}, TICK_TODAY) is None
+    # A part-paid invoice is never flipped to 'overdue': the date decides.
+    assert open_payment_marker({**TICKED, "status": "partially_paid", "remaining_amount": 2500, "due_date": "2026-11-01"}, TICK_TODAY) is None
+    # A file under the lapsed tick is what is left to say.
+    assert open_payment_marker(covered("approved", batch=BATCH, **{**TICK, "due_date": "2026-11-01"}), TICK_TODAY) == "payment_file"
+
+  def test_reads_a_real_bank_payment_order_before_the_tick_and_the_tick_before_a_file(self) -> None:
+    order = order_in("accepted")
+    assert open_payment_marker(covered("approved", order=order, **TICK), TICK_TODAY) == "bank_payment"
+    # The order holds past the due date; the tick does not.
+    assert open_payment_marker(covered("overdue", order=order, **{**TICK, "due_date": "2026-11-01"}), TICK_TODAY) == "bank_payment"
+    assert open_payment_marker(covered("approved", batch=BATCH, **TICK), TICK_TODAY) == "bank_entered"
+
+  def test_says_nothing_once_the_tick_is_taken_back_on_a_settled_invoice_or_on_a_credit_note(self) -> None:
+    assert open_payment_marker({**TICKED, "bank_entered_at": None}, TICK_TODAY) is None
+    assert open_payment_marker({**TICKED, "status": "paid", "remaining_amount": 0}, TICK_TODAY) is None
+    assert open_payment_marker({**TICKED, "is_credit_note": True}, TICK_TODAY) is None
+
+  def test_answers_the_same_question_for_the_to_pay_counts(self) -> None:
+    assert bank_entered_holds(TICKED, TICK_TODAY) is True
+    assert bank_entered_holds({**TICKED, "due_date": "2026-11-11"}, TICK_TODAY) is False
+    assert bank_entered_holds({**TICKED, "bank_entered_at": None}, TICK_TODAY) is False
+    # Nothing left to pay is not a debt that has fallen due.
+    assert bank_entered_holds({**TICKED, "due_date": "2026-11-01", "remaining_amount": 0.004}, TICK_TODAY) is True
+    # A reader that did not fetch the due date or the amount: the stored status decides.
+    bare = {"status": "approved", "bank_entered_at": TICK["bank_entered_at"]}
+    assert bank_entered_holds(bare, TICK_TODAY) is True
+    assert bank_entered_holds({**bare, "due_date": "2026-11-01"}, TICK_TODAY) is False
+    assert bank_entered_holds({**bare, "status": "overdue"}, TICK_TODAY) is False

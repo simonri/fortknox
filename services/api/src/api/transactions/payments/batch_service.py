@@ -430,6 +430,11 @@ def _created_day(created_at: Any) -> str:
   return str(created_at)[:10]
 
 
+def batch_file_bytes(file: Mapping[str, Any]) -> bytes:
+  """The file's bytes as the bank takes them: UTF-8 for pain.001, ISO 8859-1 for an LB file."""
+  return file["content"].encode("latin-1" if file.get("charset") == "iso-8859-1" else "utf-8")
+
+
 def render_supplier_payment_batch_file(batch: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> dict[str, str]:
   """The payment file of a stored batch, `{"content", "content_type", "filename"}`. Deterministic: same rows, same
   bytes, on every call."""

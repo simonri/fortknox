@@ -30,6 +30,7 @@ from api.logging import Logger
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 from api.supplier_invoices import service as purchasing
+from api.supplier_invoices.duplicate_lookup import read_duplicate_number_holder
 from api.supplier_invoices.rows import insert_rows, update_rows
 from api.vat import service as vat
 
@@ -602,46 +603,19 @@ async def create_supplier_invoice(
 
 async def _duplicate_or_insert_failure(session: AsyncSession, company: str, log: Logger, body: dict[str, Any], error: Any) -> CreateSupplierInvoiceResult:
   """The insert failed. The unique index on (company_id, supplier_id, supplier_invoice_number) gets its own code with
-  the existing row, and its credit note when it was credited."""
+  the invoice that holds the number: its credit note when it was credited, whether it is paid, and its verifikat."""
   code = sqlstate(error)
   message = db_message(error) if error is not None else ""
   if not (code == "23505" and "idx_supplier_invoices_company_supplier_number" in (message or "")):
     log.error("supplier invoice insert failed", error=message, pgCode=code)
     return _fail("SI_CREATE_FAILED", {"reason": get_error_message(error) or "unknown", "pg_code": code})
 
-  existing, _ = await _one(
-    session,
-    """SELECT id, supplier_invoice_number, status FROM supplier_invoices
-        WHERE company_id = CAST(:c AS uuid) AND supplier_id = CAST(CAST(:s AS text) AS uuid) AND supplier_invoice_number = :n""",
-    c=company,
-    s=str(body["supplier_id"]),
-    n=body["supplier_invoice_number"],
-  )
-  credit_note_id: str | None = None
-  if existing is not None and existing.get("status") == "credited":
-    credit_note, _ = await _one(
-      session,
-      "SELECT id FROM supplier_invoices WHERE company_id = CAST(:c AS uuid) AND credited_invoice_id = CAST(:id AS uuid) AND is_credit_note = true",
-      c=company,
-      id=str(existing["id"]),
-    )
-    credit_note_id = str(credit_note["id"]) if credit_note else None
-
   return _fail(
     "SI_CREATE_DUPLICATE_INVOICE_NUMBER",
     {
       "supplier_id": str(body["supplier_id"]),
       "supplier_invoice_number": body["supplier_invoice_number"],
-      "existing": (
-        {
-          "id": existing["id"],
-          "supplier_invoice_number": existing["supplier_invoice_number"],
-          "status": existing["status"],
-          "credit_note_id": credit_note_id,
-        }
-        if existing is not None
-        else None
-      ),
+      "existing": await read_duplicate_number_holder(session, company, body["supplier_id"], body["supplier_invoice_number"]),
     },
   )
 

@@ -1,7 +1,8 @@
 """The supplier-invoice collection and item routes: ports of src/app/api/supplier-invoices/route.ts and [id]/route.ts
 (purchasing.api.01).
 
-  GET    /supplier-invoices[?status=&supplier_id=]   the company's invoices with their supplier (id, name)
+  GET    /supplier-invoices[?status=&supplier_id=]   the company's invoices with their supplier (id, name), the open
+                                                     payment instruction of each and whether its attest holds it
   POST   /supplier-invoices                          register one (lib/supplier-invoices/create.ts)
   GET    /supplier-invoices/{id}                     one invoice with supplier, items, payments and credited_original
   PUT    /supplier-invoices/{id}                     edit an unsettled invoice's metadata (update_header.py)
@@ -14,6 +15,7 @@ import datetime as dt
 from typing import Any
 
 from fastapi import Request
+from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
 from api.accounts.ops import attempt
@@ -28,9 +30,15 @@ from api.common.zod import zod_output
 from api.invoices.supplier_voucher_unlink import unlinkable_payment_ids
 from api.supplier_invoices import create as create_service
 from api.supplier_invoices import manage
+from api.supplier_invoices.attest_hold import read_attest_hold
+from api.supplier_invoices.attest_policy_read import invoice_facts
+from api.supplier_invoices.lifecycle_stages import SETTLED_SUPPLIER_INVOICE_STATUSES, load_open_payment_instructions
+from api.supplier_invoices.list_tabs import is_to_pay_in_list
 from api.supplier_invoices.released_underlag import releases_its_underlag, releases_its_underlag_now
+from api.supplier_invoices.reported_status import reported_status_filter
 from api.supplier_invoices.router import router
 from api.supplier_invoices.update_header import update_supplier_invoice_header
+from api.transactions.payments.batch_eligibility import PAYABLE_SUPPLIER_INVOICE_STATUSES
 
 _SUPPLIER_SUMMARY = (
   "(SELECT json_build_object('id', s.id, 'name', s.name) FROM suppliers s WHERE s.id = si.supplier_id AND s.company_id = si.company_id) AS supplier"
@@ -52,19 +60,48 @@ async def list_supplier_invoices(request: Request, ctx: RouteContext) -> Respons
   if supplier_id:
     where.append("si.supplier_id = CAST(CAST(:s AS text) AS uuid)")
     params["s"] = supplier_id
-  if status and status != "all":
-    if status == "to_pay":
-      where.append("si.status IN ('approved', 'overdue')")
-    else:
-      where.append("si.status = :status")
-      params["status"] = status
+  if status == "to_pay":
+    # The statuses a payment may be made in; is_to_pay_in_list below decides.
+    where.append("si.status = ANY(:payable) AND NOT si.auto_debit")
+    params["payable"] = list(PAYABLE_SUPPLIER_INVOICE_STATUSES)
+  elif status == "unsettled":
+    # What the attest, to-pay and in-payment tabs and their counts are read from: the list paints from this read and the
+    # settled history follows behind.
+    where.append("NOT (si.status = ANY(:settled))")
+    params["settled"] = list(SETTLED_SUPPLIER_INVOICE_STATUSES)
+  elif status and status != "all":
+    # approved and overdue are read from the attest mark and the due date, every other status as stored.
+    condition, extra = reported_status_filter(status, alias="si")
+    where.append(condition)
+    params |= extra
   result = await attempt(
-    ctx.session, f"SELECT si.*, {_SUPPLIER_SUMMARY} FROM supplier_invoices si WHERE {' AND '.join(where)} ORDER BY si.due_date ASC", params
+    ctx.session, f"SELECT si.*, {_SUPPLIER_SUMMARY} FROM supplier_invoices si WHERE {' AND '.join(where)} ORDER BY si.due_date ASC, si.id ASC", params
   )
   if result.error is not None:
     ctx.log.error("supplier_invoice list failed", error=str(result.error.orig))
     return error_response(result.error, ctx.log, request_id=ctx.request_id)
-  return JSONResponse({"data": [pg_row(r) for r in result.rows]})
+
+  # Each unsettled invoice carries the payment instruction that already covers it (crm#1243) and whether the attest policy
+  # holds it back from payment.
+  waits_for_attest = await read_attest_hold(ctx.session, ctx.company_id)
+  unsettled = [str(r["id"]) for r in result.rows if r["status"] not in SETTLED_SUPPLIER_INVOICE_STATUSES]
+  try:
+    async with ctx.session.begin_nested():
+      open_payments = await load_open_payment_instructions(ctx.session, ctx.company_id, unsettled)
+  except DBAPIError as error:
+    ctx.log.error("supplier_invoice list failed", error=str(error.orig))  # noqa: TRY400 -- the TS logged the error object, no stack
+    return error_response(error, ctx.log, request_id=ctx.request_id)
+  data = [
+    {
+      **pg_row(r),
+      "open_payment": open_payments.get(str(r["id"])),
+      "waits_for_attest": r["status"] not in SETTLED_SUPPLIER_INVOICE_STATUSES and waits_for_attest(invoice_facts(r)),
+    }
+    for r in result.rows
+  ]
+  if status == "to_pay":
+    data = [r for r in data if is_to_pay_in_list(r)]
+  return JSONResponse({"data": data})
 
 
 @router.post("/supplier-invoices", summary="Register a supplier invoice", response_model=None)

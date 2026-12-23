@@ -1,4 +1,4 @@
-"""Port of src/app/api/supplier-invoices/__tests__/route.test.ts (56): GET and POST /supplier-invoices.
+"""Port of src/app/api/supplier-invoices/__tests__/route.test.ts (81): GET and POST /supplier-invoices.
 
 The TS answered each table from a queue and read the writes back from the mock's recorded calls; here the supplier,
 settings, documents and inbox items are rows, the registration writes real rows, and the assertions read them back.
@@ -7,18 +7,25 @@ The mocked owner functions (registration entry, claims writer, document link, st
 statement the case patches in.
 """
 
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 from api.accounts.ops import DbResult
+from api.common.dates import today_iso_stockholm
 from api.expenses.claims_service import Failure
 from api.models.user import User
 from api.supplier_invoices import create as create_service
 from api.supplier_invoices import invoice_endpoints
 from api.supplier_invoices.rpc_common import RpcRaise
+from api.tests.banking.categorize_fakes import posted_entry, set_settings
+from api.tests.banking.conftest import replica
+from api.tests.banking.test_payments_batch_service import insert_active_batch
 from api.tests.ledger.conftest import anonymous
+from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.si_fakes import (
   DOCUMENT_UUID,
   EMPLOYEE_UUID,
@@ -26,6 +33,8 @@ from api.tests.purchasing.si_fakes import (
   VALID_UUID,
   VALID_UUID_2,
   Seams,
+  add_attest_policy,
+  insert_payment_order,
   insert_si,
   put,
   rows,
@@ -40,6 +49,7 @@ pytestmark = pytest.mark.asyncio
 __all__ = ["seams"]
 
 BASE = "/supplier-invoices"
+AWAITS_CREATE = behind_pin("files", "src/lib/supplier-invoices/create.ts", "the registration service is at the old pin")
 
 
 def body(**overrides: Any) -> dict[str, Any]:
@@ -60,6 +70,14 @@ async def inserted_invoice(session: AsyncSession, company: UUID) -> dict[str, An
 
 async def inserted_items(session: AsyncSession, invoice_id: Any) -> list[dict[str, Any]]:
   return await rows(session, "SELECT * FROM supplier_invoice_items WHERE supplier_invoice_id = :i ORDER BY sort_order", i=invoice_id)
+
+
+def assert_refused(res: httpx.Response, reason: str, says: str) -> None:
+  """SI_CREATE_INVALID_INPUT naming the rule that refused it, in its own Swedish sentence."""
+  assert res.status_code == 400
+  error = res.json()["error"]
+  assert (error["code"], error["details"]["reason"]) == ("SI_CREATE_INVALID_INPUT", reason)
+  assert says in error["message"]
 
 
 async def count(session: AsyncSession, company: UUID) -> int:
@@ -94,6 +112,7 @@ async def test_get_returns_supplier_invoices_list(client: httpx.AsyncClient, ses
   assert [d["id"] for d in data] == [a, b]
   assert data[0]["supplier"]["name"] == "Leverantör AB"
   assert set(data[0]["supplier"]) == {"id", "name"}
+  assert [(d["open_payment"], d["waits_for_attest"]) for d in data] == [(None, False), (None, False)]
 
 
 async def test_get_applies_status_filter(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
@@ -104,13 +123,146 @@ async def test_get_applies_status_filter(client: httpx.AsyncClient, session: Asy
   assert [d["id"] for d in res.json()["data"]] == [registered]
 
 
-async def test_get_handles_to_pay_virtual_status(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-  approved = await insert_si(session, company, user.id, status="approved", supplier_invoice_number="A")
-  overdue = await insert_si(session, company, user.id, status="overdue", supplier_invoice_number="O")
-  await insert_si(session, company, user.id, status="registered", supplier_invoice_number="R")
-  res = await client.get(BASE, params={"status": "to_pay"})
+async def listed(client: httpx.AsyncClient, **params: str) -> dict[str, dict[str, Any]]:
+  res = await client.get(BASE, params=params)
   assert res.status_code == 200
-  assert sorted(d["id"] for d in res.json()["data"]) == sorted([approved, overdue])
+  return {row["supplier_invoice_number"]: row for row in res.json()["data"]}
+
+
+async def test_get_marks_each_unsettled_invoice_with_the_payment_instruction_that_already_covers_it(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """crm#1243"""
+  numbers = {"bank": "registered", "file": "approved", "rejected": "approved", "paid": "paid"}
+  ids = {number: await insert_si(session, company, user.id, status=status, supplier_invoice_number=number) for number, status in numbers.items()}
+  batch = await insert_active_batch(session, company, user.id, ids["file"])
+  cancelled = await insert_active_batch(session, company, user.id, ids["rejected"])
+  async with replica(session):
+    await session.execute(text("UPDATE supplier_payment_batches SET created_at = '2026-10-01T08:00:00Z' WHERE id = :id"), {"id": batch})
+    await session.execute(text("UPDATE supplier_payment_batches SET status = 'cancelled' WHERE id = :id"), {"id": cancelled})
+  at_the_bank = {"status": "accepted", "provider": "open_payments", "created_at": datetime(2026, 10, 15, 13, 54, 35, tzinfo=UTC)}
+  order = await insert_payment_order(session, company, user, ids["bank"], **at_the_bank)
+
+  asked: list[list[str]] = []
+  real = invoice_endpoints.load_open_payment_instructions
+
+  async def load(session: AsyncSession, company_id: Any, invoice_ids: Any) -> Any:
+    asked.append(list(invoice_ids))
+    return await real(session, company_id, invoice_ids)
+
+  monkeypatch.setattr(invoice_endpoints, "load_open_payment_instructions", load)
+  found = await listed(client, status="all")
+  order_row = {"id": order, "status": "accepted", "created_at": "2026-10-15T13:54:35+00:00", "provider_status": None, "provider_error_code": None}
+  assert found["bank"]["open_payment"] == {"batch": None, "payment_order": order_row}
+  assert found["file"]["open_payment"] == {"batch": {"id": batch, "created_at": "2026-10-01T08:00:00+00:00"}, "payment_order": None}
+  assert found["rejected"]["open_payment"] is None
+  assert found["paid"]["open_payment"] is None
+  # Only the unsettled invoices are asked about.
+  assert [set(i) for i in asked] == [{ids["bank"], ids["file"], ids["rejected"]}]
+
+
+async def test_get_returns_500_when_the_payment_instructions_cannot_be_read(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  await insert_si(session, company, user.id, status="approved")
+  await session.execute(text("ALTER TABLE payment_orders RENAME COLUMN provider_status TO provider_status_hidden"))
+  res = await client.get(BASE)
+  assert res.status_code == 500
+  assert res.json()["error"]["code"] == "INTERNAL_ERROR"
+
+
+ATTESTED = {"approved_at": datetime(2026, 10, 20, 9, tzinfo=UTC)}
+UPCOMING = {"due_date": date(2099, 1, 1)}
+
+
+async def test_get_status_approved_lists_every_attested_unpaid_invoice_the_overdue_ones_included(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  """#207: attested is the attest mark, not the stored status."""
+  for number, status, extra in (
+    ("approved", "approved", ATTESTED),
+    ("unmarked", "approved", {}),
+    ("overdue", "overdue", ATTESTED),
+    ("unattested", "registered", {}),
+    ("aged", "overdue", {}),
+    ("part", "partially_paid", ATTESTED),
+    ("paid", "paid", ATTESTED),
+  ):
+    await insert_si(session, company, user.id, status=status, supplier_invoice_number=number, **extra)
+  assert set(await listed(client, status="approved")) == {"approved", "unmarked", "overdue"}
+
+
+async def test_get_status_overdue_is_computed_from_the_due_date_and_what_is_left_so_a_part_paid_invoice_is_listed(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  today = date.fromisoformat(today_iso_stockholm())
+  for number, status, extra in (
+    ("part", "partially_paid", {"remaining_amount": Decimal(6000)}),
+    ("before-the-flip", "registered", {}),
+    ("flipped", "overdue", {}),
+    ("yesterday", "approved", {"due_date": today - timedelta(days=1)}),
+    ("today", "approved", {"due_date": today}),
+    ("moved", "overdue", UPCOMING),
+    ("nothing-left", "partially_paid", {"remaining_amount": Decimal("0.00")}),
+    ("disputed", "disputed", {}),
+    ("paid", "paid", {}),
+  ):
+    await insert_si(session, company, user.id, status=status, supplier_invoice_number=number, **extra)
+  assert set(await listed(client, status="overdue")) == {"part", "before-the-flip", "flipped", "yesterday"}
+
+
+async def test_get_every_other_status_filter_reads_the_stored_status(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  stored = ("registered", "paid", "partially_paid", "disputed", "credited", "reversed")
+  for status in stored:
+    await insert_si(session, company, user.id, status=status, supplier_invoice_number=status, **ATTESTED)
+  for status in stored:
+    assert set(await listed(client, status=status)) == {status}
+
+
+async def test_get_reads_the_statuses_a_payment_may_be_made_in_for_to_pay_one_the_supplier_debits_itself_left_out(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  for status in ("registered", "approved", "partially_paid", "overdue", "paid", "disputed", "credited", "reversed"):
+    await insert_si(session, company, user.id, status=status, supplier_invoice_number=status)
+  await insert_si(session, company, user.id, status="approved", supplier_invoice_number="debited", auto_debit=True)
+  assert set(await listed(client, status="to_pay")) == {"registered", "approved", "partially_paid", "overdue"}
+
+
+async def test_get_reads_only_what_is_not_settled_for_unsettled(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  for status in ("registered", "disputed", "paid", "credited", "reversed"):
+    await insert_si(session, company, user.id, status=status, supplier_invoice_number=status)
+  assert set(await listed(client, status="unsettled")) == {"registered", "disputed"}
+
+
+async def test_get_lists_for_to_pay_exactly_what_waits_to_be_paid(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  """to_pay is the Att betala tab, row for row: an unattested invoice is to pay unless the attest policy holds it; what
+  the bank has, a credit note and one with nothing left are not."""
+  await set_settings(session, company, accounting_method="accrual")
+  await add_attest_policy(session, company, [user], threshold_amount=Decimal(10000))
+  await insert_si(session, company, user.id, supplier_invoice_number="unattested", total=Decimal(9000))
+  await insert_si(session, company, user.id, supplier_invoice_number="held", total=Decimal(12500))
+  bank = await insert_si(session, company, user.id, supplier_invoice_number="bank", status="approved", **ATTESTED)
+  await insert_payment_order(session, company, user, bank, status="accepted", provider="open_payments")
+  await insert_si(session, company, user.id, supplier_invoice_number="ticked", status="approved", bank_entered_at=datetime.now(UTC), **ATTESTED, **UPCOMING)
+  await insert_si(session, company, user.id, supplier_invoice_number="credit", status="credited", is_credit_note=True, **ATTESTED)
+  await insert_si(session, company, user.id, supplier_invoice_number="nothing-left", status="partially_paid", remaining_amount=Decimal(0), **ATTESTED)
+  assert set(await listed(client, status="to_pay")) == {"unattested"}
+
+  # An unreadable policy must not fail the whole list: nothing reads as held.
+  await session.execute(text("ALTER TABLE company_attest_policies RENAME TO company_attest_policies_hidden"))
+  assert set(await listed(client, status="to_pay")) == {"unattested", "held"}
+
+
+async def test_get_says_on_each_unsettled_invoice_whether_the_attest_policy_holds_it(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  await set_settings(session, company, accounting_method="accrual")
+  await add_attest_policy(session, company, [user], threshold_amount=Decimal(10000))
+  await insert_si(session, company, user.id, supplier_invoice_number="held", total=Decimal(12500))
+  await insert_si(session, company, user.id, supplier_invoice_number="free", total=Decimal(9000))
+  await insert_si(session, company, user.id, supplier_invoice_number="settled", status="paid", total=Decimal(12500))
+  found = await listed(client, status="all")
+  assert {number: row["waits_for_attest"] for number, row in found.items()} == {"held": True, "free": False, "settled": False}
 
 
 async def test_get_applies_supplier_id_filter(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
@@ -245,6 +397,85 @@ async def test_post_stores_an_uploaded_document_and_links_it_to_the_registration
   ]
 
 
+async def _credited_underlag(session: AsyncSession, company: UUID, user: User) -> str:
+  """An invoice registered from the document, booked (its verifikat keeps the document), then credited."""
+  from api.tests.banking.conftest import insert_document
+
+  await stub_registration(session, company, user, arrival=8)
+  booked, credit_entry = await posted_entry(session, company, user), await posted_entry(session, company, user)
+  document_id = str(await insert_document(session, company, user.id, journal_entry_id=booked))
+  original = await insert_si(
+    session, company, user.id, status="credited", supplier_invoice_number="LF-WRONG", document_id=document_id, registration_journal_entry_id=str(booked)
+  )
+  await insert_si(
+    session,
+    company,
+    user.id,
+    status="credited",
+    is_credit_note=True,
+    credited_invoice_id=original,
+    supplier_invoice_number="LF-WRONG-K",
+    registration_journal_entry_id=str(credit_entry),
+  )
+  return document_id
+
+
+def _again_body(document_id: str) -> dict[str, Any]:
+  items = [{"description": "Service", "quantity": 1, "unit_price": 1000, "account_number": "6200"}]
+  return body(document_id=document_id, supplier_invoice_number="LF-AGAIN", items=items)
+
+
+@AWAITS_CREATE
+async def test_the_underlag_of_a_credited_invoice_is_registered_again_and_the_new_verifikat_gets_a_copy(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  from api.documents import link_document
+  from api.tests.banking.conftest import insert_document
+
+  document_id = await _credited_underlag(session, company, user)
+  copy_id = str(await insert_document(session, company, user.id))
+  copies: list[tuple[Any, ...]] = []
+
+  async def copy(*args: Any, **kwargs: Any) -> Any:
+    copies.append((args, kwargs))
+    return {"ok": True, "document": {"id": copy_id}, "source_document_id": document_id, "reused": False}
+
+  monkeypatch.setattr(link_document, "link_document_copy_to_voucher", copy)
+  res = await client.post(BASE, json=_again_body(document_id))
+  assert res.status_code == 200
+  assert len(copies) == 1
+  assert document_id in str(copies[0])
+  assert seams.entry_ids[0] in str(copies[0])
+  # The original stays on the credited verifikat.
+  assert seams.link_calls == []
+  assert res.json()["data"]["document_id"] == copy_id
+  again = await rows(session, "SELECT document_id FROM supplier_invoices WHERE supplier_invoice_number = 'LF-AGAIN'")
+  assert [str(r["document_id"]) for r in again] == [copy_id]
+
+
+@AWAITS_CREATE
+async def test_a_live_invoice_on_the_same_document_still_refuses_it_as_used(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  document_id = await _credited_underlag(session, company, user)
+  live_entry = await posted_entry(session, company, user)
+  await insert_si(
+    session,
+    company,
+    user.id,
+    status="approved",
+    supplier_invoice_number="LF-LIVE",
+    document_id=document_id,
+    registration_journal_entry_id=str(live_entry),
+  )
+  before = await count(session, company)
+  res = await client.post(BASE, json=_again_body(document_id))
+  assert res.status_code == 400
+  assert res.json()["error"]["details"]["reason"] == "document_already_used"
+  assert await count(session, company) == before
+
+
+@AWAITS_CREATE
 async def test_post_rejects_a_document_that_is_missing_or_outside_the_active_company(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -257,8 +488,7 @@ async def test_post_rejects_a_document_that_is_missing_or_outside_the_active_com
       items=[{"description": "Service", "quantity": 1, "unit_price": 1000, "account_number": "6200"}],
     ),
   )
-  assert res.status_code == 400
-  assert res.json()["error"]["code"] == "SI_CREATE_INVALID_INPUT"
+  assert_refused(res, "document_unavailable", "Underlaget hittades inte")
   assert seams.entry_calls == []
   assert seams.link_calls == []
 
@@ -335,7 +565,15 @@ async def test_post_returns_409_with_credit_chain_on_duplicate_number_for_credit
   assert res.status_code == 409
   error = res.json()["error"]
   assert error["code"] == "SI_CREATE_DUPLICATE_INVOICE_NUMBER"
-  assert error["details"]["existing"] == {"id": existing, "supplier_invoice_number": "LF-DUP", "status": "credited", "credit_note_id": credit}
+  assert error["details"]["existing"] == {
+    "id": existing,
+    "supplier_invoice_number": "LF-DUP",
+    "status": "credited",
+    "credit_note_id": credit,
+    "paid_at": None,
+    "remaining_amount": 12500,
+    "voucher": None,
+  }
   # Details are snake_case on both doors since the service unification.
   assert error["details"]["supplier_id"] == VALID_UUID
   assert error["details"]["supplier_invoice_number"] == "LF-DUP"
@@ -355,6 +593,40 @@ async def test_post_returns_409_without_credit_note_id_when_existing_invoice_is_
   assert error["details"]["existing"]["id"] == existing
   assert error["details"]["existing"]["status"] == "approved"
   assert error["details"]["existing"]["credit_note_id"] is None
+
+
+async def test_post_returns_409_saying_whether_the_original_is_paid_and_the_verifikat_it_is_booked_on(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, arrival=12)
+  registration, payment = await posted_entry(session, company, user), await posted_entry(session, company, user)
+  existing = await insert_si(
+    session,
+    company,
+    user.id,
+    supplier_id=VALID_UUID,
+    supplier_invoice_number="LF-PAID",
+    status="paid",
+    paid_at=datetime(2026, 10, 28, 9, 12, tzinfo=UTC),
+    remaining_amount=Decimal(0),
+    registration_journal_entry_id=str(registration),
+    payment_journal_entry_id=str(payment),
+  )
+  res = await client.post(
+    BASE, json=body(supplier_invoice_number="LF-PAID", items=[{"description": "Test", "quantity": 1, "unit_price": 1000, "account_number": "4010"}])
+  )
+  assert res.status_code == 409
+  # The registration's verifikat.
+  entry = (await rows(session, "SELECT voucher_series, voucher_number FROM journal_entries WHERE id = :id", id=registration))[0]
+  assert res.json()["error"]["details"]["existing"] == {
+    "id": existing,
+    "supplier_invoice_number": "LF-PAID",
+    "status": "paid",
+    "credit_note_id": None,
+    "paid_at": "2026-10-28T09:12:00+00:00",
+    "remaining_amount": 0,
+    "voucher": {"journal_entry_id": str(registration), "label": f"{entry['voucher_series']}{entry['voucher_number']}"},
+  }
 
 
 async def test_post_returns_generic_409_when_existing_row_lookup_races_to_nothing(
@@ -540,13 +812,109 @@ async def test_privately_paid_inbox_document_is_the_underlag_and_the_item_is_sta
   assert seams.link_calls == []
 
 
-async def test_refuses_inbox_item_id_unless_a_person_paid(client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
-  res = await client.post(BASE, json=privately_paid_body(paid_with_private_funds=False, inbox_item_id=INBOX_UUID))
+async def received_item(session: AsyncSession, company: UUID, user: User) -> str:
+  """An unbooked inbox item with its document; answers the document's id."""
+  from api.tests.banking.conftest import insert_document
+
+  document_id = await insert_document(session, company, user.id)
+  await session.execute(
+    text("INSERT INTO invoice_inbox_items (id, user_id, company_id, document_id, status) VALUES (:id, :u, :c, :d, 'received')"),
+    {"id": INBOX_UUID, "u": user.id, "c": company, "d": document_id},
+  )
+  return str(document_id)
+
+
+@pytest.fixture
+def decisions(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
+  """recordInboxDecision's calls: (snapshot, booking, user, checks)."""
+  from api.agent import service as agent
+
+  calls: list[tuple[Any, ...]] = []
+
+  async def record(_session: Any, *args: Any) -> None:
+    calls.append(args)
+
+  monkeypatch.setattr(agent, "record_inbox_decision", record)
+  return calls
+
+
+@AWAITS_CREATE
+async def test_a_privately_paid_inbox_document_records_its_decision_with_the_checks_it_passed(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, decisions: list[tuple[Any, ...]]
+) -> None:
+  await stub_registration(session, company, user, arrival=15)
+  await set_entity(session, company, "aktiebolag")
+  document_id = await received_item(session, company, user)
+  res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID))
+  assert res.status_code == 200
+  assert len(decisions) == 1
+  snapshot, booking, _, checks = decisions[0]
+  assert (str(snapshot["inboxItemId"]), str(snapshot["documentId"])) == (INBOX_UUID, document_id)
+  assert str(booking["supplier_invoice_id"]) == res.json()["data"]["id"]
+  # A privately paid underlag posts its verifikat now, so the period was checked.
+  assert list(checks) == [{"id": check, "result": "pass", "detail": None} for check in ("already_booked", "document_reuse", "period_lock", "payee_alert")]
+
+
+@AWAITS_CREATE
+async def test_records_the_representation_vat_cap_on_an_inbox_registration_as_a_warning_among_its_checks(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, decisions: list[tuple[Any, ...]]
+) -> None:
+  await stub_registration(session, company, user, arrival=16)
+  await set_entity(session, company, "aktiebolag")
+  await received_item(session, company, user)
+  items = [{"description": "Kundlunch", "quantity": 1, "unit_price": 800, "account_number": "6072", "vat_rate": 0.12}]
+  res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID, items=items))
+  assert res.status_code == 200
+  assert {"id": "representation_vat_cap", "result": "warn", "detail": "REPRESENTATION_VAT_CAP"} in decisions[0][3]
+
+
+@AWAITS_CREATE
+async def test_refuses_an_utlagg_of_an_inbox_item_whose_document_a_live_verifikat_holds_stamp_or_not(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user)
+  document_id = await received_item(session, company, user)
+  entry_id = await posted_entry(session, company, user)
+  async with replica(session):
+    await session.execute(text("UPDATE document_attachments SET journal_entry_id = :e WHERE id = CAST(:d AS uuid)"), {"e": entry_id, "d": document_id})
+    await session.execute(text("UPDATE invoice_inbox_items SET created_journal_entry_id = NULL WHERE id = :id"), {"id": INBOX_UUID})
+  res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID))
   assert res.status_code == 400
-  assert res.json()["error"]["code"] == "SI_CREATE_INVALID_INPUT"
+  assert res.json()["error"]["details"]["reason"] == "inbox_item_already_booked"
   assert seams.claim_calls == []
 
 
+@AWAITS_CREATE
+async def test_refuses_an_utlagg_of_an_inbox_item_whose_other_half_is_booked_already_before_anything_is_written(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """The pair guard is agent.api.20's (lib/operations/inbox-pair-guard.ts); here only that the door asks and obeys."""
+  from api.agent import service as agent
+  from api.bookkeeping.fiscal_year_service import OperationOutcome
+
+  await stub_registration(session, company, user)
+  await received_item(session, company, user)
+  message = "Kvittot från samma köp är redan bokfört på verifikat A66. Lägg till det här underlaget där i stället, så bokförs köpet inte två gånger."
+  details = {"inbox_item_id": INBOX_UUID, "sibling_item_id": "receipt", "sibling_kind": "receipt", "journal_entry_id": "je-66", "voucher": "A66"}
+
+  async def refuse(*args: Any, **kwargs: Any) -> OperationOutcome:
+    return OperationOutcome(ok=False, code="INBOX_ITEM_PAIR_ALREADY_BOOKED", details=details, message_sv=message, message_en="x")
+
+  monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse, raising=False)
+  res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID))
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "INBOX_ITEM_PAIR_ALREADY_BOOKED"
+  assert seams.claim_calls == []
+
+
+@AWAITS_CREATE
+async def test_refuses_inbox_item_id_unless_a_person_paid(client: httpx.AsyncClient, company: UUID, seams: Seams) -> None:
+  res = await client.post(BASE, json=privately_paid_body(paid_with_private_funds=False, inbox_item_id=INBOX_UUID))
+  assert_refused(res, "inbox_item_requires_private_payment", "utlägg")
+  assert seams.claim_calls == []
+
+
+@AWAITS_CREATE
 async def test_refuses_an_inbox_item_that_is_already_booked(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams) -> None:
   from api.tests.banking.conftest import replica
 
@@ -558,8 +926,7 @@ async def test_refuses_an_inbox_item_that_is_already_booked(client: httpx.AsyncC
       {"id": INBOX_UUID, "u": user.id, "c": company},
     )
   res = await client.post(BASE, json=privately_paid_body(inbox_item_id=INBOX_UUID))
-  assert res.status_code == 400
-  assert res.json()["error"]["code"] == "SI_CREATE_INVALID_INPUT"
+  assert_refused(res, "inbox_item_already_booked", "redan bokfört")
   assert seams.claim_calls == []
 
 
@@ -609,6 +976,39 @@ async def test_persists_manual_vat_amount_override_on_items_and_forwards_it_to_t
   assert (await inserted_items(session, invoice["id"]))[0]["vat_amount"] == 1250
 
 
+SF_CE_ITEMS = [
+  {"description": "Flexintäkt", "amount": 17564.15, "account_number": "4010", "vat_rate": 0.25},
+  {"description": "Handelsavgift", "amount": -2107.7, "account_number": "4010", "vat_rate": 0.25},
+]
+
+
+@AWAITS_CREATE
+async def test_books_the_vat_on_the_summed_base_per_rate_and_stores_it_on_the_items(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  """crm#1367: SF-CE-202608 per line came to 3 864,12; the document says 3 864,11."""
+  await stub_registration(session, company, user, arrival=9)
+  res = await client.post(BASE, json=body(supplier_invoice_number="SF-CE-202608", items=SF_CE_ITEMS))
+  assert res.status_code == 200
+  assert [float(i["vat_amount"]) for i in seams.entry_items()] == [4391.04, -526.93]
+  invoice = await inserted_invoice(session, company)
+  assert invoice is not None
+  assert invoice["vat_amount"] == Decimal("3864.11")
+  assert [i["vat_amount"] for i in await inserted_items(session, invoice["id"])] == [Decimal("4391.04"), Decimal("-526.93")]
+
+
+@AWAITS_CREATE
+async def test_returns_400_vat_breakdown_mismatch_for_a_stated_vat_the_lines_cannot_carry(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, arrival=10)
+  breakdown = [{"vat_rate": 0.25, "vat_amount": 3900}]
+  res = await client.post(BASE, json=body(supplier_invoice_number="SF-CE-202608", vat_breakdown=breakdown, items=SF_CE_ITEMS))
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "VAT_BREAKDOWN_MISMATCH"
+  assert await count(session, company) == 0
+
+
 async def test_falls_back_to_line_total_times_rate_when_vat_amount_is_omitted(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
@@ -648,23 +1048,110 @@ async def test_rejects_periodisering_combined_with_reverse_charge(
   assert seams.claim_calls == []
 
 
-async def test_rejects_paid_with_private_funds_combined_with_reverse_charge(
+async def test_rejects_a_periodisering_period_lying_only_in_the_invoice_month_before_writing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
   await stub_registration(session, company, user)
+  rent = {"description": "Lokalhyra", "amount": 5000, "account_number": "5010", "vat_rate": 0.25}
   res = await client.post(
     BASE,
     json=body(
-      supplier_invoice_number="LF-RC",
-      paid_with_private_funds=True,
-      reverse_charge=True,
-      items=[{"description": "Service", "quantity": 1, "unit_price": 5000, "account_number": "6540", "vat_rate": 0.25}],
+      supplier_invoice_number="LF-OKT",
+      invoice_date="2026-10-15",
+      due_date="2026-10-31",
+      items=[{**rent, "accrual_period_start": "2026-10-01", "accrual_period_end": "2026-10-31"}],
     ),
   )
   assert res.status_code == 400
-  assert res.json()["error"]["code"] == "SI_CREATE_INVALID_INPUT"
-  assert seams.claim_calls == []
+  assert "items.0.accrual_period_end: Perioden måste omfatta en annan månad än fakturamånaden" in res.json()["error"]
+  assert await count(session, company) == 0
   assert seams.entry_calls == []
+
+
+def reverse_charge_utlagg_body(**overrides: Any) -> dict[str, Any]:
+  """crm#1377: an EU SaaS invoice paid on the owner's own card, reverse charge with "Jag, privat" as payer. Who paid does
+  not change who reports the moms."""
+  return privately_paid_body(
+    **{
+      "supplier_invoice_number": "RC-UTLAGG-1",
+      "currency": "EUR",
+      "exchange_rate": 11.123,
+      "vat_treatment": "reverse_charge",
+      "reverse_charge": True,
+      "reverse_charge_kind": "eu_services",
+      "items": [{"description": "Saas", "amount": 180, "account_number": "4535", "vat_rate": 0, "reverse_charge_rate": 0.25}],
+      **overrides,
+    }
+  )
+
+
+@AWAITS_CREATE
+async def test_a_reverse_charge_invoice_paid_privately_books_the_utlagg_with_fiktiv_moms_instead_of_refusing(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": "eu_business"}, arrival=21)
+  await set_entity(session, company, "aktiebolag")
+  res = await client.post(BASE, json=reverse_charge_utlagg_body())
+  assert res.status_code == 200
+  # The seller charged no moms: the person is owed the net, and the invoice stays reverse charge.
+  invoice = await inserted_invoice(session, company)
+  assert invoice is not None
+  stored = {key: invoice[key] for key in ("status", "paid_with_private_funds", "reverse_charge", "vat_treatment", "total", "vat_amount")}
+  assert stored == {
+    "status": "paid",
+    "paid_with_private_funds": True,
+    "reverse_charge": True,
+    "vat_treatment": "reverse_charge",
+    "total": 180,
+    "vat_amount": 0,
+  }
+  claim = seams.claim_input()
+  assert (claim["amount"], claim["vat_amount"], claim["currency"]) == (180, 0, "EUR")
+  by_account = seams.lines_by_account()
+  assert by_account["4535"]["debit_amount"] == 180
+  # Fiktiv moms: ruta 30 (2614) and ruta 48 (2645), the same 25 % of the base.
+  assert by_account["2645"]["debit_amount"] == 45
+  assert by_account["2614"]["credit_amount"] == 45
+  # 4535 reports ruta 21 itself: no 4598 basis pair beside it, and no 2641.
+  assert "4598" not in by_account
+  assert "2641" not in by_account
+  assert by_account["2893"]["credit_amount"] == 180
+  assert seams.entry_calls == []
+
+
+@AWAITS_CREATE
+async def test_a_non_eu_service_paid_privately_on_an_ordinary_cost_account_takes_the_ruta_22_basis_pair(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": "non_eu_business"}, arrival=22)
+  await set_entity(session, company, "aktiebolag")
+  payload = reverse_charge_utlagg_body(
+    currency="SEK", items=[{"description": "Licens", "amount": 1000, "account_number": "5420", "vat_rate": 0, "reverse_charge_rate": 0.25}]
+  )
+  del payload["exchange_rate"], payload["reverse_charge_kind"]
+  res = await client.post(BASE, json=payload)
+  assert res.status_code == 200
+  by_account = seams.lines_by_account()
+  assert by_account["5420"]["debit_amount"] == 1000
+  assert by_account["2645"]["debit_amount"] == 250
+  assert by_account["2614"]["credit_amount"] == 250
+  assert by_account["4531"]["debit_amount"] == 1000
+  assert by_account["4598"]["credit_amount"] == 1000
+  # The pairs net to zero: the person is owed what they paid.
+  assert by_account["2893"]["credit_amount"] == 1000
+
+
+@AWAITS_CREATE
+async def test_a_reverse_charge_utlagg_line_still_carrying_a_vat_rate_is_refused_as_before(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": "eu_business"})
+  await set_entity(session, company, "aktiebolag")
+  items = [{"description": "Saas", "amount": 180, "account_number": "4535", "vat_rate": 0.25}]
+  res = await client.post(BASE, json=reverse_charge_utlagg_body(items=items))
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+  assert seams.claim_calls == []
 
 
 # ── Guards the dashboard gained from the shared service ─────────────────────────────────────────────────────────────
@@ -686,6 +1173,65 @@ async def test_an_eu_supplier_with_reverse_charge_omitted_registers_as_reverse_c
   assert invoice["vat_treatment"] == "reverse_charge"
   assert invoice["total"] == 10000
   assert (await inserted_items(session, invoice["id"]))[0]["vat_rate"] == 0
+
+
+@AWAITS_CREATE
+async def test_stores_an_eu_suppliers_goods_purchase_as_eu_goods(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  """crm#1323"""
+  await stub_registration(session, company, user, supplier={"supplier_type": "eu_business"}, settings={"accounting_method": "cash"})
+  goods = [{"description": "Varor", "amount": 10000, "account_number": "4010"}]
+  res = await client.post(BASE, json={**guard_body(reverse_charge_kind="eu_goods"), "items": goods})
+  assert res.status_code == 200
+  invoice = await inserted_invoice(session, company)
+  assert invoice is not None
+  assert (invoice["reverse_charge"], invoice["reverse_charge_kind"]) == (True, "eu_goods")
+
+
+async def test_stores_no_kind_when_the_caller_says_nothing_services_as_before(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": "eu_business"}, settings={"accounting_method": "cash"})
+  assert (await client.post(BASE, json=guard_body())).status_code == 200
+  invoice = await inserted_invoice(session, company)
+  assert invoice is not None
+  assert invoice["reverse_charge_kind"] is None
+
+
+@AWAITS_CREATE
+@pytest.mark.parametrize(
+  ("supplier_type", "extra", "reason"),
+  [
+    pytest.param("swedish_business", {}, "reverse_charge_kind_without_reverse_charge", id="a Swedish supplier"),
+    pytest.param("non_eu_business", {}, "reverse_charge_kind_not_eu_supplier", id="a non-EU supplier"),
+    pytest.param(
+      "eu_business",
+      {"reverse_charge": False, "vat_treatment": "exempt"},
+      "reverse_charge_kind_without_reverse_charge",
+      id="an EU supplier without reverse charge",
+    ),
+  ],
+)
+async def test_refuses_reverse_charge_kind_before_anything_is_written(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, supplier_type: str, extra: dict[str, Any], reason: str
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": supplier_type})
+  res = await client.post(BASE, json=guard_body(reverse_charge_kind="eu_goods", **extra))
+  # The form shows which rule refused it, not the one sentence for all (#96).
+  assert_refused(res, reason, "Köpet avser")
+  assert seams.arrival_calls == 0
+  assert await count(session, company) == 0
+
+
+async def test_refuses_a_kind_outside_eu_goods_and_eu_services_as_a_validation_error(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+) -> None:
+  await stub_registration(session, company, user, supplier={"supplier_type": "eu_business"})
+  res = await client.post(BASE, json=guard_body(reverse_charge_kind="non_eu_services"))
+  assert res.status_code == 400
+  assert res.json()["type"] == "validation_error"
+  assert "reverse_charge_kind" in [e["field"] for e in res.json()["errors"]]
 
 
 async def test_a_reverse_charge_line_carrying_a_vat_rate_is_a_validation_error(
@@ -936,13 +1482,13 @@ def vr_body(items: list[dict[str, Any]], **overrides: Any) -> dict[str, Any]:
   return body(supplier_invoice_number="LF-VR", items=items, **overrides)
 
 
+@AWAITS_CREATE
 async def test_not_vat_registered_rejects_a_line_carrying_moms(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
 ) -> None:
   await stub_registration(session, company, user, settings={"vat_registered": False})
   res = await client.post(BASE, json=vr_body([{"description": "Material", "amount": 1000, "account_number": "4010", "vat_rate": 0.25}]))
-  assert res.status_code == 400
-  assert res.json()["error"]["code"] == "SI_CREATE_INVALID_INPUT"
+  assert_refused(res, "vat_on_non_vat_registered", "inte momsregistrerat")
   assert seams.arrival_calls == 0
   assert seams.entry_calls == []
 
