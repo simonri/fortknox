@@ -4,7 +4,7 @@ ported early by salary.api.01).
 The bridge between salary_absence_days and the payslip: it walks the dated rows and classifies them by the Swedish
 rules, which depend on actual dates.
 
-- Sjuklöneperiod (SjLL): first sick day to calendar day 14 is sjuklön at 80 % of the lost pay (SjLL 6 §), less ONE
+- Sjuklöneperiod (SjLL): the first fourteen calendar days, counted over the sick spells only, are sjuklön at 80 % of the lost pay (SjLL 6 §), less ONE
   karensavdrag per period of 20 % of an average week's sjuklön, never more than the sjuklön the period yields (a
   short first day carries the rest into the next sick day, across a month boundary too). Day 15+ is
   Försäkringskassan.
@@ -12,8 +12,18 @@ rules, which depend on actual dates.
   whole days (AGI reports dates, not hours).
 - Återinsjuknande: a next sick day within 5 calendar days of the previous period's last day continues it (no new
   karens); on a sparse schedule the window grows to the widest gap between scheduled days.
+- Which days count toward the 14 (SjLL 7 §): within a sick spell every calendar day, and a later spell of the same
+  period starts where the earlier ones left off; the days back at work in between do not count. A gap ends a spell when
+  it holds a scheduled working day without a sick row (back_at_work_between).
 - Allmänt högriskskydd: at most 10 karensavdrag per rolling 12 months; the 11th is suppressed.
-- VAB and parental leave are split at the 120-date semestergrundande cap (SemL 17 §, 17 a §).
+- VAB and parental leave are split at the 120-date semestergrundande cap (SemL 17 a § första stycket 1 and 3).
+- The procentregeln base (SemL 16 b §): the deduction for semesterlönegrundande absence stays out of it
+  (is_vacation_basis false: a monthly salary already holds the pay the employee would have had), and the deduction for
+  absence that does not qualify (unpaid leave, VAB or parental leave past the cap) lowers it. Hourly pay reports
+  qualifyingAbsenceHours, which the engine adds at timlön. The 180-day cap on sick days (17 §) is not tracked.
+- Hourly pay has no full salary to deduct from: days 1-14 are PAID at 80 % of timlön × the hours on each sick row, the
+  karensavdrag is 20 % of a week's sjuklön at timlön × the weekly hours, and day 15+ and the other leave types deduct
+  nothing.
 
 The company conventions (api.salary.calculation_policy) change HOW a day is priced, never WHICH days are sjuklön,
 karens or Försäkringskassan. Computed on the TS's doubles; `_r` is its Math.round(x * 100) / 100.
@@ -28,12 +38,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import days_between_iso
 from api.common.js_json import js_number
 from api.money import js_math_round, to_double
-from api.salary.absence_calculator import calculate_parental_leave_deduction, calculate_vab_deduction
 from api.salary.calendar_leave import calendar_leave_deduction
+from api.salary.line_item_roles import payslip_line_flags
 from api.salary.rows import attempt, db_message
+from api.salary.work_schedule import scheduled_hours_per_day
+from api.tax import service as tax_service
 
-# SemL 17 § (VAB) and 17 a § (parental leave): calendar dates per intjänandeår, respectively per pregnancy, that
-# stay semesterlönegrundande.
+# SemL 17 a § första stycket: calendar dates that stay semesterlönegrundande, per intjänandeår for VAB (1) and per child
+# for parental leave (3), the latter counted per intjänandeår here (no child identity is recorded).
 VACATION_BASIS_CAP_DATES = 120
 
 
@@ -57,9 +69,7 @@ def _split_at_vacation_basis_cap(rows: list[dict[str, Any]], days_ytd: float) ->
 def sjukloneperiod_gap_tolerance(workdays_per_week: Any) -> int:
   """Calendar days two sick rows may lie apart and still be one sjuklöneperiod: the återinsjuknande floor of 5
   (SjLL 7 §), wider on a sparse schedule (8 - workdays per week: 1 d/w gives 7, 2 d/w gives 6)."""
-  w = _number(workdays_per_week)
-  days = min(7, math.floor(w)) if w > 0 else 5
-  return max(5, 8 - days)
+  return max(5, 8 - _workdays_of(workdays_per_week))
 
 
 def _number(value: Any) -> float:
@@ -72,29 +82,117 @@ def _number(value: Any) -> float:
     return math.nan
 
 
+def _workdays_of(workdays_per_week: Any) -> int:
+  """Whole days per week of a schedule, 1 to 7; a missing or nonsense value is the five-day week."""
+  w = _number(workdays_per_week)
+  return min(7, math.floor(w)) if w > 0 else 5
+
+
+def back_at_work_between(previous_sick_date: str, next_sick_date: str, workdays_per_week: Any = None) -> bool:
+  """Whether the employee was back at work between two sick rows of one sjuklöneperiod: the gap holds a scheduled
+  working day without a sick row. A five-day week is Monday to Friday less Swedish public holidays; any other schedule
+  has no weekdays on record, so only a gap wider than two scheduled days can be apart (8 - w) proves one."""
+  gap = days_between_iso(previous_sick_date, next_sick_date)
+  if gap <= 1:
+    return False
+  w = _workdays_of(workdays_per_week)
+  if w != 5:
+    return gap > 8 - w
+  between = (_add_days(previous_sick_date, i) for i in range(1, int(gap)))
+  return any(datetime.strptime(d, "%Y-%m-%d").weekday() < 5 and not tax_service.is_swedish_holiday_iso(d) for d in between)
+
+
+def sjukloneperiod_day_index(seg: dict[str, Any], date: str) -> int:
+  """The 1-based day of its sjuklöneperiod a sick date is: the calendar days of the earlier spells, then of its own up
+  to the date (SjLL 7 §). Days 1-14 are sjuklön, 15 and later Försäkringskassan."""
+  used = 0
+  for spell in seg["spells"]:
+    if date < spell["startDate"]:
+      break
+    if date <= spell["endDate"]:
+      return used + days_between_iso(spell["startDate"], date) + 1
+    used += days_between_iso(spell["startDate"], spell["endDate"]) + 1
+  return used + 1
+
+
 def build_sjukloneperioder(sick_dates: list[str], workdays_per_week: Any = None) -> list[dict[str, Any]]:
   """The sorted sick dates merged into sjuklöneperioder: a gap of 1 to the tolerance in calendar days continues the
-  period, a wider one starts a new one."""
+  period, a wider one starts a new one. Inside a period, a gap spent back at work starts a new sick spell."""
   if not sick_dates:
     return []
   tolerance = sjukloneperiod_gap_tolerance(workdays_per_week)
   ordered = sorted(set(sick_dates))
   segments: list[dict[str, Any]] = []
-  start = end = ordered[0]
+  start = end = spell_start = ordered[0]
+  spells: list[dict[str, str]] = []
   count = 1
+
+  def flush() -> None:
+    all_spells = [*spells, {"startDate": spell_start, "endDate": end}]
+    segments.append({"startDate": start, "endDate": end, "sickDayCount": count, "spells": all_spells, "isAterinsjuknande": False})
+
   for date in ordered[1:]:
     gap = days_between_iso(end, date)
     if gap == 0:
       continue
     if 1 <= gap <= tolerance:
+      if back_at_work_between(end, date, workdays_per_week):
+        spells.append({"startDate": spell_start, "endDate": end})
+        spell_start = date
       end = date
       count += 1
       continue
-    segments.append({"startDate": start, "endDate": end, "sickDayCount": count, "isAterinsjuknande": False})
-    start = end = date
+    flush()
+    start = end = spell_start = date
+    spells = []
     count = 1
-  segments.append({"startDate": start, "endDate": end, "sickDayCount": count, "isAterinsjuknande": False})
+  flush()
   return segments
+
+
+def calculate_vab_deduction(monthly_salary: float, vab_days: float, total_vab_days_this_year: float = 0, daily_divisor: float | None = None) -> dict[str, Any]:
+  """VAB (vård av barn): a full daily rate per day, compensated by Försäkringskassan. Semesterlönegrundande for the
+  first 120 days of the intjänandeår (SemL 17 a § första stycket 1)."""
+  daily_rate = _r(monthly_salary / (21 if daily_divisor is None else daily_divisor))
+  deduction = _r(daily_rate * vab_days)
+  return {
+    "deduction": deduction,
+    "semesterGrundande": total_vab_days_this_year + vab_days <= 120,
+    "steps": [
+      {
+        "label": "VAB-avdrag",
+        "formula": "dagslön × vab_dagar",
+        "input": {"daily_rate": daily_rate, "vab_days": vab_days, "ytd_days": total_vab_days_this_year},
+        "output": deduction,
+      }
+    ],
+  }
+
+
+def calculate_parental_leave_deduction(
+  monthly_salary: float, parental_days: float, total_parental_days_this_pregnancy: float = 0, daily_divisor: float | None = None
+) -> dict[str, Any]:
+  """Föräldraledighet: a full daily rate per day. Semesterlönegrundande for the first 120 days per child (SemL 17 a §
+  första stycket 3)."""
+  daily_rate = _r(monthly_salary / (21 if daily_divisor is None else daily_divisor))
+  deduction = _r(daily_rate * parental_days)
+  return {
+    "deduction": deduction,
+    "semesterGrundande": total_parental_days_this_pregnancy + parental_days <= 120,
+    "steps": [
+      {
+        "label": "Föräldraledigavdrag",
+        "formula": "dagslön × föräldradagar",
+        "input": {"daily_rate": daily_rate, "parental_days": parental_days},
+        "output": deduction,
+      }
+    ],
+  }
+
+
+class AbsenceInputError(ValueError):
+  """An input the derivation cannot price without, named in Swedish for the person running payroll: the calculation
+  refuses the run with it rather than pay sick leave as 0 kr."""
 
 
 def derive_absence_line_items(
@@ -105,6 +203,8 @@ def derive_absence_line_items(
   lookback_sick_dates: list[str],
   vab_days_ytd: float,
   parental_days_pregnancy_ytd: float,
+  salary_type: str = "monthly",
+  hourly_rate: Any = None,
   lookback_sick_days: list[dict[str, Any]] | None = None,
   hours_per_day: Any = None,
   karens_periods_adjustment: float | None = None,
@@ -116,9 +216,10 @@ def derive_absence_line_items(
   period_end: str | None = None,
   context_days: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-  """`{lineItems, aggregated, flagFkReporting, flagLakarintyg}` for one employee's period (DeriveResult)."""
+  """`{lineItems, aggregated, flagFkReporting, flagLakarintyg, qualifyingAbsenceHours}` for one employee's period
+  (DeriveResult). monthly_salary is the pay absence is deducted from: 0 for hourly pay."""
   line_items: list[dict[str, Any]] = []
-  per_day = hours_per_day if _finite_positive(hours_per_day) else 8
+  per_day = hours_per_day if _finite_positive(hours_per_day) else scheduled_hours_per_day(hours_per_week, workdays_per_week)
   divisor = 21 if daily_divisor is None else daily_divisor
   adjustment = karens_periods_adjustment or 0
 
@@ -131,6 +232,18 @@ def derive_absence_line_items(
     for d in rows:
       total += day_share(d)
     return total
+
+  hourly_pay = salary_type == "hourly"
+  # A row's hours are the hours the employee would have worked that day; the scheduled day stands in for none.
+  qualifying_absence_hours = 0.0
+
+  def add_qualifying_hours(rows: list[dict[str, Any]]) -> None:
+    nonlocal qualifying_absence_hours
+    if not hourly_pay:
+      return
+    for d in rows:
+      hours = _number(d["hours"])
+      qualifying_absence_hours += hours if _finite_positive(hours) else per_day
 
   period_sick_rows = [d for d in period_days if d["absence_type"] == "sick"]
   period_sick_dates = [d["absence_date"] for d in period_sick_rows]
@@ -183,6 +296,31 @@ def derive_absence_line_items(
 
   if period_sick_dates:
     period_min = period_sick_dates[0]
+
+    hourly_wage = _number(hourly_rate) if hourly_pay else 0.0
+    if hourly_pay and not _finite_positive(hourly_wage):
+      raise AbsenceInputError("Timlön saknas: sjuklön för en timavlönad beräknas på timlönen. Ange timlön på den anställde och beräkna om.")
+
+    def sick_units(d: dict[str, Any]) -> float:
+      """What a sick row is priced in: its share of a scheduled day, or for hourly pay the hours not worked."""
+      if not hourly_pay:
+        return day_share(d)
+      hours = _number(d["hours"])
+      if not _finite_positive(hours):
+        raise AbsenceInputError(
+          f"Sjukdagen {d['absence_date']} saknar timmar: sjuklön för en timavlönad beräknas på de timmar "
+          + "den anställde skulle ha arbetat. Registrera sjukfrånvaron med antal timmar och beräkna om."
+        )
+      return hours
+
+    def sum_sick_units(rows: list[dict[str, Any]]) -> float:
+      total = 0.0
+      for d in rows:
+        total += sick_units(d)
+      return total
+
+    add_qualifying_hours(period_sick_rows)
+
     segments = build_sjukloneperioder([*lookback_sick_dates, *period_sick_dates], workdays_per_week)
 
     # Allmänt högriskskydd (SjLL 11 §): from the 11th sjuklöneperiod in a rolling 12-month window no karensavdrag.
@@ -198,42 +336,40 @@ def derive_absence_line_items(
     # The weekly rate is schedule-independent; only the DAILY rate scales with the schedule.
     daily_rate = _r(monthly_salary / divisor)
     weekly_rate = _r(monthly_salary * 12 / 52 * sjuklon_rate)
-    karens_amount = _r(weekly_rate * karens_factor)
+    karens_amount = _r(_r(hourly_wage * week_hours * sjuklon_rate) * karens_factor) if hourly_pay else _r(weekly_rate * karens_factor)
     # sick_rate = annual_hourly: timlön = månadslön × 12 / (52 × veckoarbetstid), sjuklön per timme its 80 %.
-    hourly_rate = _r((monthly_salary * 12) / (52 * week_hours))
-    sick_hourly_rate = _r(hourly_rate * sjuklon_rate)
+    derived_hourly_rate = _r((monthly_salary * 12) / (52 * week_hours))
+    sick_hourly_rate = _r(derived_hourly_rate * sjuklon_rate)
 
     def lost_pay_for(day_count: float) -> float:
-      return _r(hourly_rate * day_count * per_day) if annual_hourly else _r(daily_rate * day_count)
+      return _r(derived_hourly_rate * day_count * per_day) if annual_hourly else _r(daily_rate * day_count)
 
-    def sick_pay_for(day_count: float) -> float:
-      return _r(sick_hourly_rate * day_count * per_day) if annual_hourly else _r(daily_rate * sjuklon_rate * day_count)
+    def sick_pay_for(units: float) -> float:
+      if hourly_pay:
+        return _r(hourly_wage * sjuklon_rate * units)
+      return _r(sick_hourly_rate * units * per_day) if annual_hourly else _r(daily_rate * sjuklon_rate * units)
 
     lookback_sick_rows = (
       lookback_sick_days if lookback_sick_days is not None else [{"absence_date": d, "absence_type": "sick", "hours": per_day} for d in lookback_sick_dates]
     )
 
     day2_14_total = 0.0
+    day2_14_dates = 0
     day15_plus_total = 0.0
     for seg in segments:
-      if seg["endDate"] < period_min:
+      # A segment of lookback days alone was priced by an earlier run.
+      if not any(seg["startDate"] <= d <= seg["endDate"] for d in period_sick_dates):
         continue
-      if seg["startDate"] > period_sick_dates[-1]:
-        continue
-      starts_in_period = seg["startDate"] >= period_min
+      # The segment's days an earlier run already priced.
+      prior_sick_rows = [d for d in lookback_sick_rows if seg["startDate"] <= d["absence_date"] <= seg["endDate"]]
+      starts_in_period = not prior_sick_rows
 
       # One karensavdrag per sjuklöneperiod (SjLL 6 §), never larger than its sjuklön; the part a short first day
       # cannot absorb continues on the following sick days, also in the next pay period.
-      period_days_in_sjuklon = sum_days(
-        [d for d in period_sick_rows if seg["startDate"] <= d["absence_date"] <= seg["endDate"] and days_between_iso(seg["startDate"], d["absence_date"]) < 14]
+      period_days_in_sjuklon = sum_sick_units(
+        [d for d in period_sick_rows if seg["startDate"] <= d["absence_date"] <= seg["endDate"] and sjukloneperiod_day_index(seg, d["absence_date"]) <= 14]
       )
-      prior_days_in_sjuklon = sum_days(
-        [
-          d
-          for d in lookback_sick_rows
-          if d["absence_date"] >= seg["startDate"] and d["absence_date"] < period_min and days_between_iso(seg["startDate"], d["absence_date"]) < 14
-        ]
-      )
+      prior_days_in_sjuklon = sum_sick_units([d for d in prior_sick_rows if sjukloneperiod_day_index(seg, d["absence_date"]) <= 14])
       if starts_in_period:
         karens_eligible = karens_in_window < cap
       else:
@@ -245,13 +381,11 @@ def derive_absence_line_items(
         line_items.append(
           {
             "item_type": "sick_karens",
-            "description": f"Karensavdrag ({seg['startDate']})",
+            # Hourly pay names the weekly hours the average week rests on.
+            "description": f"Karensavdrag ({seg['startDate']}, {js_number(week_hours)} tim/vecka)" if hourly_pay else f"Karensavdrag ({seg['startDate']})",
             "quantity": 1,
             "amount": -karens_now,
-            "is_taxable": True,
-            "is_avgift_basis": True,
-            "is_vacation_basis": False,
-            "is_gross_deduction": True,
+            **payslip_line_flags("sick_karens"),
           }
         )
       # Suppressed by högriskskydd or not, the period counts toward the window.
@@ -262,16 +396,28 @@ def derive_absence_line_items(
         d = row["absence_date"]
         if d < seg["startDate"] or d > seg["endDate"]:
           continue
-        seg_day_index = days_between_iso(seg["startDate"], d) + 1
+        seg_day_index = sjukloneperiod_day_index(seg, d)
         if seg_day_index <= 14:
-          day2_14_total += day_share(row)
+          day2_14_total += sick_units(row)
+          day2_14_dates += 1
           if seg_day_index >= 8:
             flag_lakarintyg = True
         else:
           day15_plus_total += day_share(row)
           flag_fk_reporting = True
 
-    if day2_14_total > 0:
+    if day2_14_total > 0 and hourly_pay:
+      # 80 % of the lost hours is paid; nothing is deducted, the hours were never in base pay. quantity is hours.
+      line_items.append(
+        {
+          "item_type": "sick_day2_14",
+          "description": f"Sjuklön dag 1-14 ({day2_14_dates} dagar, {js_number(_r(day2_14_total))} tim)",
+          "quantity": _r(day2_14_total),
+          "amount": sick_pay_for(day2_14_total),
+          **payslip_line_flags("sick_day2_14"),
+        }
+      )
+    elif day2_14_total > 0:
       lost_pay = lost_pay_for(day2_14_total)
       sjuklon = sick_pay_for(day2_14_total)
       line_items.append(
@@ -281,19 +427,17 @@ def derive_absence_line_items(
           "description": f"Sjuklön dag 1-14 ({js_number(_r(day2_14_total))} dagar)",
           "quantity": _r(day2_14_total),
           "amount": -_r(lost_pay - sjuklon),
-          "is_taxable": True,
-          "is_avgift_basis": True,
-          "is_vacation_basis": True,
-          "is_gross_deduction": True,
+          **payslip_line_flags("sick_day2_14"),
         }
       )
 
-    if day15_plus_total > 0:
+    # Hourly pay: Försäkringskassan's phase has no full salary to take back, so no row (the reporting flag stands).
+    if day15_plus_total > 0 and not hourly_pay:
       if calendar_long_leave:
         fk_rows = [
           d
           for d in [*lookback_sick_rows, *period_sick_rows]
-          if any(seg["startDate"] <= d["absence_date"] <= seg["endDate"] and days_between_iso(seg["startDate"], d["absence_date"]) >= 14 for seg in segments)
+          if any(seg["startDate"] <= d["absence_date"] <= seg["endDate"] and sjukloneperiod_day_index(seg, d["absence_date"]) > 14 for seg in segments)
         ]
         lost_pay = calendar_leave_deduction(
           monthly_salary=monthly_salary,
@@ -313,19 +457,19 @@ def derive_absence_line_items(
           "quantity": _r(day15_plus_total),
           # Employer pays nothing: the full daily rate is deducted.
           "amount": -lost_pay,
-          "is_taxable": True,
-          "is_avgift_basis": False,
-          "is_vacation_basis": False,
-          "is_gross_deduction": True,
+          **payslip_line_flags("sick_day15_plus"),
         }
       )
 
   def vacation_basis_suffix(qualifies: bool) -> str:
     return "" if qualifies else ", ej semestergrundande"
 
-  # VAB: 120 calendar dates per intjänandeår are semestergrundande (SemL 17 §); split by date, deducted by hours.
+  # VAB: 120 calendar dates per intjänandeår are semestergrundande (SemL 17 a §); split by date, deducted by
+  # hours. The deduction enters the base only past the cap.
   if vab_days:
     for rows, qualifies in _split_at_vacation_basis_cap(vab_days, vab_days_ytd):
+      if qualifies:
+        add_qualifying_hours(rows)
       equivalent = sum_days(rows)
       vab = calculate_vab_deduction(monthly_salary, equivalent, vab_days_ytd, daily_divisor)
       line_items.append(
@@ -334,19 +478,19 @@ def derive_absence_line_items(
           "description": f"VAB ({len(rows)} dagar{vacation_basis_suffix(qualifies)})",
           "quantity": _r(equivalent),
           "amount": -vab["deduction"],
-          "is_taxable": True,
-          "is_avgift_basis": True,
-          "is_vacation_basis": qualifies,
-          "is_gross_deduction": True,
+          **payslip_line_flags("vab"),
+          "is_vacation_basis": not qualifies,
         }
       )
 
-  # Parental leave: 120 dates per pregnancy (SemL 17 a §). Under the calendar convention the episode is priced as a
+  # Parental leave: 120 dates per child (SemL 17 a §). Under the calendar convention the episode is priced as a
   # whole and shared over the parts by weighted days.
   if parental_days:
     parts = _split_at_vacation_basis_cap(parental_days, parental_days_pregnancy_ytd)
     calendar_parental = allocate_across_parts(calendar_deduction_for("parental"), parts) if calendar_long_leave else None
     for idx, (rows, qualifies) in enumerate(parts):
+      if qualifies:
+        add_qualifying_hours(rows)
       equivalent = sum_days(rows)
       parental = calculate_parental_leave_deduction(monthly_salary, equivalent, parental_days_pregnancy_ytd, daily_divisor)
       line_items.append(
@@ -355,15 +499,13 @@ def derive_absence_line_items(
           "description": f"Föräldraledighet ({len(rows)} dagar{vacation_basis_suffix(qualifies)})",
           "quantity": _r(equivalent),
           "amount": -(calendar_parental[idx] if calendar_parental else parental["deduction"]),
-          "is_taxable": True,
-          "is_avgift_basis": True,
-          "is_vacation_basis": qualifies,
-          "is_gross_deduction": True,
+          **payslip_line_flags("parental_leave"),
+          "is_vacation_basis": not qualifies,
         }
       )
 
-  # Unpaid leave (tjänstledighet utan lön): one daily rate per day, not semestergrundande (SemL 17 §).
-  # is_gross_deduction stays false: the engine's absence step already subtracts unpaid_leave rows.
+  # Unpaid leave (tjänstledighet utan lön): one daily rate per day. Not semesterlönegrundande, so the pay never
+  # earned lowers the procentregeln base.
   if unpaid_leave_days:
     unpaid_daily_rate = _r(monthly_salary / divisor)
     equivalent = sum_days(unpaid_leave_days)
@@ -374,10 +516,7 @@ def derive_absence_line_items(
         "description": f"Tjänstledighet utan lön ({len(unpaid_leave_days)} dagar)",
         "quantity": _r(equivalent),
         "amount": -deduction,
-        "is_taxable": True,
-        "is_avgift_basis": True,
-        "is_vacation_basis": False,
-        "is_gross_deduction": False,
+        **payslip_line_flags("unpaid_leave"),
       }
     )
 
@@ -391,6 +530,7 @@ def derive_absence_line_items(
     },
     "flagFkReporting": flag_fk_reporting,
     "flagLakarintyg": flag_lakarintyg,
+    "qualifyingAbsenceHours": _r(qualifying_absence_hours),
   }
 
 
@@ -424,6 +564,8 @@ async def load_and_derive_absence(
   hours_per_week: Any = None,
   workdays_per_week: Any = None,
   calculation_policy: dict[str, str] | None = None,
+  salary_type: str = "monthly",
+  hourly_rate: Any = None,
 ) -> dict[str, Any]:
   """Load every DB input of the derivation and derive (the calculate route's entry point). A failed period, context
   or lookback read raises; the VAB and parental YTD counts read as 0 when their query fails, as in the TS."""
@@ -471,6 +613,8 @@ async def load_and_derive_absence(
 
   return derive_absence_line_items(
     monthly_salary=monthly_salary,
+    salary_type=salary_type,
+    hourly_rate=hourly_rate,
     payroll_config=payroll_config,
     period_days=period_days,
     lookback_sick_dates=[d["absence_date"] for d in lookback_sick_days],

@@ -1,16 +1,19 @@
 """Förhöjt skatteavdrag, SFL 11 kap. 22 § (lib/salary/extra-tax.ts, salary.api.11).
 
 Ported early: what lib/api/schemas.ts reads (platform.delta.03, stubs/platform.csv) and what the employee update rules
-and commands read (salary.delta.01). computeExtraTax comes with salary.api.11.
+and commands read (salary.delta.01), and what the engine withholds (compute_extra_tax, salary.delta.06). The employee
+form's extraTaxPatch is web only.
 """
 
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
+from api.common.format import intl_decimal
 from api.common.js_error import database_error_fields, prop
-from api.money import round_ore_double
+from api.common.js_json import js_number
+from api.money import js_math_round, round_ore_double, to_double, truncate_to_whole_kronor, whole_krona_percentage
 
 EXTRA_TAX_FIELDS = ("extra_tax_amount", "extra_tax_percentage")
 
@@ -64,3 +67,68 @@ def extra_tax_issue_from_db_error(error: Any) -> ExtraTaxIssue | None:
   if code != "23514" or not isinstance(message, str) or f'"{EXTRA_TAX_CHECK_CONSTRAINT}"' not in message:
     return None
   return ExtraTaxIssue("extra_tax_percentage", EXTRA_TAX_ONE_FORM)
+
+
+# Which statutory branch the engine's Step 6 ran.
+type StatutoryTaxBranch = Literal["f_skatt", "not_verified", "sidoinkomst", "jamkning", "table", "fallback"]
+
+EXTRA_TAX_STEP_LABEL = "Extra skatteavdrag (begärt)"
+
+_NOT_APPLIED_REASON = {
+  "f_skatt": "F-skatt, inget skatteavdrag görs",
+  "not_verified": "skattsedeln är inte verifierad, 30 % dras",
+  "sidoinkomst": "sidoinkomst, förhöjt avdrag görs bara från huvudinkomsten",
+  "fallback": "ingen skattetabell, 30 % dras",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ExtraTaxResult:
+  extra: float
+  # The breakdown row; None when the employee asked for nothing.
+  step: dict[str, Any] | None
+
+
+def _kr(amount: float) -> str:
+  return f"{intl_decimal(js_math_round(amount))} kr"
+
+
+def compute_extra_tax(
+  *,
+  amount: float | None,
+  percentage: float | None,
+  branch: StatutoryTaxBranch,
+  taxable_income: float,
+  gross_salary: float,
+  net_deductions: float,
+  statutory_tax: float,
+) -> ExtraTaxResult:
+  """The extra on top of the statutory tax, in whole kronor, in the table and jämkning branches only: the requested
+  kronor, or what lifts the tax to the requested percentage of the taxable income (öre dropped, SFF 22 kap. 1 §). Capped
+  at the cash pay left after the statutory tax and the net deductions."""
+  if amount is None and percentage is None:
+    return ExtraTaxResult(0, None)
+  request: dict[str, Any] = {"requested_amount": amount} if amount is not None else {"requested_percentage": percentage}
+
+  if branch not in ("table", "jamkning"):
+    step = {"label": EXTRA_TAX_STEP_LABEL, "formula": f"tillämpas inte: {_NOT_APPLIED_REASON[branch]}", "input": request, "output": 0}
+    return ExtraTaxResult(0, step)
+
+  if amount is not None:
+    requested = amount
+    formula = f"begärt belopp {_kr(amount)} per lön"
+  else:
+    assert percentage is not None
+    target = to_double(whole_krona_percentage(taxable_income, percentage))
+    requested = max(0, target - statutory_tax)
+    request["target_tax"] = target
+    share = f"{js_number(percentage)} % av skattegrundande inkomst ({_kr(target)})"
+    formula = f"{share} − skatteavdrag ({_kr(statutory_tax)})" if requested > 0 else f"{share} är inte mer än skatteavdraget ({_kr(statutory_tax)})"
+
+  cap = max(0, to_double(truncate_to_whole_kronor(round_ore_double(gross_salary - net_deductions))) - statutory_tax)
+  extra = min(requested, cap)
+  if extra < requested:
+    formula += f", begränsat till kontant lön kvar efter skatt och nettoavdrag ({_kr(cap)})" if cap > 0 else ", ingen kontant lön kvar att dra från"
+  return ExtraTaxResult(
+    extra, {"label": EXTRA_TAX_STEP_LABEL, "formula": formula, "input": {**request, "statutory_tax": statutory_tax, "cash_left": cap}, "output": extra}
+  )

@@ -4316,18 +4316,18 @@ src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,42,527,done,cases 4
 src/lib/salary/__tests__/benefits.test.ts,test,salary,4,28,done,"cases 4/4 (test_benefits.py; the car, meal and wellness cases left with upstream)"
 src/lib/salary/__tests__/book-run.test.ts,test,salary,46,1202,done,cases 46/46 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)
 src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,5,53,done,cases 5/5 (test_calculated_line_items.py)
-src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,154,2468,delta,"delta b0b481b9d..f55bc8614: +535/-137; cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
-src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,25,242,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 22/22 (test_calculation_policy.py)
+src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,154,2468,done,cases 154/154 (test_calculation_engine.py; every it.each runs as parametrize; the personnummer vi.mock replaced at the engine import site); at f55bc8614
+src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,25,242,done,cases 25/25 (test_calculation_policy.py); at f55bc8614
 src/lib/salary/__tests__/calculation-state.test.ts,test,salary,9,63,todo,
 src/lib/salary/__tests__/clearable-field.test.ts,test,salary,5,32,done,cases 5/5 (vitest: apps/web/src/lib/salary/clearable-field.test.ts)
-src/lib/salary/__tests__/correct-run.engine-input.test.ts,test,salary,5,277,todo,
-src/lib/salary/__tests__/correct-run.test.ts,test,salary,23,873,delta,delta b0b481b9d..f55bc8614: +429/-9; cases 13/13 (test_correct_run.py; real storno behind a spy; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary')
+src/lib/salary/__tests__/correct-run.engine-input.test.ts,test,salary,5,277,done,cases 5/5 (test_correct_run_engine_input.py; real salary_runs and business_events)
+src/lib/salary/__tests__/correct-run.test.ts,test,salary,23,873,done,"cases 23/23 (test_correct_run.py; real storno behind a spy, real rows and copies; the copied line is monthly_salary since salary_line_items CHECK refuses the TS fixture's 'salary'); at f55bc8614"
 src/lib/salary/__tests__/create-run.test.ts,test,salary,17,409,done,"cases 17/17 (test_create_run.py; plus 1 base-line case); at f55bc8614, ported early by salary.delta.03"
 src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,355,delta,"delta b0b481b9d..f55bc8614: +18/-2; cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure)"
 src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,7,84,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 5/5 (test_day_value_sek.py)
 src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,16,251,delta,delta b0b481b9d..f55bc8614: +48/-0; cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
 src/lib/salary/__tests__/delete-run.test.ts,test,salary,6,84,done,cases 6/6 (test_delete_run.py)
-src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,85,1439,delta,delta b0b481b9d..f55bc8614: +558/-15; cases 46/46 (test_derive_absence_line_items.py)
+src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,85,1439,delta,"delta b0b481b9d..f55bc8614: +558/-15; cases 46/46 (test_derive_absence_line_items.py); the 46 cases carry the f55bc8614 expectations since salary.delta.06, the new cases are open"
 src/lib/salary/__tests__/deviation-period.test.ts,test,salary,26,398,delta,delta b0b481b9d..f55bc8614: +138/-0; cases 18/18 (test_deviation_period.py)
 src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,pg_test,salary,8,118,done,cases 8/8 (test_pg_ef_no_owner_employee.py)
 src/lib/salary/__tests__/effective-figures.test.ts,test,salary,14,245,todo,
@@ -4431,7 +4431,7 @@ src/lib/salary/__tests__/vacation-year.test.ts,test,salary,14,92,delta,delta b0b
 src/lib/salary/__tests__/variable-vacation-pay-with-salary-line.test.ts,test,salary,12,313,todo,
 src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)
-src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_work_schedule_threading.py TestNonDefaultScheduleFourDayWeek)
+src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,done,cases 3/3 (test_work_schedule_threading.py); ported early by salary.delta.06 at f55bc8614
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)
 src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
@@ -5774,7 +5774,7 @@ src/lib/reconciliation/__tests__/voucher-candidate.test.ts,test,reconciliation,1
 src/lib/reports/__tests__/trial-balance-dimensions.test.ts,test,reports,5,186,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/trial-balance.test.ts,test,reports,21,836,dropped,deleted upstream at f55bc8614
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,130,dropped,deleted upstream at f55bc8614
-src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,"deleted upstream at f55bc8614; the module itself goes with salary.delta.12, its parity fixtures cover it until then"
+src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,deleted upstream at f55bc8614 with the module (removed by salary.delta.06)
 src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_ku10_generator.py)
 src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)

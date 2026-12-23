@@ -15,36 +15,27 @@ from typing import Any
 
 from api.common.format import intl_decimal
 from api.common.js_json import js_number
-from api.money import js_math_round, to_double
+from api.money import js_math_round, round_ore_double, to_double
 from api.salary.account_mapping import TAX_FREE_REIMBURSEMENT_TYPES
+from api.salary.avgift_tier import avgift_age_tier
 from api.salary.benefit_payments import BenefitLine, is_benefit_item_type, resolve_taxable_benefits
+from api.salary.extra_tax import StatutoryTaxBranch, compute_extra_tax
 from api.salary.js_format import js_to_fixed
+from api.salary.line_item_roles import is_base_salary_display_line, line_types_with_role
 from api.salary.one_off_tax import group_one_off_bases_by_rate, one_off_tax_for_group, validate_one_off_tax_line
 from api.salary.personnummer import calculate_age_at_year_start, decrypt_personnummer
 from api.salary.tax_tables import calculate_jamkning_tax, calculate_sidoinkomst_tax, lookup_tax_amount
 from api.salary.vacation_pay_rate import resolve_vacation_pay_rate
+from api.salary.variable_vacation_pay import sammalone_variable_pay, settled_with_salary, variable_vacation_paid_with_salary
 from api.salary.vaxa_stod import VAXA_STOD_CONFIGURED_CAP_FROM, VAXA_STOD_REFUND_STEP_LABEL, is_vaxa_stod_refund_month
 from api.salary.work_schedule import degree_adjusted_monthly_salary
 
 # Row types the absence step consumes as signed absence; the gross-deduction step must never see them again.
-ABSENCE_ITEM_TYPES = frozenset({"sick_karens", "sick_day2_14", "sick_day15_plus", "vab", "parental_leave", "unpaid_leave", "vacation"})
+ABSENCE_ITEM_TYPES = frozenset(line_types_with_role("absence"))
 
-# OB-tillägg, tiered overtime and the signed taxable cash rows ('other', 'correction', a manually entered
-# 'semesterersattning'), summed with their sign.
-ADDITION_TYPES = (
-  "overtime",
-  "overtime_50",
-  "overtime_100",
-  "ob_weekday_evening",
-  "ob_weekend",
-  "ob_night",
-  "ob_holiday",
-  "bonus",
-  "commission",
-  "other",
-  "correction",
-  "semesterersattning",
-)
+# Summed into gross pay as additions when taxable and not a deduction: the wage additions, traktamente and milersättning
+# above the schablon (taxed as salary), and the Grundlön/Timlön type that is not the payslip's own.
+ADDITION_ITEM_TYPES: tuple[str, ...] = tuple(line_types_with_role("addition", "base_salary"))
 
 
 def _r(x: float) -> float:
@@ -62,13 +53,32 @@ def _f(value: Any) -> float:
 
 
 def _vacation_basis_additions(line_items: list[dict[str, Any]]) -> float:
-  """Vacation-basis rows that ADD to the base salary: not monthly_salary/hourly_salary (they mirror the base), not
-  semesterersättning (semesterlön is not semesterlönegrundande, SemL 16 §)."""
+  """Vacation-basis rows that ADD to the base salary: not semesterersättning (semesterlön is not semesterlönegrundande,
+  SemL 16 §). The payslip's own Grundlön/Timlön row was dropped before any step."""
   total = 0.0
   for li in line_items:
-    if li["isVacationBasis"] and li["itemType"] not in ("monthly_salary", "hourly_salary", "semesterersattning"):
+    if li["isVacationBasis"] and li["itemType"] != "semesterersattning":
       total += li["amount"]
   return total
+
+
+def _absence_vacation_basis_step(input_: dict[str, Any]) -> dict[str, Any] | None:
+  """Hourly pay's semesterlönegrundande frånvaro (SemL 16 b § tredje stycket): the base gets the income the employee
+  would have had working, timlön × the hours. None when there is nothing to add; never for monthly pay, whose salary
+  already is that income."""
+  if input_["salaryType"] != "hourly":
+    return None
+  hours = input_.get("qualifyingAbsenceHours") or 0
+  rate = input_.get("hourlyRate") or 0
+  amount = round_ore_double(rate * hours)
+  if not amount > 0:
+    return None
+  return _step(
+    "Semesterlönegrundande frånvaro (Semesterlagen 16 b §)",
+    "timlön × timmar den anställde skulle ha arbetat (sjukdom, VAB och föräldraledighet inom taket)",
+    {"hourly_rate": rate, "hours": hours},
+    amount,
+  )
 
 
 _TRAILING_ZEROS = re.compile(r"\.?0+$")
@@ -179,7 +189,9 @@ def _step(label: str, formula: str, input_: dict[str, Any], output: float | None
 def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: list[dict[str, Any]]) -> dict[str, Any]:
   """One employee's salary in a run (SalaryCalculationResult)."""
   steps: list[dict[str, Any]] = []
-  line_items: list[dict[str, Any]] = input_["lineItems"]
+  # The payslip's own Grundlön or Timlön row shows Step 1 and is never an input; one of the other type is pay on top
+  # (extra hours at timlön on a monthly payslip), a Step 2 addition.
+  line_items: list[dict[str, Any]] = [li for li in input_["lineItems"] if not is_base_salary_display_line(li["itemType"], [input_["salaryType"]])]
   policy = input_.get("calculationPolicy") or {}
   period_start = input_.get("periodStart")
   period_end = input_.get("periodEnd")
@@ -232,7 +244,7 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     steps.append(_step("Grundlön (timavlönad)", "timlön × arbetade timmar", {"hourly_rate": rate, "hours_worked": hours}, base_salary))
 
   # Step 2: additions (OB and tiered overtime were priced by the shift-premium engine; signed taxable cash rows).
-  additions = [li for li in line_items if li["itemType"] in ADDITION_TYPES and li["isTaxable"] and not li["isGrossDeduction"] and not li["isNetDeduction"]]
+  additions = [li for li in line_items if li["itemType"] in ADDITION_ITEM_TYPES and li["isTaxable"] and not li["isGrossDeduction"] and not li["isNetDeduction"]]
   total_additions = _r(_sum(li["amount"] for li in additions))
   if total_additions != 0:
     steps.append(_step("Tillägg (övertid, OB, bonus, provision)", "summa tillägg", {"count": len(additions)}, total_additions))
@@ -244,17 +256,21 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     steps.append(_step("Frånvaro (sjuk, VAB, semester, föräldraledig)", "summa frånvaroposter", {"count": len(absence_items)}, total_absence))
 
   # Step 4: bruttolöneavdrag, before tax. The derived absence rows also carry is_gross_deduction (for the booking)
-  # and were consumed in Step 3, so they are excluded here.
+  # and were consumed in Step 3, so they are excluded here. Signed, as the booking reads the rows.
   gross_deduction_items = [li for li in line_items if li["isGrossDeduction"] and li["itemType"] not in ABSENCE_ITEM_TYPES]
-  total_gross_deductions = _r(abs(_sum(li["amount"] for li in gross_deduction_items)))
-  if total_gross_deductions > 0:
+  total_gross_deductions = _r(0 - _sum(li["amount"] for li in gross_deduction_items))
+  if total_gross_deductions != 0:
     steps.append(_step("Bruttolöneavdrag", "summa bruttoavdrag", {"count": len(gross_deduction_items)}, -total_gross_deductions))
 
   # Step 4b: semesterersättning paid out on every salary instead of accrued.
+  absence_basis_step = _absence_vacation_basis_step(input_)
+  absence_basis = absence_basis_step["output"] if absence_basis_step else 0
   vacation_compensation = 0.0
   if input_["vacationRule"] == "semesterersattning":
     rate = resolve_vacation_pay_rate(input_["vacationDaysPerYear"], input_.get("vacationPayRate"))
-    compensation_basis = _r(base_salary + _vacation_basis_additions(line_items))
+    if absence_basis_step:
+      steps.append(absence_basis_step)
+    compensation_basis = _r(base_salary + _vacation_basis_additions(line_items) + absence_basis)
     vacation_compensation = _r(compensation_basis * rate)
     steps.append(
       _step(
@@ -329,15 +345,19 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
   jamkning = input_.get("jamkningPercentage")
 
   if f_skatt == "f_skatt":
+    tax_branch: StatutoryTaxBranch = "f_skatt"
     tax_withheld: float = 0
     steps.append(_step("Skatteavdrag (F-skatt)", "F-skattsedel: inget skatteavdrag görs", {}, 0))
   elif f_skatt == "not_verified":
+    tax_branch = "not_verified"
     tax_withheld = calculate_sidoinkomst_tax(taxable_income)
     steps.append(_step("Skatteavdrag (ej verifierad)", "skattegrundande inkomst × 30 %", {"taxable_income": taxable_income}, tax_withheld))
   elif input_["isSidoinkomst"]:
+    tax_branch = "sidoinkomst"
     tax_withheld = calculate_sidoinkomst_tax(taxable_income)
     steps.append(_step("Skatteavdrag (sidoinkomst 30 %)", "skattegrundande inkomst × 30 %", {"taxable_income": taxable_income}, tax_withheld))
   elif jamkning is not None and _is_jamkning_valid(input_.get("jamkningValidFrom"), input_.get("jamkningValidTo"), payment_date):
+    tax_branch = "jamkning"
     tax_withheld = calculate_jamkning_tax(taxable_income, jamkning)
     steps.append(
       _step(
@@ -348,6 +368,7 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
       )
     )
   elif input_.get("taxTableNumber"):
+    tax_branch = "table"
     table = input_["taxTableNumber"]
     column = input_["taxColumn"]
     tax_withheld = lookup_tax_amount(table, column, regular_taxable_income, tax_rates)
@@ -372,21 +393,38 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
         )
       )
   else:
+    tax_branch = "fallback"
     tax_withheld = calculate_sidoinkomst_tax(taxable_income)
     steps.append(_step("Skatteavdrag (30 % schablon)", "skattegrundande inkomst × 30 %", {"taxable_income": taxable_income}, tax_withheld))
 
-  # Step 7: net salary.
+  # Signed, as the booking and the förmån resolver read the rows: a positive row repays the employee.
   net_deduction_items = [li for li in line_items if li["isNetDeduction"]]
-  total_net_deductions = _r(abs(_sum(li["amount"] for li in net_deduction_items)))
+  total_net_deductions = _r(0 - _sum(li["amount"] for li in net_deduction_items))
+
+  # Step 6b: förhöjt skatteavdrag (SFL 11 kap. 22 §), on top of the statutory tax.
+  extra_tax = compute_extra_tax(
+    amount=input_.get("extraTaxAmount"),
+    percentage=input_.get("extraTaxPercentage"),
+    branch=tax_branch,
+    taxable_income=taxable_income,
+    gross_salary=gross_salary,
+    net_deductions=total_net_deductions,
+    statutory_tax=tax_withheld,
+  )
+  if extra_tax.step:
+    steps.append(extra_tax.step)
+  tax_withheld += extra_tax.extra
+
+  # Step 7: net salary.
   net_salary = _r(gross_salary - tax_withheld - total_net_deductions)
   steps.append(
     _step("Nettolön", "bruttolön − skatt − nettoavdrag", {"gross": gross_salary, "tax": tax_withheld, "net_deductions": total_net_deductions}, net_salary)
   )
 
   # Step 7a: kostnadsersättning (skattefri): rides on the payout only, after tax and net deductions.
-  reimbursement_items = [li for li in line_items if li["itemType"] in TAX_FREE_REIMBURSEMENT_TYPES and li["amount"] > 0]
+  reimbursement_items = [li for li in line_items if li["itemType"] in TAX_FREE_REIMBURSEMENT_TYPES]
   tax_free_reimbursements = _r(_sum(li["amount"] for li in reimbursement_items))
-  if tax_free_reimbursements > 0:
+  if tax_free_reimbursements != 0:
     net_salary = _r(net_salary + tax_free_reimbursements)
     steps.append(
       _step(
@@ -452,7 +490,7 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     steps.append(vaxa["step"])
 
   # Step 9: vacation accrual on the base plus the additional vacation-basis rows.
-  vacation_basis = _r(base_salary + _vacation_basis_additions(line_items))
+  vacation_basis = _r(base_salary + _vacation_basis_additions(line_items) + absence_basis)
   rule = input_["vacationRule"]
   if rule == "none":
     vacation_accrual: float = 0
@@ -469,6 +507,8 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     )
   elif rule == "procentregeln":
     rate = resolve_vacation_pay_rate(input_["vacationDaysPerYear"], input_.get("vacationPayRate"))
+    if absence_basis_step:
+      steps.append(absence_basis_step)
     vacation_accrual = _r(vacation_basis * rate)
     steps.append(
       _step(
@@ -480,10 +520,11 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     )
   else:
     # Sammalöneregeln (SemL 16 a §): the month's earned share of the semestertillägg, a share of the MONTHLY salary
-    # (degree-adjusted base) per vacation day; independent of the workday schedule.
+    # (degree-adjusted base) per vacation day; independent of the workday schedule. Plus the semesterlön of the variable pay.
     days_earned = input_["vacationDaysPerYear"] / 12
     tillagg_rate = input_["semestertillaggRate"]
-    vacation_accrual = _r(base_salary * tillagg_rate * days_earned)
+    tillagg = _r(base_salary * tillagg_rate * days_earned)
+    vacation_accrual = tillagg
     steps.append(
       _step(
         f"Semesteravsättning (sammalöneregeln, tillägg {fmt_pct(tillagg_rate)})",
@@ -497,6 +538,22 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
         vacation_accrual,
       )
     )
+    # Rörliga lönedelar (SemL 16 a § tredje stycket): OB, övertid, bonus and provision earn their own semesterlön, paid
+    # after the semesterår ends, so it accrues here. What this payslip already pays of it under a kollektivavtal is no
+    # liability and lowers it, at most to nothing.
+    variable_pay = sammalone_variable_pay(line_items)
+    if variable_pay != 0:
+      variable_rate = resolve_vacation_pay_rate(input_["vacationDaysPerYear"], input_.get("vacationPayRate"))
+      earned = round_ore_double(variable_pay * variable_rate)
+      settled = settled_with_salary(variable_vacation_paid_with_salary(line_items), variable_pay, variable_rate)
+      variable_part = round_ore_double(earned - settled)
+      vacation_accrual = round_ore_double(tillagg + variable_part)
+      formula = f"rörlig lön (OB, övertid, bonus, provision) × {fmt_pct(variable_rate)}"
+      variable_input = {"variable_pay": variable_pay, "rate": variable_rate}
+      if settled > 0:
+        formula += " − utbetalt med lönen enligt kollektivavtal"
+        variable_input["paid_with_salary"] = settled
+      steps.append(_step(f"Semesteravsättning rörliga lönedelar (sammalöneregeln {fmt_pct(variable_rate)})", formula, variable_input, variable_part))
 
   # Step 10: avgifter on the vacation accrual.
   vacation_accrual_avgifter = _r(vacation_accrual * avgifter["rate"])
@@ -525,7 +582,9 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     "grossDeductions": total_gross_deductions,
     "benefitValues": total_benefits,
     "taxableIncome": taxable_income,
+    # The extra included: what 2710 and AGI field 001 carry.
     "taxWithheld": tax_withheld,
+    "extraTaxWithheld": extra_tax.extra,
     "netDeductions": total_net_deductions,
     "taxFreeReimbursements": tax_free_reimbursements,
     "netSalary": net_salary,
@@ -539,6 +598,9 @@ def calculate_salary(input_: dict[str, Any], config: dict[str, Any], tax_rates: 
     "vacationCompensation": vacation_compensation,
     "totalEmployerCost": total_employer_cost,
     "vaxaStodRefund": vaxa["refund"] if vaxa else None,
+    # The age that decides the avgift rate is unknown: the avgifter are the standard rate's placeholder, which the
+    # caller must not record as a calculation.
+    "personnummerUnreadable": avgifter.get("personnummerUnreadable") is True,
     "steps": steps,
   }
 
@@ -616,22 +678,23 @@ def calculate_avgifter_rate(input_: dict[str, Any], config: dict[str, Any], paym
       "amount": 0,
       "basis": 0,
       "category": "standard",
+      "personnummerUnreadable": True,
       "steps": [_step("Avgiftskategori", f"Standard {fmt_pct(avgifter_total)} (personnummer kunde inte dekrypteras)", {}, None)],
     }
 
   age = calculate_age_at_year_start(pnr, payment_year)
-  birth_year = _js_parse_int(pnr[:4])
-  if birth_year <= 1937:
+  tier = avgift_age_tier(pnr, payment_year, config["reducedAvgiftAge"])
+  if tier == "exempt":
     return {
       "rate": 0,
       "amount": 0,
       "basis": 0,
       "category": "exempt",
-      "steps": [_step("Avgiftskategori", "Född 1937 eller tidigare: inga arbetsgivaravgifter", {"birth_year": birth_year}, None)],
+      "steps": [_step("Avgiftskategori", "Född 1937 eller tidigare: inga arbetsgivaravgifter", {"birth_year": _js_parse_int(pnr[:4])}, None)],
     }
 
   reduced_age = config["reducedAvgiftAge"]
-  if age >= reduced_age:
+  if tier == "reduced":
     reduced = _f(config["avgifterReduced65plus"])
     return {
       "rate": reduced,
@@ -675,90 +738,6 @@ def calculate_avgifter_rate(input_: dict[str, Any], config: dict[str, Any], paym
     "basis": 0,
     "category": "standard",
     "steps": [_step("Avgiftskategori", f"Standard {fmt_pct(avgifter_total)}", {"age": age}, None)],
-  }
-
-
-def calculate_karensavdrag(monthly_salary: float, config: dict[str, Any]) -> float:
-  """Karensavdrag: 20 % × (monthly_salary × 12 / 52 × sjuklön rate)."""
-  weekly = _r(monthly_salary * 12 / 52 * _f(config["sjuklonRate"]))
-  return _r(weekly * _f(config["karensavdragFactor"]))
-
-
-def calculate_sjuklon(monthly_salary: float, sick_days: float, config: dict[str, Any], daily_divisor: float = 21) -> dict[str, Any]:
-  """Sjuklön for days 2-14 at 80 % of the daily rate, less the karensavdrag."""
-  sjuklon_rate = _f(config["sjuklonRate"])
-  steps: list[dict[str, Any]] = []
-  daily_rate = _r(monthly_salary / daily_divisor)
-  karensavdrag = calculate_karensavdrag(monthly_salary, config)
-  steps.append(_step("Karensavdrag", f"20 % × (månadslön × 12/52 × {fmt_pct(sjuklon_rate)})", {"monthly_salary": monthly_salary}, karensavdrag))
-  sjuklon_days = min(max(sick_days - 1, 0), 13)
-  sjuklon = _r(daily_rate * sjuklon_rate * sjuklon_days)
-  steps.append(
-    _step(
-      "Sjuklön dag 2-14",
-      f"dagslön × {fmt_pct(sjuklon_rate)} × (sjukdagar − 1)",
-      {"daily_rate": daily_rate, "sjuklon_rate": sjuklon_rate, "days": sjuklon_days},
-      sjuklon,
-    )
-  )
-  full_pay = _r(daily_rate * sick_days)
-  total_deduction = _r(-(full_pay - sjuklon + karensavdrag))
-  steps.append(
-    _step("Netto sjukavdrag", "−(full lön − sjuklön + karensavdrag)", {"full_pay": full_pay, "sjuklon": sjuklon, "karensavdrag": karensavdrag}, total_deduction)
-  )
-  return {"karensavdrag": karensavdrag, "sjuklon": sjuklon, "totalDeduction": total_deduction, "steps": steps}
-
-
-def calculate_vacation_accrual(
-  *,
-  monthly_salary: float,
-  vacation_rule: str,
-  vacation_days_per_year: float,
-  semestertillagg_rate: float,
-  vacation_basis: float,
-  vacation_pay_rate: float | None = None,
-) -> dict[str, Any]:
-  """The vacation accrual on its own (calculateVacationAccrual). monthly_salary is unused, as in the TS."""
-  del monthly_salary
-  if vacation_rule == "none":
-    return {"accrual": 0, "steps": [_step("Semesteravsättning (avstängd)", "ingen semesteravsättning", {}, 0)]}
-  if vacation_rule == "semesterersattning":
-    pct = fmt_pct(resolve_vacation_pay_rate(vacation_days_per_year, vacation_pay_rate))
-    return {
-      "accrual": 0,
-      "steps": [_step("Semesteravsättning (semesterersättning betald direkt)", f"ingen avsättning: {pct} betalas ut på varje lön", {}, 0)],
-    }
-  if vacation_rule == "procentregeln":
-    rate = resolve_vacation_pay_rate(vacation_days_per_year, vacation_pay_rate)
-    accrual = _r(vacation_basis * rate)
-    return {
-      "accrual": accrual,
-      "steps": [
-        _step(
-          f"Semesteravsättning (procentregeln {fmt_pct(rate)})",
-          f"semesterunderlag × {fmt_pct(rate)}",
-          {"vacation_basis": vacation_basis, "rate": rate},
-          accrual,
-        )
-      ],
-    }
-  days_earned = vacation_days_per_year / 12
-  accrual = _r(vacation_basis * semestertillagg_rate * days_earned)
-  return {
-    "accrual": accrual,
-    "steps": [
-      _step(
-        f"Semesteravsättning (sammalöneregeln {fmt_pct(semestertillagg_rate)})",
-        f"månadslön × {fmt_pct(semestertillagg_rate)} × semesterdagar / 12",
-        {
-          "monthly_base": vacation_basis,
-          "rate": semestertillagg_rate,
-          "vacation_days_per_year": vacation_days_per_year,
-          "days_earned_this_month": _r(days_earned),
-        },
-        accrual,
-      )
-    ],
   }
 
 

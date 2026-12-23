@@ -16,6 +16,7 @@ export const SALARY_CALCULATION_POLICY_OPTIONS = {
   leave_context: ["all_registered", "through_deviation_end"],
   net_rounding: ["up", "nearest"],
   one_off_tax_rounding: ["truncate", "nearest"],
+  vacation_day_value: ["daily_divisor", "percent_4_6"],
 } as const;
 
 export type SalaryCalculationPolicyKey =
@@ -34,6 +35,9 @@ const conventions = {
   net_rounding: z.enum(SALARY_CALCULATION_POLICY_OPTIONS.net_rounding),
   one_off_tax_rounding: z.enum(
     SALARY_CALCULATION_POLICY_OPTIONS.one_off_tax_rounding,
+  ),
+  vacation_day_value: z.enum(
+    SALARY_CALCULATION_POLICY_OPTIONS.vacation_day_value,
   ),
 };
 
@@ -57,6 +61,9 @@ export const SalaryCalculationPolicySchema = z
     ),
     one_off_tax_rounding: conventions.one_off_tax_rounding.default(
       SALARY_CALCULATION_POLICY_OPTIONS.one_off_tax_rounding[0],
+    ),
+    vacation_day_value: conventions.vacation_day_value.default(
+      SALARY_CALCULATION_POLICY_OPTIONS.vacation_day_value[0],
     ),
   })
   .strict();

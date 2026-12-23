@@ -30,7 +30,7 @@ from api.salary.benefit_payments import (
 from api.salary.calculated_line_items import DERIVED_ABSENCE_TYPES, DERIVED_PREMIUM_TYPES, VACATION_COMPENSATION_SOURCE, is_calculated_line
 from api.salary.calculation_engine import calculate_salary, monthly_base_salary
 from api.salary.calculation_policy import SalaryCalculationPolicySchema
-from api.salary.derive_absence_line_items import load_and_derive_absence
+from api.salary.derive_absence_line_items import AbsenceInputError, load_and_derive_absence
 from api.salary.deviation_period import month_window, run_deviation_window
 from api.salary.one_off_tax import validate_one_off_tax_line
 from api.salary.payroll_config import PayrollConfigMissingError, load_payroll_config, serialize_payroll_config
@@ -101,6 +101,7 @@ def _line_input(li: dict[str, Any]) -> dict[str, Any]:
     "isGrossDeduction": li["is_gross_deduction"],
     "isNetDeduction": li["is_net_deduction"],
     "benefitType": li.get("benefit_type"),
+    "settlesVariableVacationPay": li.get("settles_variable_vacation_pay") is True,
   }
 
 
@@ -280,6 +281,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     emp_id = str(emp["id"])
     sre_param = {"sre": sre_id}
     employment_type = emp["employment_type"]
+    employee_name = f"{js_str(emp.get('first_name'))} {js_str(emp.get('last_name'))}"
 
     # 8a. Absence from the per-day records. The cutover karens adjustment applies only while the 12-month
     # högriskskydd lookback still reaches pre-cutover time.
@@ -288,22 +290,30 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
     karens_adjustment_applies = opening is not None and opening[1] > 0 and lookback_start < opening[0][:10]
     hours_per_week = emp.get("hours_per_week")
     workdays_per_week = emp.get("workdays_per_week")
-    absence = await load_and_derive_absence(
-      session,
-      company_id=company_id,
-      employee_id=emp_id,
-      # The pay the deductions come off: a 10 % employee's karensavdrag is taken from 10 % of the salary.
-      monthly_salary=degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree")),
-      payroll_config=config,
-      period_start=deviation.start,
-      period_end=deviation.end,
-      karens_periods_adjustment=opening[1] if karens_adjustment_applies and opening is not None else 0,
-      daily_divisor=daily_divisor(workdays_per_week),
-      hours_per_day=scheduled_hours_per_day(hours_per_week, workdays_per_week),
-      hours_per_week=hours_per_week if hours_per_week is not None and hours_per_week > 0 else 40,
-      workdays_per_week=workdays_per_week if workdays_per_week is not None and workdays_per_week > 0 else 5,
-      calculation_policy=calculation_policy,
-    )
+    hourly_pay = emp["salary_type"] == "hourly"
+    try:
+      absence = await load_and_derive_absence(
+        session,
+        company_id=company_id,
+        employee_id=emp_id,
+        # The pay the deductions come off: a 10 % employee's karensavdrag is taken from 10 % of the salary. Hourly pay
+        # has no such salary (a stale one must never be deducted from timlön): its sick pay is priced from the timlön.
+        monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree")),
+        salary_type="hourly" if hourly_pay else "monthly",
+        hourly_rate=emp.get("hourly_rate") if hourly_pay else None,
+        payroll_config=config,
+        period_start=deviation.start,
+        period_end=deviation.end,
+        karens_periods_adjustment=opening[1] if karens_adjustment_applies and opening is not None else 0,
+        daily_divisor=daily_divisor(workdays_per_week),
+        hours_per_day=scheduled_hours_per_day(hours_per_week, workdays_per_week),
+        hours_per_week=hours_per_week if hours_per_week is not None and hours_per_week > 0 else 40,
+        workdays_per_week=workdays_per_week if workdays_per_week is not None and workdays_per_week > 0 else 5,
+        calculation_policy=calculation_policy,
+      )
+    except AbsenceInputError as err:
+      # An input the sick pay cannot be priced without: refuse by name rather than pay 0 kr.
+      return _fail("VALIDATION_ERROR", {"issues": [f"{employee_name}: {err}"], "reason": "absence_input_incomplete"})
 
     # 8b. Worked hours from the calendar (hourly employees, and the shift premiums when rules exist).
     derived_hours_worked: float | None = None
@@ -378,7 +388,6 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
         returning="id",
       )
 
-    employee_name = f"{js_str(emp.get('first_name'))} {js_str(emp.get('last_name'))}"
     if absence["flagLakarintyg"]:
       lakarintyg_employees.append(employee_name)
     if absence["flagFkReporting"]:
@@ -573,12 +582,16 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
         "jamkningValidFrom": emp.get("jamkning_valid_from"),
         "jamkningValidTo": emp.get("jamkning_valid_to"),
         "fSkattStatus": emp.get("f_skatt_status"),
+        "extraTaxAmount": emp.get("extra_tax_amount"),
+        "extraTaxPercentage": emp.get("extra_tax_percentage"),
         "personnummer": emp.get("personnummer"),
         "paymentDate": payment_date,
         "vacationRule": emp.get("vacation_rule"),
         "vacationDaysPerYear": emp.get("vacation_days_per_year"),
         "semestertillaggRate": emp.get("semestertillagg_rate"),
         "vacationPayRate": emp.get("vacation_pay_rate"),
+        # Hourly pay's semesterlönegrundande frånvaro (SemL 16 b §).
+        "qualifyingAbsenceHours": absence["qualifyingAbsenceHours"] or None,
         "dailyDivisor": daily_divisor(workdays_per_week),
         "vaxaStodEligible": emp.get("vaxa_stod_eligible"),
         "vaxaStodStart": emp.get("vaxa_stod_start"),
@@ -620,6 +633,7 @@ async def run_salary_calculation(session: AsyncSession, *, company_id: Any, sala
         "benefit_values": result["benefitValues"],
         "taxable_income": result["taxableIncome"],
         "tax_withheld": result["taxWithheld"],
+        "extra_tax_withheld": result["extraTaxWithheld"],
         "net_deductions": result["netDeductions"],
         "net_salary": result["netSalary"],
         "avgifter_rate": result["avgifterRate"],

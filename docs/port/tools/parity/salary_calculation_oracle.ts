@@ -1,23 +1,14 @@
 /**
  * The salary calculation salary.api.01 ported early: the tax table lookup over the bundled fallback, the engine,
- * the absence derivation, the calendar-day leave deduction and the absence calculator. Pure (no database, no
+ * the absence derivation and the calendar-day leave deduction. Pure (no database, no
  * network): the tax rates are built from FALLBACK_TAX_TABLES exactly as tax-tables.ts' getFallbackRates (not
  * exported) builds them, and a throw is recorded as {error: message} so its text is compared too.
- * Python: api.salary.{tax_tables,calculation_engine,derive_absence_line_items,calendar_leave,absence_calculator}.
+ * Python: api.salary.{tax_tables,calculation_engine,derive_absence_line_items,calendar_leave}.
  */
 
 import {
-  calculateParentalLeaveDeduction,
-  calculateSjuklon,
-  calculateVabDeduction,
-  calculateVacationPay,
-} from "@/lib/salary/absence-calculator";
-import {
   calculateAvgifterRate,
-  calculateKarensavdrag,
   calculateSalary,
-  calculateVacationAccrual,
-  calculateSjuklon as engineSjuklon,
   monthlyBaseSalary,
   prorateBaseSalaryForPeriod,
   type SalaryCalculationInput,
@@ -28,6 +19,8 @@ import {
 } from "@/lib/salary/calendar-leave";
 import {
   buildSjukloneperioder,
+  calculateParentalLeaveDeduction,
+  calculateVabDeduction,
   type DeriveInput,
   deriveAbsenceLineItems,
   sjukloneperiodGapTolerance,
@@ -143,24 +136,6 @@ export function avgifterRate(
   return calculateAvgifterRate(input, config, paymentYear);
 }
 
-export function engineHelpers(
-  monthlySalary: number,
-  sickDays: number,
-  config: PayrollConfig,
-  dailyDivisor: number,
-) {
-  return {
-    karensavdrag: calculateKarensavdrag(monthlySalary, config),
-    sjuklon: engineSjuklon(monthlySalary, sickDays, config, dailyDivisor),
-  };
-}
-
-export function vacationAccrual(
-  params: Parameters<typeof calculateVacationAccrual>[0],
-) {
-  return calculateVacationAccrual(params);
-}
-
 export function derive(input: DeriveInput) {
   return guarded(() => deriveAbsenceLineItems(input));
 }
@@ -179,22 +154,13 @@ export function calendarLeave(input: CalendarLeaveInput) {
   return guarded(() => calendarLeaveDeduction(input));
 }
 
-export function absenceCalculator(
+export function leaveDeductions(
   monthlySalary: number,
   days: number,
   ytd: number,
-  config: PayrollConfig,
-  aterinsjuknande: boolean,
   dailyDivisor: number,
 ) {
   return {
-    sjuklon: calculateSjuklon(
-      monthlySalary,
-      days,
-      config,
-      aterinsjuknande,
-      dailyDivisor,
-    ),
     vab: calculateVabDeduction(monthlySalary, days, ytd, dailyDivisor),
     parental: calculateParentalLeaveDeduction(
       monthlySalary,
@@ -203,10 +169,4 @@ export function absenceCalculator(
       dailyDivisor,
     ),
   };
-}
-
-export function vacationPay(
-  params: Parameters<typeof calculateVacationPay>[0],
-) {
-  return calculateVacationPay(params);
 }

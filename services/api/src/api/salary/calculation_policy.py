@@ -20,6 +20,9 @@ TS's SALARY_CALCULATION_POLICY_OPTIONS:
 - leave_context: all_registered or through_deviation_end (which registered absence decides an episode's length).
 - net_rounding: up (never underpays; the öre books as a 3740 debit) or nearest (can be negative; a 3740 credit).
 - one_off_tax_rounding: truncate (öretal bortfaller, SFL 22 kap. 1 §) or nearest (compatibility).
+- vacation_day_value: what one paid semesterdag is worth under sammalöneregeln when the semesterlöneskuld is valued:
+  daily_divisor (månadslön / dagdivisor over the paid days a day off uses) or percent_4_6 (4,6 % of the månadslön per
+  paid day, the market's value). Not a pay rule.
 """
 
 from typing import Any, Literal, get_args
@@ -34,6 +37,7 @@ type LongLeave = Literal["workdays", "calendar_after_five_workdays"]
 type LeaveContext = Literal["all_registered", "through_deviation_end"]
 type NetRounding = Literal["up", "nearest"]
 type OneOffTaxRounding = Literal["truncate", "nearest"]
+type VacationDayValue = Literal["daily_divisor", "percent_4_6"]
 
 # Allowed values per convention. The FIRST value is the default and the historical engine behaviour.
 SALARY_CALCULATION_POLICY_OPTIONS: dict[str, tuple[str, ...]] = {
@@ -43,9 +47,12 @@ SALARY_CALCULATION_POLICY_OPTIONS: dict[str, tuple[str, ...]] = {
   "leave_context": get_args(LeaveContext.__value__),
   "net_rounding": get_args(NetRounding.__value__),
   "one_off_tax_rounding": get_args(OneOffTaxRounding.__value__),
+  "vacation_day_value": get_args(VacationDayValue.__value__),
 }
 
-type SalaryCalculationPolicyKey = Literal["partial_month", "sick_rate", "long_leave", "leave_context", "net_rounding", "one_off_tax_rounding"]
+type SalaryCalculationPolicyKey = Literal[
+  "partial_month", "sick_rate", "long_leave", "leave_context", "net_rounding", "one_off_tax_rounding", "vacation_day_value"
+]
 
 SALARY_CALCULATION_POLICY_KEYS: tuple[str, ...] = tuple(SALARY_CALCULATION_POLICY_OPTIONS)
 
@@ -63,6 +70,7 @@ class SalaryCalculationPolicySchema(ZodModel):
   leave_context: LeaveContext = "all_registered"
   net_rounding: NetRounding = "up"
   one_off_tax_rounding: OneOffTaxRounding = "truncate"
+  vacation_day_value: VacationDayValue = "daily_divisor"
 
 
 class SalaryCalculationPolicyPatchSchema(ZodModel):
@@ -76,6 +84,7 @@ class SalaryCalculationPolicyPatchSchema(ZodModel):
   leave_context: LeaveContext = OMIT
   net_rounding: NetRounding = OMIT
   one_off_tax_rounding: OneOffTaxRounding = OMIT
+  vacation_day_value: VacationDayValue = OMIT
 
 
 def parse_policy(value: Any) -> SalaryCalculationPolicy:
@@ -87,3 +96,9 @@ def parse_policy(value: Any) -> SalaryCalculationPolicy:
 
 
 DEFAULT_SALARY_CALCULATION_POLICY: SalaryCalculationPolicy = parse_policy({})
+
+
+def vacation_day_value_policy_from(stored: Any) -> VacationDayValue:
+  """The company's vacation_day_value from a stored policy object; anything missing or unknown reads the default, so a
+  valuation never fails on a policy the strict parser would refuse."""
+  return "percent_4_6" if isinstance(stored, dict) and stored.get("vacation_day_value") == "percent_4_6" else "daily_divisor"

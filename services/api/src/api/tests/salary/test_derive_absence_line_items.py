@@ -9,6 +9,16 @@ import pytest
 from api.money import js_math_round
 from api.salary.calculation_policy import DEFAULT_SALARY_CALCULATION_POLICY, parse_policy
 from api.salary.derive_absence_line_items import build_sjukloneperioder, derive_absence_line_items, sjukloneperiod_gap_tolerance
+from api.tax import service as tax_service
+from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.salary.owner_fakes import is_swedish_holiday_iso
+
+
+@pytest.fixture(autouse=True)
+def _holidays(monkeypatch: pytest.MonkeyPatch) -> None:
+  """tax's holiday calendar (stub) says whether a gap between two sick rows held a working day."""
+  fake_if_stubbed(monkeypatch, tax_service, "is_swedish_holiday_iso", is_swedish_holiday_iso)
+
 
 CONFIG: dict[str, Any] = {
   "configYear": 2026,
@@ -275,8 +285,8 @@ class TestKarensCapCarryAndPartialDays:
     )
     vab = of_type(result, "vab")
     assert len(vab) == 2
-    assert (vab[0]["quantity"], vab[0]["is_vacation_basis"], vab[0]["description"]) == (0.5, True, "VAB (1 dagar)")
-    assert (vab[1]["quantity"], vab[1]["is_vacation_basis"], vab[1]["description"]) == (0.5, False, "VAB (1 dagar, ej semestergrundande)")
+    assert (vab[0]["quantity"], vab[0]["is_vacation_basis"], vab[0]["description"]) == (0.5, False, "VAB (1 dagar)")
+    assert (vab[1]["quantity"], vab[1]["is_vacation_basis"], vab[1]["description"]) == (0.5, True, "VAB (1 dagar, ej semestergrundande)")
     assert r2(vab[0]["amount"] + vab[1]["amount"]) == -1428.58  # 2 x r(714.285), one öre off the whole day
     assert result["aggregated"]["vabDays"] == 2
 
@@ -295,14 +305,14 @@ class TestVab:
     assert vab[0]["quantity"] == 2
     assert vab[0]["amount"] == -2857.14
     assert vab[0]["description"] == "VAB (2 dagar)"
-    assert vab[0]["is_vacation_basis"] is True  # at most 120 days YTD
+    assert vab[0]["is_vacation_basis"] is False  # at most 120 days YTD: the base keeps the pay
     assert result["aggregated"]["vabDays"] == 2
 
   def test_marks_vab_non_vacation_basis_when_ytd_reaches_120(self) -> None:
     result = derive(period_days=days([("2026-04-10", "vab")]), vab_days_ytd=120)
     vab = of_type(result, "vab")
     assert len(vab) == 1
-    assert vab[0]["is_vacation_basis"] is False
+    assert vab[0]["is_vacation_basis"] is True
     assert vab[0]["quantity"] == 1
     assert vab[0]["description"] == "VAB (1 dagar, ej semestergrundande)"
 
@@ -328,9 +338,17 @@ class TestTheDateCapSplit:
     whole = derive(**{ytd_key: 0}, period_days=self._two_dates(absence_type))
     rows = of_type(split, item_type)
     assert len(rows) == 2
-    common = {"item_type": item_type, "quantity": 1, "amount": -1428.57, "is_taxable": True, "is_avgift_basis": True, "is_gross_deduction": True}
-    assert rows[0] == {**common, "description": f"{label} (1 dagar)", "is_vacation_basis": True}
-    assert rows[1] == {**common, "description": f"{label} (1 dagar, ej semestergrundande)", "is_vacation_basis": False}
+    common = {
+      "item_type": item_type,
+      "quantity": 1,
+      "amount": -1428.57,
+      "is_taxable": True,
+      "is_avgift_basis": True,
+      "is_gross_deduction": True,
+      "is_net_deduction": False,
+    }
+    assert rows[0] == {**common, "description": f"{label} (1 dagar)", "is_vacation_basis": False}
+    assert rows[1] == {**common, "description": f"{label} (1 dagar, ej semestergrundande)", "is_vacation_basis": True}
     whole_rows = of_type(whole, item_type)
     assert len(whole_rows) == 1
     assert r2(rows[0]["amount"] + rows[1]["amount"]) == whole_rows[0]["amount"]
@@ -349,7 +367,7 @@ class TestTheDateCapSplit:
     rows = of_type(result, item_type)
     assert len(rows) == 1
     assert rows[0]["quantity"] == 1
-    assert rows[0]["is_vacation_basis"] is True
+    assert rows[0]["is_vacation_basis"] is False
     assert rows[0]["description"] == f"{label} (2 dagar)"
 
   def test_emits_one_non_qualifying_row_when_the_cap_was_already_reached(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
@@ -357,7 +375,7 @@ class TestTheDateCapSplit:
     assert len(rows) == 1
     assert rows[0]["quantity"] == 1
     assert rows[0]["amount"] == -1428.57
-    assert rows[0]["is_vacation_basis"] is False
+    assert rows[0]["is_vacation_basis"] is True
     assert rows[0]["description"] == f"{label} (1 dagar, ej semestergrundande)"
 
   def test_walks_the_rows_in_date_order_regardless_of_input_order(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
@@ -371,8 +389,8 @@ class TestTheDateCapSplit:
     )
     rows = of_type(result, item_type)
     assert len(rows) == 2
-    assert (rows[0]["quantity"], rows[0]["is_vacation_basis"]) == (0.5, True)
-    assert (rows[1]["quantity"], rows[1]["is_vacation_basis"]) == (1, False)
+    assert (rows[0]["quantity"], rows[0]["is_vacation_basis"]) == (0.5, False)
+    assert (rows[1]["quantity"], rows[1]["is_vacation_basis"]) == (1, True)
 
   def test_does_not_disturb_the_other_absence_rows(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
     # A sick day and an unpaid day next to a split period: the split adds exactly one row.
@@ -405,7 +423,7 @@ class TestUnpaidLeave:
     assert unpaid["amount"] == -4000
     # False: the engine's Step 3 absence sum already subtracts unpaid_leave; the flag would double-count in Step 4.
     assert unpaid["is_gross_deduction"] is False
-    assert unpaid["is_vacation_basis"] is False
+    assert unpaid["is_vacation_basis"] is True
     assert result["aggregated"]["unpaidLeaveDays"] == 2
 
 
@@ -547,8 +565,8 @@ class TestLongLeaveCalendarAfterFiveWorkdays:
     # 30 000 kr: five calendar days at 986,30 = 4 931,50 in all.
     parental = of_type(result, "parental_leave")
     assert len(parental) == 2
-    assert (parental[0]["is_vacation_basis"], parental[0]["amount"]) == (True, -1972.6)
-    assert (parental[1]["is_vacation_basis"], parental[1]["amount"]) == (False, -2958.9)
+    assert (parental[0]["is_vacation_basis"], parental[0]["amount"]) == (False, -1972.6)
+    assert (parental[1]["is_vacation_basis"], parental[1]["amount"]) == (True, -2958.9)
     assert r2(parental[0]["amount"] + parental[1]["amount"]) == -4931.5
 
   def test_prices_sick_day_15_plus_per_calendar_day_from_its_first_day_keeping_partial_extents_continuous(self) -> None:

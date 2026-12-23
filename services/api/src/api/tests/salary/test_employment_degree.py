@@ -118,7 +118,7 @@ class TestSourcePins:
   def test_the_absence_derivation_is_fed_the_degree_adjusted_salary(self) -> None:
     call = re.search(r"load_and_derive_absence\([\s\S]*?\n\s*\)", self.RUN_CALCULATION)
     assert call is not None, "load_and_derive_absence call not found"
-    assert 'monthly_salary=degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree"))' in call.group(0)
+    assert 'monthly_salary=0 if hourly_pay else degree_adjusted_monthly_salary(sre.get("monthly_salary"), emp.get("employment_degree"))' in call.group(0)
     assert not re.search(r"monthly_salary=sre(\.get\(\"monthly_salary\"\)|\[\"monthly_salary\"\])", call.group(0))
 
   def test_the_premium_hourly_rate_is_derived_from_the_degree_adjusted_salary(self) -> None:

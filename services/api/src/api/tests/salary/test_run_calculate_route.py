@@ -40,6 +40,7 @@ DEFAULT_POLICY = {
   "leave_context": "all_registered",
   "net_rounding": "up",
   "one_off_tax_rounding": "truncate",
+  "vacation_day_value": "daily_divisor",
 }
 
 
