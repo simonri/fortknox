@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/supplier-invoices/supplier-invoice-cells.tsx (purchasing.web.04), ported early by
-// purchasing.web.03 with the editor.
+// Port of Accounted's src/components/supplier-invoices/supplier-invoice-cells.tsx (purchasing.web.04, at f55bc8614 since
+// purchasing.delta.04).
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -18,9 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fortknox/ui/components/select";
-import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import { ChevronDownIcon } from "@/components/icons";
+import {
+  formatAmountInput,
+  parseAmountInput,
+  parseDecimalInput,
+} from "@/lib/money";
 import { rateToPctString } from "@/lib/supplier-invoices/form-payload";
 import { LEGAL_VAT_RATES } from "@/lib/vat/supplier-invoice-line-checks";
 
@@ -62,15 +67,11 @@ export function VatRateCell({
             // Blocks "2-22", "100-2", "1.2.3", letters, signs: the keystroke
             // is dropped before reaching the draft.
             if (raw !== "" && !/^\d*[.,]?\d*$/.test(raw)) return;
-            const normalized = raw.replace(",", ".");
-            if (normalized === "" || normalized === ".") {
+            const parsed = parseDecimalInput(raw);
+            if (parsed === null) {
+              // Empty or a lone separator: the rate is 0 until a digit arrives.
               setDraft(raw);
               onChange(0);
-              return;
-            }
-            const parsed = Number.parseFloat(normalized);
-            if (!Number.isFinite(parsed)) {
-              setDraft(raw);
               return;
             }
             const clamped = Math.min(100, Math.max(0, parsed));
@@ -91,11 +92,11 @@ export function VatRateCell({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             className="shrink-0"
             aria-label={t("vat_rate_presets_aria")}
           >
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            <ChevronDownIcon className="h-3.5 w-3.5 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[6rem]">
@@ -129,15 +130,17 @@ export function AmountCell({
   onChange,
   inputRef,
   className,
+  id,
 }: {
   value: number;
   onChange: (v: number) => void;
   inputRef?: (el: HTMLInputElement | null) => void;
   className?: string;
+  id?: string;
 }) {
   const innerRef = useRef<HTMLInputElement | null>(null);
   // Display Swedish comma decimals; parsing accepts both comma and dot.
-  const toDisplay = (v: number) => (v ? String(v).replace(".", ",") : "");
+  const toDisplay = (v: number) => (v ? formatAmountInput(v) : "");
   const [draft, setDraft] = useState(() => toDisplay(value));
 
   useEffect(() => {
@@ -152,6 +155,7 @@ export function AmountCell({
         innerRef.current = el;
         inputRef?.(el);
       }}
+      id={id}
       type="text"
       inputMode="decimal"
       placeholder="0,00"
@@ -169,13 +173,8 @@ export function AmountCell({
         const raw = e.target.value;
         if (raw !== "" && !/^-?\d*[.,]?\d*$/.test(raw)) return;
         setDraft(raw);
-        const normalized = raw.replace(",", ".");
-        if (normalized === "" || normalized === "." || normalized === "-") {
-          onChange(0);
-          return;
-        }
-        const parsed = Number.parseFloat(normalized);
-        onChange(Number.isFinite(parsed) ? parsed : 0);
+        // Empty, a lone sign or separator reads as 0 until a digit arrives.
+        onChange(parseAmountInput(raw) ?? 0);
       }}
     />
   );

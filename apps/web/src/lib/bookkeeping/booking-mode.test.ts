@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   supplierCreditBooksOriginalFirst,
+  supplierInvoiceBookingMoment,
   supplierInvoiceRegistrationDate,
 } from "./booking-mode";
 
@@ -199,5 +200,47 @@ describe("supplierCreditBooksOriginalFirst (accounted#58)", () => {
   it("needs an original to read", () => {
     expect(supplierCreditBooksOriginalFirst(deferred, null)).toBe(false);
     expect(supplierCreditBooksOriginalFirst(deferred, undefined)).toBe(false);
+  });
+});
+
+describe("supplierInvoiceBookingMoment (#73)", () => {
+  const euGoods = { reverse_charge: true, reverse_charge_kind: "eu_goods" };
+  const euServices = {
+    reverse_charge: true,
+    reverse_charge_kind: "eu_services",
+  };
+
+  it("books an EU goods acquisition at registration under kontantmetoden", () => {
+    expect(
+      supplierInvoiceBookingMoment("payment", euGoods, "eu_business"),
+    ).toBe("issue");
+  });
+
+  it("keeps every other kontantmetoden supplier invoice at payment", () => {
+    expect(
+      supplierInvoiceBookingMoment("payment", euServices, "eu_business"),
+    ).toBe("payment");
+    expect(
+      supplierInvoiceBookingMoment(
+        "payment",
+        { ...euGoods, reverse_charge: false },
+        "eu_business",
+      ),
+    ).toBe("payment");
+    expect(
+      supplierInvoiceBookingMoment("payment", euGoods, "swedish_business"),
+    ).toBe("payment");
+    expect(
+      supplierInvoiceBookingMoment("payment", euGoods, "non_eu_business"),
+    ).toBe("payment");
+  });
+
+  it("leaves faktureringsmetoden and deferred booking as they were", () => {
+    expect(
+      supplierInvoiceBookingMoment("issue", euServices, "eu_business"),
+    ).toBe("issue");
+    expect(supplierInvoiceBookingMoment("manual", euGoods, "eu_business")).toBe(
+      "manual",
+    );
   });
 });

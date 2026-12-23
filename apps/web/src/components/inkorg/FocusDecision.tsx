@@ -53,7 +53,6 @@ import {
 } from "@/lib/inkorg/owner-paid";
 import type { PackageId } from "@/lib/modules/packages";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
-import { markPortStub } from "@/lib/port-stub";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { InvoiceExtractionResult } from "@/types";
@@ -798,12 +797,6 @@ export function FocusDecision({
           counterparty: decision.evidence.counterparty,
         }
       : null;
-  // Fortknox: the old pin's NewSupplierInvoiceDialog registers without settling until purchasing.delta.04.
-  if (open === "settle" && settleWith) {
-    markPortStub(
-      "src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx:settleWith",
-    );
-  }
 
   const evidence = decision.evidence;
   // A reading the AI provider could not take is said as such, not as "not read".

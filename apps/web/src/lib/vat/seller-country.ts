@@ -1,24 +1,56 @@
-/**
- * Stub of Accounted's src/lib/vat/seller-country.ts (vat.api.03): swedishVatNumberAbroad and the private helpers it
- * reads (vatNumberCountry, namedCountries and its patterns, countryEndingAddress, withoutTrailingContact,
- * withoutPostcode, countryOfLastPart), with their TS bodies, for lib/expenses/expense-claim-vat.ts. vat takes the
- * file over, with sellerCountry, countryFromAddress and looksForeign, when its web side lands.
- */
+// Web copy of Accounted's src/lib/vat/seller-country.ts (vat.api.03), whole at f55bc8614 since purchasing.delta.04, whose
+// supplier-invoice editor asks sellerCountry; the parts before it came with integrations_core.delta.03 and
+// documents.web.01.
 
+import { isKronorCurrency } from "@/lib/bookkeeping/currency-utils";
 import { isMalformedEuVatNumber } from "@/lib/invariants/vat-number";
+/**
+ * Where the seller of a purchase is, read off its document: Sweden, another
+ * EU country or outside the EU. It decides how the purchase's VAT is booked
+ * (Swedish input VAT, or omvänd betalningsskyldighet with the basis in ruta
+ * 21 or 22) and which supplier type a new supplier card gets.
+ *
+ * Deterministic, and in this order, the first that answers wins:
+ *   1. the VAT number's prefix (EL is Greece; XI, Northern Ireland, is the
+ *      United Kingdom, which is right for the services this decides), when
+ *      the number has its member state's format, except a Swedish number
+ *      beside an address that names another country (swedishVatNumberAbroad),
+ *      which decides nothing;
+ *   2. the IBAN's country;
+ *   3. a Swedish organisationsnummer (ten digits, the hyphen optional);
+ *   4. a country named in the address as read, by the names the country
+ *      pickers know (./country-codes.ts) in Swedish and English, the last
+ *      one named winning (an address ends with its country), and a US state,
+ *      by name or by its two letters, before a ZIP code.
+ * Nothing guessed beyond that: an unknown seller stays unknown, and whether
+ * it looks foreign (a foreign currency, an address that is not Swedish) is
+ * said apart, so the caller can ask the person.
+ *
+ * Pure and client-safe: the Inkorg's one click
+ * (lib/operations/inkorg-one-click.ts) and the supplier-invoice form's
+ * "Ny leverantör" read the same answer.
+ */
 import {
   COUNTRY_OPTIONS,
   countryCodeOfPrintedName,
   vatNumberCountryPrefix,
 } from "./country-codes";
+import { isEuMemberCountry } from "./eu-countries";
 
-// Added by documents.web.01 for the Inkorg's focus view (its seller-country chips, the one-click plan's types).
 export type SellerRegion = "se" | "eu" | "non_eu";
 
-export type SupplierTypeForRegion =
-  | "swedish_business"
-  | "eu_business"
-  | "non_eu_business";
+export type SellerCountrySource =
+  | "vat_number"
+  | "iban"
+  | "org_number"
+  | "address";
+
+export interface SellerCountry {
+  /** ISO 3166-1 alpha-2, or null when nothing on the document names one. */
+  country: string | null;
+  region: SellerRegion | null;
+  source: SellerCountrySource | null;
+}
 
 /** What the reading says about the seller, as far as the country goes (the extraction's supplier block fits). */
 export interface SellerIdentity {
@@ -28,7 +60,29 @@ export interface SellerIdentity {
   address?: string | null;
 }
 
+/** The supplier type each region registers as (suppliers.supplier_type). */
+export type SupplierTypeForRegion =
+  | "swedish_business"
+  | "eu_business"
+  | "non_eu_business";
+
 const SWEDEN = "SE";
+
+export function regionOfCountry(country: string): SellerRegion {
+  const code = country.toUpperCase();
+  if (code === SWEDEN) return "se";
+  return isEuMemberCountry(code) ? "eu" : "non_eu";
+}
+
+export function supplierTypeForRegion(
+  region: SellerRegion,
+): SupplierTypeForRegion {
+  if (region === "se") return "swedish_business";
+  return region === "eu" ? "eu_business" : "non_eu_business";
+}
+
+/** A Swedish organisationsnummer: ten digits, the hyphen before the last four optional (16 prefix allowed). */
+const SWEDISH_ORG_NUMBER = /^(?:16)?\d{6}-?\d{4}$/;
 
 /**
  * The country a VAT number's prefix names. A prefix with no digits after it is
@@ -48,6 +102,14 @@ function vatNumberCountry(vatNumber: string | null | undefined): string | null {
   if (prefix === "EL") return "GR";
   if (prefix === "XI") return "GB";
   return prefix;
+}
+
+function ibanCountry(iban: string | null | undefined): string | null {
+  const match = iban
+    ?.replace(/\s/g, "")
+    .toUpperCase()
+    .match(/^([A-Z]{2})\d{2}[A-Z0-9]{8,30}$/);
+  return match ? match[1] : null;
 }
 
 /**
@@ -162,13 +224,27 @@ const NAME_PATTERNS: ReadonlyArray<{ re: RegExp; code: string }> =
     code,
   }));
 
+/**
+ * The country an address names, or null. The last name in the text wins (an
+ * address ends with its country, and a street can be called Ireland Road);
+ * a name inside a longer one (Ireland in Northern Ireland) is never counted
+ * on its own.
+ */
+export function countryFromAddress(
+  address: string | null | undefined,
+): string | null {
+  const named = namedCountries(address);
+  if (named.length === 0) return null;
+  return named.reduce((last, one) => (one.at > last.at ? one : last)).code;
+}
+
 interface NamedCountry {
   at: number;
   end: number;
   code: string;
 }
 
-/** Every country the address names on its own, where it stands. */
+/** Every country the address names on its own, where it stands (see countryFromAddress). */
 function namedCountries(address: string | null | undefined): NamedCountry[] {
   const text = address?.trim();
   if (!text) return [];
@@ -274,7 +350,8 @@ function countryOfLastPart(text: string): string | null {
 }
 
 /**
- * The country other than Sweden that ends an address, or null. The name must
+ * The country other than Sweden that ends an address, or null. Stricter than
+ * countryFromAddress, since it overrules a Swedish VAT number: the name must
  * close the address (a postcode, a phone number, an e-mail or a web address
  * may follow), so a person or a street called after a country inside a
  * Swedish address ("c/o Israel Andersson", "Danmark 1, 755 91 Uppsala") is no
@@ -300,4 +377,67 @@ function countryEndingAddress(
   }
   const printed = countryOfLastPart(text);
   return printed && printed !== SWEDEN ? printed : null;
+}
+
+const UNKNOWN: SellerCountry = { country: null, region: null, source: null };
+
+/** The seller's country, by the order in the file comment. */
+export function sellerCountry(
+  identity: SellerIdentity | null | undefined,
+): SellerCountry {
+  if (swedishVatNumberAbroad(identity)) return { ...UNKNOWN };
+  const fromVat = vatNumberCountry(identity?.vatNumber);
+  if (fromVat)
+    return {
+      country: fromVat,
+      region: regionOfCountry(fromVat),
+      source: "vat_number",
+    };
+  const fromIban = ibanCountry(identity?.iban);
+  if (fromIban)
+    return {
+      country: fromIban,
+      region: regionOfCountry(fromIban),
+      source: "iban",
+    };
+  const org = identity?.orgNumber?.replace(/\s/g, "");
+  if (org && SWEDISH_ORG_NUMBER.test(org))
+    return { country: SWEDEN, region: "se", source: "org_number" };
+  const fromAddress = countryFromAddress(identity?.address);
+  if (fromAddress)
+    return {
+      country: fromAddress,
+      region: regionOfCountry(fromAddress),
+      source: "address",
+    };
+  return { ...UNKNOWN };
+}
+
+/**
+ * Whether an address reads as Swedish: a postnummer printed the Swedish way
+ * (three digits, a space, two), an SE- prefix, a Swedish street word, or a
+ * letter only Swedish (and its neighbours) prints.
+ */
+function looksSwedish(address: string): boolean {
+  return (
+    /\b\d{3} \d{2}\b/.test(address) ||
+    /\bSE-?\s?\d{3}\s?\d{2}\b/i.test(address) ||
+    /(?:gatan|vägen|väg|torget|gränd|allén|plan|backe)\b/i.test(address) ||
+    /[åäöÅÄÖ]/.test(address)
+  );
+}
+
+/**
+ * Whether the document looks like a foreign seller's although no country
+ * could be read: it is in a foreign currency, or it prints an address that
+ * does not read as Swedish. The caller asks the person then; it never
+ * decides the country.
+ */
+export function looksForeign(input: {
+  currency?: string | null;
+  address?: string | null;
+}): boolean {
+  if (!isKronorCurrency(input.currency ?? null)) return true;
+  const address = input.address?.trim();
+  return !!address && !looksSwedish(address);
 }

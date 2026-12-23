@@ -18,6 +18,7 @@ const form: SupplierInvoiceFormData = {
   currency: "SEK",
   exchange_rate: "",
   reverse_charge: false,
+  reverse_charge_kind: "",
   payment_reference: "",
   notes: "",
   payer: "unpaid",
@@ -104,6 +105,7 @@ describe("rounding-booking: the saved payload items", () => {
         uploadedDocumentId: undefined,
         defaultDims: {},
         canUseAccrual: false,
+        euSupplier: false,
       });
       expect(payload.items).toEqual(expected);
     },
@@ -139,6 +141,7 @@ describe("rounding-booking: the saved payload items", () => {
         uploadedDocumentId: undefined,
         defaultDims: {},
         canUseAccrual: false,
+        euSupplier: false,
       });
       // Reverse charge sends every line at vat_rate 0, the self-assessed rate defaulting to 25 %: the raw rate of the
       // adjustment never reaches the booking.

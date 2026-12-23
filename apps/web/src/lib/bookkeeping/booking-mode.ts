@@ -6,7 +6,8 @@ import { supplierInvoiceReverseChargeKind } from "./vat-entries";
  * invoiceBookingMoment, copied by parties.web.03 for SupplierInvoiceReviewContent; CustomerCreditNoteOriginal and
  * creditNoteNeedsJournalEntry, copied by invoicing.web.01 for the invoice detail page; supplierInvoiceRegistrationDate,
  * SupplierCreditNoteOriginal and supplierCreditBooksOriginalFirst, copied by purchasing.delta.01 for the supplier
- * invoice page. The cash-partial guard is server-side only.
+ * invoice page; supplierInvoiceBookingMoment, copied by purchasing.delta.04 for the supplier-invoice editor. The
+ * cash-partial guard is server-side only.
  *
  * #967 "Registrera men bokför inte": whether issuing an invoice (registering
  * a supplier invoice, sending a customer invoice) books it inline.
@@ -57,6 +58,41 @@ export function invoiceBookingMoment(
 ): InvoiceBookingMoment {
   if (booksInvoicesOnIssue(settings)) return "issue";
   return settings?.accounting_method === "cash" ? "payment" : "manual";
+}
+
+/**
+ * When THIS supplier invoice's registration verifikat is posted, from the
+ * company's moment (invoiceBookingMoment): the same, except that a
+ * unionsinternt förvärv av varor is booked at registration under
+ * kontantmetoden too.
+ *
+ * ML 2023:200 7 kap. 26 and 40 §§ put the output and the input moms of an
+ * EU goods acquisition in the period in which the invoice is issued, at the
+ * latest the period holding the 15th of the month after the acquisition,
+ * whatever method the buyer uses: 7 kap. 16 § lets the buyer report reverse
+ * charge at payment only under 16 kap. 6 and 8-16 §§ (services from abroad,
+ * domestic reverse charge), not 16 kap. 17 § (the EU goods acquisition). The
+ * invoice is booked whole, dated on the invoice date and linked through
+ * registration_journal_entry_id, the faktureringsmetod shape the kontantmetod
+ * year-end carry already uses: every payment, credit and cut-off door routes
+ * on that link, so the payment clears 2440 and nothing is booked twice. BFL
+ * 5 kap. 2 § only allows a kontantmetod company to wait for the payment; it
+ * never requires it. EU services keep the company's moment.
+ */
+export function supplierInvoiceBookingMoment(
+  companyMoment: InvoiceBookingMoment,
+  invoice: {
+    reverse_charge?: boolean | null;
+    reverse_charge_kind?: string | null;
+  },
+  supplierType: string | null | undefined,
+): InvoiceBookingMoment {
+  if (
+    companyMoment === "payment" &&
+    isEuGoodsAcquisition(invoice, supplierType)
+  )
+    return "issue";
+  return companyMoment;
 }
 
 /** The booked-ness signals on a customer invoice being credited. */

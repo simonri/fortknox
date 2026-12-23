@@ -73,22 +73,24 @@ const SUPPLIER = vi.hoisted(() => ({
   bankgiro: null,
   plusgiro: null,
 }));
+// One object, as the hook's memoised reads: the editor's effects run on a new suppliers array.
+const REFERENCE_DATA = vi.hoisted(() => ({
+  suppliers: [SUPPLIER],
+  refreshSuppliers: () => undefined,
+  suppliersLoaded: true,
+  accounts: [],
+  entityType: "aktiebolag",
+  accountingMethod: "accrual",
+  bookingMoment: "issue",
+  oreRoundingChoice: null,
+  setOreRounding: () => undefined,
+  dimensionsEnabled: false,
+  vatRegistered: true,
+  periods: [],
+  periodsLoaded: false,
+}));
 vi.mock("@/components/supplier-invoices/use-supplier-invoice-data", () => ({
-  useSupplierInvoiceData: () => ({
-    suppliers: [SUPPLIER],
-    refreshSuppliers: vi.fn(),
-    suppliersLoaded: true,
-    accounts: [],
-    entityType: "aktiebolag",
-    accountingMethod: "accrual",
-    bookingMoment: "issue",
-    oreRounding: false,
-    setOreRounding: vi.fn(),
-    dimensionsEnabled: false,
-    vatRegistered: true,
-    periods: [],
-    periodsLoaded: false,
-  }),
+  useSupplierInvoiceData: () => REFERENCE_DATA,
 }));
 
 type Route = (
@@ -194,10 +196,12 @@ describe("NewSupplierInvoiceDialog", () => {
         name: sv.supplier_invoice_editor.review_and_register,
       }),
     );
-    // No supplier yet: the always-enabled primary opens the supplier menu instead of posting.
-    expect(
-      await screen.findByRole("menuitem", { name: /Derome AB/ }),
-    ).toBeTruthy();
+    // No supplier yet: the always-enabled primary focuses the supplier field instead of posting.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByPlaceholderText("Sök leverantör"),
+      ),
+    );
     expect(calls().some(([, init]) => init?.method === "POST")).toBe(false);
   });
 
@@ -218,7 +222,24 @@ describe("NewSupplierInvoiceDialog", () => {
       if (path.startsWith("/supplier-invoices/exists"))
         return {
           status: 200,
-          body: { data: { exists: true, existing: { id: "si-9" } } },
+          body: {
+            data: {
+              exists: true,
+              existing: {
+                id: "si-9",
+                supplier_invoice_number: "4711",
+                arrival_number: 9,
+                invoice_date: "2026-02-01",
+                total: 1250,
+                currency: "SEK",
+                ore_rounding: false,
+                status: "paid",
+                voucher: { journal_entry_id: "je-1", label: "A71" },
+                payment: { state: "paid", paid_at: "2026-02-20" },
+              },
+              reference: null,
+            },
+          },
         };
       return undefined;
     });
@@ -242,7 +263,110 @@ describe("NewSupplierInvoiceDialog", () => {
         ),
       { timeout: 2000 },
     );
+    expect(
+      await screen.findByText(/används redan på verifikat A71/),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByText(sv.supplier_invoice_editor.duplicate_warning_link)
+        .getAttribute("href"),
+    ).toBe("/supplier-invoices/si-9");
   });
+
+  it("books the reading's row on prefillAccount and settles against the matched bank row in one request", async () => {
+    serve((path) => {
+      if (path === "/extensions/ext/invoice-inbox/items/item-1")
+        return {
+          status: 200,
+          body: {
+            data: {
+              id: "item-1",
+              extracted_data: extraction({
+                lineItems: [
+                  {
+                    description: "Virke",
+                    quantity: 1,
+                    unitPrice: 1000,
+                    lineTotal: 1000,
+                    vatRate: 25,
+                    accountSuggestion: null,
+                  },
+                ],
+                totals: { subtotal: 1000, vatAmount: 250, total: 1250 },
+              } as Partial<InvoiceExtractionResult>),
+              matched_supplier_id: "sup-1",
+              document_id: "doc-1",
+            },
+          },
+        };
+      if (path === "/inkorg/items/item-1/register-and-settle")
+        return {
+          status: 200,
+          body: {
+            data: {
+              supplier_invoice_id: "si-10",
+              arrival_number: 10,
+              settled: true,
+              settlement_error: null,
+            },
+          },
+        };
+      return undefined;
+    });
+    const onCreated = vi.fn();
+    mount(
+      <NewSupplierInvoiceDialog
+        open
+        inboxItemId="item-1"
+        prefillAccount="4010"
+        settleWith={{
+          transactionId: "tx-1",
+          date: "2026-03-05",
+          amount: -1250,
+          currency: "SEK",
+          counterparty: "DEROME",
+        }}
+        onOpenChange={vi.fn()}
+        onCreated={onCreated}
+      />,
+    );
+    expect(await screen.findByDisplayValue("4711")).toBeTruthy();
+    expect(
+      screen.getByText(/Betalningen kopplas till bankraden .*DEROME/),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sv.supplier_invoice_editor.register_and_mark_paid,
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sv.supplier_invoice_editor.review_dialog_confirm,
+      }),
+    );
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith("si-10"));
+    const post = calls().find(
+      ([path]) => path === "/inkorg/items/item-1/register-and-settle",
+    );
+    const body = JSON.parse(String(post?.[1]?.body));
+    expect(body.transaction_id).toBe("tx-1");
+    expect(body.invoice.supplier_invoice_number).toBe("4711");
+    expect(body.invoice.items).toEqual([
+      expect.objectContaining({
+        description: "Virke",
+        amount: 1000,
+        account_number: "4010",
+        vat_rate: 0.25,
+      }),
+    ]);
+    expect(
+      calls().some(
+        ([path, init]) =>
+          path === "/supplier-invoices" && init?.method === "POST",
+      ),
+    ).toBe(false);
+  });
+
   const WITH_DOCUMENT = (mime: string) =>
     serve((path) =>
       path === "/documents/doc-1"
