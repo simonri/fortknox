@@ -32,7 +32,8 @@ from api.transactions.bank_booking_state import lock_cash_account_booking_state
 log = structlog.get_logger("cash-accounts")
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
-_PG_WS = re.compile(r"\s")
+# Postgres's \s (en_US.utf8, libc). Python's also matches U+0085, U+001C-U+001F and the no-break spaces.
+_PG_WS = re.compile("[\\t\\n\\v\\f\\r \\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000]")
 _PAYEE_TIES = frozenset({"invoice-configuration", "invoice-default"})
 _PAYEE_COLUMNS = (
   "payee_iban",
