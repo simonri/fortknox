@@ -1,5 +1,5 @@
 """Ports of src/lib/bookkeeping/handlers/__tests__/cancel-accruals-on-origin-reversal.test.ts (3 cases) and
-unlearn-on-reversal.test.ts (19 cases), plus both consumers run by a real storno.
+unlearn-on-reversal.test.ts (18 cases), plus both consumers run by a real storno.
 
 The TS recorded its reads from a Supabase mock. Here the bank row, the verifikat and the VAT registration are rows, and
 api.bookkeeping.counterparty_templates.unlearn_counterparty_template is replaced, as the TS mocked it. "Reads nothing" is

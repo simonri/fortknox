@@ -1027,8 +1027,8 @@ tests,src/components/bookkeeping/__tests__/kontering-grid.test.ts,done,apps/web/
 files,src/components/bookkeeping/correction-negation.ts,done,apps/web/src/components/bookkeeping/correction-negation.ts; ported early by bookkeeping.delta.05 (CorrectionEntryDialog imports it)
 files,src/components/bookkeeping/__tests__/correction-negation.test.ts,done,apps/web/src/components/bookkeeping/correction-negation.test.ts; cases 11/11; ported early by bookkeeping.delta.05
 tests,src/components/bookkeeping/__tests__/correction-negation.test.ts,done,apps/web/src/components/bookkeeping/correction-negation.test.ts; cases 11/11; ported early by bookkeeping.delta.05
-files,src/lib/bookkeeping/kontering-amount-entry.ts,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.ts (whole file at the pin, by bookkeeping.delta.05 for KonteringLinesEditor); the api row stays with bookkeeping.api.14"
-files,src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,todo,"also web: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05), cases 19/19 (the JournalEntryForm balancingProposalSide door runs since bookkeeping.delta.06 closed); the api row stays with bookkeeping.api.14"
+files,src/lib/bookkeeping/kontering-amount-entry.ts,done,"web only: apps/web/src/lib/bookkeeping/kontering-amount-entry.ts (whole file at the pin, by bookkeeping.delta.05 for KonteringLinesEditor); nothing server-side imports it at f55bc8614"
+files,src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,done,web only: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05); cases 19/19 (the JournalEntryForm balancingProposalSide door runs since bookkeeping.delta.06 closed)
 files,src/lib/core/bookkeeping/correction-shape.ts,done,ported early by bookkeeping.delta.28: services/api/src/api/bookkeeping/correction_shape.py (whole file); also web: apps/web/src/lib/core/bookkeeping/correction-shape.ts (bookkeeping.delta.05)
 files,src/components/bookkeeping/upload-list.ts,done,apps/web/src/components/bookkeeping/upload-list.ts; ported early by bookkeeping.delta.05 (DocumentUploadZone imports it)
 files,src/components/bookkeeping/__tests__/upload-list.test.ts,done,apps/web/src/components/bookkeeping/upload-list.test.ts; cases 7/7; ported early by bookkeeping.delta.05
@@ -1241,7 +1241,7 @@ files,src/lib/bookkeeping/cash-account-busy.ts,done,ported early by bookkeeping.
 files,src/lib/bookkeeping/__tests__/cash-account-busy.test.ts,done,ported early by bookkeeping.delta.18: services/api/src/api/tests/bookkeeping/test_cash_account_busy.py; cases 6/6
 tests,src/lib/bookkeeping/__tests__/cash-account-busy.test.ts,done,ported early by bookkeeping.delta.18: services/api/src/api/tests/bookkeeping/test_cash_account_busy.py; cases 6/6
 chunks,bookkeeping.delta.18,done,11 of 11 rows closed in 2 parts
-files,src/lib/bookkeeping/gross-split.ts,todo,"ported early in part by bookkeeping.delta.18: splitGrossVat, grossVat, HIGHEST_VAT_RATE, maxVatInGross and vatWithinGrossCeiling in services/api/src/api/bookkeeping/gross_split.py statedVatFitsRate and rateOfStatedVat by bookkeeping.delta.19; also web: apps/web/src/lib/bookkeeping/gross-split.ts (the whole file at f55bc8614)"
+files,src/lib/bookkeeping/gross-split.ts,done,services/api/src/api/bookkeeping/gross_split.py (whole file; the first parts by bookkeeping.delta.18 and .19); also web: apps/web/src/lib/bookkeeping/gross-split.ts (the whole file at f55bc8614)
 files,src/lib/bookkeeping/skatteverket-payment.ts,done,ported early by bookkeeping.delta.19: services/api/src/api/bookkeeping/skatteverket_payment.py (whole file)
 tests,src/lib/bookkeeping/__tests__/skatteverket-payment.test.ts,done,ported early by bookkeeping.delta.19: services/api/src/api/tests/bookkeeping/test_skatteverket_payment.py; cases 7/7
 files,src/lib/bookkeeping/__tests__/skatteverket-payment.test.ts,done,ported early by bookkeeping.delta.19: services/api/src/api/tests/bookkeeping/test_skatteverket_payment.py; cases 7/7
@@ -1569,3 +1569,39 @@ stubs,api.bookkeeping.credit_note_state.is_credit_note_document,done,ported: ser
 stubs,web:apps/web/src/lib/bookkeeping/bank-leg.ts,done,ported whole: apps/web/src/lib/bookkeeping/bank-leg.ts
 stubs,web:apps/web/src/lib/bookkeeping/counterparty-template-format.ts,done,the web copy of the whole file stays: apps/web/src/lib/bookkeeping/counterparty-template-format.ts
 stubs,"web:apps/web/src/lib/bookkeeping/credit-note-state.ts isCreditNoteDocument,isSettledCreditNote",done,the web copy of the row predicates stays: apps/web/src/lib/bookkeeping/credit-note-state.ts
+files,src/lib/bookkeeping/customer-receivable-lines.ts,done,services/api/src/api/bookkeeping/customer_receivable_lines.py
+files,src/lib/bookkeeping/feed-row-coverage.ts,done,services/api/src/api/bookkeeping/feed_row_coverage.py
+files,src/lib/bookkeeping/fx-settlement.ts,done,services/api/src/api/bookkeeping/fx_settlement.py; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py
+files,src/lib/bookkeeping/handlers/cancel-accruals-on-origin-reversal.ts,done,"services/api/src/api/bookkeeping/reversal_handlers.py, subscribed in api/events/registry.py; also covered by a real storno in services/api/src/api/tests/bookkeeping/test_reversal_handlers.py"
+files,src/lib/bookkeeping/handlers/unlearn-on-reversal.ts,done,"services/api/src/api/bookkeeping/reversal_handlers.py, subscribed in api/events/registry.py; also covered by a real storno in services/api/src/api/tests/bookkeeping/test_reversal_handlers.py"
+files,src/lib/bookkeeping/invoice-business-events.ts,done,services/api/src/api/bookkeeping/invoice_business_events.py; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py; mapping_version is the stub of bookkeeping.api.18
+files,src/lib/bookkeeping/invoice-clearing.ts,done,services/api/src/api/bookkeeping/invoice_clearing.py
+files,src/lib/bookkeeping/ledger-balance.ts,done,services/api/src/api/bookkeeping/ledger_balance.py; tested by services/api/src/api/tests/bookkeeping/test_ledger_balance.py
+files,src/lib/bookkeeping/ledger-business-events.ts,done,services/api/src/api/bookkeeping/ledger_business_events.py; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py
+files,src/lib/bookkeeping/__tests__/customer-receivable-lines.test.ts,done,"services/api/src/api/tests/bookkeeping/test_customer_receivable_lines.py; cases 10/10 (the moms ruta case needs_stub on api.vat.moms_box_mapping.get_box_for_account, vat.api.01)"
+tests,src/lib/bookkeeping/__tests__/customer-receivable-lines.test.ts,done,"services/api/src/api/tests/bookkeeping/test_customer_receivable_lines.py; cases 10/10 (the moms ruta case needs_stub on api.vat.moms_box_mapping.get_box_for_account, vat.api.01)"
+files,src/lib/bookkeeping/__tests__/feed-row-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_feed_row_coverage.py; cases 13/13; plus the refusal over real verifikat
+tests,src/lib/bookkeeping/__tests__/feed-row-coverage.test.ts,done,services/api/src/api/tests/bookkeeping/test_feed_row_coverage.py; cases 13/13; plus the refusal over real verifikat
+files,src/lib/bookkeeping/__tests__/fx-settlement.test.ts,done,services/api/src/api/tests/bookkeeping/test_fx_settlement.py; cases 11/11
+tests,src/lib/bookkeeping/__tests__/fx-settlement.test.ts,done,services/api/src/api/tests/bookkeeping/test_fx_settlement.py; cases 11/11
+files,src/lib/bookkeeping/__tests__/gross-split.test.ts,done,services/api/src/api/tests/bookkeeping/test_gross_split.py; cases 29/29
+tests,src/lib/bookkeeping/__tests__/gross-split.test.ts,done,services/api/src/api/tests/bookkeeping/test_gross_split.py; cases 29/29
+files,src/lib/bookkeeping/__tests__/invoice-clearing.test.ts,done,services/api/src/api/tests/bookkeeping/test_invoice_clearing.py; cases 2/2
+tests,src/lib/bookkeeping/__tests__/invoice-clearing.test.ts,done,services/api/src/api/tests/bookkeeping/test_invoice_clearing.py; cases 2/2
+files,src/lib/bookkeeping/__tests__/kontantmetod-carry-guard.test.ts,done,"services/api/src/api/tests/bookkeeping/test_kontantmetod_carry_guard.py; cases 12/12, on real rows"
+tests,src/lib/bookkeeping/__tests__/kontantmetod-carry-guard.test.ts,done,"services/api/src/api/tests/bookkeeping/test_kontantmetod_carry_guard.py; cases 12/12, on real rows"
+tests,src/lib/bookkeeping/__tests__/kontering-amount-entry.test.ts,done,web only: apps/web/src/lib/bookkeeping/kontering-amount-entry.test.ts (bookkeeping.delta.05); cases 19/19 (the JournalEntryForm balancingProposalSide door runs since bookkeeping.delta.06 closed)
+files,src/lib/bookkeeping/handlers/__tests__/cancel-accruals-on-origin-reversal.test.ts,done,services/api/src/api/tests/bookkeeping/test_reversal_handlers.py; cases 3/3
+tests,src/lib/bookkeeping/handlers/__tests__/cancel-accruals-on-origin-reversal.test.ts,done,services/api/src/api/tests/bookkeeping/test_reversal_handlers.py; cases 3/3
+files,src/lib/bookkeeping/handlers/__tests__/unlearn-on-reversal.test.ts,done,"services/api/src/api/tests/bookkeeping/test_reversal_handlers.py; cases 18/18, on real rows"
+tests,src/lib/bookkeeping/handlers/__tests__/unlearn-on-reversal.test.ts,done,"services/api/src/api/tests/bookkeeping/test_reversal_handlers.py; cases 18/18, on real rows"
+files,src/lib/bookkeeping/ledger-coverage.ts,done,"services/api/src/api/bookkeeping/ledger_coverage.py; whole file, ported early by bookkeeping.api.14 for feed-row-coverage; its test stays with bookkeeping.api.15"
+files,src/lib/bookkeeping/migration-coverage-end.ts,done,"services/api/src/api/bookkeeping/migration_coverage_end.py; whole file, ported early by bookkeeping.api.14 for feed-row-coverage"
+files,src/lib/bookkeeping/sie-import-in-place.ts,done,"services/api/src/api/bookkeeping/sie_import_in_place.py (SIE_IMPORT_IN_PLACE_SQL, the condition as SQL); whole file, ported early by bookkeeping.api.14 for feed-row-coverage"
+files,src/lib/posting/kinds.ts,done,"services/api/src/api/bookkeeping/posting_kinds.py; whole file, ported early by bookkeeping.api.14 for ledger-business-events; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py; its test stays with bookkeeping.api.18"
+files,src/lib/bookkeeping/payout-fee-lines.ts,todo,ported early in part by bookkeeping.api.14: payoutBankAmount in services/api/src/api/bookkeeping/payout_fee_lines.py; the rest stays with bookkeeping.api.15
+stubs,api.bookkeeping.customer_receivable_lines.is_customer_receivable_account,done,ported: services/api/src/api/bookkeeping/customer_receivable_lines.py
+stubs,api.bookkeeping.gross_split.net_vat,done,ported: services/api/src/api/bookkeeping/gross_split.py
+stubs,api.bookkeeping.fx_settlement.fx_deviation_too_large,done,ported: services/api/src/api/bookkeeping/fx_settlement.py
+stubs,api.bookkeeping.fx_settlement.FX_SAME_DOCUMENT_LIMIT,done,ported: services/api/src/api/bookkeeping/fx_settlement.py
+chunks,bookkeeping.api.14,done,"all rows closed in 2 parts; mapping_version and link_basis_columns stay stubs of bookkeeping.api.18, get_box_for_account of vat.api.01"

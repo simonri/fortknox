@@ -161,7 +161,9 @@ async def test_over_real_verifikat_the_hand_entered_one_and_the_migrated_ledger_
   [migrated] = await covered_feed_rows(session, s.company_id, rows, lambda _: "1687")
   assert (migrated["covered_through"], migrated["covered_by"], migrated["transaction_ids"]) == ("2026-05-20", "migrated_ledger", ["held", "after"])
   await session.execute(text("SET LOCAL session_replication_role = replica"))
-  await session.execute(text("UPDATE sie_imports SET job_kind = 'import', job_state = 'undoing', job_phase = 'finalize' WHERE company_id = :c"), {"c": s.company_id})
+  await session.execute(
+    text("UPDATE sie_imports SET job_kind = 'import', job_state = 'undoing', job_phase = 'finalize' WHERE company_id = :c"), {"c": s.company_id}
+  )
   assert await covered_feed_rows(session, s.company_id, rows, lambda _: "1687") == []
 
 
@@ -170,7 +172,7 @@ class TestCoveredDayReason:
     reason = covered_day_reason(MIGRATED)
     assert reason["sv"] == (
       "Bokföringen du importerade från ditt förra program når till och med 2026-10-15 (dess sista verifikat). "
-      "Transaktioner som hämtats till konto 1686 räknas som redan bokförda där till och med den dagen."
+      + "Transaktioner som hämtats till konto 1686 räknas som redan bokförda där till och med den dagen."
     )
     assert "reaches 2026-10-15 (its last imported verifikat, on any account)" in reason["en"]
 

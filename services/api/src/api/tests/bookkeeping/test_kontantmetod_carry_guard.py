@@ -27,8 +27,8 @@ CARRY_LINES = [dr("1510", 1250), cr("3001", 1000), cr("2611", 250)]
 
 
 class Carried:
-  def __init__(self, books: Books) -> None:
-    self.books, self.session, self.s = books, books.session, books.s
+  def __init__(self, seeded: Books) -> None:
+    self.books, self.session, self.s = seeded, seeded.session, seeded.s
 
   async def carry(self, *, source_type: str = "year_end") -> None:
     await self.books.entry(

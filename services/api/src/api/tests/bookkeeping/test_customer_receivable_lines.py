@@ -35,11 +35,13 @@ class TestIsCustomerReceivableAccount:
 
 class TestCustomerReceivableLines:
   def test_rounds_to_the_ore_trims_the_text_and_falls_back_to_the_default_text(self) -> None:
-    assert customer_receivable_lines([
-      {"account": "1510", "amount": Decimal("1250.004"), "description": "  Faktura 9001  "},
-      {"account": "1510", "amount": Decimal("99.995")},
-      {"account": "1510", "amount": 10, "description": "   "},
-    ]) == [
+    assert customer_receivable_lines(
+      [
+        {"account": "1510", "amount": Decimal("1250.004"), "description": "  Faktura 9001  "},
+        {"account": "1510", "amount": Decimal("99.995")},
+        {"account": "1510", "amount": 10, "description": "   "},
+      ]
+    ) == [
       {"account": "1510", "amount": 1250, "description": "Faktura 9001"},
       {"account": "1510", "amount": 100, "description": CUSTOMER_RECEIVABLE_DEFAULT_DESCRIPTION},
       {"account": "1510", "amount": 10, "description": CUSTOMER_RECEIVABLE_DEFAULT_DESCRIPTION},

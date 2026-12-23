@@ -63,8 +63,7 @@ async def ledger_coverage(session: AsyncSession, company_id: UUID | str, settlem
       entry_columns="entry_date, voucher_series, voucher_number",
       line_columns="account_number",
       filter_entries=lambda q: (
-        q
-        .eq("company_id", company_id)
+        q.eq("company_id", company_id)
         .eq("status", "posted")
         .eq("source_type", "manual")
         # Written by hand, not made to book bank or feed rows.

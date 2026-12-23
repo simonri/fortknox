@@ -23,8 +23,14 @@ from api.bookkeeping.ledger_business_events import (
   voucher_correction_business_event,
   voucher_storno_business_event,
 )
-from api.bookkeeping.posting_kinds import BUSINESS_EVENT_KIND_PATTERN, BUSINESS_EVENT_KINDS, KIND_BY_SOURCE_TYPE, KINDS_WITHOUT_SOURCE_TYPE
-from api.bookkeeping.posting_kinds import is_business_event_kind, kind_for_source_type
+from api.bookkeeping.posting_kinds import (
+  BUSINESS_EVENT_KIND_PATTERN,
+  BUSINESS_EVENT_KINDS,
+  KIND_BY_SOURCE_TYPE,
+  KINDS_WITHOUT_SOURCE_TYPE,
+  is_business_event_kind,
+  kind_for_source_type,
+)
 
 _KEYS = {
   "linkBasis": "link_basis",
@@ -78,9 +84,7 @@ class TestInvoiceBusinessEvents:
     assert_parity(port, parity_fixture("bookkeeping/api14_invoice_registration_event.expected.json.gz"))
 
   def test_credit_note_matches_ts(self, parity_fixture, assert_parity) -> None:
-    assert_parity(
-      credit_note_business_event, parity_fixture("bookkeeping/api14_credit_note_event.expected.json.gz"), args=lambda a: [a[0], _context(a[1])]
-    )
+    assert_parity(credit_note_business_event, parity_fixture("bookkeeping/api14_credit_note_event.expected.json.gz"), args=lambda a: [a[0], _context(a[1])])
 
   def test_payment_matches_ts(self, parity_fixture, assert_parity) -> None:
     def args(a: list[Any]) -> list[Any]:
@@ -114,9 +118,7 @@ class TestLedgerBusinessEvents:
     events = correction_business_events(entry_id="je-1", occurred_on=lambda: "2026-05-02", link_basis=link_basis, mapping_version=lambda: "rule@1")
     assert asked == []
     assert events.storno_event() == voucher_storno_business_event(entry_id="je-1", occurred_on="2026-05-02", link_basis=basis)
-    assert events.correction_event() == voucher_correction_business_event(
-      entry_id="je-1", occurred_on="2026-05-02", link_basis=basis, mapping_version="rule@1"
-    )
+    assert events.correction_event() == voucher_correction_business_event(entry_id="je-1", occurred_on="2026-05-02", link_basis=basis, mapping_version="rule@1")
 
 
 class TestPostingKinds:

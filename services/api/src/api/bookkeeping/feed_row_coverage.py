@@ -106,20 +106,26 @@ def covered_day_message(covered: Sequence[CoveredFeedRows], row_count: int) -> B
   rest = row_count - count
   parts = [covered_day_reason(c) for c in covered]
   if row_count == 1:
-    parts.append({
-      "sv": "Det gäller den här raden. Länka den till verifikatet som innehåller den eller ignorera den, i stället för att bokföra den igen.",
-      "en": "That holds for this row. Link it to the verifikat that holds it or ignore it instead of booking it again.",
-    })
+    parts.append(
+      {
+        "sv": "Det gäller den här raden. Länka den till verifikatet som innehåller den eller ignorera den, i stället för att bokföra den igen.",
+        "en": "That holds for this row. Link it to the verifikat that holds it or ignore it instead of booking it again.",
+      }
+    )
   else:
-    parts.append({
-      "sv": f"Det gäller {f'{count} av {row_count} rader' if rest > 0 else 'alla rader'} i urvalet. "
-      + "Länka dem till verifikatet som innehåller dem eller ignorera dem, i stället för att skapa ett nytt samlingsverifikat.",
-      "en": f"That holds for {f'{count} of the {row_count} selected rows' if rest > 0 else 'every selected row'}. "
-      + "Link them to the verifikat that holds them or ignore them instead of creating a new samlingsverifikat.",
-    })
+    parts.append(
+      {
+        "sv": f"Det gäller {f'{count} av {row_count} rader' if rest > 0 else 'alla rader'} i urvalet. "
+        + "Länka dem till verifikatet som innehåller dem eller ignorera dem, i stället för att skapa ett nytt samlingsverifikat.",
+        "en": f"That holds for {f'{count} of the {row_count} selected rows' if rest > 0 else 'every selected row'}. "
+        + "Link them to the verifikat that holds them or ignore them instead of creating a new samlingsverifikat.",
+      }
+    )
   if rest > 0:
-    parts.append({
-      "sv": f"De övriga {rest} berörs inte och kan bokföras för sig.",
-      "en": f"The other {rest} are not affected and can be booked on their own.",
-    })
+    parts.append(
+      {
+        "sv": f"De övriga {rest} berörs inte och kan bokföras för sig.",
+        "en": f"The other {rest} are not affected and can be booked on their own.",
+      }
+    )
   return {"sv": " ".join(p["sv"] for p in parts), "en": " ".join(p["en"] for p in parts)}
