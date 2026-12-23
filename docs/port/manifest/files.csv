@@ -8646,12 +8646,12 @@ src/lib/legal/subprocessors.ts,lib,api,189,workspace,workspace.api.02,todo,
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,api,125,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,api,142,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,api,311,bookkeeping,bookkeeping.api.17,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
-src/lib/links/__tests__/record-links.test.ts,test,api,253,bookkeeping,bookkeeping.api.18,todo,
-src/lib/links/__tests__/voucher-links.test.ts,test,api,98,bookkeeping,bookkeeping.api.18,todo,
+src/lib/links/__tests__/record-links.test.ts,test,api,253,bookkeeping,bookkeeping.api.18,done,"services/api/src/api/tests/bookkeeping/test_record_links.py; cases 13/13 on real rows, plus 5 (bounds, supplier payments, inbox items, set-offs)"
+src/lib/links/__tests__/voucher-links.test.ts,test,api,98,bookkeeping,bookkeeping.api.18,done,"services/api/src/api/tests/bookkeeping/test_voucher_links.py; cases 4/4 on real rows, plus the cap"
 src/lib/links/link-basis.ts,lib,api,213,bookkeeping,bookkeeping.api.17,done,services/api/src/api/bookkeeping/link_basis.py; parity test_parity_bookkeeping_api17_part2.py; also web: apps/web/src/lib/links/link-basis.ts (the vocabulary the browser reads)
-src/lib/links/record-links.ts,lib,api,499,bookkeeping,bookkeeping.api.18,todo,
+src/lib/links/record-links.ts,lib,api,499,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/record_links.py (whole file); callers are the agent record read and documents' document read
 src/lib/links/stamp.ts,lib,api,31,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/link_stamp.py; ported early by bookkeeping.api.17; committingOperationId is a behaving stub of agent.api.24
-src/lib/links/voucher-links.ts,lib,api,195,bookkeeping,bookkeeping.api.18,todo,
+src/lib/links/voucher-links.ts,lib,api,195,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/voucher_links.py (whole file; VoucherLinkSchema is the pydantic VoucherLink); callers are gnubok_get_record and v1 GET journal-entries/{id}
 src/lib/lists/__tests__/collect-pages.test.ts,test,api,92,web_shell,web_shell.api.02,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,api,71,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/lists/collect-pages.ts,lib,api,61,web_shell,web_shell.api.02,done,apps/web/src/lib/lists/collect-pages.ts (verbatim; the server routes that cap at MAX_ROWS_PER_REQUEST are their modules' ports)
@@ -9378,19 +9378,19 @@ src/lib/pos-sales/service.ts,lib,api,461,webshops,webshops.api.06,todo,
 src/lib/pos-sales/settings.ts,lib,api,136,webshops,webshops.api.07,todo,
 src/lib/pos-sales/sync.ts,lib,api,405,webshops,webshops.api.07,todo,
 src/lib/pos-sales/types.ts,lib,api,95,webshops,webshops.api.07,todo,
-src/lib/posting/__tests__/category-children.test.ts,test,api,142,bookkeeping,bookkeeping.api.18,todo,
-src/lib/posting/__tests__/evidence-and-projection.test.ts,test,api,117,bookkeeping,bookkeeping.api.18,todo,
-src/lib/posting/__tests__/ledger-adapter.test.ts,test,api,170,bookkeeping,bookkeeping.api.18,todo,
+src/lib/posting/__tests__/category-children.test.ts,test,api,142,bookkeeping,bookkeeping.api.18,todo,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 4/9 by part 1 (isBusinessEventCategory); the buildRow and port cases are part 2's (port.ts)
+src/lib/posting/__tests__/evidence-and-projection.test.ts,test,api,117,bookkeeping,bookkeeping.api.18,todo,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py; cases 4/8 by part 1 (evidence); the projectBusinessEvent cases are part 2's (project.ts)
+src/lib/posting/__tests__/ledger-adapter.test.ts,test,api,170,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)
 src/lib/posting/__tests__/port.test.ts,test,api,656,bookkeeping,bookkeeping.api.18,todo,
-src/lib/posting/__tests__/registries.test.ts,test,api,202,bookkeeping,bookkeeping.api.18,todo,
+src/lib/posting/__tests__/registries.test.ts,test,api,202,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
 src/lib/posting/__tests__/sql-posting-doors.rpc-input.json,test,api,2543,bookkeeping,bookkeeping.api.18,todo,
 src/lib/posting/__tests__/sql-posting-doors.rpc-input.test.ts,test,api,520,bookkeeping,bookkeeping.api.18,todo,
-src/lib/posting/categories.ts,lib,api,131,bookkeeping,bookkeeping.api.18,todo,"ported early in part by bookkeeping.delta.22: BUSINESS_EVENT_CATEGORIES, categoryForTransactionCategory and categoryForTemplateGroup in services/api/src/api/bookkeeping/posting_categories.py; isBusinessEventCategory and its pattern wait for purchase-categories.ts"
-src/lib/posting/evidence.ts,lib,api,84,bookkeeping,bookkeeping.api.18,todo,
+src/lib/posting/categories.ts,lib,api,131,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/posting_categories.py (whole file; portCategoryFor and isPurchaseCategoryCode are behaving stubs of purchasing.api.07); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
+src/lib/posting/evidence.ts,lib,api,84,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/business_event_evidence.py (whole file); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
 src/lib/posting/kinds.ts,lib,api,146,bookkeeping,bookkeeping.api.18,done,"services/api/src/api/bookkeeping/posting_kinds.py; whole file, ported early by bookkeeping.api.14 for ledger-business-events; parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api14.py; its test stays with bookkeeping.api.18"
-src/lib/posting/ledger-adapter.ts,lib,api,153,bookkeeping,bookkeeping.api.18,todo,
+src/lib/posting/ledger-adapter.ts,lib,api,153,bookkeeping,bookkeeping.api.18,done,"services/api/src/api/bookkeeping/posting_ledger_adapter.py (whole file; no caller until port.ts, part 2)"
 src/lib/posting/mapping-version.ts,lib,api,160,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/mapping_version.py; ported early by bookkeeping.api.17; parity test_parity_bookkeeping_api17_part2.py; currentAppVersion is a behaving stub of reports.api.02
-src/lib/posting/mode.ts,lib,api,39,bookkeeping,bookkeeping.api.18,todo,
+src/lib/posting/mode.ts,lib,api,39,bookkeeping,bookkeeping.api.18,done,services/api/src/api/bookkeeping/posting_mode.py (whole file; POSTING_EVENTS is the setting FORTKNOX_POSTING_EVENTS); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
 src/lib/posting/port.ts,lib,api,369,bookkeeping,bookkeeping.api.18,todo,
 src/lib/posting/project.ts,lib,api,81,bookkeeping,bookkeeping.api.18,todo,
 src/lib/posting/store.ts,lib,api,131,bookkeeping,bookkeeping.api.18,todo,

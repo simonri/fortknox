@@ -3629,8 +3629,8 @@ src/lib/legal/__tests__/data-choices-store.test.ts,test,workspace,11,124,todo,
 src/lib/links/__tests__/link-basis-coverage.test.ts,test,bookkeeping,4,125,done,services/api/src/api/tests/bookkeeping/test_link_basis_coverage.py; cases 4/4 (the SQL half reads pg_proc and pg_constraint; the writers still at the previous pin are listed with their owner module)
 src/lib/links/__tests__/link-basis.test.ts,test,bookkeeping,16,142,done,services/api/src/api/tests/bookkeeping/test_link_basis.py; cases 16/16 (the one inside runInOperationCommit needs_stub agent.api.24; the stamp over a faked operation runs)
 src/lib/links/__tests__/link-writer-scan.ts,test,bookkeeping,0,311,done,services/api/src/api/tests/bookkeeping/link_writer_scan.py (Python AST over SQL text)
-src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,todo,
-src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,todo,
+src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,done,"services/api/src/api/tests/bookkeeping/test_record_links.py; cases 13/13 on real rows, plus 5 (bounds, supplier payments, inbox items, set-offs)"
+src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,done,"services/api/src/api/tests/bookkeeping/test_voucher_links.py; cases 4/4 on real rows, plus the cap"
 src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
 src/lib/measures/__tests__/explain-year-end.test.ts,test,reports,2,59,todo,
@@ -3996,11 +3996,11 @@ src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,webshops,12,213,todo,
 src/lib/pos-sales/__tests__/service.test.ts,test,webshops,14,261,todo,
 src/lib/pos-sales/__tests__/settings.test.ts,test,webshops,6,73,todo,
 src/lib/pos-sales/__tests__/sync.test.ts,test,webshops,14,341,todo,
-src/lib/posting/__tests__/category-children.test.ts,test,bookkeeping,9,142,todo,
-src/lib/posting/__tests__/evidence-and-projection.test.ts,test,bookkeeping,8,117,todo,
-src/lib/posting/__tests__/ledger-adapter.test.ts,test,bookkeeping,9,170,todo,
+src/lib/posting/__tests__/category-children.test.ts,test,bookkeeping,9,142,todo,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 4/9 by part 1 (isBusinessEventCategory); the buildRow and port cases are part 2's (port.ts)
+src/lib/posting/__tests__/evidence-and-projection.test.ts,test,bookkeeping,8,117,todo,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py; cases 4/8 by part 1 (evidence); the projectBusinessEvent cases are part 2's (project.ts)
+src/lib/posting/__tests__/ledger-adapter.test.ts,test,bookkeeping,9,170,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)
 src/lib/posting/__tests__/port.test.ts,test,bookkeeping,37,656,todo,
-src/lib/posting/__tests__/registries.test.ts,test,bookkeeping,10,202,todo,
+src/lib/posting/__tests__/registries.test.ts,test,bookkeeping,10,202,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
 src/lib/posting/__tests__/sql-posting-doors.rpc-input.test.ts,test,bookkeeping,2,520,todo,
 src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
 src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,todo,

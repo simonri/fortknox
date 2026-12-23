@@ -2,11 +2,16 @@
 neutral keys saying what the money was for without naming a BAS account. Sweden-only keys carry the se. prefix. Keys
 are never renamed or removed (events are kept seven years, BFL 7 kap.).
 
-Ported early by bookkeeping.delta.22, whose transaction_business_event files a bank line under its transaction
-category. isBusinessEventCategory (which reads purchasing's purchase-categories.ts) comes with api.18.
+A key has children: the inbox's purchase categories (purchase_categories.py), '<key>.<item>' such as
+expense.software.saas. An event stores the finest key its producer knows, a key of this list or a known child of one
+(is_business_event_category), and its key here is the child without its last segment.
 """
 
+import re
 from dataclasses import dataclass
+from typing import Any
+
+from api.supplier_invoices.purchase_categories import is_purchase_category_code, port_category_for
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,8 +66,20 @@ BUSINESS_EVENT_CATEGORIES: tuple[BusinessEventCategoryDefinition, ...] = (
   _C("expense.fees", "Fees, royalties and memberships"),
 )
 
+# The shape business_events_category_check enforces.
+BUSINESS_EVENT_CATEGORY_PATTERN = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\Z")
+
+_KEYS = frozenset(c.key for c in BUSINESS_EVENT_CATEGORIES)
 _BY_TRANSACTION_CATEGORY = {t: c.key for c in BUSINESS_EVENT_CATEGORIES for t in c.transaction_categories}
 _BY_TEMPLATE_GROUP = {g: c.key for c in BUSINESS_EVENT_CATEGORIES for g in c.template_groups}
+
+
+def is_business_event_category(value: Any) -> bool:
+  """isBusinessEventCategory: a key of the closed list, or a purchase code of the current list whose parent is a key
+  here. An unknown child, or a known item under another parent (expense.travel.saas), is refused."""
+  if not isinstance(value, str):
+    return False
+  return value in _KEYS or (is_purchase_category_code(value) and port_category_for(value) in _KEYS)
 
 
 def category_for_transaction_category(category: str | None) -> str | None:

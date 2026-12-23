@@ -347,3 +347,5 @@ api.reports.vat_declaration_checks.run_vat_declaration_checks,reports,bookkeepin
 api.transactions.booking_duplicate.is_bank_range_account,banking,bookkeeping.api.16,"src/lib/transactions/booking-duplicate-detection.ts:isBankRangeAccount (behaving stub: the TS body, pinned by test_parity_bookkeeping_api16.py)"
 api.agent.commit_scope.committing_operation_id,agent,bookkeeping.api.17,"src/lib/pending-operations/commit-scope.ts:committingOperationId (behaving stub: None, no approval runs until run_in_operation_commit is ported)"
 api.reports.service.current_app_version,reports,bookkeeping.api.17,"src/lib/reports/app-version.ts:currentAppVersion (behaving stub: the TS body, moved from api.common.endpoints.app_version)"
+api.supplier_invoices.purchase_categories.is_purchase_category_code,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:isPurchaseCategoryCode (behaving stub, the TS body over the codes)"
+api.supplier_invoices.purchase_categories.port_category_for,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:portCategoryFor (behaving stub, the TS body)"

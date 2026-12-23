@@ -1298,7 +1298,7 @@ stubs,api.bookkeeping.rot_rut_entries.RotRutPayoutLeg,done,read by build_rot_rut
 stubs,api.bookkeeping.supplier_invoice_registration_lines.group_vat_by_rate,done,ported early by bookkeeping.delta.22 part 2: services/api/src/api/bookkeeping/supplier_invoice_registration_lines.py
 stubs,"api.bookkeeping.template_library.lines_without_dimensions,library_lines_touch_skattekonto,library_lines_for_skattekonto",done,the file is at f55bc8614 by bookkeeping.delta.22 part 2: services/api/src/api/bookkeeping/template_library.py
 chunks,bookkeeping.delta.22,done,16 of 16 rows closed
-files,src/lib/posting/categories.ts,todo,"ported early in part by bookkeeping.delta.22: BUSINESS_EVENT_CATEGORIES, categoryForTransactionCategory and categoryForTemplateGroup in services/api/src/api/bookkeeping/posting_categories.py; isBusinessEventCategory and its pattern wait for purchase-categories.ts"
+files,src/lib/posting/categories.ts,done,services/api/src/api/bookkeeping/posting_categories.py (whole file; portCategoryFor and isPurchaseCategoryCode are behaving stubs of purchasing.api.07); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
 files,src/lib/core/bookkeeping/__tests__/correct-entry-half-ore.tool.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_correct_entry_half_ore.py; cases 1/1; bookkeeping.delta.23
 files,src/lib/core/bookkeeping/__tests__/correct-entry-locked-year.tool.test.ts,done,"new at f55bc8614; services/api/src/api/tests/bookkeeping/test_correct_entry_locked_year.py; cases 2/2, green since bookkeeping.delta.28; bookkeeping.delta.23"
 files,src/lib/core/bookkeeping/__tests__/journal-entry-references-batch-match.test.ts,done,new at f55bc8614; services/api/src/api/tests/bookkeeping/test_journal_entry_references_batch_match.py; cases 3/3 (every invoice of a full batch named; the gateway URL limit and its request counts have no counterpart in SQL); bookkeeping.delta.23
@@ -1757,3 +1757,21 @@ stubs,api.bookkeeping.voucher_owner.resolve_voucher_owner,done,ported: services/
 stubs,api.bookkeeping.service.is_company_folder_object,done,ported: services/api/src/api/bookkeeping/storage_key.py (bookkeeping.delta.28)
 stubs,api.bookkeeping.link_basis.link_basis_for_reconciliation_method,done,ported: services/api/src/api/bookkeeping/link_basis.py
 chunks,bookkeeping.api.17,done,
+files,src/lib/links/record-links.ts,done,services/api/src/api/bookkeeping/record_links.py (whole file); callers are the agent record read and documents' document read
+files,src/lib/links/voucher-links.ts,done,services/api/src/api/bookkeeping/voucher_links.py (whole file; VoucherLinkSchema is the pydantic VoucherLink); callers are gnubok_get_record and v1 GET journal-entries/{id}
+files,src/lib/posting/evidence.ts,done,services/api/src/api/bookkeeping/business_event_evidence.py (whole file); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
+files,src/lib/posting/ledger-adapter.ts,done,"services/api/src/api/bookkeeping/posting_ledger_adapter.py (whole file; no caller until port.ts, part 2)"
+files,src/lib/posting/mode.ts,done,services/api/src/api/bookkeeping/posting_mode.py (whole file; POSTING_EVENTS is the setting FORTKNOX_POSTING_EVENTS); parity services/api/src/api/tests/parity/bookkeeping/test_parity_bookkeeping_api18.py
+files,src/lib/links/__tests__/record-links.test.ts,done,"services/api/src/api/tests/bookkeeping/test_record_links.py; cases 13/13 on real rows, plus 5 (bounds, supplier payments, inbox items, set-offs)"
+tests,src/lib/links/__tests__/record-links.test.ts,done,"services/api/src/api/tests/bookkeeping/test_record_links.py; cases 13/13 on real rows, plus 5 (bounds, supplier payments, inbox items, set-offs)"
+files,src/lib/links/__tests__/voucher-links.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_links.py; cases 4/4 on real rows, plus the cap"
+tests,src/lib/links/__tests__/voucher-links.test.ts,done,"services/api/src/api/tests/bookkeeping/test_voucher_links.py; cases 4/4 on real rows, plus the cap"
+files,src/lib/posting/__tests__/registries.test.ts,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
+tests,src/lib/posting/__tests__/registries.test.ts,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
+files,src/lib/posting/__tests__/ledger-adapter.test.ts,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)
+tests,src/lib/posting/__tests__/ledger-adapter.test.ts,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)
+files,src/lib/posting/__tests__/category-children.test.ts,todo,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 4/9 by part 1 (isBusinessEventCategory); the buildRow and port cases are part 2's (port.ts)
+tests,src/lib/posting/__tests__/category-children.test.ts,todo,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 4/9 by part 1 (isBusinessEventCategory); the buildRow and port cases are part 2's (port.ts)
+files,src/lib/posting/__tests__/evidence-and-projection.test.ts,todo,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py; cases 4/8 by part 1 (evidence); the projectBusinessEvent cases are part 2's (project.ts)
+tests,src/lib/posting/__tests__/evidence-and-projection.test.ts,todo,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py; cases 4/8 by part 1 (evidence); the projectBusinessEvent cases are part 2's (project.ts)
+stubs,api.bookkeeping.posting_mode.posting_events_mode,done,"ported: services/api/src/api/bookkeeping/posting_mode.py; the shadow and strict cases marked with it wait for the posting port (port.ts, bookkeeping.api.18 part 2)"

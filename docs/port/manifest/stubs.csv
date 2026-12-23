@@ -519,6 +519,8 @@ api.reports.vat_declaration_checks.run_vat_declaration_checks,reports,bookkeepin
 api.transactions.booking_duplicate.is_bank_range_account,banking,bookkeeping.api.16,"src/lib/transactions/booking-duplicate-detection.ts:isBankRangeAccount (behaving stub: the TS body, pinned by test_parity_bookkeeping_api16.py)",todo,
 api.agent.commit_scope.committing_operation_id,agent,bookkeeping.api.17,"src/lib/pending-operations/commit-scope.ts:committingOperationId (behaving stub: None, no approval runs until run_in_operation_commit is ported)",todo,
 api.reports.service.current_app_version,reports,bookkeeping.api.17,"src/lib/reports/app-version.ts:currentAppVersion (behaving stub: the TS body, moved from api.common.endpoints.app_version)",todo,
+api.supplier_invoices.purchase_categories.is_purchase_category_code,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:isPurchaseCategoryCode (behaving stub, the TS body over the codes)",todo,
+api.supplier_invoices.purchase_categories.port_category_for,purchasing,bookkeeping.api.18,"src/lib/categories/purchase-categories.ts:portCategoryFor (behaving stub, the TS body)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
@@ -1589,7 +1591,7 @@ api.webshop_orders.book_order.book_order_through_engine,webshops,platform.tests.
 api.webshop_orders.booking_lines.build_order_booking_lines,webshops,platform.tests.10,src/lib/webshop-orders/booking-lines.ts:buildOrderBookingLines,todo,
 api.webshop_orders.booking_lines.order_booking_description,webshops,platform.tests.10,src/lib/webshop-orders/booking-lines.ts:orderBookingDescription,todo,
 api.agent.commit_scope.run_in_operation_commit,agent,platform.tests.10,src/lib/pending-operations/commit-scope.ts:runInOperationCommit,todo,
-api.bookkeeping.posting_mode.posting_events_mode,bookkeeping,platform.tests.10,src/lib/posting/mode.ts:postingEventsMode (bookkeeping.api.18; the TS read POSTING_EVENTS from the environment),todo,
+api.bookkeeping.posting_mode.posting_events_mode,bookkeeping,platform.tests.10,src/lib/posting/mode.ts:postingEventsMode (bookkeeping.api.18; the TS read POSTING_EVENTS from the environment),done,"ported: services/api/src/api/bookkeeping/posting_mode.py; the shadow and strict cases marked with it wait for the posting port (port.ts, bookkeeping.api.18 part 2)"
 files:src/lib/expenses/expense-claims-service.ts,purchasing,platform.tests.10,src/lib/expenses/expense-claims-service.ts:registerExpenseClaim (purchasing.delta.08: the reverse_charge input and posting through the posting port),todo,
 files:src/lib/mileage/mileage-service.ts,purchasing,platform.tests.10,src/lib/mileage/mileage-service.ts:bookMileagePeriod (purchasing.delta.09: posting through the posting port),todo,
 files:src/lib/transactions/ingest.ts,banking,platform.tests.11,src/lib/transactions/ingest.ts:ingestTransactions (banking.delta.08: the auto-booking posting through the posting port with its bank.categorized event),todo,
