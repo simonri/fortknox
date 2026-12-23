@@ -108,6 +108,15 @@ async def test_links_a_real_invoice_through_the_shared_helper(
   assert row["paid_amount"] == Decimal(12500)
 
 
+async def test_a_refusal_without_details_leaves_the_key_out_of_the_body(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, status="sent", invoice_number="F001", remaining_amount=Decimal(12500), paid_amount=0)
+  res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": JE})
+  assert res.json()["error"]["code"] == "LINK_VOUCHER_VOUCHER_NOT_FOUND"
+  assert "details" not in res.json()["error"]
+
+
 # crm#1434: one verifikat that settles several invoices is linked with each invoice's share.
 async def test_passes_a_stated_share_to_the_helper_and_answers_with_what_the_verifikat_has_left(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch

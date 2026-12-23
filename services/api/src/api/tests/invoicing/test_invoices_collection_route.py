@@ -374,6 +374,7 @@ class TestCreateCreditNote:
     res = await credit(client)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == code
+    assert ("details" in res.json()["error"]) is (code == "INVOICE_CREDIT_NOT_SENT")
 
   @pytest.mark.parametrize(
     "columns",
@@ -464,6 +465,7 @@ class TestCreateCreditNote:
     res = await credit(client)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "INVOICE_CREDIT_NO_NUMBER"
+    assert "details" not in res.json()["error"]
 
   async def test_returns_an_existing_credit_note_draft_instead_of_creating_a_duplicate(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User

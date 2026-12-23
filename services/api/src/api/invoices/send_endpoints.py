@@ -25,6 +25,7 @@ from api.bookkeeping.service import is_bookkeeping_error, link_basis_columns
 from api.common.api_schemas.invoices import SendInvoiceSchema
 from api.common.errors import error_response, error_response_from_code
 from api.common.http import PRIVATE_NO_STORE_HEADERS
+from api.common.js_error import UNDEFINED
 from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
 from api.common.zod import ZodValidationError, js_trim, safe_parse, zod_output
@@ -195,7 +196,7 @@ async def send_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> 
   # A linked credit note takes its own issue step below.
   refused = None if is_credit_note else issuable(invoice, company)
   if refused:
-    return error_response_from_code(refused.code, op_log, request_id=rid, details=refused.details)
+    return error_response_from_code(refused.code, op_log, request_id=rid, details=UNDEFINED if refused.details is None else refused.details)
   payment_account_required = invoice_requires_payment_account(invoice)
 
   additional_cc = data.get("additional_cc")

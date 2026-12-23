@@ -706,7 +706,7 @@ async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_i
     amount=body.get("amount"),
   )
   if not outcome.ok:
-    return error_response_from_code(outcome.code or "LINK_VOUCHER_DB_ERROR", op_log, request_id=ctx.request_id, details=outcome.details)
+    return error_response_from_code(outcome.code or "LINK_VOUCHER_DB_ERROR", op_log, request_id=ctx.request_id, details=UNDEFINED if outcome.details is None else outcome.details)
   result = outcome.result or {}
   return _json(
     {

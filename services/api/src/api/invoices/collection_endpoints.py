@@ -21,6 +21,7 @@ from api.bookkeeping.rows import pg_error_code, pg_row
 from api.common.api_schemas.invoices import CreateCreditNoteSchema, CreateInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.js_json import json_parse
 from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
@@ -329,7 +330,7 @@ async def _create_credit_note(ctx: RouteContext, input_: dict[str, Any]) -> Resp
   # The guard list every credit door runs, a credit note as the original included.
   refusal = credit_note_refusal(original)
   if refusal is not None:
-    return error_response_from_code(refusal.code, ctx.log, request_id=ctx.request_id, details=refusal.details)
+    return error_response_from_code(refusal.code, ctx.log, request_id=ctx.request_id, details=UNDEFINED if refusal.details is None else refusal.details)
   original_ref = credit_note_original_reference(original) or ""
 
   existing_sql = (

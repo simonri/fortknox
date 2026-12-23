@@ -380,6 +380,7 @@ async def test_does_not_allocate_a_number_or_send_when_the_registered_company_ha
   res = await client.post(URL)
   assert res.status_code == 400
   assert code(res) == "INVOICE_SEND_VAT_NUMBER_MISSING"
+  assert "details" not in res.json()["error"]
   assert await deliveries(session) == []
   assert email_service.sent == []
 
@@ -846,6 +847,7 @@ async def test_refuses_a_credit_note_imported_without_a_link_before_a_number_is_
   res = await client.post(URL)
   assert res.status_code == 400
   assert code(res) == "INVOICE_CREDIT_NOTE_NOT_ISSUABLE"
+  assert "details" not in res.json()["error"]
   assert numbers == []
   assert await deliveries(session) == []
   assert email_service.sent == []
