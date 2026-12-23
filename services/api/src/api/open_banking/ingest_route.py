@@ -189,15 +189,20 @@ INSERT INTO public.transactions(
   proprietary_bank_transaction_code, amount, currency, amount_sek, exchange_rate,
   exchange_rate_date, category, is_business, mcc_code, merchant_name, reference,
   import_source, counterparty_iban, counterparty_account, value_date,
-  end_to_end_id, provider_transaction_id, raw_document_id)
+  end_to_end_id, provider_transaction_id, raw_document_id,
+  counterparty_org_number, instructed_amount, instructed_currency, balance_after,
+  is_enriched, enriched_at)
 SELECT CAST(:c AS uuid), CAST(:u AS uuid), CAST(:conn AS uuid), CAST(:cash AS uuid),
   v.external_id, v.date, v.description, v.original_description,
   v.transaction_method, v.bank_transaction_code, v.proprietary_bank_transaction_code,
   v.amount, upper(CAST(:cur AS text)), v.amount_sek, v.exchange_rate,
   v.exchange_rate_date, 'uncategorized', NULL, v.mcc_code,
-  v.merchant_name, v.reference, 'enable_banking',
+  v.merchant_name, v.reference,
+  coalesce((SELECT aggregator FROM public.bank_connections WHERE company_id = CAST(:c AS uuid) AND id = CAST(:conn AS uuid)), 'enable_banking'),
   v.counterparty_iban, v.counterparty_account, v.value_date,
-  v.end_to_end_id, v.provider_transaction_id, v.raw_document_id
+  v.end_to_end_id, v.provider_transaction_id, v.raw_document_id,
+  v.counterparty_org_number, v.instructed_amount, upper(v.instructed_currency), v.balance_after,
+  v.is_enriched, v.enriched_at
   FROM jsonb_populate_record(NULL::public.transactions, CAST(:p AS jsonb)) v
 RETURNING *
 """
@@ -216,10 +221,10 @@ async def insert_bank_transaction_rpc(
   """insert_bank_transaction(p_company_id, p_user_id, p_connection_id, p_account_uid, p_currency, p_route_token,
   p_transaction) (db_objects: banking, python_service): resolve the route again under FOR SHARE locks, then refuse a
   token that no longer matches (BANK_INGEST_ROUTE_CHANGED, PT409), an authenticated caller naming another user
-  (BANK_INGEST_ACTOR_MISMATCH, 42501), or a payload that is not an object in the route's currency
-  (BANK_INGEST_TRANSACTION_INVALID, 22023). Only source fields enter: company, actor, connection, cash account,
-  currency (upper-cased), category, is_business and import_source ('enable_banking') come from the checked context,
-  so a caller cannot inject a journal or invoice anchor. The inserted row (the function's to_jsonb)."""
+  (BANK_INGEST_ACTOR_MISMATCH, 42501), or a payload that is not an object in the route's currency or names a raw document
+  of another company (BANK_INGEST_TRANSACTION_INVALID, 22023). Only source fields enter: company, actor, connection, cash
+  account, currency (upper-cased), category, is_business and import_source (the connection's aggregator) come from the
+  checked context, so a caller cannot inject a journal or invoice anchor. The inserted row (the function's to_jsonb)."""
   route = await resolve_bank_ingest_route_rpc(session, company_id, connection_id, account_uid, currency, lock=True)
   if route_token is None or route_token != route.get("token"):
     raise CashAccountRpcError("BANK_INGEST_ROUTE_CHANGED", "PT409")
@@ -237,7 +242,11 @@ async def insert_bank_transaction_rpc(
   invalid = (
     await session.execute(
       text(
-        "SELECT jsonb_typeof(CAST(:p AS jsonb)) IS DISTINCT FROM 'object' OR upper(CAST(:p AS jsonb)->>'currency') IS DISTINCT FROM upper(CAST(:cur AS text))"
+        """SELECT jsonb_typeof(CAST(:p AS jsonb)) IS DISTINCT FROM 'object'
+             OR upper(CAST(:p AS jsonb)->>'currency') IS DISTINCT FROM upper(CAST(:cur AS text))
+             OR (CAST(:p AS jsonb)->>'raw_document_id' IS NOT NULL AND NOT EXISTS (
+               SELECT 1 FROM public.document_attachments d
+               WHERE d.id = CAST(CAST(:p AS jsonb)->>'raw_document_id' AS uuid) AND d.company_id = CAST(:c AS uuid)))"""
       ),
       params,
     )

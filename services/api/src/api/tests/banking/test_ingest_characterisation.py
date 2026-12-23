@@ -24,7 +24,6 @@ from api.tests.banking.ingest_characterisation_world import (
   ARCIM_ORDER,
   CASH_ACCOUNT,
   COMPANY,
-  INGEST_TS,
   USER,
   CharacterisationWorld,
   Recording,
@@ -32,7 +31,7 @@ from api.tests.banking.ingest_characterisation_world import (
   comparable,
   expected_recording,
 )
-from api.tests.banking.ingest_world import failing_statement
+from api.tests.banking.ingest_world import INGEST_TS, failing_statement
 from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 

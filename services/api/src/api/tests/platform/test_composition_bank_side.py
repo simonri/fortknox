@@ -18,7 +18,7 @@ from api.common.composition.ingest_matchers import INGEST_MATCHERS
 from api.common.composition.open_invoices import OPEN_INVOICES
 from api.companies.modules_manifest import MODULE_IDS
 from api.tests.platform.composition_helpers import is_frozen
-from api.transactions.ingest_feed import IngestFeed
+from api.transactions.ingest_feed import IngestFeed, feed_carries_splits, feed_rereads_stored_rows
 
 SESSION: Any = object()
 
@@ -99,12 +99,8 @@ class TestIngestFeeds:
     for feed in INGEST_FEEDS:
       assert feed.module in MODULE_IDS
 
-  @pytest.mark.needs_stub("api.transactions.ingest_feed.IngestFeed")
   def test_answers_by_import_source_and_no_for_every_source_the_list_does_not_name(self) -> None:
-    from api.transactions import ingest_feed
-
-    asks: list[Any] = [getattr(ingest_feed, "feed_rereads_stored_rows"), getattr(ingest_feed, "feed_carries_splits")]  # noqa: B009 (banking.api.18 adds them)
-    for ask in asks:
+    for ask in (feed_rereads_stored_rows, feed_carries_splits):
       assert ask(INGEST_FEEDS, "open_payments") is True
       for other in ("enable_banking", "camt053", "csv_seb", "manual", "mcp", None):
         assert ask(INGEST_FEEDS, other) is False

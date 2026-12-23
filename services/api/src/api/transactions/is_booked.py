@@ -1,12 +1,14 @@
-"""Is this bank transaction anchored to a verifikat? (port of src/lib/transactions/is-booked.ts, ported early by
-banking.api.01).
+"""Reading a bank row's anchors (port of src/lib/transactions/is-booked.ts).
 
-Three storage locations can each make a row booked: transactions.journal_entry_id (1:1), invoice_payments /
-supplier_invoice_payments (multi-allocation, the row's own pointer NULL) and transaction_voucher_links (bulk-book,
-N transactions to one verifikat). The Postgres mirror is public.is_transaction_booked(uuid).
+Whether a live verifikat books the row is the database's answer, one view for every door: public.bank_row_anchors, read
+through public.open_bank_rows, the is_booked column and public.is_transaction_booked. The anchors are
+transactions.journal_entry_id (1:1, at a posted verifikat or one a posted correction replaced), transaction_voucher_links
+with role 'bank_line' (bulk-book's N rows to one verifikat, and the 1:N split) and invoice_payments /
+supplier_invoice_payments (multi-allocation; only older rows are anchored there alone). What follows reads the same anchors
+when a door needs to know which verifikat it is: the gates, and the labels a list shows.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, Required, TypedDict
 from uuid import UUID
 
@@ -23,16 +25,6 @@ _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
 
 def _s(value: Any) -> str | None:
   return None if value is None else str(value)
-
-
-def is_transaction_booked(tx: Mapping[str, Any], payments: Iterable[Mapping[str, Any]] = (), voucher_links: Iterable[Mapping[str, Any]] = ()) -> bool:
-  """Whether any of the three anchors names the row (payments/voucher_links filtered on transaction_id == tx.id)."""
-  if tx.get("journal_entry_id") is not None:
-    return True
-  tx_id = _s(tx["id"])
-  if any(_s(p.get("transaction_id")) == tx_id for p in payments):
-    return True
-  return any(_s(v.get("transaction_id")) == tx_id for v in voucher_links)
 
 
 def get_primary_journal_entry_id(
@@ -59,56 +51,38 @@ def has_bank_line_junction_row(rows: Any) -> bool:
 
 
 class TransactionBookableVerdict(TypedDict, total=False):
+  """`journalEntryId` is the posted verifikat that already books the row, None when a read failed. `via` says how: the 1:1
+  pointer, a bank_line link, or the verifikat itself, which names the row while no anchor does ('named', then with its
+  `voucher` label: the row reads as unbooked everywhere else, so the number is how the person finds it)."""
+
   ok: bool
   code: Literal["TRANSACTION_ALREADY_CATEGORIZED"]
   journalEntryId: str | None
-  via: Literal["pointer", "link", "read_error"]
+  via: Literal["pointer", "link", "named", "read_error"]
+  voucher: str | None
 
 
-def _refused(journal_entry_id: str | None, via: Literal["pointer", "link", "read_error"]) -> TransactionBookableVerdict:
+def _refused(journal_entry_id: str | None, via: Literal["pointer", "link", "named", "read_error"]) -> TransactionBookableVerdict:
   return {"ok": False, "code": "TRANSACTION_ALREADY_CATEGORIZED", "journalEntryId": journal_entry_id, "via": via}
 
 
 async def assert_transaction_bookable(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any]) -> TransactionBookableVerdict:
-  """May this bank row get a new verifikat? Not when its pointer or a 'bank_line' voucher link names a posted
-  verifikat (a reversed one does not count). A failed read fails closed. Pass `transaction_voucher_links` on `tx`
-  when the caller embedded them already."""
-  links = tx.get("transaction_voucher_links")
-  if not isinstance(links, list):
-    try:
-      async with session.begin_nested():
-        rows = (
-          await session.execute(
-            text("SELECT journal_entry_id, role FROM transaction_voucher_links WHERE company_id = :c AND transaction_id = :t"),
-            {"c": company_id, "t": tx["id"]},
-          )
-        ).all()
-    except DBAPIError:
-      return _refused(None, "read_error")
-    links = [{"journal_entry_id": str(r.journal_entry_id), "role": r.role} for r in rows]
-
-  pointer = _s(tx.get("journal_entry_id"))
-  link_ids = [str(row["journal_entry_id"]) for row in links if (row.get("role") or "bank_line") == "bank_line"]
-  ids = list(dict.fromkeys(i for i in [pointer, *link_ids] if i))
-  if not ids:
-    return {"ok": True}
-
+  """The booking doors' single answer to "may this bank row get a NEW verifikat?". Not when its pointer or a 'bank_line'
+  voucher link names a posted verifikat, nor when nothing anchors it but a posted verifikat was booked from it (the claim
+  after the posting never landed). An anchor at a verifikat no longer posted does not count, unless a posted correction of
+  it stands. A failed read fails closed: a retry is cheap, a second verifikat is a storno. Pass `transaction_voucher_links`
+  on `tx` when the caller embedded them already."""
   try:
-    async with session.begin_nested():
-      entries = (
-        await session.execute(
-          text("SELECT id, status FROM journal_entries WHERE company_id = :c AND id = ANY(:ids)").bindparams(_IDS), {"c": company_id, "ids": ids}
-        )
-      ).all()
-  except DBAPIError:
+    pointer, linked, checked = await _read_posted_anchors(session, company_id, tx)
+    if pointer is not None:
+      return _refused(pointer["id"], "pointer")
+    if linked:
+      return _refused(linked[0]["id"], "link")
+    named = await _read_naming_entries(session, company_id, tx, checked)
+  except _ReadError:
     return _refused(None, "read_error")
-
-  posted = {str(e.id) for e in entries if e.status == "posted"}
-  if pointer and pointer in posted:
-    return _refused(pointer, "pointer")
-  linked = next((i for i in link_ids if i in posted), None)
-  if linked:
-    return _refused(linked, "link")
+  if named:
+    return {**_refused(named[0]["id"], "named"), "voucher": _anchor_voucher_label(named[0])}
   return {"ok": True}
 
 
@@ -126,7 +100,8 @@ type BankRowUndo = Literal["uncategorize", "unlink", "reverse_voucher", "restore
 class BankRowRebooking(TypedDict, total=False):
   """decideBankRowRebooking's answer: {outcome: 'open'}, {outcome: 'replace', journalEntryId} or the refusal {outcome:
   'refuse', via, journalEntryId, voucher, replaceable, undo}. `replaceable` says the booking is the row's own, so the door
-  may offer to reverse it; `undo` is None after a failed read, where a retry is the answer."""
+  may offer to reverse it; `undo` is None after a failed read, where a retry is the answer. `currency` comes with an open row
+  read by decide_bank_row_rebooking_by_id, for a door that takes kronor rows only."""
 
   outcome: Required[Literal["open", "replace", "refuse"]]
   via: Literal["pointer", "link", "reconciliation", "named", "ignored", "read_error"]
@@ -134,6 +109,7 @@ class BankRowRebooking(TypedDict, total=False):
   voucher: str | None
   replaceable: bool
   undo: BankRowUndo | None
+  currency: str | None
 
 
 class _ReadError(Exception):
@@ -266,7 +242,7 @@ def bank_row_refusal_code(refusal: Mapping[str, Any], already_booked_code: str) 
 
 
 async def decide_bank_row_rebooking(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any], *, replace: bool) -> BankRowRebooking:
-  """decideBankRowRebooking (at f55bc8614, ported early by banking.delta.02): the gate a door that books a NEW verifikat on
+  """decideBankRowRebooking: the gate a door that books a NEW verifikat on
   a bank row asks first. `tx` carries id, journal_entry_id, reconciliation_method, is_ignored and, when embedded,
   transaction_voucher_links.
 
@@ -297,7 +273,38 @@ async def decide_bank_row_rebooking(session: AsyncSession, company_id: UUID | st
       return refuse("named", other, "reverse_voucher") if other else {"outcome": "replace", "journalEntryId": pointer["id"]}
     return refuse("pointer", pointer, "uncategorize", own)
   except _ReadError:
-    return {"outcome": "refuse", "via": "read_error", "journalEntryId": None, "voucher": None, "replaceable": False, "undo": None}
+    return _rebooking_read_error()
+
+
+def _rebooking_read_error() -> BankRowRebooking:
+  return {"outcome": "refuse", "via": "read_error", "journalEntryId": None, "voucher": None, "replaceable": False, "undo": None}
+
+
+async def decide_bank_row_rebooking_by_id(session: AsyncSession, company_id: UUID | str, transaction_id: UUID | str, *, replace: bool) -> BankRowRebooking:
+  """decideBankRowRebookingById: decide_bank_row_rebooking for a door that holds only the row's id. A row that is not there
+  is open: the door's own write refuses it. A failed read refuses."""
+  try:
+    rows = await _gate_read(
+      session,
+      text("""
+        SELECT t.id, t.currency, t.journal_entry_id, t.reconciliation_method, t.is_ignored,
+               coalesce(
+                 (SELECT jsonb_agg(jsonb_build_object('journal_entry_id', l.journal_entry_id, 'role', l.role))
+                  FROM transaction_voucher_links l WHERE l.transaction_id = t.id),
+                 '[]'::jsonb) AS transaction_voucher_links
+        FROM transactions t
+        WHERE t.id = CAST(:t AS uuid) AND t.company_id = :c
+      """),
+      {"t": str(transaction_id), "c": company_id},
+    )
+  except _ReadError:
+    return _rebooking_read_error()
+  if not rows:
+    return {"outcome": "open"}
+  rebooking = await decide_bank_row_rebooking(session, company_id, rows[0], replace=replace)
+  if rebooking["outcome"] == "open":
+    return {**rebooking, "currency": rows[0]["currency"]}
+  return rebooking
 
 
 def is_booked_from_row(entry: Mapping[str, Any], transaction_id: Any) -> bool:
@@ -325,4 +332,4 @@ def embedded_voucher_label(link: Mapping[str, Any]) -> str | None:
   je = link.get("journal_entry")
   if not je or je.get("voucher_number") is None:
     return None
-  return f"{je.get('voucher_series') or ''}{je['voucher_number']}"
+  return format_voucher(je)

@@ -10,9 +10,10 @@ ingest_transactions handles, for bank file import and Enable Banking PSD2 sync a
 3. invoice, supplier-invoice and ROT/RUT payout suggestions;
 4. mapping-rule auto-categorization, development and testing only.
 Whether a row is already stored is one decision (decide_ingest_row), shared with the read-only previews of
-api.transactions.dedup_preview; every skipped row is named in the result (`skipped`, `duplicates_by_reason`). The dedup
-half of ingest.ts is at the f55bc8614 pin (banking.delta.13); the matchers, the split and the re-read enrichment follow
-with banking.delta.18.
+api.transactions.dedup_preview; every skipped row is named in the result (`skipped`, `duplicates_by_reason`). An Open
+Payments row already stored that arrives richer updates the stored row's enrichable fields (enrichment_patch), counted in
+`enriched_updated`. At the f55bc8614 pin but for the matchers (also on a re-read row), the Bankgirot split and the package
+gate, which follow with banking.delta.18.
 
 Collaborators are called through their modules (invoices_service.get_best_invoice_match, riksbanken.fetch_exchange_rate,
 ...), looked up at call time, so the owner stubs and the tests' seams resolve to whatever the module holds then.
@@ -21,7 +22,7 @@ Collaborators are called through their modules (invoices_service.get_best_invoic
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, NotRequired, TypedDict, cast
 from uuid import UUID
@@ -32,10 +33,12 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import counterparty_templates, mapping_engine, transaction_entries
+from api.bookkeeping import service as bookkeeping_service
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.composition.ingest_feeds import INGEST_FEEDS
 from api.common.dates import add_days_iso
-from api.common.db_error import db_error
+from api.common.db_error import DatabaseError, db_error
 from api.common.js_error import database_error_fields, error_message
 from api.common.js_json import js_stringify, to_js_value
 from api.common.port_stub import PortStub
@@ -44,16 +47,19 @@ from api.common.zod import js_trim
 from api.companies import entity_type as entity_type_module
 from api.currency import riksbanken
 from api.invoices import service as invoices_service
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.money import from_double, js_round2, to_double
 from api.settings import Environment, settings
 from api.transactions import transaction_method
 from api.transactions.external_id import (
   BANK_REDATE_MAX_DAYS,
+  amount_to_ore,
   content_bucket_key,
   descriptions_bridge,
   normalize_imported_description,
   reconcile_stable_external_ids,
 )
+from api.transactions.ingest_feed import feed_rereads_stored_rows
 from api.transactions.origin import is_imported_transaction
 
 
@@ -329,7 +335,7 @@ def _auto_book_enabled() -> bool:
 
 
 async def _unpaid_supplier_invoices(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
-  """`supplier_invoices` `*, supplier:suppliers(*)`, registered or approved with remaining_amount > 0; [] when the
+  """`supplier_invoices` `*, supplier:suppliers(*)`, in a matchable status with remaining_amount > 0; [] when the
   read is refused (non-critical: supplier-invoice matching is skipped)."""
   try:
     async with session.begin_nested():
@@ -337,9 +343,10 @@ async def _unpaid_supplier_invoices(session: AsyncSession, company_id: UUID | st
         await session.execute(
           text(
             """SELECT si.*, to_jsonb(s) AS supplier FROM supplier_invoices si LEFT JOIN suppliers s ON s.id = si.supplier_id
-                WHERE si.company_id = :c AND si.status IN ('registered', 'approved') AND si.remaining_amount > 0"""
+                WHERE si.company_id = :c AND si.status = ANY(CAST(:statuses AS text[])) AND si.remaining_amount > 0
+                ORDER BY si.id"""
           ),
-          {"c": company_id},
+          {"c": company_id, "statuses": list(MATCHABLE_SUPPLIER_INVOICE_STATUSES)},
         )
       ).mappings()
       return [_row(r) for r in rows]
@@ -462,6 +469,71 @@ async def fetch_stored_enrichment_rows(session: AsyncSession, company_id: UUID |
   like fetch_stored_external_ids."""
   rows = await _rows_by_external_id(session, company_id, "*", external_ids, "Stored row read for the re-read failed")
   return {r["external_id"]: r for r in rows if r["external_id"]}
+
+
+def _same_ore(a: Any, b: Any) -> bool:
+  return a is not None and b is not None and amount_to_ore(a) == amount_to_ore(b)
+
+
+def _trimmed(value: Any) -> str | None:
+  return js_trim(value or "") or None
+
+
+_FILLED_KEYS = ("counterparty_account", "counterparty_iban", "counterparty_org_number", "end_to_end_id")
+
+
+def enrichment_patch(stored: Mapping[str, Any], raw: Mapping[str, Any], now: str) -> tuple[dict[str, Any] | None, bool]:
+  """enrichmentPatch: what a re-read row adds to its stored row (None when nothing), and whether a matching key changed
+  (the reference, the end-to-end id or the counterparty), which is what warrants re-running the suggestion passes. Pure.
+
+  The reference when the bank now sends one that differs; the counterparty's name likewise when the stored name came from
+  the same feed (a bank may name only the payment type before its daily enrichment, "UTLANDSBETALNING", and the payee
+  after), while a name another feed stored stands; the counterparty's account, IBAN and organisationsnummer, the end-to-end
+  id and the merchant category only where the stored row has none; the instructed amount and currency of a foreign purchase,
+  the balance after and the enriched flag whenever the bank reports them; the bank's rate only on a SEK account (a
+  foreign-currency account keeps the Riksbanken SEK rate). enriched_at is `now` when the flag turns true; a true flag never
+  turns false again. NEVER: amount, date, description, original_description, title_edited_at, any booking anchor,
+  is_ignored, category."""
+  patch: dict[str, Any] = {}
+
+  reference = _trimmed(raw.get("reference"))
+  if reference is not None and reference != stored.get("reference"):
+    patch["reference"] = reference
+  merchant_name = _trimmed(raw.get("merchant_name"))
+  same_feed = bool(stored.get("import_source")) and stored["import_source"] == raw.get("import_source")
+  if merchant_name is not None and (_trimmed(stored.get("merchant_name")) != merchant_name if same_feed else stored.get("merchant_name") is None):
+    patch["merchant_name"] = merchant_name
+  for column in _FILLED_KEYS:
+    value = _trimmed(raw.get(column))
+    if value is not None and stored.get(column) is None:
+      patch[column] = value
+  keys_changed = bool(patch)
+  if stored.get("mcc_code") is None and raw.get("mcc_code") is not None:
+    patch["mcc_code"] = raw["mcc_code"]
+
+  row_currency = (raw.get("currency") or stored.get("currency") or "SEK").upper()
+  instructed_currency = (_trimmed(raw.get("instructed_currency")) or "").upper() or None
+  if raw.get("instructed_amount") is not None and instructed_currency is not None and instructed_currency != row_currency:
+    if not _same_ore(stored.get("instructed_amount"), raw["instructed_amount"]):
+      patch["instructed_amount"] = raw["instructed_amount"]
+    if stored.get("instructed_currency") != instructed_currency:
+      patch["instructed_currency"] = instructed_currency
+    rate, stored_rate = raw.get("exchange_rate"), stored.get("exchange_rate")
+    if row_currency == "SEK" and rate is not None and (stored_rate is None or to_double(stored_rate) != to_double(rate)):
+      patch["exchange_rate"] = rate
+  if raw.get("balance_after") is not None and not _same_ore(stored.get("balance_after"), raw["balance_after"]):
+    patch["balance_after"] = raw["balance_after"]
+  enriched = raw.get("is_enriched")
+  if enriched is not None and enriched is not stored.get("is_enriched") and stored.get("is_enriched") is not True:
+    patch["is_enriched"] = enriched
+    if enriched:
+      patch["enriched_at"] = now
+  return patch or None, keys_changed
+
+
+def _now_iso() -> str:
+  """`new Date().toISOString()`."""
+  return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def _bucket_count(counts: dict[str, int], key: str) -> None:
@@ -683,17 +755,25 @@ async def ingest_transactions(
   """ingestTransactions: dedupe, insert, suggest matches and (development/testing only) auto-categorize a batch of
   raw transactions; the IngestResult totals. Raises for a bank route that does not match the batch, a refused read of the
   stored external_ids, a cash-account read or route check that fails on the bank route, a refused re-enable of the
-  settlement account, and a refused bank adoption. A refused insert is counted in `errors` (the first one in
+  settlement account, and a refused bank adoption. A bank-feed row in another currency than its route's account is set
+  aside and counted in `other_currency`, never inserted there (crm#1767). A refused insert is counted in `errors` (the first one in
   `first_error`); an external_id another writer stored mid-batch counts as a duplicate."""
   opts: Mapping[str, Any] = options or {}
   raws: list[dict[str, Any]] = [dict(r) for r in raw_transactions]
   route = opts.get("bankRoute")
+  other_currency: dict[str, int] = {}
   if route:
-    if opts.get("settlementAccount") != route["ledgerAccount"] or any(
-      raw.get("bank_connection_id") != route["connectionId"] or (raw.get("currency").upper() if raw.get("currency") is not None else None) != route["currency"]
-      for raw in raws
-    ):
+    # A batch for another connection or ledger account is a caller bug.
+    if opts.get("settlementAccount") != route["ledgerAccount"] or any(raw.get("bank_connection_id") != route["connectionId"] for raw in raws):
       raise RuntimeError("Bank ingest context does not match the fetched batch")
+    in_route_currency: list[dict[str, Any]] = []
+    for raw in raws:
+      currency = js_trim(raw.get("currency") or "").upper() or "NONE"
+      if currency == route["currency"]:
+        in_route_currency.append(raw)
+      else:
+        other_currency[currency] = other_currency.get(currency, 0) + 1
+    raws = in_route_currency
   duplicates_by_reason: dict[IngestSkipReason, int] = {"external_id_match": 0, "content_match_booked": 0, "content_match_unbooked": 0}
   skipped: list[IngestSkippedRow] = []
   result: IngestResult = {
@@ -706,6 +786,7 @@ async def ingest_transactions(
     "auto_matched_invoices": 0,
     "errors": 0,
     "transaction_ids": [],
+    "enriched_updated": 0,
   }
 
   def record_skip(external_id: str, reason: IngestSkipReason, matched_external_id: str | None, matched_transaction_id: str | None) -> None:
@@ -716,6 +797,16 @@ async def ingest_transactions(
     skipped.append({"external_id": external_id, "reason": reason, "matched_external_id": matched_external_id, "matched_transaction_id": matched_transaction_id})
 
   ingest_log = log.bind(companyId=str(company_id))
+  if route and other_currency:
+    result["other_currency"] = other_currency
+    # Codes and counts only, never an amount.
+    ingest_log.warning(
+      "bank rows in another currency than the account set aside",
+      connectionId=route["connectionId"],
+      accountCurrency=route["currency"],
+      otherCurrency=other_currency,
+      kept=len(raws),
+    )
 
   existing_maps = await build_existing_transaction_maps(session, company_id, raws, opts.get("isNotBooked"))
 
@@ -735,6 +826,16 @@ async def ingest_transactions(
 
   stored_external_ids = await fetch_stored_external_ids(session, company_id, [raw.get("external_id") for raw in raws])
 
+  # The stored rows an Open Payments re-read may update, whole. Other feeds skip their Layer-1 duplicates and never pay for
+  # this read. A failed read costs the update only: the next sync re-reads the same window.
+  stored_ids_of_batch = [external_id for raw in raws if (external_id := raw.get("external_id")) in stored_external_ids]
+  enrichable: dict[str, dict[str, Any]] = {}
+  if raws and stored_ids_of_batch and feed_rereads_stored_rows(INGEST_FEEDS, raws[0].get("import_source")):
+    try:
+      enrichable = await fetch_stored_enrichment_rows(session, company_id, cast(list[str], stored_ids_of_batch))
+    except DatabaseError as err:
+      ingest_log.warning("stored rows of the re-read unreadable: the re-read rows stay as stored", storedIds=len(stored_ids_of_batch), error=error_message(err))
+
   # The cash account this batch settled on, resolved once.
   account = await read_batch_cash_account(session, company_id, opts.get("settlementAccount"))
   if account.error is not None and route:
@@ -750,6 +851,39 @@ async def ingest_transactions(
       await cash_accounts_service.reenable_if_unused(session, company_id, account.bound_row)
 
   dedup = build_ingest_dedup_state(raws, existing_maps, stored_external_ids, account, stable_external_ids)
+
+  # A batch that names no settlement account binds each inserted row to the company's default account in its currency
+  # (crm#1171), read once per currency and connection. A named account that resolves to no row stays unbound, and the dedup
+  # above still treats the batch as unbound.
+  default_cash_account_ids: dict[tuple[str, str | None], str | None] = {}
+
+  async def row_cash_account_id(raw: Mapping[str, Any]) -> str | None:
+    if opts.get("settlementAccount"):
+      return cash_account_id
+    key = ((raw.get("currency") or "SEK").upper(), raw.get("bank_connection_id") or None)
+    if key not in default_cash_account_ids:
+      default = await cash_accounts_service.resolve_default_cash_account(session, company_id, *key)
+      default_cash_account_ids[key] = default["id"] if default else None
+    return default_cash_account_ids[key]
+
+  async def enrich_stored_row(stored: Mapping[str, Any], raw: Mapping[str, Any]) -> None:
+    """An Open Payments re-read of a stored row: write what the bank added and count it. Best effort: a refused update
+    leaves the row as it was and never fails the batch."""
+    patch, keys_changed = enrichment_patch(stored, raw, _now_iso())
+    if patch is None:
+      return
+    update_error = await _update_transaction(session, stored["id"], patch)
+    if update_error is not None:
+      ingest_log.warning("enrichment on re-read not stored; row kept as it was", transactionId=stored["id"], columns=list(patch), error=update_error["message"])
+      return
+    result["enriched_updated"] = result.get("enriched_updated", 0) + 1
+    if keys_changed:
+      ingest_log.info(
+        "enrichment on re-read: matching keys changed",
+        transactionId=stored["id"],
+        columns=list(patch),
+        booked=bool(stored["journal_entry_id"] or stored["invoice_id"] or stored["supplier_invoice_id"]),
+      )
 
   # Invoices already suggested within this batch, so one invoice is never suggested for two transactions.
   matched_invoice_ids: set[str] = set()
@@ -786,6 +920,9 @@ async def ingest_transactions(
       record_skip(cast(str, submitted_external_ids[index]), skip.reason, skip.matched_external_id, skip.matched_transaction_id)
       consumed_twin = skip.twin
       if consumed_twin is None:
+        stored_row = enrichable.get(raw.get("external_id") or "")
+        if stored_row is not None:
+          await enrich_stored_row(stored_row, raw)
         continue
       # The operator's per-row record of WHICH affärshändelse this judgement call dropped, and against what.
       ingest_log.info(
@@ -849,11 +986,17 @@ async def ingest_transactions(
     # 2. Insert (with the SEK conversion for foreign currencies).
     rate_info = exchange_rates_by_date.get(f"{raw.get('currency')}|{raw['date']}") if raw.get("currency") and raw.get("currency") != "SEK" else None
     amount_sek = js_round2(to_double(_amount(raw["amount"])) * to_double(rate_info["rate"])) if rate_info else None
+    # A purchase made in another currency than the account's (the bank's enrichment): the instructed amount and currency
+    # travel on any account; the bank's rate only on a SEK account, where exchange_rate has no Riksbanken meaning.
+    raw_code = raw["currency"].upper() if raw.get("currency") else None
+    instructed_currency = (raw.get("instructed_currency") or "").upper() or None
+    foreign_purchase = raw.get("instructed_amount") is not None and instructed_currency is not None and instructed_currency != raw_code
+    bank_rate = raw.get("exchange_rate") if foreign_purchase and raw_code == "SEK" else None
     insert_payload: dict[str, Any] = {
       "company_id": str(company_id),
       "user_id": str(user_id),
       "bank_connection_id": _or_null(raw.get("bank_connection_id")),
-      "cash_account_id": cash_account_id,
+      "cash_account_id": await row_cash_account_id(raw),
       "external_id": raw.get("external_id"),
       "date": raw["date"],
       "description": display_title,
@@ -864,7 +1007,7 @@ async def ingest_transactions(
       "amount": _amount(raw["amount"]),
       "currency": raw.get("currency"),
       "amount_sek": amount_sek,
-      "exchange_rate": rate_info["rate"] if rate_info and rate_info.get("rate") is not None else None,
+      "exchange_rate": rate_info["rate"] if rate_info and rate_info.get("rate") is not None else bank_rate,
       "exchange_rate_date": rate_info["date"] if rate_info and rate_info.get("date") is not None else None,
       "category": "uncategorized",
       "is_business": None,
@@ -880,8 +1023,19 @@ async def ingest_transactions(
       "end_to_end_id": _or_null(raw.get("end_to_end_id")),
       "provider_transaction_id": _or_null(raw.get("provider_transaction_id")),
       "raw_document_id": _or_null(raw.get("raw_document_id")),
+      "counterparty_org_number": _or_null(raw.get("counterparty_org_number")),
+      "billing_country": _or_null(raw.get("billing_country")),
+      "card_country": _or_null(raw.get("card_country")),
+      "instructed_amount": raw["instructed_amount"] if foreign_purchase else None,
+      "instructed_currency": instructed_currency if foreign_purchase else None,
       "balance_after": raw.get("balance_after"),
+      "is_enriched": raw.get("is_enriched"),
+      # When the row arrives enriched it took its enriched version now; a re-read that flips the flag later stamps it then.
+      "enriched_at": _now_iso() if raw.get("is_enriched") is True else None,
     }
+    # Named only on a Managed Payments row: every other row takes the column default (False).
+    if raw.get("stripe_managed_payments") is True:
+      insert_payload["stripe_managed_payments"] = True
     # supabase-js drops undefined keys, so PostgREST left those columns to their defaults (currency 'SEK').
     for key in ("external_id", "currency"):
       if key not in raw:
@@ -942,7 +1096,7 @@ async def ingest_transactions(
         async with session.begin_nested():
           best_match = await invoices_service.get_best_invoice_match(session, company_id, new_transaction, 0.50)
           if best_match and best_match["invoice"]["id"] not in matched_invoice_ids:
-            await _update_ignoring_error(session, new_transaction["id"], {"potential_invoice_id": best_match["invoice"]["id"]})
+            await _update_transaction(session, new_transaction["id"], {"potential_invoice_id": best_match["invoice"]["id"]})
             await invoices_service.log_match_event(
               session,
               user_id,
@@ -965,7 +1119,7 @@ async def ingest_transactions(
         async with session.begin_nested():
           match = invoices_service.find_supplier_invoice_match(new_transaction, unpaid_supplier_invoices)
           if match and match["supplierInvoice"]["id"] not in matched_supplier_invoice_ids:
-            await _update_ignoring_error(session, new_transaction["id"], {"potential_supplier_invoice_id": match["supplierInvoice"]["id"]})
+            await _update_transaction(session, new_transaction["id"], {"potential_supplier_invoice_id": match["supplierInvoice"]["id"]})
             await invoices_service.log_match_event(
               session,
               user_id,
@@ -1054,8 +1208,12 @@ async def ingest_transactions(
           if mapping_result["confidence"] >= 0.8 and not mapping_result.get("requires_review"):
             journal_entry = await transaction_entries.create_transaction_journal_entry(session, company_id, user_id, new_transaction, mapping_result)
             if journal_entry:
-              await _update_ignoring_error(
-                session, new_transaction["id"], {"journal_entry_id": journal_entry["id"], "is_business": not mapping_result.get("default_private")}
+              # Booked on arrival by a confident mapping rule: nobody chose it.
+              basis = bookkeeping_service.link_basis_columns(
+                "system_derived", {"rule_id": (mapping_result.get("rule") or {}).get("id"), "score": mapping_result["confidence"]}
+              )
+              await _update_transaction(
+                session, new_transaction["id"], {"journal_entry_id": journal_entry["id"], "is_business": not mapping_result.get("default_private"), **basis}
               )
               # Upsert the counterparty template (auto-learned, lower confidence).
               try:
@@ -1085,9 +1243,8 @@ def _insert_columns(payload: Mapping[str, Any]) -> dict[str, Any]:
   return dict(payload)
 
 
-async def _update_ignoring_error(session: AsyncSession, transaction_id: str, values: Mapping[str, Any]) -> None:
-  """`await supabase.from('transactions').update(values).eq('id', id)` whose `{ error }` the TS never read: a refused
-  update is swallowed and processing continues."""
+async def _update_transaction(session: AsyncSession, transaction_id: str, values: Mapping[str, Any]) -> _Refusal | None:
+  """`supabase.from('transactions').update(values).eq('id', id)`; the `{ error }` it answers."""
   assignments = ", ".join(f"{k} = v.{k}" for k in _insert_columns(values))
   try:
     async with session.begin_nested():
@@ -1097,5 +1254,6 @@ async def _update_ignoring_error(session: AsyncSession, transaction_id: str, val
         ),
         {"p": js_stringify(to_js_value(dict(values))), "tx": transaction_id},
       )
-  except DBAPIError:
-    pass
+  except DBAPIError as err:
+    return _refusal(err)
+  return None

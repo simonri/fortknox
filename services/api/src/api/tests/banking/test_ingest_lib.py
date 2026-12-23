@@ -15,7 +15,7 @@ import pytest_asyncio
 from api.cash_accounts.service import CashAccountServiceError
 from api.common.db_error import DatabaseError
 from api.models.user import User
-from api.tests.banking.ingest_world import IngestWorld, failing_statement, install, make_raw, statements
+from api.tests.banking.ingest_world import IngestWorld, failing_statement, install, make_raw, spy_plain_insert, statements
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,13 +80,70 @@ async def test_does_not_touch_a_disabled_account_a_bank_connection_holds(world: 
   assert enabled is False
 
 
-async def test_inserts_cash_account_id_null_when_no_settlement_account_is_given(world: IngestWorld) -> None:
+def _cash_account_reads(seen: list[str]) -> tuple[list[str], list[str]]:
+  """The batch account's read, and the default account's."""
+  reads = [s for s in seen if "FROM cash_accounts" in s]
+  return [s for s in reads if "is_primary" not in s], [s for s in reads if "is_primary" in s]
+
+
+async def test_inserts_cash_account_id_null_when_no_settlement_account_is_given_and_no_default_account_answers(world: IngestWorld) -> None:
   async with statements(world.session) as seen:
     result = await world.ingest([make_raw(amount=-100)])
   assert result["imported"] == 1
-  assert not any("FROM cash_accounts" in s for s in seen)
+  batch_reads, default_reads = _cash_account_reads(seen)
+  assert batch_reads == []
+  assert len(default_reads) == 1
   [row] = await world.inserted(result)
   assert row["cash_account_id"] is None
+
+
+# crm#1171: the v1 ingest and bank-file endpoints called without a settlement account stored every row unbound; they now take
+# the default account in the row's currency, the rule the manual form and MCP use.
+async def test_binds_each_row_to_the_default_account_of_its_currency_when_no_settlement_account_is_given_read_once_per_currency(
+  world: IngestWorld,
+) -> None:
+  sek, eur = await world.cash("1930"), await world.cash("1932", currency="EUR")
+  world.rate = {"currency": "EUR", "rate": Decimal("11.5"), "date": "2024-06-15"}
+  async with statements(world.session) as seen:
+    result = await world.ingest(
+      [
+        make_raw(amount=-100, description="Avgift"),
+        make_raw(amount=-200, description="Hyra"),
+        make_raw(amount=-30, currency="eur", description="Domain"),
+      ]
+    )
+  assert result["imported"] == 3
+  assert [str(r["cash_account_id"]) for r in await world.inserted(result)] == [sek, sek, eur]
+  batch_reads, default_reads = _cash_account_reads(seen)
+  assert batch_reads == []
+  assert len(default_reads) == 2
+
+
+async def test_never_takes_the_default_account_when_a_settlement_account_is_named_even_one_that_resolves_to_no_row(world: IngestWorld) -> None:
+  await world.cash("1930", is_primary=True)
+  async with statements(world.session) as seen:
+    result = await world.ingest([make_raw(amount=-100)], {"settlementAccount": "1580"})
+  assert _cash_account_reads(seen)[1] == []
+  [row] = await world.inserted(result)
+  assert row["cash_account_id"] is None
+
+
+async def test_stores_a_sales_billing_address_country_and_card_country_as_two_columns(world: IngestWorld) -> None:
+  await world.cash("1686")
+  result = await world.ingest([make_raw(amount=500, billing_country="SE", card_country="US")], {"settlementAccount": "1686"})
+  assert result["imported"] == 1
+  [row] = await world.inserted(result)
+  assert (row["billing_country"], row["card_country"]) == ("SE", "US")
+
+
+async def test_marks_a_stripe_managed_payments_row_and_names_the_column_on_no_other_row(world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+  await world.cash("1686")
+  payloads = spy_plain_insert(monkeypatch)
+  marked = await world.ingest([make_raw(amount=500, stripe_managed_payments=True)], {"settlementAccount": "1686"})
+  other = await world.ingest([make_raw(amount=501)], {"settlementAccount": "1686"})
+  assert (marked["imported"], other["imported"]) == (1, 1)
+  assert ["stripe_managed_payments" in p for p in payloads] == [True, False]
+  assert [r["stripe_managed_payments"] for r in [*await world.inserted(marked), *await world.inserted(other)]] == [True, False]
 
 
 async def _bank_file_import(world: IngestWorld) -> str:

@@ -8,17 +8,16 @@ migrated database inside a savepoint that is rolled back, so a case can run it a
   name an id that sorts in the order the fixture lists the rows, and turns ids back into names in what is recorded.
 - Writes to transactions and payment_match_log are recorded by a BEFORE trigger that RAISEs a NOTICE, so a refused write
   and one inside a rolled-back savepoint are recorded too, in the order they were sent, among the collaborators' calls.
-- The collaborators the TS mocked are replaced where they are defined and in the matcher modules that import them.
+- The collaborators the TS mocked are replaced where they are defined and in the matcher modules that import them (ingest_world.seam).
 - The foreign keys of the hints are dropped: what they point at is a collaborator's answer, or left out by the case.
 - The TS's `reads` are PostgREST builder calls. What holds across both is which tables a batch reads.
 """
 
 import asyncio
-import importlib
 import json
 import re
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,34 +30,17 @@ from api.models.base import Model
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, replica
-from api.tests.port_manifest import pending_repin
+from api.tests.banking.ingest_world import Bag, IngestLog, seam
 from api.transactions import ingest as ingest_module
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-INGEST_TS = "src/lib/transactions/ingest.ts"
 SNAPSHOTS: dict[str, dict[str, Any]] = json.loads((Path(__file__).parent / "snapshots" / "ingest_characterisation.json").read_text())
 
 COMPANY, USER, CONNECTION = "company-ch", "user-ch", "conn-op"
 # The ids of ARCIM (lib/payments/orders/__tests__/fixtures.ts) the snapshot carries.
 CASH_ACCOUNT = "e0d50000-0000-4000-8000-000000000001"
 ARCIM_ORDER, ARCIM_INVOICE = "40e40000-0000-4000-8000-000000000002", "80970000-0000-4000-8000-000000000003"
-
-# Where a collaborator's callers import it from: the function is replaced on each of these that has it.
-CONSUMERS = (
-  "api.transactions.ingest",
-  "api.invoices.service",
-  "api.invoices.customer_invoice_ingest_matcher",
-  "api.invoices.rot_rut_ingest_matchers",
-  "api.invoices.collections_ingest_matcher",
-  "api.transactions.payments.order_ingest_matcher",
-)
-
-
-class Bag(dict[str, Any]):
-  """A collaborator's answer, read as a dict or by attribute."""
-
-  __getattr__ = dict.__getitem__
 
 
 def arg(source: Any, name: str) -> Any:
@@ -132,27 +114,6 @@ class Recording:
     return [t for t in self.trace if t.get("write") == "update" and column in t["payload"]]
 
 
-@dataclass
-class _Log:
-  lines: list[dict[str, Any]]
-  bound: dict[str, Any] = field(default_factory=dict)
-
-  def bind(self, **context: Any) -> "_Log":
-    return _Log(self.lines, {**self.bound, **context})
-
-  def _add(self, level: str, msg: str, context: dict[str, Any]) -> None:
-    self.lines.append({"level": level, "msg": msg, **self.bound, **context})
-
-  def info(self, msg: str, **context: Any) -> None:
-    self._add("info", msg, context)
-
-  def warning(self, msg: str, **context: Any) -> None:
-    self._add("warn", msg, context)
-
-  def error(self, msg: str, **context: Any) -> None:
-    self._add("error", msg, context)
-
-
 _TRACE_WRITES = """
 CREATE FUNCTION pg_temp.trace_write() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -191,19 +152,6 @@ class CharacterisationWorld:
     self._install()
 
   # ── the collaborators ──
-
-  def _seam(self, module: str, name: str, fake: Callable[..., Any]) -> None:
-    try:
-      home = importlib.import_module(module)
-    except ModuleNotFoundError:
-      # A collaborator whose own chunk has not landed; required once ingest.ts is at the pin.
-      if INGEST_TS not in pending_repin("files"):
-        raise
-    else:
-      self.monkeypatch.setattr(home, name, fake, raising=INGEST_TS not in pending_repin("files"))
-    for consumer in CONSUMERS:
-      if hasattr(importlib.import_module(consumer), name):
-        self.monkeypatch.setattr(importlib.import_module(consumer), name, fake)
 
   def _call(self, name: str, **context: Any) -> None:
     self.trace.append(self.names.named({"call": name, **context}))
@@ -317,13 +265,13 @@ class CharacterisationWorld:
     async def no_rate(*_args: Any, **_kwargs: Any) -> None:
       return None
 
-    self._seam("api.invoices.invoice_matching", "load_invoice_match_pool", load_invoice_match_pool)
-    self._seam("api.invoices.invoice_matching", "best_invoice_match", best_invoice_match)
-    self._seam("api.invoices.rot_rut_payout_candidates", "load_open_rot_rut_payout_requests", load_open_rot_rut_payout_requests)
-    self._seam("api.transactions.payments.order_auto_settle", "load_open_payment_orders", load_open_payment_orders)
-    self._seam("api.transactions.payments.order_auto_settle", "settle_order_with_debit", settle_order_with_debit)
-    self._seam("api.transactions.parts_apply", "apply_transaction_split", apply_transaction_split)
-    self._seam("api.invoices.collections_sweep_hook", "schedule_collection_sweep", schedule_collection_sweep)
+    seam(self.monkeypatch, "api.invoices.invoice_matching", "load_invoice_match_pool", load_invoice_match_pool)
+    seam(self.monkeypatch, "api.invoices.invoice_matching", "best_invoice_match", best_invoice_match)
+    seam(self.monkeypatch, "api.invoices.rot_rut_payout_candidates", "load_open_rot_rut_payout_requests", load_open_rot_rut_payout_requests)
+    seam(self.monkeypatch, "api.transactions.payments.order_auto_settle", "load_open_payment_orders", load_open_payment_orders)
+    seam(self.monkeypatch, "api.transactions.payments.order_auto_settle", "settle_order_with_debit", settle_order_with_debit)
+    seam(self.monkeypatch, "api.transactions.parts_apply", "apply_transaction_split", apply_transaction_split)
+    seam(self.monkeypatch, "api.invoices.collections_sweep_hook", "schedule_collection_sweep", schedule_collection_sweep)
     self.monkeypatch.setattr(mapping_engine, "evaluate_mapping_rules", evaluate_mapping_rules)
     self.monkeypatch.setattr(transaction_entries, "create_transaction_journal_entry", create_transaction_journal_entry)
     self.monkeypatch.setattr(counterparty_templates, "upsert_counterparty_template", upsert_counterparty_template)
@@ -404,7 +352,7 @@ class CharacterisationWorld:
     self.setup = setup
     self.trace, self.loads, self.reads = [], {}, []
     self.started = datetime.now(UTC).date().isoformat()
-    log = _Log([])
+    log = IngestLog([])
     self.monkeypatch.setattr(ingest_module, "log", log)
     connection = await self.session.connection()
     driver = (await connection.get_raw_connection()).driver_connection

@@ -1,9 +1,7 @@
 """What POST /transactions/{id}/match-invoice asks through book_customer_bank_match, ported ahead of its owners by
-banking.delta.02: decideBankRowRebooking and bankRowRefusalCode (is-booked.test.ts), invoiceDocumentRefusal
+banking.delta.02: invoiceDocumentRefusal
 (invoice-document-refusal.test.ts), paidLinesOreLeft (apply-invoice-payment.test.ts), the unattended ceiling and filed VAT
 refusals of a match, and the befarad kundförlust hook. The owners port the rest of those files' cases.
-
-The bank row's anchors are database rows (World, test_is_booked_lib).
 """
 
 from datetime import date
@@ -21,109 +19,14 @@ from api.invoices import customer_loss_doubtful
 from api.invoices.apply_invoice_payment import paid_lines_ore_left
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
-from api.tests.banking.conftest import fetch_row, replica
-from api.tests.banking.ingest_world import failing_statement
+from api.tests.banking.conftest import fetch_row
 from api.tests.banking.match_fakes import Recorder, insert_invoice, recorder
-from api.tests.banking.test_is_booked_lib import World
 from api.tests.banking.test_transaction_match_invoice_route import MI, accrual, mi, tx
 from api.transactions.invoice_document_refusal import invoice_document_refusal
-from api.transactions.is_booked import bank_row_refusal_code, decide_bank_row_rebooking
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["mi", "recorder"]
-
-
-@pytest.fixture
-def world(session: AsyncSession, company: UUID, user: User) -> World:
-  return World(session, company, user)
-
-
-async def booked_from(world: World, status: str = "posted") -> str:
-  """A verifikat booked from the bank row, as the categorize and book doors write it."""
-  entry = await world.entry(status)
-  async with replica(world.session):
-    await world.session.execute(
-      text("UPDATE journal_entries SET source_type = 'bank_transaction', source_id = CAST(:t AS uuid) WHERE id = CAST(:e AS uuid)"),
-      {"t": world.tx_id, "e": entry},
-    )
-  return entry
-
-
-async def corrected(world: World, original: str) -> str:
-  """A posted correction of a reversed verifikat."""
-  correction = await world.entry()
-  async with replica(world.session):
-    await world.session.execute(
-      text("UPDATE journal_entries SET source_type = 'correction', correction_of_id = CAST(:o AS uuid) WHERE id = CAST(:e AS uuid)"),
-      {"o": original, "e": correction},
-    )
-  return correction
-
-
-def refused(via: str, entry: str | None, undo: str | None, voucher: str | None, replaceable: bool = False) -> dict[str, Any]:
-  return {"outcome": "refuse", "via": via, "journalEntryId": entry, "voucher": voucher, "replaceable": replaceable, "undo": undo}
-
-
-@pytest.mark.asyncio
-class TestDecideBankRowRebooking:
-  async def test_lets_an_unbooked_row_through(self, session: AsyncSession, company: UUID, world: World) -> None:
-    assert await decide_bank_row_rebooking(session, company, world.tx, replace=False) == {"outcome": "open"}
-
-  async def test_refuses_the_rows_own_categorization_unless_asked_then_replaces_it(self, session: AsyncSession, company: UUID, world: World) -> None:
-    own = await booked_from(world)
-    row = {"id": world.tx_id, "journal_entry_id": own}
-    assert await decide_bank_row_rebooking(session, company, row, replace=False) == refused("pointer", own, "uncategorize", "A1", True)
-    assert await decide_bank_row_rebooking(session, company, row, replace=True) == {"outcome": "replace", "journalEntryId": own}
-
-  async def test_never_replaces_a_reconciliation_link(self, session: AsyncSession, company: UUID, world: World) -> None:
-    own = await booked_from(world)
-    row = {"id": world.tx_id, "journal_entry_id": own, "reconciliation_method": "manual"}
-    assert await decide_bank_row_rebooking(session, company, row, replace=True) == refused("reconciliation", own, "unlink", "A1")
-
-  async def test_never_replaces_a_link_only_row_or_a_pointer_booked_from_another_source(self, session: AsyncSession, company: UUID, world: World) -> None:
-    other = await world.entry()
-    assert await decide_bank_row_rebooking(session, company, {"id": world.tx_id, "journal_entry_id": other}, replace=True) == refused(
-      "pointer", other, "uncategorize", "A1"
-    )
-    await world.link(other)
-    assert await decide_bank_row_rebooking(session, company, world.tx, replace=True) == refused("link", other, "reverse_voucher", "A1")
-
-  async def test_never_replaces_the_rows_own_verifikat_while_a_link_or_the_verifikat_itself_names_another(
-    self, session: AsyncSession, company: UUID, world: World
-  ) -> None:
-    own, other = await booked_from(world), await booked_from(world)
-    row = {"id": world.tx_id, "journal_entry_id": own}
-    assert await decide_bank_row_rebooking(session, company, row, replace=True) == refused("named", other, "reverse_voucher", "A2")
-    await world.link(other)
-    assert await decide_bank_row_rebooking(session, company, row, replace=True) == refused("pointer", own, "uncategorize", "A1")
-
-  async def test_refuses_an_ignored_row_before_it_reads_anything(self, session: AsyncSession, company: UUID, world: World) -> None:
-    assert await decide_bank_row_rebooking(session, company, {**world.tx, "is_ignored": True}, replace=True) == refused("ignored", None, "restore", None)
-
-  async def test_a_reversed_pointer_opens_the_row_until_a_correction_of_it_stands(self, session: AsyncSession, company: UUID, world: World) -> None:
-    old = await booked_from(world, "reversed")
-    row = {"id": world.tx_id, "journal_entry_id": old}
-    assert await decide_bank_row_rebooking(session, company, row, replace=False) == {"outcome": "open"}
-    correction = await corrected(world, old)
-    assert await decide_bank_row_rebooking(session, company, row, replace=True) == refused("link", correction, "reverse_voucher", "A2")
-
-  async def test_refuses_a_row_only_a_verifikat_names_or_the_correction_of_one(self, session: AsyncSession, company: UUID, world: World) -> None:
-    old = await booked_from(world, "reversed")
-    correction = await corrected(world, old)
-    assert await decide_bank_row_rebooking(session, company, world.tx, replace=False) == refused("named", correction, "reverse_voucher", "A2")
-    named = await booked_from(world)
-    assert await decide_bank_row_rebooking(session, company, world.tx, replace=False) == refused("named", named, "reverse_voucher", "A3")
-
-  @pytest.mark.parametrize("table", ["transaction_voucher_links", "journal_entries"])
-  async def test_fails_closed_on_a_read_error(self, session: AsyncSession, company: UUID, world: World, table: str) -> None:
-    async with failing_statement(session, f"FROM {table}"):
-      verdict = await decide_bank_row_rebooking(session, company, world.tx, replace=True)
-    assert verdict == refused("read_error", None, None, None)
-
-  def test_answers_one_code_for_an_ignored_row_and_never_calls_a_failed_read_booked(self) -> None:
-    codes = [bank_row_refusal_code({"via": via}, "DOOR_BOOKED") for via in ("ignored", "read_error", "pointer", "link", "named")]
-    assert codes == ["BANK_ROW_IGNORED", "BANK_ROW_READ_FAILED", "DOOR_BOOKED", "DOOR_BOOKED", "DOOR_BOOKED"]
 
 
 class TestInvoiceDocumentRefusal:
