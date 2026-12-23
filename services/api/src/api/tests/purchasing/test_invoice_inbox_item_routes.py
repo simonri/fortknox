@@ -500,6 +500,7 @@ EMAIL_ID = "6ec3164f-1f59-40e7-acd2-ebedf9c4d56e"
 def event_payload(inbox_id: str) -> dict[str, Any]:
   return {
     "inbox_id": inbox_id,
+    "custom_domain": False,
     "tags": ["ver"],
     "unknown_tag_count": 0,
     "kind_hint": "receipt",
