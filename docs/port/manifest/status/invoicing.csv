@@ -369,8 +369,8 @@ files,src/app/api/invoices/recurring/[id]/route.ts,done,delta b0b481b9d..f55bc86
 files,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +44/-0; services/api/src/api/tests/invoicing/test_recurring_routes.py
 files,src/app/api/invoices/recurring/[id]/run/route.ts,done,delta b0b481b9d..f55bc8614: +67/-46; services/api/src/api/invoices/recurring_endpoints.py (POST /invoices/recurring/{schedule_id}/run) over recurring_schedule_run.py
 files,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +338/-96; services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
-files,src/app/api/invoices/recurring/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +162/-120; services/api/src/api/invoices/jobs.py actor invoices.recurring (hourly, 0 * * * * UTC), replacing the cron placeholder; at head by invoicing.delta.04 part 1 (the claim races run it); its own two test files are part 2"
-files,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +581/-16; services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
+files,src/app/api/invoices/recurring/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +162/-120; services/api/src/api/invoices/jobs.py actor invoices.recurring (hourly, 0 * * * * UTC), replacing the cron placeholder; at head by invoicing.delta.04 part 1 (the claim races run it)"
+files,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +581/-16; services/api/src/api/tests/invoicing/test_recurring_run_and_cron.py
 db_objects,function:refresh_sales_order_completion,replaced,"the kept SQL function in 0003_reviewed_functions (the completion triggers run the same body), called by services/api/src/api/sales_orders/transitions.py on confirm"
 routes,src/app/api/invoices/recurring/route.ts,done,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring; ported early by invoicing.delta.03
 tests,src/app/api/invoices/recurring/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +82/-1; cases 16/17 (test_recurring_routes.py TestList/TestCreate/TestCreateTextRowsAndBillingPeriod; the captured insert payloads are read back from the rows; the retry on an unmigrated article_id column has no counterpart, code and schema ship together)"
@@ -380,7 +380,7 @@ routes,src/app/api/invoices/recurring/[id]/run/route.ts,done,delta b0b481b9d..f5
 tests,src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614: +338/-96; cases 18/18 (test_recurring_run_and_cron.py TestRunNow/TestRunNowRecordsBeforeTheSend/TestRunNowOneRunAtATime)
 routes,src/app/api/invoices/recurring/cron/route.ts,done,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
 crons,/api/invoices/recurring/cron,replaced,"actor invoices.recurring, CronTrigger 0 * * * * UTC (services/api/src/api/invoices/jobs.py)"
-tests,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +581/-16; cases 13/13 (test_recurring_run_and_cron.py TestRecurringCron/TestRecurringCronBillingPeriod; plus the hourly UTC trigger pinned)
+tests,src/app/api/invoices/recurring/cron/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614: +581/-16; cases 38/38 (test_recurring_run_and_cron.py TestRecurringCron*, plus the hourly UTC trigger pinned; one read replaces the PostgREST pages, so the order case checks the order of the results)"
 stubs,api.worker.cron_placeholders.invoices_recurring,done,implemented by invoicing.api.02 (api.invoices.jobs invoices_recurring)
 stubs,api.invoices.service.mentions_period_placeholder,done,implemented by invoicing.api.02 (api.invoices.recurring_placeholders)
 stubs,api.invoices.service.PERIOD_PLACEHOLDER_REQUIRES_START_MESSAGE,done,implemented by invoicing.api.02 (api.invoices.recurring_placeholders)
@@ -1233,3 +1233,5 @@ files,src/app/api/invoices/recurring/cron/__tests__/route-claim-races.test.ts,do
 tests,src/app/api/invoices/recurring/cron/__tests__/route-claim-races.test.ts,done,"cases 31/31 (test_recurring_claim_races.py, on a scratch database with real commits)"
 files,src/lib/invoices/recurring-schedule-run.ts,done,services/api/src/api/invoices/recurring_schedule_run.py; ported early by invoicing.delta.04
 files,src/lib/invoices/recurring-schedule-claim.ts,done,services/api/src/api/invoices/recurring_schedule_claim.py; ported early by invoicing.delta.04
+files,src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,done,services/api/src/api/tests/invoicing/test_recurring_claim_races.py (TestTheJobCutShort*)
+tests,src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,done,"cases 11/11 (test_recurring_claim_races.py TestTheJobCutShortNeverBillsItsPeriodTwice/TestTheJobCutShortByAKillAfterEachStep, with the real service on the claim races' scratch database)"

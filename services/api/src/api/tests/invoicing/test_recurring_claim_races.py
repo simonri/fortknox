@@ -1,6 +1,7 @@
 """Port of src/app/api/invoices/recurring/cron/__tests__/route-claim-races.test.ts (31 cases): the recurring job and "Skapa
 faktura nu" on one schedule, with the real run and the real service between them, never bill a period twice and never
-leave one unbilled with nobody told (accounted#211, #213, #206).
+leave one unbilled with nobody told (accounted#211, #213, #206). TestTheJobCutShort* is route-held-runs.test.ts (11 cases): the
+job cut at each step, then run again later the same day and on the two days after.
 
 The TS kept one schedule and its invoices in memory and applied each statement as Postgres would. Here they are rows of a
 database of this module's own, the job, the clicks and the edits commit for real on connections of their own, and a test
@@ -89,7 +90,8 @@ class Races:
     # What run-now's next read of its schedule returns: a read taken earlier.
     self.run_now_sees: dict[str, Any] | None = None
     # The worker is killed right after this step: nothing after it lands.
-    self.kill_after: Literal["insert", "send"] | None = None
+    self.kill_after: Literal["insert", "delete", "send"] | None = None
+    self.kill_after_update = 0
     self.killed = False
     # Run once the job has read the due schedules.
     self.during_due_read: Hook | None = None
@@ -140,6 +142,7 @@ class Races:
     """The job later the same day, the next day and the day after, with the database up: each run's results."""
     self.fates.clear()
     self.kill_after = None
+    self.kill_after_update = 0
     self.killed = False
     return (
       (await self.job_at("2026-07-06T11:30:00+00:00")).results,
@@ -281,6 +284,8 @@ def install(monkeypatch: pytest.MonkeyPatch, r: Races) -> None:
       written = await real_update(*args, **kwargs)
       if n in r.after_update:
         await r.after_update[n]()
+      if n == r.kill_after_update:
+        r.killed = True
       return written
 
     return await r.step("update", run)
@@ -317,7 +322,13 @@ def install(monkeypatch: pytest.MonkeyPatch, r: Races) -> None:
   for kind, name in (("readback", "_read_back_header"), ("delete", "_delete_unnumbered_draft")):
 
     def cut(kind: str, real: Any) -> Any:
-      return lambda *args: r.step(kind, lambda: real(*args))
+      async def run(*args: Any) -> Any:
+        answer = await r.step(kind, lambda: real(*args))
+        if kind == r.kill_after:
+          r.killed = True
+        return answer
+
+      return run
 
     monkeypatch.setattr(service, name, cut(kind, getattr(service, name)))
 
@@ -830,3 +841,109 @@ class TestADraftARunCouldNotRemoveKeepsTheHeldWarningAboutIt:
     assert says.endswith(HELD)
     august = await races.job_at("2026-08-06T08:30:00+00:00")
     assert skips(august.results) == ["held_for_a_person"]
+
+
+# ── route-held-runs.test.ts ──────────────────────────────────────────────────────────────────────────────────────
+
+
+class TestTheJobCutShortNeverBillsItsPeriodTwice:
+  async def test_as_a_control_a_run_that_goes_through_bills_the_period_once_and_moves_the_schedule_on(self, races: Races) -> None:
+    await races.job_at(JOB)
+    later, next_day, _ = await races.carry_on()
+    assert await races.invoice_ids() == [str((await races.row())["last_invoice_id"])]
+    await expect_moved_on(races)
+    assert (later, next_day) == ([], [])
+
+  async def test_the_claims_answer_lost_after_it_landed_nothing_is_created_and_the_schedule_waits_for_a_person(self, races: Races) -> None:
+    races.fates["update#1"] = "lost"
+    await races.job_at(JOB)
+    later, next_day, _ = await races.carry_on()
+    assert races.counts["insert"] == 0
+    await races.expect_held()
+    assert (skips(later), skips(next_day)) == (["already_ran_today"], ["held_for_a_person"])
+
+  async def test_the_records_answer_lost_after_it_landed_the_read_back_finds_it_and_the_run_goes_on(self, races: Races) -> None:
+    races.fates["update#2"] = "lost"
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert races.counts["insert"] == 1
+    # No kept warning: the run finished as if the answer had arrived (accounted#211).
+    assert await races.invoice_ids() == [str((await races.row())["last_invoice_id"])]
+    await expect_moved_on(races)
+
+  async def test_the_holds_answer_lost_after_it_landed_the_draft_is_kept_and_the_schedule_held(self, races: Races) -> None:
+    races.fates |= {"update#2": "down", "update#3": "lost"}  # the record never landed, the hold did
+    await races.job_at(JOB)
+    later, next_day, day_after = await races.carry_on()
+    assert races.counts["insert"] == 1
+    assert await races.periods() == [JULY]
+    await races.expect_held()
+    assert [skips(r) for r in (later, next_day, day_after)] == [["already_ran_today"], ["held_for_a_person"], ["held_for_a_person"]]
+
+  async def test_the_database_down_for_the_record_the_hold_and_the_warning_the_claim_holds_the_schedule(self, races: Races) -> None:
+    races.fates |= {"update#2": "down", "update#3": "down", "update#4": "down"}
+    await races.job_at(JOB)
+    later, next_day, _ = await races.carry_on()
+    assert races.counts["insert"] == 1
+    assert await races.periods() == [JULY]
+    # The claim's own warning, written before anything was created, holds it.
+    await races.expect_held()
+    assert (await races.says()).startswith("Körningen 2026-07-06 avslutades inte.")
+    assert (skips(later), skips(next_day)) == (["already_ran_today"], ["held_for_a_person"])
+
+
+class TestTheJobCutShortByAKillAfterEachStep:
+  async def test_after_the_claim_nothing_was_created_and_the_schedule_waits_for_a_person(self, races: Races) -> None:
+    races.kill_after_update = 1
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert await races.invoice_ids() == []
+    await races.expect_held()
+
+  async def test_after_the_invoice_was_created_before_the_record_one_invoice_the_schedule_held(self, races: Races) -> None:
+    races.kill_after = "insert"
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert races.counts["insert"] == 1
+    assert await races.periods() == [JULY]
+    await races.expect_held()
+
+  async def test_after_the_record_the_period_is_billed_once_and_the_schedule_has_moved_on(self, races: Races) -> None:
+    races.kill_after_update = 2
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert races.counts["insert"] == 1
+    assert await races.periods() == [JULY]
+    assert await races.dates() == ("2026-08-06", AUGUST)
+
+  async def test_after_the_hold_the_draft_is_kept_and_the_schedule_held(self, races: Races) -> None:
+    races.fates["update#2"] = "down"
+    races.kill_after_update = 3
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert races.counts["insert"] == 1
+    assert await races.periods() == [JULY]
+    await races.expect_held()
+
+  async def test_after_the_draft_was_removed_before_the_release_no_invoice_the_schedule_held(self, races: Races) -> None:
+    races.fates["update#2"] = "down"
+    races.kill_after = "delete"
+    await races.job_at(JOB)
+    await races.carry_on()
+    assert (races.counts["insert"], races.counts["delete"]) == (1, 1)
+    # Nothing billed behind a person's back.
+    assert await races.periods() == []
+    await races.expect_held()
+
+  async def test_after_the_release_the_next_hour_bills_the_period_once(self, races: Races) -> None:
+    races.fates["update#2"] = "down"
+    races.kill_after_update = 4
+    await races.job_at(JOB)
+    later, _, _ = await races.carry_on()
+    # The first draft is gone; the retry made the period's one invoice.
+    assert races.counts["insert"] == 2
+    invoices = await races.invoice_ids()
+    assert len(invoices) == 1
+    assert [r["invoiceId"] for r in later] == invoices
+    await expect_moved_on(races)
+    assert str((await races.row())["last_invoice_id"]) == invoices[0]
