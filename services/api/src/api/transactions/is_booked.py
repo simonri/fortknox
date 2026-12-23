@@ -157,9 +157,7 @@ async def _standing_correction_of(session: AsyncSession, company_id: UUID | str,
   return rows[0] if rows else None
 
 
-async def _read_posted_anchors(
-  session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any]
-) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+async def _read_posted_anchors(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
   """The posted verifikat a bank row is anchored to: the pointer's, and every other one a 'bank_line' junction row names (in
   link order). An anchor at a verifikat no longer posted counts as a link to its standing correction: the row's money is on
   the ledger through that one."""
