@@ -169,3 +169,32 @@ api.bookkeeping.posting_port.commit_sql_posting,bookkeeping,banking.delta.16,src
 api.bookkeeping.template_library.library_lines_for_company_skattekonto,bookkeeping,banking.delta.16,src/lib/bookkeeping/template-library.ts:libraryLinesForCompanySkattekonto and the business line bag of applyTemplate (early port)
 api.agent.service.duplicate_check,agent,banking.delta.16,src/lib/suggestion-log/checks.ts:duplicateCheck (TS body)
 api.agent.suggestion_log.record.final_from_lines,agent,banking.delta.16,"src/lib/suggestion-log/record.ts:finalFromLines (TS body, with businessAccountOfLines)"
+api.vat.eu_countries,vat,banking.delta.17,src/lib/vat/eu-countries.ts (ported ahead whole)
+api.vat.country_codes,vat,banking.delta.17,"src/lib/vat/country-codes.ts (ported ahead: the assigned codes, names in both languages, normalizeCountryCode, countryCodeOfPrintedName, vatNumberCountryPrefix; printed_country_names.json is Intl.DisplayNames of Node 22)"
+api.vat.seller_country,vat,banking.delta.17,"src/lib/vat/seller-country.ts (ported ahead whole; tests/vat/test_seller_country.py covers the readings categorize asks, vat ports the TS test file)"
+api.vat.reverse_charge_box,vat,banking.delta.17,"src/lib/vat/reverse-charge-box.ts (ported ahead whole; tests/vat/test_reverse_charge_box.py covers the box rule, vat ports the TS test file)"
+api.vat.moms_box_mapping,vat,banking.delta.17,src/lib/vat/moms-box-mapping.ts (port/bookkeeping's file verbatim)
+api.reports.vat_filing_gate,reports,banking.delta.17,src/lib/reports/vat-filing-gate.ts (port/bookkeeping's file verbatim)
+api.cash_accounts.load_card_ledgers,banking,banking.delta.17,"src/lib/cash-accounts/load-card-ledgers.ts (port/bookkeeping's file verbatim, with its test; findCardCashAccount is banking.api.13's)"
+api.bookkeeping.rc_basis_reconcile,bookkeeping,banking.delta.17,src/lib/bookkeeping/rc-basis-reconcile.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.chart_vat_treatments,bookkeeping,banking.delta.17,src/lib/bookkeeping/chart-vat-treatments.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.cash_account_busy,bookkeeping,banking.delta.17,src/lib/bookkeeping/cash-account-busy.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.voucher_line_vat_code,bookkeeping,banking.delta.17,src/lib/bookkeeping/voucher-line-vat-code.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.bank_leg,bookkeeping,banking.delta.17,src/lib/bookkeeping/bank-leg.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.suggest_fiscal_period,bookkeeping,banking.delta.17,src/lib/bookkeeping/suggest-fiscal-period.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.vat_registration,bookkeeping,banking.delta.17,src/lib/bookkeeping/vat-registration.ts (port/bookkeeping's file verbatim)
+api.bookkeeping.period_status,bookkeeping,banking.delta.17,"src/lib/core/bookkeeping/period-status.ts (port/bookkeeping's file verbatim, for resolve_period_lock_for_date)"
+api.bookkeeping.period_service.insert_fiscal_year_after,bookkeeping,banking.delta.17,"src/lib/core/bookkeeping/period-service.ts:insertFiscalYearAfter, fiscalYearInTheWay (port/bookkeeping's text; bookkeeping.delta.28 owns the file)"
+api.bookkeeping.transaction_entries.create_transaction_journal_entry,bookkeeping,banking.delta.17,"src/lib/bookkeeping/transaction-entries.ts at the pin: the strict SEK ladder, the balance refusal, refund moms and options.rubricVersion (port/bookkeeping's text; options.businessEvent waits for the posting port, bookkeeping.api.18)"
+api.bookkeeping.vat_entries.reverse_charge_on_account,bookkeeping,banking.delta.17,src/lib/bookkeeping/vat-entries.ts at the pin: reverseChargeOnAccount and the basis readings rc-basis-reconcile asks (port/bookkeeping's text; bookkeeping.delta.23 owns the file)
+api.bookkeeping.service.TransactionLinesNotBalancedError,bookkeeping,banking.delta.17,"src/lib/bookkeeping/errors.ts: TransactionLinesNotBalancedError, TransactionMissingSekValueError, BookingReviewRequiredError, BookingReviewLimitError with their TS bodies (bookkeeping.delta.20 owns the file)"
+api.bookkeeping.counterparty_templates.reviews_unknown_vat,bookkeeping,banking.delta.17,"src/lib/bookkeeping/counterparty-templates.ts at the pin: reviewsUnknownVat, momsKindOfTemplate, momsKindOfTreatment (port/bookkeeping's text); upsert_counterparty_template takes booked_on_template_id and vat_registered and ignores them until bookkeeping.delta.19"
+api.bookkeeping.booking_templates.template_skattekonto_account_for,bookkeeping,banking.delta.17,src/lib/bookkeeping/booking-templates.ts:templateSkattekontoAccountFor and buildMappingResultFromTemplate's skattekontoAccount (bookkeeping.delta.18 owns the file)
+api.bookkeeping.mapping_engine.apply_settlement_account,bookkeeping,banking.delta.17,"src/lib/bookkeeping/mapping-engine.ts:applySettlementAccount at the pin, over settleBankLeg when the amount is given (the callers at the old pin keep the old rule; bookkeeping.delta.21 owns the file)"
+api.bookkeeping.actor_context.CommitActor.without_review,bookkeeping,banking.delta.17,src/lib/bookkeeping/actor-context.ts:CommitActor.withoutReview (with isPersonReview reading it; the commit door's stamp is bookkeeping's)
+api.agent.service.warned,agent,banking.delta.17,src/lib/suggestion-log/checks.ts:warned (TS body)
+api.agent.service.load_entry_lines,agent,banking.delta.17,src/lib/suggestion-log/inbox.ts:loadEntryLines (TS body)
+api.agent.service.booked_totals,agent,banking.delta.17,src/lib/suggestion-log/inbox-classify.ts:bookedTotals (TS body)
+api.agent.service.refuse_when_pair_booked,agent,banking.delta.17,src/lib/operations/inbox-pair-guard.ts:refuseWhenPairBooked (behaving stub: refuses nothing)
+api.agent.suggestion_log.record.final_from_categorize,agent,banking.delta.17,src/lib/suggestion-log/record.ts:finalFromCategorize (TS body)
+api.invoices.bank_open_invoices.find_categorize_interception,invoicing,banking.delta.17,src/lib/invoices/bank-open-invoices.ts:findCategorizeInterception (TS body; the other two members stay stubs)

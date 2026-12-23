@@ -55,7 +55,7 @@ class TestErrorMessages:
 class TestIntegrationWithTestHelpers:
   """The schemas align with the fixture factories of tests/helpers.ts."""
 
-  @pytest.mark.needs_stub("api.vat.service.normalize_country_code")
+  @pytest.mark.needs_stub("api.vat.service.check_country_consistency")
   def test_create_customer_schema_matches_make_customer_shape(self) -> None:
     raw = {
       "name": "Test Customer 1",

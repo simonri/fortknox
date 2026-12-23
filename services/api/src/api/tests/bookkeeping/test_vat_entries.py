@@ -191,7 +191,6 @@ class TestCostAccountReportsRcBasis:
     assert cost_account_reports_rc_basis("6540") is False
     assert cost_account_reports_rc_basis("5420") is False
 
-  @pytest.mark.needs_stub("api.vat.service.resolve_vat_treatment_ruta")
   def test_with_a_chart_row_follows_the_declaration(self) -> None:
     assert cost_account_reports_rc_basis("6540", "reverse_charge_eu_services") is True
     assert cost_account_reports_rc_basis("4056", "reverse_charge_eu_goods") is True
@@ -199,7 +198,6 @@ class TestCostAccountReportsRcBasis:
     assert cost_account_reports_rc_basis("4535", "standard_25") is False
     assert cost_account_reports_rc_basis("6540", "standard_25") is False
 
-  @pytest.mark.needs_stub("api.vat.service.is_account_vat_treatment")
   def test_with_an_unconfigured_chart_row_only_the_static_bas_basis_accounts_report(self) -> None:
     assert cost_account_reports_rc_basis("4535", None) is True
     assert cost_account_reports_rc_basis("4531", None) is True

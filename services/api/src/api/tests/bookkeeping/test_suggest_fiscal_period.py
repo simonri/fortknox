@@ -1,6 +1,8 @@
 """lib/bookkeeping/__tests__/suggest-fiscal-period.test.ts: naming, suggesting and seeding fiscal periods, and the
-period a period-scoped view defaults to."""
+period a period-scoped view defaults to.
+"""
 
+from api.bookkeeping import suggest_fiscal_period
 from api.bookkeeping.suggest_fiscal_period import (
   compute_suggested_period,
   fiscal_year_name,
@@ -11,6 +13,44 @@ from api.bookkeeping.suggest_fiscal_period import (
 
 FY2024 = {"period_start": "2024-01-01", "period_end": "2024-12-31"}
 FY2026 = {"period_start": "2026-01-01", "period_end": "2026-12-31"}
+
+
+# nextFiscalYearRange
+def test_the_next_year_runs_twelve_months_from_the_day_after() -> None:
+  next_fiscal_year_range = suggest_fiscal_period.next_fiscal_year_range
+  assert next_fiscal_year_range("2026-12-31") == {"start": "2027-01-01", "end": "2027-12-31"}
+  assert next_fiscal_year_range("2026-06-30") == {"start": "2026-07-01", "end": "2027-06-30"}
+
+
+def test_the_next_year_follows_a_short_first_year_with_a_whole_one_the_february_of_a_leap_year_included() -> None:
+  next_fiscal_year_range = suggest_fiscal_period.next_fiscal_year_range
+  assert next_fiscal_year_range("2026-01-31") == {"start": "2026-02-01", "end": "2027-01-31"}
+  assert next_fiscal_year_range("2027-02-28") == {"start": "2027-03-01", "end": "2028-02-29"}
+
+
+# scheduledFiscalYear
+def test_the_scheduled_year_is_the_twelve_month_year_holding_the_date() -> None:
+  scheduled_fiscal_year = suggest_fiscal_period.scheduled_fiscal_year
+  assert scheduled_fiscal_year("2026-03-05", 1) == {"start": "2026-01-01", "end": "2026-12-31"}
+  assert scheduled_fiscal_year("2026-03-05", 7) == {"start": "2025-07-01", "end": "2026-06-30"}
+  assert scheduled_fiscal_year("2026-07-01", 7) == {"start": "2026-07-01", "end": "2027-06-30"}
+
+
+# missingFiscalYears
+def test_missing_years_walks_the_chain_up_to_the_year_holding_the_date() -> None:
+  assert suggest_fiscal_period.missing_fiscal_years("2028-03-10", [FY2026], 10) == [
+    {"start": "2027-01-01", "end": "2027-12-31"},
+    {"start": "2028-01-01", "end": "2028-12-31"},
+  ]
+
+
+def test_missing_years_stops_at_the_next_recorded_year() -> None:
+  periods = [FY2024, {"period_start": "2025-07-01", "period_end": "2026-06-30"}]
+  assert suggest_fiscal_period.missing_fiscal_years("2025-02-01", periods, 10) == [{"start": "2025-01-01", "end": "2025-06-30"}]
+
+
+def test_missing_years_answers_nothing_for_a_date_further_off_than_the_limit() -> None:
+  assert suggest_fiscal_period.missing_fiscal_years("2099-03-10", [FY2026], 10) == []
 
 
 # fiscalYearName
@@ -51,6 +91,29 @@ def test_leaves_hand_written_names_alone() -> None:
   assert is_derived_fiscal_year_name("") is False
 
 
+# fiscalYearShortName
+def test_short_name_drops_the_noun_from_a_generated_name_shown_under_a_rakenskapsar_label() -> None:
+  # crm#1380: the "Räkenskapsår:" line of a new verifikat read "Räkenskapsår: Räkenskapsår 2026".
+  fiscal_year_short_name = suggest_fiscal_period.fiscal_year_short_name
+  assert fiscal_year_short_name("Räkenskapsår 2026") == "2026"
+  assert fiscal_year_short_name(fiscal_year_name("2025-07-01", "2026-06-30")) == "2025/2026"
+  assert fiscal_year_short_name("  Räkenskapsår 2026  ") == "2026"
+
+
+def test_short_name_covers_the_onboarding_first_year_and_the_year_opened_at_year_end() -> None:
+  fiscal_year_short_name = suggest_fiscal_period.fiscal_year_short_name
+  assert fiscal_year_short_name("Första räkenskapsåret 2026") == "2026"
+  assert fiscal_year_short_name("Första räkenskapsåret 2025/2026") == "2025/2026"
+  assert fiscal_year_short_name("FY 2027") == "2027"
+  assert fiscal_year_short_name("FY 2026/2027") == "2026/2027"
+
+
+def test_short_name_keeps_a_name_the_user_wrote_whole() -> None:
+  fiscal_year_short_name = suggest_fiscal_period.fiscal_year_short_name
+  for name in ("Räkenskapsår 2025 (förlängt)", "Räkenskapsår 2024-2025", "Första året", "Fiscal year 2025", "2025", ""):
+    assert fiscal_year_short_name(name) == name
+
+
 # computeSuggestedPeriod
 
 
@@ -83,22 +146,25 @@ def test_suggests_the_next_forward_year_after_the_latest_period() -> None:
   assert compute_suggested_period("2025-06-15", [FY2024]) == {"name": "Räkenskapsår 2025", "period_start": "2025-01-01", "period_end": "2025-12-31"}
 
 
-def test_month_steps_overflow_the_day_of_month_as_set_utc_month_does() -> None:
-  """Not in the TS suite: pins the setUTCMonth/setUTCDate quirks the port reproduces (values from Node)."""
-  # Forward off a year ending 2024-02-28: start 2024-02-29, + 12 months is 2025-03-01, day 0 is 2025-02-28.
-  assert compute_suggested_period("2025-06-15", [{"period_start": "2023-03-01", "period_end": "2024-02-28"}]) == {
-    "name": "Räkenskapsår 2024/2025",
-    "period_start": "2024-02-29",
-    "period_end": "2025-02-28",
-  }
-  # A broken year starting mid-month chains to the end of the month before: 2025-07-16 .. 2026-06-30.
-  assert compute_suggested_period("2025-08-01", [{"period_start": "2024-07-16", "period_end": "2025-07-15"}])["period_end"] == "2026-06-30"
+def test_the_backward_month_step_overflows_the_day_of_month_as_set_utc_month_does() -> None:
+  """Not in the TS suite: pins the setUTCMonth/setUTCDate quirk the port reproduces (values from Node)."""
   # Backward from an earliest start of 2025-04-01: end 2025-03-31, 11 months back is 2024-04-31 -> 2024-05-01.
   assert compute_suggested_period("2024-01-01", [{"period_start": "2025-04-01", "period_end": "2026-03-31"}]) == {
     "name": "Räkenskapsår 2024/2025",
     "period_start": "2024-05-01",
     "period_end": "2025-03-31",
   }
+
+
+def test_the_forward_year_ends_twelve_months_on_also_off_a_year_ending_mid_month() -> None:
+  """Not in the TS suite: at f55bc8614 the forward end is addMonthsIso(start, 12) less a day, clamped instead of
+  overflowing, where the old pin took the last day of the month before (values from Node)."""
+  assert compute_suggested_period("2025-01-15", [{"period_start": "2023-03-01", "period_end": "2024-02-28"}]) == {
+    "name": "Räkenskapsår 2024/2025",
+    "period_start": "2024-02-29",
+    "period_end": "2025-02-27",
+  }
+  assert compute_suggested_period("2025-08-01", [{"period_start": "2024-07-16", "period_end": "2025-07-15"}])["period_end"] == "2026-07-15"
 
 
 # suggestSeedDate

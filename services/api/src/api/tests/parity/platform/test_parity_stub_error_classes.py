@@ -102,7 +102,7 @@ def test_every_bookkeeping_error_class_has_a_python_class_or_waits_for_bookkeepi
   assert missing == NOT_STUBBED
   recorded = {r["className"] for r in records}
   stubs = {name for name, value in vars(bookkeeping).items() if isinstance(value, type) and value is not bookkeeping._BookkeepingErrorStub and _is_stub(value)}
-  assert len(stubs) == 18
+  assert len(stubs) == 14
   assert stubs <= recorded
 
 
