@@ -104,9 +104,7 @@ class TestPublicPayslipPage:
     data = await page(public, raw)
     assert (data["gross_salary"], data["tax_withheld"], data["extra_tax_withheld"], data["net_salary"]) == (30000, 8000, 1000, 22000)
 
-  async def test_the_employer_name_falls_back_to_the_onboarding_name(
-    self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
-  ) -> None:
+  async def test_the_employer_name_falls_back_to_the_onboarding_name(self, public: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     raw, _, _ = await live_link(session, user, company)
     await session.execute(text("UPDATE company_settings SET company_name = NULL WHERE company_id = :c"), {"c": company})
     await session.execute(text("UPDATE companies SET name = 'Bolaget AB' WHERE id = :c"), {"c": company})

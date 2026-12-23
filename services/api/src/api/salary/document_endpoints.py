@@ -32,7 +32,6 @@ from api.salary.payslips.load_payslip import PayslipLoadFailure, SectionsUnavail
 from api.salary.payslips.payslip_pdf import render_payslip_pdf
 from api.salary.payslips.send import send_payslips
 from api.salary.router import router
-from api.salary.rows import attempt, json_row
 from api.salary.run_underlag import build_salary_run_underlag, render_run_underlag_pdf, salary_run_underlag_file_name
 
 
