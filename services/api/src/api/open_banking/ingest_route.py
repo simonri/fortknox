@@ -27,8 +27,6 @@ from api.open_banking.bank_sync import is_bank_route_unresolved as is_bank_route
 from api.open_banking.bank_sync import is_bank_routing_conflict as is_bank_routing_conflict
 from api.open_banking.bank_sync import persist_bank_route_needs_configuration as persist_bank_route_needs_configuration
 
-_WS = r"'\s'"
-
 
 async def resolve_bank_ingest_route_rpc(
   session: AsyncSession,
@@ -111,12 +109,12 @@ async def resolve_bank_ingest_route_rpc(
                      cash.id IS NULL OR cash.enabled IS NOT TRUE
                        OR upper(cash.currency) IS DISTINCT FROM upper(CAST(:cur AS text))
                        OR entry.a->>'ledger_account' IS DISTINCT FROM cash.ledger_account AS unresolved,
-                     nullif(regexp_replace(entry.a->>'iban', {_WS}, '', 'g'), '') IS NOT NULL
-                       AND upper(regexp_replace(entry.a->>'iban', {_WS}, '', 'g'))
-                         IS DISTINCT FROM upper(regexp_replace(cash.iban, {_WS}, '', 'g')) AS identity_changed,
+                     public.normalize_iban(entry.a->>'iban') IS NOT NULL
+                       AND public.normalize_iban(entry.a->>'iban')
+                         IS DISTINCT FROM public.normalize_iban(cash.iban) AS identity_changed,
                      md5(jsonb_build_array('bank-route-v1', CAST(:c AS uuid), CAST(:conn AS uuid),
                        CAST(:sid AS text), CAST(:uid AS text), cash.id, cash.ledger_account,
-                       upper(cash.currency), upper(regexp_replace(cash.iban, {_WS}, '', 'g')),
+                       upper(cash.currency), public.normalize_iban(cash.iban),
                        cash.bban, cash.enabled, entry.a->>'enabled')::text) AS token
                 FROM entry LEFT JOIN cash ON true"""
         ),

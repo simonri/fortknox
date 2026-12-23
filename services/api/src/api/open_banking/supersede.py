@@ -38,7 +38,7 @@ async def supersede_bank_connections(
   expected_session_id: str | None,
   preserve_scope_uids: Sequence[str] = (),
 ) -> dict[str, Any]:
-  """The supersede_bank_connections RPC: park the same-bank sibling rows of this company that cover one of the
+  """The supersede_bank_connections RPC: park the same-bank, same-aggregator sibling rows of this company that cover one of the
   survivor's physical accounts (or, both sides without any IBAN, non-active ones), move their transactions to the
   survivor, release their cash accounts, carry explicit legacy dedup scopes and the initial-sync record. Returns
   `{superseded: [{id, session_id}], accounts, moved_transactions, released_cash_accounts}`."""
@@ -79,10 +79,10 @@ async def supersede_bank_connections(
     (
       await session.execute(
         text("""SELECT * FROM bank_connections b
-                 WHERE b.company_id = :c AND b.id <> :id AND b.bank_name = :bank AND b.provider = :provider
+                 WHERE b.company_id = :c AND b.id <> :id AND b.bank_name = :bank AND b.provider = :provider AND b.aggregator = :aggregator
                    AND b.status IN ('active','expired','error','pending_selection') AND b.superseded_by IS NULL
                  ORDER BY b.id"""),
-        {"c": c, "id": cid, "bank": survivor["bank_name"], "provider": survivor["provider"]},
+        {"c": c, "id": cid, "bank": survivor["bank_name"], "provider": survivor["provider"], "aggregator": survivor["aggregator"]},
       )
     )
     .mappings()

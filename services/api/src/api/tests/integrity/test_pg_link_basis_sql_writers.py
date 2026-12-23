@@ -58,7 +58,6 @@ IDS = ARRAY(PG_UUID(as_uuid=True))
 match_batch_pin = behind_pin("db_objects", "function:match_batch_allocate", "match_batch_allocate records the link basis")
 payout_pin = behind_pin("db_objects", "function:create_expense_payout_batch", "create_expense_payout_batch records the link basis")
 link_invoice_pin = behind_pin("db_objects", "function:link_invoice_to_voucher", "link_invoice_to_voucher records the link basis")
-relink_pin = behind_pin("db_objects", "function:relink_stranded_transactions", "relink_stranded_transactions records its rule")
 document_version_pin = behind_pin("db_objects", "function:create_document_version", "create_document_version carries the link basis")
 
 
@@ -699,7 +698,6 @@ RELINK_ACTOR = {"type": "user", "id": str(uuid4()), "label": "pg-real"}
 
 
 class TestRelinkStrandedTransactions:
-  @relink_pin
   async def test_rule_amount_date_with_rule_id_auto_exact_unique_whoever_starts_the_run_a_dry_run_writes_nothing(self, session: AsyncSession) -> None:
     owner = await seed_company(session)
     entry, row = await stranded_pair(session, owner, -250, 1001)
@@ -721,7 +719,6 @@ class TestRelinkStrandedTransactions:
       "link_evidence": {"rule_id": "auto_exact_unique"},
     }
 
-  @relink_pin
   async def test_a_balanced_group_when_asked_rule_id_auto_exact_balanced_group_on_each_row(self, session: AsyncSession) -> None:
     owner = await seed_company(session)
     _, a = await stranded_pair(session, owner, 300, 2001)

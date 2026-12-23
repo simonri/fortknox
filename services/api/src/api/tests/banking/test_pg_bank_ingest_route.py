@@ -224,6 +224,14 @@ class TestBankIngestRouteBoundary:
     await w.session.execute(text(statements[change]), {"conn": w.connection_id, "cash": w.cash_id})
     assert (await refusal(w.session, w.insert(snapshot))).code == "PT409"
 
+  async def test_a_blank_iban_routes_as_a_missing_one(self, w: World) -> None:
+    await w.session.execute(text("UPDATE bank_connections SET accounts_data = accounts_data #- '{0,iban}' WHERE id = :id"), {"id": w.connection_id})
+    tokens = []
+    for iban in (None, "  "):
+      await w.session.execute(text("UPDATE cash_accounts SET iban = :iban WHERE id = :id"), {"iban": iban, "id": w.cash_id})
+      tokens.append((await w.route())["token"])
+    assert tokens[0] == tokens[1]
+
   async def test_allows_a_balance_only_update_without_invalidating_the_fetched_route(self, w: World) -> None:
     snapshot = await w.route()
     await w.session.execute(text("UPDATE cash_accounts SET balance = 100, balance_updated_at = now() WHERE id = :id"), {"id": w.cash_id})

@@ -60,7 +60,7 @@ def jtext(value: Any) -> str | None:
 
 
 def niban(value: Any) -> str | None:
-  """nullif(upper(regexp_replace(x, '\\s', '', 'g')), '')."""
+  """nullif(upper(regexp_replace(x, '\\s', '', 'g')), ''): SQL's normalize_iban."""
   raw = jtext(value)
   if raw is None:
     return None
