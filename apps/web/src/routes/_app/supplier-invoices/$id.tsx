@@ -1223,14 +1223,23 @@ function SupplierInvoiceDetailPage() {
                 size="toolbar"
                 variant="outline"
                 onClick={async () => {
-                  const result = await openApiFile(
-                    `/supplier-invoices/${invoice.id}/self-billing-pdf?disposition=inline`,
-                    { newTab: true },
-                  );
-                  if (!result.ok) {
+                  try {
+                    const result = await openApiFile(
+                      `/supplier-invoices/${invoice.id}/self-billing-pdf?disposition=inline`,
+                      { newTab: true },
+                    );
+                    if (!result.ok) {
+                      toast({
+                        title: getErrorMessage(result.body, {
+                          statusCode: result.status,
+                          context: "supplier_invoice",
+                        }),
+                        variant: "destructive",
+                      });
+                    }
+                  } catch (err) {
                     toast({
-                      title: getErrorMessage(result.body, {
-                        statusCode: result.status,
+                      title: getErrorMessage(err, {
                         context: "supplier_invoice",
                       }),
                       variant: "destructive",

@@ -676,13 +676,17 @@ function MileagePage() {
       if (!result.ok) {
         toast({
           title: getErrorMessage(result.body ?? {}, {
+            locale: errorLocale,
             statusCode: result.status,
           }),
           variant: "destructive",
         });
       }
     } catch (err) {
-      toast({ title: getErrorMessage(err), variant: "destructive" });
+      toast({
+        title: getErrorMessage(err, { locale: errorLocale }),
+        variant: "destructive",
+      });
     }
   };
 
