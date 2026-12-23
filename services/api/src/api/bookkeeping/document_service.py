@@ -10,8 +10,10 @@ objects from the WORM bucket. Fortknox has one bucket client with the API's own 
 company-filtered row reads and writes these functions make, as it was in Accounted before any storage call.
 """
 
+import json
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -657,10 +659,17 @@ async def create_new_version(session: AsyncSession, user_id: str | UUID, company
 
 
 async def link_to_journal_entry(
-  session: AsyncSession, company_id: str | UUID, document_id: str, journal_entry_id: str, journal_entry_line_id: str | None = None
+  session: AsyncSession,
+  company_id: str | UUID,
+  document_id: str,
+  journal_entry_id: str,
+  journal_entry_line_id: str | None = None,
+  *,
+  link_basis: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
   """Anchor an existing document to a journal entry (and line). The entry must belong to the same company: a crafted
-  id cannot anchor a document to another tenant's verifikation."""
+  id cannot anchor a document to another tenant's verifikation. `link_basis` (link_basis_columns) is why the document is
+  this verifikat's underlag."""
   company = str(company_id)
   try:
     async with session.begin_nested():
@@ -681,11 +690,19 @@ async def link_to_journal_entry(
           await session.execute(
             text("""
               UPDATE document_attachments
-                 SET journal_entry_id = CAST(CAST(:je AS text) AS uuid), journal_entry_line_id = CAST(CAST(:line AS text) AS uuid)
+                 SET journal_entry_id = CAST(CAST(:je AS text) AS uuid), journal_entry_line_id = CAST(CAST(:line AS text) AS uuid),
+                     link_basis = COALESCE(:basis, link_basis), link_evidence = COALESCE(CAST(CAST(:evidence AS text) AS jsonb), link_evidence)
                WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)
               RETURNING *
             """),
-            {"je": journal_entry_id, "line": journal_entry_line_id or None, "id": document_id, "c": company},
+            {
+              "je": journal_entry_id,
+              "line": journal_entry_line_id or None,
+              "basis": link_basis["link_basis"] if link_basis else None,
+              "evidence": json.dumps(link_basis["link_evidence"]) if link_basis and link_basis["link_evidence"] else None,
+              "id": document_id,
+              "c": company,
+            },
           )
         )
         .mappings()

@@ -777,16 +777,15 @@ def reconciliation_refusal_code(err: SkattekontoLinkError) -> str | None:
 async def set_item_ignored(session: AsyncSession, company_id: Any, account_key: str, item_id: str, ignored: bool, user_id: Any = None) -> dict[str, Any] | None:
   """setItemIgnored: ignore / restore one outside row. A bank row goes through the one ignore rule every other door uses
   (set_transaction_ignored), which refuses a row booked through any of the three anchors: journal_entry_id, a voucher
-  link or a payment allocation (crm#1183). `user_id` is who decided; it is recorded with the dismissed suggestions once
-  set_transaction_ignored takes it (banking.delta.18). `{external_id, is_ignored}`; None for an unknown or manual
-  account key."""
+  link or a payment allocation (crm#1183). `user_id` is who decided, recorded with the dismissed suggestions.
+  `{external_id, is_ignored}`; None for an unknown or manual account key."""
   parsed = parse_account_key(account_key)
   if not parsed or parsed.kind == "manual":
     return None
   if parsed.kind == "skattekonto":
     r = await skatteverket.set_skattekonto_row_ignored(session, company_id, item_id, ignored)
     return {"external_id": r["skattekonto_transaction_id"], "is_ignored": r["is_ignored"]}
-  outcome = await set_transaction_ignored(session, company_id, item_id, ignored)
+  outcome = await set_transaction_ignored(session, company_id, item_id, ignored, user_id=user_id)
   if not outcome.ok:
     if outcome.code == "TX_IGNORE_ALREADY_BOOKED":
       raise SkattekontoLinkError("En bokförd transaktion kan inte ignoreras.", "ALREADY_BOOKED")

@@ -10731,11 +10731,11 @@ src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,api,198,banking
 src/lib/transactions/__tests__/giro-counterparty.test.ts,test,api,226,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/giro-register.test.ts,test,api,30,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/history-filter.test.ts,test,api,79,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/history-filter.test.ts
-src/lib/transactions/__tests__/ignore.test.ts,test,api,367,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +237/-48; ported early by banking.api.02: services/api/src/api/tests/banking/test_ignore_lib.py
+src/lib/transactions/__tests__/ignore.test.ts,test,api,367,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ignore_lib.py
 src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.api.18,done,banking.delta.01: apps/web/src/lib/transactions/inbox-scope.test.ts
-src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,494,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
-src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,720,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +256/-9; services/api/src/api/tests/banking/test_inbox_underlag_lib.py
-src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,todo,
+src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,494,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
+src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,720,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
+src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
 src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,api,632,banking,banking.delta.13,todo,
 src/lib/transactions/__tests__/ingest-matcher.test.ts,test,api,131,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,api,149,banking,banking.delta.13,todo,
@@ -10818,10 +10818,10 @@ src/lib/transactions/filed-vat-categorize.ts,lib,api,122,banking,banking.api.18,
 src/lib/transactions/giro-counterparty.ts,lib,api,296,banking,banking.api.18,todo,
 src/lib/transactions/giro-register.ts,lib,api,45,banking,banking.api.18,todo,
 src/lib/transactions/history-filter.ts,lib,api,38,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/history-filter.ts
-src/lib/transactions/ignore.ts,lib,api,176,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +89/-40; ported early by banking.api.02: services/api/src/api/transactions/ignore.py
+src/lib/transactions/ignore.ts,lib,api,176,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/ignore.py
 src/lib/transactions/inbox-scope.ts,lib,api,91,banking,banking.api.18,done,ported early by banking.delta.01 (browser-only): apps/web/src/lib/transactions/inbox-scope.ts
-src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,474,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +56/-0; services/api/src/api/transactions/inbox_underlag_reconcile.py (the cron is purchasing's underlag-reconcile actor)
-src/lib/transactions/inbox-underlag.ts,lib,api,685,banking,banking.api.08,delta,delta b0b481b9d..f55bc8614: +305/-53; ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
+src/lib/transactions/inbox-underlag-reconcile.ts,lib,api,474,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag_reconcile.py
+src/lib/transactions/inbox-underlag.ts,lib,api,685,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag.py
 src/lib/transactions/ingest-feed.ts,lib,api,38,banking,banking.api.18,todo,
 src/lib/transactions/ingest-matcher.ts,lib,api,190,banking,banking.api.18,todo,
 src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,todo,

@@ -4692,11 +4692,11 @@ src/lib/transactions/__tests__/filed-vat-categorize.test.ts,test,banking,9,198,t
 src/lib/transactions/__tests__/giro-counterparty.test.ts,test,banking,22,226,todo,
 src/lib/transactions/__tests__/giro-register.test.ts,test,banking,2,30,todo,
 src/lib/transactions/__tests__/history-filter.test.ts,test,banking,5,79,done,"cases 5/5 (apps/web/src/lib/transactions/history-filter.test.ts, vitest) (the wayfinding case over lib/errors/structured-errors.ts dropped: that file is the API's)"
-src/lib/transactions/__tests__/ignore.test.ts,test,banking,21,367,delta,delta b0b481b9d..f55bc8614: +237/-48; cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
+src/lib/transactions/__tests__/ignore.test.ts,test,banking,21,367,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 21/21 (services/api/src/api/tests/banking/test_ignore_lib.py)
 src/lib/transactions/__tests__/inbox-scope.test.ts,test,banking,15,154,done,"cases 15/15 (apps/web/src/lib/transactions/inbox-scope.test.ts, vitest)"
-src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,16,494,delta,delta b0b481b9d..f55bc8614: +53/-0; cases 14/14 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
-src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,38,720,delta,delta b0b481b9d..f55bc8614: +256/-9; cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
-src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,banking,9,941,todo,
+src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,16,494,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 16/16 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
+src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,38,720,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 38/38 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
+src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,banking,9,941,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py; strict behind_pin on ingest.ts until banking.delta.18)
 src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,banking,27,632,todo,
 src/lib/transactions/__tests__/ingest-matcher.test.ts,test,banking,5,131,todo,
 src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,banking,6,149,todo,

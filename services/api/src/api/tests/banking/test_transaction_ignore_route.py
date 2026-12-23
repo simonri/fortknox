@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
+from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import fetch_row, insert_transaction, refuse, replica, set_role
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
@@ -48,7 +49,7 @@ class TestIgnore:
     assert res.json() == {"error": "Transaction not found"}
 
   async def test_returns_409_when_the_transaction_is_already_booked(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    t = await tx(session, company, user, journal_entry_id=uuid4())
+    t = await tx(session, company, user, journal_entry_id=await posted_entry(session, company, user))
     res = await client.post(f"/transactions/{t}/ignore")
     assert res.status_code == 409
     assert "redan bokförd" in res.json()["error"]
@@ -61,7 +62,7 @@ class TestIgnore:
     async with replica(session):
       await session.execute(
         text("INSERT INTO transaction_voucher_links (user_id, company_id, transaction_id, journal_entry_id, allocated_amount) VALUES (:u, :c, :t, :je, 100)"),
-        {"u": user.id, "c": company, "t": t, "je": uuid4()},
+        {"u": user.id, "c": company, "t": t, "je": await posted_entry(session, company, user)},
       )
     res = await client.post(f"/transactions/{t}/ignore")
     assert res.status_code == 409

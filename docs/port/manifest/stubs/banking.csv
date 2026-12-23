@@ -149,3 +149,5 @@ api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeep
 api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)"
 api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)"
 api.agent.service.candidate_from_proposal,agent,banking.delta.12,src/lib/agent/categorize/candidates.ts:candidateFromProposal
+api.agent.suggestion_log.record.snapshot_suggestions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:snapshotSuggestions (behaving stub)
+api.agent.suggestion_log.record.record_decisions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:recordDecisions (behaving stub)

@@ -74,7 +74,7 @@ stubs,banking:src/app/api/transactions/[id]/categorize/route.ts receipts,done,"P
 files,src/lib/transactions/manage.ts,delta,"delta b0b481b9d..f55bc8614: +72/-5; ported early by banking.api.01: services/api/src/api/transactions/manage.py (delete, update, refresh exchange rate)"
 files,src/lib/transactions/origin.ts,done,"ported early by banking.api.01: services/api/src/api/transactions/origin.py; also web: apps/web/src/lib/transactions/origin.ts (verbatim, banking.web.02)"
 files,src/lib/transactions/document-attach.ts,delta,delta b0b481b9d..f55bc8614: +457/-22; ported early by banking.api.01: services/api/src/api/transactions/document_attach.py
-files,src/lib/transactions/inbox-underlag.ts,delta,delta b0b481b9d..f55bc8614: +305/-53; ported early by banking.api.01: services/api/src/api/transactions/inbox_underlag.py (re-exported from api.transactions.service)
+files,src/lib/transactions/inbox-underlag.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag.py
 stubs,api.transactions.service.resolve_booked_journal_entry_ids,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.resolve_underlag_anchoring,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
 stubs,api.transactions.service.complete_inbox_items_for_booked_transaction,done,ported: services/api/src/api/transactions/inbox_underlag.py (banking.api.01)
@@ -122,7 +122,7 @@ files,src/app/api/transactions/[id]/duplicate-payment-check/route.ts,done,delta 
 files,src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: services/api/src/api/tests/banking/test_transaction_duplicate_payment_check_route.py
 files,src/app/api/transactions/batch-match-invoices/route.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
 files,src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,dropped,"deleted upstream (no caller, no successor); route and test removed by banking.delta.03"
-files,src/lib/transactions/ignore.ts,delta,delta b0b481b9d..f55bc8614: +89/-40; ported early by banking.api.02: services/api/src/api/transactions/ignore.py
+files,src/lib/transactions/ignore.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/ignore.py
 files,src/lib/transactions/underlag-read.ts,delta,delta b0b481b9d..f55bc8614: +9/-1; ported early by banking.api.02: services/api/src/api/transactions/underlag_read.py (whole file)
 routes,src/app/api/transactions/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.03: GET/POST /transactions
 routes,src/app/api/transactions/[id]/route.ts,done,DELETE/PATCH /transactions/{transaction_id}
@@ -182,7 +182,7 @@ files,src/lib/transactions/batch-allocation-events.ts,delta,delta b0b481b9d..f55
 files,src/lib/transactions/bulk-book.ts,delta,"delta b0b481b9d..f55bc8614: +898/-153; ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC; parity: tests/parity/banking/bulk_book_lines); ported early by banking.delta.11: the pre-RPC refusals, the dry run and its preview, bank_net_mismatch, the ledger-day coverage refusal (the rest is banking.delta.16's)"
 files,src/lib/transactions/category-suggestions.ts,delta,delta b0b481b9d..f55bc8614: +187/-38; ported early by banking.api.02: services/api/src/api/transactions/category_suggestions.py (whole file; suggestCategory is a tax stub); also web: apps/web/src/lib/transactions/category-suggestions.ts (whole; copied by banking.web.02 for the transactions page's row proposals)
 files,src/lib/transactions/__tests__/link-journal-entry.test.ts,delta,delta b0b481b9d..f55bc8614: +332/-3; ported early by banking.api.02: services/api/src/api/tests/banking/test_link_journal_entry_lib.py
-files,src/lib/transactions/__tests__/ignore.test.ts,delta,delta b0b481b9d..f55bc8614: +237/-48; ported early by banking.api.02: services/api/src/api/tests/banking/test_ignore_lib.py
+files,src/lib/transactions/__tests__/ignore.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ignore_lib.py
 files,src/lib/transactions/__tests__/underlag-read.test.ts,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_underlag_read_lib.py
 files,src/lib/transactions/__tests__/category-suggestions.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.12: services/api/src/api/tests/banking/test_category_suggestions_lib.py; the crm#1920, crm#1707 and counter-leg cases are strict behind_pin on category-suggestions.ts until banking.delta.17, two 6212 cases on booking-templates.ts"
 files,src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_bulk_book_dimension_policy.py
@@ -199,7 +199,7 @@ tests,src/app/api/transactions/[id]/match-batch/__tests__/route.test.ts,done,"de
 tests,src/app/api/transactions/bulk-book/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 35/35 (test_transactions_bulk_book_route.py; 12 strict behind_pin on lib/transactions/bulk-book.ts, banking.delta.16, and 3 more items for the changed asserts of old cases)"
 tests,src/app/api/transactions/suggest-categories/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.03: cases 15/15 (test_transactions_suggest_categories_route.py; 1 strict behind_pin on lib/transactions/propose.ts, banking.delta.19)"
 tests,src/lib/transactions/__tests__/link-journal-entry.test.ts,delta,delta b0b481b9d..f55bc8614: +332/-3; cases 10/10 (test_link_journal_entry_lib.py; ported early by banking.api.02)
-tests,src/lib/transactions/__tests__/ignore.test.ts,delta,delta b0b481b9d..f55bc8614: +237/-48; cases 12/12 (test_ignore_lib.py; ported early by banking.api.02)
+tests,src/lib/transactions/__tests__/ignore.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 21/21 (services/api/src/api/tests/banking/test_ignore_lib.py)
 tests,src/lib/transactions/__tests__/underlag-read.test.ts,done,cases 22/22 (test_underlag_read_lib.py; ported early by banking.api.02)
 tests,src/lib/transactions/__tests__/category-suggestions.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 30/30 (services/api/src/api/tests/banking/test_category_suggestions_lib.py; the crm#1920, crm#1707 and counter-leg cases are strict behind_pin on category-suggestions.ts until banking.delta.17, two 6212 cases on booking-templates.ts)"
 tests,src/lib/transactions/__tests__/bulk-book-dimension-policy.test.ts,done,cases 8/8 (test_bulk_book_dimension_policy.py; ported early by banking.api.02)
@@ -425,15 +425,15 @@ files,src/lib/transactions/__tests__/direct-booking.test.ts,done,delta b0b481b9d
 tests,src/lib/transactions/__tests__/direct-booking.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: cases 24/24 (services/api/src/api/tests/banking/test_direct_booking.py; direct-booking.ts itself ported early)
 stubs,web:apps/web/src/lib/transactions/booking-duplicate-detection.ts BookedDuplicateCandidate,done,"ported: the browser keeps the type (apps/web/src/lib/transactions/booking-duplicate-detection.ts); the detector runs server side (api.transactions.booking_duplicate, banking.api.01)"
 chunks,banking.api.07,done,"all 30 file rows closed (11 lib: 5 early, 6 here; 19 test: 2 early, 17 here)"
-files,src/lib/transactions/inbox-underlag-reconcile.ts,delta,delta b0b481b9d..f55bc8614: +56/-0; services/api/src/api/transactions/inbox_underlag_reconcile.py (the cron is purchasing's underlag-reconcile actor)
+files,src/lib/transactions/inbox-underlag-reconcile.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/inbox_underlag_reconcile.py
 files,src/lib/transactions/transaction-method.ts,done,ported early by banking.api.08: services/api/src/api/transactions/transaction_method.py; parity tests/parity/banking/test_parity_banking_api08.py
 files,src/lib/transactions/__tests__/transaction-method.test.ts,done,ported early by banking.api.08: services/api/src/api/tests/banking/test_transaction_method_lib.py
 tests,src/lib/transactions/__tests__/transaction-method.test.ts,done,cases 21/21 (services/api/src/api/tests/banking/test_transaction_method_lib.py; ported early by banking.api.08)
 files,src/lib/transactions/__tests__/external-id.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.12: services/api/src/api/tests/banking/test_external_id_lib.py; services/api/src/api/tests/banking/test_external_id_stable_ids.py holds 10; the previous pin's three shiftIsoDate cases stay until banking.delta.18
-files,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,delta,delta b0b481b9d..f55bc8614: +53/-0; services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
-tests,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,delta,delta b0b481b9d..f55bc8614: +53/-0; cases 14/14 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
-files,src/lib/transactions/__tests__/inbox-underlag.test.ts,delta,delta b0b481b9d..f55bc8614: +256/-9; services/api/src/api/tests/banking/test_inbox_underlag_lib.py
-tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,delta,delta b0b481b9d..f55bc8614: +256/-9; cases 24/24 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
+files,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
+tests,src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 16/16 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
+files,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
+tests,src/lib/transactions/__tests__/inbox-underlag.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 38/38 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 files,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
 tests,src/lib/transactions/__tests__/ingest.test.ts,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
 files,src/lib/invoices/__tests__/invoice-match-suggestion.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_invoice_match_suggestion_lib.py
@@ -954,3 +954,6 @@ tests,src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,done,delt
 stubs,api.transactions.direct_booking.DIRECT_BOOKING_POLICY_VERSION,done,ported by banking.delta.12
 stubs,api.transactions.direct_booking.confidence_band,done,ported by banking.delta.12
 chunks,banking.delta.12,done,14 of 14 file rows closed in two parts
+files,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
+tests,src/lib/transactions/__tests__/ingest-characterisation.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py; strict behind_pin on ingest.ts until banking.delta.18)
+stubs,api.transactions.service.stamp_inbox_items_for_linked_document,done,ported by banking.delta.13 with inbox-underlag.ts

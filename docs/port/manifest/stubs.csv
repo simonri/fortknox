@@ -225,6 +225,8 @@ api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeep
 api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)",todo,
 api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)",todo,
 api.agent.service.candidate_from_proposal,agent,banking.delta.12,src/lib/agent/categorize/candidates.ts:candidateFromProposal,todo,
+api.agent.suggestion_log.record.snapshot_suggestions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:snapshotSuggestions (behaving stub),todo,
+api.agent.suggestion_log.record.record_decisions,agent,banking.delta.13,src/lib/suggestion-log/record.ts:recordDecisions (behaving stub),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -508,7 +510,7 @@ api.bookkeeping.service.document_storage_path_candidates_of_company,bookkeeping,
 api.bookkeeping.service.download_document_object_of_company,bookkeeping,documents.delta.01,src/lib/core/documents/storage-key.ts:downloadDocumentObject (behaving stub with every candidate's error in storage-js's shape via storage_error_shape; the owner folds it into download_document_object with bookkeeping.delta.28),todo,
 api.bookkeeping.service.sign_document_object,bookkeeping,documents.delta.01,src/lib/core/documents/storage-key.ts:signDocumentObject (behaving stub over sign_documents_bucket_url),todo,
 api.bookkeeping.service.read_uploaded_file,bookkeeping,documents.delta.01,src/lib/core/documents/staged-upload.ts:readUploadedFile (behaving stub over the documents bucket),todo,
-api.transactions.service.stamp_inbox_items_for_linked_document,banking,documents.delta.01,src/lib/transactions/inbox-underlag.ts:stampInboxItemsForLinkedDocument (behaving stub),todo,
+api.transactions.service.stamp_inbox_items_for_linked_document,banking,documents.delta.01,src/lib/transactions/inbox-underlag.ts:stampInboxItemsForLinkedDocument (behaving stub),done,ported by banking.delta.13 with inbox-underlag.ts
 api.bookkeeping.service.count_underlag_for_journal_entries,bookkeeping,documents.delta.01,src/lib/core/documents/underlag-counts.ts:countUnderlagForJournalEntries (behaving stub: the counts route's reads moved there plus no_doc_required; bookkeeping.api.17 replaces it),todo,
 api.bookkeeping.service.link_basis_columns,bookkeeping,documents.delta.01,src/lib/links/stamp.ts:linkBasisColumns (behaving stub without evidence or the pending-operation scope; bookkeeping.api.18 replaces it),todo,
 api.agent.service.passed,agent,documents.delta.01,src/lib/suggestion-log/checks.ts:passed (value stub with its TS body; pinned by tests/documents/test_inbox_delete_decision.py TestOwnerStubs),todo,
