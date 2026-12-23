@@ -23,7 +23,7 @@ from api.currency import riksbanken
 from api.invoices.build_invoice_write import BuildResult, build_invoice_write_data
 from api.invoices.rot_rut_rules import GRON_TEKNIK_INVOICE_ERRORS
 from api.invoices.service import DEDUCTION_LINE_ERRORS
-from api.invoices.vat_rules import EU_GOODS_SUPPLY_NOTICE, EXPORT_NOTICE_SV
+from api.invoices.vat_rules import EU_GOODS_SUPPLY_NOTICE, EXPORT_GOODS_NOTICE_SV
 from api.models.user import User
 from api.salary import service as salary_service
 from api.tests.banking.session_sharing_world import failing_reads
@@ -227,7 +227,7 @@ class TestBuildInvoiceWriteData:
     assert fields["vat_amount"] == 0
     assert fields["vat_treatment"] == "export"
     assert fields["moms_ruta"] == "40"
-    assert "ML 10 kap" in fields["reverse_charge_text"]
+    assert "ML 6 kap. 33 §" in fields["reverse_charge_text"]
 
   async def test_keeps_the_rc_notation_on_a_mixed_invoice_that_still_has_zero_rated_lines(self, session: AsyncSession, company: UUID, user: User) -> None:
     result = ok(
@@ -746,7 +746,7 @@ class TestPerInvoiceVatTreatment:
         "vat_treatment": "export",
         "vat_rate": 0,
         "moms_ruta": "36",
-        "reverse_charge_text": EXPORT_NOTICE_SV,
+        "reverse_charge_text": EXPORT_GOODS_NOTICE_SV,
         "subtotal": 10000,
         "vat_amount": 0,
         "total": 10000,

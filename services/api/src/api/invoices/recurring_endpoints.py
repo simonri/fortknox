@@ -34,7 +34,7 @@ from api.invoices.endpoints import router
 from api.invoices.insert_row import insert_returning, insert_rows, update_returning
 from api.invoices.recurring_placeholders import advance_period_start, period_placeholder_problem
 from api.invoices.recurring_run_date import run_date_matches_day_of_month
-from api.invoices.recurring_schedule_items import to_recurring_schedule_item_row
+from api.invoices.recurring_schedule_items import RECURRING_ARTICLE_INVALID_MESSAGE, find_foreign_recurring_article_ids, to_recurring_schedule_item_row
 from api.invoices.recurring_schedule_service import (
   compute_initial_run_date,
   compute_next_run_date,
@@ -91,6 +91,16 @@ def _schedule_sql(customer_json: str, where: str) -> str:
   return f"SELECT s.*, {customer_json} AS customer, {_ITEMS_JSON} AS items FROM recurring_invoice_schedules s WHERE {where}"
 
 
+async def _refuse_foreign_articles(ctx: RouteContext, items: list[dict[str, Any]]) -> Response | None:
+  """Article links must be this company's articles (the FK alone does not prove that)."""
+  try:
+    invalid = await find_foreign_recurring_article_ids(ctx.session, ctx.company_id, items)
+  except DBAPIError as e:
+    ctx.log.error("failed to verify schedule articles", error=repr(e))
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  return JSONResponse({"error": RECURRING_ARTICLE_INVALID_MESSAGE, "type": "validation_error"}, status_code=400) if invalid else None
+
+
 @router.get("/invoices/recurring", summary="List recurring invoice schedules", response_model=None)
 @with_route_context("recurring_invoice.list")
 async def list_recurring_schedules(ctx: RouteContext) -> Response:
@@ -136,6 +146,9 @@ async def create_recurring_schedule(request: Request, ctx: RouteContext) -> Resp
   # auto_send without a customer email would silently degrade to a monthly draft + warning at cron time.
   if input_["auto_send"] and not customer.get("email"):
     return JSONResponse(_NO_EMAIL, status_code=400)
+
+  if (refused := await _refuse_foreign_articles(ctx, input_["items"])) is not None:
+    return refused
 
   # An explicit first run date fixes the month phase. It must sit on the schedule grid and cannot be in the past.
   if "start_date" in input_:
@@ -309,6 +322,8 @@ async def update_recurring_schedule(request: Request, ctx: RouteContext, schedul
     exists = await _maybe(ctx.session, f"SELECT s.id FROM recurring_invoice_schedules s WHERE {_BY_ID}", by_id)
     if exists is None:
       return JSONResponse(_NOT_FOUND, status_code=404)
+    if (refused := await _refuse_foreign_articles(ctx, items)) is not None:
+      return refused
 
   result = await apply_recurring_schedule_update(ctx.session, schedule_id=schedule_id, company_id=ctx.company_id, fields=update_row, items=items, log=ctx.log)
   if not result.ok:

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.format import intl_decimal
-from api.invoices.vat_rules import EXPORT_NOTICE_SV
+from api.invoices.vat_rules import EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV
 
 type PdfLang = Literal["sv", "en"]
 
@@ -162,7 +162,9 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "proformaNotice": "Detta är en proformafaktura och utgör ingen betalningsanmodan.",
     "quoteNotice": "Detta är en offert och utgör ingen faktura eller betalningsanmodan.",
     "exemptNotice": "Undantag från skatteplikt, ML 3 kap.",
-    "exportNotice": EXPORT_NOTICE_SV,
+    "exportServicesNotice": EXPORT_SERVICES_NOTICE_SV,
+    "exportGoodsNotice": EXPORT_GOODS_NOTICE_SV,
+    "legacyExportNotice": LEGACY_EXPORT_NOTICE_SV,
     "notVatRegisteredNotice": "Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.",
     "orgNoLong": "Org.nr:",
     "vatRegNo": "Momsreg.nr:",
@@ -234,7 +236,9 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "proformaNotice": "This is a proforma invoice and is not a request for payment.",
     "quoteNotice": "This is a quote and is not an invoice or a request for payment.",
     "exemptNotice": "Exempt from VAT (ML 3 kap., Swedish VAT Act).",
-    "exportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
+    "exportServicesNotice": "Service supplied outside Sweden, not subject to Swedish VAT (ML 6 kap. 33 §, Swedish VAT Act).",
+    "exportGoodsNotice": "Export outside the EU, exempt from Swedish VAT (ML 10 kap. 64 §, Swedish VAT Act).",
+    "legacyExportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
     "notVatRegisteredNotice": "The seller is not VAT-registered. No VAT is charged on this invoice.",
     "orgNoLong": "Reg. no.:",
     "vatRegNo": "VAT reg. no.:",
@@ -244,8 +248,12 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
 
 
 def localize_vat_notice(text: str, lang: str) -> str:
-  if text == EXPORT_NOTICE_SV:
-    return PDF_LABELS[lang]["exportNotice"]
+  if text == EXPORT_SERVICES_NOTICE_SV:
+    return PDF_LABELS[lang]["exportServicesNotice"]
+  if text == EXPORT_GOODS_NOTICE_SV:
+    return PDF_LABELS[lang]["exportGoodsNotice"]
+  if text == LEGACY_EXPORT_NOTICE_SV:
+    return PDF_LABELS[lang]["legacyExportNotice"]
   return text
 
 

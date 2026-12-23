@@ -9,7 +9,7 @@ from api.bookkeeping.service import get_revenue_account
 from api.invoices.vat_rules import (
   EU_GOODS_SUPPLY_NOTICE,
   EU_REVERSE_CHARGE_NOTICE,
-  EXPORT_NOTICE_SV,
+  EXPORT_GOODS_NOTICE_SV,
   ResolvedInvoiceVatRules,
   VatRateOption,
   VatRule,
@@ -138,7 +138,7 @@ class TestGetVatRules:
   def test_returns_export_rate_0_ruta_40_for_non_eu_business(self) -> None:
     rules = get_vat_rules("non_eu_business")
     assert (rules.treatment, rules.rate, rules.moms_ruta) == ("export", 0, "40")
-    assert "ML 10 kap" in (rules.reverse_charge_text or "")
+    assert "ML 6 kap. 33 §" in (rules.reverse_charge_text or "")
 
   def test_defaults_to_standard_25_for_unknown_customer_type(self) -> None:
     assert get_vat_rules("unknown_type") == VatRule("standard_25", 25, "05")
@@ -447,7 +447,7 @@ class TestExportOfGoods:
   def test_a_swedish_buyer_with_goods_shipped_to_norway_is_an_export(self) -> None:
     resolved = resolve(SWEDISH_BUSINESS, "export", "NO")
     assert resolved.ok and not resolved.explain_from_customer
-    assert resolved.rules == VatRule("export", 0, "36", EXPORT_NOTICE_SV)
+    assert resolved.rules == VatRule("export", 0, "36", EXPORT_GOODS_NOTICE_SV)
     # Only 0 % on the priced lines: a Swedish-VAT supply is a separate invoice.
     assert rates(resolved.permitted_rates) == [0]
 

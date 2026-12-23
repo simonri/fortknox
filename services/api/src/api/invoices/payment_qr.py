@@ -3,7 +3,8 @@
 Mode: invoices.qr_mode ?? company_settings.invoice_qr_mode ?? 'auto'. auto gives a private customer Swish first, a
 business the bank-app code first, then Swish, then the payment link; a customer outside Sweden only ever gets the
 payment link. An explicit mode that cannot be printed resolves to none with the reason. Every code encodes what the
-invoice still asks for (api.invoices.amount_due). The company passed in already carries the invoice's payee.
+invoice still asks for (api.invoices.amount_due); an Autogiro invoice gets none, as a code would invite a second
+payment. The company passed in already carries the invoice's payee.
 """
 
 from collections.abc import Mapping
@@ -15,7 +16,7 @@ from api.common.shared_types import INVOICE_QR_MODES
 from api.common.zod import js_trim
 from api.invoices.amount_due import invoice_amount_due, is_invoice_payable_status
 from api.invoices.bank_payment_qr import build_bank_payment_qr_payload
-from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_prints_swish
+from api.invoices.payment_rows import invoice_autogiro_payer_number, invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_prints_swish
 from api.money import from_double
 from api.payment_files import service as luhn
 from api.transactions.payments.swish import build_swish_qr_payload, is_valid_swish, normalise_swish
@@ -39,6 +40,8 @@ INVOICE_QR_REASONS = (
   "no_payment_link",
   "partly_paid",
   "foreign_customer",
+  # Debited by Autogiro (invoices.autogiro_payer_number): the customer is not asked to pay.
+  "autogiro",
 )
 
 INVOICE_QR_CAPTIONS: dict[str, dict[str, str]] = {
@@ -146,6 +149,8 @@ def resolve_invoice_payment_qr(
     return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="mode_none")
   if not is_invoice_payable_status(invoice):
     return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="not_payable")
+  if invoice_autogiro_payer_number(invoice):
+    return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="autogiro")
   ore_rounding = company.get("ore_rounding")
   amount = invoice_amount_due(invoice, {"ore_rounding": True if ore_rounding is None else ore_rounding})
   if not (amount > 0):

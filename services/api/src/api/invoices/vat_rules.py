@@ -87,7 +87,14 @@ def _is_num(value: Any) -> bool:
 EU_REVERSE_CHARGE_NOTICE = (
   "Omvänd skattskyldighet / Reverse charge - VAT to be accounted for by the recipient as per Article 196, Council Directive 2006/112/EC"
 )
-EXPORT_NOTICE_SV = "Omsättning utanför EU, ML 10 kap."
+# A service to a business outside the EU (ruta 40): supplied where the buyer is established (ML 6 kap. 33 §), so it carries
+# no Swedish VAT. Not an exemption: 10 kap. does not apply.
+EXPORT_SERVICES_NOTICE_SV = "Tjänst tillhandahållen utomlands, ej svensk moms, ML 6 kap. 33 §"
+# Goods delivered to a place outside the EU (ruta 36): exempt under ML 10 kap. 64 §.
+EXPORT_GOODS_NOTICE_SV = "Export, undantagen från skatteplikt, ML 10 kap. 64 §"
+# What invoices were stamped with before the two above. Stored invoices keep it, so the PDF still renders it in the
+# document language.
+LEGACY_EXPORT_NOTICE_SV = "Omsättning utanför EU, ML 10 kap."
 EU_GOODS_SUPPLY_NOTICE = "Unionsintern leverans / Intra-Community supply - exempt under Article 138, Council Directive 2006/112/EC (ML 10 kap. 42 §)"
 
 
@@ -99,7 +106,7 @@ def get_vat_rules(customer_type: str, vat_number_validated: bool = False, countr
       return VatRule("reverse_charge", 0, "39", EU_REVERSE_CHARGE_NOTICE)
     return VatRule("standard_25", 25, "05")
   if customer_type == "non_eu_business":
-    return VatRule("export", 0, "40", EXPORT_NOTICE_SV)
+    return VatRule("export", 0, "40", EXPORT_SERVICES_NOTICE_SV)
   return VatRule("standard_25", 25, "05")
 
 
@@ -240,7 +247,7 @@ def requires_swedish_vat_acknowledgement(warnings: Sequence[Mapping[str, Any]], 
 # ── per-invoice treatment (#2906) ────────────────────────────────────────────────────────────────────────────────
 
 _DOMESTIC_RULE = VatRule("standard_25", 25, "05")
-_EXPORT_GOODS_RULE = VatRule("export", 0, "36", EXPORT_NOTICE_SV)
+_EXPORT_GOODS_RULE = VatRule("export", 0, "36", EXPORT_GOODS_NOTICE_SV)
 _EU_GOODS_RULE = VatRule("reverse_charge", 0, "35", EU_GOODS_SUPPLY_NOTICE)
 
 

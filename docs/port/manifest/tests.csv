@@ -459,12 +459,12 @@ src/app/api/invoices/autogiro/__tests__/routes.test.ts,test,invoicing,27,363,tod
 src/app/api/invoices/bulk-book/__tests__/route.test.ts,test,invoicing,15,363,done,cases 15/15 (test_bulk_book_route.py; issue_and_book_invoice and book_invoice_deferred run for real)
 src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,test,invoicing,4,60,todo,
 src/app/api/invoices/late-payment-interest/invoices/__tests__/route.test.ts,test,invoicing,5,91,todo,
-src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,8,124,delta,delta b0b481b9d..f55bc8614: +53/-5; cases 5/5 (test_next_number_route.py)
+src/app/api/invoices/next-number/__tests__/route.test.ts,test,invoicing,8,124,done,delta b0b481b9d..f55bc8614: +53/-5; cases 8/8 (test_next_number_route.py)
 src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,test,invoicing,8,130,todo,
 src/app/api/invoices/peppol-failed/__tests__/route.test.ts,test,invoicing,3,71,done,cases 3/3 (test_peppol_failed_route.py)
 src/app/api/invoices/preview-email/__tests__/route.test.ts,test,invoicing,7,208,done,cases 7/7 (test_preview_email_route.py; the it.each runs as three cases)
-src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,50,952,delta,delta b0b481b9d..f55bc8614: +96/-6; cases 44/44 (test_preview_pdf_route.py)
-src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,30,515,delta,"delta b0b481b9d..f55bc8614: +44/-0; cases 28/28 (test_recurring_routes.py TestPatchReactivation/TestPatchCombinedEditRollback/TestPatchBillingPeriodPlaceholders; the refused item inserts are a check-violation trigger, the clock is recurring_endpoints.now_utc)"
+src/app/api/invoices/preview-pdf/__tests__/route.test.ts,test,invoicing,50,952,done,delta b0b481b9d..f55bc8614: +96/-6; cases 50/50 (test_preview_pdf_route.py)
+src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,test,invoicing,30,515,done,"delta b0b481b9d..f55bc8614: +44/-0; cases 30/30 (test_recurring_routes.py TestPatchReactivation/TestPatchCombinedEditRollback/TestPatchBillingPeriodPlaceholders; the refused item inserts are a check-violation trigger, the clock is recurring_endpoints.now_utc)"
 src/app/api/invoices/recurring/[id]/run/__tests__/route.test.ts,test,invoicing,18,392,delta,delta b0b481b9d..f55bc8614: +338/-96; cases 5/5 (test_recurring_run_and_cron.py TestRunNow/TestRunNowBillingPeriod)
 src/app/api/invoices/recurring/__tests__/route.test.ts,test,invoicing,17,504,delta,delta b0b481b9d..f55bc8614: +82/-1; cases 14/14 (test_recurring_routes.py TestList/TestCreate/TestCreateTextRowsAndBillingPeriod; the captured insert payloads are read back from the rows)
 src/app/api/invoices/recurring/cron/__tests__/route-claim-races.test.ts,test,invoicing,31,874,todo,
@@ -3335,7 +3335,7 @@ src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,22,317
 src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,13,106,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 12/12 (test_amount_due.py)
 src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,invoicing,7,64,todo,
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,43,533,done,delta b0b481b9d..f55bc8614: +205/-0; cases 43/43 (test_payment_guard_libs.py)
-src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,14,526,delta,delta b0b481b9d..f55bc8614: +22/-0; cases 13/13 (test_apply_recurring_schedule_update.py)
+src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,14,526,done,"delta b0b481b9d..f55bc8614: +22/-0; cases 13/14 (test_apply_recurring_schedule_update.py); ported early by invoicing.delta.03; the retry on an unmigrated article_id column has no counterpart, code and schema ship together"
 src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,invoicing,40,456,delta,delta b0b481b9d..f55bc8614: +5/-1; cases 40/40 (test_apply_supplier_payment.py)
 src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,invoicing,5,109,todo,
 src/lib/invoices/__tests__/article-type-revenue-account.test.ts,test,invoicing,15,126,todo,

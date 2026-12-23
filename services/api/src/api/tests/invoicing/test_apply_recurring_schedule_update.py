@@ -154,7 +154,7 @@ async def test_writes_only_the_items_for_an_item_only_edit(session: AsyncSession
   assert statements.on("UPDATE", SCHEDULES) == []
   assert len(statements.on("INSERT", ITEMS)) == 1
   rows = [
-    {k: r[k] for k in ("schedule_id", "sort_order", "line_type", "description", "quantity", "unit", "unit_price", "vat_rate", "dimensions")}
+    {k: r[k] for k in ("schedule_id", "sort_order", "line_type", "description", "quantity", "unit", "unit_price", "vat_rate", "dimensions", "article_id")}
     for r in await item_rows(session, schedule_id)
   ]
   assert rows == [
@@ -168,6 +168,7 @@ async def test_writes_only_the_items_for_an_item_only_edit(session: AsyncSession
       "unit_price": 5000,
       "vat_rate": None,
       "dimensions": {},
+      "article_id": None,
     },
     {
       "schedule_id": schedule_id,
@@ -179,6 +180,7 @@ async def test_writes_only_the_items_for_an_item_only_edit(session: AsyncSession
       "unit_price": 5000,
       "vat_rate": 25,
       "dimensions": {},
+      "article_id": None,
     },
   ]
 

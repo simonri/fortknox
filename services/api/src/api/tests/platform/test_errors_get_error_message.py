@@ -19,7 +19,6 @@ from api.common.js_error import error_with
 from api.common.structured_errors import get_error_entry, list_error_codes
 from api.tests.platform.errors_at_pin import at_pin, pin_value
 
-PAYMENT_ACCOUNTS = "src/lib/cash-accounts/invoice-payment-accounts.ts"
 LOG = structlog.get_logger()
 
 
@@ -413,7 +412,6 @@ def payment_envelope(currency: Any = None) -> dict[str, Any]:
 
 
 class TestInvoiceSendPaymentAccountMissing:
-  @at_pin("the invoice settings path at the pin", PAYMENT_ACCOUNTS)
   def test_sek_invoice_names_bankgiro_plusgiro_swish_not_a_currency_account(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400)
     assert "bankgiro" in msg
@@ -425,7 +423,6 @@ class TestInvoiceSendPaymentAccountMissing:
     assert "EUR" in msg
     assert "IBAN" in msg
 
-  @at_pin("the invoice settings path at the pin", PAYMENT_ACCOUNTS)
   def test_english_locale_gets_the_currency_specific_english_text(self) -> None:
     msg = get_error_message(payment_envelope("SEK"), status_code=400, locale="en")
     assert "bankgiro" in msg

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/preview-pdf/__tests__/route.test.ts (44 cases, each it.each counted once):
+"""Port of src/app/api/invoices/preview-pdf/__tests__/route.test.ts (51 cases, each it.each counted once):
 POST /invoices/preview-pdf.
 
 The TS queued the company settings, customer, cash account and original-invoice reads and mocked react-pdf, the
@@ -15,12 +15,12 @@ import pytest
 from api.currency import riksbanken
 from api.customers.protect_personal_number import encrypt_customer_personal_number
 from api.invoices import preview_draft, render_invoice_pdf
-from api.invoices.vat_rules import EXPORT_NOTICE_SV
+from api.invoices.vat_rules import EXPORT_GOODS_NOTICE_SV
 from api.models.user import User
 from api.tests.banking.conftest import insert_cash_account
 from api.tests.invoicing.conftest import RenderSpy, insert_customer, insert_invoice, upsert_settings
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -86,13 +86,13 @@ def rates(monkeypatch: pytest.MonkeyPatch) -> Rates:
 async def seed(
   session: AsyncSession, company: UUID, user: User, *, customer: dict[str, Any] | None = None, with_customer: bool = True, **settings: Any
 ) -> None:
-  """makeCompanySettings({company_name: 'Oppy Sverige', bankgiro: '123-4567'}) and makeCustomer({id, name: 'Kund ÅÄÖ AB'})."""
+  """makeCompanySettings({company_name: 'Exempelbolaget Sverige', bankgiro: '123-4567'}) and makeCustomer({id, name: 'Kund ÅÄÖ AB'})."""
   await upsert_settings(
     session,
     company,
     user.id,
     **{
-      "company_name": "Oppy Sverige",
+      "company_name": "Exempelbolaget Sverige",
       "bankgiro": "123-4567",
       "org_number": "199001011234",
       "vat_registered": True,
@@ -137,6 +137,7 @@ async def test_returns_401_when_the_caller_is_not_authenticated(app: FastAPI) ->
     pytest.param({**VALID_BODY, "invoice_date": "2026-13-45"}, id="an impossible date"),
     pytest.param({**VALID_BODY, "customer_id": "customer-1"}, id="a customer id that is not a uuid"),
     pytest.param({**VALID_BODY, "document_type": "receipt"}, id="an unknown document type"),
+    pytest.param({**VALID_BODY, "delivery_address": {"city": "Exempelstad", "country": "Norge"}}, id="a delivery country that is not an ISO code"),
   ],
 )
 async def test_returns_400_before_reading_or_rendering_anything(
@@ -178,7 +179,7 @@ async def test_returns_a_descriptive_utf8_filename_for_the_pdf_preview(
   assert res.headers["content-type"] == "application/pdf"
   assert res.headers["cache-control"] == "private, no-store"
   assert "x-invoice-missing" not in res.headers
-  assert filename(res) == "Oppy Sverige x Kund ÅÄÖ AB Faktura nr 2621 20260721.pdf"
+  assert filename(res) == "Exempelbolaget Sverige x Kund ÅÄÖ AB Faktura nr 2621 20260721.pdf"
 
 
 async def test_reports_the_page_count_of_the_rendered_pdf(
@@ -203,9 +204,28 @@ async def test_passes_valid_until_through_for_a_quote_and_names_the_file_offert(
   # No payment account is needed for a quote: it is never a payment request.
   assert res.status_code == 200
   assert "x-invoice-missing" not in res.headers
-  assert filename(res) == "Oppy Sverige x Kund ÅÄÖ AB Offert nr OF-001 20260721.pdf"
+  assert filename(res) == "Exempelbolaget Sverige x Kund ÅÄÖ AB Offert nr OF-001 20260721.pdf"
   assert render_spy.last.invoice["document_type"] == "quote"
   assert render_spy.last.invoice["valid_until"] == "2026-08-20"
+
+
+async def test_prints_the_delivery_address_the_editor_is_filling_in_and_none_while_its_fields_are_empty(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+) -> None:
+  await seed(session, company, user)
+  fields = {"name": "Exempelbutiken Centrum", "address_line1": "Provgatan 12", "address_line2": "", "postal_code": "", "city": "", "country": ""}
+  assert (await post(client, {**VALID_BODY, "delivery_address": fields})).status_code == 200
+  assert render_spy.last.invoice["delivery_address"] == {
+    "name": "Exempelbutiken Centrum",
+    "address_line1": "Provgatan 12",
+    "address_line2": None,
+    "postal_code": None,
+    "city": None,
+    "country": None,
+  }
+
+  assert (await post(client, {**VALID_BODY, "delivery_address": dict.fromkeys(fields, "")})).status_code == 200
+  assert render_spy.last.invoice["delivery_address"] is None
 
 
 async def test_leaves_valid_until_null_on_non_quote_documents(
@@ -350,7 +370,7 @@ class TestParityWithTheWritePath:
     assert {k: invoice[k] for k in ("vat_treatment", "moms_ruta", "reverse_charge_text", "vat_treatment_override", "delivery_country", "total")} == {
       "vat_treatment": "export",
       "moms_ruta": "36",
-      "reverse_charge_text": EXPORT_NOTICE_SV,
+      "reverse_charge_text": EXPORT_GOODS_NOTICE_SV,
       "vat_treatment_override": "export",
       "delivery_country": "NO",
       "total": 50000,
@@ -596,12 +616,20 @@ class TestRotRutDeduction:
     assert render_spy.last.invoice["deduction_total"] == 6750
     assert render_spy.last.items[0]["deduction_amount"] == 6750
 
-  @behind_pin("files", "src/app/api/invoices/preview-pdf/__tests__/route.test.ts", "customers_individual_no_org_number refuses it")
   async def test_falls_back_to_the_kundkort_personnummer_of_an_individual_customer(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
   ) -> None:
     await seed(
-      session, company, user, customer={"customer_type": "individual", "personal_number": encrypt_customer_personal_number("900101-2385"), "name": "Test AB"}
+      session,
+      company,
+      user,
+      customer={
+        "customer_type": "individual",
+        "org_number": None,
+        "vat_number": None,
+        "personal_number": encrypt_customer_personal_number("900101-2385"),
+        "name": "Test AB",
+      },
     )
     res = await post(client, {**RUT_BODY, "deduction_personnummer": ""})
     assert res.status_code == 200
@@ -684,6 +712,19 @@ class TestPaymentQr:
     assert render_spy.last.invoice["qr_mode"] == "swish"
     assert render_spy.last.payment_qr is None
 
+  async def test_previews_what_the_issued_invoice_will_say_for_a_customer_with_an_autogiro_mandate_debited_no_code(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, org_number="5566778899", bankgiro="5050-1055")
+    await session.execute(
+      text("INSERT INTO autogiro_mandates (company_id, customer_id, payer_number, status, source) VALUES (:c, :k, '5501', 'active', 'manual')"),
+      {"c": company, "k": CUSTOMER_ID},
+    )
+    res = await post(client, VALID_BODY)
+    assert res.status_code == 200
+    assert res.headers["x-invoice-qr"] == "none:autogiro"
+    assert render_spy.last.invoice["autogiro_payer_number"] == "5501"
+
   async def test_inherits_the_company_default_when_qr_mode_is_null_or_empty(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
   ) -> None:
@@ -726,3 +767,60 @@ def test_preview_draft_is_the_one_the_route_builds() -> None:
   from api.invoices import pdf_endpoints
 
   assert pdf_endpoints.build_invoice_preview_draft is preview_draft.build_invoice_preview_draft
+
+
+class TestArticleNumberColumn:
+  """The preview prints the article number the saved line would carry, read from the company's own article."""
+
+  ARTICLE_ID = UUID("6f1c2a3e-0000-4000-8000-0000000000a1")
+  LINE = VALID_BODY["items"][0]
+
+  async def seed_article(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await session.execute(
+      text("INSERT INTO articles (id, user_id, company_id, name, article_number) VALUES (:id, :u, :c, 'Konsulttjänst', 'A-100')"),
+      {"id": self.ARTICLE_ID, "u": user.id, "c": company},
+    )
+
+  async def test_gives_an_article_line_its_number_when_the_company_prints_article_numbers(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, invoice_show_article_number=True)
+    await self.seed_article(session, company, user)
+    res = await post(client, {**VALID_BODY, "items": [{**self.LINE, "article_id": str(self.ARTICLE_ID)}, self.LINE]})
+    assert res.status_code == 200
+    assert [item["article_number"] for item in render_spy.last.items] == ["A-100", None]
+
+  async def test_gives_another_companys_article_no_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, invoice_show_article_number=True)
+    await self.seed_article(session, await make_company(session, user, name="Other AB", active=False), user)
+    res = await post(client, {**VALID_BODY, "items": [{**self.LINE, "article_id": str(self.ARTICLE_ID)}]})
+    assert res.status_code == 200
+    assert render_spy.last.items[0]["article_number"] is None
+
+  async def test_reads_no_articles_while_the_setting_is_off(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, invoice_show_article_number=False)
+    await self.seed_article(session, company, user)
+    res = await post(client, {**VALID_BODY, "items": [{**self.LINE, "article_id": str(self.ARTICLE_ID)}]})
+    assert res.status_code == 200
+    assert render_spy.last.items[0]["article_number"] is None
+
+  async def test_previews_without_the_number_when_the_article_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, invoice_show_article_number=True)
+    await session.execute(text("ALTER TABLE articles RENAME TO articles_away"))
+    res = await post(client, {**VALID_BODY, "items": [{**self.LINE, "article_id": str(self.ARTICLE_ID)}]})
+    assert res.status_code == 200
+    assert render_spy.last.items[0]["article_number"] is None
+
+  async def test_previews_a_line_whose_article_link_is_not_a_uuid_as_a_line_without_a_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed(session, company, user, invoice_show_article_number=True)
+    res = await post(client, {**VALID_BODY, "items": [{**self.LINE, "article_id": "art-1"}]})
+    assert res.status_code == 200
+    assert (render_spy.last.items[0]["article_id"], render_spy.last.items[0]["article_number"]) == (None, None)

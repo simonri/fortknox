@@ -17,7 +17,7 @@ from typing import Any
 
 from api.invoices.pdf_parts import InvoiceBranding, branding_from_company_settings, format_pdf_currency, localize_vat_notice
 from api.invoices.pdf_template import build_pdf_vat_breakdown
-from api.invoices.vat_rules import EU_REVERSE_CHARGE_NOTICE, EXPORT_NOTICE_SV, get_vat_rules
+from api.invoices.vat_rules import EU_REVERSE_CHARGE_NOTICE, EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV, get_vat_rules
 from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
 from api.tests.invoicing.pdf_doc import pdf_page_texts, pdf_props, render, tree_text
 from api.tests.parties.owner_fakes import encrypt_personnummer
@@ -223,15 +223,25 @@ def export_invoice(**overrides: Any) -> dict[str, Any]:
 
 
 class TestStatutoryNoticesFollowTheDocumentLanguage:
-  def test_renders_the_stored_swedish_export_notice_in_english_on_an_english_pdf(self) -> None:
+  def test_renders_the_stored_swedish_services_notice_in_english_on_an_english_pdf(self) -> None:
     text = notice_text(export_invoice(), "en")
-    assert "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act)." in text
-    assert EXPORT_NOTICE_SV not in text
+    assert "Service supplied outside Sweden, not subject to Swedish VAT (ML 6 kap. 33 §, Swedish VAT Act)." in text
+    assert EXPORT_SERVICES_NOTICE_SV not in text
 
-  def test_keeps_the_swedish_export_notice_on_a_swedish_pdf(self) -> None:
+  def test_keeps_the_swedish_services_notice_on_a_swedish_pdf(self) -> None:
     text = notice_text(export_invoice(), "sv")
-    assert EXPORT_NOTICE_SV in text
-    assert "Sale outside the EU" not in text
+    assert EXPORT_SERVICES_NOTICE_SV in text
+    assert "Service supplied outside Sweden" not in text
+
+  def test_renders_the_goods_export_notice_in_the_document_language(self) -> None:
+    goods = export_invoice(moms_ruta="36", reverse_charge_text=EXPORT_GOODS_NOTICE_SV)
+    assert "Export outside the EU, exempt from Swedish VAT (ML 10 kap. 64 §, Swedish VAT Act)." in notice_text(goods, "en")
+    assert EXPORT_GOODS_NOTICE_SV in notice_text(goods, "sv")
+
+  def test_prints_an_older_invoice_stamped_with_the_earlier_export_notice_as_it_was_issued(self) -> None:
+    older = export_invoice(reverse_charge_text=LEGACY_EXPORT_NOTICE_SV)
+    assert "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act)." in notice_text(older, "en")
+    assert LEGACY_EXPORT_NOTICE_SV in notice_text(older, "sv")
 
   def test_prints_the_f_skatt_footer_as_approved_for_f_tax_with_the_swedish_term_kept(self) -> None:
     assert "Approved for F-tax (Godkänd för F-skatt)" in notice_text(export_invoice(), "en")
@@ -249,7 +259,7 @@ class TestStatutoryNoticesFollowTheDocumentLanguage:
     assert localize_vat_notice(EU_REVERSE_CHARGE_NOTICE, "sv") == EU_REVERSE_CHARGE_NOTICE
 
   def test_stamps_the_shared_constants_at_create_time_so_the_pdf_match_cannot_drift(self) -> None:
-    assert get_vat_rules("non_eu_business").reverse_charge_text == EXPORT_NOTICE_SV
+    assert get_vat_rules("non_eu_business").reverse_charge_text == EXPORT_SERVICES_NOTICE_SV
     assert get_vat_rules("eu_business", True, "DE").reverse_charge_text == EU_REVERSE_CHARGE_NOTICE
 
 

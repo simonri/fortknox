@@ -11,26 +11,30 @@ The result is {"ok": True, "draft": {...}} or {"ok": False, "code", "details"?};
 (invoice, items, customer, company, payee, originalInvoiceNumber?, language, missing, exchangeRate).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
 import structlog
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.dates import today_iso_stockholm
+from api.common.zod import js_trim
 from api.currency import riksbanken
+from api.currency.currency_utils import is_kronor_currency, sek_of_foreign
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
 from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
-from api.invoices.line_amounts import compute_line_net
+from api.invoices.line_amounts import compute_line_net, compute_line_vat
 from api.invoices.payee import resolve_invoice_payee_choice
 from api.invoices.payment_accounts import company_with_invoice_payment_account, has_required_invoice_payment_account, invoice_requires_payment_account
 from api.invoices.payment_rows import build_invoice_payment_rows, prints_payable_row
-from api.invoices.rot_rut_rules import compute_deduction, compute_invoice_deduction_total
+from api.invoices.rot_rut_rules import compute_line_deductions
 from api.invoices.rows import ITEMS_JSON, select_one
 from api.invoices.vat_rules import derive_invoice_vat_header, resolve_invoice_vat_rules
-from api.money import from_double, js_math_round, round_ore, to_double
+from api.money import from_double, round_ore, to_double
 from api.salary import service as salary
 from api.vat import service as vat
 
@@ -71,6 +75,8 @@ def preview_placeholder_customer(now_iso: str | None = None) -> dict[str, Any]:
     "invoice_email_bcc_addresses": None,
     "language": "sv",
     "default_payment_terms": 30,
+    "invoice_reference": None,
+    "invoice_marking": None,
     "notes": None,
     "created_at": now_iso,
     "updated_at": now_iso,
@@ -148,12 +154,36 @@ def _prints_payable_method(company: Mapping[str, Any], invoice: Mapping[str, Any
   )
 
 
+async def _preview_article_numbers(
+  session: AsyncSession, company_id: Any, company: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]
+) -> dict[str, str | None]:
+  """The numbers the write path would copy onto the draft's article lines: from the company's own articles, and only
+  when the company prints them. A failed read previews without the numbers rather than refusing the preview."""
+  if company.get("invoice_show_article_number") is not True:
+    return {}
+  ids = list(dict.fromkeys(str(row["article_id"]) for row in rows if row.get("line_type") != "text" and row.get("article_id")))
+  if not ids:
+    return {}
+  try:
+    async with session.begin_nested():
+      found = await session.execute(
+        text("SELECT CAST(id AS text) AS id, article_number FROM articles WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[]))"),
+        {"c": str(company_id), "ids": ids},
+      )
+      numbers = {row.id: js_trim(row.article_number or "") or None for row in found}
+  except DBAPIError as e:
+    log.warning("preview article numbers could not be read; previewing without them", error=str(e))
+    return {}
+  # Postgres prints a uuid in lower case; the line keeps the spelling it was sent with.
+  return {article_id: numbers.get(article_id.lower()) for article_id in ids}
+
+
 async def build_invoice_preview_draft(
   session: AsyncSession, *, company_id: Any, user_id: Any, input_: Mapping[str, Any], today: str | None = None
 ) -> dict[str, Any]:
   """The draft of `input_` (InvoicePreviewSchema's parsed output). `today`: the date a credit note and an undated
-  draft get, default today (UTC) as the write path."""
-  today = today or datetime.now(UTC).date().isoformat()
+  draft get, default today in Stockholm."""
+  today = today or today_iso_stockholm()
   try:
     async with session.begin_nested():
       company = await select_one(session, "SELECT * FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": str(company_id)})
@@ -284,7 +314,34 @@ async def _build_draft_preview(
   claim_brf = _optional_trimmed(input_.get("deduction_brf_org_number"))
 
   input_items = list(input_.get("items") or [])
-  rows = input_items or [{"line_type": "text", "description": PREVIEW_PLACEHOLDER_ROW_TEXT[language], "quantity": 0, "unit": "", "unit_price": 0}]
+  rows = input_items or [
+    {"line_type": "text", "description": PREVIEW_PLACEHOLDER_ROW_TEXT[language], "quantity": 0, "unit": "", "unit_price": 0, "article_id": None}
+  ]
+
+  # The deduction each row stores, as the write path computes it: whole kronor per claim on a SEK invoice.
+  line_deductions = (
+    compute_line_deductions(
+      [
+        {"unit_price": 0, "quantity": 0, "deduction_type": None}
+        if item.get("line_type") == "text"
+        else {
+          "unit_price": item.get("unit_price"),
+          "quantity": item.get("quantity"),
+          "discount_percent": item.get("discount_percent") if item.get("discount_percent") is not None else 0,
+          "deduction_type": item.get("deduction_type"),
+          "work_type": ((item.get("work_type") or "").strip() or None) if item.get("deduction_type") else None,
+          # The base is the NET line total inkl. moms at the line's rate (HUSFL 6-9 §§).
+          "vat_rate": 0 if zero_vat else (item["vat_rate"] if item.get("vat_rate") is not None else vat_rules.rate),
+        }
+        for item in rows
+      ],
+      currency,
+    )
+    if deductions_apply
+    else []
+  )
+
+  article_numbers = await _preview_article_numbers(session, company_id, company, rows)
 
   now_iso = _now_iso()
   items: list[dict[str, Any]] = []
@@ -319,21 +376,7 @@ async def _build_draft_preview(
     rate = 0 if zero_vat else (item["vat_rate"] if item.get("vat_rate") is not None else vat_rules.rate)
     deduction_type = item.get("deduction_type") if deductions_apply else None
     work_type = ((item.get("work_type") or "").strip() or None) if deduction_type else None
-    # The base is the NET line total inkl. moms at the line's rate (HUSFL 6-9 §§).
-    deduction_amount = (
-      compute_deduction(
-        {
-          "unit_price": item.get("unit_price"),
-          "quantity": item.get("quantity"),
-          "discount_percent": discount_percent,
-          "deduction_type": deduction_type,
-          "work_type": work_type,
-          "vat_rate": rate,
-        }
-      )
-      if deduction_type
-      else 0
-    )
+    deduction_amount = line_deductions[index] if deduction_type else 0
     items.append(
       {
         **base,
@@ -343,10 +386,12 @@ async def _build_draft_preview(
         "unit": item.get("unit"),
         "unit_price": item.get("unit_price"),
         "discount_percent": discount_percent,
+        "article_id": item.get("article_id"),
+        "article_number": article_numbers.get(str(item["article_id"])) if item.get("article_id") else None,
         "line_total": round_ore(line_net),
         "vat_rate": rate,
         # The write path's per-line VAT, from the unrounded net.
-        "vat_amount": 0 if is_delivery_note else from_double(js_math_round(to_double(line_net) * to_double(rate) / 100 * 100) / 100),
+        "vat_amount": 0 if is_delivery_note else from_double(compute_line_vat(line_net, rate)),
         "deduction_type": deduction_type,
         "deduction_amount": deduction_amount,
         "labor_hours": item.get("labor_hours") if deduction_type else None,
@@ -363,23 +408,8 @@ async def _build_draft_preview(
   vat_amount = from_double(0.0) if is_delivery_note else round_ore(_sum([i["vat_amount"] for i in billable]))
   total = from_double(0.0) if is_delivery_note else round_ore(to_double(subtotal) + to_double(vat_amount))
 
-  deduction_total = (
-    compute_invoice_deduction_total(
-      [
-        {
-          "unit_price": i["unit_price"],
-          "quantity": i["quantity"],
-          "discount_percent": i.get("discount_percent") or 0,
-          "deduction_type": i.get("deduction_type"),
-          "work_type": i.get("work_type"),
-          "vat_rate": i["vat_rate"],
-        }
-        for i in billable
-      ]
-    )
-    if deductions_apply
-    else 0
-  )
+  # The header is the sum of its rows, as on the write path.
+  deduction_total = round_ore(_sum([i.get("deduction_amount") or 0 for i in billable])) if deductions_apply else 0
 
   # Header treatment, ruta and statutory notice from the rates the lines carry, as the write path derives them.
   line_rates: list[Any] = []
@@ -410,7 +440,7 @@ async def _build_draft_preview(
       return None
     if currency == "SEK":
       return amount
-    return round_ore(riksbanken.convert_to_sek(amount, exchange_rate["rate"])) if exchange_rate else None
+    return sek_of_foreign(amount, exchange_rate["rate"]) if exchange_rate else None
 
   invoice = {
     "id": "preview",
@@ -437,9 +467,11 @@ async def _build_draft_preview(
     "reverse_charge_text": vat_header["reverse_charge_text"],
     "vat_treatment_override": vat_override["vat_treatment"],
     "delivery_country": vat_override["delivery_country"],
+    "is_late_interest_invoice": input_.get("is_late_interest_invoice") is True,
     "your_reference": _optional_trimmed(input_.get("your_reference")),
     "our_reference": _optional_trimmed(input_.get("our_reference")),
     "invoice_marking": _optional_trimmed(input_.get("invoice_marking")),
+    "delivery_address": input_.get("delivery_address"),
     "notes": input_.get("notes") or None,
     "payment_link_url": _preview_payment_link(input_.get("payment_link_url")),
     "payment_cash_account_id": payee_fields.get("payment_cash_account_id"),
@@ -460,6 +492,16 @@ async def _build_draft_preview(
     "created_at": now_iso,
     "updated_at": now_iso,
   }
+
+  # What the issued invoice will say about Autogiro: a SEK faktura to a customer with an active mandate is debited, as
+  # the draft trigger decides for the stored draft. Bankgirot debits kronor only.
+  if doc_type == "invoice" and is_kronor_currency(currency) and not is_preview_placeholder_customer(customer):
+    mandate = await select_one(
+      session,
+      "SELECT payer_number FROM autogiro_mandates WHERE company_id = CAST(:c AS uuid) AND customer_id = CAST(:id AS uuid) AND status = 'active'",
+      {"c": str(company_id), "id": str(customer["id"])},
+    )
+    invoice["autogiro_payer_number"] = mandate["payer_number"] if mandate else None
 
   missing: list[str] = []
   if is_preview_placeholder_customer(customer):

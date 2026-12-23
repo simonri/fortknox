@@ -46,6 +46,7 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import js_trim, safe_parse, zod_output
 from api.common.zod import uuid as zod_uuid
+from api.companies.invoice_number_series import format_series_number, read_invoice_series
 from api.currency import riksbanken
 from api.currency.currency_utils import sek_of_foreign
 from api.events.bus import event_bus
@@ -57,7 +58,7 @@ from api.invoices.delivery_recipient_statuses import sanitize_delivery_recipient
 from api.invoices.delivery_summaries import list_invoice_delivery_summaries
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES
-from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure, peek_next_invoice_number
+from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure
 from api.invoices.peppol_failed_invoices import list_peppol_failed_invoice_ids
 from api.invoices.quote_partial_invoice import QuoteInvoicePart
 from api.invoices.quote_status import format_quote_number
@@ -100,8 +101,8 @@ async def preview_next_invoice_number(request: Request, ctx: RouteContext) -> Re
   if document_type not in ("invoice", "proforma", "delivery_note", "quote"):
     return JSONResponse({"error": "invalid document_type", "requestId": ctx.request_id}, status_code=400)
 
-  # delivery_note has its own sequence (generate_delivery_note_number); the peek RPC only covers the invoice/proforma
-  # F-series counter, so for delivery notes we return null and let the form skip the preview.
+  # delivery_note has its own sequence (generate_delivery_note_number), which the series status does not cover, so for
+  # delivery notes we return null and let the form skip the preview.
   if document_type == "delivery_note":
     return _json({"data": {"preview": None}})
 
@@ -117,12 +118,27 @@ async def preview_next_invoice_number(request: Request, ctx: RouteContext) -> Re
     upcoming = settings.get("next_quote_number") if settings else None
     return _json({"data": {"preview": format_quote_number(upcoming) if upcoming else None}})
 
+  # The invoices decide where the series stands. When a higher number already exists, nothing can be issued until the
+  # company says where the series continues: the confirm offers continue_number, the lowest number that continues it.
   try:
-    data = await peek_next_invoice_number(ctx.session, ctx.company_id, document_type)
+    series = await read_invoice_series(ctx.session, ctx.company_id, document_type="proforma" if document_type == "proforma" else "invoice")
   except Exception as e:
-    ctx.log.error("peek_next_invoice_number failed", error=repr(e))
+    ctx.log.error("invoice_number_series_status failed", error=repr(e))
     return error_response(e, ctx.log, request_id=ctx.request_id)
-  return _json({"data": {"preview": data or None}})
+
+  if series and series["behind"] and series["highest_number"] is not None:
+    return _json(
+      {
+        "data": {
+          "preview": None,
+          "behind": True,
+          "highest_number": format_series_number(series["prefix"], series["highest_number"]),
+          "first_allowed": series["first_allowed"],
+          "continue_number": format_series_number(series["prefix"], series["first_allowed"]),
+        }
+      }
+    )
+  return _json({"data": {"preview": series["next_number"] if series else None, "behind": False}})
 
 
 # ── GET /invoices/peppol-failed ──────────────────────────────────────────────────────────────────────────────────

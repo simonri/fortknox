@@ -7,7 +7,14 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.invoices.sync_draft_vat_headers import sync_draft_vat_headers_for_customer
-from api.invoices.vat_rules import EU_GOODS_SUPPLY_NOTICE, EU_REVERSE_CHARGE_NOTICE, EXPORT_NOTICE_SV, derive_invoice_vat_header, get_vat_rules
+from api.invoices.vat_rules import (
+  EU_GOODS_SUPPLY_NOTICE,
+  EU_REVERSE_CHARGE_NOTICE,
+  EXPORT_GOODS_NOTICE_SV,
+  EXPORT_SERVICES_NOTICE_SV,
+  derive_invoice_vat_header,
+  get_vat_rules,
+)
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from sqlalchemy import text
@@ -47,7 +54,7 @@ class TestDeriveInvoiceVatHeader:
     assert derive({"customer_type": "non_eu_business", "country": "US"}, [0], vat_registered=True) == {
       "vat_treatment": "export",
       "moms_ruta": "40",
-      "reverse_charge_text": EXPORT_NOTICE_SV,
+      "reverse_charge_text": EXPORT_SERVICES_NOTICE_SV,
     }
 
   def test_momsfri_for_a_seller_that_is_not_vat_registered(self) -> None:
@@ -133,7 +140,7 @@ class TestSyncDraftVatHeadersForCustomer:
       customer_id=customer,
       vat_treatment="export",
       moms_ruta="36",
-      reverse_charge_text=EXPORT_NOTICE_SV,
+      reverse_charge_text=EXPORT_GOODS_NOTICE_SV,
       vat_treatment_override="export",
       delivery_country="NO",
     )

@@ -1,5 +1,5 @@
 """Ports of src/app/api/invoices/recurring/__tests__/route.test.ts (GET/POST /invoices/recurring, 12 cases) and
-recurring/[id]/__tests__/route.test.ts (PATCH /invoices/recurring/{id}, 28 cases) over real schedule rows. A queued
+recurring/[id]/__tests__/route.test.ts (PATCH /invoices/recurring/{id}, 30 cases) over real schedule rows. A queued
 row is a row the test inserts; what the TS read off the captured .insert/.update payloads is read back from the
 table. The clock is pinned through recurring_endpoints.now_utc, as vi.setSystemTime did."""
 
@@ -16,6 +16,7 @@ from api.invoices import recurring_endpoints
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer
 from api.tests.ledger.conftest import anonymous
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +50,15 @@ async def insert_schedule(session: AsyncSession, company: UUID, user: User, cust
       {k: (json.dumps(v) if isinstance(v, dict) else v) for k, v in row.items()},
     )
   return values["id"]
+
+
+async def insert_article(session: AsyncSession, company: UUID, user: User) -> UUID:
+  article = uuid4()
+  await session.execute(
+    text("INSERT INTO articles (id, company_id, user_id, article_number, name) VALUES (:id, :c, :u, 'A-1', 'Hosting')"),
+    {"id": article, "c": company, "u": user.id},
+  )
+  return article
 
 
 async def schedule_row(session: AsyncSession, schedule_id: UUID) -> dict[str, Any]:
@@ -144,6 +154,20 @@ class TestCreate:
     schedule_id = UUID(res.json()["data"]["id"])
     assert (await schedule_row(session, schedule_id))["default_dimensions"] == {"1": "KS1", "6": "P001"}
     assert [r["dimensions"] for r in await item_rows(session, schedule_id)] == [{"6": "P002"}, {}]
+
+  async def test_keeps_the_article_link_and_refuses_another_companys_article(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    customer = await insert_customer(session, company, user.id)
+    own = await insert_article(session, company, user)
+    foreign = await insert_article(session, await make_company(session, user, name="Other AB", active=False), user)
+    body = {"customer_id": str(customer), "name": "Hosting", "day_of_month": 25}
+    res = await client.post("/invoices/recurring", json={**body, "items": [{**ITEM, "article_id": str(foreign)}]})
+    assert (res.status_code, res.json()["type"]) == (400, "validation_error")
+    assert await session.scalar(text("SELECT count(*) FROM recurring_invoice_schedules WHERE company_id = :c"), {"c": company}) == 0
+    res = await client.post("/invoices/recurring", json={**body, "items": [{**ITEM, "article_id": str(own)}]})
+    assert res.status_code == 201
+    assert [i["article_id"] for i in res.json()["data"]["items"]] == [str(own)]
 
   async def test_rejects_a_start_date_that_is_not_on_the_day_of_month_grid(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
@@ -466,6 +490,23 @@ class TestPatchCombinedEditRollback:
     assert res.status_code == 200
     assert (await schedule_row(session, s))["default_dimensions"] == {"1": "KS01"}
     assert [r["dimensions"] for r in await item_rows(session, s)] == [{"6": "P001"}, {}]
+
+  async def test_keeps_the_article_link_on_the_replaced_lines(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    s = await self._schedule(session, company, user)
+    article = await insert_article(session, company, user)
+    res = await client.patch(f"/invoices/recurring/{s}", json={"items": [{**self.ITEMS[0], "article_id": str(article)}]})
+    assert res.status_code == 200
+    assert [r["article_id"] for r in await item_rows(session, s)] == [article]
+
+  async def test_returns_400_for_another_companys_article_before_writing_anything(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    s = await self._schedule(session, company, user)
+    foreign = await insert_article(session, await make_company(session, user, name="Other AB", active=False), user)
+    res = await client.patch(f"/invoices/recurring/{s}", json={"name": "Nytt namn", "items": [{**self.ITEMS[0], "article_id": str(foreign)}]})
+    assert (res.status_code, res.json()["type"]) == (400, "validation_error")
+    assert (await schedule_row(session, s))["name"] == "Månadsavgift"
+    assert [r["description"] for r in await item_rows(session, s)] == ["Gammal rad"]
 
   async def test_404s_before_writing_the_header_when_the_schedule_does_not_exist(self, client: httpx.AsyncClient, company: UUID) -> None:
     res = await client.patch(f"/invoices/recurring/{uuid4()}", json={"name": "Nytt namn", "items": self.ITEMS})

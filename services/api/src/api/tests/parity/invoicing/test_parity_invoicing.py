@@ -25,6 +25,7 @@ from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
 from api.invoices.rot_rut_file import build_rot_rut_file
 from api.invoices.supplier_invoice_matching import find_supplier_invoice_match
+from api.invoices.vat_rules import EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV, LEGACY_EXPORT_NOTICE_SV
 from api.money import from_double
 from api.salary import service as salary_service
 from api.tests.invoicing.conftest import install as install_owner_fakes
@@ -34,6 +35,12 @@ from api.tests.parity.conftest import UNDEFINED
 # pin (sekOfForeign: one decimal öre rounding of amount x rate, roundOre on a stored SEK amount), which moves foreign
 # amounts on a half öre. invoicing re-records it at its delta (FOLLOWUPS).
 STALE_PIN = "invoicing fixture recorded at b0b481b9d; currency-utils is at the f55bc8614 pin until invoicing re-records it"
+
+
+def _notice_at_fixture_pin(notice: str | None) -> str | None:
+  """The two export notices of the f55bc8614 pin as the one notice the b0b481b9d fixtures were recorded with, until the
+  chunks that own build-invoice-write.ts and self-billed-sale.ts re-record them."""
+  return LEGACY_EXPORT_NOTICE_SV if notice in (EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV) else notice
 
 
 def _int(n: Any) -> int:
@@ -131,7 +138,7 @@ def test_self_billed_sale_draft(parity_fixture, assert_parity, monkeypatch: pyte
           "currency": d.currency,
           "vatTreatment": d.vat_treatment,
           "momsRuta": d.moms_ruta,
-          "reverseChargeText": d.reverse_charge_text,
+          "reverseChargeText": _notice_at_fixture_pin(d.reverse_charge_text),
           "vatRate": d.vat_rate,
         },
       }
@@ -230,6 +237,7 @@ def test_build_invoice_write(parity_fixture, assert_parity, monkeypatch: pytest.
         result["details"] = built.details
     else:
       fields = dict(built.invoice_fields)
+      fields["reverse_charge_text"] = _notice_at_fixture_pin(fields["reverse_charge_text"])
       encrypted = fields["deduction_personnummer_encrypted"]
       if encrypted and encrypted != (existing or {}).get("encrypted"):
         fields["deduction_personnummer_encrypted"] = f"ENC({salary_service.decrypt_personnummer(encrypted)})"
