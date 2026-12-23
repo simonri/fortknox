@@ -512,8 +512,11 @@ class BookingReviewLimitError(_BookkeepingErrorStub):
   FIELDS: ClassVar[tuple[str, ...]] = ("amountSek", "limitSek")
 
 
+IMPORT_VAT_WITHOUT_BASE = "IMPORT_VAT_WITHOUT_BASE"
+
+
 class ImportVatWithoutBaseError(_BookkeepingErrorStub):
-  code = "IMPORT_VAT_WITHOUT_BASE"
+  code = IMPORT_VAT_WITHOUT_BASE
   FIELDS: ClassVar[tuple[str, ...]] = ("importVatAccounts",)
 
 

@@ -15,10 +15,13 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Literal
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.bookkeeping.proposal_lines import _to_fixed_2
 from api.bookkeeping.vat_entries import is_reverse_charge_vat_account
 from api.common.js_number import js_parse_float
 from api.common.zod import js_trim
+from api.dimensions import service as dimensions
 from api.money import from_double, js_math_round, round_ore_double, to_double
 
 LIBRARY_TEMPLATE_PREFIX = "library:"
@@ -31,16 +34,17 @@ def is_library_template_id(template_id: str) -> bool:
   return template_id.startswith(LIBRARY_TEMPLATE_PREFIX)
 
 
-def apply_template(lines: Sequence[Mapping[str, Any]], total_amount: Any) -> list[dict[str, str]]:
+def apply_template(lines: Sequence[Mapping[str, Any]], total_amount: Any) -> list[dict[str, Any]]:
   """applyTemplate: a template's line pattern at `total_amount`, as JournalEntryForm FormLines.
 
   1. VAT lines on ordinary accounts: total x rate / (1 + rate) (the VAT inside a VAT-inclusive total).
   2. VAT lines on fiktiv-moms accounts (reverse charge/import, 2614 etc.): total x rate, on top of the total, which is
      the beskattningsunderlag; extracting rate/(1+rate) would understate rutor 30-32 and 48.
   3. Settlement and business lines: total x ratio (default 1).
+  4. A business line's dimensions bag, when it has one, is copied onto the form line; no other line gets one.
   """
   total = to_double(total_amount)
-  result: list[dict[str, str]] = []
+  result: list[dict[str, Any]] = []
   for line in lines:
     vat_rate = line.get("vat_rate")
     if line.get("type") == "vat" and vat_rate:
@@ -49,14 +53,16 @@ def apply_template(lines: Sequence[Mapping[str, Any]], total_amount: Any) -> lis
     else:
       ratio = line.get("ratio")
       amount = js_math_round(total * (1.0 if ratio is None else to_double(ratio)) * 100) / 100
-    result.append(
-      {
-        "account_number": line["account"],
-        "debit_amount": _to_fixed_2(amount) if line.get("side") == "debit" else "",
-        "credit_amount": _to_fixed_2(amount) if line.get("side") == "credit" else "",
-        "line_description": line.get("label"),
-      }
-    )
+    form_line: dict[str, Any] = {
+      "account_number": line["account"],
+      "debit_amount": _to_fixed_2(amount) if line.get("side") == "debit" else "",
+      "credit_amount": _to_fixed_2(amount) if line.get("side") == "credit" else "",
+      "line_description": line.get("label"),
+    }
+    bag = dimensions.merge_dimension_bags(None, line.get("dimensions")) if line.get("type") == "business" else None
+    if bag:
+      form_line["dimensions"] = bag
+    result.append(form_line)
   return result
 
 
@@ -92,6 +98,16 @@ def library_lines_for_skattekonto(lines: list[dict[str, Any]], skattekonto_accou
   if not skattekonto_account or not library_lines_touch_skattekonto(lines):
     return lines
   return [{**line, "account": template_skattekonto_account(line["account"], skattekonto_account)} for line in lines]
+
+
+async def library_lines_for_company_skattekonto(session: AsyncSession, company_id: Any, lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  """libraryLinesForCompanySkattekonto: library_lines_for_skattekonto with this company's skattekonto account, read
+  (resolve_skattekonto_account, which raises when it cannot be read) only when the lines name the skattekonto."""
+  from api.skatteverket.service import resolve_skattekonto_account
+
+  if not library_lines_touch_skattekonto(lines):
+    return lines
+  return library_lines_for_skattekonto(lines, await resolve_skattekonto_account(session, company_id))
 
 
 def lines_without_dimensions(lines: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

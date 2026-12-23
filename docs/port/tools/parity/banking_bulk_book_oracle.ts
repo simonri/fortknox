@@ -4,7 +4,8 @@
  * copied verbatim from the manual_lines branch, the template branch (sum_per_account and one_line_per_tx) and the
  * dry-run return, with applyTemplate, roundOre and mergeDimensionBags imported from Accounted. The DB reads become
  * arguments: `txs` is the selected rows in the order the read returned them, `templateLines` the template's lines
- * (the visibility and is_active checks already passed). enforceBulkBookDimensionPolicy needs the database and is not
+ * (the visibility and is_active checks already passed, the skattekonto account in place), `ledgers` what the rows
+ * settle on. enforceBulkBookDimensionPolicy needs the database and is not
  * run: the lines are recorded as they enter it (no account dimension rules), which is also what the preview answers
  * when the company has none. Returns the RPC's p_new_entry as built (raw, so undefined and -0 are kept) and the
  * preview as its wire JSON (JSON.parse(JSON.stringify(preview))), as the client reads it.
@@ -17,6 +18,7 @@
 import { bankNetAccountTest, isCashLedger } from "@/lib/bookkeeping/bank-leg";
 import { mergeDimensionBags } from "@/lib/bookkeeping/dimension-resolver";
 import { applyTemplate } from "@/lib/bookkeeping/template-library";
+import { isGeneratedVatAccount } from "@/lib/bookkeeping/vat-entries";
 import { roundOre } from "@/lib/money";
 import type {
   BankNetMismatch,
@@ -42,6 +44,14 @@ type SelectedTx = {
   merchant_name: string | null;
 };
 
+/** manualBusinessLineTest, verbatim. */
+function manualBusinessLineTest(
+  ledgers: string[],
+): (account: string) => boolean {
+  const isBankSide = bankNetAccountTest(ledgers);
+  return (account) => !isBankSide(account) && !isGeneratedVatAccount(account);
+}
+
 const wire = (body: unknown): unknown => JSON.parse(JSON.stringify(body));
 
 export function bulkBook(
@@ -49,6 +59,7 @@ export function bulkBook(
   txs: SelectedTx[],
   templateLines: BookingTemplateLibraryLine[] | null,
   existingEntryDate: string | null,
+  ledgers: string[],
 ): unknown {
   const txTyped = txs;
   const currency = "SEK";
@@ -56,6 +67,10 @@ export function bulkBook(
     null;
 
   if (body.manual_lines && body.entry_description) {
+    let isBusinessLine: (account: string) => boolean = () => false;
+    if (body.default_dimensions) {
+      isBusinessLine = manualBusinessLineTest(ledgers);
+    }
     newEntryPayload = {
       description: body.entry_description,
       lines: body.manual_lines.map((l, i) => ({
@@ -65,8 +80,14 @@ export function bulkBook(
         currency: l.currency,
         line_description: l.line_description,
         sort_order: i,
-        // Dimensions PR7: per-line bag wins over the header default.
-        dimensions: mergeDimensionBags(body.default_dimensions, l.dimensions),
+        // Dimensions PR7: per-line bag wins over the header default, which
+        // tags the business lines only (crm#1313).
+        dimensions: mergeDimensionBags(
+          isBusinessLine(l.account_number)
+            ? body.default_dimensions
+            : undefined,
+          l.dimensions,
+        ),
       })),
     };
   } else if (body.template_id && body.mode && body.entry_description) {
@@ -77,9 +98,19 @@ export function bulkBook(
     );
     const lines: ComputedLine[] = [];
     let sortOrder = 0;
+    const applied = (amount: number) =>
+      applyTemplate(templateLines_, amount).map((formLine, i) => ({
+        formLine,
+        dimensions: mergeDimensionBags(
+          templateLines_[i]?.type === "business"
+            ? body.default_dimensions
+            : undefined,
+          formLine.dimensions,
+        ),
+      }));
 
     if (body.mode === "sum_per_account") {
-      for (const formLine of applyTemplate(templateLines_, totalAbs)) {
+      for (const { formLine, dimensions } of applied(totalAbs)) {
         const debit = Number.parseFloat(formLine.debit_amount || "0") || 0;
         const credit = Number.parseFloat(formLine.credit_amount || "0") || 0;
         if (debit === 0 && credit === 0) continue;
@@ -90,15 +121,12 @@ export function bulkBook(
           currency,
           line_description: formLine.line_description || undefined,
           sort_order: sortOrder++,
-          dimensions: body.default_dimensions,
+          dimensions,
         });
       }
     } else {
       for (const tx of txTyped) {
-        for (const formLine of applyTemplate(
-          templateLines_,
-          Math.abs(tx.amount),
-        )) {
+        for (const { formLine, dimensions } of applied(Math.abs(tx.amount))) {
           const debit = Number.parseFloat(formLine.debit_amount || "0") || 0;
           const credit = Number.parseFloat(formLine.credit_amount || "0") || 0;
           if (debit === 0 && credit === 0) continue;
@@ -112,7 +140,7 @@ export function bulkBook(
               ? `${formLine.line_description ?? ""}: ${txTag}`.trim()
               : formLine.line_description || undefined,
             sort_order: sortOrder++,
-            dimensions: body.default_dimensions,
+            dimensions,
           });
         }
       }

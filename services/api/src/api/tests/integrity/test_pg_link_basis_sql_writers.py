@@ -55,7 +55,6 @@ pytestmark = pytest.mark.asyncio
 D = Decimal
 IDS = ARRAY(PG_UUID(as_uuid=True))
 
-bulk_book_pin = behind_pin("db_objects", "function:bulk_book_transactions", "bulk_book_transactions records the link basis")
 match_batch_pin = behind_pin("db_objects", "function:match_batch_allocate", "match_batch_allocate records the link basis")
 payout_pin = behind_pin("db_objects", "function:create_expense_payout_batch", "create_expense_payout_batch records the link basis")
 link_invoice_pin = behind_pin("db_objects", "function:link_invoice_to_voucher", "link_invoice_to_voucher records the link basis")
@@ -231,7 +230,6 @@ def as_uuid(value: Any) -> UUID:
 
 
 class TestBulkBookTransactions:
-  @bulk_book_pin
   async def test_a_person_linking_rows_to_a_posted_verifikat_user_confirmed_on_every_link_row(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fees = [await fee_row(session, tenant, stripe, D("-3.25")), await fee_row(session, tenant, stripe, D("-4.5"))]
@@ -246,7 +244,6 @@ class TestBulkBookTransactions:
     # Several rows on one verifikat: the junction carries the link, the pointers stay empty.
     assert [[row["journal_entry_id"], row["link_basis"]] for row in state["rows"]] == [[None, None], [None, None]]
 
-  @bulk_book_pin
   async def test_one_row_linked_the_pointer_carries_the_same_basis_as_its_link_row(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fee = await fee_row(session, tenant, stripe, -9)
@@ -260,7 +257,6 @@ class TestBulkBookTransactions:
     assert state["links"] == [{"transaction_id": fee, "allocated_amount": -9, "link_basis": "user_confirmed", "link_evidence": None}]
     assert state["rows"] == [{"id": fee, "journal_entry_id": voucher, "link_basis": "user_confirmed", "link_evidence": None}]
 
-  @bulk_book_pin
   async def test_a_person_booking_a_samlingsverifikat_user_created_the_pinned_underlag_system_derived(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fee = await fee_row(session, tenant, stripe, -12)
@@ -279,7 +275,6 @@ class TestBulkBookTransactions:
     assert docs[0] == {"journal_entry_id": entry_id, "link_basis": "system_derived", "link_evidence": {"rule_id": "bank_row_document_pin"}}
     assert matches(entry["entry"], {"status": "posted", "voucher_series": "A", "voucher_number": 1})
 
-  @bulk_book_pin
   async def test_an_api_key_booking_through_the_v1_door_client_asserted(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fees = [await fee_row(session, tenant, stripe, -5), await fee_row(session, tenant, stripe, -6)]
@@ -292,7 +287,6 @@ class TestBulkBookTransactions:
     assert [link["link_basis"] for link in state["links"]] == ["client_asserted", "client_asserted"]
     assert matches(entry["entry"], {"committed_actor_type": "api_key", "committed_actor_label": "Bokföringsagent"})
 
-  @bulk_book_pin
   async def test_an_mcp_connector_linking_a_row_client_asserted_on_the_link_row_and_the_pointer(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fee = await fee_row(session, tenant, stripe, -7)
@@ -305,7 +299,6 @@ class TestBulkBookTransactions:
     assert [link["link_basis"] for link in state["links"]] == ["client_asserted"]
     assert [row["link_basis"] for row in state["rows"]] == ["client_asserted"]
 
-  @bulk_book_pin
   async def test_cron_system_derived(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fee = await fee_row(session, tenant, stripe, -8)
@@ -317,7 +310,6 @@ class TestBulkBookTransactions:
     assert [link["link_basis"] for link in state["links"]] == ["system_derived"]
     assert [row["link_basis"] for row in state["rows"]] == ["system_derived"]
 
-  @bulk_book_pin
   async def test_reads_the_actor_an_enclosing_sql_caller_set_when_none_is_passed(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fee = await fee_row(session, tenant, stripe, -4)
@@ -329,7 +321,6 @@ class TestBulkBookTransactions:
 
     assert [link["link_basis"] for link in state["links"]] == ["client_asserted"]
 
-  @bulk_book_pin
   async def test_with_the_actor_missing_or_garbage_books_exactly_as_before(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     first = [await fee_row(session, tenant, stripe, D("-3.25")), await fee_row(session, tenant, stripe, D("-4.5"))]
@@ -372,7 +363,6 @@ class TestBulkBookTransactions:
     assert [link["link_basis"] for link in links_d["links"]] == ["user_confirmed"]
     assert matches(links_d["rows"][0], {"journal_entry_id": voucher2, "link_basis": "user_confirmed"})
 
-  @bulk_book_pin
   async def test_a_garbage_setting_still_stops_a_new_verifikat_where_it_always_did(self, session: AsyncSession) -> None:
     # write_audit_log copies the actor setting onto the audit row of the journal_entries insert, and
     # audit_log_actor_type_check refuses an unknown value. That refusal predates the link basis and comes first; the

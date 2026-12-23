@@ -5,7 +5,7 @@
 
 Covers, through banking_bulk_book_oracle.ts (bulkBookTransactions' own statements past its reads): the manual_lines
 path (roundOre of the amounts around .xx5 ties and three-decimal input, line_description present or not, the per-line
-bag merged over default_dimensions), the template path in both modes (sum_per_account at roundOre of the |amount| sum
+bag merged over default_dimensions, which tag the business lines only, by the rows' ledgers), the template path in both modes (sum_per_account at roundOre of the |amount| sum
 taken in doubles, one_line_per_tx at each |amount|; VAT lines on ordinary and reverse-charge accounts, settlement and
 business lines with ratios that drop a line to zero or go negative; the '<label>: <txTag>' line_description from
 description.slice(0, 40).trim() over empty, blank, long, surrogate-cut and JS-whitespace-edged descriptions, labels
@@ -141,7 +141,11 @@ def _case(rng: random.Random) -> list[object]:
   force = rng.choice((None, None, True, False))
   if force is not None:
     body["force"] = force
-  return [body, txs, template_lines, "2026-05-30" if path == "existing" else None]
+  extra = random.Random(rng.random())
+  for line in template_lines or []:
+    if (own := extra.choice(BAGS)) is not None:
+      line["dimensions"] = own
+  return [body, txs, template_lines, "2026-05-30" if path == "existing" else None, extra.choice((["1930"], ["1930"], ["1686"], ["6110", "1930"]))]
 
 
 def _bank_net_case(rng: random.Random) -> list[object]:

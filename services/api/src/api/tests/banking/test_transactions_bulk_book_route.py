@@ -7,7 +7,8 @@ so each case seeds what makes it answer what the TS queued: a posted voucher who
 link path, a period and chart for the create path, two dates for BULK_BOOK_DATE_MISMATCH. "The RPC was not called" is
 the recorded call list of the RPC port.
 
-The cases whose rule bulk-book.ts itself gained at f55bc8614 are strict behind_pin on that file (banking.delta.16).
+record_decisions, learn_from_bank_link and link_other_account_rows are recorded as the TS mocked them; the matching of
+booking review rules is bookkeeping.api.13's stub (needs_stub).
 filedPeriodBulkBookWarning is replaced too, as the TS did: it has its own tests (test_filed_vat_bulk_book_lib.py).
 """
 
@@ -19,15 +20,16 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.agent.suggestion_log import record as suggestion_log
 from api.bookkeeping import voucher_warnings_guard
 from api.events.bus import event_bus
 from api.models.user import User
 from api.reconciliation import voucher_bank_link
+from api.reports import vat_revenue_accounts
 from api.tests.banking.categorize_fakes import insert_row, set_settings
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous, insert_account, insert_entry, insert_period
-from api.tests.port_manifest import behind_pin
-from api.transactions import booking_duplicate, bulk_book, filed_vat_bulk_book, inbox_underlag
+from api.transactions import booking_duplicate, bulk_book, filed_vat_bulk_book, inbox_underlag, link_learning
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,10 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 DAY = date(2026, 6, 5)
-
-
-def bulk_book_behind(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/transactions/bulk-book.ts", reason)
 
 
 class Seams:
@@ -53,6 +51,9 @@ class Seams:
     self.template_calls: list[tuple[Any, ...]] = []
     self.filed_vat: Any = None
     self.filed_vat_calls: list[tuple[Any, Any]] = []
+    self.decisions: list[Any] = []
+    self.learned: list[tuple[Any, ...]] = []
+    self.linked: list[tuple[Any, ...]] = []
 
 
 @pytest.fixture
@@ -84,6 +85,20 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     s.filed_vat_calls.append((ctx, dict(body)))
     return s.filed_vat
 
+  async def record_decisions(session: Any, snapshot: Any, decisions: Any, user_id: Any) -> None:
+    s.decisions.append((snapshot, decisions, user_id))
+
+  async def learn(session: Any, *args: Any) -> dict[str, Any]:
+    s.learned.append(args)
+    return {"outcome": "learned"}
+
+  async def link_other_account_rows(session: Any, *args: Any) -> dict[str, int]:
+    s.linked.append(args)
+    return {"linked": 0, "suggested": 0}
+
+  monkeypatch.setattr(suggestion_log, "record_decisions", record_decisions)
+  monkeypatch.setattr(link_learning, "learn_from_bank_link", learn)
+  monkeypatch.setattr(voucher_bank_link, "link_other_account_rows", link_other_account_rows)
   monkeypatch.setattr(filed_vat_bulk_book, "filed_period_bulk_book_warning", filed_vat)
   monkeypatch.setattr(voucher_warnings_guard.processing_history, "append_processing_history_with_session", append)
   monkeypatch.setattr(bulk_book, "bulk_book_transactions_rpc", rpc)
@@ -240,15 +255,15 @@ class TestBulkBook:
   async def test_maps_rpc_structured_failure_code_to_error_response_from_code(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
+    # Rows of two days: refused for a new samlingsverifikat only, a link takes them (crm#1171).
     await books(session, company, user)
     t1 = await tx(session, company, user, 100, description="Swish 1")
     t2 = await tx(session, company, user, 200, description="Swish 2", day=date(2026, 6, 6))
-    je = await voucher(session, company, user)
-    res = await post(client, {"tx_ids": [str(t1), str(t2)], "existing_journal_entry_id": str(je)})
+    res = await post(client, {"tx_ids": [str(t1), str(t2)], "entry_description": "Samlingsverifikation", "manual_lines": manual(300)})
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "BULK_BOOK_DATE_MISMATCH"
 
-  @bulk_book_behind("a row a booking review rule matches is booked on its own from its review")
+  @pytest.mark.needs_stub("api.bookkeeping.booking_review_check.match_booking_of_rows")
   async def test_refuses_a_samlingsverifikat_with_a_row_a_booking_review_rule_matches_before_the_rpc(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
@@ -273,24 +288,23 @@ class TestBulkBook:
     assert res.json()["error"]["details"]["transaction_ids"] == [str(t2)]
     assert seams.rpc_calls == []
 
-  @bulk_book_behind("one row linked onto a verifikat teaches its bank text (link-learning.ts)")
   async def test_one_row_linked_onto_an_existing_verifikat_teaches_its_bank_text_from_it_at_once(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
     # crm#1746. Two rows on one verifikat are a samlingsverifikat, which teaches nothing.
     await books(session, company, user)
-    learned = "SELECT count(*) FROM categorization_templates WHERE company_id = :c"
     first, second = await tx(session, company, user, 100), await tx(session, company, user, 200)
     together = await voucher(session, company, user, 300)
     assert (await post(client, {"tx_ids": [str(first), str(second)], "existing_journal_entry_id": str(together)})).status_code == 200
-    assert (await session.execute(text(learned), {"c": company})).scalar_one() == 0
+    assert seams.learned == []
     alone = await tx(session, company, user, 100, description="Swish 1", merchant_name="Kund AB")
     period = (await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c"), {"c": company})).scalar_one()
     je, _ = await insert_entry(session, company, user.id, period, [("1930", 100, 0), ("3001", 0, 100)], entry_date=DAY, voucher_number=13)
     assert (await post(client, {"tx_ids": [str(alone)], "existing_journal_entry_id": str(je)})).status_code == 200
-    assert (await session.execute(text(learned), {"c": company})).scalar_one() == 1
+    assert seams.learned == [(company, {"transactionId": str(alone), "journalEntryId": str(je)}, "explicit")]
+    # Linking to a verifikat posted earlier books nothing new, so no other account's row is met.
+    assert seams.linked == []
 
-  @bulk_book_behind("the samlingsverifikat records bulk_accept and who decided")
   async def test_hands_bulk_accept_and_the_signed_in_user_to_the_rpc(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
@@ -307,26 +321,19 @@ class TestBulkBook:
       None,
     )
 
-  @bulk_book_behind("the verifikat's lines on other bank-fed accounts meet their open rows (voucher-bank-link.ts)")
   async def test_hands_the_new_samlingsverifikat_to_the_other_accounts_open_rows(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
-    linked: list[tuple[Any, ...]] = []
-
-    async def link_other_account_rows(session: Any, *args: Any) -> dict[str, int]:
-      linked.append(args)
-      return {"linked": 0, "suggested": 0}
-
-    monkeypatch.setattr(voucher_bank_link, "link_other_account_rows", link_other_account_rows)
     await books(session, company, user)
     t1, t2 = await tx(session, company, user, 100), await tx(session, company, user, 200)
     res = await post(client, {"tx_ids": [str(t1), str(t2)], "entry_description": "Samlingsverifikation", "manual_lines": manual(300)})
     assert res.status_code == 200, res.text
     # The rows' own ledger (one per row) is left out.
-    [(company_id, user_id, _voucher, own_ledgers, _log)] = linked
+    [(company_id, user_id, met, own_ledgers, _log)] = seams.linked
     assert (str(company_id), str(user_id), own_ledgers) == (str(company), str(user.id), ["1930", "1930"])
+    assert (met["journal_entry_id"], met["entry_date"]) == (res.json()["data"]["journal_entry_id"], "2026-06-05")
+    assert [line["account_number"] for line in met["lines"]] == ["1930", "3001"]
 
-  @bulk_book_behind("a system template's 1630 books the company's skattekonto account")
   async def test_books_a_system_skattekonto_template_on_2012_for_a_firm_that_runs_the_skattekonto_there(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
@@ -347,7 +354,6 @@ class TestBulkBook:
     assert res.status_code == 200, res.text
     assert [account for account, _ in await booked_lines(session, res.json()["data"]["journal_entry_id"])] == ["2012", "1930"]
 
-  @bulk_book_behind("the RPC refuses a bank leg another row already settled")
   async def test_answers_a_link_refused_for_a_consumed_bank_leg_with_409_and_the_swedish_message(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:
@@ -428,11 +434,14 @@ class TestMixedCurrencyGuard:
     assert res.status_code == 200, res.text
     assert res.json()["data"]["mode"] == "create_new"
 
-  @bulk_book_behind("importmoms with no ruta 50 line is refused (import-vat-base.ts)")
   async def test_refuses_manual_lines_that_book_importmoms_with_no_ruta_50_line_before_the_rpc(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # #83: a company's own mall put its fiktiv moms on 2615.
+    # #83: a company's own mall put its fiktiv moms on 2615. The chart classifies no account itself (reports' stub).
+    async def chart(session: Any, company_id: Any) -> dict[str, Any]:
+      return {"mappingByAccount": {}, "explicitAccounts": set()}
+
+    monkeypatch.setattr(vat_revenue_accounts, "fetch_dynamic_vat_accounts", chart)
     await books(session, company, user)
     for account in ("4548", "2645", "2615"):
       await insert_account(session, company, user.id, account)
@@ -544,12 +553,11 @@ class TestDuplicateGuard:
     [target] = [target for _, target, _ in seams.detect_calls if target["id"] == str(t2)]
     assert (target["external_id"], target["import_source"], target["bank_connection_id"]) == ("stripe_acct_A_txn_1_fee", "stripe", None)
 
-  @bulk_book_behind("each row's decision is recorded in suggestion_log with the checks that ran")
   @pytest.mark.parametrize("detector", ["answers", "down"])
   async def test_records_each_row_s_decision_with_what_the_duplicate_guard_said(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams, detector: str
   ) -> None:
-    # The recordDecisions asserts of the force and the fails-open cases, read from suggestion_log.
+    # The recordDecisions asserts of the force and the fails-open cases.
     t1, t2, je = await self.selection(session, company, user)
     request: dict[str, Any] = {"tx_ids": [str(t1), str(t2)], "existing_journal_entry_id": str(je)}
     if detector == "answers":
@@ -564,8 +572,9 @@ class TestDuplicateGuard:
       verdicts = [{"id": "duplicate", "result": "warn", "detail": "detection_failed"}] * 2
     res = await post(client, request)
     assert res.status_code == 200, res.text
-    logged = await session.execute(text("SELECT transaction_id, checks FROM suggestion_log WHERE company_id = :c"), {"c": company})
-    checks = {r.transaction_id: r.checks for r in logged}
+    [(_snapshot, decisions, _user_id)] = seams.decisions
+    assert [d["final"] for d in decisions] == [{"journal_entry_id": str(je), "booking": None, "account": None, "vat_treatment": None, "lines": []}] * 2
+    checks = {UUID(d["transactionId"]): d["checks"] for d in decisions}
     # Linking to an existing verifikat posts no lines: no chart or period check.
     ran = [{"id": "already_booked", "result": "pass", "detail": None}, {"id": "currency", "result": "pass", "detail": None}]
     assert checks == {t1: [*ran, verdicts[0]], t2: [*ran, verdicts[1]]}
@@ -651,8 +660,6 @@ class TestDimensionPolicy:
 class TestDefaultDimensionsOnBusinessLinesOnly:
   """crm#1313: the header default_dimensions tag the business lines only. The bank side and the moms lines stay
   untagged, as categorize books them; a line's own bag is the caller's explicit choice and is kept as given."""
-
-  pytestmark = bulk_book_behind("the header default tags the business lines only")
 
   async def by_template(
     self, client: httpx.AsyncClient, session: AsyncSession, template_id: UUID, rows: list[UUID], mode: str, **body: Any

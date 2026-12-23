@@ -20,15 +20,20 @@ from typing import Any
 
 from api.tests.port_manifest import behind_pin
 from api.transactions.batch_endpoints import _json
-from api.transactions.bulk_book import bank_net_mismatch, dry_run_preview, manual_entry_lines, template_entry_lines
+from api.transactions.bulk_book import bank_net_mismatch, dry_run_preview, manual_business_line_test, manual_entry_lines, template_entry_lines
 
 
-def bulk_book(body: dict[str, Any], txs: list[dict[str, Any]], template_lines: list[dict[str, Any]] | None, existing_entry_date: str | None) -> Any:
+def bulk_book(
+  body: dict[str, Any], txs: list[dict[str, Any]], template_lines: list[dict[str, Any]] | None, existing_entry_date: str | None, ledgers: list[str]
+) -> Any:
   """bulk_book_transactions' branch dispatch past its reads, over the port's line builders and preview."""
   currency = "SEK"
   new_entry: dict[str, Any] | None = None
   if body.get("manual_lines") and body.get("entry_description"):
-    new_entry = {"description": body["entry_description"], "lines": manual_entry_lines(body["manual_lines"], body.get("default_dimensions"))}
+    new_entry = {
+      "description": body["entry_description"],
+      "lines": manual_entry_lines(body["manual_lines"], body.get("default_dimensions"), manual_business_line_test(ledgers)),
+    }
   elif body.get("template_id") and body.get("mode") and body.get("entry_description"):
     new_entry = {
       "description": body["entry_description"],

@@ -80,11 +80,10 @@ OPENING_BALANCES = ", ".join(
     "api.sie.service.commit_opening_balance_replacement",
   )
 )
-# The doors at the pin: the bodies they send (bulk_book's commit method, match_batch's user) and, for shadow and
+# The doors at the pin: the bodies they send (match_batch's user) and, for shadow and
 # strict, the event ids they pass the functions.
 DOORS_AT_PIN = ", ".join(
   (
-    "files:src/lib/transactions/bulk-book.ts",
     "files:src/lib/transactions/match-batch.ts",
     "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
@@ -823,20 +822,8 @@ FLOWS: list[Flow] = [
 ]
 # The flows whose doors are ported (at the previous pin): all but the IB correction, which is last.
 PORTED_FLOWS = FLOWS[:-1]
-# Flows the doors at the previous pin answer differently; they still run in the halves, so the voucher numbers after
-# them hold, and their dumps are compared by the whole cases. bulk_book refuses rows dated apart from the posted
-# verifikat they link to (BULK_BOOK_DATE_MISMATCH), which the pin allows.
-AHEAD_OF_THE_PORT = {
-  "bulk book: two rows linked to a posted verifikat (no new verifikat)",
-}
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
-# Flows whose verifikat equal the fixture's but whose call body does not: bulk_book sends no commit method ('bulk_accept'
-# at the pin).
-BODIES_AHEAD_OF_THE_PORT = {
-  "bulk book: a samlingsverifikat of two bank fees, own lines",
-  "bulk book: three bank fees through a company template, one line per row",
-}
 OUTCOMES_AHEAD_OF_THE_PORT = {
   "voucher link: a EUR customer invoice settled by a SEK voucher (kursdifferens verifikat)",
   "voucher link: a SEK customer invoice (no verifikat of its own)",
@@ -1133,16 +1120,16 @@ class TestPostingParitySqlProducers:
     expected = booked(fixture()["dumps"][: len(PORTED_FLOWS)])
 
     def half(dumps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-      return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps) if d["flow"] not in AHEAD_OF_THE_PORT]
+      return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps)]
 
     assert half(booked(run.dumps)) == half(expected)
 
     # The calls to the six functions, where the doors at the previous pin send the pin's body.
     def bodies(dumps: list[dict[str, Any]]) -> dict[str, Any]:
-      return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps if d["flow"] not in AHEAD_OF_THE_PORT | BODIES_AHEAD_OF_THE_PORT}
+      return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps}
 
     assert bodies(run.dumps) == bodies(fixture()["dumps"][: len(PORTED_FLOWS)])
-    assert all(d["rpc"] for d in run.dumps if d["flow"] not in AHEAD_OF_THE_PORT)
+    assert all(d["rpc"] for d in run.dumps)
 
   async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, rpc_calls: Calls, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)

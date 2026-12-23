@@ -551,6 +551,27 @@ def passed(id: str, detail: str | None = None) -> dict[str, Any]:  # noqa: A002 
   return {"id": id, "result": "pass", "detail": detail}
 
 
+def duplicate_check(verdict: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/suggestion-log/checks.ts duplicateCheck: the booking-time duplicate guard's outcome (DuplicateVerdict) as a
+  check; a bypassed candidate is a warning that names it. A value stub with its TS body (RULINGS ruling 1), needed by
+  banking.delta.16; agent.api.26 replaces it."""
+  kind = verdict["kind"]
+  if kind == "clear":
+    return passed("duplicate")
+  if kind == "allowed_none":
+    # allow_duplicate was set, but no candidate was found: nothing was bypassed.
+    return passed("duplicate", "allow_duplicate")
+  if kind == "detection_failed":
+    return {"id": "duplicate", "result": "warn", "detail": "detection_failed"}
+  if verdict["journal_entry_id"]:
+    candidate = f"journal_entry:{verdict['journal_entry_id']}"
+  elif verdict["transaction_id"]:
+    candidate = f"transaction:{verdict['transaction_id']}"
+  else:
+    candidate = "unknown"
+  return {"id": "duplicate", "result": "warn", "detail": f"{'force' if kind == 'forced' else 'allow_duplicate'}:{candidate}"}
+
+
 async def snapshot_inbox_extraction(session: AsyncSession, company_id: Any, item: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/suggestion-log/inbox.ts snapshotInboxExtraction: what the model read of an inbox item's underlag, taken
   before the item changes. Behaving PortStub (PLAN 4.10), needed by documents.delta.01 (deleteInboxItem): answers the

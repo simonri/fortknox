@@ -19,14 +19,11 @@ from uuid import UUID
 import pytest
 from api.tests.banking.pg_world import as_user, rows, subset
 from api.tests.fixtures.pg import Line, Seeded, commit_checks, insert_cash_account, insert_posted_journal_entry, insert_transaction, seed_company
-from api.tests.port_manifest import behind_pin
 from api.transactions.bulk_book import bulk_book_transactions_rpc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-LINKS_SEVERAL_DATES = behind_pin("db_objects", "function:bulk_book_transactions", "20261015081500: a link takes rows of several dates")
 
 
 async def seed_tenant(session: AsyncSession) -> tuple[Seeded, UUID]:
@@ -85,7 +82,6 @@ async def bank_line_links(session: AsyncSession, journal_entry_id: UUID) -> list
 
 
 class TestLinkingRowsOfSeveralDatesToOnePostedVerifikat:
-  @LINKS_SEVERAL_DATES
   async def test_links_a_month_of_stripe_fee_rows_and_the_next_months_late_fee_to_the_fee_invoice_verifikat(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fees = [
@@ -112,7 +108,6 @@ class TestLinkingRowsOfSeveralDatesToOnePostedVerifikat:
     again = await link(session, tenant, [fees[0]], voucher)
     assert subset(again, {"ok": False, "code": "BULK_BOOK_TX_ALREADY_BOOKED"})
 
-  @LINKS_SEVERAL_DATES
   async def test_still_refuses_rows_of_several_dates_whose_sum_is_not_the_verifikats_1686_net_and_links_none(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     fees = [await fee_row(session, tenant, stripe, "-3.25", "2026-09-03"), await fee_row(session, tenant, stripe, "-4.5", "2026-09-17")]
@@ -123,7 +118,6 @@ class TestLinkingRowsOfSeveralDatesToOnePostedVerifikat:
     assert subset(result, {"ok": False, "code": "BULK_BOOK_AMOUNT_MISMATCH", "details": {"tx_sum": Decimal("-7.75"), "voucher_bank_net": Decimal(-23)}})
     assert await bank_line_links(session, voucher) == []
 
-  @LINKS_SEVERAL_DATES
   async def test_still_refuses_a_link_that_mixes_money_in_and_money_out(self, session: AsyncSession) -> None:
     tenant, stripe = await seed_tenant(session)
     tx_rows = [await fee_row(session, tenant, stripe, "-30", "2026-09-03"), await fee_row(session, tenant, stripe, "7", "2026-09-17")]
