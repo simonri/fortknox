@@ -672,25 +672,21 @@ async def explain_voucher_gap(request: Request, ctx: RouteContext) -> Response:
 @router.get("/bookkeeping/voucher-sequences", summary="The active company's voucher sequences", response_model=None)
 @with_route_context("voucher_sequence.list")
 async def list_voucher_sequences(ctx: RouteContext) -> Response:
-  """Fortknox-only: the voucher_sequences read VoucherSeriesManager made with the browser Supabase client
-  (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`), as a
-  route over the active company (what RLS scoped the browser read to). A failed read answers [] as the component's
-  `data || []` did."""
-  try:
-    rows = (
-      await ctx.session.execute(
-        text("""
-          SELECT voucher_series, last_number, fiscal_period_id FROM voucher_sequences
-          WHERE company_id = :c ORDER BY voucher_series
-        """),
-        {"c": ctx.company_id},
-      )
-    ).mappings()
-    data = [pg_row(row) for row in rows]
-  except DBAPIError as e:
-    ctx.log.error("voucher_sequences read failed", error=get_error_message(e))
-    data = []
-  return JSONResponse({"data": data})
+  """Fortknox-only: the voucher_sequences reads Accounted made with the browser Supabase client, VoucherSeriesManager's
+  (`.select('voucher_series, last_number, fiscal_period_id').eq('company_id', id).order('voucher_series')`) and the series
+  filter's readSeriesInUse (lib/bookkeeping/series-filter-letters.ts), as a route over the active company (what RLS scoped
+  them to). A failed read is an error response: the manager's client reads it as [] (the component's `data || []`), the
+  filter's throws, as each did."""
+  rows = (
+    await ctx.session.execute(
+      text("""
+        SELECT voucher_series, last_number, fiscal_period_id FROM voucher_sequences
+        WHERE company_id = :c ORDER BY voucher_series
+      """),
+      {"c": ctx.company_id},
+    )
+  ).mappings()
+  return JSONResponse({"data": [pg_row(row) for row in rows]})
 
 
 # ── GET /bookkeeping/voucher-sequences/next ──────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 """The reverse-charge set of a bank booking, settled against the accounts its cost lines are finally booked on (crm#1096;
-port of src/lib/bookkeeping/rc-basis-reconcile.ts, ported early by bookkeeping.delta.21 for evaluate_mapping_rules).
+port of src/lib/bookkeeping/rc-basis-reconcile.ts).
 
 Every bank-categorization builder (category, mapping rule, booking template, learned counterparty template) books the
 complete reverse-charge set as for an ordinary cost account, at the builder's rate: the fiktiv moms AND the
@@ -13,9 +13,6 @@ the declaration buckets its basis. Every pair balances on its own, so the verifi
 Each door settles once, after its account_override and before it previews, learns or books the result;
 evaluate_mapping_rules returns its result settled. A settled set no longer has the builders' shape (_rc_set_of), so
 settling it a second time changes nothing.
-
-NOT YET PORTED (bookkeeping.api.15): reverseChargeBoxesBooked and reverseChargeCostAccounts, which the review and the
-doors' refusal read.
 """
 
 from collections.abc import Mapping
@@ -29,6 +26,9 @@ from api.bookkeeping.vat_entries import (
   is_reverse_charge_basis_account,
   is_reverse_charge_vat_account,
   reverse_charge_kind_for_basis_account,
+  reverse_charge_kind_on_own_account,
+  reverse_charge_kind_ruta,
+  reverse_charge_on_account,
   reverse_charge_purchases_on,
 )
 from api.common.js_regex import js_re
@@ -46,6 +46,7 @@ class _RcSet:
   purchase: dict[str, Any]
   # Where the basis leg sits: debit for a purchase, credit for a mirrored refund.
   side: str
+  basis_account: str
   offset_account: str
 
 
@@ -96,7 +97,13 @@ def _rc_set_of(mapping_result: Mapping[str, Any]) -> _RcSet | None:
   if abs(_leg_amount(input_leg) - vat) >= 0.01 or abs(_leg_amount(output_leg) - vat) >= 0.01:
     return None
 
-  return _RcSet(lines=[input_leg, output_leg, basis, offset], purchase={"base": base, **kind_and_rate}, side=side, offset_account=offset["account_number"])
+  return _RcSet(
+    lines=[input_leg, output_leg, basis, offset],
+    purchase={"base": base, **kind_and_rate},
+    side=side,
+    basis_account=basis["account_number"],
+    offset_account=offset["account_number"],
+  )
 
 
 def _cost_lines_of(mapping_result: Mapping[str, Any], rc_set: _RcSet) -> list[dict[str, Any]]:
@@ -111,6 +118,38 @@ def _cost_lines_of(mapping_result: Mapping[str, Any], rc_set: _RcSet) -> list[di
     for line in mapping_result["vat_lines"]
     if line.get("business_line") and _side_of(line) == rc_set.side and _leg_amount(line) > 0
   ]
+
+
+def reverse_charge_cost_accounts(mapping_result: Mapping[str, Any]) -> list[str] | None:
+  """reverseChargeCostAccounts: the accounts of the cost lines a builder's reverse-charge set stands beside, or None when
+  the result carries no such set. Read before the set is settled: a door refuses an account that cannot take the
+  purchase instead of settling it."""
+  rc_set = _rc_set_of(mapping_result)
+  return None if rc_set is None else [line["account"] for line in _cost_lines_of(mapping_result, rc_set)]
+
+
+def reverse_charge_boxes_booked(mapping_result: Mapping[str, Any], chart: ChartVatTreatments) -> list[str] | None:
+  """reverseChargeBoxesBooked: the momsdeklaration boxes (ruta 20-24) the purchase of a builder's reverse-charge set is
+  declared in once it is booked, settled with the chart by the rule reconcile_rc_basis_with_cost_lines settles it by: a
+  cost line on an account that reports its own box declares that box, and the share the basis pair keeps (all of it when
+  no cost line stands beside the set) declares the box of the set's basis account, read the same way. None when the
+  result carries no set. The review's reading of a proposal does not see the chart; this is the booking's."""
+  rc_set = _rc_set_of(mapping_result)
+  if rc_set is None:
+    return None
+
+  def own_box(account: str) -> str | None:
+    own = reverse_charge_kind_on_own_account(account, chart.get(account))
+    return own["ruta"] if own else None
+
+  pair_box = own_box(rc_set.basis_account) or reverse_charge_kind_ruta(rc_set.purchase["kind"])
+  cost_lines = _cost_lines_of(mapping_result, rc_set)
+  boxes = {
+    own_box(line["account"]) or pair_box for line in cost_lines if not reverse_charge_on_account(line["account"], rc_set.purchase["rate"], chart)["basisPair"]
+  }
+  if any(purchase["basis_base"] > 0 for purchase in reverse_charge_purchases_on(rc_set.purchase, cost_lines, chart)):
+    boxes.add(pair_box)
+  return sorted(boxes)
 
 
 def reconcile_rc_basis_with_cost_lines[T: Mapping[str, Any]](mapping_result: T, chart: ChartVatTreatments) -> T:

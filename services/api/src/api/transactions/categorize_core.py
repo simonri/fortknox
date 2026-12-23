@@ -658,3 +658,33 @@ async def categorize_transaction(
   """categorizeTransaction: `{ok: True, dryRun: False, booked: {journal_entry_id, ...}}`, a dry-run preview, or a
   refusal `{ok: False, code, details?}`. Stub (PLAN 4.10), needed by platform.tests.04; banking.delta.17 ports it."""
   raise PortStub("src/lib/transactions/categorize-core.ts:categorizeTransaction")
+
+
+async def resolve_categorize_context(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """resolveCategorizeContext: the company settings a booking is read in and the template it names, `{ok: True, context:
+  {entityType, vatRegistered, fiscalYearStartMonth, template, finalCategory}}`, or a refusal when the template is unknown
+  or not for this legal form. Stub (PLAN 4.10), needed by bookkeeping.api.15 (proposal_preview)."""
+  raise PortStub("src/lib/transactions/categorize-core.ts:resolveCategorizeContext")
+
+
+async def build_categorize_mapping(
+  session: AsyncSession,
+  company_id: UUID | str,
+  transaction: Mapping[str, Any],
+  input_: Mapping[str, Any],
+  context: Mapping[str, Any],
+  *,
+  log: Any,
+  preview: bool = False,
+) -> dict[str, Any]:
+  """buildCategorizeMapping: the kontering a booking decision maps to on this row, `{ok: True, mappingResult,
+  settlementAccount, currencyCounterLegs}` or a refusal. The booking posts these lines and the proposal preview shows
+  them. Stub (PLAN 4.10), needed by bookkeeping.api.15 (proposal_preview)."""
+  raise PortStub("src/lib/transactions/categorize-core.ts:buildCategorizeMapping")
+
+
+def lines_not_balanced_refusal(err: Any, transaction: Mapping[str, Any], input_: Mapping[str, Any]) -> dict[str, Any]:
+  """linesNotBalancedRefusal: the refusal for a kontering whose lines do not balance on this row
+  (TransactionLinesNotBalancedError), naming the two totals and what to do instead. Stub (PLAN 4.10), needed by
+  bookkeeping.api.15 (proposal_preview)."""
+  raise PortStub("src/lib/transactions/categorize-core.ts:linesNotBalancedRefusal")
