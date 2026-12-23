@@ -7,6 +7,8 @@ result.status), its write requirement and what the calculation writes. Skattever
 (tests/salary/conftest.py), so 2026 tables come from the bundled fallback, as during an outage.
 """
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -190,6 +192,35 @@ class TestCalculateRoute:
     assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
     assert (await client.post(f"/salary/runs/{run_id}/calculate")).status_code == 200
     assert [li["item_type"] for li in await line_items(session, sre)] == ["monthly_salary", "vab"]
+
+  async def test_a_recurring_payment_that_names_its_benefit_lowers_only_that_benefit(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    """crm#1492: the register's benefit_type travels to the payslip row, the engine and the taxable förmånsvärde."""
+    run_id, eid, sre = await draft(session, company, user)
+    owner = {"company_id": company, "employee_id": eid, "user_id": user.id}
+    for benefit_type, value in (("car", Decimal("13713.75")), ("other", 281)):
+      await insert_row(
+        session,
+        "employee_benefits",
+        {**owner, "benefit_type": benefit_type, "description": benefit_type, "monthly_value": value, "valid_from": date(2026, 1, 1)},
+      )
+    payment = {
+      "item_type": "net_deduction_benefit_payment",
+      "description": "Nettolöneavdrag bil",
+      "amount": Decimal("-13713.75"),
+      "valid_from": date(2026, 1, 1),
+    }
+    recurring = await insert_row(session, "employee_recurring_lines", {**owner, **payment})
+    refused = await client.post(f"/salary/runs/{run_id}/calculate")
+    assert refused.status_code == 400
+    assert "Ange på avdragsraden vilken förmån den betalar" in refused.text
+
+    await session.execute(text("UPDATE employee_recurring_lines SET benefit_type = 'car' WHERE id = :r"), {"r": recurring})
+    response = await client.post(f"/salary/runs/{run_id}/calculate")
+    assert response.status_code == 200, response.text
+    assert [li["benefit_type"] for li in await line_items(session, sre) if li["item_type"] == "net_deduction_benefit_payment"] == ["car"]
+    assert (await row(session, "salary_run_employees", sre))["benefit_values"] == 281
 
   async def test_refuses_a_stored_policy_that_does_not_parse(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, _, _ = await draft(session, company, user)

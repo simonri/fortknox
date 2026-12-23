@@ -1,6 +1,7 @@
 """Port of src/lib/salary/__tests__/agi-xml.test.ts (93 cases): generate_agi_xml (root, Avsandare, Blankettgemensamt,
 HU, IU with its three underlag families, FK048, FK050/FK051 and the skattefält, fail-fast on missing data,
-Frånvarouppgift, nolldeklaration), find_missing_company_data and build_individuppgifter_snapshot. The TS mocked decryptPersonnummer; here the generator's decrypt is faked the same way.
+Frånvarouppgift, nolldeklaration), find_missing_company_data and build_individuppgifter_snapshot. The TS mocked
+decryptPersonnummer; here the generator's decrypt is faked the same way.
 Byte-exact output over random inputs is pinned separately by tests/parity/salary/agi_xml."""
 
 import re

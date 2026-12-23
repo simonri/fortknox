@@ -1,6 +1,7 @@
 """Which payslip lines the calculation owns (port of src/lib/salary/calculated-line-items.ts, ported early by
 salary.api.01, at f55bc8614 since salary.delta.05). Derived absence and premium lines, benefit- and recurring-line
-derivations, the automatic semesterersättning, the vacation rows priced from vacation days and the öresavrundning are rewritten by every recalculation, so the manual line doors refuse them."""
+derivations, the automatic semesterersättning, the vacation rows priced from vacation days and the
+öresavrundning are rewritten by every recalculation, so the manual line doors refuse them."""
 
 from typing import Any
 

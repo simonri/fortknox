@@ -797,10 +797,29 @@ def record_booking(t: Path) -> None:
     {"avgifterTotal": True},
   ]
   record(da, "resolveDeclaredAvgifterParams", [[c] for c in calc_params], SALARY / "declared_avgifter_params.expected.json.gz", t)
-  record(da, "reportingCategory", [[{"rate": r, "category": c}] for r in da_rates for c in da_categories], SALARY / "declared_avgifter_reporting_category.expected.json.gz", t)
+  record(
+    da,
+    "reportingCategory",
+    [[{"rate": r, "category": c}] for r in da_rates for c in da_categories],
+    SALARY / "declared_avgifter_reporting_category.expected.json.gz",
+    t,
+  )
   rp = "src/lib/salary/agi/reporting-period.ts"
   run_rows: list[object] = []
-  for pd in [None, UNDEFINED, "2026-09-25", "2026-08-31", "2027-01-05", "2026-13-01", "2026-00-10", "26-09-25", "2026-9-25", "2026-09", "x2026-09-25", 20260925]:
+  for pd in [
+    None,
+    UNDEFINED,
+    "2026-09-25",
+    "2026-08-31",
+    "2027-01-05",
+    "2026-13-01",
+    "2026-00-10",
+    "26-09-25",
+    "2026-9-25",
+    "2026-09",
+    "x2026-09-25",
+    20260925,
+  ]:
     for py, pm in [(2026, 8), (2026, 9), (2026, 12)]:
       run_rows.append({"payment_date": pd, "period_year": py, "period_month": pm})
   record(rp, "agiReportingPeriod", [[r] for r in run_rows], SALARY / "agi_reporting_period.expected.json.gz", t)

@@ -79,14 +79,14 @@ export interface AgiSubmissionState {
    * first. The period record above follows the latest declaration; a run that
    * filed before a correction finds its own receipt here.
    */
-  receipts?: AgiKvittensReceipt[]
+  receipts?: AgiKvittensReceipt[];
 }
 
 /** One recorded AGI kvittens for the period. */
 export interface AgiKvittensReceipt {
-  kvittensnummer: string
-  signeradAv?: string
-  signeradTid?: string
+  kvittensnummer: string;
+  signeradAv?: string;
+  signeradTid?: string;
 }
 
 export type AgiFilingState =
@@ -136,10 +136,11 @@ export function resolveRunAgiSubmission(
   run: AgiFilingRun,
   submission: AgiSubmissionState | null | undefined,
 ): AgiSubmissionState | null {
-  const own = resolvePeriodRecord(run, submission)
-  if (own?.receipts === undefined) return own ?? ownRecordedReceipt(run, submission?.receipts)
-  const { receipts: _periodReceipts, ...record } = own
-  return record
+  const own = resolvePeriodRecord(run, submission);
+  if (own?.receipts === undefined)
+    return own ?? ownRecordedReceipt(run, submission?.receipts);
+  const { receipts: _periodReceipts, ...record } = own;
+  return record;
 }
 
 /** A filed run's receipt among the period's recorded kvittenser, matched on signing moment. */
@@ -147,20 +148,22 @@ function ownRecordedReceipt(
   run: AgiFilingRun,
   receipts: readonly AgiKvittensReceipt[] | undefined,
 ): AgiSubmissionState | null {
-  const submittedAt = epoch(run.agi_submitted_at)
-  if (submittedAt === null || !receipts?.length) return null
-  const receipt = receipts.find((candidate) => epoch(candidate.signeradTid) === submittedAt)
-  if (!receipt?.signeradTid) return null
+  const submittedAt = epoch(run.agi_submitted_at);
+  if (submittedAt === null || !receipts?.length) return null;
+  const receipt = receipts.find(
+    (candidate) => epoch(candidate.signeradTid) === submittedAt,
+  );
+  if (!receipt?.signeradTid) return null;
   const record: AgiSubmissionState = {
-    status: 'signed',
+    status: "signed",
     kvittensnummer: receipt.kvittensnummer,
     signeradTid: receipt.signeradTid,
     submittedAt: receipt.signeradTid,
     submittedAtEstimated: false,
-    source: 'declaration',
-  }
-  if (receipt.signeradAv) record.signeradAv = receipt.signeradAv
-  return record
+    source: "declaration",
+  };
+  if (receipt.signeradAv) record.signeradAv = receipt.signeradAv;
+  return record;
 }
 
 function resolvePeriodRecord(

@@ -92,6 +92,7 @@ def salary_run_data_from_rows(run: dict[str, Any], roster: list[dict[str, Any]])
       {
         "employee_id": sre["employee_id"],
         "employment_type": emp.get("employment_type") or "employee",
+        "personnel_category": emp.get("personnel_category"),
         "gross_salary": _d(sre.get("gross_salary")),
         "tax_withheld": tax_withheld,
         "net_salary": _d(sre.get("net_salary")) + (tax - tax_withheld),

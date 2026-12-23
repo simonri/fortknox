@@ -4306,16 +4306,16 @@ src/lib/salary/__tests__/account-mapping.test.ts,test,salary,17,231,done,cases 1
 src/lib/salary/__tests__/agi-avgifter-liability-account.test.ts,test,salary,13,158,todo,
 src/lib/salary/__tests__/agi-generate-declaration.test.ts,test,salary,106,2563,done,"cases 111/111 (test_agi_generate_declaration.py; 106 it() declarations, 3 of them it.each)"
 src/lib/salary/__tests__/agi-reporting-period.test.ts,test,salary,5,53,done,cases 5/5 (test_agi_reporting_period.py)
-src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,34,551,delta,delta b0b481b9d..f55bc8614: +50/-1; cases 30/30 (test_agi_submission_state.py)
-src/lib/salary/__tests__/agi-xml.test.ts,test,salary,85,978,delta,delta b0b481b9d..f55bc8614: +432/-20; cases 56/56 (test_agi_xml.py; Programnamn stays the gnubok wire identifier)
+src/lib/salary/__tests__/agi-submission-state.test.ts,test,salary,34,551,done,cases 34/34 (test_agi_submission_state.py)
+src/lib/salary/__tests__/agi-xml.test.ts,test,salary,85,978,done,"cases 93/93 (test_agi_xml.py; 85 it() declarations, two of them loops over 10 cases; Programnamn stays the gnubok wire identifier; the snapshot's no-personnummer case is an exact comparison, maskPersonnummerInText comes with salary.delta.14)"
 src/lib/salary/__tests__/approve-run.test.ts,test,salary,15,214,todo,
 src/lib/salary/__tests__/avgift-tier.test.ts,test,salary,3,22,todo,
 src/lib/salary/__tests__/avgifter-basis.test.ts,test,salary,8,98,todo,
 src/lib/salary/__tests__/base-salary-line.test.ts,test,salary,8,138,todo,
-src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,42,527,delta,delta b0b481b9d..f55bc8614: +75/-5; cases 35/35 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
-src/lib/salary/__tests__/benefits.test.ts,test,salary,4,28,delta,"delta b0b481b9d..f55bc8614: +1/-152; cases 13/13 (test_benefits.py; parity calculate_car_benefit, get_meal_benefit_value, calculate_wellness_benefit)"
-src/lib/salary/__tests__/book-run.test.ts,test,salary,46,1202,delta,"delta b0b481b9d..f55bc8614: +556/-6; cases 22/22 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause); salary.delta.02 updated the cases its early port changed and added some of the new ones, the rest is open"
-src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,5,53,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 4/4 (test_calculated_line_items.py)
+src/lib/salary/__tests__/benefit-payment.test.ts,test,salary,42,527,done,cases 42/42 (test_benefit_payment.py; getErrorMessage is api.common.error_messages.get_error_message)
+src/lib/salary/__tests__/benefits.test.ts,test,salary,4,28,done,"cases 4/4 (test_benefits.py; the car, meal and wellness cases left with upstream)"
+src/lib/salary/__tests__/book-run.test.ts,test,salary,46,1202,done,cases 46/46 (test_book_run.py; real Postgres and the real claim UPDATE; the mock call-chain assertions are asserted on the claim state they cause)
+src/lib/salary/__tests__/calculated-line-items.test.ts,test,salary,5,53,done,cases 5/5 (test_calculated_line_items.py)
 src/lib/salary/__tests__/calculation-engine.test.ts,test,salary,154,2468,delta,"delta b0b481b9d..f55bc8614: +535/-137; cases 128/128 (test_calculation_engine.py; the two it.each run as parametrize, 131 collected; the personnummer vi.mock replaced at the engine import site)"
 src/lib/salary/__tests__/calculation-policy.test.ts,test,salary,25,242,delta,delta b0b481b9d..f55bc8614: +26/-0; cases 22/22 (test_calculation_policy.py)
 src/lib/salary/__tests__/calculation-state.test.ts,test,salary,9,63,todo,
@@ -5776,7 +5776,7 @@ src/lib/reports/__tests__/trial-balance.test.ts,test,reports,21,836,dropped,dele
 src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,test,reports,14,130,dropped,deleted upstream at f55bc8614
 src/lib/salary/__tests__/absence-calculator.test.ts,test,salary,18,217,dropped,"deleted upstream at f55bc8614; the module itself goes with salary.delta.12, its parity fixtures cover it until then"
 src/lib/salary/__tests__/ku10-generator.test.ts,test,salary,4,57,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 (test_ku10_generator.py)
-src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 14/14 (test_recalculate_draft_run.py; the it.each over five statuses as a parametrize, 18 collected; parity test_parity_salary_api06.py)"
+src/lib/salary/__tests__/recalculate-draft-run.test.ts,test,salary,14,111,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 src/lib/salary/__tests__/traktamente.test.ts,test,salary,10,163,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
 src/lib/tax/__tests__/expense-warnings.test.ts,test,tax,4,40,dropped,deleted upstream at f55bc8614
 src/lib/transactions/__tests__/purchases-without-underlag.test.ts,test,banking,7,110,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 7/7 (services/api/src/api/tests/banking/test_purchases_without_underlag_lib.py; plus column-filter, link-scope and setMonth rollover cases)"
