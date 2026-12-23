@@ -19,7 +19,17 @@ from api.tests.banking.bank_feed_fakes import AsyncSpy
 from api.tests.banking.conftest import insert_transaction, replica, set_role
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.banking.test_enable_banking_trigger_sync import Bus
-from api.transactions import announce_synced, bank_feed_feed, bank_feed_lease, bank_feed_party, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
+from api.transactions import (
+  announce_synced,
+  bank_feed_feed,
+  bank_feed_lease,
+  bank_feed_party,
+  bank_feed_sync,
+  bank_sync,
+  bank_sync_failure,
+  ingest_route,
+  post_sync_sweep,
+)
 from api.transactions.bank_feed_errors import BankFeedRefusedError, BankThrottledError, ConsentOverError, ProviderUnavailableError, RateLimitedError
 from api.transactions.bank_feed_feed import (
   CONSENT_EXPIRED_MESSAGE,

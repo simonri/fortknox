@@ -40,7 +40,17 @@ from api.common.format import parse_iso_epoch_ms
 from api.common.zod import js_trim
 from api.events.bus import event_bus
 from api.events.types import BankConnectionSyncFailed, event
-from api.transactions import announce_synced, bank_feed_connect, bank_feed_lease, bank_feed_party, bank_feed_sync, bank_sync, bank_sync_failure, ingest_route, post_sync_sweep
+from api.transactions import (
+  announce_synced,
+  bank_feed_connect,
+  bank_feed_lease,
+  bank_feed_party,
+  bank_feed_sync,
+  bank_sync,
+  bank_sync_failure,
+  ingest_route,
+  post_sync_sweep,
+)
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.bank_feed_account_scope import account_dedup_scope
 from api.transactions.bank_feed_errors import (
