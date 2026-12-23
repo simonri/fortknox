@@ -2,11 +2,6 @@
 a verifikat that 1:N bank_line slices settle only in part stays among the unmatched ledger lines of both GL RPCs,
 carrying remaining_amount (its net on the account minus the slices); a fully allocated one drops out, and junction
 shapes the rule does not cover keep the old behaviour.
-
-get_unlinked_gl_lines is ported at the pin (api.common.gl_lines), so those halves run. get_account_gl_lines_for_matching
-(api.reconciliation.gl_lines) is still at its 20260923150000 body, without remaining_amount: the first case's candidate
-half is a twin test with the same scenario, behind the pin until reconciliation's delta brings
-function:get_account_gl_lines_for_matching to it. The other cases' candidate halves already hold and run in place.
 """
 
 from collections.abc import Sequence
@@ -18,13 +13,10 @@ import pytest
 from api.common.gl_lines import get_unlinked_gl_lines
 from api.reconciliation.service import get_account_gl_lines_for_matching
 from api.tests.fixtures.pg import Line, Seeded, insert_cash_account, insert_posted_journal_entry, insert_transaction, seed_company, step
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-MATCHING_AT_PIN = behind_pin("db_objects", "function:get_account_gl_lines_for_matching", "get_account_gl_lines_for_matching returns remaining_amount")
 
 JUNE_1 = date(2026, 6, 1)
 
@@ -127,7 +119,6 @@ class TestPartiallyAllocatedVerifikat:
     assert untouched in rows
     assert rows[untouched] is None
 
-  @MATCHING_AT_PIN
   async def test_lists_the_200_left_among_the_matching_candidates(self, session: AsyncSession) -> None:
     s, partial, full, untouched = await partial_and_full(session)
     open_ = await candidates(session, s.company_id, False)

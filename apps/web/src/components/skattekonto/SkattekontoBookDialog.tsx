@@ -1,4 +1,5 @@
 import { markPortStub } from "@/lib/port-stub";
+import type { SkattekontoLedgerAccount } from "@/lib/skatteverket/skattekonto-account";
 import type {
   SkattekontoBatchRowResult,
   SkattekontoTransactionWithSuggestion,
@@ -16,10 +17,11 @@ export default function SkattekontoBookDialog(_props: {
   onOpenChange: (open: boolean) => void;
   onBooked: (rowId: string, result: SkattekontoBatchRowResult) => void;
   onMatch?: () => void;
-  /** The ledger account the skattekonto books on (lib/skatteverket/skattekonto-account.ts). */
-  skattekontoAccount?: string;
-  /** The row was linked to a verifikat already in the books instead of booked. */
+  /** Opens the manual match view for a row a summarised verifikat covers. */
+  onLinkCovered?: () => void;
   onLinked?: () => void;
+  /** The company's skattekonto account (1630, or 2012). */
+  skattekontoAccount?: SkattekontoLedgerAccount;
 }) {
   markPortStub("src/components/skattekonto/SkattekontoBookDialog.tsx:default");
   return null;

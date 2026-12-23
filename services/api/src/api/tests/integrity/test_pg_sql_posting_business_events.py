@@ -49,7 +49,6 @@ pytestmark = pytest.mark.asyncio
 EVENT_PARAMS = ", ".join(
   (
     "function:bulk_book_transactions",
-    "function:match_batch_allocate",
     "function:link_invoice_to_voucher",
     "function:link_supplier_invoice_to_voucher",
     "function:create_expense_payout_batch",
@@ -341,6 +340,13 @@ SCENARIOS: list[Any] = [
     marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
   ),
 ]
+# The calls with the event arguments: match_batch_allocate takes them, the other functions wait for their deltas.
+EVENT_SCENARIOS: list[Any] = [
+  scenario
+  if scenario.values[0] is match_batch
+  else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
+  for scenario in SCENARIOS
+]
 
 
 async def entry_ids(session: AsyncSession, company_id: UUID) -> set[str]:
@@ -454,7 +460,9 @@ class TestScenario:
     assert await drawn(session, c.company_id) == numbers + call.drafts
     assert await links(session, c.company_id) == []
 
-  @pytest.mark.needs_stub(EVENT_PARAMS)
+
+@pytest.mark.parametrize("prepare", EVENT_SCENARIOS)
+class TestScenarioWithEvents:
   async def test_with_ids_under_shadow_each_draft_it_writes_is_linked_to_its_events_nothing_else(self, session: AsyncSession, prepare: Any) -> None:
     c = await seed(session)
     call: Call = await prepare(session, c)
@@ -478,7 +486,6 @@ class TestScenario:
       assert {link["event"] for link in linked} == set(events)
       assert all(link["role"] == "produced" for link in linked)
 
-  @pytest.mark.needs_stub(EVENT_PARAMS)
   async def test_a_refused_link_under_shadow_still_books_without_the_link(self, session: AsyncSession, prepare: Any) -> None:
     c = await seed(session)
     other = await seed(session)
@@ -489,7 +496,6 @@ class TestScenario:
     assert await drawn(session, c.company_id) == numbers + call.drafts
     assert await links(session, c.company_id) == []
 
-  @pytest.mark.needs_stub(EVENT_PARAMS)
   async def test_a_refused_link_under_strict_books_nothing_and_draws_no_number(self, session: AsyncSession, prepare: Any) -> None:
     c = await seed(session)
     other = await seed(session)

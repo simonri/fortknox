@@ -1,4 +1,5 @@
 import { markPortStub } from "@/lib/port-stub";
+import type { SkattekontoLedgerAccount } from "@/lib/skatteverket/skattekonto-account";
 import type { StoredSkattekontoTransaction } from "@/types/skatteverket";
 
 /**
@@ -12,8 +13,8 @@ export function SkattekontoMatchDialog(_props: {
   open: boolean;
   onClose: () => void;
   onMatched: () => void;
-  /** The ledger account the skattekonto books on (lib/skatteverket/skattekonto-account.ts). */
-  skattekontoAccount?: string;
+  /** The company's skattekonto account (1630, or 2012). */
+  skattekontoAccount?: SkattekontoLedgerAccount;
 }) {
   markPortStub(
     "src/components/skattekonto/SkattekontoMatchDialog.tsx:SkattekontoMatchDialog",

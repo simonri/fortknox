@@ -1,4 +1,4 @@
-"""Port of src/lib/reconciliation/__tests__/attachments-store.test.ts (7 cases), against the migrated database instead
+"""Port of src/lib/reconciliation/__tests__/attachments-store.test.ts (8 cases), against the migrated database instead
 of a queued PostgREST double: the filters the TS asserted on the query builder are asserted through the rows they let
 through. Plus the UPDATE policy's writer check on the removal stamp (stubs.csv: removeAttachment's cross-tenant
 case)."""
@@ -93,6 +93,24 @@ class TestAttachmentsStore:
     rows = await store.list_attachment_rows_in_range(session, s.company_id, "2026-01-01", "2026-12-31")
     # Ordered by account_key: 'manual:2350' before 'skattekonto'.
     assert [r["id"] for r in rows] == [str(a1), str(a2)]
+
+  async def test_lists_every_file_of_a_range_past_the_old_page_in_a_stable_order(self, session: AsyncSession) -> None:
+    """The TS paged past PostgREST's 1000 rows (and dropped its 2000-row limit); id breaks ties between files attached
+    at the same moment."""
+    s = await seed_company(session)
+    ids = [uuid4() for _ in range(2002)]
+    await session.execute(
+      text("""
+        INSERT INTO account_reconciliation_attachments
+          (id, company_id, account_key, through_date, file_name, mime_type, size_bytes, storage_bucket, storage_path, sha256, uploaded_by, uploaded_at)
+        SELECT i, :c, 'manual:2350', DATE '2026-12-31', 'x.pdf', 'application/pdf', 1, 'documents',
+               CAST(:folder AS text) || i || '.pdf', :sha, :u, TIMESTAMPTZ '2027-01-10T08:00:00Z'
+          FROM unnest(CAST(:ids AS uuid[])) AS i
+      """),
+      {"ids": ids, "folder": f"documents/{s.company_id}/reconciliation/x/", "c": s.company_id, "sha": SHA, "u": s.user_id},
+    )
+    rows = await store.list_attachment_rows_in_range(session, s.company_id, "2026-01-01", "2026-12-31")
+    assert [r["id"] for r in rows] == sorted(str(i) for i in ids)
 
   async def test_strips_bucket_and_path_from_the_public_shape(self, session: AsyncSession) -> None:
     s = await seed_company(session)

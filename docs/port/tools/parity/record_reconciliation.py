@@ -12,7 +12,7 @@ Fixtures, under services/api/src/api/tests/parity/reconciliation/:
 The matcher cases are hand-built around every rule (each of the four passes, the direction gate with zero sides, the
 currency gate on the transaction and on foreign lines with and without amount_in_currency, the 0.005 / 0.01 amount
 tolerances at magnitudes from 0.01 to 10^7, the 3- and 90-day windows across month, year and leap-day boundaries,
-references of 3 and 4 UTF-16 units, mixed case and astral characters, best-of and first-wins over pools), then seeded
+references of 3 and 4 UTF-16 units, bare numbers grouped every way, references with letters, mixed case and astral characters, best-of and first-wins over pools), then seeded
 random pools. The residual cases cover each kind in both directions, the ZERO / TOO_LARGE / DIRECTION refusals at the
 0.005 and 5000 boundaries, several rows and ledger lines, 3-decimal amounts, string amounts, and the date and
 description fallbacks. Every residual case passes the reads (account, rows, entry), so what is recorded is the
@@ -33,13 +33,15 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 RUN = HERE / "run.mjs"
+# bank-reconciliation.ts reaches server-only modules at the pin.
+CONDITIONS = ("--conditions", "react-server")
 OUT = ROOT / "services/api/src/api/tests/parity/reconciliation"
 
 
 def run(module: str, export: str, cases: list[list[object]], out: Path, tmp: Path) -> None:
   inputs = tmp / f"{out.name}.cases.json"
   inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
-  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True, env=dict(os.environ))
+  subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), *CONDITIONS], check=True, env=dict(os.environ))
 
 
 def shift(day: str, days: int) -> str:
@@ -166,6 +168,40 @@ def matcher_cases(rng: random.Random) -> list[list[object]]:
       add([tx(-99.5, day, reference=ref), [line(-99.5, shift(day, 30), line_description=ld, entry_description=ed)]])
   add([tx(-99.5, day, reference="OCR1"), [line(-99.5, shift(day, 30), entry_description="ocr1 och mer")]])
   add([tx(-99.5, day, reference="ocr1"), [line(-99.5, shift(day, 30), entry_description="OCR1")]])
+  # A bare number needs four digits and matches however the bank grouped them; one with letters only as written.
+  references = (
+    "1234 5678",
+    "12-34/56.78",
+    "12345678",
+    "123",
+    "1 2 3",
+    "1.234",
+    "12-34",
+    "F-101",
+    "INV-42",
+    "Hyra feb 2026",
+    "2026",
+    " 2026 ",
+    "A1",
+    "Abcd",
+    "ab1 ",
+  )
+  texts = (
+    "Faktura 12345678",
+    "Faktura 1234 5678 betald",
+    "912345678",
+    "Hyra mars 2026",
+    "Hyra feb 2026",
+    "inv-42 och f-101",
+    "INV-421",
+    "Ref 1234",
+    "Abcd A1 ab1",
+    "12-34",
+  )
+  for ref in references:
+    for text in texts:
+      add([tx(-99.5, day, reference=ref), [line(-99.5, shift(day, 30), entry_description=text)]])
+      add([tx(-99.5, day, reference=ref), [line(-99.5, shift(day, 30), line_description=text)]])
   # A reference with the amount off by the fuzzy band only: no reference pass without an exact amount.
   add([tx(-99.51, day, reference="OCR12345"), [line(-99.5, shift(day, 30), entry_description="OCR12345")]])
 

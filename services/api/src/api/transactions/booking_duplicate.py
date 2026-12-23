@@ -21,6 +21,7 @@ import re
 from calendar import monthrange
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any, NamedTuple, NotRequired, TypedDict
 from uuid import UUID
 
@@ -42,7 +43,7 @@ from api.common.invariants.account_number import is_account_number
 from api.common.utils import chunk
 from api.common.zod import js_trim
 from api.currency.currency_utils import is_kronor_currency, resolve_sek_amount_or_null, sek_of_foreign
-from api.money import js_math_round, round_ore_double, to_double
+from api.money import from_double, js_math_round, round_ore, round_ore_double, to_double
 from api.reconciliation.second_leg import read_second_legs
 from api.transactions.external_id import ids_prove_distinct_bookings
 from api.transactions.is_booked import get_primary_journal_entry_id
@@ -374,7 +375,8 @@ async def detect_ledger_duplicate_voucher(
   second_legs: set[str] = set()
   if settlement_account:
     try:
-      second_legs = await read_second_legs(session, company_id, settlement_account, held_ids)
+      async with session.begin_nested():
+        second_legs = await read_second_legs(session, company_id, settlement_account, held_ids)
     except Exception as err:
       log.warning("second legs unreadable: links on other accounts count as this one", error=str(err))
 
@@ -501,28 +503,28 @@ class CoveringVoucher(NamedTuple):
   facts: CoveringVoucherFacts
 
 
-def pick_covering_voucher(amount_sek: float, lines: Sequence[Mapping[str, Any]], held_by_entry: Mapping[str, float]) -> CoveringVoucher | None:
+def pick_covering_voucher(amount_sek: float, lines: Sequence[Mapping[str, Any]], held_by_entry: Mapping[str, Decimal]) -> CoveringVoucher | None:
   """The verifikat among `lines` (all on the row's account, inside the window) whose part in the row's direction that no
   transaction holds is at least the row's amount. The earliest wins, then the lowest id, so a force re-detect returns
-  the candidate the user reviewed."""
-  magnitude = round_ore_double(abs(amount_sek))
+  the candidate the user reviewed. Compared in Decimal, as the holders are; the facts are the wire's numbers."""
+  magnitude = round_ore(abs(amount_sek))
   if magnitude == 0:
     return None
   entries: dict[str, Mapping[str, Any]] = {}
-  booked_by_entry: dict[str, float] = {}
+  booked_by_entry: dict[str, Decimal] = {}
   for line in lines:
     amount = _num(line["debit_amount"] if amount_sek > 0 else line["credit_amount"])
     if not math.isfinite(amount) or amount <= 0:
       continue
     entry = line["journal_entry"]
     entries.setdefault(entry["id"], entry)
-    booked_by_entry[entry["id"]] = booked_by_entry.get(entry["id"], 0.0) + amount
+    booked_by_entry[entry["id"]] = booked_by_entry.get(entry["id"], Decimal(0)) + from_double(amount)
   fitting: list[CoveringVoucher] = []
   for entry_id, booked in booked_by_entry.items():
-    held = round_ore_double(held_by_entry.get(entry_id, 0.0))
-    unlinked = round_ore_double(booked - held)
+    held = round_ore(held_by_entry.get(entry_id, Decimal(0)))
+    unlinked = round_ore(booked - held)
     if magnitude <= unlinked + BANK_LEG_ROOM_TOLERANCE:
-      fitting.append(CoveringVoucher(entries[entry_id], {"booked": round_ore_double(booked), "held": held, "unlinked": unlinked}))
+      fitting.append(CoveringVoucher(entries[entry_id], {"booked": to_double(round_ore(booked)), "held": to_double(held), "unlinked": to_double(unlinked)}))
   return min(fitting, key=lambda f: (f.entry["entry_date"], f.entry["id"]), default=None)
 
 
@@ -580,9 +582,12 @@ async def detect_covering_voucher(
     cash_account_id = None if target.get("cash_account_id") is None else str(target["cash_account_id"])
     held_by_entry = {
       entry_id: sum(
-        abs(h.amount)
-        for h in holders_on_account(on_entry, cash_account_id=cash_account_id, currency="SEK")
-        if (h.amount > 0 if amount_sek > 0 else h.amount < 0)
+        (
+          abs(h.amount)
+          for h in holders_on_account(on_entry, cash_account_id=cash_account_id, currency="SEK")
+          if (h.amount > 0 if amount_sek > 0 else h.amount < 0)
+        ),
+        Decimal(0),
       )
       for entry_id, on_entry in holders.items()
     }

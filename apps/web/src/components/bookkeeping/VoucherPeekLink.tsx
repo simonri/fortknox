@@ -1,18 +1,21 @@
-import type { ComponentProps } from "react";
+import type { AnchorHTMLAttributes } from "react";
 import { Link } from "@/components/auth/HrefLink";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
- * Stub of Accounted's src/components/bookkeeping/VoucherPeekLink.tsx (bookkeeping.web.09): the plain link to the
- * verifikat's page the transactions list showed before the pin. The real one opens VoucherPeek beside the list on a
- * plain click; bookkeeping replaces this file with the port.
+ * Behaving stub of Accounted's src/components/bookkeeping/VoucherPeekLink.tsx (bookkeeping.web.09), needed by
+ * reconciliation.delta.01: the anchor to the verifikat page it is at head, without the side panel (VoucherPeek) a
+ * plain click opens there. A plain click opens the page, as these links did at the previous pin.
  */
 export function VoucherPeekLink({
   entryId,
-  ...props
-}: Omit<ComponentProps<typeof Link>, "href"> & { entryId: string }) {
+  ...anchorProps
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+  /** The verifikat (journal entry id) the link leads to. */
+  entryId: string;
+}) {
   markPortStub(
     "src/components/bookkeeping/VoucherPeekLink.tsx:VoucherPeekLink",
   );
-  return <Link href={`/bookkeeping/${entryId}`} {...props} />;
+  return <Link href={`/bookkeeping/${entryId}`} {...anchorProps} />;
 }

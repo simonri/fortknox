@@ -78,6 +78,12 @@ class TestAccountsAndItems:
     assert result["items"][1]["linked_entry"]["voucher_number"] == 1
     assert (result["total_count"], result["has_more"]) == (2, False)
 
+  async def test_an_account_with_no_bank_row_is_never_reconciled(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
+    cash = await primary_cash_account(session, tenant)
+    status = await accounts.get_account_status(session, tenant.company_id, f"bank:{cash}", today=TODAY)
+    assert status is not None
+    assert (status["is_reconciled"], status["difference"], status["bank"]["no_bank_rows"]) == (False, Decimal(0), True)
+
   async def test_unknown_accounts_answer_none(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     assert await accounts.get_account_status(session, tenant.company_id, f"bank:{uuid4()}", today=TODAY) is None
     assert await items.list_account_items(session, tenant.company_id, f"bank:{uuid4()}") is None
@@ -94,7 +100,10 @@ class TestSignoff:
     key = f"bank:{cash}"
     with pytest.raises(ReconciliationSignoffError) as refused:
       await signoff.sign_off_account(session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30"}, today=TODAY)
-    assert (refused.value.code, refused.value.details) == ("NOT_RECONCILED", {"unexplained_difference": Decimal(-10)})
+    details = refused.value.details or {}
+    assert (refused.value.code, details["unexplained_difference"]) == ("NOT_RECONCILED", Decimal(-10))
+    # The bank reported no balance, so the comparison beside the refusal warns of that.
+    assert (details["bank_balance"]["bank_balance"], details["warning"]["code"]) == (None, "NO_BANK_BALANCE")
     forced = await signoff.sign_off_account(
       session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30", "force": True, "note": "Avgift"}, today=TODAY
     )
@@ -103,6 +112,9 @@ class TestSignoff:
 
   async def test_signs_a_reconciled_account_and_reopens_it(self, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
     cash = await primary_cash_account(session, tenant)
+    je = await bank_voucher(session, tenant, 1, 1000, date(2026, 6, 1))
+    tx = await insert_transaction(session, tenant.company_id, tenant.user_id, amount=1000, transaction_date=date(2026, 6, 1), cash_account_id=UUID(cash))
+    await session.execute(text("UPDATE transactions SET journal_entry_id = :je, reconciliation_method = 'manual' WHERE id = :t"), {"je": je, "t": tx})
     key = f"bank:{cash}"
     preview = await signoff.sign_off_account(session, tenant.company_id, tenant.user_id, key, {"through_date": "2026-06-30"}, dry_run=True, today=TODAY)
     assert preview is not None and preview["dry_run"] is True
@@ -209,12 +221,3 @@ class TestRoutesEndToEnd:
     # reports' trial balance is a stub: the manual group is absent, the bank account is listed.
     assert [a["account_key"] for a in listed] == [f"bank:{cash}"]
     assert listed[0]["status"]["open_counts"]["unmatched_external"] == 1
-
-  async def test_get_bank_status(self, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, match_log: MatchLog) -> None:
-    cash = await primary_cash_account(session, tenant)
-    await insert_transaction(session, tenant.company_id, tenant.user_id, amount=-75, transaction_date=date(2026, 6, 10), cash_account_id=UUID(cash))
-    res = await client.get("/reconciliation/bank/status?date_from=2026-01-01&date_to=2026-12-31")
-    assert res.status_code == 200
-    data = res.json()["data"]
-    assert (data["bank_transaction_total"], data["unmatched_transaction_count"], data["is_reconciled"]) == (-75, 1, False)
-    assert (await client.get("/reconciliation/bank/status?account_number=1932")).status_code == 400

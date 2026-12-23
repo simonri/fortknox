@@ -2,18 +2,16 @@
 
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { PageHeader } from "@fortknox/ui/components/page-header";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { Link } from "@tanstack/react-router";
-import { Scale } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
-import { FyPicker } from "@/components/common/FyPicker";
 import {
   type DateRangeValue,
   ReportDateRange,
 } from "@/components/common/ReportDateRange";
+import { useFiscalScope } from "@/components/providers/FiscalScopeProvider";
 import { AttnLine } from "@/components/ui/attn-line";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyNoFiscalYear, LoadError } from "@/components/ui/empty-state";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useAppRouter } from "@/lib/navigation/app-router";
@@ -23,44 +21,34 @@ import {
 } from "@/lib/navigation/use-search-params";
 import type { ReconciliationAccount } from "@/lib/reconciliation/schemas";
 import { cn, formatDate } from "@/lib/utils";
-import type { FiscalPeriod } from "@/types";
 import { AccountOverview, type ReconciliationWindow } from "./AccountOverview";
 import { ManualMatchMode } from "./ManualMatchMode";
-import { ReconciliationTable } from "./ReconciliationTable";
 
 /**
- * /reconciliation: one page for every account with an outside truth
- * (concept P.recon + reconflow). The landing is a table of the accounts
- * (bank accounts, the skattekonto) with their status and a Stäm av button
- * each; an account opens its flow alone, full width, with the way back in
- * the top bar. The open account lives in the URL (?account=) so a link
- * lands on the right account and a reload keeps it.
+ * /reconciliation?account=: one account's reconciliation flow (concept
+ * P.recon + reconflow), full width, with the way back to Konton in the top
+ * bar. The account list itself is Konton (product decision 2026-10-18 merged
+ * the two lists); the bare address redirects there in next.config.ts, and an
+ * account the list does not know goes back there too. The open account lives
+ * in the URL so a link lands on the right account and a reload keeps it.
  *
- * The period (räkenskapsår + range within it) scopes the bank bridge and the
- * item windows and sets the default sign-off date. It keeps its own preset
- * memory, separate from the reports: reconciling is a monthly ritual, so it
- * opens on this month rather than on whatever range a report left behind.
+ * The period (the app-wide räkenskapsår + a range within it) scopes the bank
+ * bridge and the item windows and sets the default sign-off date. The range
+ * keeps its own preset memory, separate from the reports: reconciling is a
+ * monthly ritual, so it opens on this month rather than on whatever range a
+ * report left behind.
  *
  * Fortknox: GET /reconciliation/accounts through apiFetch; next/navigation is useAppRouter and the router-state
- * useSearchParams/usePathname. The page passed the server-loaded fiscal periods for the picker's first paint; the
- * route has no server read, so both props are optional and FyPicker reads the company's cached periods (its own
- * fallback when no initial list is given).
+ * useSearchParams/usePathname.
  */
 
-const FY_STORAGE_KEY_PREFIX = "Accounted:recon-fy:";
 const RANGE_STORAGE_KEY_PREFIX = "Accounted:recon-page-range-preset:";
+const ACCOUNTS_HREF = "/accounts";
 
-interface ReconciliationWorkspaceProps {
-  initialPeriods?: FiscalPeriod[];
-  initialCompanyId?: string | null;
-}
-
-export function ReconciliationWorkspace({
-  initialPeriods,
-  initialCompanyId,
-}: ReconciliationWorkspaceProps) {
+export function ReconciliationWorkspace() {
   const t = useTranslations("reconciliation");
-  const tParm = useTranslations("bokslutsbilagor");
+  const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
   const router = useAppRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -68,12 +56,26 @@ export function ReconciliationWorkspace({
     null,
   );
   const [loadError, setLoadError] = useState(false);
-  const [periodId, setPeriodId] = useState<string | null>(null);
-  const [periodBounds, setPeriodBounds] = useState<{
-    start: string;
-    end: string;
-  } | null>(null);
+  // The year is app-wide context (the sidebar); reconciling needs one started year.
+  const {
+    periodId,
+    period,
+    ready: fyReady,
+  } = useFiscalScope({ allowAll: false, hideFuture: true });
+  const periodBounds = useMemo(
+    () =>
+      period ? { start: period.period_start, end: period.period_end } : null,
+    [period],
+  );
   const [dateRange, setDateRange] = useState<DateRangeValue>({});
+  // Another year starts on its own default range (adjusting state during render).
+  const [shownPeriodId, setShownPeriodId] = useState(periodId);
+  if (periodId !== shownPeriodId) {
+    setShownPeriodId(periodId);
+    setDateRange({});
+  }
+  const [signoffSlot, setSignoffSlot] = useState<HTMLSpanElement | null>(null);
+  const [primarySlot, setPrimarySlot] = useState<HTMLSpanElement | null>(null);
 
   // The effective window: the range within the period, defaulting to the
   // period bounds. Null until the period picker has resolved.
@@ -85,23 +87,33 @@ export function ReconciliationWorkspace({
     };
   }, [periodBounds, dateRange]);
 
+  // Only the newest read may land: the full period is read first and the
+  // resolved date range right after, and a slower full-year answer must not
+  // overwrite the narrower one (or its error flag).
+  const loadGen = useRef(0);
   const load = useCallback(async () => {
     if (!window) return;
+    const gen = ++loadGen.current;
     try {
+      // with_status=false: nothing here reads account.status (the overview
+      // reads its own status), so the route skips the per-account status RPCs.
       const qs = new URLSearchParams({
         date_from: window.from,
         date_to: window.to,
+        with_status: "false",
       });
       const res = await apiFetch(`/reconciliation/accounts?${qs.toString()}`);
+      if (gen !== loadGen.current) return;
       setLoadError(false);
       if (!res.ok) {
         setLoadError(true);
         return;
       }
       const json = await res.json();
+      if (gen !== loadGen.current) return;
       setAccounts((json.data?.accounts ?? []) as ReconciliationAccount[]);
     } catch {
-      setLoadError(true);
+      if (gen === loadGen.current) setLoadError(true);
     }
   }, [window]);
 
@@ -121,24 +133,25 @@ export function ReconciliationWorkspace({
     },
     [pathname, router, searchParams],
   );
-  const select = useCallback(
-    (accountKey: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("account", accountKey);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
-  // The table is the landing; an account is in its flow only when the URL names it.
   const flowAccount =
     accounts?.find((a) => a.account_key === requestedKey) ?? null;
-  const closeFlow = useCallback(
-    () => router.replace(pathname, { scroll: false }),
-    [pathname, router],
-  );
+  const closeFlow = useCallback(() => router.push(ACCOUNTS_HREF), [router]);
+
+  // An account the list does not hold (none named, a stale link, a balance
+  // account without a balance) has no flow here: back to the list, as the
+  // table that used to stand here did.
+  const unknownAccount = accounts !== null && flowAccount === null;
+  useEffect(() => {
+    if (unknownAccount) router.replace(ACCOUNTS_HREF);
+  }, [unknownAccount, router]);
 
   const header = (
     <PageHeader
+      parent={
+        flowAccount
+          ? { label: tNav("v3_accounts_balance"), href: ACCOUNTS_HREF }
+          : undefined
+      }
       title={
         flowAccount ? (
           <span className="flex items-baseline gap-2">
@@ -151,6 +164,8 @@ export function ReconciliationWorkspace({
                     date: formatDate(flowAccount.signed_off_through),
                   })
                 : t("v2_never_signed")}
+              {/* AccountOverview renders the sign-off's details and Öppna igen here. */}
+              <span ref={setSignoffSlot} />
             </span>
           </span>
         ) : (
@@ -164,36 +179,13 @@ export function ReconciliationWorkspace({
       }
       action={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {flowAccount && (
-            <button
-              type="button"
-              onClick={closeFlow}
-              className={cn(QUIET_LINK_CLASS, "mr-1")}
-            >
-              {t("v2_close")}
-            </button>
-          )}
-          {/* On a phone the bar holds one picker: the month is the one a
-              person changes while reconciling; the year waits for a wider screen. */}
-          <div className={cn(flowAccount && "hidden sm:block")}>
-            <FyPicker
-              value={periodId}
-              onChange={(id, period) => {
-                setPeriodId(id);
-                setPeriodBounds(
-                  period
-                    ? { start: period.period_start, end: period.period_end }
-                    : null,
-                );
-                setDateRange({});
-              }}
-              includeAllOption={false}
-              hideFuturePeriods
-              initialPeriods={initialPeriods}
-              initialCompanyId={initialCompanyId}
-              storageKeyPrefix={FY_STORAGE_KEY_PREFIX}
-            />
-          </div>
+          <button
+            type="button"
+            onClick={closeFlow}
+            className={cn(QUIET_LINK_CLASS, "mr-1")}
+          >
+            {t("v2_close")}
+          </button>
           {periodBounds && (
             <ReportDateRange
               periodStart={periodBounds.start}
@@ -204,114 +196,94 @@ export function ReconciliationWorkspace({
               storageKeyPrefix={RANGE_STORAGE_KEY_PREFIX}
             />
           )}
+          {/* AccountOverview renders the page's primary (Markera som avstämd) here. */}
+          <span ref={setPrimarySlot} className="contents" />
         </div>
       }
     />
   );
 
-  if (loadError) {
+  // Nothing on screen yet: the load failure says so in place of the account.
+  if (loadError && !accounts) {
     return (
       <div className="space-y-6">
         {header}
-        <AttnLine
-          action={{ label: t("older_show"), onClick: () => void load() }}
-        >
-          {t("load_failed")}
-        </AttnLine>
+        <LoadError title={t("load_failed_title")} onRetry={() => void load()} />
       </div>
     );
   }
 
-  if (accounts === null || !window) {
+  // No started year: nothing to reconcile against, and no window to load.
+  if (fyReady && !period) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <EmptyNoFiscalYear />
+      </div>
+    );
+  }
+
+  if (!flowAccount || !window) {
     return (
       <div className="space-y-6" aria-busy>
         {header}
-        {/* Shaped like the landing table it resolves into: one-line rows,
-            not the retired rail + panel layout. */}
-        <div>
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 border-b border-border py-3"
-            >
-              <Skeleton className="h-7 w-7 shrink-0" />
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="ml-auto h-4 w-20" />
+        {/* Shaped like the account's strip of figures it resolves into. */}
+        <LateReveal className="grid grid-cols-2 gap-6 border-b-hairline pb-4 md:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-6 w-28" />
             </div>
           ))}
-        </div>
+        </LateReveal>
       </div>
     );
   }
-
-  if (accounts.length === 0) {
-    return (
-      <div className="space-y-6">
-        {header}
-        <EmptyState
-          icon={Scale}
-          title={t("empty_title")}
-          description={t("empty_body")}
-          actionLabel={t("empty_connect_bank")}
-          actionHref="/settings/banking"
-          secondaryActionLabel={t("empty_connect_skv")}
-          secondaryActionHref="/settings/skatteverket"
-        />
-      </div>
-    );
-  }
-
-  const railFooter = (
-    <Link
-      to={"/reports/bokslutsbilagor" as string}
-      className={cn(QUIET_LINK_CLASS, "block px-3 pt-4 text-[12.5px]")}
-    >
-      {tParm("open_parm")}
-    </Link>
-  );
 
   return (
     <div className="space-y-6">
       {header}
-      {flowAccount ? (
-        mode === "match" ? (
-          <div className="min-w-0 space-y-4">
-            <button
-              type="button"
-              onClick={() => setMode("overview")}
-              className={QUIET_LINK_CLASS}
-            >
-              {t("v2_back_overview")}
-            </button>
-            <ManualMatchMode
-              key={flowAccount.account_key}
-              account={flowAccount}
-              window={window}
-              onChanged={() => void load()}
-            />
-          </div>
-        ) : (
-          <AccountOverview
+      {/* A failed refresh keeps the account on screen under one line. */}
+      {loadError && (
+        <AttnLine
+          action={{ label: tCommon("retry"), onClick: () => void load() }}
+        >
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+      {mode === "match" ? (
+        <div className="min-w-0 space-y-4">
+          <button
+            type="button"
+            onClick={() => setMode("overview")}
+            className={QUIET_LINK_CLASS}
+          >
+            {t("v2_back_overview")}
+          </button>
+          <ManualMatchMode
             key={flowAccount.account_key}
             account={flowAccount}
-            otherBankAccounts={accounts.filter(
-              (a) =>
-                a.kind === "bank" &&
-                a.account_key !== flowAccount.account_key &&
-                !a.superseded_by,
-            )}
             window={window}
             onChanged={() => void load()}
-            onMatchManually={
-              flowAccount.kind === "manual" ? undefined : () => setMode("match")
-            }
           />
-        )
+        </div>
       ) : (
-        <ReconciliationTable
-          accounts={accounts}
-          onSelect={select}
-          footer={railFooter}
+        <AccountOverview
+          key={flowAccount.account_key}
+          account={flowAccount}
+          otherBankAccounts={(accounts ?? []).filter(
+            (a) =>
+              a.kind === "bank" &&
+              a.account_key !== flowAccount.account_key &&
+              !a.superseded_by,
+          )}
+          window={window}
+          onChanged={() => void load()}
+          onMatchManually={
+            flowAccount.kind === "manual" ? undefined : () => setMode("match")
+          }
+          headerSlot={signoffSlot}
+          primarySlot={primarySlot}
         />
       )}
     </div>

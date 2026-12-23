@@ -4,8 +4,8 @@ doors, manual_link (api.reconciliation.bank_reconciliation) and link_transaction
 
 At the pin both run the bank link core (src/lib/transactions/bank-link.ts, banking.api.18): on the same rows they must
 accept and refuse the same pairs, and write the same pointer. The TS queued one mock per door; here both doors run on
-the same real rows, each inside a savepoint that is rolled back. The cases the doors do not meet yet are strict
-behind_pin on the door that lags, so the chunk that brings it to the pin removes the mark.
+the same real rows, each inside a savepoint that is rolled back. The cases link_transaction_to_journal_entry
+does not meet yet are strict behind_pin, so the chunk that brings it to the pin removes the mark.
 """
 
 from collections.abc import Awaitable, Callable
@@ -30,10 +30,6 @@ pytestmark = pytest.mark.asyncio
 
 D = date(2026, 9, 2)
 IBAN = "SE4550000000058398257466"
-
-
-def manual_door(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/reconciliation/bank-reconciliation.ts", reason)
 
 
 def link_door(reason: str) -> pytest.MarkDecorator:
@@ -82,7 +78,7 @@ async def through(session: AsyncSession, tx_id: UUID, door: Callable[[], Awaitab
 
 async def both_doors(session: AsyncSession, s: Seeded, tx_id: UUID, je: UUID, account: str = "1930") -> tuple[Door, Door]:
   params = {"transactionId": str(tx_id), "journalEntryId": str(je)}
-  manual = await through(session, tx_id, lambda: manual_link(session, s.company_id, str(tx_id), str(je), s.user_id, account))
+  manual = await through(session, tx_id, lambda: manual_link(session, s.company_id, str(tx_id), str(je), s.user_id, account, link_basis="user_confirmed"))
   linked = await through(session, tx_id, lambda: link_transaction_to_journal_entry(session, s.user_id, s.company_id, params))
   return manual, linked
 
@@ -125,12 +121,12 @@ CASES = [
   pytest.param(Case(codes=("ENTRY_REVERSED", "LINK_TX_JE_NOT_POSTED"), entry={"status": "reversed"}), id="a reversed verifikat"),
   pytest.param(
     Case(codes=("ENTRY_NOT_BANK_MOVEMENT", "LINK_TX_JE_NOT_BANK_MOVEMENT"), entry={"source_type": "opening_balance"}),
-    marks=[manual_door(OPENING_OR_STORNO), link_door(OPENING_OR_STORNO)],
+    marks=link_door(OPENING_OR_STORNO),
     id="an opening balance: it predates the feed",
   ),
   pytest.param(
     Case(codes=("ENTRY_NOT_BANK_MOVEMENT", "LINK_TX_JE_NOT_BANK_MOVEMENT"), entry={"source_type": "storno"}),
-    marks=[manual_door(OPENING_OR_STORNO), link_door(OPENING_OR_STORNO)],
+    marks=link_door(OPENING_OR_STORNO),
     id="a storno: it cancels a verifikat",
   ),
   pytest.param(Case(codes=("ENTRY_NOT_POSTED", "LINK_TX_JE_NOT_POSTED"), entry={"status": "draft"}), id="a draft"),
@@ -141,7 +137,7 @@ CASES = [
   ),
   pytest.param(
     Case(codes=("VOUCHER_BANK_LEG_CONSUMED", "VOUCHER_BANK_LEG_CONSUMED"), consumed=True),
-    marks=[manual_door(BANK_LEG), link_door(BANK_LEG)],
+    marks=link_door(BANK_LEG),
     id="a verifikat whose bank leg another row already holds in full (GitHub #3507)",
   ),
 ]

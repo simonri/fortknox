@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import service as bookkeeping
-from api.bookkeeping.document_content import DOCUMENTS_BUCKET, compute_sha256, validate_document_file, validate_document_magic_bytes
+from api.bookkeeping.document_content import DOCUMENTS_BUCKET, compute_sha256, sanitize_file_name, validate_document_file, validate_document_magic_bytes
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.js_error import js_slice
 from api.common.logger import create_logger
@@ -48,15 +48,18 @@ def _utf16_len(value: str) -> int:
   return len(value.encode("utf-16-le", "surrogatepass")) // 2
 
 
-def sanitize_file_name(name: str) -> str:
-  """`name.trim().replace(/[/\\\\]/g, '_').replace(/[\\u0000-\\u001f]/g, '')`, 'underlag' when empty, cut to 180
+def display_file_name(name: str) -> str:
+  """The name the user sees in the list and gets on download: kept as uploaded (å, ä, ö, spaces and all), minus path
+  separators and control characters. Never a storage key: see attachment_storage_path.
+  `name.trim().replace(/[/\\\\]/g, '_').replace(/[\\u0000-\\u001f]/g, '')`, 'underlag' when empty, cut to 180
   UTF-16 units."""
   trimmed = _CONTROL.sub("", _SLASHES.sub("_", js_trim(name)))
   return js_slice(trimmed or "underlag", 180)
 
 
 def attachment_storage_path(company_id: str | UUID, account_key: str, through_date: str, file_name: str, object_id: str | None = None) -> str:
-  """`manual:2350` is a fine key but a poor path segment; keep the key readable without the colon."""
+  """`manual:2350` is a fine key but a poor path segment; keep the key readable without the colon. The file name goes
+  through the archive's storage-key sanitiser: a key takes ASCII only."""
   key_segment = account_key.replace(":", "_", 1)
   return f"documents/{company_id}/reconciliation/{key_segment}/{through_date}/{object_id or uuid4()}_{sanitize_file_name(file_name)}"
 
@@ -130,7 +133,7 @@ async def attach_underlag(
       {
         "account_key": account_key,
         "through_date": attach_input["through_date"],
-        "file_name": sanitize_file_name(file["name"]),
+        "file_name": display_file_name(file["name"]),
         "mime_type": file["type"],
         "size_bytes": file["size"],
         "storage_bucket": DOCUMENTS_BUCKET,
@@ -168,11 +171,12 @@ async def remove_underlag(
   return store.to_public_attachment(updated) if updated else None
 
 
-async def download_underlag(row: AttachmentRow | dict[str, Any]) -> tuple[bytes | None, Exception | None]:
+async def download_underlag(row: AttachmentRow | dict[str, Any], company_id: UUID | str) -> tuple[bytes | None, Exception | None]:
   """The bytes of one attachment, for the inline route and the archive. Takes the row (already authorized through the
-  caller's company scope). `(blob, None)` or `(None, error)`."""
-  if row["storage_bucket"] != DOCUMENTS_BUCKET:
-    return None, Exception("Bucket not found")
+  caller's company scope). Only a key in the company's own folder of the documents bucket is read, where
+  attach_underlag puts it. `(blob, None)` or `(None, error)`."""
+  if not bookkeeping.is_company_folder_object(row["storage_bucket"], row["storage_path"], company_id):
+    return None, Exception("storage key is not inside the document company")
   stored = await bookkeeping.download_documents_bucket_object(row["storage_path"])
   if stored.error is not None or stored.data is None:
     return None, Exception(stored.error or "Download returned no data")

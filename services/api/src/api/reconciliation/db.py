@@ -18,6 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.events.pg_timestamptz import postgres_json_timestamptz
 
+# The writer predicate of the module's INSERT and UPDATE policies (an owner, admin or member of the company); a session
+# without a user is the service role, which RLS did not filter (PLAN 4.2 permission checks, as attachments_store).
+WRITER_COMPANIES = """
+  SELECT cm.company_id FROM company_members cm
+   WHERE cm.user_id = app.current_user_id() AND cm.role = ANY (ARRAY['owner', 'admin', 'member'])
+"""
+
 
 def plain_value(value: Any) -> Any:
   if isinstance(value, UUID):

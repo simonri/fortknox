@@ -1061,6 +1061,12 @@ def is_company_folder_document_key(storage_path: str | None, company_id: UUID | 
   return parts is not None and bool(company_id) and _same_company(parts[1] if len(parts) > 1 else None, str(company_id)) and len(parts) >= 3
 
 
+def is_company_folder_object(bucket: str, storage_path: str, company_id: UUID | str) -> bool:
+  """isCompanyFolderObject: a row that names its file by bucket and key names one in the company's own folder of the
+  documents bucket, the only place such rows (the reconciliation attachments) keep their files."""
+  return bucket == "documents" and is_company_folder_document_key(storage_path, company_id)
+
+
 def is_document_key_of_company(storage_path: str | None, company_id: UUID | str | None) -> bool:
   """isDocumentKeyOfCompany: the service role follows this key for a document row of this company, its folder
   (documents/{companyId}/..., at least one level below) or a legacy key one folder deep (documents/{userId}/{file})."""

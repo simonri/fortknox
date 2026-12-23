@@ -8,10 +8,10 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping import engine
+from api.bookkeeping import engine, posting_port
 from api.reconciliation import actions
 from api.reconciliation.actions import MatchPairsResult
-from api.reconciliation.residual import ReconciliationResidualError, book_residual_and_link
+from api.reconciliation.residual import ReconciliationResidualError, book_residual_and_link, residual_business_event
 from api.tests.fixtures.pg import Seeded
 from api.tests.reconciliation.conftest import Recorder
 from api.tests.reconciliation.fakes import MatchLog, install_fakes
@@ -61,6 +61,24 @@ class TestBookResidualAndLink:
       await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, body(tx, je, "gift"))
     assert kind.value.code == "RESIDUAL_UNSUPPORTED_KIND"
 
+  async def test_refuses_a_foreign_bank_account_before_it_reads_or_books_anything(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    # accounted#58: +101 EUR of rows against a 1,150 kr bank leg used to read as a 1,049 kr residual: the rows'
+    # currency subtracted from kronor. The row and the verifikat do not exist, so reading them would answer another code.
+    cash = await cash_account(session, tenant.company_id, "1932", currency="EUR")
+    match, create = Recorder(), Recorder()
+    monkeypatch.setattr(actions, "match_pairs", match)
+    monkeypatch.setattr(engine, "create_journal_entry", create)
+    with pytest.raises(ReconciliationResidualError) as refused:
+      await book_residual_and_link(session, tenant.company_id, tenant.user_id, f"bank:{cash}", body(str(uuid4()), str(uuid4()), "rounding"), dry_run=True)
+    assert refused.value.code == "RESIDUAL_FOREIGN_CURRENCY"
+    assert refused.value.message == (
+      "Restbelopp bokförs bara på bankkonton i kronor. Kontot är i EUR: bokför avgiften eller räntan som ett eget verifikat med "  # noqa: ISC002
+      "beloppet i kronor och koppla transaktionerna till verifikaten."
+    )
+    assert (match.calls, create.calls) == ([], [])
+
   async def test_previews_a_bank_fee_expense_on_6570_against_the_bank_account_dated_on_the_transaction(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -103,7 +121,7 @@ class TestBookResidualAndLink:
 
     async def match(*args: Any, **kwargs: Any) -> Any:
       order.append("match")
-      assert args[4] == {"pairs": [{"external_ids": [tx], "journal_entry_ids": [je]}]} and kwargs == {"dry_run": False}
+      assert args[4] == {"pairs": [{"external_ids": [tx], "journal_entry_ids": [je]}]} and kwargs["dry_run"] is False
       return await real_match(*args, **kwargs)
 
     async def create(*args: Any, **kwargs: Any) -> Any:
@@ -127,11 +145,24 @@ class TestBookResidualAndLink:
     assert (booked["fiscal_period_id"], booked["entry_date"], booked["source_type"]) == (tenant.fiscal_period_id, ON, "manual")
     anchor = (
       await session.execute(
-        text("SELECT allocated_amount, role FROM transaction_voucher_links WHERE transaction_id = :t AND journal_entry_id = :je"),
+        text("SELECT allocated_amount, role, link_basis FROM transaction_voucher_links WHERE transaction_id = :t AND journal_entry_id = :je"),
         {"t": tx, "je": residual_id},
       )
     ).one()
-    assert (anchor[0], anchor[1]) == (Decimal(-10), "other")
+    assert (anchor[0], anchor[1], anchor[2]) == (Decimal(-10), "other", "user_created")
+
+  async def test_hands_the_link_the_residual_as_the_overrun_of_the_verifikats_bank_leg(
+    self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """The bankLegOverrun half of the case above: the row (-1010) takes the 10 kr fee beyond the verifikat's -1000, and
+    the residual verifikat booked in the same act explains it (GitHub #3507)."""
+    key, tx, je = await scene(session, tenant, -1010)
+    match = Recorder(MatchPairsResult(dry_run=False, applied=[{"external_id": tx, "journal_entry_id": je}], skipped=[], considered=1))
+    monkeypatch.setattr(actions, "match_pairs", match)
+    await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, body(tx, je))
+    [(args, kwargs)] = match.calls
+    assert args[3:] == (key, {"pairs": [{"external_ids": [tx], "journal_entry_ids": [je]}]})
+    assert kwargs == {"dry_run": False, "bank_leg_overrun": Decimal(-10)}
 
   async def test_refuses_a_zero_residual_a_residual_above_the_cap_and_a_kind_in_the_wrong_direction(
     self, session: AsyncSession, tenant: Seeded, match_log: MatchLog, monkeypatch: pytest.MonkeyPatch
@@ -188,3 +219,39 @@ class TestBookResidualAndLink:
       await book_residual_and_link(session, tenant.company_id, tenant.user_id, key, body(tx, je))
     assert (refused.value.code, refused.value.message) == ("RESIDUAL_LINK_FAILED", "Verifikationen saknar rad på 1930")
     assert create.calls == []
+
+
+class TestResidualBusinessEvent:
+  """residualBusinessEvent, which residual.test.ts does not cover on its own; the engine-input suite's event cases wait
+  for the posting port (bookkeeping.api.18), so mappingVersion is replaced here."""
+
+  async def test_names_the_bank_line_the_category_and_the_direction_of_what_was_booked(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(posting_port, "mapping_version", lambda name: f"v:{name}")
+    event = residual_business_event(
+      kind="bank_fee", transaction_id="tx-1", entry_date="2026-06-01", residual=Decimal(-10), link_basis={"link_basis": "user_created", "link_evidence": None}
+    )
+    assert event == {
+      "kind": "ledger.manual",
+      "category": "expense.bank_fees",
+      "occurredOn": "2026-06-01",
+      "subject": {"type": "transaction", "id": "tx-1"},
+      "currency": "SEK",
+      "amount": Decimal(10),
+      "amountSek": Decimal(10),
+      "evidence": {"direction": "out", "link_basis": "user_created"},
+      "pendingOperationId": None,
+      "mappingVersion": "v:reconciliationResidual",
+      "jurisdiction": "SE",
+    }
+
+  async def test_carries_the_pending_operation_that_booked_it_and_no_category_for_rounding(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(posting_port, "mapping_version", lambda name: name)
+    evidence = {"pending_operation_id": "op-1"}
+    event = residual_business_event(
+      kind="rounding", transaction_id="tx-1", entry_date="2026-06-01", residual=Decimal("0.4"), link_basis={"link_basis": "agent", "link_evidence": evidence}
+    )
+    assert (event["category"], event["pendingOperationId"], event["evidence"]) == (
+      None,
+      "op-1",
+      {"direction": "in", "link_basis": "agent", "link_evidence": evidence},
+    )

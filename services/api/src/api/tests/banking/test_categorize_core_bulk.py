@@ -8,7 +8,8 @@ booking, so two bookings carry two distinct ids.
 
 The pair guard, the reverse-charge box per item and the seller-VAT check wait for banking.delta.17 (on agent's
 inbox-pair-guard and vat's reverse-charge-box); those cases read real rows, bar the pair guard, faked on the assumed seam
-categorize_core.refuse_when_pair_booked.
+categorize_core.refuse_when_pair_booked. The decision per booked underlag (agent's suggestion-log/inbox) waits for the same
+chunk, faked on categorize_core.snapshot_inbox_extraction, load_entry_lines and record_inbox_decision.
 """
 
 import json
@@ -576,6 +577,36 @@ async def test_books_both_distinct_transactions_that_share_date_and_amount_in_on
   second = next(ex for target, ex in world.detect_calls if target["id"] == tx2)
   assert first == {"excludeTransactionIds": [], "excludeJournalEntryIds": []}
   assert second == {"excludeTransactionIds": [tx1], "excludeJournalEntryIds": [je1]}
+
+
+@pytest.mark.asyncio
+@behind_categorize_core("recordInboxDecision per booked underlag")
+async def test_records_a_decision_for_each_booked_underlag_beside_its_bank_lines(world: Core, monkeypatch: pytest.MonkeyPatch) -> None:
+  """The pin's addition to the case above: each booked underlag gets its own decision row, in batch order."""
+  recorded: list[tuple[Any, ...]] = []
+
+  async def snapshot(_session: Any, company_id: Any, item: Any) -> dict[str, Any]:
+    return {"companyId": str(company_id), "inboxItemId": str(item["id"]), "documentId": item.get("document_id"), "extraction": None, "model": None}
+
+  async def entry_lines(*_args: Any) -> list[Any]:
+    return []
+
+  async def record(_session: Any, *args: Any) -> None:
+    recorded.append(args)
+
+  monkeypatch.setattr(core_module, "snapshot_inbox_extraction", snapshot)
+  monkeypatch.setattr(core_module, "load_entry_lines", entry_lines)
+  monkeypatch.setattr(core_module, "record_inbox_decision", record)
+  i1, _ = await bookable(world)
+  i2, _ = await bookable(world)
+
+  await bulk_book_matched_inbox_items(world.session, world.user.id, world.company, {"item_ids": [i1, i2], "category": "expense_software"})
+
+  assert [snapshot_["inboxItemId"] for snapshot_, *_ in recorded] == [i1, i2]
+  _, booking, _user_id, checks = recorded[0]
+  assert booking["journal_entry_id"] == world.journal_entry_ids[0]
+  # Its guards are the bank line's booking's, the item's own unbooked state first.
+  assert checks == [{"id": check, "result": "pass", "detail": None} for check in ("already_booked", "duplicate", "counter_legs", "chart", "period_lock")]
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,10 @@
 """Covering-set proposals for bank rows nothing explains 1:1 (port of src/lib/reconciliation/covering-set-candidate.ts,
 ported early by reconciliation.api.01): a set of unlinked verifikat whose bank legs sum exactly to the row (#2293),
-found by invoicing's detectExplainingVoucherSets (its stub until invoicing lands, RULINGS 14)."""
+found by invoicing's detectExplainingVoucherSets (its stub until invoicing lands, RULINGS 14).
+
+Never auto-applied: the unattended sweep persists and applies 1:1 matches only. A person confirms a set, per row or with
+use_proposals, which reads bucket `proposed` as the listing does (items.read_proposed_bank_rows, crm#1668); either way it
+is the ordinary 1:N link (link_transaction_to_vouchers), which revalidates every slice at link time."""
 
 from typing import Any
 

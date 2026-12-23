@@ -87,7 +87,7 @@ url,file,module,lines,status,notes
 /pending,src/app/(dashboard)/pending/page.tsx,agent,2593,todo,
 /questions,src/app/(dashboard)/questions/page.tsx,agent,29,todo,
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,done,apps/web/src/routes/_app/quotes/index.tsx
-/reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,16,delta,delta b0b481b9d..f55bc8614: +5/-16; apps/web/src/routes/_app/reconciliation.tsx (ReconciliationWorkspace over GET /reconciliation/accounts and the account routes)
+/reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,16,done,apps/web/src/routes/_app/reconciliation.tsx (a client workspace; no server read)
 /reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,42,todo,
 /reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
 /reports/likviditetsprognos,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,reports,10,todo,

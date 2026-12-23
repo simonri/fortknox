@@ -504,9 +504,10 @@ async def test_issues_and_books_a_credit_note_draft_through_the_email_send_flow(
   credit = await row(session, CREDIT_ID)
   assert credit["status"] == "sent"
   assert (await row(session))["status"] == "credited"
-  entries = await posted_entries(session, company)
-  assert [e["source_type"] for e in entries] == ["invoice_created", "credit_note"]
-  assert credit["journal_entry_id"] == entries[1]["id"]
+  # One transaction, so created_at ties and gives the two entries no order.
+  entries = sorted(await posted_entries(session, company), key=lambda e: e["source_type"])
+  assert [e["source_type"] for e in entries] == ["credit_note", "invoice_created"]
+  assert credit["journal_entry_id"] == entries[0]["id"]
   assert journal == []
   assert render_spy.last.original_invoice_number == "F-2024001"
   [sent] = email_service.sent

@@ -18,6 +18,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from api.reconciliation.limits import MAX_BANK_ROW_SPLIT, MAX_ROWS_PER_REQUEST
 from api.reconciliation.service import match_batch_allocate
 from api.tests.fixtures.pg import Line, as_user, insert_posted_journal_entry, insert_user
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
@@ -431,3 +432,61 @@ class TestOresavrundningSettlement:
 
     statuses = (await session.execute(text("SELECT status FROM invoices WHERE id IN (:a, :b)"), {"a": inv1, "b": inv2})).scalars().all()
     assert all(status == "paid" for status in statuses)
+
+
+class TestAtMaxBankRowSplit:
+  """crm#1297: Skatteverket pays a day's beslut in one transfer, so one bank row settles up to MAX_BANK_ROW_SPLIT
+  invoices, and the verifikat still fits one read of MAX_ROWS_PER_REQUEST lines. Every invoice is half a krona short, the
+  most lines an allocation books: Cr 1510 for the remaining plus Dr 3740 for the öre. Accounted also held the whole RPC
+  under PostgREST's 8 s statement_timeout; here the door is many statements, so the timeout holds for each."""
+
+  async def test_books_a_full_batch_as_one_readable_verifikat(self, session: AsyncSession) -> None:
+    s = await seed_tenant(session)
+    customer_id = await insert_customer(session, s)
+    invoices = (
+      await session.execute(
+        text("""
+          INSERT INTO invoices (id, user_id, company_id, customer_id, invoice_number, invoice_date, due_date, status, currency, subtotal,
+                                vat_amount, total, paid_amount, remaining_amount, vat_treatment)
+          SELECT gen_random_uuid(), :u, :c, :customer, 'R-' || g, '2026-06-01', '2026-07-01', 'sent', 'SEK', amount.total, 0, amount.total, 0,
+                 amount.total, 'standard_25'
+            FROM generate_series(1, CAST(:n AS int)) AS g, LATERAL (SELECT 300.50 + g % 7 AS total) AS amount
+          RETURNING id, total
+        """),
+        {"u": s.user_id, "c": s.company_id, "customer": customer_id, "n": MAX_BANK_ROW_SPLIT},
+      )
+    ).all()
+    owed = sum((row.total for row in invoices), Decimal(0))
+    allocations = [customer(row.id, row.total - Decimal("0.5")) for row in invoices]
+    transfer = sum((a["amount"] for a in allocations), Decimal(0))
+    tx_id = await insert_bank_transaction(session, s, transfer)
+    await session.execute(text("SET LOCAL statement_timeout = '8s'"))
+
+    result = await call(session, s.user_id, s.company_id, tx_id, allocations)
+
+    assert result["ok"] is True
+    assert len(result["allocations"]) == MAX_BANK_ROW_SPLIT
+    assert (result["total_allocated"], result["leftover"]) == (transfer, 0)
+    lines = (
+      await session.execute(
+        text("""
+          SELECT account_number, count(*) AS n, sum(debit_amount) AS debit, sum(credit_amount) AS credit
+            FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid) GROUP BY account_number ORDER BY account_number
+        """),
+        {"je": result["journal_entry_id"]},
+      )
+    ).all()
+    assert [tuple(row) for row in lines] == [
+      ("1510", MAX_BANK_ROW_SPLIT, 0, owed),
+      ("1930", 1, transfer, 0),
+      ("3740", MAX_BANK_ROW_SPLIT, MAX_BANK_ROW_SPLIT * Decimal("0.5"), 0),
+    ]
+    assert sum(row.n for row in lines) <= MAX_ROWS_PER_REQUEST
+    settled = await one(
+      session,
+      """SELECT (SELECT count(*) FROM invoice_payments WHERE transaction_id = :tx) AS payments,
+                (SELECT count(*) FROM invoices WHERE company_id = :c AND status <> 'paid') AS open""",
+      tx=tx_id,
+      c=s.company_id,
+    )
+    assert (settled["payments"], settled["open"]) == (MAX_BANK_ROW_SPLIT, 0)
