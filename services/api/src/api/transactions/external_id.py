@@ -3,14 +3,19 @@ ported early by banking.api.04 for the Enable Banking convert_transaction; amoun
 build_stable_external_ids, ported early by banking.api.05 for the Enable Banking sync; normalize_imported_description,
 content_bucket_key and descriptions_bridge, ported early by banking.api.07 for the bank-import duplicate preview;
 reconcile_stable_external_ids and shift_iso_date with the ingest pipeline, banking.api.08; ids_prove_distinct_bookings
-for the booking-time duplicate guard, ported early by banking.delta.11)."""
+for the booking-time duplicate guard, ported early by banking.delta.11; bank_feed_iban_of and the pairing by the
+bank's own id, ported early by banking.delta.12). shiftIsoDate is gone upstream: shift_iso_date stays until ingest.py
+is brought to the pin (banking.delta.18)."""
 
+import json
 import math
 import re
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, NamedTuple
 
+from api.common.dates import days_between_iso
 from api.common.js_json import js_number, js_to_number
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
@@ -112,20 +117,126 @@ def descriptions_bridge(a: str | None, b: str | None) -> bool:
   return x.startswith(y) or y.startswith(x)
 
 
+_BANK_FEED_IBAN_ID = js_re(r"^eb_([A-Z]{2}\d{2}[A-Z0-9]{1,30})_\d{4}-\d{2}-\d{2}_-?\d+_\d+$")
+
+
+def bank_feed_iban_of(external_id: str | None) -> str | None:
+  """bankFeedIbanOf: the IBAN a bank-feed row was fetched for, read back from its stored external_id. None for every
+  other id (bank files, a uid scope, legacy provider ids): the origin is then unknown and callers must not guess."""
+  match = _BANK_FEED_IBAN_ID.search(external_id or "")
+  return match.group(1) if match else None
+
+
+BANK_REDATE_MAX_DAYS = 4
+"""Calendar days a bank may move a booked entry between two reads and still have it paired with its stored row by the
+bank's own id (one day is what has been seen, crm#2024; four covers a long weekend)."""
+
+
+class _BankIdKey(NamedTuple):
+  """A bank-feed row's stable id read apart, with the key its bank id gives it."""
+
+  head: str
+  date: str
+  ore: str
+  family: str
+  key: str
+  """Feed, connection, account scope and bank id: one bank entry."""
+
+
+def _bank_id_key(external_id: str | None, ref: Mapping[str, Any]) -> _BankIdKey | None:
+  source = ref.get("source")
+  bank_id = js_trim(ref.get("providerTransactionId") or "")
+  if not external_id or not source or not bank_id or source not in BOOKING_DATE_ID_SOURCES:
+    return None
+  match = _BOOKING_DATE_ID.search(external_id)
+  if match is None:
+    return None
+  head, date, ore = match[1], match[2], match[3]
+  connection = ref.get("bankConnectionId")
+  return _BankIdKey(head, date, ore, f"{head}_{date}_{ore}", json.dumps([source, None if connection is None else str(connection), head, bank_id]))
+
+
+def _pair_by_bank_id(incoming: Sequence[Mapping[str, Any]], stored: Sequence[Mapping[str, Any]]) -> dict[int, str]:
+  """pairByBankId: incoming bank-feed rows the bank's own id pairs with a stored row, incoming index to the stored
+  external_id. A pair needs one bank entry on both sides: the same feed, connection, account scope, bank id (occurring
+  once on each side) and amount. On another day it is the same entry re-dated by the bank (crm#2024) only when the days
+  are at most BANK_REDATE_MAX_DAYS apart, the descriptions bridge, the read covers the stored row's day, and every
+  incoming row on that day and amount is paired with another stored row. Otherwise the incoming row stays new: a visible
+  duplicate rather than a lost row."""
+  incoming_keys = [_bank_id_key(tx["external_id"], tx) for tx in incoming]
+  stored_keys = [_bank_id_key(row["externalId"], row) for row in stored]
+  incoming_count = Counter(k.key for k in incoming_keys if k)
+  stored_count = Counter(k.key for k in stored_keys if k)
+  stored_by_key = {k.key: j for j, k in enumerate(stored_keys) if k and stored_count[k.key] == 1}
+
+  pairs: dict[int, str] = {}
+  redated: list[tuple[int, _BankIdKey, int, _BankIdKey]] = []
+  for i, row in enumerate(incoming_keys):
+    if row is None or incoming_count[row.key] != 1:
+      continue
+    j = stored_by_key.get(row.key)
+    twin = stored_keys[j] if j is not None else None
+    if j is None or twin is None or twin.ore != row.ore:
+      continue
+    if twin.date == row.date:
+      pairs[i] = stored[j]["externalId"]
+    else:
+      redated.append((i, row, j, twin))
+  if not redated:
+    return pairs
+
+  # What the read covers, per account scope, and which incoming rows sit on each (day, amount): every incoming
+  # bank-feed id counts, with or without a bank id.
+  range_by_head: dict[str, tuple[str, str]] = {}
+  incoming_by_family: dict[str, list[int]] = {}
+  for i, tx in enumerate(incoming):
+    match = _BOOKING_DATE_ID.search(_js_string(tx["external_id"]))
+    if match is None:
+      continue
+    head, date = match[1], match[2]
+    first, last = range_by_head.get(head, (date, date))
+    range_by_head[head] = (min(first, date), max(last, date))
+    incoming_by_family.setdefault(f"{head}_{date}_{match[3]}", []).append(i)
+
+  # Repeat until nothing changes, so the outcome does not depend on the order the bank listed the rows in.
+  added = True
+  while added:
+    added = False
+    for i, row, j, twin in redated:
+      if i in pairs or abs(days_between_iso(twin.date, row.date)) > BANK_REDATE_MAX_DAYS:
+        continue
+      if not descriptions_bridge(incoming[i]["description"], stored[j]["desc"]):
+        continue
+      covered = range_by_head.get(twin.head)
+      if covered is None or not covered[0] <= twin.date <= covered[1]:
+        continue
+      if any(k not in pairs for k in incoming_by_family.get(twin.family, [])):
+        continue
+      pairs[i] = stored[j]["externalId"]
+      added = True
+  return pairs
+
+
 # Splits a build_stable_external_ids id into its `{prefix}_{scope}_{date}_{öre}` family and index.
 _STABLE_EXTERNAL_ID = js_re(r"^(.+_\d{4}-\d{2}-\d{2}_-?\d+)_(\d+)$")
 
 
 def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored: Sequence[Mapping[str, Any]]) -> list[str]:
   """reconcileStableExternalIds: re-key incoming stable ids (`{external_id, description}` items) so each names the
-  SAME physical transaction as the stored row (`{externalId, desc}` items) that carries it. Within each id family that
-  already has stored rows, incoming rows pair with stored rows by the same id with a bridging description, then any
+  SAME physical transaction as the stored row (`{externalId, desc}` items) that carries it. Both may name their feed
+  (`source`, `bankConnectionId`, `providerTransactionId`). First, a bank-feed row whose bank id names exactly one stored
+  row of the same feed and amount takes that row's id (_pair_by_bank_id). Then, within each id family that already has
+  stored rows, the remaining incoming rows pair with the remaining stored rows by the same id with a bridging description, then any
   bridging description (longest stored description first), then the same id alone. Paired rows take the stored row's
   id; the rest keep their id, or take the lowest index no stored or paired row holds. Ids outside the stable format,
   and families with no stored rows, pass through unchanged. A stored row marked `notBooked` (IngestOptions.isNotBooked: a
   card hold stored before the feed left holds out, crm#2076) pairs with no incoming row but still holds its index."""
   ids = [tx["external_id"] for tx in incoming]
   not_booked_stored = {row["externalId"] for row in stored if row.get("notBooked") and row.get("externalId")}
+  bank_pairs = _pair_by_bank_id(incoming, [row for row in stored if not row.get("notBooked")])
+  for i, stored_id in bank_pairs.items():
+    ids[i] = stored_id
+  spoken_for = {*not_booked_stored, *bank_pairs.values()}
   # family -> {stored id: desc}, in insertion order (a JS Map; the tie-break below depends on it).
   stored_by_family: dict[str, dict[str, str]] = {}
   for row in stored:
@@ -137,6 +248,8 @@ def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored:
     family[match.group(0)] = row["desc"]
   incoming_by_family: dict[str, list[int]] = {}
   for i, tx in enumerate(incoming):
+    if i in bank_pairs:
+      continue
     match = _STABLE_EXTERNAL_ID.match(_js_string(tx["external_id"]))
     if not match or match.group(1) not in stored_by_family:
       continue
@@ -144,8 +257,9 @@ def reconcile_stable_external_ids(incoming: Sequence[Mapping[str, Any]], stored:
 
   for family, members in incoming_by_family.items():
     stored_desc = stored_by_family[family]
-    # A JS Set over the stored ids: insertion-ordered, deletions keep the order of the rest.
-    unpaired: dict[str, None] = dict.fromkeys(stored_id for stored_id in stored_desc if stored_id not in not_booked_stored)
+    # A JS Set over the stored ids: insertion-ordered, deletions keep the order of the rest. A stored row the bank id
+    # paired, or one the feed reads as not booked, is no other row's, but still holds its index.
+    unpaired: dict[str, None] = dict.fromkeys(stored_id for stored_id in stored_desc if stored_id not in spoken_for)
 
     def try_pair(i: int, stored_id: str | None, unpaired: dict[str, None] = unpaired) -> bool:
       if stored_id is None or stored_id not in unpaired:

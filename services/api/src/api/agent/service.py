@@ -190,6 +190,13 @@ def merge_assistant_suggestion(proposals: list[dict[str, Any]], suggestion: dict
   raise PortStub("src/lib/agent/categorize/read.ts:mergeAssistantSuggestion")
 
 
+def candidate_from_proposal(p: Mapping[str, Any]) -> dict[str, Any]:
+  """src/lib/agent/categorize/candidates.ts candidateFromProposal: a booking proposal as the account candidate the
+  tier-2 selector reasons over, `{account, label, vatTreatment, vatUnknown?, source, confidence, matchReason?}`. Stub
+  (PLAN 4.10), needed by banking.delta.12 (counterparty-refund-direction.test.ts)."""
+  raise PortStub("src/lib/agent/categorize/candidates.ts:candidateFromProposal")
+
+
 async def count_verifikat_missing_document(session: AsyncSession, company_id: UUID | str) -> int:
   """src/lib/worklist/categories.ts countVerifikatMissingDocument: the Att göra row's number of posted verifikat
   without underlag (verifikat_without_documents' total_count with p_limit 1); a failed read is logged and counts 0.

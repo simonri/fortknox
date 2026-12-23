@@ -1,10 +1,13 @@
-"""Port of src/lib/transactions/__tests__/dedup-preview.test.ts (7): preview_duplicates (api.transactions.dedup_preview)
+"""Port of src/lib/transactions/__tests__/dedup-preview.test.ts (10): preview_duplicates (api.transactions.dedup_preview)
 with the early-ported ingest maps.
 
 The TS queued each query's answer (booked map page(s), unbooked map, external_id chunk); here they are stored
 transactions rows of the company. A booked row is one with a journal_entry_id (written with FK enforcement off, the
 TS's `journal_entry_id: 'je-1'`). The pagination case keeps its scenario (1000 stored filler rows ahead of the twin)
 although a direct query has no page cap.
+
+At the f55bc8614 pin the preview runs ingest's own decision (decideIngestRow), mirrors included; the two mirror cases
+are strict behind_pin on dedup-preview.ts (banking.delta.17, over ingest.ts of banking.delta.18).
 """
 
 from datetime import date
@@ -15,11 +18,14 @@ from uuid import UUID, uuid4
 import pytest
 from api.models.user import User
 from api.tests.banking.conftest import insert_transaction, replica
+from api.tests.port_manifest import behind_pin
 from api.transactions.dedup_preview import preview_duplicates
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+mirror = behind_pin("files", "src/lib/transactions/dedup-preview.ts", "the preview runs decideIngestRow, with the cross-channel mirror")
 
 
 def make_preview_row(**overrides: Any) -> dict[str, Any]:
@@ -132,6 +138,62 @@ async def test_flags_a_twin_stored_after_1000_filler_rows(session: AsyncSession,
 
   assert result["duplicate_row_indexes"] == [0]
   assert result["by_reason"]["content_bridge"] == 1
+
+
+async def feed_twin(session: AsyncSession, company: UUID, user: User) -> None:
+  """The bank feed's copy of the payment, under the OCR line instead of the payee."""
+  await stored(
+    session,
+    company,
+    user,
+    description="Bg 5050-1055 OCR 12345",
+    original_description="Bg 5050-1055 OCR 12345",
+    import_source="enable_banking",
+    bank_connection_id=uuid4(),
+    external_id="eb_scope_2024-06-15_-25000_0",
+  )
+
+
+@mirror
+async def test_flags_a_cross_channel_mirror_twin_whose_description_does_not_bridge(session: AsyncSession, company: UUID, user: User) -> None:
+  await feed_twin(session, company, user)
+  raw = make_preview_row(description="TELENOR", import_source="csv_lunar")
+
+  result = await preview_duplicates(session, company, [raw])
+
+  assert result["duplicate_row_indexes"] == [0]
+  assert result["by_reason"] == {"external_id": 0, "content_bridge": 1}
+
+
+@mirror
+async def test_flags_a_re_import_of_a_seb_file_whose_rows_were_stored_under_the_lansforsakringar_id(session: AsyncSession, company: UUID, user: User) -> None:
+  # crm#1491: the earlier import read the SEB file as Länsförsäkringar, so its rows (booked since) carry the Typ word as
+  # description and another id.
+  await stored(
+    session,
+    company,
+    user,
+    booked=True,
+    description="Annan",
+    original_description="Annan",
+    import_source="csv_lansforsakringar",
+    external_id="lansforsakringar_fedcba9876543210",
+  )
+  raw = make_preview_row(description="BRIDGEKLUBBEN AVGIFT", import_source="csv_seb", external_id="seb_0123456789abcdef")
+
+  result = await preview_duplicates(session, company, [raw])
+
+  assert result["duplicate_row_indexes"] == [0]
+  assert result["by_reason"] == {"external_id": 0, "content_bridge": 1}
+
+
+async def test_does_not_mirror_when_the_rows_carry_no_import_source(session: AsyncSession, company: UUID, user: User) -> None:
+  await feed_twin(session, company, user)
+  raw = make_preview_row(description="TELENOR")
+
+  result = await preview_duplicates(session, company, [raw])
+
+  assert result["duplicate_row_indexes"] == []
 
 
 async def test_returns_an_empty_result_for_an_empty_batch_without_querying(session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -148,3 +148,4 @@ api.bookkeeping.ledger_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeepin
 api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/feed-row-coverage.ts (verbatim from port/bookkeeping, whole file)"
 api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)"
 api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)"
+api.agent.service.candidate_from_proposal,agent,banking.delta.12,src/lib/agent/categorize/candidates.ts:candidateFromProposal

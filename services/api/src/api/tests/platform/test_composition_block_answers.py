@@ -199,7 +199,6 @@ class TestBankLineSuggestions:
       await BANK_LINE_SUGGESTIONS.propose(SESSION, "company-1", transactions)
     assert caught.value is failure
 
-  @pytest.mark.needs_stub("api.transactions.direct_booking.confidence_band")
   async def test_confidence_band_the_direct_booking_policy_band_of_the_offer(self) -> None:
     offer = {
       "id": "rule:r1",
