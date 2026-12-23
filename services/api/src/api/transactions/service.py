@@ -2,7 +2,9 @@
 
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -157,13 +159,15 @@ async def send_byra_nudge(session: AsyncSession, *, company_id: str, state: dict
 
 
 async def disconnect_bank_feed_connection(session: Any, company_id: str, user_id: str, connection_id: str) -> dict[str, Any]:
-  """src/lib/bank-feed/service.ts disconnectBankFeedConnection (ctx = {supabase, companyId, userId, log}): the
-  disconnect a person makes (local disconnect, consent ended at the bank, an unended consent named for the daily
-  retry). Answers the OperationOutcome `{ok: True, data}` or `{ok: False, code}`. Stub (PLAN 4.10), needed by
-  events.api.03 (the deleted-company-bank-feeds consumer of company.deleted)."""
-  from api.common.port_stub import PortStub
+  """src/lib/bank-feed/service.ts disconnectBankFeedConnection for a caller without an operation context (the
+  deleted-company-bank-feeds consumer of company.deleted): api.transactions.bank_feed_service's, answered as the
+  OperationOutcome's own keys, `{ok: True, data}` or `{ok: False, code}`."""
+  from api.transactions import bank_feed_service
+  from api.transactions.operation_context import OperationContext
 
-  raise PortStub("src/lib/bank-feed/service.ts:disconnectBankFeedConnection")
+  ctx = OperationContext(session=session, company_id=UUID(str(company_id)), user_id=UUID(str(user_id)), log=structlog.get_logger("bank-feed/service"))
+  outcome = await bank_feed_service.disconnect_bank_feed_connection(ctx, connection_id)
+  return {"ok": True, "data": outcome.data} if outcome.ok else {"ok": False, "code": outcome.code}
 
 
 async def finalize_open_payments_consent(
@@ -175,14 +179,10 @@ async def finalize_open_payments_consent(
   consent_expires: str | None,
   accounts: list[dict[str, Any]],
 ) -> dict[str, Any]:
-  """The finalize_open_payments_consent RPC (20261012120000, db_objects module platform, python_service), called only
-  by src/lib/bank-feed/service.ts (banking.api.12) once Open Payments has granted a consent: stores the accounts on the
-  connection, supersedes older rows of the same bank and answers the receipt `{already_finalized?, accounts?,
-  superseded?: [{id, session_id}]}`. Stub (PLAN 4.10) placed in its caller's module (platform.tests.05's rule); the
-  platform module gate tracks its db_objects row on it."""
-  from api.common.port_stub import PortStub
+  """The finalize_open_payments_consent RPC (api.transactions.bank_feed_finalize)."""
+  from api.transactions import bank_feed_finalize
 
-  raise PortStub("supabase/migrations/20261012120000_open_payments_bank_feed.sql:finalize_open_payments_consent")
+  return await bank_feed_finalize.finalize_open_payments_consent(session, company_id, user_id, connection_id, consent_id, consent_expires, accounts)
 
 
 async def stamp_inbox_items_for_linked_document(

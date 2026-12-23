@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.billing import service as billing_service
+from api.cash_accounts import supersession
 from api.cash_accounts.ledger_slots import bank_ledger_name
 from api.cash_accounts.manage import CashAccountRpcError, cash_account_refusal_detail, cash_account_retirement_dependencies
 from api.cash_accounts.psd2 import as_array, jbool, jtext, niban, nospace, promote_psd2_cash_account, set_cash_account_primary, upper_or_none
@@ -27,7 +28,6 @@ from api.cash_accounts.selection_refusal import named_selection_refusal, parse_s
 from api.common.structured_errors import has_error_entry
 from api.common.user_facing import user_facing
 from api.events.pg_timestamptz import postgres_json_timestamptz
-from api.open_banking import supersede
 from api.sie import service as sie_service
 
 _OBSERVATIONS = ("balance", "available_balance", "balance_updated_at", "accepted_history_days")
@@ -138,7 +138,8 @@ def build_bank_chart_accounts(company_id: UUID | str, user_id: UUID | str, selec
   return sie_service.build_sie_account_rows(company_id, user_id, mappings)
 
 
-def _accounts_valid(accounts: Any) -> bool:
+def consent_accounts_valid(accounts: Any) -> bool:
+  """The accounts a consent RPC takes: objects with a unique uid, a three-letter currency and a boolean `enabled`."""
   if not isinstance(accounts, list):
     return False
   for a in accounts:
@@ -187,7 +188,7 @@ async def finalize_bank_callback_rpc(
   if (
     not oauth_state
     or not session_id
-    or not _accounts_valid(accounts)
+    or not consent_accounts_valid(accounts)
     or not _mirrors_valid(mirrors, accounts if isinstance(accounts, list) else [])
     or not isinstance(chart_accounts, list)
     or not isinstance(no_iban_pairs, dict)
@@ -353,7 +354,7 @@ async def finalize_bank_callback_rpc(
              WHERE company_id = :c AND id = :id"""),
     {"s": session_id, "next": json.dumps(next_accounts), "exp": consent_expires, "c": c, "id": cid},
   )
-  superseded = await supersede.supersede_bank_connections(session, c, user_id, cid, await bank_configuration_token(session, c), session_id, preserve)
+  superseded = await supersession.supersede_bank_connections(session, c, user_id, cid, await bank_configuration_token(session, c), session_id, preserve)
   next_accounts = superseded["accounts"]
 
   # Refuse an automatic takeover of a claim the supersession did not release; clear validated own reuse UIDs together

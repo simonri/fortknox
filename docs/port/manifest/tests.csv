@@ -2197,7 +2197,7 @@ src/lib/bank-feed/__tests__/page-arrival.test.ts,test,banking,2,81,done,cases 2/
 src/lib/bank-feed/__tests__/party.test.ts,test,banking,11,153,done,cases 11/11; services/api/src/api/tests/banking/test_bank_feed_party.py
 src/lib/bank-feed/__tests__/psu-authoriser.test.ts,test,banking,7,89,done,cases 7/7; services/api/src/api/tests/banking/test_bank_feed_party.py
 src/lib/bank-feed/__tests__/return-url.test.ts,test,banking,2,17,done,cases 2/2; services/api/src/api/tests/banking/test_bank_feed_page_arrival.py; also web: apps/web/src/lib/bank-feed/return-url.test.ts
-src/lib/bank-feed/__tests__/service.test.ts,test,banking,78,1584,todo,
+src/lib/bank-feed/__tests__/service.test.ts,test,banking,78,1584,done,cases 78/78; services/api/src/api/tests/banking/test_bank_feed_service.py and test_bank_feed_service_selection.py
 src/lib/bank-feed/__tests__/switch-campaign.test.ts,test,banking,32,356,todo,
 src/lib/bank-feed/__tests__/switch-notifications.test.ts,test,banking,31,512,todo,
 src/lib/bank-feed/__tests__/sync.test.ts,test,banking,20,300,todo,
