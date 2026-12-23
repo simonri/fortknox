@@ -13,7 +13,7 @@ import pytest
 import structlog
 from api.invoices import sale_first
 from api.models.user import User
-from api.reconciliation import service as reconciliation_service
+from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.supplier_invoices import registration_first
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.match_fakes import insert_invoice, insert_supplier_invoice
@@ -96,5 +96,5 @@ def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.
   monkeypatch.setattr(registration_first, "book_registrations_before_batch_settlement", book_registrations)
   monkeypatch.setattr(sale_first, "plan_sales_before_batch_settlement", plan_sales)
   monkeypatch.setattr(sale_first, "book_sales_before_batch_settlement", book_sales)
-  monkeypatch.setattr(reconciliation_service, "match_batch_allocate", rpc)
+  monkeypatch.setattr(match_batch_rpc, "match_batch_allocate", rpc)
   return w

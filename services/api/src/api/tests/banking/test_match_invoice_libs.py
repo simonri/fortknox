@@ -1,8 +1,6 @@
 """The library cases of what the bank match of a customer invoice reads, ported early with the preview (banking.delta.02,
 docs/port/manifest/stubs/banking.csv): the owners' chunks add the rest of each suite.
 
-- src/lib/bookkeeping/__tests__/fx-settlement.test.ts (whole);
-- src/lib/bookkeeping/__tests__/ledger-carried-sek.test.ts: carriedSekOf;
 - src/lib/invoices/__tests__/match-payment-plan.test.ts: planMatchPayment, fxPaidInInvoiceCurrency;
 - src/lib/invoices/__tests__/sale-first.test.ts: settlementBooksSaleFirst, planSaleBeforeSettlement,
   bookSaleBeforeSettlement, clearsReceivable.
@@ -13,9 +11,6 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.bookkeeping import ledger_carried_sek
-from api.bookkeeping.fx_settlement import FX_FULL_SETTLEMENT_BAND, fx_deviation_too_large, fx_settlement_outcome
-from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.bookkeeping.service import FiscalPeriodNotFoundError
 from api.invoices import book_service
 from api.invoices.book_service import Outcome
@@ -38,146 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from structlog import get_logger
 
 LOG = get_logger("test")
-
-
-def read(sek: float, side: Any, remaining: float = 1000) -> tuple[str, float]:
-  """1000 EUR left at 11.40 on the payment day: 11 400 kr is the remainder at the mid rate."""
-  outcome, paid = fx_settlement_outcome(sek, 11.4, remaining, side)
-  return outcome, float(paid)
-
-
-SIDES = pytest.mark.parametrize("side", ["customer", "supplier"])
-
-
-class TestFxSettlementOutcome:
-  @SIDES
-  def test_inside_the_band_the_whole_remainder_settles(self, side: str) -> None:
-    assert read(11400, side) == ("settles", 1000)
-    assert read(11180, side) == ("settles", 1000)
-
-  @SIDES
-  def test_exactly_on_the_band_still_settles_just_past_it_does_not(self, side: str) -> None:
-    assert read(11400 * (1 - float(FX_FULL_SETTLEMENT_BAND)), side)[0] == "settles"
-    assert read(11171, side)[0] == "partial"
-
-  @SIDES
-  def test_short_of_the_band_is_a_part_payment_of_what_the_kronor_buy(self, side: str) -> None:
-    assert read(5700, side) == ("partial", 500)
-    assert read(10830, side) == ("partial", 950)
-
-  def test_a_customer_who_paid_past_the_band_is_refused(self) -> None:
-    assert read(12312, "customer") == ("refused", 1080)
-
-  def test_a_supplier_payment_over_the_mid_rate_is_a_card_rate_and_settles_up_to_the_limit(self) -> None:
-    assert read(12312, "supplier") == ("settles", 1000)
-    assert read(12540, "supplier")[0] == "settles"
-    assert read(12541, "supplier")[0] == "refused"
-
-  @SIDES
-  def test_nothing_left_to_settle_is_refused(self, side: str) -> None:
-    assert read(100, side, 0)[0] == "refused"
-
-  def test_reads_a_sek_invoice_paid_from_a_foreign_account_at_rate_1(self) -> None:
-    assert tuple(fx_settlement_outcome(1000, 1, 1000, "supplier")) == ("settles", 1000)
-    assert tuple(fx_settlement_outcome(500, 1, 1000, "supplier")) == ("partial", 500)
-
-  def test_keeps_four_decimals_of_a_part_payment(self) -> None:
-    assert float(fx_settlement_outcome(1000, 11.123, 500, "supplier")[1]) == 89.9038
-
-
-class TestFxDeviationTooLarge:
-  @pytest.mark.parametrize(
-    ("sek", "booked", "too_large"),
-    [
-      (1100, 1000, False),
-      (900, 1000, False),
-      (1100.01, 1000, True),
-      (899.99, 1000, True),
-      # Whole öre: a limit with no binary form lands where numeric puts it.
-      (2161.94, 1965.4, False),
-      (2161.95, 1965.4, True),
-      # A negative booked figure is read by its size.
-      (-950, -1000, False),
-      (-800, -1000, True),
-    ],
-  )
-  def test_is_false_up_to_and_on_the_limit_true_past_it(self, sek: float, booked: float, too_large: bool) -> None:
-    assert fx_deviation_too_large(sek, booked) is too_large
-
-
-@pytest.fixture
-def ledger(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
-  """document_carried_sek's answer (ledger[0]) and its calls."""
-  state: list[Any] = [{"ok": True, "sek": Decimal(1)}]
-
-  async def carried(_session: Any, company_id: Any, side: str, document_id: Any) -> dict[str, Any]:
-    state.append((company_id, side, document_id))
-    return state[0]
-
-  monkeypatch.setattr(ledger_carried_sek, "carried_sek", carried)
-  return state
-
-
-@pytest.mark.asyncio
-class TestCarriedSekOf:
-  INVOICE = {
-    "id": "inv-1",
-    "currency": "SEK",
-    "total": Decimal("17176.25"),
-    "remaining_amount": Decimal("17176.25"),
-    "paid_amount": Decimal(0),
-    "journal_entry_id": "je-1",
-  }
-
-  async def of(self, document: dict[str, Any], side: Any = "customer") -> Decimal | None:
-    return await carried_sek_of(None, "c-1", side, document)  # type: ignore[arg-type]
-
-  async def test_a_kronor_document_without_the_ore_to_round_costs_no_read(self, ledger: list[Any]) -> None:
-    assert await self.of({"id": "inv-1", "currency": "SEK"}) is None
-    assert await self.of({"id": "inv-1", "currency": None}) is None
-    assert ledger[1:] == []
-
-  async def test_answers_the_figure_or_none_for_a_door_that_falls_back_to_the_rate(self, ledger: list[Any]) -> None:
-    ledger[0] = {"ok": True, "sek": Decimal(10)}
-    assert await self.of({"id": "s", "currency": "EUR"}, "supplier") == 10
-    ledger[0] = {"ok": False, "reason": "no_registration_voucher"}
-    assert await self.of({"id": "s", "currency": "EUR"}, "supplier") is None
-
-  async def test_answers_what_1510_carries_when_it_is_the_remainder_rounded(self, ledger: list[Any]) -> None:
-    ledger[0] = {"ok": True, "sek": Decimal(17176)}
-    assert await self.of(self.INVOICE) == 17176
-    assert ledger[1:] == [("c-1", "customer", "inv-1")]
-
-  @pytest.mark.parametrize(
-    "answer", [{"ok": True, "sek": Decimal("17176.25")}, {"ok": True, "sek": Decimal(17000)}, {"ok": False, "reason": "registration_voucher_shared"}]
-  )
-  async def test_none_when_1510_carries_the_remainder_a_krona_or_more_off_it_or_the_ledger_cannot_say(self, ledger: list[Any], answer: Any) -> None:
-    ledger[0] = answer
-    assert await self.of(self.INVOICE) is None
-
-  async def test_reads_nothing_for_a_whole_krona_remainder_no_issue_verifikat_or_a_supplier_invoice(self, ledger: list[Any]) -> None:
-    assert await self.of({**self.INVOICE, "total": 17176, "remaining_amount": 17176}) is None
-    assert await self.of({**self.INVOICE, "journal_entry_id": None}) is None
-    assert await self.of(self.INVOICE, "supplier") is None
-    assert ledger[1:] == []
-
-  @pytest.mark.parametrize(
-    ("overrides", "carried"),
-    [
-      ({"remaining_amount": "12176.25", "paid_amount": 5000}, "12176"),
-      # 17 176,25 issued at 17 176, a part payment of 5 000,25: 12 176 open while 1510 carries 12 175,75.
-      ({"remaining_amount": 12176, "paid_amount": Decimal("5000.25")}, "12175.75"),
-      # 1 000 with a payment typed as Cr 1510 333 / Cr 3740 0,33 of 333,33: 666,67 open, 1510 carries 667.
-      ({"total": 1000, "remaining_amount": Decimal("666.67"), "paid_amount": Decimal("333.33")}, "667"),
-    ],
-  )
-  async def test_reads_a_remainder_left_by_a_part_payment(self, ledger: list[Any], overrides: dict[str, Any], carried: str) -> None:
-    ledger[0] = {"ok": True, "sek": Decimal(carried)}
-    assert await self.of({**self.INVOICE, **overrides}) == Decimal(carried)
-
-  async def test_without_the_total_on_the_row_gates_on_the_remainder_as_before(self, ledger: list[Any]) -> None:
-    assert await self.of({"id": "inv-1", "currency": "SEK", "remaining_amount": 12176, "journal_entry_id": "je-1"}) is None
-    assert ledger[1:] == []
 
 
 class TestPlanMatchPayment:

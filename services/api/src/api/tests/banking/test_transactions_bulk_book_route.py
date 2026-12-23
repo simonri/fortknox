@@ -263,7 +263,6 @@ class TestBulkBook:
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "BULK_BOOK_DATE_MISMATCH"
 
-  @pytest.mark.needs_stub("api.bookkeeping.booking_review_check.match_booking_of_rows")
   async def test_refuses_a_samlingsverifikat_with_a_row_a_booking_review_rule_matches_before_the_rpc(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:

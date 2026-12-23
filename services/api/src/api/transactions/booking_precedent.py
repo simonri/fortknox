@@ -30,12 +30,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.accounts.client_account_names import get_account_name
 from api.agent.suggestion_log.business_account import business_account_of_lines, carries_moms_line
 from api.bookkeeping.bank_leg import BANK_LEG_PLACEHOLDER, is_cash_ledger
-from api.bookkeeping.counterparty_templates import calculate_confidence, names_counterparty, normalize_counterparty_name
+from api.bookkeeping.counterparty_templates import calculate_confidence, names_counterparty, normalize_counterparty_name, verifikat_template_shape
 from api.bookkeeping.invoice_clearing import clears_an_invoice
 from api.bookkeeping.proposal import account_proposal, category_for_account
 from api.bookkeeping.skatteverket_payment import is_skatteverket_payment
 from api.bookkeeping.vat_entries import BankRowNature, vat_account_nature
-from api.bookkeeping.verifikat_template_shape import verifikat_template_shape
 from api.common.dates import add_days_iso, today_iso_stockholm
 from api.money import round_ore_double, to_double
 

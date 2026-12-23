@@ -51,6 +51,5 @@ def preview(
 
 
 # Recorded at b0b481b9d: the clearing lines round a half öre exactly since bookkeeping.delta.21 (1.005 is 1.01, was 1.00).
-@pytest.mark.xfail(strict=True, reason="banking fixture recorded at b0b481b9d; invoice-payment-lines is at f55bc8614 until banking re-records it")
 def test_preview_matches_ts(parity_fixture, assert_parity) -> None:
   assert_parity(preview, parity_fixture("banking/match_invoice_preview.expected.json.gz"))

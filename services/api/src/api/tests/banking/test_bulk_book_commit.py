@@ -8,7 +8,6 @@ from uuid import UUID, uuid4
 import pytest
 import structlog
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
-from api.common.port_stub import PortStub
 from api.models.user import User
 from api.reconciliation import voucher_bank_link
 from api.tests.banking.categorize_fakes import insert_row
@@ -55,15 +54,15 @@ class TestWhatALinkRecords:
 
 
 class TestBookingReviewRules:
-  """The matching is bookkeeping.api.13's stub: a company with a rule stops at it, so no row is booked past one."""
+  """A row a rule matches is booked on its own from its review: refused with BOOKING_REVIEW_BULK_REFUSED."""
 
   async def test_a_new_samlingsverifikat_asks_the_rules_in_the_dry_run_too(self, world: World) -> None:
     await world.accounts("1930", "6570")
     await review_rule(world)
     row = await world.tx(-100)
     for dry_run in (True, False):
-      with pytest.raises(PortStub):
-        await world.run([row], dry_run=dry_run, entry_description="Avgifter", manual_lines=FEES)
+      outcome = await world.run([row], dry_run=dry_run, entry_description="Avgifter", manual_lines=FEES)
+      assert (outcome.ok, outcome.code, outcome.details) == (False, "BOOKING_REVIEW_BULK_REFUSED", {"transaction_ids": [row]})
     assert await world.state() == (0, 0)
 
   async def test_a_link_asks_them_for_a_key_and_not_for_a_person(self, world: World) -> None:
@@ -74,8 +73,8 @@ class TestBookingReviewRules:
     async def link() -> Any:
       return await world.run([row], dry_run=False, existing_journal_entry_id=je)
 
-    with pytest.raises(PortStub):
-      await run_with_actor(CommitActor("api_key", "Agent"), link)
+    refused = await run_with_actor(CommitActor("api_key", "Agent"), link)
+    assert (refused.ok, refused.code) == (False, "BOOKING_REVIEW_BULK_REFUSED")
     assert (await run_with_actor(CommitActor("user"), link)).ok
 
 

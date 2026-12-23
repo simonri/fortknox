@@ -139,17 +139,18 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
     if not band_rate or band_rate <= 0:
       return {"ok": False, "code": "SI_FX_RATE_MISSING", "details": {"transaction_currency": transaction_currency, "invoice_currency": invoice_currency}}
     fx = fx_settlement_outcome(bank_sek_row, band_rate, remaining, "supplier")
+    fx_paid = to_double(fx.paid_in_invoice_currency)
     if fx.outcome == "refused":
       return {
         "ok": False,
         "code": "MATCH_SI_AMOUNT_EXCEEDS_REMAINING",
         "details": {
-          "transaction_amount": from_double(fx.paid_in_invoice_currency),
+          "transaction_amount": from_double(fx_paid),
           "remaining_amount": from_double(round_ore_double(remaining)),
-          "excess": from_double(round_ore_double(fx.paid_in_invoice_currency - remaining)),
+          "excess": from_double(round_ore_double(fx_paid - remaining)),
         },
       }
-    payment_amount_invoice_currency = fx.paid_in_invoice_currency
+    payment_amount_invoice_currency = fx_paid
 
   ledger = plan_supplier_payment(
     {"total": invoice["total"], "paid_amount": invoice.get("paid_amount"), "remaining_amount": remaining},

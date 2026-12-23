@@ -55,7 +55,7 @@ from api.common.db import DBContext, set_session_context
 from api.expenses import claims_service
 from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
-from api.reconciliation import service as reconciliation_service
+from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.sie import service as sie_service
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period, scalar, seed_company, set_active_company
@@ -93,7 +93,7 @@ ALL = f"{OPENING_BALANCES}, {DOORS_AT_PIN}"
 # The six SQL posting functions whose calls the rpc-input record keeps: the module attribute each door calls through.
 SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("bulk_book_transactions", bulk_book, "bulk_book_transactions_rpc"),
-  ("match_batch_allocate", reconciliation_service, "match_batch_allocate"),
+  ("match_batch_allocate", match_batch_rpc, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
   ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
   ("create_expense_payout_batch", claims_service, "create_expense_payout_batch"),

@@ -21,7 +21,7 @@ from api.audit import processing_history
 from api.bookkeeping import engine
 from api.invoices import service as invoices_service
 from api.models.user import User
-from api.reconciliation import service as reconciliation_service
+from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.reconciliation.limits import MAX_BANK_ROW_SPLIT
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_transaction, replica
 from api.tests.banking.match_fakes import Recorder, insert_customer, insert_invoice, insert_supplier_invoice, recorder
@@ -126,7 +126,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> Seams:
     s.history.append(event)
     return uuid4()
 
-  monkeypatch.setattr(reconciliation_service, "match_batch_allocate", rpc)
+  monkeypatch.setattr(match_batch_rpc, "match_batch_allocate", rpc)
   monkeypatch.setattr(engine, "commit_match_batch_allocation", door, raising=False)
   monkeypatch.setattr(invoices_service, "plan_batch_cash_lines", plan, raising=False)
   monkeypatch.setattr(account_validation, "find_unresolvable_accounts", unresolvable)

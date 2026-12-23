@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from api.bookkeeping import chart_vat_treatments
 from api.bookkeeping import supplier_bank_match_entry as bank_match
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.bookkeeping.line_balance import line_balance
@@ -147,8 +148,12 @@ async def _preview(ctx: OperationContext, transaction: Mapping[str, Any], invoic
   if not planned["ok"]:
     return _refused(planned["code"], planned["details"])
   booking = planned["plan"]["booking"]
+  # The momskoder the cash booking reads for a reverse-charge invoice.
+  treatments = (
+    await chart_vat_treatments.fetch_chart_vat_treatments(ctx.session, ctx.company_id) if booking["kind"] == "cash" and invoice.get("reverse_charge") else None
+  )
   try:
-    built = bank_match.build_supplier_bank_match_lines(invoice, booking, payment_account)
+    built = bank_match.build_supplier_bank_match_lines(invoice, booking, payment_account, treatments)
   except PortStub:
     raise
   except Exception as err:

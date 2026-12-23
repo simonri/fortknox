@@ -112,7 +112,7 @@ def plan_match_payment(
 def fx_paid_in_invoice_currency(sek_amount: Any, rate: Any, invoice: Mapping[str, Any]) -> float:
   """fxPaidInInvoiceCurrency: a SEK payment of a foreign invoice in the invoice's currency, as fx_settlement_outcome reads
   it: the whole remaining inside the band, else sek / rate."""
-  return fx_settlement_outcome(sek_amount, rate, _remaining_of(invoice), "customer").paid_in_invoice_currency
+  return to_double(fx_settlement_outcome(sek_amount, rate, _remaining_of(invoice), "customer").paid_in_invoice_currency)
 
 
 async def plan_transaction_invoice_match(

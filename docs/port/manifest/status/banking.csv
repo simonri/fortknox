@@ -44,7 +44,7 @@ files,src/app/api/extensions/enable-banking/sync/cron/route.ts,todo,"blocked by 
 files,src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/tests/banking/test_transaction_attach_document_route.py
 files,src/app/api/transactions/[id]/attach-document/route.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: services/api/src/api/transactions/endpoints.py (POST/DELETE /transactions/{id}/attach-document)
 files,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_book_route.py
-files,src/app/api/transactions/[id]/book/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book); the business events of the booking and its storno wait for the posting port (bookkeeping.api.18, FOLLOWUPS)"
+files,src/app/api/transactions/[id]/book/route.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/transactions/endpoints.py (POST /transactions/{id}/book); the booking and its storno go through the posting port with their business events"
 files,src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_transaction_cash_account_route.py
 files,src/app/api/transactions/[id]/cash-account/route.ts,done,services/api/src/api/transactions/endpoints.py (PATCH /transactions/{id}/cash-account)
 files,src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: services/api/src/api/tests/banking/test_transaction_categorize_route.py (+ categorize_fakes.py)
@@ -64,9 +64,9 @@ tests,src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,don
 tests,src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 10/10 (test_open_banking_health_probe.py)
 tests,src/app/api/extensions/enable-banking/sync/cron/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 37/37 (test_open_banking_sync.py: run_bank_sync and run_connection_sync real, sync_account_transactions and the entitlement read faked as in the TS; +1 case: another aggregator's rows are left alone)"
 tests,src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: cases 37/37 (test_transaction_attach_document_route.py)
-tests,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 43/43 (test_transaction_book_route.py, plus one: a booking past an acknowledged warning is recorded; the lone 2614 case needs_stub bookkeeping's check_voucher_plausibility)"
+tests,src/app/api/transactions/[id]/book/__tests__/route.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 43/43 (test_transaction_book_route.py, plus one: a booking past an acknowledged warning is recorded)"
 tests,src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 25/25 (test_transaction_cash_account_route.py; the two card cases and the two moves the target alone decides are parametrized)
-tests,src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 82/82 (test_transaction_categorize_route.py; it.each and like cases parametrized; the PERIOD_LOCKED cause of a refused commit is strict behind_pin on bookkeeping/errors.ts)
+tests,src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 82/82 (test_transaction_categorize_route.py; it.each and like cases parametrized)
 tests,src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 4/4 (test_transaction_categorize_suggestion_bands.py; upstream added mocks only, which categorize_fakes.py carries)"
 stubs,api.worker.cron_placeholders.open_banking_sync,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp: every Enable Banking call of the sync goes through them). run_bank_sync is ported at the f55bc8614 pin (services/api/src/api/open_banking/jobs.py, cases 37/37) with its whole banking chain; scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when mcp lands them (RULINGS 14)"
 stubs,api.worker.cron_placeholders.open_banking_health_probe,done,ported: services/api/src/api/open_banking/jobs.py open_banking_health_probe (placeholder row removed)
@@ -1097,7 +1097,7 @@ stubs,api.mcp.service.touch_connection,dropped,"deleted upstream at f55bc8614 wi
 stubs,api.mcp.service.revoke_by_handle,dropped,"deleted upstream at f55bc8614 with its only caller, the /connect/bank proxy; stub removed (banking.api.01)"
 files,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/banking/test_transaction_book_engine_input.py
 files,src/app/api/transactions/[id]/book/__tests__/route.engine-input.json,done,"services/api/src/api/tests/banking/book.engine-input.json, copied verbatim"
-tests,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,"cases 5/5 (test_transaction_book_engine_input.py; the four POSTING_EVENTS cases needs_stub the posting port, bookkeeping.api.18)"
+tests,src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,done,"cases 5/5 (test_transaction_book_engine_input.py)"
 files,src/lib/transactions/filed-vat-categorize.ts,done,ported early by banking.api.01: services/api/src/api/transactions/filed_vat_categorize.py
 files,src/lib/transactions/__tests__/filed-vat-categorize.test.ts,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_filed_vat_categorize_lib.py
 tests,src/lib/transactions/__tests__/filed-vat-categorize.test.ts,done,cases 9/9 (test_filed_vat_categorize_lib.py)
@@ -1107,3 +1107,84 @@ files,src/extensions/general/enable-banking/lib/provider-circuit.ts,done,ported 
 files,src/extensions/general/enable-banking/lib/__tests__/provider-circuit.test.ts,done,ported early by banking.api.01: services/api/src/api/tests/banking/test_provider_circuit.py
 tests,src/extensions/general/enable-banking/lib/__tests__/provider-circuit.test.ts,done,ported early by banking.api.01: cases 7/7 (test_provider_circuit.py)
 chunks,banking.api.01,done,"30 of 31 file rows closed; the sync cron route is ported but not scheduled: its files, routes, crons and placeholder stub rows stay open until mcp lands get_authorization_header and bank_connector_mode (RULINGS 14); posting-event cases of book and filed-vat-categorize are needs_stub"
+stubs,web:apps/web/src/components/bookkeeping/WithCorrection.tsx,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/bookkeeping/booking-screen.ts,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/bookkeeping/booking-screen-pick.ts,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/bookkeeping/proposal.ts,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.fx_settlement,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.ledger_carried_sek.carried_sek_of,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.overpayment,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.payment_fee,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.invoice_payment_lines,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.invoice_lines.build_invoice_cash_lines,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.service.link_basis_columns_for,done,implemented by bookkeeping as api.bookkeeping.link_stamp.link_basis_columns_for; banking and invoices call it there
+stubs,web:apps/web/src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/bookkeeping/PaymentPreviewLinesCard.tsx,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/bookkeeping/payment-preview-lines.ts,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/bookkeeping/payment-fee.ts:PAYMENT_FEE_ACCOUNT,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/bookkeeping/bank-leg.ts:templateBankLeg,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.bank_leg.bank_net_account_test,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.ledger_coverage,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.feed_row_coverage,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.migration_coverage_end,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.sie_import_in_place,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_review_check.match_booking_of_rows,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_review_check.is_person_review,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_review_rules.load_active_booking_review_rules,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.import_vat_base,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.sql_posting_business_events.bulk_booked_bank_line_business_event,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.posting_port.record_events_for_sql,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.posting_port.commit_sql_posting,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.template_library.library_lines_for_company_skattekonto,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.rc_basis_reconcile,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.chart_vat_treatments,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.cash_account_busy,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.voucher_line_vat_code,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.bank_leg,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.suggest_fiscal_period,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.vat_registration,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.period_status,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.period_service.insert_fiscal_year_after,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.transaction_entries.create_transaction_journal_entry,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.vat_entries.reverse_charge_on_account,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.counterparty_templates.reviews_unknown_vat,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_templates.template_skattekonto_account_for,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.mapping_engine.apply_settlement_account,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.actor_context.CommitActor.without_review,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.counterparty_templates.mapping_pattern_names_counterparty,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.proposal.with_unknown_vat,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_review_check.unattended_settlement_may_match,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.sql_posting_business_events.batch_allocation_business_event,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.payout_fee_lines,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.supplier_debt_lines,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.customer_receivable_lines,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.booking_review_proposals.mark_blocked_proposals,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.counterparty_templates.bind_template_to_settlement_account,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.verifikat_template_shape,done,implemented by bookkeeping in api.bookkeeping.counterparty_templates; the early copy is deleted
+stubs,api.bookkeeping.mapping_engine.mapping_rules_beside_switched_off,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.proposal.reverse_charge_boxes_of,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.vat_entries.vat_account_nature,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.invoice_clearing.clears_an_invoice,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.invoice_entries.books_foreign_amount_as_kronor,done,"implemented: port/bookkeeping's version, taken at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.transactions.direct_booking_settings.read_direct_booking_settings,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/transactions/direct-booking.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.cash_accounts.card_ledger.is_card_ledger_account,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.bookkeeping.engine.commit_bulk_booking(business_events) (banking.delta.19),done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,"api.bookkeeping.engine.commit_match_batch_allocation(fee_lines, cash_lines, debt_lines, business_events) (reconciliation.delta.06)",done,implemented by banking.api.01 fix round: the door passes all four to match_batch_allocate
+stubs,api.cash_accounts.load_card_ledgers.load_card_ledgers,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.cash_accounts.load_card_ledgers.needs_card_ledgers,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.invoices.rounding.has_ore_to_round,done,implemented by banking.api.01 fix round: services/api/src/api/invoices/rounding.py (the match doors call carried_sek_of)
+stubs,api.transactions.categorize_core.resolve_categorize_context,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.transactions.categorize_core.build_categorize_mapping,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.transactions.categorize_core.lines_not_balanced_refusal,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,api.transactions.booking_duplicate.is_bank_range_account,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/transactions/booking-screen-fill.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/use-held-underlag.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/HeldUnderlagRows.tsx,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/UnderlagFileRow.tsx,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/bank-row-lines.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/use-transaction-underlag.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/underlag-controller.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/potential-matches.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/lib/transactions/salary-run-payouts.ts,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
+stubs,web:apps/web/src/components/transactions/MatchVoucherDialog.tsx,done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
