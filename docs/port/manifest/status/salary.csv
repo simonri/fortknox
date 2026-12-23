@@ -1,8 +1,8 @@
 table,key,status,notes
-files,src/app/api/salary/payroll-config/[year]/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/employee_endpoints.py (GET /salary/payroll-config/{year})
-routes,src/app/api/salary/payroll-config/[year]/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/payroll-config/{year} (no TS test)
-files,src/app/api/salary/employees/route.ts,delta,delta b0b481b9d..f55bc8614: +19/-88; services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees)
-routes,src/app/api/salary/employees/route.ts,delta,delta b0b481b9d..f55bc8614: +19/-88; GET/POST /salary/employees
+files,src/app/api/salary/payroll-config/[year]/route.ts,dropped,"deleted upstream without a successor: GET /salary/payroll-config/{year} removed by salary.delta.02 (load_payroll_config stays, the calculation reads it)"
+routes,src/app/api/salary/payroll-config/[year]/route.ts,dropped,deleted upstream without a successor: GET /salary/payroll-config/{year} removed by salary.delta.02
+files,src/app/api/salary/employees/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/POST /salary/employees); at f55bc8614 by salary.delta.02
+routes,src/app/api/salary/employees/route.ts,done,GET/POST /salary/employees; at f55bc8614 by salary.delta.02
 files,src/app/api/salary/employees/[id]/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/PATCH/DELETE /salary/employees/{employee_id}); at f55bc8614 by salary.delta.01
 routes,src/app/api/salary/employees/[id]/route.ts,done,GET/PATCH/DELETE /salary/employees/{employee_id}; at f55bc8614 by salary.delta.01
 files,src/app/api/salary/employees/[id]/absence/route.ts,done,services/api/src/api/salary/employee_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/absence)
@@ -17,12 +17,12 @@ files,src/app/api/salary/employees/[id]/recurring-lines/route.ts,done,services/a
 routes,src/app/api/salary/employees/[id]/recurring-lines/route.ts,done,GET/POST /salary/employees/{employee_id}/recurring-lines; at f55bc8614 by salary.delta.01
 files,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,done,services/api/src/api/salary/register_endpoints.py (PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}); at f55bc8614 by salary.delta.01
 routes,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,done,PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}; at f55bc8614 by salary.delta.01
-files,src/app/api/salary/employees/[id]/worked-hours/route.ts,delta,delta b0b481b9d..f55bc8614: +18/-8; services/api/src/api/salary/register_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/worked-hours)
-routes,src/app/api/salary/employees/[id]/worked-hours/route.ts,delta,delta b0b481b9d..f55bc8614: +18/-8; GET/POST/DELETE /salary/employees/{employee_id}/worked-hours
-files,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,delta,delta b0b481b9d..f55bc8614: +78/-116; services/api/src/api/salary/register_endpoints.py (POST /salary/employees/{employee_id}/worked-hours/batch)
-routes,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,delta,delta b0b481b9d..f55bc8614: +78/-116; POST /salary/employees/{employee_id}/worked-hours/batch
-files,src/app/api/salary/runs/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +65/-157; services/api/src/api/salary/run_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id})
-routes,src/app/api/salary/runs/[id]/route.ts,delta,delta b0b481b9d..f55bc8614: +65/-157; GET/PATCH/DELETE /salary/runs/{run_id}
+files,src/app/api/salary/employees/[id]/worked-hours/route.ts,done,services/api/src/api/salary/register_endpoints.py (GET/POST/DELETE /salary/employees/{employee_id}/worked-hours); at f55bc8614 by salary.delta.02
+routes,src/app/api/salary/employees/[id]/worked-hours/route.ts,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours; at f55bc8614 by salary.delta.02
+files,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,done,services/api/src/api/salary/register_endpoints.py (POST /salary/employees/{employee_id}/worked-hours/batch); at f55bc8614 by salary.delta.02
+routes,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,done,POST /salary/employees/{employee_id}/worked-hours/batch; at f55bc8614 by salary.delta.02
+files,src/app/api/salary/runs/[id]/route.ts,done,"services/api/src/api/salary/run_endpoints.py (GET/PATCH/DELETE /salary/runs/{run_id}); at f55bc8614, ported early by salary.delta.02"
+routes,src/app/api/salary/runs/[id]/route.ts,done,"GET/PATCH/DELETE /salary/runs/{run_id}; at f55bc8614, ported early by salary.delta.02"
 files,src/app/api/salary/runs/[id]/review/route.ts,delta,delta b0b481b9d..f55bc8614: +57/-10; services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/review)
 routes,src/app/api/salary/runs/[id]/review/route.ts,delta,delta b0b481b9d..f55bc8614: +57/-10; POST /salary/runs/{run_id}/review
 files,src/app/api/salary/runs/[id]/paid/route.ts,delta,delta b0b481b9d..f55bc8614: +17/-22; services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/paid)
@@ -35,8 +35,8 @@ files,src/app/api/salary/runs/[id]/revert/route.ts,delta,delta b0b481b9d..f55bc8
 routes,src/app/api/salary/runs/[id]/revert/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
 files,src/app/api/salary/runs/[id]/unapprove/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/salary/run_endpoints.py (POST /salary/runs/{run_id}/unapprove)
 routes,src/app/api/salary/runs/[id]/unapprove/route.ts,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted)
-files,src/app/api/salary/employees/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +40/-8; services/api/src/api/tests/salary/test_employees_route.py
-tests,src/app/api/salary/employees/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +40/-8; cases 17/17 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
+files,src/app/api/salary/employees/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employees_route.py; at f55bc8614 by salary.delta.02
+tests,src/app/api/salary/employees/__tests__/route.test.ts,done,cases 20/20 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
 files,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
 tests,src/app/api/salary/employees/[id]/__tests__/route.test.ts,done,cases 49/49 (test_employee_route.py)
 files,src/app/api/salary/employees/[id]/__tests__/personnummer-write-guard.test.ts,done,services/api/src/api/tests/salary/test_employee_route.py
@@ -51,12 +51,12 @@ files,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,
 tests,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,done,cases 20/20 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 files,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py; at f55bc8614 by salary.delta.01
 tests,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,cases 13/13 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
-files,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +33/-5; services/api/src/api/tests/salary/test_worked_hours_routes.py
-tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +33/-5; cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
-files,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +122/-110; services/api/src/api/tests/salary/test_worked_hours_routes.py
-tests,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +122/-110; cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
-files,src/app/api/salary/runs/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +173/-55; services/api/src/api/tests/salary/test_run_routes.py
-tests,src/app/api/salary/runs/[id]/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +173/-55; cases 15/15 (test_run_routes.py)
+files,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py; at f55bc8614 by salary.delta.02
+tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,cases 15/15 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+files,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py; at f55bc8614 by salary.delta.02
+tests,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,"cases 18/18 (test_worked_hours_routes.py; a refused upsert rolls back, so the cases assert the rows that landed)"
+files,src/app/api/salary/runs/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_routes.py; at f55bc8614 by salary.delta.02
+tests,src/app/api/salary/runs/[id]/__tests__/route.test.ts,done,cases 20/20 (test_run_routes.py)
 files,src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +122/-32; services/api/src/api/tests/salary/test_run_routes.py
 tests,src/app/api/salary/runs/[id]/review/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +122/-32; cases 5/5 (test_run_routes.py)
 files,src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +292/-2; services/api/src/api/tests/salary/test_run_lines_routes.py
@@ -100,10 +100,10 @@ stubs,api.salary.service.lookup_bic_by_bank_name,done,ported: services/api/src/a
 events,salary_run.approval_reverted,done,emitted by services/api/src/api/salary/run_status_recall.py unapprove_salary_run (POST /salary/runs/{run_id}/unapprove)
 files,src/app/api/payslip/[token]/pdf/route.ts,done,"services/api/src/api/salary/document_endpoints.py (GET /payslip/{token}/pdf, public: the token is the authentication)"
 routes,src/app/api/payslip/[token]/pdf/route.ts,done,GET /payslip/{token}/pdf
-files,src/app/api/salary/ku/[year]/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/declaration_endpoints.py (GET /salary/ku/{year})
-routes,src/app/api/salary/ku/[year]/route.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/ku/{year}
-files,src/app/api/salary/runs/[id]/agi/xml/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-9; services/api/src/api/salary/declaration_endpoints.py (GET /salary/runs/{run_id}/agi/xml)
-routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-9; GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated)
+files,src/app/api/salary/ku/[year]/route.ts,dropped,deleted upstream without a successor: GET /salary/ku/{year} removed by salary.delta.02 (the generator goes with its own row)
+routes,src/app/api/salary/ku/[year]/route.ts,dropped,deleted upstream without a successor: GET /salary/ku/{year} removed by salary.delta.02
+files,src/app/api/salary/runs/[id]/agi/xml/route.ts,done,"services/api/src/api/salary/declaration_endpoints.py (GET /salary/runs/{run_id}/agi/xml, through file_response); at f55bc8614 by salary.delta.02"
+routes,src/app/api/salary/runs/[id]/agi/xml/route.ts,done,GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated); at f55bc8614 by salary.delta.02
 files,src/app/api/salary/runs/[id]/book/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-6; services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/book)
 routes,src/app/api/salary/runs/[id]/book/route.ts,delta,delta b0b481b9d..f55bc8614: +8/-6; POST /salary/runs/{run_id}/book (emits salary_run.booked)
 files,src/app/api/salary/runs/[id]/calculate/route.ts,delta,delta b0b481b9d..f55bc8614: +2/-3; services/api/src/api/salary/run_booking_endpoints.py (POST /salary/runs/{run_id}/calculate over api.salary.run_calculation)
@@ -120,8 +120,8 @@ files,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,delta,delta b0b481b9d..
 routes,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,delta,delta b0b481b9d..f55bc8614: +9/-8; GET /salary/runs/{run_id}/underlag/pdf
 files,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_public_payslip_pdf_route.py
 tests,src/app/api/payslip/[token]/pdf/__tests__/route.test.ts,done,cases 10/10 (test_public_payslip_pdf_route.py)
-files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku_route.py
-tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
+files,src/app/api/salary/ku/[year]/__tests__/route.test.ts,dropped,deleted upstream without a successor: test_ku_route.py removed by salary.delta.02
+tests,src/app/api/salary/ku/[year]/__tests__/route.test.ts,dropped,deleted upstream without a successor: test_ku_route.py removed by salary.delta.02
 files,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,delta,delta b0b481b9d..f55bc8614: +80/-0; services/api/src/api/tests/salary/test_run_book_route.py
 tests,src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,delta,"delta b0b481b9d..f55bc8614: +80/-0; cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +10: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it, no open period releases the claim, an utlägg repayment books while the settle stub answers SETTLE_FAILED, the executor walk and its refusal)"
 files,src/app/api/salary/runs/[id]/correct/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_correct_route.py
@@ -409,8 +409,8 @@ tests,src/lib/salary/__tests__/tax-column.test.ts,done,cases 10/10 (test_tax_col
 chunks,salary.api.08,done,"all 7 rows closed: shift-premium-engine ported early by salary.api.01, semesterberedning (dayValueSek early by salary.api.04) and tax-column here; 4 test files, 45/45 cases; parity: derive_tax_column, get_tax_column_option"
 chunks,salary.api.09,done,1/1 rows closed: tax-tables-fallback ported early by salary.api.01 (generated by docs/port/tools/gen_salary_tax_tables_fallback.py); no test files in the chunk; parity: tax_tables_fallback pins the whole table
 files,src/lib/salary/traktamente.ts,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/salary/traktamente.py (parity: traktamente, mileage_allowance)"
-files,src/lib/salary/update-run.ts,delta,"delta b0b481b9d..f55bc8614: +54/-40; services/api/src/api/salary/update_run.py (no TS test; services/api/src/api/tests/salary/test_update_run.py, 23 cases)"
-files,src/lib/salary/worked-days.ts,delta,"delta b0b481b9d..f55bc8614: +117/-28; services/api/src/api/salary/worked_days.py (commands ported early by salary.api.01; ApiWorkedDays*Schema by salary.api.10, parity: api_worked_days_schemas)"
+files,src/lib/salary/update-run.ts,done,"services/api/src/api/salary/update_run.py; at f55bc8614, ported early by salary.delta.02"
+files,src/lib/salary/worked-days.ts,done,"services/api/src/api/salary/worked_days.py; at f55bc8614, ported early by salary.delta.02"
 files,src/lib/salary/__tests__/cutover-parity.test.ts,delta,delta b0b481b9d..f55bc8614: +18/-2; services/api/src/api/tests/salary/test_cutover_parity.py
 files,src/lib/salary/__tests__/traktamente.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_traktamente.py
 files,src/lib/salary/__tests__/vacation-category.test.ts,delta,delta b0b481b9d..f55bc8614: +64/-0; services/api/src/api/tests/salary/test_vacation_category.py
@@ -419,7 +419,7 @@ files,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..
 files,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; services/api/src/api/tests/salary/test_vacation_year.py
 files,src/lib/salary/__tests__/vaxa-stod.test.ts,done,services/api/src/api/tests/salary/test_vaxa_stod.py
 files,src/lib/salary/__tests__/work-schedule.test.ts,done,services/api/src/api/tests/salary/test_work_schedule.py
-files,src/lib/salary/__tests__/worked-days.test.ts,delta,delta b0b481b9d..f55bc8614: +153/-14; services/api/src/api/tests/salary/test_worked_days.py
+files,src/lib/salary/__tests__/worked-days.test.ts,done,services/api/src/api/tests/salary/test_worked_days.py; ported early by salary.delta.02
 files,src/lib/salary/__tests__/ytd.test.ts,done,services/api/src/api/tests/salary/test_ytd.py
 tests,src/lib/salary/__tests__/cutover-parity.test.ts,delta,"delta b0b481b9d..f55bc8614: +18/-2; cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure)"
 tests,src/lib/salary/__tests__/traktamente.test.ts,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 10/10 (test_traktamente.py)
@@ -429,7 +429,7 @@ tests,src/lib/salary/__tests__/vacation-pay-rate.test.ts,delta,delta b0b481b9d..
 tests,src/lib/salary/__tests__/vacation-year.test.ts,delta,delta b0b481b9d..f55bc8614: +48/-1; cases 7/7 (test_vacation_year.py)
 tests,src/lib/salary/__tests__/vaxa-stod.test.ts,done,cases 11/11 (test_vaxa_stod.py)
 tests,src/lib/salary/__tests__/work-schedule.test.ts,done,cases 15/15 (test_work_schedule.py)
-tests,src/lib/salary/__tests__/worked-days.test.ts,delta,delta b0b481b9d..f55bc8614: +153/-14; cases 35/35 (test_worked_days.py; real rows and the database's own refusals)
+tests,src/lib/salary/__tests__/worked-days.test.ts,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 tests,src/lib/salary/__tests__/ytd.test.ts,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
 chunks,salary.api.10,done,"all 23 rows closed: tax-tables, vacation-category, vacation-ledger, vacation-pay-rate, vacation-year, vaxa-stod, work-schedule, ytd ported early by salary.api.01; traktamente, update-run and the worked-days v1 schemas here; 12 test files (2 ported early), 149/149 cases here (1 needs_stub); parity: traktamente, mileage_allowance, api_worked_days_schemas"
 files,scripts/import-tax-tables.ts,done,"services/api/src/api/cli/salary.py (api.cli salary import-tax-tables; input committed as docs/reference/tax-tables/2026/allmanna-tabeller-manad.txt, reproduces api/salary/tax_tables_fallback.py row for row)"
@@ -620,3 +620,8 @@ files,src/lib/salary/text-rows.ts,todo,"partly ported early by salary.delta.01: 
 files,src/lib/salary/line-account-override.ts,todo,"partly ported early by salary.delta.01: services/api/src/api/salary/line_account_override.py (RUN_COMPUTED_TAX_ACCOUNT_MESSAGE, isRunComputedTaxAccount); open: lineAccountOverride, isAllowedOverrideAccount"
 chunks,salary.delta.01,done,"all 23 rows closed over three parts (22 done, scripts/salary/recalculate-draft-run.ts dropped with upstream); the libs the routes call came with them, their rows closed as ported early"
 stubs,web:source-pin suites waiting on salary.delta.01,done,"salary.delta.01 is done, so waitingFor no longer names it: -salary-run-book-confirm.test.ts, the salary cases of -detail-loading-states.test.ts and the employee edit dialog cases of dialog-escape.test.ts run and pass; -settings-salary-yearend-layout.test.ts still waits on other modules' chunks"
+files,src/lib/salary/__tests__/update-run.test.ts,done,services/api/src/api/tests/salary/test_update_run.py; ported early by salary.delta.02
+tests,src/lib/salary/__tests__/update-run.test.ts,done,"cases 8/8 (test_update_run.py, with the cases Fortknox had before the TS test existed)"
+files,src/lib/salary/delete-run.ts,done,ported early by salary.delta.02: services/api/src/api/salary/delete_run.py
+files,src/lib/salary/__tests__/delete-run.test.ts,done,services/api/src/api/tests/salary/test_delete_run.py; ported early by salary.delta.02
+tests,src/lib/salary/__tests__/delete-run.test.ts,done,cases 6/6 (test_delete_run.py)

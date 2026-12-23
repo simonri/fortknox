@@ -5,13 +5,11 @@ POST   /salary/employees                     create an employee (personnummer va
 GET    /salary/employees/{id}                one employee, masked
 PATCH  /salary/employees/{id}                sparse update with the merged-state rules (#3008)
 DELETE /salary/employees/{id}                soft delete (is_active = false, BFL 7 kap retention)
-GET    /salary/payroll-config/{year}         the year's statutory payroll figures
 GET    /salary/employees/{id}/absence        absence days in a range
 POST   /salary/employees/{id}/absence        upsert one absence day
 DELETE /salary/employees/{id}/absence        delete one (date, type) row or a date range
 """
 
-import re
 from typing import Annotated, Any
 
 from fastapi import Request
@@ -25,21 +23,17 @@ from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, regex, zod_output
-from api.companies.context import get_company_entity_type
 from api.salary import absence, employee_commands
 from api.salary.employee_command_response import employee_command_error_response
 from api.salary.employee_commands import SealedIdentity, seal_personnummer
 from api.salary.employee_soft_delete import soft_delete_employee
-from api.salary.employment_rules import EF_OWNER_EMPLOYMENT_ERROR, is_employment_type_allowed_for_entity
 from api.salary.late_days import run_of_payslip
-from api.salary.payroll_config import load_payroll_config
-from api.salary.personnummer import encrypt_personnummer, extract_last4, mask_employee_for_response, mask_personnummer, validate_personnummer
+from api.salary.personnummer import mask_employee_for_response
 from api.salary.register_locks import SALARY_REGISTER_DATES_LOCKED_BY_RUN, SALARY_REGISTER_LATE_DAY_REFUSED, register_refusal_message_sv
 from api.salary.router import router
-from api.salary.rows import attempt, insert_returning, json_rows, select_rows, sqlstate
+from api.salary.rows import attempt, json_rows, select_rows
 
 EMPLOYEE_NOT_FOUND = "Anställd hittades inte"
-DUPLICATE_PERSONNUMMER = "En anställd med detta personnummer finns redan"
 
 
 def _error(message: Any, status: int) -> JSONResponse:
@@ -59,17 +53,6 @@ async def list_employees(request: Request, ctx: RouteContext) -> Response:
   return JSONResponse({"data": [mask_employee_for_response(emp) for emp in json_rows(result)]})
 
 
-def _or_null(body: dict[str, Any], key: str) -> Any:
-  """`body.x || null`."""
-  return body.get(key) or None
-
-
-def _nullish(body: dict[str, Any], key: str, fallback: Any = None) -> Any:
-  """`body.x ?? fallback`."""
-  value = body.get(key)
-  return fallback if value is None else value
-
-
 @router.post("/salary/employees", summary="Create an employee", response_model=None)
 @with_route_context("salary.employees.create", require_write=True)
 async def create_employee(request: Request, ctx: RouteContext) -> Response:
@@ -78,98 +61,21 @@ async def create_employee(request: Request, ctx: RouteContext) -> Response:
   except ValidationFailed as failed:
     return failed.response
 
-  pnr_validation = validate_personnummer(body["personnummer"])
-  if not pnr_validation["valid"]:
-    return _error(pnr_validation["error"], 400)
-
-  # An enskild firma owner cannot be put on payroll (#782); the trigger enforce_ef_no_owner_employee is the backstop.
-  entity_type = await get_company_entity_type(ctx.session, ctx.company_id)
-  if not is_employment_type_allowed_for_entity(entity_type, body.get("employment_type")):
-    return _error(EF_OWNER_EMPLOYMENT_ERROR, 400)
-
-  values = {
-    "company_id": ctx.company_id,
-    "user_id": ctx.user.id,
-    "first_name": body.get("first_name"),
-    "last_name": body.get("last_name"),
-    "personnummer": encrypt_personnummer(body["personnummer"]),
-    "personnummer_last4": extract_last4(body["personnummer"]),
-    "employment_type": body.get("employment_type"),
-    "employment_start": body.get("employment_start"),
-    "employment_end": _or_null(body, "employment_end"),
-    "employment_degree": body.get("employment_degree"),
-    "hours_per_week": body.get("hours_per_week"),
-    "workdays_per_week": body.get("workdays_per_week"),
-    "salary_type": body.get("salary_type"),
-    "monthly_salary": _or_null(body, "monthly_salary"),
-    "hourly_rate": _or_null(body, "hourly_rate"),
-    "tax_table_number": _or_null(body, "tax_table_number"),
-    "tax_column": body.get("tax_column"),
-    "tax_municipality": _or_null(body, "tax_municipality"),
-    "is_sidoinkomst": body.get("is_sidoinkomst"),
-    "f_skatt_status": body.get("f_skatt_status"),
-    "clearing_number": _or_null(body, "clearing_number"),
-    "bank_account_number": _or_null(body, "bank_account_number"),
-    "vacation_rule": body.get("vacation_rule"),
-    "vacation_days_per_year": body.get("vacation_days_per_year"),
-    "semestertillagg_rate": body.get("semestertillagg_rate"),
-    "vacation_pay_rate": _nullish(body, "vacation_pay_rate"),
-    "email": _or_null(body, "email"),
-    "phone": _or_null(body, "phone"),
-    "address_line1": _or_null(body, "address_line1"),
-    "postal_code": _or_null(body, "postal_code"),
-    "city": _or_null(body, "city"),
-    "vaxa_stod_eligible": body.get("vaxa_stod_eligible"),
-    "vaxa_stod_start": _or_null(body, "vaxa_stod_start"),
-    "vaxa_stod_end": _or_null(body, "vaxa_stod_end"),
-    "jamkning_percentage": _nullish(body, "jamkning_percentage"),
-    "jamkning_valid_from": _nullish(body, "jamkning_valid_from"),
-    "jamkning_valid_to": _nullish(body, "jamkning_valid_to"),
-    # Dimensions PR8: bag for the employee's P&L cost lines at booking.
-    "default_dimensions": _nullish(body, "default_dimensions", {}),
-  }
-  # supabase-js drops undefined keys from the body: an absent schema key is not sent (the column default applies).
-  values = {k: v for k, v in values.items() if k in _ALWAYS_SENT or k in body or v is not None}
-  inserted = await insert_returning(ctx.session, "employees", values)
-  if inserted.error is not None:
-    if sqlstate(inserted.error) == "23505":
-      return _error(DUPLICATE_PERSONNUMMER, 409)
-    return _error(get_error_message(inserted.error), 500)
-
-  # The create response carries the mask under `personnummer_masked` only: never the ciphertext, never last4.
-  created = {k: v for k, v in json_rows(inserted)[0].items() if k not in ("personnummer", "personnummer_last4")}
-  return JSONResponse({"data": {**created, "personnummer_masked": mask_personnummer(body["personnummer"])}}, status_code=201)
-
-
-# Keys whose value the TS always set (a `|| null` / `?? null` / `?? {}` or a required field), so they are sent even
-# when the body left them out.
-_ALWAYS_SENT = frozenset(
-  {
-    "company_id",
-    "user_id",
-    "personnummer",
-    "personnummer_last4",
-    "employment_end",
-    "monthly_salary",
-    "hourly_rate",
-    "tax_table_number",
-    "tax_municipality",
-    "clearing_number",
-    "bank_account_number",
-    "vacation_pay_rate",
-    "email",
-    "phone",
-    "address_line1",
-    "postal_code",
-    "city",
-    "vaxa_stod_start",
-    "vaxa_stod_end",
-    "jamkning_percentage",
-    "jamkning_valid_from",
-    "jamkning_valid_to",
-    "default_dimensions",
-  }
-)
+  # Validated and sealed: the service never sees the plaintext. The rules (EF owner, bank details, jämkning) and the
+  # insert are employee_commands, shared with v1 and MCP.
+  sealed = seal_personnummer(body.pop("personnummer"))
+  if isinstance(sealed, str):
+    return _error(sealed, 400)
+  result = await employee_commands.create_employee(
+    ctx.session,
+    company_id=ctx.company_id,
+    user_id=ctx.user.id,
+    staged={**body, "personnummer_encrypted": sealed.personnummer_encrypted, "personnummer_last4": sealed.personnummer_last4},
+    columns="*",
+  )
+  if not result["ok"]:
+    return employee_command_error_response(result)
+  return JSONResponse({"data": result["data"]["row"]}, status_code=201)
 
 
 _EMPLOYEE_ID = {"employee_id": "EMPLOYEE_NOT_FOUND"}
@@ -220,26 +126,6 @@ async def delete_employee(ctx: RouteContext, employee_id: str) -> Response:
   if not result["ok"]:
     return employee_command_error_response(result)
   return JSONResponse({"data": {"id": result["data"]["employee"]["id"], "is_active": False}})
-
-
-# ── payroll config ──────────────────────────────────────────────────────────────────────────────────────────────────
-
-_LEADING_INT = re.compile(r"\s*([+-]?[0-9]+)")
-
-
-@router.get("/salary/payroll-config/{year}", summary="The year's payroll figures", response_model=None)
-@with_route_context("salary.payroll_config.get")
-async def get_payroll_config(ctx: RouteContext, year: str) -> Response:
-  # parseInt(year): the leading integer, NaN when there is none.
-  match = _LEADING_INT.match(year)
-  year_num = int(match.group(1)) if match else None
-  if year_num is None or year_num < 2020 or year_num > 2100:
-    return _error("Ogiltigt år", 400)
-  try:
-    config = await load_payroll_config(ctx.session, year_num)
-  except Exception:
-    return _error(f"Löneuppgifter för {year} saknas", 404)
-  return JSONResponse({"data": config})
 
 
 # ── absence ─────────────────────────────────────────────────────────────────────────────────────────────────────────

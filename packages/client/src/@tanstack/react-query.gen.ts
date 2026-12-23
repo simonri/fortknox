@@ -269,7 +269,6 @@ import {
   getInvoiceRotRut,
   getJournalEntry,
   getK3Transition,
-  getKu10,
   getMcpConnector,
   getMe,
   getMfaStatus,
@@ -278,7 +277,6 @@ import {
   getOrder,
   getOwnBankidIdentity,
   getPaymentBatch,
-  getPayrollConfig,
   getPeppol,
   getPreferences,
   getPublicPayslip,
@@ -1043,8 +1041,6 @@ import type {
   GetJournalEntryData,
   GetJournalEntryError,
   GetK3TransitionData,
-  GetKu10Data,
-  GetKu10Error,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
@@ -1059,8 +1055,6 @@ import type {
   GetOwnBankidIdentityData,
   GetPaymentBatchData,
   GetPaymentBatchError,
-  GetPayrollConfigData,
-  GetPayrollConfigError,
   GetPeppolData,
   GetPreferencesData,
   GetPublicPayslipData,
@@ -17523,31 +17517,6 @@ export const bookSetoffMutation = (
   return mutationOptions;
 };
 
-export const getKu10QueryKey = (options: Options<GetKu10Data>) =>
-  createQueryKey("getKu10", options);
-
-/**
- * KU10 kontrolluppgift XML for a calendar year
- */
-export const getKu10Options = (options: Options<GetKu10Data>) =>
-  queryOptions<
-    unknown,
-    GetKu10Error,
-    unknown,
-    ReturnType<typeof getKu10QueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getKu10({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getKu10QueryKey(options),
-  });
-
 export const getAgiXmlQueryKey = (options: Options<GetAgiXmlData>) =>
   createQueryKey("getAgiXml", options);
 
@@ -17967,34 +17936,6 @@ export const updateEmployeeMutation = (
   };
   return mutationOptions;
 };
-
-export const getPayrollConfigQueryKey = (
-  options: Options<GetPayrollConfigData>,
-) => createQueryKey("getPayrollConfig", options);
-
-/**
- * The year's payroll figures
- */
-export const getPayrollConfigOptions = (
-  options: Options<GetPayrollConfigData>,
-) =>
-  queryOptions<
-    unknown,
-    GetPayrollConfigError,
-    unknown,
-    ReturnType<typeof getPayrollConfigQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getPayrollConfig({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: getPayrollConfigQueryKey(options),
-  });
 
 /**
  * Delete absence days

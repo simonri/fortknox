@@ -110,7 +110,7 @@ async def test_generates_the_declaration_for_the_payout_month_and_stores_it(
   res = await client.get(URL.format(run_id))
   assert res.status_code == 200, res.text
   assert res.headers["content-type"] == "application/xml; charset=utf-8"
-  assert res.headers["content-disposition"] == 'attachment; filename="AGI_556123-4567_202609.xml"'
+  assert res.headers["content-disposition"] == "attachment; filename=\"AGI_556123-4567_202609.xml\"; filename*=UTF-8''AGI_556123-4567_202609.xml"
   xml = res.text
   assert "<gem:Period>202609</gem:Period>" in xml
   assert "<gem:AgRegistreradId>165561234567</gem:AgRegistreradId>" in xml

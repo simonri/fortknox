@@ -615,14 +615,14 @@ src/app/api/salary/employees/[id]/opening-balances/__tests__/route.test.ts,test,
 src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,test,salary,13,238,done,cases 13/13 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,test,salary,20,295,done,cases 20/20 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 src/app/api/salary/employees/[id]/worked-hours/__tests__/recording-supabase.ts,test,salary,0,92,replaced,test helper (recording Supabase double): replaced by the database and the wd_log trigger in test_worked_hours_routes.py
-src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,delta,delta b0b481b9d..f55bc8614: +33/-5; cases 14/14 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
-src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,delta,"delta b0b481b9d..f55bc8614: +122/-110; cases 17/17 (test_worked_hours_routes.py; a refused insert rolls back, so the cases assert the rows that landed)"
-src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,delta,delta b0b481b9d..f55bc8614: +40/-8; cases 17/17 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
+src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,test,salary,15,386,done,cases 15/15 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,test,salary,18,416,done,"cases 18/18 (test_worked_hours_routes.py; a refused upsert rolls back, so the cases assert the rows that landed)"
+src/app/api/salary/employees/__tests__/route.test.ts,test,salary,20,409,done,cases 20/20 (test_employees_route.py; X-Request-Id pinned to req_ and to the envelope requestId: the request-id middleware keeps a header the route set)
 src/app/api/salary/fora/__tests__/route.test.ts,test,salary,6,133,todo,
 src/app/api/salary/payment-account/__tests__/route.test.ts,test,salary,6,157,todo,
 src/app/api/salary/premium-rules/[id]/__tests__/route.test.ts,test,salary,12,196,todo,
 src/app/api/salary/premium-rules/__tests__/route.test.ts,test,salary,13,238,todo,
-src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,20,611,delta,delta b0b481b9d..f55bc8614: +173/-55; cases 15/15 (test_run_routes.py)
+src/app/api/salary/runs/[id]/__tests__/route.test.ts,test,salary,20,611,done,cases 20/20 (test_run_routes.py)
 src/app/api/salary/runs/[id]/approve/__tests__/route.test.ts,test,salary,8,291,done,cases 8/8 (test_run_approve_route.py; refreshRunYtd runs for real and the event is captured from the bus)
 src/app/api/salary/runs/[id]/book/__tests__/route.test.ts,test,salary,7,336,delta,"delta b0b481b9d..f55bc8614: +80/-0; cases 5/5 (test_run_book_route.py; createSalaryRunEntries replaced at book_run's import site as the TS mocked it, the claim is the real UPDATE; +10: 401, stale claim taken over, not paid, the real posting equals the preview builder, a retry adopts the posted vouchers, a stray voucher stops it, no open period releases the claim, an utlägg repayment books while the settle stub answers SETTLE_FAILED, the executor walk and its refusal)"
 src/app/api/salary/runs/[id]/calculate/__tests__/route.test.ts,test,salary,4,111,todo,
@@ -4326,7 +4326,7 @@ src/lib/salary/__tests__/create-run.test.ts,test,salary,17,409,delta,delta b0b48
 src/lib/salary/__tests__/cutover-parity.test.ts,test,salary,3,355,delta,"delta b0b481b9d..f55bc8614: +18/-2; cases 3/3 (test_cutover_parity.py; 1 needs_stub(api.reports.service.generate_vacation_liability): the liability report; ledger case on real rows, payslip case pure)"
 src/lib/salary/__tests__/day-value-sek.test.ts,test,salary,7,84,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 5/5 (test_day_value_sek.py)
 src/lib/salary/__tests__/declared-avgifter.test.ts,test,salary,16,251,delta,delta b0b481b9d..f55bc8614: +48/-0; cases 13/13 (test_declared_avgifter.py; eventBus.clear() in beforeEach had nothing to clear)
-src/lib/salary/__tests__/delete-run.test.ts,test,salary,6,84,todo,
+src/lib/salary/__tests__/delete-run.test.ts,test,salary,6,84,done,cases 6/6 (test_delete_run.py)
 src/lib/salary/__tests__/derive-absence-line-items.test.ts,test,salary,85,1439,delta,delta b0b481b9d..f55bc8614: +558/-15; cases 46/46 (test_derive_absence_line_items.py)
 src/lib/salary/__tests__/deviation-period.test.ts,test,salary,26,398,delta,delta b0b481b9d..f55bc8614: +138/-0; cases 18/18 (test_deviation_period.py)
 src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,pg_test,salary,8,118,done,cases 8/8 (test_pg_ef_no_owner_employee.py)
@@ -4417,7 +4417,7 @@ src/lib/salary/__tests__/shift-premium-rules.test.ts,test,salary,22,354,todo,
 src/lib/salary/__tests__/tax-column.test.ts,test,salary,10,57,done,cases 10/10 (test_tax_column.py)
 src/lib/salary/__tests__/tax-tables.test.ts,test,salary,34,474,delta,delta b0b481b9d..f55bc8614: +54/-0; cases 31/31 (test_tax_tables.py; globalThis.fetch mocks replace api.common.fetch.fetch)
 src/lib/salary/__tests__/text-rows.test.ts,test,salary,16,169,todo,
-src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,todo,
+src/lib/salary/__tests__/update-run.test.ts,test,salary,8,144,done,"cases 8/8 (test_update_run.py, with the cases Fortknox had before the TS test existed)"
 src/lib/salary/__tests__/vacation-balance.test.ts,test,salary,4,88,todo,
 src/lib/salary/__tests__/vacation-category.test.ts,test,salary,21,263,delta,delta b0b481b9d..f55bc8614: +64/-0; cases 16/16 (test_vacation_category.py)
 src/lib/salary/__tests__/vacation-days-pay.test.ts,test,salary,31,394,todo,
@@ -4433,7 +4433,7 @@ src/lib/salary/__tests__/variable-vacation-pay.test.ts,test,salary,34,681,todo,
 src/lib/salary/__tests__/vaxa-stod.test.ts,test,salary,11,74,done,cases 11/11 (test_vaxa_stod.py)
 src/lib/salary/__tests__/work-schedule-threading.test.ts,test,salary,3,77,delta,delta b0b481b9d..f55bc8614: +6/-32; cases 5/5 (test_absence_calculator.py TestNonDefaultScheduleFourDayWeek)
 src/lib/salary/__tests__/work-schedule.test.ts,test,salary,15,146,done,cases 15/15 (test_work_schedule.py)
-src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,delta,delta b0b481b9d..f55bc8614: +153/-14; cases 35/35 (test_worked_days.py; real rows and the database's own refusals)
+src/lib/salary/__tests__/worked-days.test.ts,test,salary,38,790,done,cases 38/38 (test_worked_days.py; real rows and the database's own refusals)
 src/lib/salary/__tests__/ytd.test.ts,test,salary,23,477,done,cases 23/23 (test_ytd.py; real rows; queued read errors as statements made to fail)
 src/lib/salary/fora/__tests__/employee-schema.test.ts,test,salary,5,55,todo,
 src/lib/salary/fora/__tests__/file.test.ts,test,salary,14,185,todo,
@@ -5709,7 +5709,7 @@ src/app/api/notices/__tests__/route.test.ts,test,agent,2,65,dropped,deleted upst
 src/app/api/pending-operations/[id]/__tests__/route.test.ts,test,agent,16,582,dropped,deleted upstream at f55bc8614
 src/app/api/reports/audit-trail/__tests__/route.test.ts,test,reports,4,143,dropped,deleted upstream at f55bc8614
 src/app/api/reports/general-ledger/__tests__/route.test.ts,test,reports,6,142,dropped,deleted upstream at f55bc8614
-src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); services/api/src/api/tests/salary/test_ku_route.py cases 13/13 (+1 end-to-end with the real generator)
+src/app/api/salary/ku/[year]/__tests__/route.test.ts,test,salary,13,188,dropped,deleted upstream without a successor: test_ku_route.py removed by salary.delta.02
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.overdue.test.ts,test,purchasing,5,164,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py
 src/app/api/transactions/batch-match-invoices/__tests__/route.test.ts,test,banking,5,131,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 5/5 (test_transactions_batch_match_invoices_route.py)
 src/components/agent-knowledge/__tests__/ledger-graph-magnitude.test.ts,test,agent,8,163,dropped,deleted upstream at f55bc8614

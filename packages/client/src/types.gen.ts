@@ -12094,34 +12094,6 @@ export type BookSetoffResponses = {
   200: unknown;
 };
 
-export type GetKu10Data = {
-  body?: never;
-  path: {
-    /**
-     * Year
-     */
-    year: string;
-  };
-  query?: never;
-  url: "/salary/ku/{year}";
-};
-
-export type GetKu10Errors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetKu10Error = GetKu10Errors[keyof GetKu10Errors];
-
-export type GetKu10Responses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type GetAgiXmlData = {
   body?: never;
   path: {
@@ -12522,35 +12494,6 @@ export type UpdateEmployeeError =
   UpdateEmployeeErrors[keyof UpdateEmployeeErrors];
 
 export type UpdateEmployeeResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type GetPayrollConfigData = {
-  body?: never;
-  path: {
-    /**
-     * Year
-     */
-    year: string;
-  };
-  query?: never;
-  url: "/salary/payroll-config/{year}";
-};
-
-export type GetPayrollConfigErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type GetPayrollConfigError =
-  GetPayrollConfigErrors[keyof GetPayrollConfigErrors];
-
-export type GetPayrollConfigResponses = {
   /**
    * Successful Response
    */

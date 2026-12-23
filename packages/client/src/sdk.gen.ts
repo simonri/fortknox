@@ -678,9 +678,6 @@ import type {
   GetJournalEntryResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
-  GetKu10Data,
-  GetKu10Errors,
-  GetKu10Responses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
@@ -701,9 +698,6 @@ import type {
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
-  GetPayrollConfigData,
-  GetPayrollConfigErrors,
-  GetPayrollConfigResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -12179,20 +12173,6 @@ export const bookSetoff = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * KU10 kontrolluppgift XML for a calendar year
- */
-export const getKu10 = <ThrowOnError extends boolean = false>(
-  options: Options<GetKu10Data, ThrowOnError>,
-): RequestResult<GetKu10Responses, GetKu10Errors, ThrowOnError> =>
-  (options.client ?? client).get<GetKu10Responses, GetKu10Errors, ThrowOnError>(
-    {
-      security: [{ scheme: "bearer", type: "http" }],
-      url: "/salary/ku/{year}",
-      ...options,
-    },
-  );
-
-/**
  * AGI arbetsgivardeklaration XML for a salary run
  *
  * Generates (and stores, correction-aware) the run's arbetsgivardeklaration and answers it as a download. FK570
@@ -12473,26 +12453,6 @@ export const updateEmployee = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/employees/{employee_id}",
-    ...options,
-  });
-
-/**
- * The year's payroll figures
- */
-export const getPayrollConfig = <ThrowOnError extends boolean = false>(
-  options: Options<GetPayrollConfigData, ThrowOnError>,
-): RequestResult<
-  GetPayrollConfigResponses,
-  GetPayrollConfigErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
-    GetPayrollConfigResponses,
-    GetPayrollConfigErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/payroll-config/{year}",
     ...options,
   });
 

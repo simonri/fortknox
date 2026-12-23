@@ -22,8 +22,7 @@ The ways out, by what read the day:
     difference is settled on the next payslip.
 
 assert_register_dates_unlocked / assert_register_range_unlocked (and the find_* lookups they use) are the b0b481b9d
-lock, which api.salary.worked_days and the worked-hours routes still call; their own delta chunks move them to
-plan_register_upsert / check_register_range_delete, and these go with them.
+lock. Nothing but their own tests calls them any more; both go with this file's delta rows (salary.delta.08 and 15).
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -700,7 +699,7 @@ async def check_register_range_delete(
   return {"ok": True, "carried_reader_run_ids": list(readers)}
 
 
-# ── the b0b481b9d lock (worked days) ────────────────────────────────────────────────────────────────────────────────
+# ── the b0b481b9d lock (tests only) ────────────────────────────────────────────────────────────────────────────────
 
 
 def _dates_between(start: str, end: str) -> list[str]:

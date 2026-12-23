@@ -19220,51 +19220,6 @@
         }
       }
     },
-    "/salary/ku/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "KU10 kontrolluppgift XML for a calendar year",
-        "operationId": "get_ku10",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/salary/runs/{run_id}/agi/xml": {
       "get": {
         "tags": [
@@ -19872,51 +19827,6 @@
             "schema": {
               "type": "string",
               "title": "Employee Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/salary/payroll-config/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "The year's payroll figures",
-        "operationId": "get_payroll_config",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
             }
           }
         ],

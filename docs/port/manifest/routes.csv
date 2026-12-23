@@ -723,14 +723,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/employees/[id]/recurring-lines/[lineId],DELETE PATCH,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/route.ts,salary,,route_context,,46,done,PATCH/DELETE /salary/employees/{employee_id}/recurring-lines/{line_id}; at f55bc8614 by salary.delta.01
 /api/salary/employees/[id]/recurring-lines,GET POST,src/app/api/salary/employees/[id]/recurring-lines/route.ts,salary,,route_context,,40,done,GET/POST /salary/employees/{employee_id}/recurring-lines; at f55bc8614 by salary.delta.01
 /api/salary/employees/[id],DELETE GET PATCH,src/app/api/salary/employees/[id]/route.ts,salary,,route_context,,97,done,GET/PATCH/DELETE /salary/employees/{employee_id}; at f55bc8614 by salary.delta.01
-/api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,delta,delta b0b481b9d..f55bc8614: +78/-116; POST /salary/employees/{employee_id}/worked-hours/batch
-/api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,delta,delta b0b481b9d..f55bc8614: +18/-8; GET/POST/DELETE /salary/employees/{employee_id}/worked-hours
-/api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +19/-88; GET/POST /salary/employees
+/api/salary/employees/[id]/worked-hours/batch,POST,src/app/api/salary/employees/[id]/worked-hours/batch/route.ts,salary,,route_context,,185,done,POST /salary/employees/{employee_id}/worked-hours/batch; at f55bc8614 by salary.delta.02
+/api/salary/employees/[id]/worked-hours,DELETE GET POST,src/app/api/salary/employees/[id]/worked-hours/route.ts,salary,,route_context,,164,done,GET/POST/DELETE /salary/employees/{employee_id}/worked-hours; at f55bc8614 by salary.delta.02
+/api/salary/employees,GET POST,src/app/api/salary/employees/route.ts,salary,,route_context,,59,done,GET/POST /salary/employees; at f55bc8614 by salary.delta.02
 /api/salary/fora,GET,src/app/api/salary/fora/route.ts,salary,,route_context,,49,todo,
 /api/salary/payment-account,GET,src/app/api/salary/payment-account/route.ts,salary,,route_context,,31,todo,
 /api/salary/premium-rules/[id],DELETE PATCH,src/app/api/salary/premium-rules/[id]/route.ts,salary,,route_context,,49,todo,
 /api/salary/premium-rules,GET POST,src/app/api/salary/premium-rules/route.ts,salary,,route_context,,45,todo,
-/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,,60,delta,delta b0b481b9d..f55bc8614: +2/-9; GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated)
+/api/salary/runs/[id]/agi/xml,GET,src/app/api/salary/runs/[id]/agi/xml/route.ts,salary,,route_context,,60,done,GET /salary/runs/{run_id}/agi/xml (no TS test; 10 cases in test_run_agi_xml_route.py; emits agi.generated); at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/approve,POST,src/app/api/salary/runs/[id]/approve/route.ts,salary,,route_context,,53,delta,delta b0b481b9d..f55bc8614: +34/-125; POST /salary/runs/{run_id}/approve (emits salary_run.approved)
 /api/salary/runs/[id]/book,POST,src/app/api/salary/runs/[id]/book/route.ts,salary,,route_context,,62,delta,delta b0b481b9d..f55bc8614: +8/-6; POST /salary/runs/{run_id}/book (emits salary_run.booked)
 /api/salary/runs/[id]/calculate,POST,src/app/api/salary/runs/[id]/calculate/route.ts,salary,,route_context,,48,delta,delta b0b481b9d..f55bc8614: +2/-3; POST /salary/runs/{run_id}/calculate (no TS test; 12 route cases in test_run_calculate_route.py)
@@ -751,7 +751,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/preview,GET,src/app/api/salary/runs/[id]/preview/route.ts,salary,,route_context,,152,delta,delta b0b481b9d..f55bc8614: +40/-14; GET /salary/runs/{run_id}/preview
 /api/salary/runs/[id]/revert,POST,src/app/api/salary/runs/[id]/revert/route.ts,salary,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/revert (no TS test; 2 cases in test_run_recall_routes.py)
 /api/salary/runs/[id]/review,POST,src/app/api/salary/runs/[id]/review/route.ts,salary,,route_context,,102,delta,delta b0b481b9d..f55bc8614: +57/-10; POST /salary/runs/{run_id}/review
-/api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,,232,delta,delta b0b481b9d..f55bc8614: +65/-157; GET/PATCH/DELETE /salary/runs/{run_id}
+/api/salary/runs/[id],DELETE GET PATCH,src/app/api/salary/runs/[id]/route.ts,salary,,route_context,,232,done,"GET/PATCH/DELETE /salary/runs/{run_id}; at f55bc8614, ported early by salary.delta.02"
 /api/salary/runs/[id]/unapprove,POST,src/app/api/salary/runs/[id]/unapprove/route.ts,salary,,route_context,,29,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /salary/runs/{run_id}/unapprove (emits salary_run.approval_reverted)
 /api/salary/runs/[id]/underlag/pdf,GET,src/app/api/salary/runs/[id]/underlag/pdf/route.ts,salary,,route_context,,32,delta,delta b0b481b9d..f55bc8614: +9/-8; GET /salary/runs/{run_id}/underlag/pdf
 /api/salary/runs,GET POST,src/app/api/salary/runs/route.ts,salary,,route_context,,199,delta,delta b0b481b9d..f55bc8614: +31/-49; GET/POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
@@ -1355,7 +1355,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/avgifter-basis,GET,src/app/api/reports/avgifter-basis/route.ts,reports,,route_context,,21,dropped,deleted upstream at f55bc8614
 /api/reports/continuity-check,GET,src/app/api/reports/continuity-check/route.ts,reports,,route_context,,27,dropped,deleted upstream at f55bc8614
 /api/reports/journal-register,GET,src/app/api/reports/journal-register/route.ts,reports,,route_context,,16,dropped,deleted upstream at f55bc8614
-/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/ku/{year}
-/api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/payroll-config/{year} (no TS test)
+/api/salary/ku/[year],GET,src/app/api/salary/ku/[year]/route.ts,salary,,route_context,yes,193,dropped,deleted upstream without a successor: GET /salary/ku/{year} removed by salary.delta.02
+/api/salary/payroll-config/[year],GET,src/app/api/salary/payroll-config/[year]/route.ts,salary,,route_context,,22,dropped,deleted upstream without a successor: GET /salary/payroll-config/{year} removed by salary.delta.02
 /api/salary/tax-tables/lookup,GET,src/app/api/salary/tax-tables/lookup/route.ts,salary,,route_context,,35,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); GET /salary/tax-tables/lookup (no TS test; 8 cases in test_tax_table_routes.py)
 /api/transactions/batch-match-invoices,POST,src/app/api/transactions/batch-match-invoices/route.ts,banking,,route_context,,88,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); POST /transactions/batch-match-invoices
