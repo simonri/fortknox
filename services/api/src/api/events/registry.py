@@ -25,8 +25,9 @@ def register_all() -> None:
   if _done:
     return
   _done = True
-  # Accounted's order in lib/composition/event-consumers.ts (EVENT_CONSUMERS): supplier-invoice retro match, unlearn
-  # on reversal, accrual origin reversal, event log, document read, the arrival consumers, the agent feedback relay, the deleted company's bank feeds, webhooks.
+  # Accounted's order in lib/composition/event-consumers.ts (EVENT_CONSUMERS): supplier-invoice retro match, unlearn on
+  # reversal, accrual origin reversal, event log, document read, the arrival consumers, the agent feedback relay, the
+  # deleted company's bank feeds, webhooks.
   register_supplier_invoice_handler(event_bus)
   subscribe_event_consumers([UNLEARN_ON_REVERSAL_CONSUMER, ACCRUAL_ORIGIN_REVERSAL_CONSUMER], event_bus)
   register_event_log_handler(event_bus)

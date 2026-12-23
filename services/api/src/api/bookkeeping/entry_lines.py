@@ -136,6 +136,7 @@ _COLUMN_TYPES: dict[str, dict[str, str]] = {
     "source_proposal_id": "uuid",
     "source_ordinal": "integer",
     "source_voucher_number": "integer",
+    "bank_booking_context": "jsonb",
   },
   "journal_entry_lines": {
     "id": "uuid",
