@@ -1709,3 +1709,4 @@ One line per non-obvious choice made during the port: `[YYYY-MM-DD] <decision>: 
 - [2026-12-24] purchasing.delta.06 (part 2): GET /items' after() check of never-checked items is the worker job supplier_invoices.inbox_check_never_checked, enqueued with the request's job queue; without a queue it runs in-process once the answer is built.
 - [2026-12-24] purchasing.delta.06 (part 2): company portals, inbox-bank-match, inbox-pairings and the purchase category rules are ported early in full instead of stubbed: every dependency exists and the inbox answers carry their fields.
 - [2026-12-24] purchasing.delta.06 (part 2): POST /items/:id/attach-document is removed, as upstream did; the web app never called it.
+- [2026-12-24] purchasing.delta.06 (part 3): POST /upload and /upload/complete no longer take matched_transaction_id or skip_extraction, as upstream; both are ignored if sent. The pipeline keeps skipExtraction, as upload-and-extract.ts does.

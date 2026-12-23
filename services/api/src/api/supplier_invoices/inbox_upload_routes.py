@@ -19,11 +19,12 @@ from api.agent import service as agent_service
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
 from api.bookkeeping import document_service
 from api.bookkeeping.storage_key import is_document_key_of_company
-from api.common.errors import error_response, error_response_from_code
+from api.common.db_error import db_error
+from api.common.errors import error_response_from_code
 from api.common.js_error import error_message
 from api.common.structured_errors import has_error_entry
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import OMIT, ZBool, ZInt, ZodModel, ZString, gte, max_len, min_len, trim
+from api.common.zod import ZInt, ZodModel, ZString, gte, max_len, min_len, trim
 from api.common.zod import uuid as zuuid
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
@@ -53,8 +54,6 @@ class CompleteSignedUploadSchema(ZodModel):
   upload_id: Annotated[ZString, zuuid()]
   file_name: Annotated[ZString, trim(), min_len(1), max_len(255)]
   mime_type: Annotated[ZString, trim(), min_len(1), max_len(120)]
-  matched_transaction_id: Annotated[ZString, zuuid()] | None = OMIT
-  skip_extraction: ZBool = OMIT
 
 
 def _rate_limited(limit: InboxLimitResult) -> Response:
@@ -124,14 +123,6 @@ def _signed_upload_failure(error: BaseException, ctx: ExtensionContext, step: st
   return error_response_from_code("INBOX_UPLOAD_FAILED", error_log, request_id=ctx.request_id, reason=reason)
 
 
-async def _tx_in_company(ctx: ExtensionContext, transaction_id: str) -> tuple[bool, dict[str, Any] | None]:
-  """Whether the transaction belongs to this company, and the read's error."""
-  fetched = await repository.fetch(
-    ctx.session, "SELECT id FROM transactions WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)", {"id": transaction_id, "c": ctx.company_id}
-  )
-  return fetched.first is not None, fetched.error
-
-
 # ── POST /upload ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -146,10 +137,6 @@ async def upload(request: Request, ctx: ExtensionContext | None) -> Response:
 
   form = await request.form()
   file = _form_file(form)
-  raw_tx = form.get("matched_transaction_id")
-  matched_transaction_id = raw_tx if isinstance(raw_tx, str) and raw_tx else None
-  # Opt-out of the built-in extraction: an agent with its own pipeline uploads, then PUTs /items/:id/extracted-data.
-  skip_extraction = form.get("skip_extraction") in ("true", "1")
 
   if file is None:
     return error_response_from_code("INBOX_UPLOAD_NO_FILE", error_log)
@@ -157,14 +144,6 @@ async def upload(request: Request, ctx: ExtensionContext | None) -> Response:
     return _too_large()
   if (file.content_type or "") not in pipeline.UPLOAD_ALLOWED_MIME_TYPES:
     return _unsupported(file.content_type)
-
-  # The transaction must belong to this company before the extraction budget is spent.
-  if matched_transaction_id:
-    found, tx_error = await _tx_in_company(ctx, matched_transaction_id)
-    if tx_error is not None:
-      return respond({"error": tx_error.get("message")}, 500)
-    if not found:
-      return error_response_from_code("INBOX_UPLOAD_TX_NOT_IN_COMPANY", error_log)
 
   try:
     buffer = await file.read()
@@ -176,8 +155,8 @@ async def upload(request: Request, ctx: ExtensionContext | None) -> Response:
       {"name": file.filename or "", "buffer": buffer, "type": file.content_type or ""},
       "upload",
       None,
-      matched_transaction_id,
-      {"skipExtraction": skip_extraction, "deferExtraction": True},
+      None,
+      {"deferExtraction": True},
     )
     # How it came in (best effort, never fails the upload).
     await record_document_arrival(
@@ -242,7 +221,7 @@ async def _find_inbox_item_for_document(ctx: ExtensionContext, document_id: str)
     {"c": ctx.company_id, "d": document_id},
   )
   if fetched.error is not None:
-    raise RuntimeError(f"Completed-upload lookup failed: {fetched.error.get('message')}")
+    raise db_error(fetched.error, "Completed-upload lookup failed")
   row = fetched.first
   if row is None:
     return None
@@ -269,19 +248,10 @@ async def upload_complete(request: Request, ctx: ExtensionContext | None) -> Res
   except ValidationFailed as failed:
     return failed.response
   upload_id, file_name, mime_type = body.upload_id, body.file_name, body.mime_type
-  matched_transaction_id = body.matched_transaction_id
-  skip_extraction = body.skip_extraction is True
 
   # The declared type drives the magic-byte check on completion, so it is gated like the multipart file type.
   if mime_type not in pipeline.UPLOAD_ALLOWED_MIME_TYPES:
     return _unsupported(mime_type, ctx.request_id, named=True)
-
-  if matched_transaction_id:
-    found, tx_error = await _tx_in_company(ctx, matched_transaction_id)
-    if tx_error is not None:
-      return error_response(tx_error, error_log, request_id=ctx.request_id)
-    if not found:
-      return error_response_from_code("INBOX_UPLOAD_TX_NOT_IN_COMPANY", error_log, request_id=ctx.request_id)
 
   try:
     # Idempotent: the document id IS the upload id.
@@ -309,8 +279,8 @@ async def upload_complete(request: Request, ctx: ExtensionContext | None) -> Res
       {"name": file_name, "buffer": completed.buffer, "type": mime_type},
       "upload",
       None,
-      matched_transaction_id,
-      {"skipExtraction": skip_extraction, "deferExtraction": True},
+      None,
+      {"deferExtraction": True},
     )
     await record_document_arrival(
       ctx.session,

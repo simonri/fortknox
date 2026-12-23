@@ -1,6 +1,6 @@
 """Ports of the invoice-inbox upload suites (src/extensions/general/invoice-inbox/__tests__): upload-signed-route
-(18 cases), upload-page-count-gate (5 cases; the it.each rows parametrized), sandbox-skip-extraction (5
-at f55bc8614) and retry-extraction (12).
+(15 cases at f55bc8614, the two removed 401 cases kept), upload-page-count-gate (6; the it.each rows parametrized),
+sandbox-skip-extraction (5) and retry-extraction (12).
 
 The TS mocked extractInvoiceFields (the model call), hasCapability, getAiStatus, the inbox quota and, per suite, the
 document service or the pipeline; the same seams are monkeypatched here. Uploads otherwise archive for real (into the
@@ -28,10 +28,8 @@ from api.rate_limit.inbox import InboxLimitResult
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices import upload_and_extract as pipeline
 from api.supplier_invoices.extract_invoice_fields import empty_result
-from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, replica
-from api.tests.fixtures.pg import insert_company, insert_user
+from api.tests.banking.conftest import insert_document, insert_inbox_item, replica
 from api.tests.fixtures.receipt_images import receipt_image
-from api.tests.port_manifest import behind_pin
 from api.tests.purchasing.conftest import fetch_row
 from api.tests.purchasing.inbox_harness import Quota, body_of, make_ctx, make_request, multipart_request, quota, route
 from sqlalchemy import text
@@ -125,6 +123,22 @@ class TestDetectedReceiptMimePropagation:
     assert ingested[0]["mime_type"] == "image/jpeg"
 
 
+class TestTheMailADocumentCameWithReachesItsReading:
+  @pytest.mark.parametrize("deferred", [False, True])
+  async def test_passes_the_subject_and_received_time_to_the_extraction(
+    self, session: AsyncSession, company: UUID, user: User, ai: Ai, deferred: bool
+  ) -> None:
+    file = {"name": "invoice.jpg", "buffer": receipt_image("jpeg"), "type": "image/jpeg"}
+    mail = {"from": "billing@example.com", "subject": "Your invoice of Nov 7, 2026", "receivedAt": "2026-11-07T07:41:00.000Z"}
+    await pipeline.upload_and_extract(session, str(user.id), str(company), file, "email", mail, None, {"deferExtraction": deferred})
+    assert [call["email_context"] for call in ai.calls] == [{"subject": "Your invoice of Nov 7, 2026", "receivedAt": "2026-11-07T07:41:00.000Z"}]
+
+  async def test_gives_an_upload_without_a_mail_no_email_context(self, session: AsyncSession, company: UUID, user: User, ai: Ai) -> None:
+    file = {"name": "receipt.jpg", "buffer": receipt_image("jpeg"), "type": "image/jpeg"}
+    await pipeline.upload_and_extract(session, str(user.id), str(company), file, "upload")
+    assert [call["email_context"] for call in ai.calls] == [{"subject": None, "receivedAt": None}]
+
+
 def upload_req(pdf: bytes, name: str, **fields: str) -> Any:
   return multipart_request("/upload", {"file": (name, pdf, "application/pdf"), **fields})
 
@@ -166,15 +180,40 @@ class TestStagedExtractionPageCountGate:
     assert row["status"] == "received"
     assert "pages" not in row["extracted_data"]
 
-  async def test_honors_client_side_skip_extraction_synchronously_with_skip_reason_client_opt_out(
-    self, session: AsyncSession, company: UUID, user: User, ai: Ai
+
+class TestDeferredWorkerKeepsAPersonsPurchaseCategory:
+  async def test_carries_a_choice_made_while_the_row_waited_onto_the_flipped_reading(
+    self, session: AsyncSession, company: UUID, user: User, ai: Ai, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    choice = {"code": "expense.office.supplies", "source": "person", "set_at": "2026-10-15T09:00:00.000Z", "set_via": "dashboard"}
+    proposed: list[tuple[str, str, str]] = []
+
+    async def extract_while_a_person_chooses(**kwargs: Any) -> dict[str, Any]:
+      ai.calls.append(kwargs)
+      chosen = await session.execute(
+        text("UPDATE invoice_inbox_items SET extracted_data = CAST(:d AS jsonb) WHERE company_id = :c AND status = 'processing'"),
+        {"d": json.dumps({"totals": {"total": 1}, "purchaseCategory": choice}), "c": company},
+      )
+      assert chosen.rowcount == 1
+      return {"data": empty_result(), "rawText": "ok"}
+
+    async def propose(_session: Any, company_id: Any, item_id: Any, _log: Any = None) -> None:
+      proposed.append((str(company_id), str(item_id), (await item_of(session, str(item_id)))["status"]))
+
+    monkeypatch.setattr(purchasing, "extract_invoice_fields", extract_while_a_person_chooses)
+    monkeypatch.setattr(agent_service, "propose_bank_match_for_inbox_item", propose)
+
     ctx, _, _ = make_ctx(session, company, user.id)
-    response = await route("POST", "/upload")(upload_req(make_pdf(1), "1-page.pdf", skip_extraction="true"), ctx)
-    data = body_of(response)["data"]
-    assert ai.calls == []
-    assert (data["status"], data["extraction_skipped"], data["skip_reason"]) == ("received", True, "client_opt_out")
-    assert (await item_of(session, data["inbox_item_id"]))["status"] == "received"
+    response = await route("POST", "/upload")(upload_req(make_pdf(6), "6-page.pdf"), ctx)
+    assert response.status_code == 200
+    item_id = body_of(response)["data"]["inbox_item_id"]
+    row = await item_of(session, item_id)
+    assert row["status"] == "received"
+    assert row["extracted_data"]["purchaseCategory"] == choice
+    # The rest is the fresh reading, not the one that stood there.
+    assert row["extracted_data"]["totals"] == empty_result()["totals"]
+    # Then the bank is checked for the item's payment, once the row is flipped.
+    assert proposed == [(str(company), item_id, "received")]
 
 
 # ── sandbox-skip-extraction.test.ts ──────────────────────────────────────────────────────────────────────────────
@@ -535,26 +574,10 @@ class TestUploadComplete:
     assert (response.status_code, body_of(response)["error"]["code"]) == (400, "INBOX_UPLOAD_UNSUPPORTED_TYPE")
     assert signed.complete_calls == []
 
-  @behind_pin(
-    "files",
-    "src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts",
-    "the pin drops INBOX_UPLOAD_TX_NOT_IN_COMPANY from the registry and this case (platform.delta.06)",
-  )
-  async def test_rejects_a_matched_transaction_id_outside_the_company_before_touching_storage(
-    self, session: AsyncSession, company: UUID, user: User, signed: Signed
-  ) -> None:
-    other_user = await insert_user(session)
-    other = await insert_company(session, other_user)
-    foreign = str(await insert_transaction(session, other, other_user))
-    response = await self.complete(session, company, user, complete_body(matched_transaction_id=foreign))
-    assert (response.status_code, body_of(response)["error"]["code"]) == (400, "INBOX_UPLOAD_TX_NOT_IN_COMPANY")
-    assert signed.complete_calls == []
-
   async def test_archives_through_the_reservation_and_joins_the_multipart_pipeline(
     self, session: AsyncSession, company: UUID, user: User, signed: Signed, quota: Quota
   ) -> None:
-    tx_id = str(await insert_transaction(session, company, user.id))
-    response = await self.complete(session, company, user, complete_body(matched_transaction_id=tx_id, skip_extraction=True))
+    response = await self.complete(session, company, user, complete_body())
     assert response.status_code == 200
     assert body_of(response)["data"] == signed.pipeline_result
     # The complete step never spends quota: create already did.
@@ -578,8 +601,8 @@ class TestUploadComplete:
         {"name": "faktura.pdf", "buffer": signed.buffer, "type": "application/pdf"},
         "upload",
         None,
-        tx_id,
-        {"skipExtraction": True, "deferExtraction": True},
+        None,
+        {"deferExtraction": True},
       )
     ]
 
