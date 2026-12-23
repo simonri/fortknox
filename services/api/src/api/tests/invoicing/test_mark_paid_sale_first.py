@@ -146,3 +146,32 @@ async def test_a_payment_date_in_a_locked_period_books_neither_the_sale_nor_the_
   error = res.json()["error"]
   assert (error["code"], error["details"]["sale_first"], error["details"]["invoice_id"]) == ("PERIOD_LOCKED", True, str(inv))
   assert await entry_count(session, company) == 0
+
+
+def row(account: str, debit: float, credit: float) -> dict[str, Any]:
+  return {"account_number": account, "debit_amount": debit, "credit_amount": credit}
+
+
+@pytest.mark.parametrize(
+  ("lines", "sale_first"),
+  [
+    pytest.param([row("1930", 999.75, 0), row("1510", 0, 999.75)], True, id="rows_clearing_1510_book_the_sale_first"),
+    pytest.param([row("1930", 999.75, 0), row("3001", 0, 799.8), row("2611", 0, 199.95)], False, id="rows_booking_the_revenue_carry_the_sale"),
+  ],
+)
+async def test_hand_made_rows_book_the_sale_first_only_when_they_clear_the_receivable(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch, lines: list[dict[str, Any]], sale_first: bool
+) -> None:
+  await deferring_company(session, monkeypatch, company, user)
+  inv = await ore_invoice(session, company, user)
+  res = await client.post(f"/invoices/{inv}/mark-paid", json={"payment_date": "2026-10-01", "lines": lines})
+  assert res.status_code == 200, res.text
+  assert ("sale_journal_entry_id" in res.json(), await entry_count(session, company)) == (sale_first, 2 if sale_first else 1)
+  revenue = await session.scalar(
+    text("""
+      SELECT sum(l.credit_amount - l.debit_amount) FROM journal_entry_lines l
+        JOIN journal_entries je ON je.id = l.journal_entry_id WHERE je.company_id = :c AND l.account_number = '3001'
+    """),
+    {"c": company},
+  )
+  assert revenue == Decimal("799.80")

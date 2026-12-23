@@ -1191,7 +1191,7 @@ stubs,api.invoices.due_date.invoice_terms_for,done,ported whole: services/api/sr
 files,src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,done,services/api/src/api/tests/invoicing/test_mark_paid_carried.py
 tests,src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,done,cases 8/8 (test_mark_paid_carried.py)
 files,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_mark_paid_sale_first.py
-tests,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,cases 4/4 (test_mark_paid_sale_first.py; plus 2 over the ledger)
+tests,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,cases 4/4 (test_mark_paid_sale_first.py; plus 4 over the ledger)
 files,src/lib/invoices/sale-first.ts,done,services/api/src/api/invoices/sale_first.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
 files,src/lib/invoices/refund-credit-note.ts,done,services/api/src/api/invoices/refund_credit_note.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
 files,src/lib/invoices/credit-note-refund-plan.ts,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03

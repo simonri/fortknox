@@ -439,7 +439,7 @@ src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,9,255,
 src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,7,152,done,delta b0b481b9d..f55bc8614: +57/-0; cases 7/7 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
 src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,test,invoicing,8,173,done,cases 8/8 (test_mark_paid_carried.py)
 src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,51,1705,done,delta b0b481b9d..f55bc8614: +483/-14; cases 51/51 (test_mark_paid_route.py)
-src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,test,invoicing,4,187,done,cases 4/4 (test_mark_paid_sale_first.py; plus 2 over the ledger)
+src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,test,invoicing,4,187,done,cases 4/4 (test_mark_paid_sale_first.py; plus 4 over the ledger)
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,28,925,delta,delta b0b481b9d..f55bc8614: +308/-1; cases 19/19 (test_mark_sent_route.py; issuance and the credit note run for real)
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,delta,delta b0b481b9d..f55bc8614: +4/-4; cases 18/18 (test_pdf_route.py; the template is a spy there and pinned by tests/parity/invoicing/test_parity_invoice_pdf.py)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,18,418,delta,delta b0b481b9d..f55bc8614: +121/-0; cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
