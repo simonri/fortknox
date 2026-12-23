@@ -335,7 +335,10 @@ class TestLinkRotRutPayoutVoucher:
     await session.execute(set_method, {"c": company.company_id, "u": company.user_id, "m": "cash"})
 
     own_source = await seed_voucher(session, company, (Line("1930", debit_amount=3750), *share), "invoice_cash_payment")
-    other_account = await seed_voucher(session, company, (Line("1930", debit_amount=3750), Line("3001", credit_amount=3000), Line("2440", credit_amount=750)))
+    # The share booked in full, with another cost on the same verifikat.
+    other_account = await seed_voucher(
+      session, company, (Line("1930", debit_amount=3750), *share, Line("5410", debit_amount=100), Line("2440", credit_amount=100))
+    )
     other_amount = await seed_voucher(session, company, (Line("1930", debit_amount=3749), Line("3740", debit_amount=1), *share))
     for voucher_id in (own_source, other_account, other_amount):
       assert (await link(session, company.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
