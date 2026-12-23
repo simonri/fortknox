@@ -15,12 +15,10 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, set_settings, tx
-from api.tests.banking.categorize_fakes import posted_entry
-from api.tests.banking.conftest import fetch_row, refuse, replica
+from api.tests.banking.categorize_core_world import Core, behind_categorize_core, core, mute_propagation, race, set_settings, tx
+from api.tests.banking.conftest import fetch_row, refuse
 from api.tests.ledger.conftest import insert_account, insert_period
 from api.transactions.categorize_core import categorize_matched_transaction
-from sqlalchemy import text
 
 pytestmark = pytest.mark.asyncio
 __all__ = ["core"]
@@ -223,20 +221,3 @@ async def test_uses_a_company_scoped_cas_and_stornos_a_concurrent_loser(world: C
   # The guarded update matched on id, company and the NULL pointer observed: the winner's link stands.
   stored = await fetch_row(world.session, "transactions", UUID(tx_id))
   assert stored["journal_entry_id"] == winner
-
-
-async def race(c: Core, monkeypatch: pytest.MonkeyPatch, tx_id: str) -> UUID:
-  """A concurrent categorization: after our read, another request links the row to its own posted verifikat."""
-  from api.transactions import categorize_core as core_module
-
-  winner = await posted_entry(c.session, c.company, c.user, [("2013", 479, 0), ("1930", 0, 479)])
-  faked_create = core_module.create_transaction_journal_entry
-
-  async def create_then_lose(*args: Any) -> Any:
-    entry = await faked_create(*args)
-    async with replica(c.session):
-      await c.session.execute(text("UPDATE transactions SET journal_entry_id = :je WHERE id = :id"), {"je": winner, "id": UUID(tx_id)})
-    return entry
-
-  monkeypatch.setattr(core_module, "create_transaction_journal_entry", create_then_lose)
-  return winner
