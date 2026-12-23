@@ -1,11 +1,11 @@
-"""Re-record the parity pins of bookkeeping.api.18 part 1.
+"""Re-record the parity pins of bookkeeping.api.18.
 
   docs/port/tools/parity/setup.sh                             # once: the Accounted copy and node_modules
   python3 docs/port/tools/parity/record_bookkeeping_api18.py  # writes the *.expected.json.gz files
 
 Covers posting/evidence.ts (cleanBusinessEventEvidence over valid, invalid and oversized fields, jsonbTextBytes),
-posting/categories.ts (isBusinessEventCategory over every key and purchase code) and posting/mode.ts. The grids are
-fixed, so a re-record against the same Accounted commit reproduces the files byte for byte.
+posting/categories.ts (isBusinessEventCategory over every key and purchase code), posting/mode.ts and posting/project.ts
+(projectBusinessEvent over every source type, with and without a source id and an import batch). The grids are fixed, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
 import re
@@ -52,11 +52,20 @@ def main() -> None:
   keys = re.findall(r"key: '([a-z._]+)'", (ACCOUNTED / posting / "categories.ts").read_text())
   codes = re.findall(r"^  '([a-z._]+)',$", (ACCOUNTED / "src/lib/categories/purchase-categories.ts").read_text(), re.M)
   categories: list[object] = [*keys, *codes, *(f"{key}.saas" for key in keys), *(code + ".x" for code in codes), *(c.replace(".", "_") for c in keys)]
+  kinds = (ACCOUNTED / posting / "kinds.ts").read_text()
+  source_types = re.findall(r"^  ([a-z_]+): '[a-z_.]+',$", kinds, re.M)
+  entries: list[object] = [
+    {"id": "je-1", "source_type": source_type, "source_id": source_id, "entry_date": "2025-03-14", **batch}
+    for source_type in [*source_types, "from_the_future", ""]
+    for source_id in (OP, None, "")
+    for batch in ({}, {"import_batch_id": None}, {"import_batch_id": OP})
+  ]
   recordings: list[tuple[str, str, str, list[list[object]]]] = [
     (f"{posting}/evidence.ts", "cleanBusinessEventEvidence", "clean_business_event_evidence", [[raw] for raw in EVENT_FIELDS]),
     (f"{posting}/evidence.ts", "jsonbTextBytes", "jsonb_text_bytes", [[value] for value in JSON_VALUES]),
     (f"{posting}/categories.ts", "isBusinessEventCategory", "is_business_event_category", [[value] for value in [*categories, None, 42, ""]]),
     (f"{posting}/mode.ts", "postingEventsMode", "posting_events_mode", [[{"POSTING_EVENTS": mode}] for mode in MODES]),
+    (f"{posting}/project.ts", "projectBusinessEvent", "project_business_event", [[entry] for entry in entries]),
   ]
   with tempfile.TemporaryDirectory() as directory:
     for module, export, name, cases in recordings:

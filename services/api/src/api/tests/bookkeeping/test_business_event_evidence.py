@@ -1,5 +1,5 @@
 """Port of the "business event evidence" cases of src/lib/posting/__tests__/evidence-and-projection.test.ts against
-api.bookkeeping.business_event_evidence. The projection cases come with posting/project.ts."""
+api.bookkeeping.business_event_evidence. The projection cases are in test_business_event_projection.py."""
 
 import json
 from decimal import Decimal

@@ -1,12 +1,13 @@
-"""bookkeeping.api.18 part 1 against Node (docs/port/tools/parity/record_bookkeeping_api18.py): a business event's
-evidence (posting/evidence.ts), its categories (posting/categories.ts) and the POSTING_EVENTS switch (posting/mode.ts)."""
+"""bookkeeping.api.18 against Node (docs/port/tools/parity/record_bookkeeping_api18.py): a business event's
+evidence (posting/evidence.ts), its categories (posting/categories.ts), the POSTING_EVENTS switch (posting/mode.ts) and the
+read-side projection (posting/project.ts)."""
 
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.bookkeeping import business_event_evidence, posting_categories, posting_mode
+from api.bookkeeping import business_event_evidence, business_event_projection, posting_categories, posting_mode
 
 
 def plain(value: Any) -> Any:
@@ -35,6 +36,7 @@ def exact(value: Any) -> Any:
     (business_event_evidence.jsonb_text_bytes, "jsonb_text_bytes"),
     (posting_categories.is_business_event_category, "is_business_event_category"),
     (posting_mode.posting_events_mode, "posting_events_mode"),
+    (business_event_projection.project_business_event, "project_business_event"),
   ],
 )
 def test_matches_ts(parity_fixture: Any, assert_parity: Any, port: Callable[..., Any], name: str) -> None:
