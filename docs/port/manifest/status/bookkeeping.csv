@@ -1848,3 +1848,13 @@ stubs,web:apps/web/src/components/rules/HandWrittenRules.tsx,done,ported by book
 stubs,web:apps/web/src/components/rules/BookingBlockNotice.tsx,done,ported by bookkeeping.web.11: apps/web/src/components/rules/BookingBlockNotice.tsx
 stubs,web:apps/web/src/components/bookkeeping/year-end/StatementReconciliationPanel.tsx,done,ported by bookkeeping.web.11: apps/web/src/components/bookkeeping/year-end/StatementReconciliationPanel.tsx
 chunks,bookkeeping.web.11,done,7 of 7 file rows closed (3 ported early by delta.07 and web.10); cases 5/5; the web copy of lib/booking-review/match.ts runs its matching cases, the proposals ones are server only
+files,tests/pg/accrual-installment-commit.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_accrual_installment_commit.py; cases 21/22 (the service_role case is the same call as the first: a session without a signed-in user)
+tests,tests/pg/accrual-installment-commit.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_accrual_installment_commit.py; cases 21/22 (the service_role case is the same call as the first: a session without a signed-in user)
+files,tests/pg/bank-balance-facts.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_balance_facts.py; cases 5/5 (the check over the real books is needs_stub: api.reports.service.generate_trial_balance)
+tests,tests/pg/bank-balance-facts.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_balance_facts.py; cases 5/5 (the check over the real books is needs_stub: api.reports.service.generate_trial_balance)
+files,tests/pg/bulk-book-commit-attribution.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bulk_book_commit_attribution.py; cases 4/4
+tests,tests/pg/bulk-book-commit-attribution.pg.test.ts,done,services/api/src/api/tests/banking/test_pg_bulk_book_commit_attribution.py; cases 4/4
+files,tests/pg/commit-journal-entry-event-outbox.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
+tests,tests/pg/commit-journal-entry-event-outbox.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
+files,tests/pg/delete-empty-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
+tests,tests/pg/delete-empty-fiscal-period.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_delete_empty_fiscal_period.py; cases 12/13 (the EXECUTE grants case dropped: a Python function has none)
