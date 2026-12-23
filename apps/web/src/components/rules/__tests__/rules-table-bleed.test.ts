@@ -7,13 +7,11 @@
  * well inside the gutter.
  *
  * Fortknox: port of src/components/rules/__tests__/rules-table-bleed.test.ts (bookkeeping.delta.08). The sources are
- * formatted by biome (double quotes). BookingBlocks is a render-null stub until bookkeeping.web.11 ports it; its case
- * runs once that chunk is closed.
+ * formatted by biome (double quotes).
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ownerAtPin } from "@/routes/_app/-source-pins";
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -24,22 +22,14 @@ describe("Regler table scrollers", () => {
     expect(container).toContain("px-4 pb-8 pt-4 md:px-6");
   });
 
-  const bleeds = (file: string) => {
+  it.each([
+    "src/components/rules/RulesList.tsx",
+    "src/components/rules/BookingBlocks.tsx",
+  ])("%s bleeds no further than the page padding", (file) => {
     const src = read(file);
     expect(src).toContain(
       'className={cn(LIST_BLEED_CLASS, "overflow-x-auto")}',
     );
     expect(src).not.toMatch(/className="[^"]*-mx-5/);
-  };
-
-  it("src/components/rules/RulesList.tsx bleeds no further than the page padding", () => {
-    bleeds("src/components/rules/RulesList.tsx");
   });
-
-  it.skipIf(!ownerAtPin("bookkeeping.web.11"))(
-    "src/components/rules/BookingBlocks.tsx bleeds no further than the page padding",
-    () => {
-      bleeds("src/components/rules/BookingBlocks.tsx");
-    },
-  );
 });

@@ -1,5 +1,6 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
   type InvoiceBookingMoment,
@@ -26,6 +27,12 @@ vi.mock("use-intl", () => ({
 vi.mock("@/components/ui/account-number", () => ({
   AccountNumber: ({ number }: { number: string }) => number,
 }));
+
+/** BookingBlockNotice reads the blocks with TanStack Query, which needs its client where SWR did not. */
+const renderToStaticMarkup = (node: ReactElement) =>
+  renderMarkup(
+    createElement(QueryClientProvider, { client: new QueryClient() }, node),
+  );
 
 function makeSupplier(overrides: Partial<Supplier> = {}): Supplier {
   return {
