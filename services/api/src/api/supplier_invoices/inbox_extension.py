@@ -4,8 +4,7 @@ module, enabled per deployment through api.integrations, PLAN 4.8).
 
 Served by the /extensions/ext dispatcher at /extensions/ext/invoice-inbox/<path>. The handlers live by group:
 api.supplier_invoices.inbox_upload_routes (manual and signed uploads, attach, retry), inbox_item_routes (the item
-workqueue, booking, purchases, received-mail history), inbox_address_routes (the shared address and the custom
-domains) and inbox_inbound_route (the inbound mail webhook).
+workqueue, booking, purchases, received-mail history), inbox_address_routes (the shared address) and inbox_inbound_route (the inbound mail webhook).
 """
 
 from collections.abc import AsyncIterator
@@ -100,10 +99,6 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="POST", path="/items/:id/retry-extraction", handler=_writer(uploads.retry_extraction)),
     ApiRouteDefinition(method="GET", path="/inbox/address", handler=addresses.inbox_address),
     ApiRouteDefinition(method="POST", path="/inbox/rotate", handler=addresses.rotate_inbox),
-    ApiRouteDefinition(method="GET", path="/inbox/domain", handler=addresses.get_domain),
-    ApiRouteDefinition(method="POST", path="/inbox/domain", handler=addresses.claim_domain),
-    ApiRouteDefinition(method="POST", path="/inbox/domain/verify", handler=addresses.verify_domain),
-    ApiRouteDefinition(method="DELETE", path="/inbox/domain", handler=addresses.remove_domain),
     ApiRouteDefinition(method="POST", path="/inbound", handler=inbound_route.inbound, skip_auth=True),
     ApiRouteDefinition(method="GET", path="/inbound-history", handler=items.inbound_history),
     ApiRouteDefinition(method="DELETE", path="/items/:id", handler=_writer(items.delete_item)),

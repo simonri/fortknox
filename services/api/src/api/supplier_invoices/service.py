@@ -120,23 +120,6 @@ async def rename_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   raise PortStub("function:rename_company_inbox")
 
 
-async def claim_custom_domain(session: AsyncSession, company_id: UUID, user_id: UUID, raw_domain: str) -> dict[str, Any]:
-  """POST /extensions/invoice-inbox/inbox/domain with claimCustomDomain (src/extensions/general/invoice-inbox/index.ts
-  and lib/custom-domains.ts): claim `raw_domain` as the company's custom inbound domain. Owner/admin only: anyone else
-  gets {ok: False, status: 403, error: 'Behörighet saknas.'} and no company_inbound_domains row is written (the route's
-  isCompanyAdmin check, plus the company_inbound_domains_insert policy Fortknox does not have). On success
-  {ok: True, data: <the row>}; the other refusals keep the TS's status and Swedish error. Ported by purchasing.api.02
-  over api.supplier_invoices.custom_domains."""
-  from api.supplier_invoices import custom_domains
-
-  if not await custom_domains.is_company_admin(session, user_id, company_id):
-    return {"ok": False, "status": 403, "error": "Behörighet saknas."}
-  result = await custom_domains.claim_custom_domain(session, company_id, raw_domain)
-  if result.ok:
-    return {"ok": True, "data": result.data}
-  return {"ok": False, "status": result.status, "error": result.error}
-
-
 async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:
   """src/extensions/general/invoice-inbox/lib/extract-invoice-fields.ts fetchOwnCompanyIdentity: the company's name
   and org number for the extraction's own-company guard (`{orgNumber, name, companyId}`, nulls on any failure, never

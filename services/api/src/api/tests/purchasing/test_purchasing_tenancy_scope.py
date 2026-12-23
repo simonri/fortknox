@@ -75,7 +75,7 @@ _TABLES = (
 
 
 def test_the_route_tables_are_not_empty() -> None:
-  assert len(WRITE_ROUTES) > 40
+  assert len(WRITE_ROUTES) > 35
   assert len(ID_ROUTES) > 30
   assert {"/supplier-invoices", "/expense-claims", "/mileage/trips", f"{_INBOX}/items"} <= set(LIST_ROUTES)
 
@@ -215,9 +215,6 @@ _NOT_WRITE_GATED = {
   ("POST", "/supplier-invoices/{invoice_id}/approve"),
   # company_inboxes' owner/admin policies: the address routes' admin gate (test_invoice_inbox_address_routes.py).
   ("POST", f"{_INBOX}/inbox/rotate"),
-  ("POST", f"{_INBOX}/inbox/domain"),
-  ("POST", f"{_INBOX}/inbox/domain/verify"),
-  ("DELETE", f"{_INBOX}/inbox/domain"),
 }
 
 

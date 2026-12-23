@@ -216,12 +216,10 @@ class Settings(BaseSettings):
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
   # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
-  # mail and manages custom inbound domains, and the Svix secret the /inbound webhook is signed with (Accounted's
-  # RESEND_API_KEY and RESEND_INBOUND_WEBHOOK_SECRET). Custom inbound domains stay off unless exactly "true"
-  # (INBOX_CUSTOM_DOMAINS_ENABLED, a product decision of 2026-07-02).
+  # mail, and the Svix secret the /inbound webhook is signed with (Accounted's RESEND_API_KEY and
+  # RESEND_INBOUND_WEBHOOK_SECRET).
   RESEND_API_KEY: str = ""
   RESEND_INBOUND_WEBHOOK_SECRET: str = ""
-  INBOX_CUSTOM_DOMAINS_ENABLED: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a

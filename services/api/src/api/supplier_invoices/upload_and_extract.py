@@ -36,10 +36,11 @@ from api.common.zod import compile_js_regex, js_trim
 from api.companies import capabilities
 from api.companies.entitlement_keys import CAPABILITY
 from api.documents import repository
+from api.documents.inbox_item_state import WHERE_INBOX_ITEM_FREE, is_inbox_item_taken, item_stage
 from api.supplier_invoices import service as purchasing
 from api.supplier_invoices.extract_invoice_fields import empty_result
 from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
-from api.supplier_invoices.route_from_arkiv import VOUCHER_TYPES, route_classified_document
+from api.supplier_invoices.route_from_arkiv import VOUCHER_TYPES, put_in_underlag_by_a_person, route_classified_document
 from api.suppliers.match import match_supplier_id
 
 log = create_logger("invoice-inbox")
@@ -146,6 +147,51 @@ def _sanitise_caption(raw: str | None) -> str | None:
   return cleaned or None
 
 
+async def _find_filed_delivery(session: AsyncSession, company_id: str, meta: dict[str, Any], insert_error: dict[str, Any] | None) -> dict[str, Any] | None:
+  """The inbox row another delivery of the same mail attachment already filed. Resend delivers at least once and
+  redelivers a webhook that has not answered within its timeout while the first run is still extracting, so two runs can
+  both pass the webhook's "already filed?" check and meet at the insert. The (company_id, resend_email_id,
+  resend_attachment_id) unique index lets one win; for the other the violation means "already received", not a failure.
+  None for any other error, or when no such row is found, so the caller raises the original error."""
+  if (insert_error or {}).get("code") != "23505" or not meta.get("resendEmailId") or not meta.get("resendAttachmentId"):
+    return None
+  filed = await repository.fetch(
+    session,
+    """
+      SELECT id, status, document_id, extracted_data, matched_supplier_id, matched_transaction_id FROM invoice_inbox_items
+       WHERE company_id = CAST(:c AS uuid) AND resend_email_id = :e AND resend_attachment_id = :a LIMIT 1
+    """,
+    {"c": company_id, "e": meta["resendEmailId"], "a": meta["resendAttachmentId"]},
+  )
+  return pg_row(filed.first) if filed.error is None and filed.first is not None else None
+
+
+def _filed_delivery_result(doc_id: str, item: dict[str, Any]) -> dict[str, Any]:
+  return {
+    "document_id": item.get("document_id") or doc_id,
+    "inbox_item_id": item["id"],
+    "status": item["status"],
+    "extracted_data": item.get("extracted_data"),
+    "matched_supplier_id": item.get("matched_supplier_id"),
+    "matched_transaction_id": item.get("matched_transaction_id"),
+    "extraction_skipped": True,
+    "skip_reason": "duplicate_delivery",
+    "page_count": None,
+    "duplicate": True,
+  }
+
+
+type DuplicateItemState = Literal["booked", "arkiv", "inbox"]
+
+
+def duplicate_item_state(item: dict[str, Any]) -> DuplicateItemState:
+  """Where an inbox item a duplicate upload was folded into stands: booked (a supplier invoice or a verifikat holds it),
+  taken by Arkiv (not underlag, it lives in Dokument) or still in the inbox."""
+  if item_stage(item) == "booked":
+    return "booked"
+  return "arkiv" if item.get("routed_to_arkiv_at") else "inbox"
+
+
 def _now() -> datetime:
   return datetime.now(UTC)
 
@@ -185,8 +231,9 @@ async def upload_and_extract(
   opts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
   """`file` is {name, buffer, type}; `email_meta` {from, subject, receivedAt, messageId, bodyText, resendEmailId,
-  resendAttachmentId, kindHint}; `opts` {skipExtraction, channelMeta: {whatsappMessageId, caption}, actorId,
-  deferExtraction}."""
+  resendAttachmentId, kindHint}; `opts` {skipExtraction, channelMeta: {whatsappMessageId, caption}, channelContext,
+  actorId, deferExtraction}. channelContext is the provenance of a door that is not a chat (a partner delivery): the new
+  row's channel_context when channelMeta is absent; an item adopted for duplicate content keeps its own."""
   upload_source = "email" if source == "email" else "whatsapp" if source == "whatsapp" else "file_upload"
   doc = await document_service.upload_document(
     session,
@@ -220,7 +267,8 @@ async def _process_archived_document_inner(
     adopted_rows = await repository.fetch(
       session,
       """
-        SELECT id, status, extracted_data, matched_supplier_id, matched_transaction_id, kind_hint, created_supplier_invoice_id, created_journal_entry_id
+        SELECT id, status, source, channel_context, created_at, extracted_data, matched_supplier_id, matched_transaction_id, kind_hint,
+               created_supplier_invoice_id, created_journal_entry_id, routed_to_arkiv_at
           FROM invoice_inbox_items WHERE company_id = CAST(:c AS uuid) AND document_id = CAST(:d AS uuid) ORDER BY created_at ASC LIMIT 1
       """,
       {"c": company_id, "d": doc_id},
@@ -236,19 +284,15 @@ async def _process_archived_document_inner(
       hint_after = hint_before
       hint_skipped: str | None = None
       incoming = meta.get("kindHint")
-      still_open = (
-        adopted.get("created_supplier_invoice_id") is None and adopted.get("created_journal_entry_id") is None and adopted.get("matched_transaction_id") is None
-      )
       if incoming is not None and incoming != hint_before:
-        if not still_open:
+        if is_inbox_item_taken(adopted):
           hint_skipped = "consumed"
         else:
           updated = await repository.fetch(
             session,
-            """
+            f"""
               UPDATE invoice_inbox_items SET kind_hint = :h
-               WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)
-                 AND created_supplier_invoice_id IS NULL AND created_journal_entry_id IS NULL AND matched_transaction_id IS NULL
+               WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid){WHERE_INBOX_ITEM_FREE}
               RETURNING id
             """,
             {"h": incoming, "id": adopted["id"], "c": company_id},
@@ -260,6 +304,31 @@ async def _process_archived_document_inner(
             hint_skipped = "consumed"
           else:
             hint_after = incoming
+      # A person uploading again in Underlag their own upload that Arkiv took wants it handled there (crm#1954): the item
+      # comes back, and the routing leaves it (put_in_underlag_by_a_person). Guarded like the hint above: a booking or a
+      # match since wins, and the answer stays where the item is.
+      requeued = False
+      persons_upload = source == "upload" and not opts.get("channelContext") and not opts.get("channelMeta")
+      if (
+        duplicate_item_state(adopted) == "arkiv"
+        and persons_upload
+        and put_in_underlag_by_a_person(adopted, doc.get("upload_source"))
+        and not is_inbox_item_taken(adopted)
+      ):
+        brought_back = await repository.fetch(
+          session,
+          f"""
+            UPDATE invoice_inbox_items SET routed_to_arkiv_at = NULL, routed_doc_type = NULL
+             WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid){WHERE_INBOX_ITEM_FREE}
+            RETURNING id
+          """,
+          {"id": adopted["id"], "c": company_id},
+        )
+        if brought_back.error is not None:
+          log.error("[invoice-inbox] Failed to bring a re-uploaded item back to Underlag:", brought_back.error)
+        else:
+          requeued = len(brought_back.rows) > 0
+      state: DuplicateItemState = "inbox" if requeued else duplicate_item_state(adopted)
       await _history(
         session,
         AppendEventInput(
@@ -277,6 +346,7 @@ async def _process_archived_document_inner(
             "kind_hint_before": hint_before,
             "kind_hint_after": hint_after,
             "kind_hint_skipped": hint_skipped,
+            "requeued_from_arkiv": requeued,
           },
           actor=_actor(source, user_id, opts.get("actorId")),
           occurred_at=_now(),
@@ -294,6 +364,9 @@ async def _process_archived_document_inner(
         "skip_reason": "duplicate_content",
         "page_count": None,
         "duplicate": True,
+        # Where the earlier copy is, so the door that received this one can say so instead of promising a new item (PH 225):
+        # a booked item never shows in Behöver dig, and one Arkiv took is in Dokument.
+        "duplicate_of": {"received_at": adopted.get("created_at"), "state": state},
       }
 
   await _history(
@@ -348,15 +421,20 @@ async def _process_archived_document_inner(
     "correlation_id": correlation_id,
     "matched_transaction_id": matched_transaction_id,
     "whatsapp_message_id": (channel or {}).get("whatsappMessageId"),
-    "channel_context": _jsonb({"channel": "whatsapp", "caption": _sanitise_caption(channel.get("caption"))}) if channel else None,
+    "channel_context": _jsonb({"channel": "whatsapp", "caption": _sanitise_caption(channel.get("caption"))} if channel else opts.get("channelContext")),
   }
 
   if opts.get("deferExtraction") and sync_skip is None:
     # Staged path: extraction WILL call the model, so the row lands as 'processing' and the response goes; the
     # deferred job (or, after a crash, the sweep cron) flips it to 'received'.
-    inbox = await _insert_item(
+    staged = await _insert_item(
       session, {**row_values, "status": "processing", "extracted_data": None, "extraction_skipped": False, "matched_supplier_id": None}
     )
+    if staged.error is not None:
+      filed = await _find_filed_delivery(session, company_id, meta, staged.error)
+      if filed is not None:
+        return _filed_delivery_result(doc_id, filed)
+    inbox = _created(staged)
     result = {
       "document_id": doc_id,
       "inbox_item_id": inbox["id"],
@@ -408,7 +486,7 @@ async def _process_archived_document_inner(
 
   # Supplier match by org-nr, then VAT number, then case-insensitive name (no AI fuzz).
   matched_supplier_id = await match_supplier_id(session, company_id, extracted.get("supplier") or {})
-  inbox = await _insert_item(
+  received = await _insert_item(
     session,
     {
       **row_values,
@@ -418,6 +496,11 @@ async def _process_archived_document_inner(
       "matched_supplier_id": matched_supplier_id,
     },
   )
+  if received.error is not None:
+    filed = await _find_filed_delivery(session, company_id, meta, received.error)
+    if filed is not None:
+      return _filed_delivery_result(doc_id, filed)
+  inbox = _created(received)
 
   await mirror_extraction_to_document(
     session, doc_id, {"data": extracted, "rawText": raw_text, "model": extraction.get("model"), "skipped": skip_reason or extraction.get("skipped")}
@@ -440,7 +523,7 @@ async def _process_archived_document_inner(
 _JSONB_COLUMNS = ("extracted_data", "raw_email_payload", "channel_context")
 
 
-async def _insert_item(session: AsyncSession, values: dict[str, Any]) -> dict[str, Any]:
+async def _insert_item(session: AsyncSession, values: dict[str, Any]) -> repository.Fetched:
   columns = ", ".join(values)
   params = ", ".join(f"CAST(:{k} AS jsonb)" if k in _JSONB_COLUMNS else f":{k}" for k in values)
   binds = {k: (str(v) if isinstance(v, uuid.UUID) else v) for k, v in values.items()}
@@ -449,7 +532,10 @@ async def _insert_item(session: AsyncSession, values: dict[str, Any]) -> dict[st
       binds[key] = uuid.UUID(str(binds[key]))
   if binds.get("email_received_at") is not None and isinstance(binds["email_received_at"], str):
     binds["email_received_at"] = datetime.fromisoformat(binds["email_received_at"].replace("Z", "+00:00"))
-  inserted = await repository.fetch(session, f"INSERT INTO invoice_inbox_items ({columns}) VALUES ({params}) RETURNING *", binds)
+  return await repository.fetch(session, f"INSERT INTO invoice_inbox_items ({columns}) VALUES ({params}) RETURNING *", binds)
+
+
+def _created(inserted: repository.Fetched) -> dict[str, Any]:
   if inserted.error is not None or inserted.first is None:
     raise RuntimeError(f"Failed to create inbox item: {(inserted.error or {}).get('message')}")
   return pg_row(inserted.first)

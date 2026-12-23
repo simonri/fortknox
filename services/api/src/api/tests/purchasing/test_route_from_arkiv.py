@@ -68,7 +68,8 @@ async def item(session: AsyncSession, company: UUID, user: User, document_id: st
   if "extracted_data" in columns and columns["extracted_data"] is not None:
     columns["extracted_data"] = json.dumps(columns["extracted_data"])
   async with replica(session):
-    return str(await insert_inbox_item(session, company, user.id, document_id=UUID(document_id), **columns))
+    # The TS's row names no source; the column's default ('upload') would make it a person's own upload.
+    return str(await insert_inbox_item(session, company, user.id, document_id=UUID(document_id), **{"source": "email", **columns}))
 
 
 async def item_row(session: AsyncSession, item_id: str) -> dict[str, Any]:

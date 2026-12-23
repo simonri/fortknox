@@ -2,8 +2,7 @@
 src/extensions/general/invoice-inbox/index.ts, purchasing.api.02).
 
 Every shared-domain recipient is read (#2181): one mail can name the same inbox under two tags, or two inboxes at
-once. Verified custom domains come after, only when no shared address resolved, and are catch-all by design. Each
-addressed inbox gets the mail's attachments filed (signature-sized inline images ignored, a body-only mail rendered to
+once. Each addressed inbox gets the mail's attachments filed (signature-sized inline images ignored, a body-only mail rendered to
 a PDF underlag, a Gmail "forward as attachment" unwrapped), and one InboundMailReceived history record whatever became
 of it. The fan-out is capped at five inboxes; the rest are recorded as fan_out_capped, never downloaded.
 
@@ -24,7 +23,7 @@ from api.common.js_error import error_message
 from api.common.js_json import js_stringify, to_js_value
 from api.documents import repository
 from api.settings import settings
-from api.supplier_invoices import custom_domains, resend_inbound
+from api.supplier_invoices import resend_inbound
 from api.supplier_invoices import upload_and_extract as pipeline
 from api.supplier_invoices.email_body_underlag import is_signature_image, render_email_body_underlag
 from api.supplier_invoices.inbox_common import check_inbox_quota, extension_log, respond
@@ -73,12 +72,6 @@ async def inbound(request: Request, _ctx: Any) -> Response:
   session: AsyncSession = request.state.async_session
   await set_session_context(session, DBContext(actor_type="system", actor_label="resend-inbound"))
 
-  # Resend pushes domain.* lifecycle events to the same webhook: verification flips without "Kontrollera igen".
-  if event.get("type") == "domain.updated":
-    data = event.get("data") or {}
-    matched = await custom_domains.apply_domain_status_from_webhook(session, {k: data[k] for k in ("id", "status", "records") if k in data})
-    return respond({"data": {"domain_updated": matched}})
-
   if not resend_inbound.is_email_received_event(event):
     return respond({"data": {"ignored": event.get("type")}}, 200)
 
@@ -114,23 +107,12 @@ async def inbound(request: Request, _ctx: Any) -> Response:
       {
         "companyId": str(inbox["company_id"]),
         "inboxId": str(inbox["id"]),
-        "customDomain": False,
         "tags": known,
         "unknownTagCount": unknown_count,
         "kindHint": kind_hint,
         "tagConflict": conflict,
       }
     )
-
-  if not targets:
-    domain_lower = domain.lower()
-    custom = [d for _, d in resend_inbound.parse_recipients(to) if d != domain_lower]
-    if custom:
-      match = await custom_domains.find_company_for_recipient_domains(session, custom)
-      if match is not None:
-        targets.append(
-          {"companyId": match["companyId"], "inboxId": None, "customDomain": True, "tags": [], "unknownTagCount": 0, "kindHint": None, "tagConflict": False}
-        )
 
   deferred_targets = targets[MAX_INBOUND_TARGETS_PER_EMAIL:]
   targets = targets[:MAX_INBOUND_TARGETS_PER_EMAIL]
@@ -521,7 +503,6 @@ async def inbound(request: Request, _ctx: Any) -> Response:
       event_type="InboundMailReceived",
       payload={
         "inbox_id": target["inboxId"],
-        "custom_domain": target["customDomain"],
         "tags": target["tags"],
         "unknown_tag_count": target["unknownTagCount"],
         "kind_hint": target["kindHint"],
@@ -543,7 +524,6 @@ async def inbound(request: Request, _ctx: Any) -> Response:
       event_type="InboundMailReceived",
       payload={
         "inbox_id": target["inboxId"],
-        "custom_domain": target["customDomain"],
         "tags": target["tags"],
         "unknown_tag_count": target["unknownTagCount"],
         "kind_hint": target["kindHint"],

@@ -36,6 +36,19 @@ QUEUE_NEW_WITHIN_MS = 24 * 60 * 60 * 1000
 
 _BATCH = 500
 
+
+def put_in_underlag_by_a_person(item: dict[str, Any], document_upload_source: str | None) -> bool:
+  """A person put it in Underlag by hand (crm#1954): the dashboard's upload door files its item with source 'upload' and
+  no door stamp, which every other door writing source 'upload' sets (Arkiv's queueing, MCP, partner and
+  digital-mailbox deliveries, api.documents.intake_sources). An 'api' document under such an item is an MCP upload from
+  before the MCP tools stamped theirs. The routing leaves such an item in Underlag whatever the model types it: a person
+  filed it to be handled there, and only their own type in Dokument moves it."""
+  if item.get("source") != "upload" or document_upload_source == "api":
+    return False
+  context = item.get("channel_context") or {}
+  return context.get("intake_source") is None and context.get("channel") is None
+
+
 type RouteOutcome = Literal["queued", "requeued", "retyped", "already_queued", "booked", "routed_to_arkiv", "left", "not_found"]
 
 
@@ -132,7 +145,7 @@ async def route_classified_document(
   """routeClassifiedDocument: queue, requeue, retype or route the inbox items of a document Arkiv just classified."""
   docs = await _rows(
     session,
-    """SELECT id::text AS id, user_id::text AS user_id, journal_entry_id::text AS journal_entry_id, extracted_data, created_at
+    """SELECT id::text AS id, user_id::text AS user_id, journal_entry_id::text AS journal_entry_id, extracted_data, created_at, upload_source
          FROM document_attachments WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)""",
     {"id": document_id, "c": company_id},
   )
@@ -141,7 +154,7 @@ async def route_classified_document(
   doc = docs[0]
   items = await _rows(
     session,
-    """SELECT id::text AS id, kind_hint, extracted_data, routed_to_arkiv_at, created_supplier_invoice_id, created_journal_entry_id,
+    """SELECT id::text AS id, source, channel_context, kind_hint, extracted_data, routed_to_arkiv_at, created_supplier_invoice_id, created_journal_entry_id,
               matched_transaction_id
          FROM invoice_inbox_items WHERE company_id = CAST(:c AS uuid) AND document_id = CAST(:d AS uuid)""",
     {"c": company_id, "d": document_id},
@@ -211,6 +224,7 @@ async def route_classified_document(
     if not _consumed(i)
     and not i["routed_to_arkiv_at"]
     and not inbox_saw_a_bill(i["extracted_data"] if i["extracted_data"] is not None else doc["extracted_data"], doc_type)
+    and (decided_by == "human" or not put_in_underlag_by_a_person(i, doc["upload_source"]))
   ]
   if not waiting:
     return "left"

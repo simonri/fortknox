@@ -9,6 +9,7 @@ and hands back the error the way supabase-js did, so the route goes on as the TS
 
 import math
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -17,7 +18,7 @@ from starlette.responses import Response
 
 from api.arkiv import service as arkiv
 from api.audit.processing_history import AppendEventInput, append_processing_history_with_session
-from api.bookkeeping import engine
+from api.bookkeeping import engine, voucher_warnings_guard
 from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.mapping_engine import evaluate_mapping_rules
@@ -25,7 +26,7 @@ from api.bookkeeping.rows import SINGLE_ROW_MESSAGE, pg_row
 from api.bookkeeping.service import bookkeeping_error_response, link_basis_columns
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.transaction_entries import build_transaction_entry_lines
-from api.common.api_schemas.banking import BookInboxItemDirectlySchema, BulkBookInboxSchema
+from api.common.api_schemas.banking import BookInboxItemDirectlySchema, DashboardBulkBookInboxSchema
 from api.common.api_schemas.purchasing import CreateSupplierInvoiceSchema
 from api.common.js_error import error_message
 from api.common.js_json import js_stringify, js_to_number, to_js_value
@@ -58,7 +59,7 @@ from api.supplier_invoices.inbox_common import (
   zod_error_message,
 )
 from api.suppliers.match import match_supplier_id
-from api.transactions import categorize_core, inbox_underlag
+from api.transactions import categorize_core, filed_vat_categorize, inbox_underlag
 from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag
 
 # Received-mail panel window (#2181): 30 days covers "the mail I sent last week"; the hard cap keeps the query bounded.
@@ -725,15 +726,42 @@ async def book_direct(request: Request, ctx: ExtensionContext | None) -> Respons
 
 async def bulk_book(request: Request, ctx: ExtensionContext | None) -> Response:
   """ "Bokför valda" (Modell B): each selected item booked against its matched bank transaction with one shared
-  category + VAT treatment, individual verifikat; ineligible items are skipped, not errored."""
+  category + VAT treatment, individual verifikat; ineligible items are skipped, not errored. An underlag whose booking
+  changes the underlag for a filed momsdeklaration is held back until the person confirms; booked past the warning, it is
+  recorded on its verifikat."""
   if ctx is None:
     return unauthorized()
   try:
-    body = zod_output(await _parsed(request, BulkBookInboxSchema))
+    booking = zod_output(await _parsed(request, DashboardBulkBookInboxSchema))
   except BodyError as e:
     return respond({"error": e.message}, 400)
 
-  result = await categorize_core.bulk_book_matched_inbox_items(ctx.session, ctx.user_id, ctx.company_id, body)
+  confirmed_filed_vat = booking.pop("confirm_filed_vat_period", None)
+  bulk_log = create_logger("invoice-inbox.bulk-book")
+
+  async def ask(transaction_id: str, categorize_input: dict[str, Any], options: dict[str, Any]) -> Mapping[str, Any] | None:
+    return await filed_vat_categorize.filed_period_categorize_warning(
+      ctx.session, ctx.user_id, ctx.company_id, transaction_id, categorize_input, **options, subject="booking", log=bulk_log
+    )
+
+  async def record(journal_entry_id: str, warning: Mapping[str, Any]) -> None:
+    await voucher_warnings_guard.record_voucher_warnings_acknowledged(
+      ctx.session,
+      company_id=ctx.company_id,
+      user_id=ctx.user_id,
+      journal_entry_id=journal_entry_id,
+      warnings=[warning],
+      door="dashboard_inbox_bulk_book",
+      log=bulk_log,
+    )
+
+  result = await categorize_core.bulk_book_matched_inbox_items(
+    ctx.session,
+    ctx.user_id,
+    ctx.company_id,
+    booking,
+    filed_vat=categorize_core.BulkBookInboxFiledVatQuestion(confirmed=confirmed_filed_vat is True, ask=ask, record=record),
+  )
   booked, skipped = result["booked"], result["skipped"]
   return respond({"data": {"booked_count": len(booked), "skipped_count": len(skipped), "booked": booked, "skipped": skipped}})
 

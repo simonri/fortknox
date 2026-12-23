@@ -1,9 +1,9 @@
-"""Ports of inbound-webhook.test.ts (38 cases) and inbound-history-payloads.test.ts (4 cases)
-(src/extensions/general/invoice-inbox/__tests__): POST /inbound, the Resend inbound webhook.
+"""Ports of inbound-webhook.test.ts (at the previous pin, less the custom inbound domain cases removed at f55bc8614)
+and inbound-history-payloads.test.ts (4 cases) (src/extensions/general/invoice-inbox/__tests__): POST /inbound, the Resend inbound webhook.
 
 The TS mocked the Resend calls (verifyInboundWebhook, fetchReceivingEmail, fetchInboundAttachment), uploadAndExtract,
-the Resend domains client, the inbox quota and the history append; the first four are monkeypatched here, the quota by
-the harness, and the history rows are read back from processing_history. Inboxes, custom domains, owners and the rows
+the inbox quota and the history append; the first ones are monkeypatched here, the quota by
+the harness, and the history rows are read back from processing_history. Inboxes, owners and the rows
 the TS queued for its dedupe reads are real rows. The mail-body PDF renders for real (WeasyPrint), as the TS rendered
 it with react-pdf.
 """
@@ -135,10 +135,6 @@ async def other_company(session: AsyncSession, local_part: str) -> tuple[UUID, U
   return company, owner
 
 
-async def custom_domain(session: AsyncSession, company: UUID, domain: str, status: str = "verified") -> None:
-  await session.execute(text("INSERT INTO company_inbound_domains (company_id, domain, status) VALUES (:c, :d, :s)"), {"c": company, "d": domain, "s": status})
-
-
 async def items(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
   rows = await session.execute(text("SELECT * FROM invoice_inbox_items WHERE company_id = :c ORDER BY created_at"), {"c": company})
   return [dict(r) for r in rows.mappings()]
@@ -171,65 +167,10 @@ class TestInbound:
     response = await post(session)
     assert (response.status_code, body_of(response)) == (200, {"data": {"ignored": "email.sent"}})
 
-  async def test_returns_404_when_no_recipient_matches_our_domain_or_a_verified_custom_domain(self, session: AsyncSession, resend: Resend) -> None:
+  async def test_returns_404_when_no_recipient_matches_our_domain(self, session: AsyncSession, resend: Resend) -> None:
     resend.event = received_event(to=["random@contoso.com"])
     response = await post(session)
     assert (response.status_code, body_of(response)) == (404, {"error": "No matching recipient"})
-
-  async def test_routes_mail_on_a_verified_custom_domain_to_its_company_any_local_part(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    await custom_domain(session, company, "hansbolag.example")
-    resend.event = received_event(to=["fakturor@hansbolag.example"], attachments=[])
-    resend.email = {"html": None, "text": RECEIPT_TEXT, "attachments": []}
-    response = await post(session)
-    assert response.status_code == 200
-    # A body-only mail becomes a PDF underlag for the custom-domain company.
-    assert body_of(response)["data"]["reason"] == "email_body"
-    assert resend.uploads[0]["company_id"] == str(company)
-
-  async def test_does_not_carry_a_shared_address_tag_onto_a_custom_domain_match(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    old_company, _ = await other_company(session, "old-inbox-abcd")
-    await session.execute(text("UPDATE company_inboxes SET status = 'deprecated' WHERE company_id = :c"), {"c": old_company})
-    await custom_domain(session, company, "hansbolag.example")
-    resend.event = received_event(to=["old-inbox-abcd+lev@arcim.io", "fakturor@hansbolag.example"], attachments=[])
-    resend.email = {"html": None, "text": RECEIPT_TEXT, "attachments": []}
-    assert (await post(session)).status_code == 200
-    assert resend.uploads[0]["company_id"] == str(company)
-    assert resend.uploads[0]["meta"]["kindHint"] is None
-
-  async def test_does_not_route_mail_for_an_unverified_custom_domain(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    await custom_domain(session, company, "hansbolag.example", status="pending")
-    resend.event = received_event(to=["fakturor@hansbolag.example"])
-    assert (await post(session)).status_code == 404
-    assert resend.uploads == []
-
-  async def test_prefers_the_shared_domain_address_when_both_shared_and_custom_recipients_are_present(
-    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
-  ) -> None:
-    custom_company, _ = await other_company(session, "custom-co-abcd")
-    await custom_domain(session, custom_company, "hansbolag.example")
-    resend.event = received_event(to=["fakturor@hansbolag.example", "acme-ab-x7f2@arcim.io"])
-    assert (await post(session)).status_code == 200
-    assert [u["company_id"] for u in resend.uploads] == [str(company)]
-
-  async def test_applies_domain_updated_events_to_custom_domain_rows(
-    self, session: AsyncSession, company: UUID, resend: Resend, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    await session.execute(
-      text("INSERT INTO company_inbound_domains (company_id, domain, status, resend_domain_id) VALUES (:c, 'hansbolag.example', 'pending', 'rd_1')"),
-      {"c": company},
-    )
-
-    async def resend_request(method: str, path: str, **_: Any) -> Any:
-      assert (method, path) == ("GET", "/domains/rd_1")
-      return resend_inbound.ResendResult(data={"capabilities": {"receiving": "enabled", "sending": "disabled"}})
-
-    monkeypatch.setattr(resend_inbound, "resend_request", resend_request)
-    resend.event = {"type": "domain.updated", "created_at": "", "data": {"id": "rd_1", "status": "verified", "records": [{"type": "MX"}]}}
-    response = await post(session)
-    assert body_of(response) == {"data": {"domain_updated": True}}
-    row = (await session.execute(text("SELECT status, dns_records, verified_at FROM company_inbound_domains WHERE company_id = :c"), {"c": company})).one()
-    assert (row[0], row[1]) == ("verified", [{"type": "MX"}])
-    assert row[2] is not None
 
   async def test_returns_404_when_the_address_is_not_in_company_inboxes(self, session: AsyncSession, resend: Resend) -> None:
     resend.event = received_event(to=["unknown-inbox@arcim.io"])
@@ -630,7 +571,7 @@ class TestInboundHistoryPayloads:
     await post(session)
     record = (await mail_records(session, company))[0]
     assert set(record) - {"_correlation"} == {
-      "inbox_id", "custom_domain", "tags", "unknown_tag_count", "kind_hint", "tag_conflict", "outcome", "attachment_count", "inbox_item_id", "attachments",
+      "inbox_id", "tags", "unknown_tag_count", "kind_hint", "tag_conflict", "outcome", "attachment_count", "inbox_item_id", "attachments",
     }  # fmt: skip
     assert (record["inbox_id"], record["outcome"]) == (acme, "attachments")
     _no_pii(record)

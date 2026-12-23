@@ -15,7 +15,8 @@ Accounted's, verbatim: they reach approvers through pending-operation results an
 """
 
 import calendar
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
@@ -526,6 +527,23 @@ class BulkBookInboxResult(TypedDict):
   skipped: list[dict[str, Any]]
 
 
+type AskFiledVat = Callable[[str, dict[str, Any], dict[str, Any]], Awaitable[Mapping[str, Any] | None]]
+"""(transaction id, the booking's categorize input, the options it is booked with) -> the VoucherWarning, or None."""
+
+
+@dataclass(frozen=True, slots=True)
+class BulkBookInboxFiledVatQuestion:
+  """The dashboard door's question about a momsdeklaration already filed, asked per underlag before it is booked. An
+  underlag whose booking changes the underlag for a filed declaration is held back, skipped with reason filed_vat_period
+  and the warning, until the person has confirmed; booked past it, the booking is recorded on its verifikat (`record`,
+  called with the verifikat and the warning). The approval executor leaves it off: it has nobody to ask."""
+
+  # The person has read the warning and books anyway.
+  confirmed: bool
+  ask: AskFiledVat
+  record: Callable[[str, Mapping[str, Any]], Awaitable[None]]
+
+
 async def _inbox_item(session: AsyncSession, company_id: UUID | str, item_id: str) -> dict[str, Any] | None:
   try:
     async with session.begin_nested():
@@ -561,11 +579,21 @@ def _skip_reason(result: CategorizeCoreResult) -> str:
   return "error"
 
 
-async def bulk_book_matched_inbox_items(session: AsyncSession, user_id: UUID | str, company_id: UUID | str, input_: BulkBookInboxInput) -> BulkBookInboxResult:
+async def bulk_book_matched_inbox_items(
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  input_: BulkBookInboxInput,
+  *,
+  filed_vat: BulkBookInboxFiledVatQuestion | None = None,
+) -> BulkBookInboxResult:
   """bulkBookMatchedInboxItems: book each selected inbox item against its matched bank transaction with one shared
   category + VAT treatment. Items not found, still mid AI extraction ('processing'), already booked, linked to a
   leverantörsfaktura, or without a matched transaction are skipped, never an error ("Bokför valda hoppar över"); a
-  per-item throw (period locked, accounts not in chart) is recorded as a skip with its actionable message."""
+  per-item throw (period locked, accounts not in chart) is recorded as a skip with its actionable message.
+
+  `filed_vat` is the door's half of the filed-momsperiod question (purchasing.delta.05): it is taken but not asked until
+  banking.delta.17 brings this function to f55bc8614."""
   item_ids = input_["item_ids"]
   category = input_["category"]
   notes = input_.get("notes")
