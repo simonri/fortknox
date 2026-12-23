@@ -25,9 +25,6 @@ from api.supplier_invoices import total_first
 from api.tests.bookkeeping.invoice_fakes import fake_invoice_owner_stubs
 from api.tests.bookkeeping.supplier_fakes import fake_supplier_owner_stubs
 from api.tests.platform.api_schemas_helpers import ok
-from api.tests.port_manifest import behind_pin
-
-LINE_VAT_HEAD = behind_pin("files", "src/lib/bookkeeping/invoice-line-amounts.ts", "computeLineVat (invoicing.delta.07)")
 
 
 @pytest.fixture(autouse=True)
@@ -56,10 +53,8 @@ HALF_ORE = [(0.58, 0.25, 0.15), (2.75, 0.06, 0.17), (6.25, 0.06, 0.38), (1.14, 0
 
 
 class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
-  @LINE_VAT_HEAD
   def test_the_invoice_line_rule(self) -> None:
-    compute_line_vat: Any = getattr(line_amounts, "compute_line_vat")  # noqa: B009
-    assert [compute_line_vat(net, rate * 100) for net, rate, _ in HALF_ORE] == [vat for *_, vat in HALF_ORE]
+    assert [line_amounts.compute_line_vat(net, rate * 100) for net, rate, _ in HALF_ORE] == [vat for *_, vat in HALF_ORE]
 
   def test_the_fiktiv_moms_of_a_reverse_charge_purchase_on_both_legs(self) -> None:
     for base, rate, vat in HALF_ORE:
