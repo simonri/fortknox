@@ -210,6 +210,7 @@ async def _insert_header(
   source_type: str,
   source_id: UUID | None,
   reverses_id: UUID | None = None,
+  correction_of_id: UUID | None = None,
   committed_by: UUID | None = None,
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
@@ -226,10 +227,10 @@ async def _insert_header(
     text("""
       INSERT INTO journal_entries
         (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date, description,
-         source_type, source_id, status, reverses_id, committed_by, import_batch_id, source_ordinal, source_content_hash,
+         source_type, source_id, status, reverses_id, correction_of_id, committed_by, import_batch_id, source_ordinal, source_content_hash,
          bank_booking_context, committed_at)
       VALUES (:id, :u, :c, :fp, :number, :series, :entry_date, :description, :source_type, :source_id, 'draft',
-              :reverses_id, :committed_by, :batch,
+              :reverses_id, :correction_of_id, :committed_by, :batch,
               CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN 0 END,
               CASE WHEN CAST(:batch AS uuid) IS NOT NULL THEN repeat('a', 64) END,
               CAST(:bank_booking_context AS jsonb), CAST(:committed_at AS timestamptz))
@@ -246,6 +247,7 @@ async def _insert_header(
       "source_type": source_type,
       "source_id": source_id,
       "reverses_id": reverses_id,
+      "correction_of_id": correction_of_id,
       "committed_by": committed_by,
       "batch": batch,
       "bank_booking_context": json.dumps(list(bank_booking_context), default=str),
@@ -332,6 +334,7 @@ async def insert_posted_journal_entry(
   source_type: str = "manual",
   source_id: UUID | None = None,
   reverses_id: UUID | None = None,
+  correction_of_id: UUID | None = None,
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
   bank_booking_context: Sequence[dict[str, Any]] = (),
@@ -350,6 +353,7 @@ async def insert_posted_journal_entry(
     source_type=source_type,
     source_id=source_id,
     reverses_id=reverses_id,
+    correction_of_id=correction_of_id,
     fiscal_period_id=fiscal_period_id,
     legacy_import=legacy_import,
     bank_booking_context=bank_booking_context,

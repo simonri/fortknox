@@ -5532,7 +5532,7 @@ tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
 tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,todo,
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,todo,
 tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,todo,
-tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,todo,
+tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
 tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,todo,
 tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,todo,
 tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,todo,
@@ -5540,7 +5540,7 @@ tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,todo,
 tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,todo,
 tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,todo,
 tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,todo,
-tests/pg/sie-job-stop-taken-source-voucher.pg.test.ts,pg_test,bookkeeping,6,258,todo,
+tests/pg/sie-job-stop-taken-source-voucher.pg.test.ts,pg_test,bookkeeping,6,258,done,services/api/src/api/tests/bookkeeping/test_pg_sie_job_stop_taken_source_voucher.py; cases 5/6 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions; dropped: the EXECUTE grants case)
 tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,todo,
 tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,"services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; 3 run, 'excludes admission and ordinary year-end writes' needs_stub api.sie.service.start_sie_import_job (import_export); the service_role switch dropped (PLAN 4.1 step 4)"
 tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,todo,
@@ -5568,7 +5568,7 @@ tests/pg/sql-posting-business-events.pg.test.ts,pg_test,platform,8,660,done,"ser
 tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_paths_actor.py; cases 5/5 (1 split: grants and comment half dropped, PLAN 4.1 step 4)"
 tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,replaced,"cases 0/8; replays a one-time Supabase migration over storage.buckets rows and storage.objects RLS, with no counterpart (PLAN 4.1 step 4, 4.6): Fortknox has no receipts bucket and no client upload into a public one; the logos half (no SVG) is the two logo doors' magic-byte allowlist (tests/tenancy/test_settings_routes.py and test_byra_routes.py refuse SVG) (DECISIONS documents.tests.02)"
-tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,todo,
+tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,done,services/api/src/api/tests/bookkeeping/test_pg_storno_legacy_negative_line.py; cases 2/2
 tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
 tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,platform,7,187,done,services/api/src/api/tests/integrity/test_pg_suggestion_log_provenance.py; cases 7/7
 tests/pg/suggestion-log-removed-item.pg.test.ts,pg_test,platform,9,303,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log_removed_item.py; cases 9/9 (7 needs_stub: agent.api.20 inbox-restore, documents.api.02 delta)"
@@ -5640,7 +5640,7 @@ tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,todo,
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
-tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,todo,
+tests/pg/verifikat-list-amount-sort.pg.test.ts,pg_test,bookkeeping,12,428,done,services/api/src/api/tests/bookkeeping/test_pg_verifikat_list_amount_sort.py; cases 10/12 (dropped: 2 EXECUTE grants cases)
 tests/pg/verifikat-meets-open-bank-row.pg.test.ts,pg_test,bookkeeping,5,411,todo,
 tests/pg/verifikat-without-documents-rpc.pg.test.ts,pg_test,bookkeeping,15,358,done,delta b0b481b9d..f55bc8614: +145/-4; services/api/src/api/tests/bookkeeping/test_pg_verifikat_without_documents_rpc.py; cases 15/15; at f55bc8614 by bookkeeping.delta.29: the until filter and gross_amount under reverse charge and import
 tests/pg/voucher-delete-registers.pg.test.ts,pg_test,bookkeeping,13,528,done,services/api/src/api/tests/bookkeeping/test_pg_voucher_delete_registers.py; cases 13/13 (against api.bookkeeping.journal_rpc.delete_last_voucher through the engine)

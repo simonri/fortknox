@@ -99,6 +99,96 @@ async def import_sie_chunk(
   raise PortStub("function:import_sie_chunk")
 
 
+async def claim_sie_import_job(session: AsyncSession, worker_id: UUID | str, import_id: UUID | str | None = None) -> dict[str, Any] | None:
+  """The `claim_sie_import_job(p_worker_id, p_import_id)` RPC (db_objects: import_export, python_service): take the
+  two-minute execution lease of a due SIE job (the oldest, or `import_id`'s) and give it its next attempt. Returns the
+  claimed sie_imports row, or None when nothing is due. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:claim_sie_import_job")
+
+
+async def save_sie_import_chunk(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, phase: str, chunk_no: int, payload: Any
+) -> None:
+  """The `save_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt, p_phase, p_chunk_no, p_payload)` RPC
+  (db_objects: import_export, python_service): store one prepared chunk under the execution lease. Stub (PLAN 4.10),
+  needed by bookkeeping.tests.07."""
+  raise PortStub("function:save_sie_import_chunk")
+
+
+async def seal_sie_import_preparation(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, manifest: dict[str, Any], chunks_total: int
+) -> None:
+  """The `seal_sie_import_preparation(p_company_id, p_import_id, p_worker_id, p_attempt, p_manifest, p_chunks_total)`
+  RPC (db_objects: import_export, python_service): seal the prepared chunks and move the job to its vouchers phase.
+  Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:seal_sie_import_preparation")
+
+
+async def set_sie_import_audit_mode(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, mode: str
+) -> None:
+  """The `set_sie_import_audit_mode(p_company_id, p_import_id, p_worker_id, p_attempt, p_mode)` RPC (db_objects:
+  import_export, python_service): one audit row per verifikat, or one compact row per chunk (`chunk`). Stub (PLAN
+  4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:set_sie_import_audit_mode")
+
+
+async def complete_sie_import_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  import_id: UUID | str,
+  worker_id: UUID | str,
+  attempt: int,
+  result: dict[str, Any],
+  documentation: dict[str, Any],
+) -> None:
+  """The `complete_sie_import_job(p_company_id, p_import_id, p_worker_id, p_attempt, p_result, p_documentation)` RPC
+  (db_objects: import_export, python_service): complete the job and release its fiscal year. Stub (PLAN 4.10), needed
+  by bookkeeping.tests.07."""
+  raise PortStub("function:complete_sie_import_job")
+
+
+async def start_sie_append_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  actor: UUID | str,
+  period_id: UUID | str,
+  filename: str,
+  file_hash: str,
+  manifest: dict[str, Any],
+  base_import_id: UUID | str,
+) -> dict[str, Any]:
+  """The `start_sie_append_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
+  p_base_import_id)` RPC (db_objects: import_export, python_service): admit an import that adds to the year's completed
+  one; returns the new sie_imports row. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:start_sie_append_job")
+
+
+async def request_sie_import_undo(
+  session: AsyncSession,
+  company_id: UUID | str,
+  import_id: UUID | str,
+  actor: UUID | str,
+  actor_type: str | None = None,
+  actor_label: str | None = None,
+) -> dict[str, Any]:
+  """The `request_sie_import_undo(p_company_id, p_import_id, p_actor, p_actor_type, p_actor_label)` RPC (db_objects:
+  import_export, python_service): Ångra import, re-arming the job in its undo phase; returns the sie_imports row. Stub
+  (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:request_sie_import_undo")
+
+
+async def stop_sie_import_job(
+  session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, reason: str
+) -> Literal["failed", "paused"]:
+  """The `stop_sie_import_job(p_company_id, p_import_id, p_worker_id, p_attempt, p_reason)` RPC (db_objects:
+  import_export, python_service; 20261122224500): end a run no retry can pass, under its lease. A job that booked
+  nothing fails and gives its year back; one with booked verifikat is paused with no automatic attempt and keeps its
+  hold for Ångra. A refusal raises api.bookkeeping.journal_rpc.RpcError: 22023 without a reason, 55000 for a stale lease
+  or attempt. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
+  raise PortStub("function:stop_sie_import_job")
+
+
 async def undo_sie_import_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
   """The `undo_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt)` RPC (db_objects: import_export,
   python_service): reverse one chunk of an SIE import's vouchers and commit its receipt under the execution lease.
