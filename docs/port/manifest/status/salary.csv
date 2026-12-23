@@ -259,13 +259,13 @@ files,src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,done,services/api
 tests,src/lib/salary/__tests__/ef-no-owner-employee.pg.test.ts,done,cases 8/8 (test_pg_ef_no_owner_employee.py)
 files,src/lib/salary/__tests__/employees-vacation-pay-rate.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_employees_vacation_pay_rate.py
 tests,src/lib/salary/__tests__/employees-vacation-pay-rate.pg.test.ts,done,cases 4/4 (test_pg_employees_vacation_pay_rate.py)
-files,src/lib/salary/__tests__/kontrollera-schemas.test.ts,delta,delta b0b481b9d..f55bc8614: +144/-1; services/api/src/api/tests/salary/test_kontrollera_schemas.py
-tests,src/lib/salary/__tests__/kontrollera-schemas.test.ts,delta,delta b0b481b9d..f55bc8614: +144/-1; cases 5/5 (test_kontrollera_schemas.py; plus 3 strictness cases)
+files,src/lib/salary/__tests__/kontrollera-schemas.test.ts,done,services/api/src/api/tests/salary/test_kontrollera_schemas.py; at f55bc8614 by salary.delta.06
+tests,src/lib/salary/__tests__/kontrollera-schemas.test.ts,done,cases 12/12 (test_kontrollera_schemas.py; plus 3 strictness cases); at f55bc8614 by salary.delta.06
 files,src/lib/salary/__tests__/salary-absence-days.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 tests,src/lib/salary/__tests__/salary-absence-days.pg.test.ts,done,"cases 3/3 (test_pg_salary_absence_and_worked_days.py; RLS reads as company_scope, the WITH CHECK insert as aa_enforce_company_writer_role)"
 files,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_salary_absence_and_worked_days.py
 tests,src/lib/salary/__tests__/salary-worked-days.pg.test.ts,done,cases 8/8 (test_pg_salary_absence_and_worked_days.py)
-files,src/lib/salary/agi/kontrollera-schemas.ts,delta,delta b0b481b9d..f55bc8614: +16/-11; services/api/src/api/salary/agi/kontrollera_schemas.py
+files,src/lib/salary/agi/kontrollera-schemas.ts,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/agi/kontrollera_schemas.py
 files,src/lib/salary/agi-submission-state.ts,done,"ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/agi_submission_state.py; also web: apps/web/src/lib/salary/agi-submission-state.ts (without agiFiledForRun, which only the server calls)"
 files,src/lib/salary/benefits.ts,done,"ported early by salary.delta.05 at f55bc8614: services/api/src/api/salary/benefits.py (bike only; parity calculate_bike_benefit; the car, meal and wellness calculators left with upstream)"
 files,src/lib/salary/create-run.ts,done,"services/api/src/api/salary/create_run.py; at f55bc8614, ported early by salary.delta.03"
@@ -661,6 +661,7 @@ files,src/lib/salary/__tests__/__snapshots__/run-calculation-golden.test.ts.snap
 files,src/lib/salary/__tests__/run-calculation-golden.test.ts,todo,expected values ready: tests/parity/salary/run_calculation_golden.expected.json.gz (salary.delta.04)
 chunks,salary.delta.04,done,"all 19 rows closed over two parts (18 done, absence-calculator.test.ts dropped with upstream)"
 chunks,salary.delta.05,done,"all 7 rows closed over two parts; the AGI generator, benefit payments, booking preview and AGI submission state came with their tests, their rows closed as ported early"
+chunks,salary.delta.06,done,"all 19 rows closed over three parts; the calculation engine, policy, correct-run, absence derivation, employee commands and kontrollera schemas came with their tests, their rows closed as ported early or left delta with a note"
 files,src/lib/salary/__tests__/correct-run.engine-input.json,done,services/api/src/api/tests/salary/fixtures/correct_run.engine-input.json (content unchanged, reformatted)
 files,src/lib/salary/__tests__/correct-run.engine-input.test.ts,done,services/api/src/api/tests/salary/test_correct_run_engine_input.py
 tests,src/lib/salary/__tests__/correct-run.engine-input.test.ts,done,cases 5/5 (test_correct_run_engine_input.py; real salary_runs and business_events)

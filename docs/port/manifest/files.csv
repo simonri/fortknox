@@ -10034,7 +10034,7 @@ src/lib/salary/__tests__/franvaro-specnummer.pg.test.ts,pg_test,api,202,platform
 src/lib/salary/__tests__/invalidate-calculation.test.ts,test,api,393,salary,salary.api.11,todo,
 src/lib/salary/__tests__/jamkning-patch.test.ts,test,api,101,salary,salary.api.04,done,apps/web/src/lib/salary/jamkning-patch.test.ts (vitest)
 src/lib/salary/__tests__/jamkning-rules.test.ts,test,api,174,salary,salary.api.04,done,services/api/src/api/tests/salary/test_jamkning_rules.py
-src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,api,195,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +144/-1; services/api/src/api/tests/salary/test_kontrollera_schemas.py
+src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,api,195,salary,salary.api.02,done,services/api/src/api/tests/salary/test_kontrollera_schemas.py; at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/late-days.test.ts,test,api,285,salary,salary.api.11,todo,
 src/lib/salary/__tests__/line-account-override.test.ts,test,api,93,salary,salary.api.11,todo,
 src/lib/salary/__tests__/line-item-roles.test.ts,test,api,444,salary,salary.api.11,todo,
@@ -10130,7 +10130,7 @@ src/lib/salary/absence.ts,lib,api,417,salary,salary.api.02,done,ported early by 
 src/lib/salary/account-mapping.ts,lib,api,269,salary,salary.api.02,delta,"delta b0b481b9d..f55bc8614: +154/-35; ported early by salary.api.01: services/api/src/api/salary/account_mapping.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/account-mapping.ts (keep ""also web"" when closing); the server module at f55bc8614 by salary.delta.04; left: get_line_item_account and the SALARY_EMPLOYEE/OWNER/BOARD, SICK_PAY, VACATION_PAY and VACATION_ACCRUAL_EXPENSE constants go when salary_entries, run_calculation and expenses stop reading them"
 src/lib/salary/agi/avgifter-liability-account.ts,lib,api,124,salary,salary.api.11,todo,
 src/lib/salary/agi/generate-declaration.ts,lib,api,1283,salary,salary.api.02,done,ported early by salary.api.01: services/api/src/api/salary/agi/generate_declaration.py; ported early by salary.delta.05 at f55bc8614
-src/lib/salary/agi/kontrollera-schemas.ts,lib,api,124,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +16/-11; services/api/src/api/salary/agi/kontrollera_schemas.py
+src/lib/salary/agi/kontrollera-schemas.ts,lib,api,124,salary,salary.api.02,done,ported early by salary.delta.06 at f55bc8614: services/api/src/api/salary/agi/kontrollera_schemas.py
 src/lib/salary/agi/reporting-period.ts,lib,api,13,salary,salary.api.02,delta,delta b0b481b9d..f55bc8614: +11/-59; ported early by salary.api.01: services/api/src/api/salary/agi/reporting_period.py (parity: tests/parity/salary/agi_reporting_period and agi_period_*); also web: apps/web/src/lib/salary/agi/reporting-period.ts (salary.web.01); web copy at f55bc8614 since salary.delta.01
 src/lib/salary/agi/run-tax-accounts.ts,lib,api,20,salary,salary.api.11,done,ported early by salary.delta.01: services/api/src/api/salary/agi/run_tax_accounts.py; web copy at f55bc8614 since salary.delta.03: apps/web/src/lib/salary/agi/run-tax-accounts.ts
 src/lib/salary/agi/xml-generator.ts,lib,api,840,salary,salary.api.02,done,"ported early by salary.api.01: services/api/src/api/salary/agi/xml_generator.py (byte-exact parity: tests/parity/salary/agi_xml, individuppgifter_snapshot); ported early by salary.delta.05 at f55bc8614 (parity fixtures re-recorded)"

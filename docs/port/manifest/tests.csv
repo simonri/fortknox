@@ -4346,7 +4346,7 @@ src/lib/salary/__tests__/franvaro-specnummer.pg.test.ts,pg_test,platform,4,202,d
 src/lib/salary/__tests__/invalidate-calculation.test.ts,test,salary,17,393,todo,
 src/lib/salary/__tests__/jamkning-patch.test.ts,test,salary,7,101,done,cases 7/7 (apps/web/src/lib/salary/jamkning-patch.test.ts)
 src/lib/salary/__tests__/jamkning-rules.test.ts,test,salary,16,174,done,cases 16/16 (test_jamkning_rules.py)
-src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,salary,12,195,delta,delta b0b481b9d..f55bc8614: +144/-1; cases 5/5 (test_kontrollera_schemas.py; plus 3 strictness cases)
+src/lib/salary/__tests__/kontrollera-schemas.test.ts,test,salary,12,195,done,cases 12/12 (test_kontrollera_schemas.py; plus 3 strictness cases); at f55bc8614 by salary.delta.06
 src/lib/salary/__tests__/late-days.test.ts,test,salary,21,285,todo,
 src/lib/salary/__tests__/line-account-override.test.ts,test,salary,10,93,todo,
 src/lib/salary/__tests__/line-item-roles.test.ts,test,salary,16,444,todo,
