@@ -196,9 +196,7 @@ async def run_scenario(
   }
 
 
-async def run_scenarios(
-  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
-) -> list[dict[str, Any]]:
+async def run_scenarios(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   async def emit(*_args: Any, **_kwargs: Any) -> None:
     return None
 
@@ -217,9 +215,7 @@ class TestDashboardSupplierMarkPaidEngineInput:
   ) -> None:
     monkeypatch.setattr(settings, "POSTING_EVENTS", "")
     runs = await run_scenarios(client, session, company, user, monkeypatch)
-    recorded = [
-      {"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "cancels": r["cancels"], "outcome": r["outcome"]} for r in runs
-    ]
+    recorded = [{"name": r["name"], "calls": [trim_trailing_undefined(c) for c in r["calls"]], "cancels": r["cancels"], "outcome": r["outcome"]} for r in runs]
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [event for r in runs for event in r["events"]] == []
 
