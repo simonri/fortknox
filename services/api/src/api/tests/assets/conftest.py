@@ -46,6 +46,13 @@ def replace(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, *, returns:
   return calls
 
 
+def coded_error(code: str, message: str | None = None) -> Exception:
+  """The TS tests' `Object.assign(new Error(message), { code })`."""
+  err = Exception(message or code)
+  err.code = code  # type: ignore[attr-defined]
+  return err
+
+
 @pytest.fixture(autouse=True)
 def _closing_rules(monkeypatch: pytest.MonkeyPatch) -> None:
   closing_fakes.install(monkeypatch)

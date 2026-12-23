@@ -21772,6 +21772,31 @@
         ]
       }
     },
+    "/assets/car-benefits": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List the car benefits a vehicle can be linked to",
+        "description": "Behind the Bolaget rollout (404 COMMITMENTS_UNAVAILABLE outside it).",
+        "operationId": "list_car_benefits",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/assets/{asset_id}": {
       "get": {
         "tags": [
@@ -21911,6 +21936,399 @@
         ],
         "summary": "Dispose of an asset",
         "operationId": "dispose_asset",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/components": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Register a component on a K3 component asset",
+        "description": "Register a tillkommande component on a K3 component asset (BFNAR 2012:1 17.5). No voucher: the expenditure is\nalready on the asset account.",
+        "operationId": "add_component",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/components/{component_id}": {
+      "patch": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Update a component",
+        "description": "Name, useful life and salvage value always (a changed estimate applies from now on); cost, dates and opening only\nuntil the component's depreciation has posted (409 ASSET_CORRECTION_BLOCKED).",
+        "operationId": "update_component",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Component Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Delete a never-posted component",
+        "description": "Remove a component that never reached the books.",
+        "operationId": "delete_component",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Component Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/components/{component_id}/replace": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Replace a component",
+        "description": "Replace a component (K3 17.5, 17.21A): one voucher takes the replaced component's carrying amount off the books\n(its depreciation to date, its accumulated depreciation and cost, the rest as a loss) and the replacing component is\nregistered. dry_run answers the plan the confirm dialog shows.",
+        "operationId": "replace_component",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          },
+          {
+            "name": "component_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Component Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/value-adjustments": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Write an asset down or reverse a write-down",
+        "description": "Write an asset down to its recoverable amount, or reverse an earlier write-down (\u00c5RL 4 kap. 5 \u00a7, K3 27), on a\nbalansdag: one voucher (77xx against 12x8) and the register rows in one transaction. dry_run answers the plan the\nconfirm dialog shows.",
+        "operationId": "create_value_adjustment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/tax-plan": {
+      "put": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Set the tax depreciation plan of a building",
+        "description": "State the tax depreciation plan of a building or markanl\u00e4ggning (IL 19 kap. 5-5 a \u00a7\u00a7, 20 kap. 5 \u00a7): the\npercentage a year, the day it starts and the prim\u00e4ravdrag. It drives INK2S 4.9 and the K3 deferred tax; a null rate\nclears it.",
+        "operationId": "set_tax_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/transition-split": {
+      "put": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Split an asset on components at the K3 transition",
+        "description": "Split a plain asset on significant components at the transition to K3 (K3 35.18): each component's carrying\namount at the transition date and its useful life. The split books nothing. An empty list undoes it while nothing is\nposted per component.",
+        "operationId": "split_at_transition",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assets/{asset_id}/identification": {
+      "patch": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Update what identifies a building or a vehicle",
+        "description": "A building's fastighetsbeteckning and taxeringsv\u00e4rde, a vehicle's registration number and bilf\u00f6rm\u00e5n. Never part of\nthe depreciation basis. Behind the Bolaget rollout.",
+        "operationId": "update_identification",
         "security": [
           {
             "HTTPBearer": []

@@ -1070,6 +1070,7 @@ async def cancel_schedules(
           LEFT JOIN journal_entries je ON je.id = i.journal_entry_id
           LEFT JOIN fiscal_periods fp ON fp.id = je.fiscal_period_id
          WHERE i.company_id = :c AND i.schedule_id = CAST(:s AS uuid) AND i.status = 'posted'
+         ORDER BY i.period_month
       """),
       {"c": str(company_id), "s": schedule["id"]},
     )

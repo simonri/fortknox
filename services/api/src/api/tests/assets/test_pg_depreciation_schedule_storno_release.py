@@ -9,10 +9,10 @@ row is still refused, storno or not. Runs in the test's session (api.tests.fixtu
 """
 
 from datetime import date
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
-from api.tests.assets.pg_assets import commit_depreciation, insert_asset, insert_depreciation_draft, schedule
+from api.tests.assets.pg_assets import commit_depreciation, insert_asset, insert_depreciation_draft, schedule, storno
 from api.tests.fixtures.pg import Seeded, as_user, commit_checks, insert_fiscal_period, refused, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,37 +37,6 @@ async def seed_posted(session: AsyncSession, amount: int = 20000) -> Posted:
   row = await commit_depreciation(session, seed, asset_id, entry_id, amount)
   await commit_checks(session)
   return Posted(seed, asset_id, entry_id, row["schedule_id"])
-
-
-async def storno(
-  session: AsyncSession, seed: Seeded, original_id: UUID, voucher_number: int, *, storno_status: str = "posted", mark_reversed: bool = True
-) -> UUID:
-  """Mirror what reverse_entry writes: a balanced storno with reverses_id, posted (or left at `storno_status`), then
-  the original flipped to 'reversed'. The TS's own transaction for the storno is a savepoint here, with the deferred
-  balance checks run where its COMMIT ran them."""
-  storno_id = uuid4()
-  async with session.begin_nested():
-    await session.execute(
-      text("""
-        INSERT INTO journal_entries (id, user_id, company_id, fiscal_period_id, voucher_number, voucher_series, entry_date,
-                                     description, source_type, status, reverses_id)
-        VALUES (:id, :u, :c, :fp, :n, 'A', '2026-12-31', 'Makulering: avskrivning', 'storno', 'draft', :orig)
-      """),
-      {"id": storno_id, "u": seed.user_id, "c": seed.company_id, "fp": seed.fiscal_period_id, "n": voucher_number, "orig": original_id},
-    )
-    await session.execute(
-      text("""
-        INSERT INTO journal_entry_lines (journal_entry_id, account_number, debit_amount, credit_amount)
-        SELECT :id, account_number, credit_amount, debit_amount FROM journal_entry_lines WHERE journal_entry_id = :orig
-      """),
-      {"id": storno_id, "orig": original_id},
-    )
-    if storno_status == "posted":
-      await session.execute(text("UPDATE journal_entries SET status = 'posted' WHERE id = :id"), {"id": storno_id})
-    await commit_checks(session)
-  if mark_reversed:
-    await session.execute(text("UPDATE journal_entries SET status = 'reversed', reversed_by_id = :s WHERE id = :id"), {"id": original_id, "s": storno_id})
-  return storno_id
 
 
 async def audit_rows(session: AsyncSession, schedule_id: UUID, action: str | None = None) -> list[dict[str, object]]:
