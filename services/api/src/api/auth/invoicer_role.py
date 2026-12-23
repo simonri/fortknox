@@ -105,6 +105,13 @@ INVOICER_ROUTES: dict[str, InvoicerRouteAccess] = {
   "GET /api/settings": "session",
   "POST /api/vat/validate": "session",
   "GET /api/currency/rate": "session",
+  # Fortknox-only: the invoice and quote list pages' reads, which ran on the role's own session through supabase-js
+  # (api.invoices.list_reads answers only what its *_select_invoicer policies returned).
+  "GET /api/invoices/list-rows": "session",
+  "GET /api/invoices/deduction-facts": "session",
+  "GET /api/invoices/register-facts": "session",
+  "GET /api/invoices/collection-cases": "session",
+  "GET /api/invoices/register-coverage": "session",
 }
 
 # Where an invoicer lands, and where a page outside INVOICER_PAGES sends them.

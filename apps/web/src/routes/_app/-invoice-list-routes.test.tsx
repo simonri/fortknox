@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TooltipProvider } from "@fortknox/ui/components/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import {
@@ -145,9 +146,11 @@ async function renderPage(Page: ComponentType | undefined) {
         onError={() => {}}
         timeZone="Europe/Stockholm"
       >
-        <Suspense>
-          <Page />
-        </Suspense>
+        <TooltipProvider>
+          <Suspense>
+            <Page />
+          </Suspense>
+        </TooltipProvider>
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -434,6 +437,26 @@ describe("/invoices/recurring", () => {
       screen.getByRole("button", { name: sv.common.clear_search }),
     );
     expect(screen.getByText("Månadsabonnemang")).toBeTruthy();
+  });
+
+  it("marks a schedule its last run warned about with a mark the keyboard reaches", async () => {
+    const warning = "Kunden saknar e-postadress.";
+    respond({
+      "/invoices/recurring": () =>
+        json({
+          data: [
+            { ...schedule, last_run_warning: warning },
+            { ...schedule, id: "s2", name: "Hyra" },
+          ],
+        }),
+    });
+    await renderPage(RecurringRoute.options.component);
+    await screen.findByText("Månadsabonnemang");
+    const marks = screen.getAllByLabelText(warning);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].getAttribute("tabindex")).toBe("0");
+    marks[0].focus();
+    expect(document.activeElement).toBe(marks[0]);
   });
 
   it("says in place that the schedules could not be read, never that there are none", async () => {

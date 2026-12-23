@@ -18,6 +18,10 @@ A failed row or deduction read answers 500 with the error (fetchAllRows threw, a
 facts and the cases answer null for a read that failed, so one failure leaves the others standing, as the page's
 Promise.allSettled did. The coverage read never fails: a failed lookup is NO_INVOICE_REGISTER_COVERAGE, as the helper
 returned.
+
+The invoicer role reads what its *_select_invoicer policies gave it (20261027130000_invoicer_company_role): invoices,
+their lines and customers. The begäran, the collection cases and the verifikat have no such policy, so for that role
+they read as empty.
 """
 
 import datetime as dt
@@ -34,6 +38,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from api.agent.worklist_collections import collection_attention_case_ids
+from api.auth.invoicer_role import is_invoicer_role
 from api.bookkeeping.credit_note_state import EXCLUDE_CREDIT_NOTES_SQL
 from api.bookkeeping.rows import pg_row
 from api.common.dates import today_iso_stockholm
@@ -167,7 +172,7 @@ async def get_invoice_deduction_facts(ctx: RouteContext) -> Response:
   [{deduction_type}]}]}}`: what the list's skattereduktion column reads beyond the row."""
   params = {"c": str(ctx.company_id)}
   try:
-    requests = await _rows(ctx.session, _DEDUCTION_REQUESTS_SQL, params)
+    requests = [] if is_invoicer_role(ctx.role) else await _rows(ctx.session, _DEDUCTION_REQUESTS_SQL, params)
     invoices = await _rows(ctx.session, _DEDUCTION_INVOICES_SQL, params)
   except DBAPIError as e:
     return _json({"error": get_error_message(e)}, 500)
@@ -198,6 +203,8 @@ async def get_invoice_register_facts(request: Request, ctx: RouteContext) -> Res
 async def get_invoice_collection_cases(ctx: RouteContext) -> Response:
   """`{data: {open: [{invoice_id, case_id, stage, decision_kind, in_collection, display_name}], attention: [{case_id,
   invoice_id, reason}]}}`, each null when its read failed."""
+  if is_invoicer_role(ctx.role):
+    return _json({"data": {"open": [], "attention": []}})
   session, company_id = ctx.session, ctx.company_id
   open_cases = await _settled(session, lambda: collection_open_invoice_ids(session, company_id))
   attention = await _settled(session, lambda: collection_attention_case_ids(session, company_id))
@@ -212,4 +219,6 @@ async def get_invoice_register_coverage(ctx: RouteContext) -> Response:
     coverage = await fetch_invoice_register_coverage(ctx.session, ctx.company_id)
   except DBAPIError:
     coverage = NO_INVOICE_REGISTER_COVERAGE
+  if is_invoicer_role(ctx.role):
+    coverage = {**coverage, "has_pre_register_invoices": False}
   return _json({"data": coverage})

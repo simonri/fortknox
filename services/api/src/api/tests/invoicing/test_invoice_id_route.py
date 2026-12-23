@@ -341,11 +341,11 @@ class TestPatch:
 
 
 DELIVERY_FIELDS = {
-  "name": "Lagret",
-  "address_line1": "Hamngatan 1",
-  "address_line2": None,
-  "postal_code": "111 47",
-  "city": "Stockholm",
+  "name": "Exempelbutiken Centrum",
+  "address_line1": "Provgatan 12",
+  "address_line2": "Lastkaj 3",
+  "postal_code": "111 22",
+  "city": "Exempelstad",
   "country": "",
 }
 

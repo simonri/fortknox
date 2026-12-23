@@ -414,6 +414,8 @@ function RecurringInvoicesPage() {
                           <TooltipTrigger asChild>
                             {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Accounted's focusable warning mark, kept as is */}
                             <span
+                              // biome-ignore lint/a11y/noNoninteractiveTabindex: Accounted's focusable warning mark, kept as is
+                              tabIndex={0}
                               aria-label={s.last_run_warning}
                               className="inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             >

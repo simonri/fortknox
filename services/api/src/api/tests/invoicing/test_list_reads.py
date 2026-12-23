@@ -15,8 +15,8 @@ from api.common.dates import today_iso_stockholm
 from api.common.port_stub import PortStub
 from api.invoices import list_reads
 from api.models.user import User
-from api.tests.invoicing.conftest import insert_invoice
-from api.tests.ledger.conftest import anonymous
+from api.tests.invoicing.conftest import insert_invoice, set_role
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -319,6 +319,78 @@ class TestRegisterCoverage:
       response = await client.get("/invoices/register-coverage")
     assert response.status_code == 200
     assert response.json() == {"data": {"covers_from": None, "has_pre_register_invoices": False}}
+
+
+class TestAsTheInvoicer:
+  """The invoicing-only role lands on /invoices: it reads what its *_select_invoicer policies returned (invoices, their
+  lines, customers), and the tables without one (begäran, collection cases, verifikat) as empty. Each case reads the same
+  rows as the owner first."""
+
+  async def test_lists_the_invoices_and_quotes_with_their_customers(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    invoice = await insert_invoice(session, company, user.id, status="sent", invoice_number="F1")
+    quote = await insert_invoice(session, company, user.id, document_type="quote", invoice_number="O1")
+    other = await make_company(session, user, name="Other AB", active=False)
+    await insert_invoice(session, other, user.id, status="sent", invoice_number="F1")
+    await set_role(session, company, user.id, "invoicer")
+
+    response = await client.get("/invoices/list-rows")
+
+    assert response.status_code == 200
+    assert {(r["id"], r["customer"]["name"]) for r in response.json()["data"]} == {(str(invoice), "Test AB"), (str(quote), "Test AB")}
+    assert [r["id"] for r in (await client.get("/invoices/list-rows", params={"kind": "quote"})).json()["data"]] == [str(quote)]
+
+  async def test_reads_the_deduction_lines_but_no_begaran(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    invoice = await insert_invoice(session, company, user.id, status="paid", invoice_number="F1", deduction_total=Decimal(3000))
+    await _item(session, invoice, 1, deduction_type="rot")
+    request = await _request(session, company, user, status="submitted")
+    await _insert(session, "rot_rut_payout_request_items", request_id=request, invoice_id=invoice, requested_amount=Decimal(3000))
+    lines = [{"id": str(invoice), "deduction_lines": [{"deduction_type": "rot"}]}]
+    owner = (await client.get("/invoices/deduction-facts")).json()["data"]
+    assert ([r["id"] for r in owner["requests"]], owner["invoices"]) == ([str(request)], lines)
+    await set_role(session, company, user.id, "invoicer")
+
+    response = await client.get("/invoices/deduction-facts")
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"requests": [], "invoices": lines}}
+
+  async def test_reads_the_register_facts(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    yesterday = date.fromisoformat(today_iso_stockholm()) - timedelta(days=1)
+    await insert_invoice(session, company, user.id, status="sent", invoice_number="F1", due_date=yesterday)
+    await set_role(session, company, user.id, "invoicer")
+
+    response = await client.get("/invoices/register-facts")
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"any_row": True, "any_past_due": True}}
+
+  async def test_sees_no_collection_case(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    row = {"case_id": uuid4(), "invoice_id": uuid4()}
+
+    async def cases(*_a: Any) -> list[dict[str, Any]]:
+      return [row]
+
+    with pytest.MonkeyPatch.context() as mp:
+      mp.setattr(list_reads, "collection_open_invoice_ids", cases)
+      mp.setattr(list_reads, "collection_attention_case_ids", cases)
+      owner = (await client.get("/invoices/collection-cases")).json()["data"]
+      assert (len(owner["open"]), len(owner["attention"])) == (1, 1)
+      await set_role(session, company, user.id, "invoicer")
+      response = await client.get("/invoices/collection-cases")
+    assert response.status_code == 200
+    assert response.json() == {"data": {"open": [], "attention": []}}
+
+  async def test_learns_nothing_of_the_verifikat_before_the_register(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await insert_invoice(session, company, user.id, status="sent", invoice_number="F1", invoice_date=date(2026, 7, 19))
+    period = await insert_period(session, company, user.id)
+    await insert_entry(session, company, user.id, period, [("1510", 1000, 0), ("3001", 0, 1000)], entry_date=date(2026, 3, 4), source_type="manual")
+    assert (await client.get("/invoices/register-coverage")).json()["data"]["has_pre_register_invoices"] is True
+    await set_role(session, company, user.id, "invoicer")
+
+    response = await client.get("/invoices/register-coverage")
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"covers_from": "2026-07-19", "has_pre_register_invoices": False}}
 
 
 async def test_the_single_segment_routes_are_not_shadowed_by_the_id_routes(client: httpx.AsyncClient, company: UUID) -> None:

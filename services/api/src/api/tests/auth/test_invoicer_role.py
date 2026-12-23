@@ -81,6 +81,12 @@ class TestTheInvoicerAllowlist:
       "GET /api/settings": "session",
       "POST /api/vat/validate": "session",
       "GET /api/currency/rate": "session",
+      # Fortknox-only: what the list pages read through supabase-js (api.invoices.list_reads).
+      "GET /api/invoices/list-rows": "session",
+      "GET /api/invoices/deduction-facts": "session",
+      "GET /api/invoices/register-facts": "session",
+      "GET /api/invoices/collection-cases": "session",
+      "GET /api/invoices/register-coverage": "session",
     }
 
   def test_is_exactly_this_list_of_pages_and_scopes(self) -> None:
