@@ -62,7 +62,7 @@ gnubok_create_voucher,src/extensions/general/mcp-server/server.ts,bookkeeping,,t
 gnubok_credit_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_credit_supplier_invoice,src/extensions/general/mcp-server/server.ts,purchasing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over purchasing's ported services (RULINGS 14)"
 gnubok_delete_absence,src/extensions/general/mcp-server/server.ts,mcp,,todo,
-gnubok_delete_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,
+gnubok_delete_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over api.assets.service.delete_never_posted_asset and closing's asset service (RULINGS 14)"
 gnubok_delete_draft_invoice,src/extensions/general/mcp-server/server.ts,invoicing,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts invoicing tools (mcp, wave 6): defined in server.ts (mcp.api.04) over invoicing's ported services (RULINGS 14)"
 gnubok_dispose_asset,src/extensions/general/mcp-server/server.ts,assets,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, wave 6): defined in server.ts (mcp.api.04) over the asset service, itself closing's stub until closing.api.03/04 (RULINGS 14)"
 gnubok_explain_voucher_gap,src/extensions/general/mcp-server/server.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
@@ -381,12 +381,12 @@ gnubok_set_voucher_note,src/lib/operations/journal-entries.ts,bookkeeping,,todo,
 gnubok_commit_k3_transition,src/lib/operations/k3.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) (RULINGS 14)"
 gnubok_delete_k3_transition,src/lib/operations/k3.ts,agent,,todo,
 gnubok_get_k3_transition,src/lib/operations/k3.ts,agent,,todo,
-gnubok_post_asset_value_adjustment,src/lib/operations/k3.ts,assets,,todo,
-gnubok_replace_asset_component,src/lib/operations/k3.ts,assets,,todo,
-gnubok_set_asset_tax_plan,src/lib/operations/k3.ts,assets,,todo,
+gnubok_post_asset_value_adjustment,src/lib/operations/k3.ts,assets,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) over closing's asset services, stubs until closing.api.10/11 (RULINGS 14)"
+gnubok_replace_asset_component,src/lib/operations/k3.ts,assets,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) over closing's asset services, stubs until closing.api.10/11 (RULINGS 14)"
+gnubok_set_asset_tax_plan,src/lib/operations/k3.ts,assets,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) over closing's asset services, stubs until closing.api.10/11 (RULINGS 14)"
 gnubok_set_deferred_tax_inputs,src/lib/operations/k3.ts,tax,,todo,
 gnubok_set_development_model,src/lib/operations/k3.ts,agent,,todo,
-gnubok_split_asset_at_k3_transition,src/lib/operations/k3.ts,assets,,todo,
+gnubok_split_asset_at_k3_transition,src/lib/operations/k3.ts,assets,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) over closing's asset services, stubs until closing.api.10/11 (RULINGS 14)"
 gnubok_start_k3_transition,src/lib/operations/k3.ts,agent,,todo,
 gnubok_update_k3_transition,src/lib/operations/k3.ts,agent,,todo,
 gnubok_get_late_payment_interest,src/lib/operations/late-payment-interest.ts,agent,,todo,

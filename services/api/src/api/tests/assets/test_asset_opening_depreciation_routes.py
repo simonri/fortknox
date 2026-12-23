@@ -1,4 +1,4 @@
-"""Port of src/app/api/assets/__tests__/opening-depreciation.test.ts (9 cases, the it.each one parametrized over its
+"""Port of src/app/api/assets/__tests__/opening-depreciation.test.ts (10 cases, the it.each one parametrized over its
 five bodies): POST /assets and PATCH /assets/{id} with an opening accumulated depreciation ("Redan avskrivet per
 <datum>"), an asset that arrives partly depreciated from a previous system.
 
@@ -12,6 +12,7 @@ from uuid import UUID
 import httpx
 import pytest
 from api.closing import service as closing
+from api.models.user import User
 from api.tests.assets.conftest import replace, set_framework
 from api.tests.bookkeeping.conftest import anonymous
 from fastapi import FastAPI
@@ -26,7 +27,9 @@ BASE_BODY = {
   "acquisition_cost": 100_000,
   "useful_life_months": 60,
 }
-URL = "/assets/asset-1"
+# Route path ids are uuids: the route answers its 404 to anything else before it reads.
+ASSET_1 = "050c55e7-6819-5316-bf30-fea729a331a0"
+URL = f"/assets/{ASSET_1}"
 
 
 class TestCreateOpeningDepreciation:
@@ -86,10 +89,12 @@ class TestCreateOpeningDepreciation:
     response = await client.post("/assets", json={**BASE_BODY, "opening_accumulated_depreciation": 100_000, "opening_depreciation_date": "2024-12-31"})
     assert response.status_code == 200
 
-  async def test_rejects_an_opening_amount_combined_with_k3_components_with_400(
-    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  # The service splits it over the components.
+  async def test_accepts_an_opening_amount_on_a_k3_component_asset(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    create = replace(monkeypatch, closing, "create_asset")
+    await set_framework(session, company, "k3")
+    create = replace(monkeypatch, closing, "create_asset", returns={"id": "asset-new"})
     response = await client.post(
       "/assets",
       json={
@@ -97,6 +102,22 @@ class TestCreateOpeningDepreciation:
         "opening_accumulated_depreciation": 10_000,
         "opening_depreciation_date": "2024-12-31",
         "k3_components": [{"name": "Stomme", "cost": 100_000, "useful_life_months": 60}],
+      },
+    )
+    assert response.status_code == 200
+    assert create.called
+
+  async def test_rejects_an_opening_amount_above_the_components_depreciable_bases_with_400(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    create = replace(monkeypatch, closing, "create_asset")
+    response = await client.post(
+      "/assets",
+      json={
+        **BASE_BODY,
+        "opening_accumulated_depreciation": 90_000.01,
+        "opening_depreciation_date": "2024-12-31",
+        "k3_components": [{"name": "Stomme", "cost": 100_000, "useful_life_months": 60, "salvage_value": 10_000}],
       },
     )
     assert response.status_code == 400
@@ -129,12 +150,15 @@ class TestUpdateOpeningDepreciation:
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "INVALID_OPENING_DEPRECIATION"
 
-  async def test_passes_a_valid_opening_patch_through_to_update_asset(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    update = replace(monkeypatch, closing, "update_asset", returns={"id": "asset-1"})
+  async def test_passes_a_valid_opening_patch_through_to_update_asset(
+    self, client: httpx.AsyncClient, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1})
     response = await client.patch(URL, json={"opening_accumulated_depreciation": 40_000, "opening_depreciation_date": "2024-12-31"})
     assert response.status_code == 200
     assert len(update.args) == 1
     _session, company_id, asset_id, body = update.args[0]
-    assert (company_id, asset_id) == (company, "asset-1")
+    assert (company_id, asset_id) == (company, ASSET_1)
+    assert update.kwargs == [{"user_id": user.id}]
     assert body["opening_accumulated_depreciation"] == 40_000
     assert body["opening_depreciation_date"] == "2024-12-31"

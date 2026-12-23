@@ -6,8 +6,8 @@ Run against the kept schema: the audit_development_expenditure_model trigger rec
 nothing for an unchanged value; assets.own_development defaults to false and the assets_own_development_account CHECK
 keeps it on 101x; audit_asset_own_development records a mark changed by a plain update with the asset's creator.
 
-set_development_expenditure_model and set_asset_own_development are python_service RPCs not ported yet, so their cases
-are needs_stub on api.closing.development_model (closing.api.11 development-model.ts, closing.api.04 asset-service.ts).
+set_asset_own_development is assets' (api.assets.service). set_development_expenditure_model is a python_service RPC not
+ported yet, so its cases are needs_stub on api.closing.development_model (closing.api.11 development-model.ts).
 A signed-in caller (withUserContext) is the session's user context (company_scope); the TS's service-role door is a
 call with no user context that names the user.
 """
@@ -18,7 +18,8 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.closing.development_model import set_asset_own_development, set_development_expenditure_model
+from api.assets.service import set_asset_own_development
+from api.closing.development_model import set_development_expenditure_model
 from api.companies.scoping import company_scope
 from api.tests.fixtures.pg import Seeded, insert_company_member, insert_fiscal_period, insert_user, refused, scalar, seed_company, step
 from sqlalchemy import text
@@ -28,7 +29,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 SET_MODEL = "api.closing.development_model.set_development_expenditure_model"
-SET_MARK = "api.closing.development_model.set_asset_own_development"
 
 
 async def run(session: AsyncSession, sql: str, **params: Any) -> None:
@@ -195,7 +195,6 @@ class TestAssetsOwnDevelopment:
 
 
 class TestSetAssetOwnDevelopment:
-  @pytest.mark.needs_stub(SET_MARK)
   async def test_marks_an_asset_already_on_1010_for_the_owner_and_records_who_did_it(self, session: AsyncSession) -> None:
     seed = await capitalising(session)
     asset_id = await insert_intangible(session, seed, "1010")
@@ -208,6 +207,9 @@ class TestSetAssetOwnDevelopment:
     other = await insert_user(session)
     await insert_company_member(session, seed.company_id, other, "admin")
     await set_asset_own_development(session, seed.company_id, asset_id, True, other, "mcp_oauth", "Claude")
+    # The named actor is the mark's alone.
+    assert await scalar(session, "SELECT app.current_user_id()") is None
+    assert await scalar(session, "SELECT app.actor_label()") is None
     assert await own_development(session, asset_id) is True
     audit = await mark_audit(session, asset_id)
     assert len(audit) == 1
@@ -215,7 +217,6 @@ class TestSetAssetOwnDevelopment:
     assert audit[0]["old_state"]["own_development"] is False
     assert audit[0]["new_state"]["own_development"] is True
 
-  @pytest.mark.needs_stub(SET_MARK)
   async def test_refuses_a_viewer_an_asset_off_1010_1019_and_the_kostnadsforingsmodell(self, session: AsyncSession) -> None:
     seed = await capitalising(session)
     asset_id = await insert_intangible(session, seed, "1010")
@@ -257,7 +258,6 @@ class TestTheFiscalYearsOwnFrameworks:
     assert code == "PT409"
     assert "DEVELOPMENT_MODEL_REFUSED" in message
 
-  @pytest.mark.needs_stub(SET_MARK)
   async def test_marks_own_development_acquired_in_the_k3_year_never_in_the_k2_year_before_it(self, session: AsyncSession) -> None:
     following, _ = await k3_next_year(session)
     await run(session, "UPDATE companies SET development_expenditure_model = 'capitalise' WHERE id = :c", c=following.company_id)

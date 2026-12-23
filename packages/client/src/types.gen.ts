@@ -13831,6 +13831,20 @@ export type CreateAssetResponses = {
   200: unknown;
 };
 
+export type ListCarBenefitsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/assets/car-benefits";
+};
+
+export type ListCarBenefitsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteAssetData = {
   body?: never;
   path: {
@@ -13937,6 +13951,248 @@ export type DisposeAssetErrors = {
 export type DisposeAssetError = DisposeAssetErrors[keyof DisposeAssetErrors];
 
 export type DisposeAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AddComponentData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/components";
+};
+
+export type AddComponentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AddComponentError = AddComponentErrors[keyof AddComponentErrors];
+
+export type AddComponentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteComponentData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Component Id
+     */
+    component_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/components/{component_id}";
+};
+
+export type DeleteComponentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteComponentError =
+  DeleteComponentErrors[keyof DeleteComponentErrors];
+
+export type DeleteComponentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateComponentData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Component Id
+     */
+    component_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/components/{component_id}";
+};
+
+export type UpdateComponentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateComponentError =
+  UpdateComponentErrors[keyof UpdateComponentErrors];
+
+export type UpdateComponentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReplaceComponentData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+    /**
+     * Component Id
+     */
+    component_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/components/{component_id}/replace";
+};
+
+export type ReplaceComponentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReplaceComponentError =
+  ReplaceComponentErrors[keyof ReplaceComponentErrors];
+
+export type ReplaceComponentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateValueAdjustmentData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/value-adjustments";
+};
+
+export type CreateValueAdjustmentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateValueAdjustmentError =
+  CreateValueAdjustmentErrors[keyof CreateValueAdjustmentErrors];
+
+export type CreateValueAdjustmentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetTaxPlanData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/tax-plan";
+};
+
+export type SetTaxPlanErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetTaxPlanError = SetTaxPlanErrors[keyof SetTaxPlanErrors];
+
+export type SetTaxPlanResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SplitAtTransitionData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/transition-split";
+};
+
+export type SplitAtTransitionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SplitAtTransitionError =
+  SplitAtTransitionErrors[keyof SplitAtTransitionErrors];
+
+export type SplitAtTransitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateIdentificationData = {
+  body?: never;
+  path: {
+    /**
+     * Asset Id
+     */
+    asset_id: string;
+  };
+  query?: never;
+  url: "/assets/{asset_id}/identification";
+};
+
+export type UpdateIdentificationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateIdentificationError =
+  UpdateIdentificationErrors[keyof UpdateIdentificationErrors];
+
+export type UpdateIdentificationResponses = {
   /**
    * Successful Response
    */

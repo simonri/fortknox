@@ -86,15 +86,15 @@ src/app/api/arkiv/search/__tests__/route.test.ts,test,arkiv,5,124,todo,
 src/app/api/articles/__tests__/article-doors.parity.test.ts,test,parties,4,170,done,services/api/src/api/tests/parties/test_article_doors_parity.py; cases 4/4 (the dashboard door of each runs; the approval door is needs_stub agent commit_pending_operation)
 src/app/api/articles/__tests__/id.test.ts,test,parties,11,226,done,services/api/src/api/tests/parties/test_article_routes.py; cases 11/11
 src/app/api/articles/__tests__/route.test.ts,test,parties,8,168,done,cases 8/8; services/api/src/api/tests/parties/test_article_routes.py
-src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,todo,
-src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,todo,
-src/app/api/assets/__tests__/delete.test.ts,test,assets,8,184,delta,delta b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
-src/app/api/assets/__tests__/dispose.test.ts,test,assets,5,132,delta,delta b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 4/4
-src/app/api/assets/__tests__/id.test.ts,test,assets,26,718,delta,delta b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 23/23
-src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,delta,delta b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 9/9
-src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,todo,
-src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,todo,
-src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,todo,
+src/app/api/assets/[id]/identification/__tests__/route.test.ts,test,assets,7,72,done,services/api/src/api/tests/assets/test_asset_identification_routes.py; cases 7/7
+src/app/api/assets/__tests__/components.test.ts,test,assets,16,248,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
+src/app/api/assets/__tests__/delete.test.ts,test,assets,8,184,done,assets.delta.01 b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8
+src/app/api/assets/__tests__/dispose.test.ts,test,assets,5,132,done,assets.delta.01 b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 5/5
+src/app/api/assets/__tests__/id.test.ts,test,assets,26,718,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26
+src/app/api/assets/__tests__/opening-depreciation.test.ts,test,assets,10,254,done,assets.delta.01 b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 10/10
+src/app/api/assets/__tests__/tax-plan.test.ts,test,assets,5,79,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
+src/app/api/assets/__tests__/transition-split.test.ts,test,assets,4,83,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
+src/app/api/assets/__tests__/value-adjustments.test.ts,test,assets,7,136,done,services/api/src/api/tests/assets/test_asset_value_adjustment_route.py; cases 7/7
 src/app/api/attest/__tests__/batch-routes.test.ts,test,purchasing,14,344,todo,
 src/app/api/attest/__tests__/routes.test.ts,test,purchasing,11,202,todo,
 src/app/api/auth/anonymous/__tests__/route.test.ts,test,auth,4,59,dropped,cases 0/4: the route is replaced (no anonymous sign-in under Auth0)
@@ -5019,9 +5019,9 @@ tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,todo,
 tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,todo,
 tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
 tests/pg/articles.pg.test.ts,pg_test,parties,12,297,done,"delta b0b481b9d..f55bc8614: +110/-3; cases 11/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id}); at the pin (parties.delta.03 part 1)"
-tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,todo,
-tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,delta,delta b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 26/26
-tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,todo,
+tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,done,services/api/src/api/tests/assets/test_pg_asset_components.py; cases 20/20 (+4 company-scope cases for the RLS policies)
+tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
+tests/pg/asset-impairment.pg.test.ts,pg_test,assets,15,457,done,services/api/src/api/tests/assets/test_pg_asset_impairment.py; cases 15/15 (+1 company-scope case for the RLS policy)
 tests/pg/assets.pg.test.ts,pg_test,assets,26,677,done,services/api/src/api/tests/assets/test_pg_assets.py; cases 26/26 (+3)
 tests/pg/atomic-bank-booking.pg.test.ts,pg_test,agent,10,363,todo,
 tests/pg/attach-supplier-invoice-settlement-voucher.pg.test.ts,pg_test,purchasing,26,667,delta,"delta b0b481b9d..f55bc8614: +1/-9; services/api/src/api/tests/purchasing/test_pg_attach_supplier_invoice_settlement_voucher.py; cases 26/26 (against api.supplier_invoices.voucher_settlement_rpc (the RPC, ported here); as_user for withUserContext; 'anon cannot execute' as 'no SQL function of that name is left' (PLAN 4.1 step 4))"
@@ -5191,11 +5191,11 @@ tests/pg/delete-last-voucher-ib.pg.test.ts,pg_test,bookkeeping,2,157,done,servic
 tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13,638,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_released_pointers.py; cases 16/16
 tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,todo,
-tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,delta,delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
+tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,done,assets.delta.01 b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
 tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
-tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 7 needs_stub (closing)"
+tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 4 needs_stub (closing)"
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
 tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10 (2 run, 8 needs_stub)"
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
@@ -5320,7 +5320,7 @@ tests/pg/journal-entry-no-doc-required.pg.test.ts,pg_test,bookkeeping,5,131,done
 tests/pg/journal-entry-verified-principal.pg.test.ts,pg_test,bookkeeping,18,590,done,"services/api/src/api/tests/integrity/test_pg_journal_entry_verified_principal.py; cases 17/18 (dropped: the EXECUTE grants of the operator function; the role is the login role, and the authenticated/service_role observations the disagreement rules read are forged with the stamp trigger off, DECISIONS)"
 tests/pg/journal-line-insert-busy-leaves-nothing.pg.test.ts,pg_test,bookkeeping,3,120,done,services/api/src/api/tests/integrity/test_pg_journal_line_insert_busy_leaves_nothing.py; cases 3/3 (two committing connections on a scratch database)
 tests/pg/journal-posted-cancel-gate.pg.test.ts,pg_test,bookkeeping,25,718,done,"delta b0b481b9d..f55bc8614: +1/-10; services/api/src/api/tests/integrity/test_pg_journal_posted_cancel_gate.py; cases 25/25 (the anon grant case as 'no SQL function is left', DECISIONS); at f55bc8614 by bookkeeping.delta.29: unchanged, the pin only moves setActiveCompany into the fixtures"
-tests/pg/k3-transition.pg.test.ts,pg_test,platform,11,503,done,"services/api/src/api/tests/integrity/test_pg_k3_transition.py; cases 11/11, 9 needs_stub (assets, bookkeeping); bookkeeping.delta.20 ported the commit and lifted its needs_stub markers"
+tests/pg/k3-transition.pg.test.ts,pg_test,platform,11,503,done,"services/api/src/api/tests/integrity/test_pg_k3_transition.py; cases 11/11, all run (+3 cases for the split's other refusals)"
 tests/pg/kontantmetod-carried-settlement-guard.pg.test.ts,pg_test,platform,10,242,done,"services/api/src/api/tests/integrity/test_pg_kontantmetod_carried_settlement_guard.py; cases 10/10, all run since bookkeeping.delta.27 ported record_kontantmetod_cutoff_link (the carry fixture's link); with the two guards disabled the 7 refusal cases go red; the member-session door is the ported link_invoice_to_voucher_rpc under the member's context"
 tests/pg/kontantmetod-cutoff-new-year-payment.pg.test.ts,pg_test,platform,16,1046,done,"services/api/src/api/tests/integrity/test_pg_kontantmetod_cutoff_new_year_payment.py; cases 18/18 (1 run, 17 needs_stub on the vat RPCs get_vat_declaration_totals / get_vat_ruta_source_lines, reports' rutor_from_totals / build_filed_amounts)"
 tests/pg/kontantmetod-cutoff-per-invoice.pg.test.ts,pg_test,invoicing,33,851,todo,
@@ -5439,7 +5439,7 @@ tests/pg/posting-parity-sie-import.pg.test.ts,pg_test,import_export,4,630,todo,
 tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"services/api/src/api/tests/integrity/test_pg_posting_parity_sql_producers.py; cases 4/4 ported, 2 run as split halves (off mode, the bulk own-lines and template, voucher-link and payout flows); the rest needs_stub on the opening-balance stubs, the doors' deltas and the posting-mode stub"
 tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,purchasing,4,976,todo,
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,purchasing,4,1504,todo,
-tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,todo,
+tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,done,"services/api/src/api/tests/assets/test_pg_posting_parity_tax_assets.py; cases 4/4 ported, all needs_stub: every flow books through a door still a stub (reports.api.09 book_vat_settlement, skatteverket.api.04/07 skattekonto, closing.api.04 assets, agent.api.24 commit scope); proven green and red once with stand-in doors over the real posting port, engine and asset RPCs"
 tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,todo,
 tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
 tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,

@@ -17,6 +17,7 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  addComponent,
   addRosterCandidates,
   addRunEmployee,
   addRunEmployeeExpenseClaims,
@@ -150,6 +151,7 @@ import {
   createSupplierInvoice,
   createTransaction,
   createTrip,
+  createValueAdjustment,
   createVersion,
   creditSupplierInvoice,
   currencyRate,
@@ -166,6 +168,7 @@ import {
   deleteByraLogo,
   deleteChartAccount,
   deleteCompany,
+  deleteComponent,
   deleteContract,
   deleteContractRevenue,
   deleteCounterpartyTemplate,
@@ -343,6 +346,7 @@ import {
   listBenefits,
   listBlocks,
   listBookingTemplates,
+  listCarBenefits,
   listCashAccounts,
   listChartAccounts,
   listCompanies,
@@ -497,6 +501,7 @@ import {
   reopen,
   reopenExternallyClosedFiscalPeriod,
   reopenSignoff,
+  replaceComponent,
   replan,
   requestArsredovisningSignatures,
   requestPeppolAccess,
@@ -545,12 +550,14 @@ import {
   setQuoteStatus,
   setRemindersExclusion,
   setSkattekontoAccount,
+  setTaxPlan,
   settlePayoutRequest,
   setUiState,
   sieFileOpeningBalance,
   signStockCount,
   signup,
   skattekontoTransferDraft,
+  splitAtTransition,
   stagePeppolDocument,
   startK3Transition,
   status,
@@ -596,6 +603,7 @@ import {
   updateCashAccount,
   updateChartAccount,
   updateCollectionsSettings,
+  updateComponent,
   updateContract,
   updateCustomer,
   updateDataSharing,
@@ -605,6 +613,7 @@ import {
   updateEmployee,
   updateFiscalPeriod,
   updateForenklatArsbokslut,
+  updateIdentification,
   updateInviteRole,
   updateInvoice,
   updateJournalEntry,
@@ -652,6 +661,8 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  AddComponentData,
+  AddComponentError,
   AddRosterCandidatesData,
   AddRosterCandidatesError,
   AddRunEmployeeData,
@@ -848,6 +859,8 @@ import type {
   CreateSupplierInvoiceData,
   CreateTransactionData,
   CreateTripData,
+  CreateValueAdjustmentData,
+  CreateValueAdjustmentError,
   CreateVersionData,
   CreateVersionError,
   CreditSupplierInvoiceData,
@@ -873,6 +886,8 @@ import type {
   DeleteChartAccountError,
   DeleteCompanyData,
   DeleteCompanyError,
+  DeleteComponentData,
+  DeleteComponentError,
   DeleteContractData,
   DeleteContractError,
   DeleteContractRevenueData,
@@ -1162,6 +1177,7 @@ import type {
   ListBenefitsError,
   ListBlocksData,
   ListBookingTemplatesData,
+  ListCarBenefitsData,
   ListCashAccountsData,
   ListChartAccountsData,
   ListCompaniesData,
@@ -1371,6 +1387,8 @@ import type {
   ReopenExternallyClosedFiscalPeriodError,
   ReopenSignoffData,
   ReopenSignoffError,
+  ReplaceComponentData,
+  ReplaceComponentError,
   ReplanData,
   ReplanError,
   RequestArsredovisningSignaturesData,
@@ -1450,6 +1468,8 @@ import type {
   SetRemindersExclusionData,
   SetRemindersExclusionError,
   SetSkattekontoAccountData,
+  SetTaxPlanData,
+  SetTaxPlanError,
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
@@ -1459,6 +1479,8 @@ import type {
   SignStockCountError,
   SignupData,
   SkattekontoTransferDraftData,
+  SplitAtTransitionData,
+  SplitAtTransitionError,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StartK3TransitionData,
@@ -1528,6 +1550,8 @@ import type {
   UpdateChartAccountData,
   UpdateChartAccountError,
   UpdateCollectionsSettingsData,
+  UpdateComponentData,
+  UpdateComponentError,
   UpdateContractData,
   UpdateContractError,
   UpdateCustomerData,
@@ -1545,6 +1569,8 @@ import type {
   UpdateFiscalPeriodError,
   UpdateForenklatArsbokslutData,
   UpdateForenklatArsbokslutError,
+  UpdateIdentificationData,
+  UpdateIdentificationError,
   UpdateInviteRoleData,
   UpdateInviteRoleError,
   UpdateInvoiceData,
@@ -19287,6 +19313,36 @@ export const createAssetMutation = (
   return mutationOptions;
 };
 
+export const listCarBenefitsQueryKey = (
+  options?: Options<ListCarBenefitsData>,
+) => createQueryKey("listCarBenefits", options);
+
+/**
+ * List the car benefits a vehicle can be linked to
+ *
+ * Behind the Bolaget rollout (404 COMMITMENTS_UNAVAILABLE outside it).
+ */
+export const listCarBenefitsOptions = (
+  options?: Options<ListCarBenefitsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCarBenefitsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCarBenefits({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCarBenefitsQueryKey(options),
+  });
+
 /**
  * Delete a never-posted asset
  *
@@ -19379,6 +19435,245 @@ export const disposeAssetMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await disposeAsset({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register a component on a K3 component asset
+ *
+ * Register a tillkommande component on a K3 component asset (BFNAR 2012:1 17.5). No voucher: the expenditure is
+ * already on the asset account.
+ */
+export const addComponentMutation = (
+  options?: Partial<Options<AddComponentData>>,
+): UseMutationOptions<
+  unknown,
+  AddComponentError,
+  Options<AddComponentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AddComponentError,
+    Options<AddComponentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addComponent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a never-posted component
+ *
+ * Remove a component that never reached the books.
+ */
+export const deleteComponentMutation = (
+  options?: Partial<Options<DeleteComponentData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteComponentError,
+  Options<DeleteComponentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteComponentError,
+    Options<DeleteComponentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteComponent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update a component
+ *
+ * Name, useful life and salvage value always (a changed estimate applies from now on); cost, dates and opening only
+ * until the component's depreciation has posted (409 ASSET_CORRECTION_BLOCKED).
+ */
+export const updateComponentMutation = (
+  options?: Partial<Options<UpdateComponentData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateComponentError,
+  Options<UpdateComponentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateComponentError,
+    Options<UpdateComponentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateComponent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Replace a component
+ *
+ * Replace a component (K3 17.5, 17.21A): one voucher takes the replaced component's carrying amount off the books
+ * (its depreciation to date, its accumulated depreciation and cost, the rest as a loss) and the replacing component is
+ * registered. dry_run answers the plan the confirm dialog shows.
+ */
+export const replaceComponentMutation = (
+  options?: Partial<Options<ReplaceComponentData>>,
+): UseMutationOptions<
+  unknown,
+  ReplaceComponentError,
+  Options<ReplaceComponentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReplaceComponentError,
+    Options<ReplaceComponentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await replaceComponent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Write an asset down or reverse a write-down
+ *
+ * Write an asset down to its recoverable amount, or reverse an earlier write-down (ÅRL 4 kap. 5 §, K3 27), on a
+ * balansdag: one voucher (77xx against 12x8) and the register rows in one transaction. dry_run answers the plan the
+ * confirm dialog shows.
+ */
+export const createValueAdjustmentMutation = (
+  options?: Partial<Options<CreateValueAdjustmentData>>,
+): UseMutationOptions<
+  unknown,
+  CreateValueAdjustmentError,
+  Options<CreateValueAdjustmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateValueAdjustmentError,
+    Options<CreateValueAdjustmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createValueAdjustment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the tax depreciation plan of a building
+ *
+ * State the tax depreciation plan of a building or markanläggning (IL 19 kap. 5-5 a §§, 20 kap. 5 §): the
+ * percentage a year, the day it starts and the primäravdrag. It drives INK2S 4.9 and the K3 deferred tax; a null rate
+ * clears it.
+ */
+export const setTaxPlanMutation = (
+  options?: Partial<Options<SetTaxPlanData>>,
+): UseMutationOptions<unknown, SetTaxPlanError, Options<SetTaxPlanData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetTaxPlanError,
+    Options<SetTaxPlanData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setTaxPlan({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Split an asset on components at the K3 transition
+ *
+ * Split a plain asset on significant components at the transition to K3 (K3 35.18): each component's carrying
+ * amount at the transition date and its useful life. The split books nothing. An empty list undoes it while nothing is
+ * posted per component.
+ */
+export const splitAtTransitionMutation = (
+  options?: Partial<Options<SplitAtTransitionData>>,
+): UseMutationOptions<
+  unknown,
+  SplitAtTransitionError,
+  Options<SplitAtTransitionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SplitAtTransitionError,
+    Options<SplitAtTransitionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await splitAtTransition({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update what identifies a building or a vehicle
+ *
+ * A building's fastighetsbeteckning and taxeringsvärde, a vehicle's registration number and bilförmån. Never part of
+ * the depreciation basis. Behind the Bolaget rollout.
+ */
+export const updateIdentificationMutation = (
+  options?: Partial<Options<UpdateIdentificationData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateIdentificationError,
+  Options<UpdateIdentificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateIdentificationError,
+    Options<UpdateIdentificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateIdentification({
         ...options,
         ...fnOptions,
         throwOnError: true,

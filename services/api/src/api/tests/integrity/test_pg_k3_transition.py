@@ -20,7 +20,7 @@
   the commit.
 
 The two RPCs are python_service: commit_k3_transition is bookkeeping's (api.bookkeeping.posting_rpc);
-split_asset_at_k3_transition is assets' and not ported yet, so the cases that call it wait for it (needs_stub).
+split_asset_at_k3_transition is assets' (api.assets.service).
 A refusal of either RPC is an RpcError (or the database
 error it surfaces) carrying the SQLSTATE and the message the TS matched.
 """
@@ -34,13 +34,12 @@ from uuid import UUID, uuid4
 import pytest
 from api.assets.service import commit_asset_depreciation, split_asset_at_k3_transition
 from api.bookkeeping.posting_rpc import commit_k3_transition
-from api.tests.fixtures.pg import Seeded, insert_fiscal_period, refused, scalar, seed_company
+from api.companies.scoping import company_scope
+from api.tests.fixtures.pg import Seeded, insert_company_member, insert_fiscal_period, insert_user, refused, scalar, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-needs_split = pytest.mark.needs_stub("api.assets.service.split_asset_at_k3_transition")
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,7 +287,6 @@ class TestK3Transitions:
     assert relief.sqlstate == "23514"
 
 
-@needs_split
 class TestSplitAssetAtK3Transition:
   async def test_divides_the_asset_at_the_transition(self, session: AsyncSession) -> None:
     # The components hold its cost and the accumulated depreciation.
@@ -382,16 +380,76 @@ class TestSplitAssetAtK3Transition:
     await post_depreciation(session, seed, posted, 12_000, seed.fiscal_period_id, date(2026, 12, 31))
     await refuses(session, split(session, seed, posted), "PT409", "LATER_DEPRECIATION_POSTED")
 
+  # Not in Accounted's file: the refusals of the SQL its cases leave out.
+  async def test_refuses_a_locked_year_a_lock_date_and_a_caller_who_may_not_write(self, session: AsyncSession) -> None:
+    seed = await company(session)
+    asset_id = await depreciated_building(session, seed)
+    await start_transition(session, seed)
+
+    viewer = await insert_user(session)
+    await insert_company_member(session, seed.company_id, viewer, "viewer")
+    async with company_scope(session, viewer, seed.company_id):
+      await refuses(session, split(session, seed, asset_id), "42501")
+
+    await run(
+      session, "INSERT INTO company_settings (user_id, company_id, bookkeeping_locked_through) VALUES (:u, :c, '2026-01-01')", u=seed.user_id, c=seed.company_id
+    )
+    await refuses(session, split(session, seed, asset_id), "23514", "Bookkeeping is locked through 2026-01-01")
+    await run(session, "UPDATE company_settings SET bookkeeping_locked_through = '2025-12-31' WHERE company_id = :c", c=seed.company_id)
+    await run(session, "UPDATE fiscal_periods SET locked_at = now() WHERE id = :fp", fp=seed.fiscal_period_id)
+    await refuses(session, split(session, seed, asset_id), "23514", "Cannot split at the K3 transition in a locked or closed fiscal period")
+    await run(session, "UPDATE fiscal_periods SET locked_at = NULL WHERE id = :fp", fp=seed.fiscal_period_id)
+    async with company_scope(session, seed.user_id, seed.company_id):
+      await split(session, seed, asset_id)
+
+  async def test_refuses_an_invalid_component_another_companys_asset_and_components_that_are_not_the_splits(self, session: AsyncSession) -> None:
+    seed, other = await company(session), await company(session)
+    asset_id = await depreciated_building(session, seed)
+    await start_transition(session, seed)
+    await refuses(session, split(session, seed, asset_id, [{**SPLIT[0], "name": "  "}]), "22023", "Invalid component")
+    foreign = await insert_asset(session, other)
+    await refuses(session, split(session, seed, foreign), "P0002", f"Asset not found: {foreign}")
+
+    components = await insert_asset(session, seed)
+    await run(
+      session,
+      """
+      INSERT INTO asset_components (user_id, company_id, asset_id, name, cost, useful_life_months, salvage_value, acquisition_date)
+      VALUES (:u, :c, :a, 'Stomme', 1000000, 1000, 0, '2016-01-01')
+      """,
+      u=seed.user_id,
+      c=seed.company_id,
+      a=components,
+    )
+    await refuses(session, split(session, seed, components), "PT409", "ASSET_HAS_COMPONENTS")
+
+  async def test_keeps_a_split_whose_components_have_reached_the_books(self, session: AsyncSession) -> None:
+    seed = await company(session)
+    asset_id = await depreciated_building(session, seed)
+    await start_transition(session, seed)
+    await split(session, seed, asset_id)
+    await run(
+      session,
+      """
+      INSERT INTO asset_components (user_id, company_id, asset_id, name, cost, useful_life_months, salvage_value, acquisition_date)
+      VALUES (:u, :c, :a, 'Hiss', 50000, 240, 0, '2026-02-01')
+      """,
+      u=seed.user_id,
+      c=seed.company_id,
+      a=asset_id,
+    )
+    await refuses(session, split(session, seed, asset_id, []), "PT409", "TRANSITION_SPLIT_IN_USE")
+    assert await scalar(session, "SELECT count(*) FROM asset_components WHERE asset_id = :a", a=asset_id) == 4
+
 
 class TestCommitK3Transition:
-  @needs_split
   async def test_posts_the_voucher_against_equity_on_the_transition_date_and_marks_the_transition_committed(self, session: AsyncSession) -> None:
     seed = await company(session)
     asset_id = await depreciated_building(session, seed)
     transition_id = await start_transition(session, seed)
     entry_id = await insert_draft(session, seed, [("2091", 20_600, 0), ("2240", 0, 20_600)])
-    rows = await commit(session, seed, entry_id, 20_600, 20_600, [building_item(20_600)])
-    assert rows[0]["voucher_number"] > 0
+    committed = await commit(session, seed, entry_id, 20_600, 20_600, [building_item(20_600)])
+    assert committed["voucher_number"] > 0
 
     transition = (
       await session.execute(
