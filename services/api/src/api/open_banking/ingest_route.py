@@ -340,10 +340,10 @@ async def bind_bank_transaction_rpc(
     twin = (
       await session.execute(
         text(
-          f"""SELECT e.id FROM public.cash_accounts e, public.cash_accounts d
+          """SELECT e.id FROM public.cash_accounts e, public.cash_accounts d
                WHERE e.id = CAST(:bound AS uuid) AND e.company_id = CAST(:c AS uuid) AND d.id = CAST(:cash AS uuid)
-                 AND nullif(regexp_replace(e.iban, {_WS}, '', 'g'), '') IS NOT NULL
-                 AND upper(regexp_replace(e.iban, {_WS}, '', 'g')) = upper(regexp_replace(d.iban, {_WS}, '', 'g'))
+                 AND public.normalize_iban(e.iban) IS NOT NULL
+                 AND public.normalize_iban(e.iban) = public.normalize_iban(d.iban)
                  AND upper(e.currency) = upper(d.currency)"""
         ),
         {**params, "bound": str(tx["cash_account_id"])},

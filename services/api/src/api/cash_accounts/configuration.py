@@ -387,6 +387,14 @@ async def finalize_bank_callback_rpc(
         "expected_session_id": session_id,
       },
     )
+  # Every account the new consent lists was re-keyed above. A row still bound here under any other uid is an account the
+  # consent left out: release it as disconnect_bank_connection does, keeping the row and all its history.
+  await session.execute(
+    text("""UPDATE cash_accounts c SET bank_connection_id = NULL, external_uid = NULL
+             WHERE c.company_id = :c AND c.bank_connection_id = :id
+               AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(:accounts AS jsonb)) a WHERE a->>'uid' = c.external_uid)"""),
+    {"c": c, "id": cid, "accounts": json.dumps(accounts)},
+  )
   stored = (await session.execute(text("SELECT accounts_data FROM bank_connections WHERE company_id = :c AND id = :id"), {"c": c, "id": cid})).scalar_one()
   return {
     "connection": {"id": cid, "company_id": c, "user_id": str(user_id), "bank_name": connection["bank_name"]},

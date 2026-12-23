@@ -13,11 +13,12 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.models.user import User
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, refuse, replica
 from api.tests.banking.match_fakes import insert_invoice
 from api.tests.ledger.conftest import insert_entry, insert_period
-from api.transactions import link_learning
+from api.transactions import link_journal_entry, link_learning
 from api.transactions.link_journal_entry import has_live_journal_entry_link, link_transaction_to_journal_entry
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -390,3 +391,56 @@ class TestThePaymentPlan:
     t, je, invoice = await self.rounded(session, company, user, [("1930", 1000, 0), ("1510", 0, 400), ("1513", 0, 600)])
     outcome = await link(session, company, user, t, je, invoice, dry_run=True)
     assert (outcome["ok"], outcome["code"]) == (False, "MATCH_AMOUNT_EXCEEDS_REMAINING")
+
+
+class TestTheBookingReview:
+  """Not in the TS file: accounted#130 step 2, linking books the row on the verifikat's lines."""
+
+  RULE_LINES = (("1930", 0, 800), ("6110", 800, 0))
+
+  @pytest.fixture
+  def asked(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
+    asked: list[tuple[Any, ...]] = []
+
+    async def match(_session: Any, _company: Any, rows: Any, lines: Any, rules: Any) -> list[dict[str, Any]]:
+      asked.append(([str(row["id"]) for row in rows], sorted((line["account_number"], line["debit_amount"], line["credit_amount"]) for line in lines)))
+      return [{"id": str(rule["id"])} for rule in rules]
+
+    monkeypatch.setattr(link_journal_entry, "match_booking_of_rows", match)
+    return asked
+
+  async def rule(self, session: AsyncSession, company: UUID, user: User) -> str:
+    return str(
+      (
+        await session.execute(
+          text("""
+            INSERT INTO booking_review_rules (company_id, rule_id, version, accounts, created_by)
+            VALUES (:c, gen_random_uuid(), 1, ARRAY['6110'], :u) RETURNING id
+          """),
+          {"c": company, "u": user.id},
+        )
+      ).scalar_one()
+    )
+
+  @pytest.mark.parametrize("actor", [CommitActor("api_key"), CommitActor("cron"), CommitActor("user", without_review=True)], ids=lambda a: a.type)
+  async def test_refuses_a_row_a_rule_matches_when_no_person_has_the_verifikat_in_front_of_them(
+    self, session: AsyncSession, company: UUID, user: User, asked: list[tuple[Any, ...]], actor: CommitActor
+  ) -> None:
+    rule = await self.rule(session, company, user)
+    je, row = await entry(session, company, user), await tx(session, company, user)
+    outcome = await run_with_actor(actor, lambda: link(session, company, user, row, je))
+    assert outcome == {"ok": False, "code": "BOOKING_REVIEW_REQUIRED", "details": {"transaction_id": str(row), "matched_rules": [{"id": rule}]}}
+    assert asked == [([str(row)], list(self.RULE_LINES))]
+    assert await pointer(session, row) is None
+
+  async def test_a_person_links_the_row(self, session: AsyncSession, company: UUID, user: User, asked: list[tuple[Any, ...]]) -> None:
+    await self.rule(session, company, user)
+    je, row = await entry(session, company, user), await tx(session, company, user)
+    assert (await run_with_actor(CommitActor("user"), lambda: link(session, company, user, row, je)))["ok"] is True
+    assert asked == []
+    assert await pointer(session, row) == je
+
+  async def test_a_company_without_rules_matches_nothing(self, session: AsyncSession, company: UUID, user: User, asked: list[tuple[Any, ...]]) -> None:
+    je, row = await entry(session, company, user), await tx(session, company, user)
+    assert (await run_with_actor(CommitActor("api_key"), lambda: link(session, company, user, row, je)))["ok"] is True
+    assert asked == []

@@ -13,8 +13,7 @@ clears the receivable (credits 151x), the Bokför step books the sale first, on 
 1510 never carries a credit no sale debited. A verifikat that books the revenue itself never gets that far: the settlement
 side (api.invoices.invoice_settlement_side, #3440) refuses it for every invoice outside kontantmetoden.
 
-Not here yet, for banking.delta.19: the booking review rules (accounted#130), which a non-person actor may not link past
-(BOOKING_REVIEW_REQUIRED; api.bookkeeping.booking_review is stubs until bookkeeping.api.13).
+A key, an agent or cron may not link a row a booking review rule matches (accounted#130, BOOKING_REVIEW_REQUIRED).
 """
 
 from collections.abc import Mapping, Sequence
@@ -25,6 +24,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.actor_context import get_actor
+from api.bookkeeping.booking_review_check import is_person_review, match_booking_of_rows
+from api.bookkeeping.booking_review_rules import load_active_booking_review_rules
 from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.ledger_carried_sek import carried_sek_of
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
@@ -228,6 +230,25 @@ async def link_transaction_to_journal_entry(
     return _link_refusal(prepared)
   transaction = {column: prepared.tx[column] for column in _TX_COLUMNS}
   journal_entry = prepared.entry
+
+  # Hard blocks (accounted#130 step 2): linking the row books it on the verifikat's lines. A key, an agent or cron may not
+  # book a row a booking review rule matches that way either (a verifikat posted first, then linked); a person linking it in
+  # the app has the verifikat in front of them.
+  link_actor = get_actor()
+  if link_actor is not None and not is_person_review(link_actor):
+    rules = await load_active_booking_review_rules(session, company_id)
+    if rules:
+      entry_lines, _ = await db.attempt(
+        session,
+        lambda: db.rows(
+          session,
+          "SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid)",
+          {"je": journal_entry_id},
+        ),
+      )
+      matched = await match_booking_of_rows(session, company_id, [transaction], entry_lines or [], rules)
+      if matched:
+        return _refused("BOOKING_REVIEW_REQUIRED", {"transaction_id": transaction_id, "matched_rules": matched})
 
   invoice: dict[str, Any] | None = None
   new_paid_amount: Any = 0

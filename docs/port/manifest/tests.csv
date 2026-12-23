@@ -750,7 +750,7 @@ src/app/api/transactions/[id]/__tests__/route.test.ts,test,banking,20,375,done,"
 src/app/api/transactions/[id]/attach-document/__tests__/route.test.ts,test,banking,37,702,done,delta b0b481b9d..f55bc8614 ported early by banking.delta.18: cases 37/37 (test_transaction_attach_document_route.py)
 src/app/api/transactions/[id]/book/__tests__/route.engine-input.test.ts,test,banking,5,388,todo,
 src/app/api/transactions/[id]/book/__tests__/route.test.ts,test,banking,43,1296,delta,delta b0b481b9d..f55bc8614: +370/-4; cases 31/31 (test_transaction_book_route.py)
-src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,banking,25,367,delta,"delta b0b481b9d..f55bc8614: +105/-0; cases 17/17 (test_transaction_cash_account_route.py; it.each and the three booked/matched columns are parametrized, 21 pytest items)"
+src/app/api/transactions/[id]/cash-account/__tests__/route.test.ts,test,banking,25,367,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 25/25 (test_transaction_cash_account_route.py; the two card cases and the two moves the target alone decides are parametrized)
 src/app/api/transactions/[id]/categorize/__tests__/route.test.ts,test,banking,82,3008,delta,"delta b0b481b9d..f55bc8614: +961/-37; cases 50/50 (test_transaction_categorize_route.py; it.each parametrized, plus a receipts cross-tenant case)"
 src/app/api/transactions/[id]/categorize/__tests__/suggestion-band-currency.test.ts,test,banking,4,385,delta,"delta b0b481b9d..f55bc8614: +15/-0; cases 4/4 (test_transaction_categorize_suggestion_bands.py: the recorded sweep filters become band-edge rows; TestSweepCurrencyFilter observes the currency.eq.EUR and currency.is.null,currency.eq.SEK filters through LIMIT 5, mutation-checked)"
 src/app/api/transactions/[id]/duplicate-payment-check/__tests__/route.test.ts,test,banking,6,133,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 6/6 (tests/banking/test_transaction_duplicate_payment_check_route.py)
@@ -5040,7 +5040,7 @@ tests/pg/bank-booking-context.pg.test.ts,pg_test,banking,18,279,done,"cases 18/1
 tests/pg/bank-bridge-ib-label-off-year-start.pg.test.ts,pg_test,banking,2,162,todo,
 tests/pg/bank-bridge-moved-correction.pg.test.ts,pg_test,banking,2,145,todo,
 tests/pg/bank-callback-finalization.pg.test.ts,pg_test,banking,20,254,done,"cases 20/20 (services/api/src/api/tests/banking/test_pg_bank_callback_finalization.py, 36 rows; 'denies read and write access to %s' asserts no SQL function is left (the service-only grant); the 'disconnect' row of 'rejects a changed %s' is needs_stub(api.mcp.service.disconnect_bank_connection); DECISIONS banking.tests.01)"
-tests/pg/bank-callback-renewal-drops-account.pg.test.ts,pg_test,banking,5,148,todo,
+tests/pg/bank-callback-renewal-drops-account.pg.test.ts,pg_test,banking,5,148,done,ported early by banking.delta.19: cases 5/5 (services/api/src/api/tests/banking/test_pg_bank_callback_renewal_drops_account.py)
 tests/pg/bank-candidate-lines-read.pg.test.ts,pg_test,banking,3,355,todo,
 tests/pg/bank-connect-invites.pg.test.ts,pg_test,mcp,6,146,todo,
 tests/pg/bank-consent-erasure.pg.test.ts,pg_test,banking,6,118,done,"cases 4/6 (services/api/src/api/tests/banking/test_pg_bank_consent_erasure.py; plus the uncounted 3-row 'unrelated changes' each; 'rejects the revoke path without erasure privilege' is a strict xfail; dropped: the has_function_privilege probes on removed roles and the RLS rowCount case, DECISIONS banking.tests.01, FOLLOWUPS)"
