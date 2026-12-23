@@ -4,8 +4,8 @@ Where the TS mocked the operation behind a route, a case answers it itself throu
 expectations (the three reads, the planners run for real), companion, remove, removed, restore. The book,
 booking-plan and register-and-settle tests mocked the internals of agent's inkorg-book.ts and
 inbox-register-and-settle.ts instead: their route-level cases run here, the rest are those operations' own tests and
-port with them (agent.api.21, agent.api.20). The portal tests drove portal-service (documents.api.07, a stub) through
-the queued Supabase mock: they read the migrated database here, the cases past validation waiting for it (needs_stub).
+port with them (agent.api.21, agent.api.20). The portal tests drove portal-service through the
+queued Supabase mock: they read and write the migrated database here.
 """
 
 from typing import Any
@@ -554,9 +554,6 @@ class TestRestore:
 
 
 # ── /inkorg/portals ──────────────────────────────────────────────────────────────────────────────────────────────
-
-# portal_service writes through purchasing's URL rule and key fold (receipt-hunt/company-portals.ts) and names a
-# supplier by parties' vendor marks: the writes wait on those owners.
 
 
 async def insert_portal(

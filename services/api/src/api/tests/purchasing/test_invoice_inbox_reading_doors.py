@@ -3,7 +3,8 @@ queued-item-takeover (3 cases), purchase-category-survives-retry (3) and upload-
 "Tolka om" keeps what a person decided, and the upload doors record how the document came in.
 
 The model call, the AI entitlement and the inbox quota are faked as in the upload suites; the rows the TS captured off its
-mock are read back from the database. Two Python-only cases hold the deferred reading to the same rules."""
+mock are read back from the database. Three Python-only cases hold a door without a delivery key and the deferred reading
+to the same rules."""
 
 import json
 from typing import Any
@@ -78,6 +79,14 @@ class TestOneItemPerDocument:
       "channel_context": None,
     }
     assert row["extracted_data"] == empty_result()
+
+  async def test_takes_over_a_queued_item_for_a_door_without_a_delivery_key(self, session: AsyncSession, company: UUID, user: User, ai: Ai) -> None:
+    # Python-only: with a delivery key the unique index alone would answer the queued row.
+    document = await insert_document(session, company, user.id)
+    queued = await insert_inbox_item(session, company, user.id, document_id=document)
+    result = await self.process(session, company, user, document, "upload")
+    assert result["inbox_item_id"] == str(queued)
+    assert await item_count(session, company) == 1
 
   async def test_files_its_own_item_when_nothing_is_queued_on_the_document(self, session: AsyncSession, company: UUID, user: User, ai: Ai) -> None:
     document = await insert_document(session, company, user.id)

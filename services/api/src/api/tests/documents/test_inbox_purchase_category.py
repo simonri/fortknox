@@ -1,7 +1,7 @@
 """Port of src/lib/documents/__tests__/inbox-purchase-category.test.ts. The writes run against the migrated database
 instead of the TS's queued reads; a failed statement is injected at repository.fetch. What the item reads after the
-write (Ditt val, or the proposal once cleared) comes from purchasing's resolve_inbox_purchase_categories, a stub that
-answers null until purchasing.api.07: those answers are separate needs_stub cases, the writes run now."""
+write (Ditt val, or the proposal once cleared) is purchasing's resolve_inbox_purchase_categories, in its own
+cases."""
 
 import json
 from datetime import UTC, datetime

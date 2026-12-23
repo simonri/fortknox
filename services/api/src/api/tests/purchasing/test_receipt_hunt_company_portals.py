@@ -1,4 +1,4 @@
-"""Port of src/lib/receipt-hunt/__tests__/company-portals.test.ts (17 cases): a company's own portals, which purchases
+"""Port of src/lib/receipt-hunt/__tests__/company-portals.test.ts (18 cases): a company's own portals, which purchases
 one belongs to, that it outranks the directory, and the link rule that decides what may be stored. Python-only: the read
 (company-portals-read.ts has no TS test)."""
 

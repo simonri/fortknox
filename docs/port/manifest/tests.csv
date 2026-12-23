@@ -1404,21 +1404,21 @@ src/extensions/general/invoice-inbox/__tests__/inbox-address-routes.test.ts,test
 src/extensions/general/invoice-inbox/__tests__/inbox-delivery.test.ts,test,purchasing,5,154,todo,
 src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,14,165,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py; cases 14/14
 src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,23,492,done,"at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py; cases 23/23; the missing-item case asserts the real PGRST116 500, FOLLOWUPS"
-src/extensions/general/invoice-inbox/__tests__/items-pairing.test.ts,test,purchasing,13,229,todo,
-src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,8,208,delta,delta b0b481b9d..f55bc8614: +81/-11; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/never-checked.test.ts,test,purchasing,7,162,todo,
+src/extensions/general/invoice-inbox/__tests__/items-pairing.test.ts,test,purchasing,13,229,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_items_pairing.py; cases 13/13
+src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,8,208,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py; cases 8/8 (the two removed 401 cases kept)
+src/extensions/general/invoice-inbox/__tests__/never-checked.test.ts,test,purchasing,7,162,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_never_checked.py; cases 7/7 (after() is the worker job supplier_invoices.inbox_check_never_checked; two Python-only cases)
 src/extensions/general/invoice-inbox/__tests__/provider-retry.test.ts,test,purchasing,22,436,todo,
-src/extensions/general/invoice-inbox/__tests__/purchase-category-route.test.ts,test,purchasing,14,217,todo,
-src/extensions/general/invoice-inbox/__tests__/purchase-category-survives-retry.test.ts,test,purchasing,3,157,todo,
-src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,test,purchasing,8,163,delta,delta b0b481b9d..f55bc8614: +58/-8; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/queued-item-takeover.test.ts,test,purchasing,3,125,todo,
-src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,29,244,delta,delta b0b481b9d..f55bc8614: +59/-22; cases 25/25 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
-src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,test,purchasing,12,380,delta,delta b0b481b9d..f55bc8614: +109/-13; cases 10/10 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
-src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,test,purchasing,5,301,delta,delta b0b481b9d..f55bc8614: +9/-84; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
+src/extensions/general/invoice-inbox/__tests__/purchase-category-route.test.ts,test,purchasing,14,217,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_purchase_category_route.py; cases 14/14 (plus three Python-only cases on real templates and suppliers)
+src/extensions/general/invoice-inbox/__tests__/purchase-category-survives-retry.test.ts,test,purchasing,3,157,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
+src/extensions/general/invoice-inbox/__tests__/purchases-route.test.ts,test,purchasing,8,163,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py; cases 8/8 (the removed 401 case kept)
+src/extensions/general/invoice-inbox/__tests__/queued-item-takeover.test.ts,test,purchasing,3,125,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
+src/extensions/general/invoice-inbox/__tests__/resend-inbound.test.ts,test,purchasing,29,244,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py; cases 29/29
+src/extensions/general/invoice-inbox/__tests__/retry-extraction.test.ts,test,purchasing,12,380,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 12/12 (the removed 401 case kept)
+src/extensions/general/invoice-inbox/__tests__/sandbox-skip-extraction.test.ts,test,purchasing,5,301,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 5/5 (the attach-document cases are gone with the route)
 src/extensions/general/invoice-inbox/__tests__/slice-pdf.test.ts,test,purchasing,7,98,done,cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py
-src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,test,purchasing,23,445,delta,delta b0b481b9d..f55bc8614: +3/-7; cases 24/24 services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py
-src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,9,200,delta,delta b0b481b9d..f55bc8614: +47/-9; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
-src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,test,purchasing,3,121,todo,
+src/extensions/general/invoice-inbox/__tests__/suggest-booking.test.ts,test,purchasing,23,445,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_booking_routes.py; cases 23/23 (the removed 401 case kept)
+src/extensions/general/invoice-inbox/__tests__/sweep.test.ts,test,purchasing,9,200,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py; cases 9/9 (the provider retry faked: lib/provider-retry.ts is purchasing.api.07)
+src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,test,purchasing,3,121,done,at f55bc8614 (purchasing.delta.06 part 2): services/api/src/api/tests/purchasing/test_invoice_inbox_reading_doors.py; cases 3/3
 src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,6,359,delta,delta b0b481b9d..f55bc8614: +62/-42; cases 5/5 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
 src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,15,419,delta,delta b0b481b9d..f55bc8614: +5/-38; cases 18/18 services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py
 src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,57,679,delta,delta b0b481b9d..f55bc8614: +277/-2; cases 33/33 services/api/src/api/tests/purchasing/test_route_from_arkiv.py
@@ -4101,7 +4101,7 @@ src/lib/receipt-hunt/__tests__/adjudicate.test.ts,test,purchasing,9,122,delta,de
 src/lib/receipt-hunt/__tests__/agent-worklist.test.ts,test,purchasing,31,741,delta,delta b0b481b9d..f55bc8614: +515/-9; services/api/src/api/tests/purchasing/test_receipt_hunt_agent_worklist.py; cases 11/11
 src/lib/receipt-hunt/__tests__/candidate-sek-floor.test.ts,test,purchasing,6,170,todo,
 src/lib/receipt-hunt/__tests__/candidate-window.test.ts,test,purchasing,1,29,todo,
-src/lib/receipt-hunt/__tests__/company-portals.test.ts,test,purchasing,18,154,todo,
+src/lib/receipt-hunt/__tests__/company-portals.test.ts,test,purchasing,18,154,done,ported early by purchasing.delta.06 (part 2): services/api/src/api/tests/purchasing/test_receipt_hunt_company_portals.py; cases 18/18
 src/lib/receipt-hunt/__tests__/document-claims-many-documents.test.ts,test,purchasing,1,38,todo,
 src/lib/receipt-hunt/__tests__/document-claims.test.ts,test,purchasing,12,137,delta,delta b0b481b9d..f55bc8614: +91/-2; services/api/src/api/tests/purchasing/test_document_claims.py; cases 5/5
 src/lib/receipt-hunt/__tests__/fx.test.ts,test,purchasing,10,113,done,services/api/src/api/tests/purchasing/test_receipt_hunt_fx.py; cases 10/10
@@ -5728,7 +5728,7 @@ src/extensions/general/arcim-migration/lib/__tests__/complete-invoice-lines.test
 src/extensions/general/arcim-migration/lib/__tests__/insert-fallback.test.ts,test,import_export,4,83,dropped,deleted upstream at f55bc8614
 src/extensions/general/invoice-inbox/__tests__/custom-domain-routes.test.ts,test,purchasing,13,256,dropped,removed upstream at f55bc8614: custom inbound domains removed from Fortknox with their tests (purchasing.delta.05 part 2)
 src/extensions/general/invoice-inbox/__tests__/custom-domains.test.ts,test,purchasing,37,558,dropped,removed upstream at f55bc8614: custom inbound domains removed from Fortknox with their tests (purchasing.delta.05 part 2)
-src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,delta,deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
+src/extensions/general/invoice-inbox/__tests__/mirror-extraction.test.ts,test,purchasing,4,53,dropped,deleted upstream; successor src/lib/documents/inbox-extraction/__tests__/mirror-extraction.test.ts is services/api/src/api/tests/documents/test_mirror_extraction.py (10 cases); the old cases removed from test_invoice_inbox_lib_db.py (purchasing.delta.06 part 2)
 src/extensions/general/mcp-server/__tests__/kontantmetod-cutoff-suspension.test.ts,test,mcp,6,146,dropped,deleted upstream at f55bc8614
 src/extensions/general/push-notifications/__tests__/api-routes.test.ts,test,channels,5,138,dropped,deleted upstream at f55bc8614
 src/extensions/general/push-notifications/__tests__/notification-consent.test.ts,test,channels,9,310,dropped,deleted upstream at f55bc8614

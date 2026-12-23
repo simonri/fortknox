@@ -1,7 +1,5 @@
 """Port of src/lib/inkorg/__tests__/expectations.test.ts (47): the pattern finding, the door, Väntas senare and På väg.
 
-expectationsFrom asks resolvePortal for every pattern, and findPatterns for every bank series with no document:
-purchasing's company-portals.ts, a PortStub until purchasing.api.08. The cases that reach it are needs_stub.
 upcomingExpectations ranks names in the session (localeCompare 'sv'), so its cases take one.
 """
 

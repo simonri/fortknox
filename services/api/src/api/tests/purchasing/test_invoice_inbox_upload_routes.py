@@ -1,6 +1,6 @@
 """Ports of the invoice-inbox upload suites (src/extensions/general/invoice-inbox/__tests__): upload-signed-route
 (18 cases), upload-page-count-gate (5 cases; the it.each rows parametrized), sandbox-skip-extraction (5
-at f55bc8614) and retry-extraction (13).
+at f55bc8614) and retry-extraction (12).
 
 The TS mocked extractInvoiceFields (the model call), hasCapability, getAiStatus, the inbox quota and, per suite, the
 document service or the pipeline; the same seams are monkeypatched here. Uploads otherwise archive for real (into the
