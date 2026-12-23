@@ -10021,6 +10021,10 @@ export const markSupplierInvoicePaid = <ThrowOnError extends boolean = false>(
 
 /**
  * Preview the supplier payment verifikat
+ *
+ * A deferring company's unbooked invoice (defer_invoice_booking) is booked first by the Bokför step:
+ * `registration_entry` is that verifikat, as its dry run builds it, and `lines` the payment that clears it.
+ * `clearing_sek` / `paid_sek` say what leaves 2440 and the payment account.
  */
 export const previewSupplierInvoicePayment = <
   ThrowOnError extends boolean = false,
@@ -10046,6 +10050,10 @@ export const previewSupplierInvoicePayment = <
  *
  * The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
  * the dialog words its intro and empty state from it.
+ *
+ * A person picks here, so vouchers that have more left than the invoice needs are offered too (a payment of several
+ * debts): such a candidate carries `link_amount`, the share the dialog proposes when it links it. `?voucher=A12` returns
+ * only the verifikat named by that number, at any date.
  */
 export const voucherCandidates = <ThrowOnError extends boolean = false>(
   options: Options<VoucherCandidatesData, ThrowOnError>,

@@ -42,3 +42,4 @@ api.transactions.payments.signed_payment.signed_bank_payment_details,banking,pur
 api.invoices.settle_supplier_payment.plan_supplier_settlement,invoicing,purchasing.delta.02,src/lib/invoices/settle-supplier-payment.ts:planSupplierSettlement
 api.invoices.settle_supplier_payment.book_supplier_settlement,invoicing,purchasing.delta.02,src/lib/invoices/settle-supplier-payment.ts:bookSupplierSettlement
 api.invoices.service.link_supplier_invoice_to_voucher amount,invoicing,purchasing.delta.02,"src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher (amount: part of the remaining, and voucherRemaining)"
+api.invoices.service.find_matching_vouchers_for_supplier_invoice voucher,invoicing,purchasing.delta.03,"src/lib/invoices/supplier-voucher-matching.ts:findMatchingVouchersForSupplierInvoice (voucher: look one up by its number; includeShared is ignored until then)"

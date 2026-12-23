@@ -7,8 +7,7 @@ that imported it by name) answer the Swedish day of that instant, and the doors 
 The two storno doors run against real rows (the payment-sync fixtures), where the TS queued Supabase answers.
 
 Each door waits for its subject at the f55bc8614 pin: isPastDue (iso.ts, platform.delta.04) and payment-sync.ts
-(bookkeeping.delta.21) run; the supplier-invoice manage port (purchasing's delta) is behind_pin where the previous pin
-answers otherwise (isOverduePayable already compares Swedish days); the overdue,
+(bookkeeping.delta.21) and the supplier-invoice manage port (restoredAfterUncredit, purchasing.delta.03) run; the overdue,
 kundförlust, calendar and reskontra subjects are unported (needs_stub). tests.csv counts 6 cases: the two it.each
 over the six doors are not counted there; every one of the 8 TS cases has its counterpart.
 """
@@ -21,15 +20,12 @@ from typing import Any
 import pytest
 from api.common import dates
 from api.tests.bookkeeping.test_payment_sync import _owners, books, customer_invoice, entry_ref, payment_entry, payment_row, row, supplier_invoice  # noqa: F401
-from api.tests.port_manifest import behind_pin
 from sqlalchemy.ext.asyncio import AsyncSession
 
 DUE = "2026-11-02"
 ON_THE_DUE_DATE = ["2026-11-02T00:30:00Z", "2026-11-02T10:00:00Z"]
 # 00:30 on 3 November in Sweden, still the due date in UTC.
 THE_NIGHT_AFTER = "2026-11-02T23:30:00Z"
-
-MANAGE_AT_PIN = behind_pin("files", "src/lib/supplier-invoices/manage.ts", "restoredAfterUncredit from the Swedish day")
 
 
 def _instant(iso: str) -> datetime:
@@ -117,7 +113,7 @@ DOORS: list[tuple[str, Door, list[pytest.MarkDecorator], list[pytest.MarkDecorat
     [pytest.mark.needs_stub("api.invoices.overdue.is_invoice_overdue")],
   ),
   ("isOverduePayable", _is_overdue_payable, [], []),
-  ("the uncredit of a supplier invoice", _uncredit, [MANAGE_AT_PIN], []),
+  ("the uncredit of a supplier invoice", _uncredit, [], []),
   ("a supplier payment storno", _supplier_storno, [], []),
   ("a customer payment storno", _customer_storno, [], []),
 ]

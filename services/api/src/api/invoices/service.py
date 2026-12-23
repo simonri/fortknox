@@ -848,11 +848,15 @@ async def find_matching_vouchers_for_supplier_invoice(
   session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
   """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice, `options` {limit?,
-  dateWindowDays?, settlementSide?} (api.invoices.supplier_voucher_matching)."""
+  dateWindowDays?, settlementSide?, includeShared?, voucher?} (api.invoices.supplier_voucher_matching). The matcher is at
+  the previous pin: it offers no shared voucher (includeShared) and cannot look one up by its number."""
   from api.invoices.supplier_settlement_side import SupplierSettlementSide
   from api.invoices.supplier_voucher_matching import find_matching_vouchers_for_supplier_invoice as impl
 
   opts = options or {}
+  if opts.get("voucher") is not None:
+    # A search for one verifikat must never answer the suggestions instead (invoicing's delta of the matcher ports it).
+    raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:findMatchingVouchersForSupplierInvoice voucher")
   side = opts.get("settlementSide")
   settlement_side = SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
   kwargs: dict[str, Any] = {"date_window_days": opts.get("dateWindowDays"), "settlement_side": settlement_side}

@@ -24,6 +24,9 @@ __all__ = ["pay_real_detector"]
 
 pytestmark = pytest.mark.asyncio
 
+# The route plans and books through invoicing's settle-supplier-payment.
+settles = pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
+
 
 async def approved(session: AsyncSession, company: UUID, user: User, **columns: Any) -> str:
   supplier = await insert_supplier(session, company, user.id, supplier_id=str(uuid4()), name="Leverantör AB")
@@ -52,6 +55,7 @@ async def candidate_ids(client: httpx.AsyncClient, invoice_id: str) -> list[str]
   return sorted(c["id"] for c in error["details"]["candidates"])
 
 
+@settles
 async def test_sek_invoice_one_kronor_banded_sweep_probing_both_name_columns(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -70,6 +74,7 @@ async def test_sek_invoice_one_kronor_banded_sweep_probing_both_name_columns(
   assert pay_real_detector.payment_calls == []
 
 
+@settles
 async def test_eur_invoice_with_a_rate_eur_rows_banded_in_eur_kronor_rows_banded_in_kronor(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -87,6 +92,7 @@ async def test_eur_invoice_with_a_rate_eur_rows_banded_in_eur_kronor_rows_banded
   assert await candidate_ids(client, si) == sorted([eur_in, sek_in])
 
 
+@settles
 async def test_eur_invoice_with_no_stored_rate_no_kronor_sweep_is_invented(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:

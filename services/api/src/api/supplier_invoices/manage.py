@@ -22,6 +22,7 @@ from api.bookkeeping import engine
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import CannotReverseNonPostedError, EntryAlreadyReversedError, is_bookkeeping_error
+from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import UNDEFINED
 from api.events.bus import event_bus
@@ -29,7 +30,7 @@ from api.events.types import SupplierInvoiceUncredited, event
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 from api.supplier_invoices.attest_policy_read import load_accounting_method, load_attest_policy_on
-from api.supplier_invoices.lifecycle import can_mark_supplier_invoice_bank_entered, payable_supplier_invoice_statuses
+from api.supplier_invoices.lifecycle import can_mark_supplier_invoice_bank_entered, payable_supplier_invoice_statuses, resolve_unsettled_status
 from api.supplier_invoices.rows import update_rows
 from api.transactions.payments import signed_payment
 
@@ -178,8 +179,10 @@ async def delete_supplier_invoice(ctx: OperationContext, supplier_invoice_id: st
 
 
 def restored_after_uncredit(original: Mapping[str, Any], payments: Sequence[Mapping[str, Any]], now: dt.datetime | None = None) -> dict[str, Any]:
-  """The status and remaining amount the original returns to once its credit is undone, from what is paid. Pure."""
-  now = now or dt.datetime.now(dt.UTC)
+  """The status and remaining amount the original returns to once its credit is undone, from what is paid. Pure.
+
+  With nothing paid it rests where resolve_unsettled_status puts it: the attest mark (approved_at) decides 'approved',
+  never the registration verifikat, which is posted before attest (crm#2165)."""
   acc = 0.0
   for p in payments:
     acc += to_double(p.get("amount") or 0)
@@ -187,20 +190,14 @@ def restored_after_uncredit(original: Mapping[str, Any], payments: Sequence[Mapp
   total = to_double(original.get("total") or 0)
   remaining = round_ore(total - paid_sum)
 
-  due = original.get("due_date")
-  # `new Date('yyyy-mm-dd')` is UTC midnight.
-  due_at = dt.datetime.fromisoformat(str(due)[:10]).replace(tzinfo=dt.UTC) if due else None
   if paid_sum >= total and total > 0:
     status = "paid"
   elif paid_sum > 0:
     status = "partially_paid"
-  elif due_at is not None and due_at < now:
-    status = "overdue"
-  elif original.get("registration_journal_entry_id"):
-    status = "approved"
   else:
-    # No registration verifikat: 'approved' would break sambandskravet (BFL 4 kap 2 §).
-    status = "registered"
+    status = resolve_unsettled_status(
+      {"due_date": original.get("due_date"), "remaining_amount": remaining, "approved_at": original.get("approved_at")}, today_iso_stockholm(now)
+    )
   return {"status": status, "remaining_amount": remaining}
 
 
@@ -216,6 +213,15 @@ async def uncredit_supplier_invoice(ctx: OperationContext, supplier_invoice_id: 
   )
   if fetch_error is not None or original is None:
     return NOT_FOUND
+
+  # A credit is undone on the original, never on the credit note, which rests at 'credited' too. Refused before any other
+  # read, so the dry run and every door answer the same; the details say where to go instead.
+  if original.get("is_credit_note"):
+    return OperationOutcome(
+      ok=False,
+      code="SI_UNCREDIT_CREDIT_NOTE",
+      details={"credit_note_id": original["id"], "credit_note_status": original["status"], "credited_invoice_id": original.get("credited_invoice_id")},
+    )
 
   # Idempotent no-op for an invoice that is not credited.
   if original["status"] != "credited":

@@ -25,6 +25,7 @@ from api.common.errors import UNDEFINED, error_response, error_response_from_cod
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import zod_output
+from api.invoices.supplier_voucher_unlink import unlinkable_payment_ids
 from api.supplier_invoices import create as create_service
 from api.supplier_invoices import manage
 from api.supplier_invoices.released_underlag import releases_its_underlag, releases_its_underlag_now
@@ -127,6 +128,11 @@ async def get_supplier_invoice(request: Request, ctx: RouteContext, invoice_id: 
     )
     credited_original = pg_row(original.first) if original.first is not None else None
 
+  # The payment rows that are a plain link to an existing verifikat, the kind "Koppla bort" takes back. A hint for the
+  # page: the unlink decides.
+  unlinkable = set(await unlinkable_payment_ids(ctx.session, ctx.company_id, invoice, invoice["payments"]))
+  payments = [{**p, "can_unlink_voucher": True} if str(p["id"]) in unlinkable else p for p in invoice["payments"]]
+
   # A credited invoice's underlag can be registered again: the page starts from the inbox item it came from, while that
   # item still names this invoice. A hint: the conversion decides.
   register_again_item_id: str | None = None
@@ -137,7 +143,9 @@ async def get_supplier_invoice(request: Request, ctx: RouteContext, invoice_id: 
       {"c": ctx.company_id, "id": invoice_id},
     )
     register_again_item_id = str(item.first["id"]) if item.first is not None else None
-  return JSONResponse({"data": {**invoice, "credited_original": credited_original, "register_again_inbox_item_id": register_again_item_id}})
+  return JSONResponse(
+    {"data": {**invoice, "payments": payments, "credited_original": credited_original, "register_again_inbox_item_id": register_again_item_id}}
+  )
 
 
 @router.put("/supplier-invoices/{invoice_id}", summary="Update a supplier invoice", response_model=None)

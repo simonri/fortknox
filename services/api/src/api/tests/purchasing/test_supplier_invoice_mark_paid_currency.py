@@ -17,7 +17,6 @@ import pytest
 from api.bookkeeping import engine
 from api.bookkeeping import supplier_invoice_entries as entries
 from api.models.user import User
-from api.supplier_invoices import mark_paid_endpoints
 from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import replica
 from api.tests.ledger.conftest import anonymous
@@ -31,6 +30,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 __all__ = ["pay"]
 
 pytestmark = pytest.mark.asyncio
+
+# The route plans and books through invoicing's settle-supplier-payment.
+settles = pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
 
 # createSupplierInvoicePaymentEntry(session, companyId, userId, invoice, paymentAmount, paymentDate,
 # exchangeRateDifference, supplierName, account); createSupplierInvoiceCashEntry(..., paymentAccount, settledBankSek)
@@ -81,6 +83,7 @@ async def test_returns_404_when_the_invoice_is_not_in_the_company(client: httpx.
   assert res.status_code == 404
 
 
+@settles
 async def test_the_ticket_37_50_usd_clears_361_55_kr_off_2440_the_invoice_and_payment_row_stay_in_usd(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -98,6 +101,7 @@ async def test_the_ticket_37_50_usd_clears_361_55_kr_off_2440_the_invoice_and_pa
   assert (payment["amount"], payment["currency"], payment["exchange_rate_difference"]) == (Decimal("37.5"), "USD", 0)
 
 
+@settles
 async def test_amount_sek_books_the_kursdifferens_and_records_it_on_the_payment_row(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -111,6 +115,7 @@ async def test_amount_sek_books_the_kursdifferens_and_records_it_on_the_payment_
   assert payment["exchange_rate_difference"] == Decimal("-3.45")
 
 
+@settles
 async def test_preview_equals_post_the_dialog_shows_exactly_the_sek_rows_the_post_books(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -125,7 +130,7 @@ async def test_preview_equals_post_the_dialog_shows_exactly_the_sek_rows_the_pos
   assert res.status_code == 200
 
   # What the POST handed the generator, built by the generator's own builder.
-  _, _, _, invoice, payment_amount, _, exchange_rate_difference, supplier_name, payment_account = pay.payment_calls[0]
+  _, _, _, invoice, payment_amount, _, exchange_rate_difference, supplier_name, payment_account, *_ = pay.payment_calls[0]
   posted = entries.build_supplier_invoice_payment_lines(
     invoice,
     {"paymentAmount": payment_amount, "exchangeRateDifference": exchange_rate_difference, "supplierName": supplier_name, "paymentAccount": payment_account},
@@ -140,6 +145,7 @@ async def test_preview_equals_post_the_dialog_shows_exactly_the_sek_rows_the_pos
   assert preview["paid_sek"] == 365
 
 
+@settles
 async def test_amount_sek_on_a_sek_invoice_is_a_400_and_books_nothing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -153,6 +159,7 @@ async def test_amount_sek_on_a_sek_invoice_is_a_400_and_books_nothing(
 
 
 @pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
+@settles
 async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_behind_the_excess(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -161,7 +168,6 @@ async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_beh
   res = await client.post(url(si), json={"amount": 40, "amount_sek": 385})
   assert res.status_code == 400
   error = res.json()["error"]
-  # Until the route settles through invoicing's planSupplierSettlement it answers VALIDATION_ERROR (field amount).
   assert error["code"] == "MATCH_SI_AMOUNT_EXCEEDS_REMAINING"
   assert error["details"]["excess"] == 2.5
   assert pay.payment_calls == []
@@ -169,6 +175,7 @@ async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_beh
   assert row is not None and (row["status"], row["remaining_amount"]) == ("approved", Decimal("37.5"))
 
 
+@settles
 async def test_an_ambiguous_ledger_is_refused_with_409_before_any_voucher_is_posted(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -188,21 +195,21 @@ async def test_an_ambiguous_ledger_is_refused_with_409_before_any_voucher_is_pos
   assert row is not None and row["status"] == "approved"
 
 
+@settles
 async def test_edited_rows_are_sek_already_posted_as_given_no_ledger_read(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay, monkeypatch: pytest.MonkeyPatch
 ) -> None:
   si = await usd_invoice(session, company, user)
   await accrual(session, company)
-  ledger_reads: list[Any] = []
-
-  async def resolve(*args: Any, **kwargs: Any) -> Any:
-    ledger_reads.append(args)
-    raise AssertionError("edited rows read no ledger")
 
   async def find_fiscal_period(*args: Any) -> str:
     return "fp-1"
 
-  monkeypatch.setattr(mark_paid_endpoints, "resolve_supplier_payment_sek", resolve)
+  # A ledger read would refuse: the registration verifikat is stornoed.
+  async with replica(session):
+    await session.execute(
+      text("UPDATE journal_entries SET status = 'reversed' WHERE id = (SELECT registration_journal_entry_id FROM supplier_invoices WHERE id = :id)"), {"id": si}
+    )
   monkeypatch.setattr(engine, "find_fiscal_period", find_fiscal_period)
   lines = [
     {"account_number": "2440", "debit_amount": 361.55, "credit_amount": 0},
@@ -214,9 +221,9 @@ async def test_edited_rows_are_sek_already_posted_as_given_no_ledger_read(
   posted = [{**line, "debit_amount": float(line["debit_amount"]), "credit_amount": float(line["credit_amount"])} for line in pay.journal_calls[0][3]["lines"]]
   assert posted == lines
   assert pay.payment_calls == []
-  assert ledger_reads == []
 
 
+@settles
 async def test_kontantmetoden_amount_sek_pins_the_cash_entry_to_the_sek_that_left_the_account(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:

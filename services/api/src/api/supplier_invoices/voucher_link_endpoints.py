@@ -1,8 +1,8 @@
 """Linking a supplier invoice to an existing verifikat: ports of
 src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts and [id]/link-to-voucher/route.ts (purchasing.api.01).
 
-  GET  /supplier-invoices/{id}/voucher-candidates   posted verifikat that could be this invoice's payment
-  POST /supplier-invoices/{id}/link-to-voucher      settle the invoice against one of them (no new verifikat)
+  GET  /supplier-invoices/{id}/voucher-candidates[?voucher=A12]   posted verifikat that could be this invoice's payment
+  POST /supplier-invoices/{id}/link-to-voucher                    settle the invoice against one of them (no new verifikat)
 
 `settlement_side` says which line of a voucher was searched: `ap_debit` (244x debit) or `bank_credit` (19xx credit,
 a kontantmetod company's invoice with no registration verifikat). The matching and the link live in invoicing's
@@ -17,22 +17,35 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
 from api.bookkeeping.rows import pg_row, pg_value
-from api.common.api_schemas.banking import LinkSupplierInvoiceToVoucherSchema
+from api.common.api_schemas.banking import LinkSupplierInvoiceToVoucherSchema, VoucherCandidatesQuerySchema
 from api.common.errors import UNDEFINED, error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_body
+from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.invoices import service as invoices
+from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
+from api.invoices.voucher_label import parse_voucher_number
 from api.supplier_invoices.router import router
-
-_OPEN = ("registered", "approved", "overdue", "partially_paid")
 
 
 @router.get("/supplier-invoices/{invoice_id}/voucher-candidates", summary="Voucher candidates for a supplier invoice", response_model=None)
 @with_route_context("supplier_invoice.voucher_candidates")
 async def voucher_candidates(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
   """The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
-  the dialog words its intro and empty state from it."""
+  the dialog words its intro and empty state from it.
+
+  A person picks here, so vouchers that have more left than the invoice needs are offered too (a payment of several
+  debts): such a candidate carries `link_amount`, the share the dialog proposes when it links it. `?voucher=A12` returns
+  only the verifikat named by that number, at any date."""
+  try:
+    query: dict[str, Any] = zod_output(
+      validate_query(request.query_params, VoucherCandidatesQuerySchema, log=ctx.log, operation="supplier_invoice.voucher_candidates")
+    )
+  except ValidationFailed as failed:
+    return failed.response
+  voucher_text = query.get("voucher")
+  voucher = parse_voucher_number(voucher_text)
+
   # Only the fields the matcher reads: the supplier's bank details and contacts stay out of the response.
   try:
     async with ctx.session.begin_nested():
@@ -58,10 +71,17 @@ async def voucher_candidates(request: Request, ctx: RouteContext, invoice_id: st
   invoice = pg_row(row)
 
   settlement_side = await invoices.resolve_supplier_settlement_side(ctx.session, ctx.company_id, invoice_id)
-  if invoice["status"] not in _OPEN:
+  if invoice["status"] not in MATCHABLE_SUPPLIER_INVOICE_STATUSES:
     return JSONResponse({"data": {"candidates": [], "invoice_status": invoice["status"], "settlement_side": settlement_side["side"]}})
 
-  candidates = await invoices.find_matching_vouchers_for_supplier_invoice(ctx.session, ctx.company_id, invoice, {"settlementSide": settlement_side})
+  # A search text that names no voucher number has nothing to look up.
+  if voucher_text and voucher is None:
+    return JSONResponse({"data": {"candidates": [], "settlement_side": settlement_side["side"]}})
+
+  options: dict[str, Any] = {"settlementSide": settlement_side, "includeShared": True}
+  if voucher is not None:
+    options["voucher"] = voucher
+  candidates = await invoices.find_matching_vouchers_for_supplier_invoice(ctx.session, ctx.company_id, invoice, options)
   return JSONResponse({"data": {"candidates": pg_value(candidates), "settlement_side": settlement_side["side"]}})
 
 

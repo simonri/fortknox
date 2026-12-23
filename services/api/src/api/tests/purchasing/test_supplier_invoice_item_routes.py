@@ -16,9 +16,11 @@ from api.models.user import User
 from api.supplier_invoices import manage
 from api.supplier_invoices.rpc_common import RpcRaise
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
+from api.tests.banking.conftest import replica
 from api.tests.ledger.conftest import anonymous
 from api.tests.purchasing.si_fakes import SELF_BILLED, insert_payment_order, insert_si, put, rows
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -314,3 +316,50 @@ async def test_get_leaves_credited_original_null_on_an_ordinary_invoice(client: 
   assert res.status_code == 200
   assert res.json()["data"]["credited_original"] is None
   assert res.json()["data"]["supplier"]["id"]
+
+
+async def linked_payment(session: AsyncSession, company: UUID, user: User, invoice_id: str, *, source_type: str = "manual", **columns: Any) -> str:
+  """A payment row on a verifikat of `source_type`, with no bank row."""
+  entry = await posted_entry(session, company, user)
+  async with replica(session):
+    await session.execute(text("UPDATE journal_entries SET source_type = :s WHERE id = :id"), {"s": source_type, "id": entry})
+  row = {
+    "user_id": user.id,
+    "company_id": company,
+    "supplier_invoice_id": invoice_id,
+    "payment_date": date(2024, 6, 20),
+    "amount": 100,
+    "currency": "SEK",
+    "journal_entry_id": str(entry),
+    **columns,
+  }
+  return str((await put(session, "supplier_invoice_payments", row))["id"])
+
+
+async def offered(client: httpx.AsyncClient, invoice_id: str) -> set[str]:
+  payments = (await client.get(f"/supplier-invoices/{invoice_id}")).json()["data"]["payments"]
+  return {p["id"] for p in payments if p.get("can_unlink_voucher")}
+
+
+async def test_get_offers_koppla_bort_on_a_plain_link_to_an_existing_verifikat_only(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  si = await insert_si(session, company, user.id, status="partially_paid", paid_amount=600, remaining_amount=11900)
+  manual = await linked_payment(session, company, user, si)
+  imported = await linked_payment(session, company, user, si, source_type="import")
+  await linked_payment(session, company, user, si, source_type="supplier_invoice_paid")
+  await linked_payment(session, company, user, si, source_type="expense_claim")
+  await linked_payment(session, company, user, si, notes="settlement-evidence:1")
+  await linked_payment(session, company, user, si, journal_entry_id=None)
+  assert await offered(client, si) == {manual, imported}
+
+
+async def test_get_offers_no_koppla_bort_on_an_invoice_that_is_not_paid_or_is_in_a_foreign_currency(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  credited = await insert_si(session, company, user.id, status="credited")
+  await linked_payment(session, company, user, credited)
+  foreign = await insert_si(session, company, user.id, status="paid", currency="EUR", remaining_amount=0, paid_amount=12500)
+  await linked_payment(session, company, user, foreign)
+  assert await offered(client, credited) == set()
+  assert await offered(client, foreign) == set()

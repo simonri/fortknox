@@ -1,4 +1,4 @@
-"""Ports of src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts (4) and
+"""Ports of src/app/api/supplier-invoices/[id]/voucher-candidates/__tests__/route.test.ts (6) and
 [id]/link-to-voucher/__tests__/route.test.ts (7).
 
 The TS mocked invoicing's findMatchingVouchersForSupplierInvoice, resolveSupplierSettlementSide and
@@ -85,10 +85,37 @@ async def test_candidates_returns_the_candidates_with_the_side_that_was_searched
   assert data["settlement_side"] == "bank_credit"
   assert len(data["candidates"]) == 1
   assert mocks.side_calls == [(company, str(invoice_id))]
-  # The matcher gets the resolved side instead of looking it up again, and only the projected invoice fields.
-  assert mocks.find_calls[0][2] == {"settlementSide": BANK_CREDIT}
+  # The matcher gets the resolved side instead of looking it up again, is asked for vouchers that pay several debts too
+  # (a person picks here), and gets only the projected invoice fields.
+  assert mocks.find_calls[0][2] == {"settlementSide": BANK_CREDIT, "includeShared": True}
   assert mocks.find_calls[0][1]["supplier"]["name"] == "Leverantor AB"
   assert "bankgiro" not in mocks.find_calls[0][1]
+
+
+async def test_candidates_looks_up_a_verifikat_named_by_its_number(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mocks: Mocks
+) -> None:
+  invoice_id = await insert_supplier_invoice(session, company, user.id, status="registered")
+  res = await client.get(f"/supplier-invoices/{invoice_id}/voucher-candidates?voucher=B-12")
+  assert res.status_code == 200
+  assert mocks.find_calls[0][2] == {"settlementSide": BANK_CREDIT, "includeShared": True, "voucher": {"series": "B", "number": 12}}
+
+
+async def test_candidates_answers_a_search_text_that_names_no_voucher_number_without_searching(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mocks: Mocks
+) -> None:
+  invoice_id = await insert_supplier_invoice(session, company, user.id, status="registered")
+  res = await client.get(f"/supplier-invoices/{invoice_id}/voucher-candidates?voucher=hyra")
+  assert res.status_code == 200
+  assert res.json()["data"] == {"candidates": [], "settlement_side": "bank_credit"}
+  assert mocks.find_calls == []
+
+
+async def test_candidates_refuses_a_search_text_over_forty_characters(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, mocks: Mocks
+) -> None:
+  invoice_id = await insert_supplier_invoice(session, company, user.id, status="registered")
+  assert (await client.get(f"/supplier-invoices/{invoice_id}/voucher-candidates?voucher={'A' * 41}")).status_code == 400
 
 
 async def test_candidates_answers_a_settled_invoice_with_no_candidates_and_never_runs_the_matcher(

@@ -11,8 +11,7 @@ company (the payment row's foreign key), recorded as the TS's je-<index>. The ra
 while the verifikat is posted, the failed payment row a trigger that refuses the insert. Each scenario runs in a
 savepoint of its own, so a second run starts from the same rows.
 
-The other four run the scenarios with POSTING_EVENTS shadow and strict. The door posts through the posting port in
-bookSupplierSettlement, invoicing's module, so they wait for that stub.
+The door posts through the posting port in bookSupplierSettlement, invoicing's module, so the cases wait for that stub.
 """
 
 import datetime as dt
@@ -210,6 +209,7 @@ async def run_scenarios(client: httpx.AsyncClient, session: AsyncSession, compan
 
 
 class TestDashboardSupplierMarkPaidEngineInput:
+  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
