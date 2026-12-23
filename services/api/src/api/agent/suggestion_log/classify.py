@@ -9,6 +9,7 @@ from typing import Any
 from api.common.port_stub import PortStub
 
 
-def offered_suggestions(proposals: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-  """offeredSuggestions: the row's proposals as the log records them, {suggestions: [{source, source_id, rank, evidence, ...}]}."""
+def offered_suggestions(proposals: Sequence[Mapping[str, Any]], read: Mapping[str, Any] | None = None) -> dict[str, Any]:
+  """offeredSuggestions: the row's proposals as the log records them, {offered, suggestions: [{source, source_id, rank,
+  evidence, ...}]}."""
   raise PortStub("src/lib/suggestion-log/classify.ts:offeredSuggestions")

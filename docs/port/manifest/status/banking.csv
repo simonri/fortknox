@@ -176,8 +176,8 @@ tests,src/app/api/transactions/[id]/match-invoice/preview/__tests__/route.test.t
 routes,src/app/api/transactions/[id]/match-invoice/route.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: POST /transactions/{transaction_id}/match-invoice
 tests,src/app/api/transactions/[id]/match-invoice/__tests__/route.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.02: cases 65/65 (tests/banking/test_transaction_match_invoice_route.py)
 tests,src/app/api/transactions/[id]/match-invoice/__tests__/preview-parity.test.ts,done,delta b0b481b9d..f55bc8614 ported by banking.delta.01: cases 6/6 (tests/banking/test_transaction_match_invoice_preview_parity.py)
-files,src/lib/transactions/match-batch.ts,delta,"delta b0b481b9d..f55bc8614: +601/-77; services/api/src/api/transactions/match_batch.py: the document and row gates, the book-first steps, the ledger reads and the underlag are at the pin (banking.delta.14); left: the kontantmetoden plan, the fee, debt and receivable rows, the posting events and the collection drain"
-files,src/lib/transactions/propose.ts,delta,delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file)
+files,src/lib/transactions/match-batch.ts,delta,"delta b0b481b9d..f55bc8614: +601/-77; services/api/src/api/transactions/match_batch.py: the document and row gates, the book-first steps, the ledger reads and the underlag are at the pin (banking.delta.14); left: the kontantmetoden plan's cash lines (the single supplier match is in, banking.delta.15), the fee, debt and receivable rows, the posting events and the collection drain"
+files,src/lib/transactions/propose.ts,delta,"delta b0b481b9d..f55bc8614: +384/-40; ported early by banking.api.02: services/api/src/api/transactions/propose.py (whole file); at the pin since banking.delta.15: contest, skattekonto and clearing leads, the Managed Payments rows; left for banking.delta.19: precedents, unread and paused learned rows, the reverse-charge box checks, settlement binding and refund direction, booking review rules, the rules revision"
 files,src/lib/transactions/batch-allocation-events.ts,delta,delta b0b481b9d..f55bc8614: +8/-0; ported early by banking.api.02: services/api/src/api/transactions/batch_allocation_events.py (whole file)
 files,src/lib/transactions/bulk-book.ts,delta,"delta b0b481b9d..f55bc8614: +898/-153; ported early by banking.api.02: services/api/src/api/transactions/bulk_book.py (whole file, with the bulk_book_transactions RPC; parity: tests/parity/banking/bulk_book_lines); ported early by banking.delta.11: the pre-RPC refusals, the dry run and its preview, bank_net_mismatch, the ledger-day coverage refusal (the rest is banking.delta.16's)"
 files,src/lib/transactions/category-suggestions.ts,delta,delta b0b481b9d..f55bc8614: +187/-38; ported early by banking.api.02: services/api/src/api/transactions/category_suggestions.py (whole file; suggestCategory is a tax stub); also web: apps/web/src/lib/transactions/category-suggestions.ts (whole; copied by banking.web.02 for the transactions page's row proposals)
@@ -982,3 +982,28 @@ files,src/lib/transactions/__tests__/match-batch-sale-first.test.ts,done,ported 
 tests,src/lib/transactions/__tests__/match-batch-sale-first.test.ts,done,ported by banking.delta.14: cases 8/8 (test_match_batch_book_first.py)
 db_objects,function:invoice_settlement_side,done,ported early by banking.delta.14: services/api/src/api/invoices/invoice_settlement_side.py resolve_invoice_settlement_side
 chunks,banking.delta.14,done,9 of 9 file rows closed in two parts
+files,src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_match_batch_single_supplier.py
+tests,src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,done,ported by banking.delta.15: cases 8/8 (test_match_batch_single_supplier.py)
+files,src/lib/transactions/__tests__/propose-auto-learned.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_auto_learned.py
+tests,src/lib/transactions/__tests__/propose-auto-learned.test.ts,done,ported by banking.delta.15: cases 17/17 (test_propose_auto_learned.py; 10 cases strict behind_pin on propose.ts until banking.delta.19; 2 log halves needs_stub on agent.api.26)
+files,src/lib/transactions/__tests__/propose-box-dispute.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_box_dispute.py
+tests,src/lib/transactions/__tests__/propose-box-dispute.test.ts,done,ported by banking.delta.15: cases 19/19 (test_propose_box_dispute.py; all strict behind_pin on propose.ts until banking.delta.19)
+files,src/lib/transactions/__tests__/propose-clearing.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_clearing.py
+tests,src/lib/transactions/__tests__/propose-clearing.test.ts,done,ported by banking.delta.15: cases 3/3 (test_propose_clearing.py)
+files,src/lib/transactions/__tests__/propose-contest.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_contest.py
+tests,src/lib/transactions/__tests__/propose-contest.test.ts,done,ported by banking.delta.15: cases 7/7 (test_propose_contest.py)
+files,src/lib/transactions/__tests__/propose-managed-payments.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_managed_payments.py
+tests,src/lib/transactions/__tests__/propose-managed-payments.test.ts,done,ported by banking.delta.15: cases 1/1 (test_propose_managed_payments.py)
+files,src/lib/transactions/__tests__/propose-precedent.test.ts,done,ported by banking.delta.15: services/api/src/api/tests/banking/test_propose_precedent.py
+tests,src/lib/transactions/__tests__/propose-precedent.test.ts,done,ported by banking.delta.15: cases 23/23 (test_propose_precedent.py; 11 cases strict behind_pin on propose.ts until banking.delta.19; 2 log halves needs_stub on agent.api.26)
+files,src/lib/transactions/clearing-proposals.ts,done,ported early by banking.delta.15: services/api/src/api/transactions/clearing_proposals.py
+files,src/lib/transactions/__tests__/clearing-proposals.test.ts,done,ported early by banking.delta.15: services/api/src/api/tests/banking/test_clearing_proposals_lib.py
+tests,src/lib/transactions/__tests__/clearing-proposals.test.ts,done,ported early by banking.delta.15: cases 8/9 (test_clearing_proposals_lib.py; the paged fallback without the ledger RPC has no counterpart: one statement)
+files,src/lib/transactions/managed-payments.ts,done,"ported early by banking.delta.15: services/api/src/api/transactions/managed_payments.py (readWithManagedPayments, a retry without a missing column, has no counterpart)"
+files,src/lib/transactions/__tests__/managed-payments.test.ts,done,ported early by banking.delta.15: services/api/src/api/tests/banking/test_propose_managed_payments.py
+tests,src/lib/transactions/__tests__/managed-payments.test.ts,done,ported early by banking.delta.15: cases 1/4 (test_propose_managed_payments.py; the 3 readWithManagedPayments cases have no counterpart)
+stubs,api.agent.service.merge_assistant_suggestion,done,"banking.delta.15: moved to api.transactions.propose, where propose.ts has it at f55bc8614"
+stubs,api.transactions.clearing_proposals.ClearingProposer,done,ported early by banking.delta.15
+stubs,api.invoices.batch_cash_single_supplier,done,implemented ahead by banking.delta.15; invoicing.api.21 owns the file
+stubs,api.bookkeeping.skatteverket_payment.is_skatteverket_payment,done,implemented ahead by banking.delta.15: port/bookkeeping's own file
+stubs,api.bookkeeping.proposal.slate_account,done,implemented ahead by banking.delta.15: port/bookkeeping's own text

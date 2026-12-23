@@ -141,7 +141,7 @@ api.tax.service.suggest_category,tax,banking.api.02,src/lib/tax/expense-warnings
 api.agent.service.load_reads,agent,banking.api.02,src/lib/agent/categorize/read.ts:loadReads (propose.ts; POST /transactions/suggest-categories),todo,
 api.agent.service.read_is_fresh,agent,banking.api.02,src/lib/agent/categorize/read-shape.ts:readIsFresh (propose.ts),todo,
 api.agent.service.assistant_suggestion_from_read,agent,banking.api.02,src/lib/agent/categorize/read.ts:assistantSuggestionFromRead (propose.ts),todo,
-api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts),todo,
+api.agent.service.merge_assistant_suggestion,agent,banking.api.02,src/lib/agent/categorize/read.ts:mergeAssistantSuggestion (propose.ts),done,"banking.delta.15: moved to api.transactions.propose, where propose.ts has it at f55bc8614"
 api.mcp.service.disconnect_bank_connection,mcp,banking.api.03,"function:disconnect_bank_connection (RPC, db_objects mcp python_service; retireBankConnection's atomic disconnect)",todo,
 api.mcp.service.CONNECTOR_COMPANY_HEADER,mcp,banking.api.03,"src/lib/connect/instance/upstreams.ts:CONNECTOR_COMPANY_HEADER (value stub, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)",todo,
 api.reconciliation.service.run_reconciliation,reconciliation,banking.api.03,src/lib/reconciliation/bank-reconciliation.ts:runReconciliation (PATCH /accounts post-backfill sweep),done,owner reconciliation ported it (api.reconciliation.bank_reconciliation); re-exported from api.reconciliation.service on the master merge by banking.api.05
@@ -230,6 +230,10 @@ api.agent.suggestion_log.record.record_decisions,agent,banking.delta.13,src/lib/
 api.invoices.invoice_settlement_side,invoicing,banking.delta.14,src/lib/invoices/invoice-settlement-side.ts:resolveInvoiceSettlementSide (early port with the SQL function; invoicing.api.24 brings the rest),todo,
 api.invoices.voucher_matching.voucher_capacity,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:voucherCapacity (early port),todo,
 api.invoices.voucher_matching.stored_remaining,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:storedRemaining (early port),todo,
+api.invoices.batch_cash_single_supplier,invoicing,banking.delta.15,src/lib/invoices/batch-cash-single-supplier.ts (early port),done,implemented ahead by banking.delta.15; invoicing.api.21 owns the file
+api.bookkeeping.skatteverket_payment.is_skatteverket_payment,bookkeeping,banking.delta.15,src/lib/bookkeeping/skatteverket-payment.ts:isSkatteverketPayment (early port),done,implemented ahead by banking.delta.15: port/bookkeeping's own file
+api.bookkeeping.proposal.slate_account,bookkeeping,banking.delta.15,src/lib/bookkeeping/proposal.ts:slateAccount (early port),done,implemented ahead by banking.delta.15: port/bookkeeping's own text
+api.agent.suggestion_log.classify.offered_suggestions,agent,banking.delta.15,src/lib/suggestion-log/classify.ts:offeredSuggestions (tests only),todo,
 api.bookkeeping.engine.create_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:createJournalEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.engine.reverse_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/engine.ts:reverseEntry (same module, bookkeeping.api.05)",done,ported: services/api/src/api/bookkeeping/engine.py
 api.bookkeeping.invoice_entries.create_invoice_payment_journal_entry,bookkeeping,bookkeeping.api.01,"src/lib/bookkeeping/invoice-entries.ts:createInvoicePaymentJournalEntry (same module, bookkeeping.api.06)",done,ported: services/api/src/api/bookkeeping/invoice_entries.py
@@ -1360,7 +1364,7 @@ api.transactions.open_invoices.OpenInvoices,banking,platform.api.09,src/lib/tran
 api.transactions.deposit_split_booking.DepositSplitBooking,banking,platform.api.09,src/lib/transactions/deposit-split-booking.ts:DepositSplitBooking (typed stub of the contract),todo,
 api.transactions.ingest_feed.IngestFeed,banking,platform.api.09,src/lib/transactions/ingest-feed.ts:IngestFeed (typed stub of the shape; feedRereadsStoredRows and feedCarriesSplits come with the port),done,ported: services/api/src/api/transactions/ingest_feed.py
 api.transactions.ingest_matcher.IngestMatcher,banking,platform.api.09,src/lib/transactions/ingest-matcher.ts:IngestMatcher (typed stub of the shape; the runner comes with the port),todo,
-api.transactions.clearing_proposals.ClearingProposer,banking,platform.api.09,src/lib/transactions/clearing-proposals.ts:ClearingProposer (typed stub of the shape),todo,
+api.transactions.clearing_proposals.ClearingProposer,banking,platform.api.09,src/lib/transactions/clearing-proposals.ts:ClearingProposer (typed stub of the shape),done,ported early by banking.delta.15
 api.agent.bank_reads.BANK_ASSISTANT_READS,agent,platform.api.09,src/lib/agent/categorize/bank-reads.ts:bankAssistantReads (typed stub object; members raise PortStub),todo,
 api.invoices.bank_open_invoices.BANK_OPEN_INVOICES,invoicing,platform.api.09,src/lib/invoices/bank-open-invoices.ts:bankOpenInvoices (typed stub object; members raise PortStub),todo,
 api.invoices.customer_payment_auto_book.DEPOSIT_SPLIT_BOOKING,invoicing,platform.api.09,src/lib/invoices/customer-payment-auto-book.ts:depositSplitBooking (typed stub object; members raise PortStub),todo,

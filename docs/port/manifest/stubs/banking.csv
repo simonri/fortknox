@@ -154,3 +154,7 @@ api.agent.suggestion_log.record.record_decisions,agent,banking.delta.13,src/lib/
 api.invoices.invoice_settlement_side,invoicing,banking.delta.14,src/lib/invoices/invoice-settlement-side.ts:resolveInvoiceSettlementSide (early port with the SQL function; invoicing.api.24 brings the rest)
 api.invoices.voucher_matching.voucher_capacity,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:voucherCapacity (early port)
 api.invoices.voucher_matching.stored_remaining,invoicing,banking.delta.14,src/lib/invoices/voucher-matching-shared.ts:storedRemaining (early port)
+api.invoices.batch_cash_single_supplier,invoicing,banking.delta.15,src/lib/invoices/batch-cash-single-supplier.ts (early port)
+api.bookkeeping.skatteverket_payment.is_skatteverket_payment,bookkeeping,banking.delta.15,src/lib/bookkeeping/skatteverket-payment.ts:isSkatteverketPayment (early port)
+api.bookkeeping.proposal.slate_account,bookkeeping,banking.delta.15,src/lib/bookkeeping/proposal.ts:slateAccount (early port)
+api.agent.suggestion_log.classify.offered_suggestions,agent,banking.delta.15,src/lib/suggestion-log/classify.ts:offeredSuggestions (tests only)
