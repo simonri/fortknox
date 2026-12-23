@@ -103,9 +103,7 @@ def html_to_text(html: str, max_length: int = MAX_EXTRACTION_TEXT_LENGTH) -> str
   and comments dropped, block boundaries kept as newlines, the entities that occur in practice decoded, whitespace
   collapsed."""
   # Markup that is never closed is read in time that grows with the body (api.documents.html_markup).
-  without_blocks = replace_up_to_last_closer(
-    replace_blocks(html, ("script", "style", "head", "title"), "spaces", " "), _COMMENTS, " ", _COMMENT_CLOSER
-  )
+  without_blocks = replace_up_to_last_closer(replace_blocks(html, ("script", "style", "head", "title"), "spaces", " "), _COMMENTS, " ", _COMMENT_CLOSER)
   with_breaks = replace_up_to_last_closer(_BLOCK_ENDS.sub("\n", without_blocks), _BREAKS, "\n", ">")
   stripped = replace_up_to_last_closer(with_breaks, _TAGS, " ", ">")
   decoded = stripped
