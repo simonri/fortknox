@@ -1,10 +1,11 @@
 # ruff: noqa: TRY400 (failures are logged at error with the error attached, as the TS log.error did)
-"""src/lib/invoices/credit-invoice.ts, in part (ported early by invoicing.delta.03): the guard list and the
-issue step every credit door shares. The rest of the file (createCreditNoteDraft, creditInvoice) comes with
+"""src/lib/invoices/credit-invoice.ts, in part (ported early by invoicing.delta.03 and invoicing.delta.05): the guard list,
+the draft and the issue step every credit door shares. creditInvoice, the one-call credit of v1 and MCP, comes with
 invoicing.api.23."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -15,13 +16,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.booking_mode import credit_note_needs_journal_entry
 from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.creditable_statuses import is_creditable_invoice_status
+from api.bookkeeping.rows import pg_error_code, pg_row
+from api.common.dates import today_iso_stockholm
 from api.companies.entity_type import resolve_company_entity_type
-from api.invoices.build_credit_note import credit_note_original_reference
+from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
 from api.invoices.collection_forward_hook import schedule_collection_forward_drain
+from api.invoices.drafts import insert_invoice_items
+from api.invoices.insert_row import insert_returning
 from api.invoices.issue_and_book import InvoiceDeliverySnapshotError, IssuePartialFailure, archive_issued_invoice_pdf, record_manual_invoice_delivery
 from api.invoices.issue_credit_note import CreditNoteIssueFailure, credit_issue_failure_code, issue_credit_note
-from api.invoices.rows import select_one
+from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_one
 from api.money import to_double
+
+# CREDIT_ROW_SELECT: the joined row a credit note is created and issued from.
+_CREDIT_ROW_SELECT = f"SELECT i.*, {CUSTOMER_JSON} AS customer, {ITEMS_JSON} AS items FROM invoices i"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +63,160 @@ def credit_note_refusal(original: Mapping[str, Any]) -> CreditRefusal | None:
   if not credit_note_original_reference(original):
     return CreditRefusal("INVOICE_CREDIT_NO_NUMBER")
   return None
+
+
+@dataclass(frozen=True, slots=True)
+class CreditNoteDraftResult:
+  """CreditNoteDraftResult: ok with the credit note (customer and items joined) and how it came about ('created',
+  'existing', 'reopened'); or a `code` (DB_ERROR, INVOICE_CREATE_INSERT_FAILED, INVOICE_CREATE_ITEMS_FAILED,
+  INVOICE_CREDIT_UNDONE_BEFORE) and the database's error."""
+
+  ok: bool
+  credit_note: dict[str, Any] | None = None
+  outcome: str | None = None
+  code: str | None = None
+  db_error: Exception | None = None
+
+
+async def create_credit_note_draft(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, original: Mapping[str, Any], *, reason: str | None = None, log: Any
+) -> CreditNoteDraftResult:
+  """createCreditNoteDraft: the credit note of `original` (its items joined) as a draft, created once: an existing one is
+  returned (idempotent), a cancelled draft that was never booked is reopened so its deterministic KR number is reused, and
+  a half-written one (items failed) is removed again. A credit note whose credit was undone is never reopened: it was
+  issued, and it keeps its number. The caller has run credit_note_refusal. Until issue_credit_note_draft nothing is booked
+  and the original keeps its status."""
+  original_ref = credit_note_original_reference(original) or ""
+  today = today_iso_stockholm()
+  company = str(company_id)
+
+  async def existing_credit_note() -> dict[str, Any] | None:
+    async with session.begin_nested():
+      rows = (
+        (
+          await session.execute(
+            text(f"{_CREDIT_ROW_SELECT} WHERE i.credited_invoice_id = CAST(:o AS uuid) AND i.company_id = CAST(:c AS uuid) AND i.creation_complete = true"),
+            {"o": str(original["id"]), "c": company},
+          )
+        )
+        .mappings()
+        .all()
+      )
+    if len(rows) > 1:
+      # .maybeSingle() on several rows is PostgREST's PGRST116.
+      raise RuntimeError("JSON object requested, multiple (or no) rows returned")
+    return pg_row(rows[0]) if rows else None
+
+  async def credit_row(credit_note_id: str, extra: str = "") -> dict[str, Any] | None:
+    async with session.begin_nested():
+      return await select_one(
+        session, f"{_CREDIT_ROW_SELECT} WHERE i.id = CAST(:id AS uuid) AND i.company_id = CAST(:c AS uuid){extra}", {"id": credit_note_id, "c": company}
+      )
+
+  try:
+    existing = await existing_credit_note()
+  except (DBAPIError, RuntimeError) as e:
+    log.error("failed to check for an existing credit note", error=repr(e))
+    return CreditNoteDraftResult(ok=False, code="DB_ERROR", db_error=e)
+  if existing is not None:
+    if existing.get("credit_undone_at"):
+      return CreditNoteDraftResult(ok=False, code="INVOICE_CREDIT_UNDONE_BEFORE")
+    if existing["status"] != "cancelled" or existing.get("journal_entry_id"):
+      return CreditNoteDraftResult(ok=True, credit_note=existing, outcome="existing")
+    try:
+      async with session.begin_nested():
+        await session.execute(
+          text("""
+            UPDATE invoices SET status = 'draft', invoice_date = CAST(:d AS date), due_date = CAST(:d AS date), notes = :notes,
+                   ore_rounding = :ore, updated_at = :now
+            WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND status = 'cancelled'
+          """),
+          {
+            "d": date.fromisoformat(today),
+            "notes": reason or f"Krediterar faktura {original_ref}",
+            # A draft written before the builder carried it (crm#1480).
+            "ore": original.get("ore_rounding"),
+            "now": datetime.now(UTC),
+            "id": str(existing["id"]),
+            "c": company,
+          },
+        )
+    except DBAPIError as e:
+      log.error("failed to reopen cancelled credit note draft", error=repr(e))
+      return CreditNoteDraftResult(ok=False, code="DB_ERROR", db_error=e)
+    try:
+      reopened = await credit_row(str(existing["id"]))
+    except DBAPIError as e:
+      return CreditNoteDraftResult(ok=False, code="DB_ERROR", db_error=e)
+    if reopened is None:
+      return CreditNoteDraftResult(ok=False, code="DB_ERROR", db_error=RuntimeError("Credit note draft not found"))
+    return CreditNoteDraftResult(ok=True, credit_note=reopened, outcome="reopened")
+
+  try:
+    async with session.begin_nested():
+      credit_note = await insert_returning(
+        session,
+        "invoices",
+        {
+          "user_id": str(user_id),
+          "company_id": company,
+          "invoice_number": credit_note_number(original_ref),
+          **build_credit_note_fields(original, original_reference=original_ref, reason=reason, today=today),
+          "status": "draft",
+          "creation_complete": False,
+        },
+      )
+  except DBAPIError as e:
+    if pg_error_code(e) == "23505":
+      # A concurrent credit of the same original won: return its note.
+      try:
+        raced = await existing_credit_note()
+      except (DBAPIError, RuntimeError):
+        raced = None
+      if raced is not None and raced.get("credit_undone_at"):
+        return CreditNoteDraftResult(ok=False, code="INVOICE_CREDIT_UNDONE_BEFORE")
+      if raced is not None:
+        return CreditNoteDraftResult(ok=True, credit_note=raced, outcome="existing")
+    log.error("credit note insert failed", error=repr(e))
+    return CreditNoteDraftResult(ok=False, code="INVOICE_CREATE_INSERT_FAILED", db_error=e)
+  credit_note_id = str(credit_note["id"])
+
+  try:
+    async with session.begin_nested():
+      await insert_invoice_items(session, credit_note_id, [build_credit_note_item(credit_note_id, item) for item in original.get("items") or []])
+  except DBAPIError as e:
+    try:
+      async with session.begin_nested():
+        await session.execute(
+          text("DELETE FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND creation_complete = false"),
+          {"id": credit_note_id, "c": company},
+        )
+    except DBAPIError as cleanup_error:
+      log.error("failed to clean up incomplete credit note", error=repr(cleanup_error), creditNoteId=credit_note_id)
+    log.error("credit note items insert failed; rolled back", error=repr(e), creditNoteId=credit_note_id)
+    return CreditNoteDraftResult(ok=False, code="INVOICE_CREATE_ITEMS_FAILED", db_error=e)
+
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("""
+          UPDATE invoices SET creation_complete = true, updated_at = :now
+          WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND creation_complete = false
+        """),
+        {"now": datetime.now(UTC), "id": credit_note_id, "c": company},
+      )
+  except DBAPIError as e:
+    log.error("failed to mark credit note creation complete", error=repr(e), creditNoteId=credit_note_id)
+    return CreditNoteDraftResult(ok=False, code="INVOICE_CREATE_ITEMS_FAILED")
+
+  try:
+    complete = await credit_row(credit_note_id, " AND i.creation_complete = true")
+  except DBAPIError as e:
+    log.error("failed to read completed credit note", error=repr(e))
+    complete = None
+  if complete is None:
+    return CreditNoteDraftResult(ok=False, code="INVOICE_CREATE_ITEMS_FAILED")
+  return CreditNoteDraftResult(ok=True, credit_note=complete, outcome="created")
 
 
 @dataclass(slots=True)

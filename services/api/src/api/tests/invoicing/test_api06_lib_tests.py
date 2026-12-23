@@ -287,19 +287,19 @@ class TestEvaluateGronTeknikClaim:
     ]
     assert result["value"]["begart_belopp"] == 17500
 
-  def test_truncates_begart_to_whole_kronor_and_rounds_kostnad(self) -> None:
+  def test_truncates_every_amount_to_whole_kronor(self) -> None:
     items = [line(unit_price=8003.33, line_total=8003.33, vat_amount=2000.83, deduction_amount=1500.62)]
     result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 1500.62}, items), today=TODAY)
     assert result["ok"] is True
     installation = result["value"]["installations"][0]
-    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (10004, 1500, 8504)
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (10004, 1500, 8503)
 
   def test_never_requests_more_than_the_rate_of_the_whole_krona_kostnad(self) -> None:
     items = [line(unit_price=26666.79, line_total=26666.79, vat_amount=6666.7, deduction_amount=5000.02)]
     result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 5000.02}, items), today=TODAY)
     assert result["ok"] is True
     installation = result["value"]["installations"][0]
-    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (33333, 4999, 28334)
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (33333, 4999, 28333)
     assert result["value"]["begart_belopp"] == 4999
 
   def test_says_the_e_tjanst_refuses_a_request_above_the_ceiling(self) -> None:
@@ -326,7 +326,7 @@ class TestEvaluateGronTeknikClaim:
     items = [line(work_type="INSTALLATION_LAGRING", unit_price=80000, line_total=80000, vat_amount=20000, deduction_amount=50000.5)]
     result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 50000.5, "paid_at": "2025-06-01T10:00:00Z"}, items), today=TODAY)
     assert result["ok"] is True
-    assert result["value"]["begart_belopp"] == 50000
+    assert result["value"]["begart_belopp"] == 49999
     assert len(result["value"]["warnings"]) == 1
     assert "passerat sista dag" in result["value"]["warnings"][0]
 
@@ -377,8 +377,9 @@ class TestGronTeknikBlockers:
   def test_refuses_a_refused_share_already_booked_back_on_the_customer(self) -> None:
     assert (blocker_of(gron_invoice({"deduction_reclaimed_total": 7500})) or {})["code"] == "DEDUCTION_RECLAIMED"
 
-  def test_needs_a_booking_rate_on_a_foreign_invoice(self) -> None:
-    assert (blocker_of(gron_invoice({"currency": "EUR", "exchange_rate": None})) or {})["code"] == "MISSING_EXCHANGE_RATE"
+  def test_refuses_a_foreign_invoice_with_or_without_a_booking_rate(self) -> None:
+    for rate in (None, 11.2):
+      assert (blocker_of(gron_invoice({"currency": "EUR", "exchange_rate": rate})) or {})["code"] == "FOREIGN_CURRENCY"
 
   def test_has_nothing_to_request_when_the_deduction_rounds_to_0_kr(self) -> None:
     items = [line(unit_price=1, line_total=1, vat_amount=0.25, deduction_amount=0.19)]

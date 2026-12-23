@@ -16705,8 +16705,8 @@ export const listEligibleInvoicesQueryKey = (
  *
  * `?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
  * `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
- * file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
- * for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet).
+ * file generator), or counted in `other_type_counts` when its deduction goes in another kind of file and e-tjänst.
+ * Grön teknik lists invoices for the grön teknik Begaran file, uploaded in Skatteverkets e-tjänst Grön teknik: företag.
  */
 export const listEligibleInvoicesOptions = (
   options?: Options<ListEligibleInvoicesData>,
@@ -16732,11 +16732,11 @@ export const listEligibleInvoicesOptions = (
 /**
  * Generate a ROT/RUT payout request file
  *
- * The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
- * gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
- * The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
- * räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
- * requires): it only exists to be uploaded by hand on skatteverket.se.
+ * The begäran-om-utbetalning XML for the selected invoices: the HUS file (schema V6) for rot and rut, the grön teknik
+ * Begaran file for gron_teknik. An invoice of another kind than the file's is blocked, never moved. All-or-nothing: any
+ * ineligible invoice rejects the request with per-invoice blockers. The begäran is recorded (one active begäran per
+ * invoice, DB-enforced) and the file archived as räkenskapsinformation, best-effort. The XML is returned inline (it embeds
+ * the buyers' personnummer, as the schema requires): it only exists to be uploaded by hand on skatteverket.se.
  */
 export const createPayoutFileMutation = (
   options?: Partial<Options<CreatePayoutFileData>>,
@@ -16819,7 +16819,7 @@ export const patchPayoutRequestMutation = (
 /**
  * Book Skatteverket's ROT/RUT payout
  *
- * Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+ * Books Skatteverkets utbetalning for a begäran: Debit 19xx / Credit 1513. The amount defaults to
  * decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
  * partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
  * journal entry is the accounting record, so an engine failure blocks the operation.
@@ -16856,7 +16856,8 @@ export const listLinkVoucherCandidatesQueryKey = (
  * Verifikat a ROT/RUT payout request could be linked to
  *
  * Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
- * another begäran.
+ * another begäran. Under kontantmetoden also a payout booked by hand the two-step way (revenue and moms instead of 1513)
+ * whose money in is exactly the begäran's expected payout.
  */
 export const listLinkVoucherCandidatesOptions = (
   options: Options<ListLinkVoucherCandidatesData>,

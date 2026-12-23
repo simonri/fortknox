@@ -50,7 +50,6 @@ NOT_YET_STAMPED: dict[str, tuple[int, str]] = {
   "documents/inbox_convert.py": (1, "agent"),
   "expenses/claims_service.py": (1, "purchasing"),
   "expenses/payout_batch_rpc.py": (1, "purchasing"),
-  "invoices/rot_rut_settle.py": (1, "invoicing"),
   "invoices/voucher_matching.py": (1, "invoicing"),
   "supplier_invoices/credit.py": (1, "purchasing"),
   "supplier_invoices/inbox_item_routes.py": (1, "purchasing"),

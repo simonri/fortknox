@@ -396,18 +396,18 @@ class TestEligibilityBlockers:
     evaluated = evaluate_invoice_for_file("rut", invoice)
     assert evaluated["ok"] is True
     arende = evaluated["value"]["arende"]
-    assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (125, 62, 63)
+    assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (125, 62, 62)
     xml = build("rut", "Halvkrona", [invoice])["xml"]
     assert "<ns2:PrisForArbete>125</ns2:PrisForArbete>" in xml
-    assert "<ns2:BetaltBelopp>63</ns2:BetaltBelopp>" in xml
+    assert "<ns2:BetaltBelopp>62</ns2:BetaltBelopp>" in xml
     assert "<ns2:BegartBelopp>62</ns2:BegartBelopp>" in xml
 
   def test_floors_a_rot_half_ore_deduction_that_the_old_rounding_pushed_past_the_30_percent_cap(self) -> None:
-    # 500 kr labor + 125 moms = 625 kr; ROT 30 % = 187,50: the floor emits 187/438.
+    # 500 kr labor + 125 moms = 625 kr; ROT 30 % = 187,50: the floor emits 187/437.
     result = evaluate_invoice_for_file("rot", make_rot_invoice([make_item(line_total=500, vat_amount=125, deduction_amount=187.5, labor_hours=5)]))
     assert result["ok"] is True
     arende = result["value"]["arende"]
-    assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (625, 187, 438)
+    assert (arende["pris_for_arbete"], arende["begart_belopp"], arende["betalt_belopp"]) == (625, 187, 437)
 
   def test_ore_rounds_the_deduction_sum_before_flooring_so_float_noise_cannot_drop_a_krona(self) -> None:
     common = {"deduction_type": "rut", "work_type": "STAD", "labor_hours": 1, "housing_designation": None}

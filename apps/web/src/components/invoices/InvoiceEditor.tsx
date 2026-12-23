@@ -6066,6 +6066,9 @@ export default function InvoiceEditor(
         onClose={handleLogoPromptClose}
         logoUrl={logoUrl}
         onLogoUpdate={(url) => setLogoUrl(url)}
+        documentLabel={getDocLabel(
+          pendingData?.document_type ?? watchDocumentType,
+        ).toLowerCase()}
       />
     </>
   );

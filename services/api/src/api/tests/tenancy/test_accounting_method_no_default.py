@@ -52,7 +52,6 @@ CEILINGS: dict[str, int] = {
   "api/invoices/batch_cash_method_guard.py": 1,
   "api/invoices/build_invoice_write.py": 1,
   "api/invoices/payment_endpoints.py": 1,
-  "api/invoices/self_billed_sale.py": 1,
   "api/invoices/settle_invoice_payment.py": 1,
   "api/invoices/voucher_matching.py": 2,
   "api/supplier_invoices/create.py": 1,

@@ -1,5 +1,5 @@
-"""Ports of the eligible, payout-file and settle cases of src/app/api/rot-rut/__tests__/routes.test.ts (20 of 26; the
-list and PATCH cases are in test_rot_rut_payout_request_routes.py) and gron-teknik-routes.test.ts (6 of 7; the
+"""Ports of the eligible, payout-file and settle cases of src/app/api/rot-rut/__tests__/routes.test.ts (21 of 27; the
+list and PATCH cases are in test_rot_rut_payout_request_routes.py) and gron-teknik-routes.test.ts (10 of 11; the
 request-history filter case is there too), over real invoices, begäran rows and the real engine.
 
 Where the TS queued Supabase rows, the case inserts them; where it mocked createRotRutPayoutEntry or
@@ -7,6 +7,7 @@ getPayoutOreRounding, the case books through the real engine and asserts the ver
 comes from a real invoice voucher carrying 3 000,40 on 1513). A queued read error is a read the database refuses.
 """
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -16,7 +17,7 @@ import httpx
 import pytest
 from api.invoices import rot_rut_service, rot_rut_settle
 from api.models.user import User
-from api.tests.invoicing.conftest import encrypt_personnummer, insert_invoice
+from api.tests.invoicing.conftest import encrypt_personnummer, insert_invoice, upsert_settings
 from api.tests.invoicing.test_rot_rut_payout_request_routes import REQUEST_ID, insert_request, request_row
 from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
 from fastapi import FastAPI
@@ -204,6 +205,23 @@ class TestEligibleGronTeknik:
 # ── POST /api/rot-rut/payout-file ────────────────────────────────────────────────────────────────────────────────
 
 VALID_BODY = {"deduction_type": "rot", "invoice_ids": [str(INVOICE_ID)]}
+GRON_BODY = {"deduction_type": "gron_teknik", "invoice_ids": [str(GRON_ID)]}
+
+
+async def gron_invoice(session: AsyncSession, company: UUID, user: User, items: list[dict[str, Any]], deduction: int) -> None:
+  # Large enough that the customer's share covers what is requested.
+  await paid_invoice(
+    session,
+    company,
+    user,
+    invoice_id=GRON_ID,
+    paid_at="2026-09-20T10:00:00Z",
+    subtotal=56000,
+    vat_amount=14000,
+    total=70000,
+    deduction_total=deduction,
+    items=items,
+  )
 
 
 async def requests_of(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
@@ -278,16 +296,54 @@ class TestPayoutFile:
     assert res.json()["error"]["code"] == "ROT_RUT_INVOICE_CONFLICT"
     assert [r["id"] for r in await requests_of(session, company)] == [REQUEST_ID]
 
-  async def test_returns_400_for_deduction_type_gron_teknik_without_touching_invoices(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  async def test_gron_teknik_returns_401_when_not_authenticated(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "POST", "/rot-rut/payout-file", json=GRON_BODY)).status_code == 401
+
+  async def test_returns_400_for_a_deduction_type_that_has_no_file_without_touching_invoices(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     calls: list[Any] = []
-    monkeypatch.setattr(rot_rut_service, "build_rot_rut_file", lambda **kw: calls.append(kw))
-    res = await client.post("/rot-rut/payout-file", json={"deduction_type": "gron_teknik", "invoice_ids": [str(GRON_ID)]})
+    monkeypatch.setattr(rot_rut_service, "_page", lambda *args: calls.append(args))
+    res = await client.post("/rot-rut/payout-file", json={**GRON_BODY, "deduction_type": "green"})
     assert res.status_code == 400
     assert calls == []
 
-  async def test_blocks_a_gron_teknik_invoice_id_sent_as_rot_with_a_pointer_to_the_e_tjanst(
+  async def test_gron_teknik_returns_404_when_an_invoice_is_not_the_companys(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.post("/rot-rut/payout-file", json=GRON_BODY)).status_code == 404
+
+  async def test_returns_400_when_the_company_has_no_usable_org_number_for_utforare(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await gron_invoice(session, company, user, [gron_item()], 10000)
+    await upsert_settings(session, company, user.id, org_number=None, entity_type="aktiebolag")
+    await session.execute(text("UPDATE companies SET org_number = NULL WHERE id = :c"), {"c": company})
+    res = await client.post("/rot-rut/payout-file", json=GRON_BODY)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "ROT_RUT_COMPANY_ORG_NUMBER_INVALID"
+    assert await requests_of(session, company) == []
+
+  async def test_generates_the_gron_teknik_file_and_records_one_begaran_item_per_invoice(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    solar = gron_item(work_type="INSTALLATION_SOLCELLER", unit_price=40000, line_total=40000, vat_amount=10000, deduction_amount=7500, labor_hours=30)
+    await gron_invoice(session, company, user, [gron_item(), solar], 17500)
+    await upsert_settings(session, company, user.id, org_number="556677-8899", entity_type="aktiebolag")
+    res = await client.post("/rot-rut/payout-file", json=GRON_BODY)
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert re.fullmatch(r"gron_teknik_begaran_\d{4}-\d{2}-\d{2}\.xml", data["file_name"])
+    assert "<TypAvBegaran>GRON_TEKNIK</TypAvBegaran>" in data["xml"]
+    assert "<Utforare>165566778899</Utforare>" in data["xml"]
+    assert [a["work_type"] for a in data["arenden"]] == ["INSTALLATION_SOLCELLER", "INSTALLATION_LADDPUNKT"]
+    (stored,) = await requests_of(session, company)
+    assert (stored["deduction_type"], stored["requested_total"]) == ("gron_teknik", Decimal(17500))
+    assert re.fullmatch(r"GT \d{4}-\d{2}-\d{2}", stored["name"])
+    items = (
+      await session.execute(text("SELECT invoice_id, requested_amount FROM rot_rut_payout_request_items WHERE request_id = :r"), {"r": stored["id"]})
+    ).all()
+    assert [(i.invoice_id, i.requested_amount) for i in items] == [(GRON_ID, Decimal(17500))]
+
+  async def test_blocks_a_gron_teknik_invoice_id_sent_as_rot_with_a_pointer_to_the_gron_teknik_file(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     await paid_invoice(session, company, user, invoice_id=GRON_ID, paid_at="2026-09-20T10:00:00Z", deduction_total=10000, items=[gron_item()])
@@ -295,7 +351,7 @@ class TestPayoutFile:
     assert res.status_code == 400
     (blocker,) = res.json()["error"]["details"]["blockers"]
     assert blocker["code"] == "NO_DEDUCTION_OF_TYPE"
-    assert "e-tjänst för grön teknik" in blocker["message"]
+    assert "fil för grön teknik" in blocker["message"]
 
 
 # ── POST /api/rot-rut/payout-requests/[id]/settle ────────────────────────────────────────────────────────────────
@@ -319,6 +375,13 @@ async def entry_lines(session: AsyncSession, entry_id: str) -> list[tuple[str, D
 
 
 class TestSettle:
+  async def test_refuses_a_date_ahead_of_today(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await insert_request(session, company, user)
+    res = await client.post(SETTLE_URL, json={"payment_date": "2099-01-01"})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "PAYMENT_DATE_IN_FUTURE"
+    assert (await request_row(session))["settlement_journal_entry_id"] is None
+
   async def test_returns_404_for_an_unknown_request(self, client: httpx.AsyncClient, company: UUID) -> None:
     res = await client.post(SETTLE_URL, json=SETTLE_BODY)
     assert res.status_code == 404

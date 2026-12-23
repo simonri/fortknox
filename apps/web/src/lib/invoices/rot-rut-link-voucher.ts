@@ -14,4 +14,9 @@ export interface RotRutPayoutVoucherCandidate {
   bank_amount: number;
   /** Net credit on 1513: the receivable the voucher clears. */
   receivable_credit: number;
+  /**
+   * Kontantmetoden's two steps: the net credit on revenue and utgående moms
+   * the voucher books as Skatteverket's share instead of 1513. 0 otherwise.
+   */
+  share_credit: number;
 }

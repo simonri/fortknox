@@ -479,6 +479,26 @@ class TestCreateCreditNote:
     assert res.json()["data"]["id"] == str(existing)
     assert len(await invoices_of(session, company)) == 2
 
+  async def test_reopens_a_cancelled_credit_note_draft_that_was_never_booked_with_its_number_and_the_originals_rounding(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await original(session, company, user, ore_rounding=True)
+    existing = await insert_invoice(session, company, user.id, status="cancelled", invoice_number="KR-F-2024001", credited_invoice_id=VALID_UUID, total=-12500)
+    res = await client.post("/invoices", json={"credited_invoice_id": str(VALID_UUID), "reason": "Fel belopp"})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert (data["id"], data["status"], data["invoice_number"], data["notes"]) == (str(existing), "draft", "KR-F-2024001", "Fel belopp")
+    assert data["ore_rounding"] is True
+    assert data["invoice_date"] == data["due_date"] == today_iso_stockholm()
+
+  async def test_never_reopens_a_credit_note_whose_credit_was_undone(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await original(session, company, user)
+    existing = await insert_invoice(session, company, user.id, status="cancelled", invoice_number="KR-F-2024001", credited_invoice_id=VALID_UUID, total=-12500)
+    await session.execute(text("UPDATE invoices SET credit_undone_at = now() WHERE id = :id"), {"id": existing})
+    res = await credit(client)
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "INVOICE_CREDIT_UNDONE_BEFORE")
+    assert (await invoice_row(session, existing))["status"] == "cancelled"
+
   async def test_rolls_back_credit_note_when_items_insertion_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await original(session, company, user)
     await insert_item(session, VALID_UUID, quantity=1, unit="st", unit_price=1000, line_total=1000, vat_amount=250)

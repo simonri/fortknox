@@ -1,4 +1,5 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-settle.test.ts (23): settle_rot_rut_payout_request and
+"""Port of src/lib/invoices/__tests__/rot-rut-settle.test.ts (27 of 29; attachRotRutPayoutVoucher
+comes with invoicing.delta.17): settle_rot_rut_payout_request and
 settle_rot_rut_payout_request_set over real begäran, item, bank-row and verifikat rows.
 
 The TS mocked the voucher writers (createRotRutPayoutEntry / createRotRutPayoutSetEntry), logMatchEvent,
@@ -19,6 +20,7 @@ import pytest
 import pytest_asyncio
 from api.bookkeeping import rot_rut_entries
 from api.invoices import rot_rut_settle
+from api.invoices.rot_rut_payout_recognition import PayoutRecognition, PayoutRecognitionResult
 from api.invoices.rot_rut_settle import settle_rot_rut_payout_request, settle_rot_rut_payout_request_set
 from api.models.user import User
 from api.tests.fixtures.pg import insert_transaction
@@ -45,6 +47,10 @@ class World:
   ore_calls: list[tuple[Any, ...]] = field(default_factory=list)
   match_events: list[tuple[Any, ...]] = field(default_factory=list)
   cleared: list[tuple[Any, ...]] = field(default_factory=list)
+  # Each payout's posting context (what the settle saw), and what getPayoutRecognition answers.
+  postings: list[dict[str, Any]] = field(default_factory=list)
+  recognition: PayoutRecognitionResult = field(default_factory=PayoutRecognitionResult)
+  recognition_calls: list[tuple[Any, ...]] = field(default_factory=list)
   # What the writer does: "post" a verifikat, or raise this exception.
   entry_failure: Exception | None = None
   # A competing write made while the voucher is "booked" (the TS's CAS that matched 0 rows).
@@ -133,17 +139,23 @@ async def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytes
       await world.during_booking()
     return {"id": entry_id}
 
-  async def create_entry(_session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+  async def create_entry(_session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any], posting: Any) -> dict[str, Any]:
     assert (company_id, user_id) == (company, user.id)
+    world.postings.append(posting())
     return await book(params, world.entry_calls, params["amount"])
 
-  async def create_set_entry(_session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+  async def create_set_entry(_session: AsyncSession, company_id: Any, user_id: Any, params: dict[str, Any], posting: Any) -> dict[str, Any]:
     assert (company_id, user_id) == (company, user.id)
+    world.postings.append(posting())
     return await book(params, world.set_calls, sum(leg["amount"] for leg in params["legs"]))
 
   async def ore_rounding(_session: AsyncSession, company_id: Any, request: dict[str, Any], paid_amount: float) -> dict[str, Any]:
     world.ore_calls.append((company_id, request, paid_amount))
     return dict(world.ore)
+
+  async def payout_recognition(_session: AsyncSession, company_id: Any, request: dict[str, Any], amount: float, payment_date: str) -> PayoutRecognitionResult:
+    world.recognition_calls.append((company_id, str(request["id"]), amount, payment_date))
+    return world.recognition
 
   async def log_match_event(_session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Any = None) -> None:
     world.match_events.append((user_id, transaction_id, action, opts))
@@ -157,6 +169,8 @@ async def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytes
   monkeypatch.setattr(rot_rut_entries, "create_rot_rut_payout_entry", create_entry)
   monkeypatch.setattr(rot_rut_entries, "create_rot_rut_payout_set_entry", create_set_entry)
   monkeypatch.setattr(rot_rut_settle, "get_payout_ore_rounding", ore_rounding)
+  # Which invoices take kontantmetodens second step is test_rot_rut_payout_recognition.py's.
+  monkeypatch.setattr(rot_rut_settle, "get_payout_recognition", payout_recognition)
   monkeypatch.setattr(rot_rut_settle, "log_match_event", log_match_event)
   monkeypatch.setattr(rot_rut_settle, "clear_settled_invoice_suggestions", clear)
   monkeypatch.setattr(inbox_underlag, "propagate_underlag_for_booked_transaction", propagate)
@@ -167,7 +181,48 @@ async def settle(w: World, **params: Any) -> dict[str, Any]:
   return await settle_rot_rut_payout_request(w.session, w.user.id, w.company, {"requestId": REQUEST_ID, "paymentDate": "2026-07-10", **params})
 
 
+class TestPayoutRecognition:
+  """Kontantmetoden: the payout books the deduction share it recognises."""
+
+  RECOGNITION = PayoutRecognition(
+    amount=Decimal(3000),
+    lines=[
+      {"account_number": "3001", "debit_amount": 0, "credit_amount": 2400, "line_description": "Försäljning faktura 1042, ROT-avdrag"},
+      {"account_number": "2611", "debit_amount": 0, "credit_amount": 600, "line_description": "Utgående moms 25% faktura 1042, ROT-avdrag"},
+    ],
+    invoices=[{"invoiceId": "inv-1", "paid": Decimal(3000)}],
+  )
+
+  async def test_hands_the_recognition_to_the_voucher_writer_for_the_payment_date(self, w: World) -> None:
+    w.recognition = PayoutRecognitionResult(recognition=self.RECOGNITION)
+    await w.request()
+    assert (await settle(w))["ok"] is True
+    assert w.recognition_calls == [(w.company, REQUEST_ID, 3000, "2026-07-10")]
+    [params] = w.entry_calls
+    assert (params["amount"], params["recognition"]) == (3000, {"amount": 3000, "lines": self.RECOGNITION.lines})
+
+  async def test_refuses_before_booking_when_the_per_invoice_split_is_unknown(self, w: World) -> None:
+    w.recognition = PayoutRecognitionResult(code="ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN", details={"request_id": REQUEST_ID})
+    refusal = {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN", "details": {"request_id": REQUEST_ID}}
+    await w.request()
+    assert await settle(w) == refusal
+    await w.second_request()
+    assert await settle_set(w) == refusal
+    assert (w.entry_calls, w.set_calls) == ([], [])
+
+
 class TestSettleRotRutPayoutRequest:
+  async def test_refuses_a_date_ahead_of_today_typed_by_hand_before_anything_is_read_or_booked(self, w: World) -> None:
+    # No begäran exists: a read would have answered ROT_RUT_REQUEST_NOT_FOUND.
+    outcome = await settle(w, paymentDate="2099-01-01", amount=3000)
+    assert (outcome["ok"], outcome["kind"], outcome["code"]) == (False, "code", "PAYMENT_DATE_IN_FUTURE")
+    assert w.entry_calls == []
+
+  async def test_does_not_judge_a_bank_row_its_date_is_the_banks_fact(self, w: World) -> None:
+    await w.request()
+    tx = await w.bank_row()
+    assert (await settle(w, paymentDate="2099-01-01", amount=3000, bankAccount="1930", transactionId=tx))["ok"] is True
+
   async def test_returns_rot_rut_request_not_found_for_an_unknown_request(self, w: World) -> None:
     assert await settle(w) == {"ok": False, "kind": "code", "code": "ROT_RUT_REQUEST_NOT_FOUND"}
     assert w.entry_calls == []
@@ -267,6 +322,8 @@ class TestSettleRotRutPayoutRequest:
         "potential_supplier_invoice_id",
         "potential_rot_rut_payout_request_id",
         "reconciliation_method",
+        "link_basis",
+        "link_evidence",
       )
     } == {
       "is_business": True,
@@ -275,6 +332,8 @@ class TestSettleRotRutPayoutRequest:
       "potential_supplier_invoice_id": None,
       "potential_rot_rut_payout_request_id": None,
       "reconciliation_method": None,
+      "link_basis": "user_confirmed",
+      "link_evidence": None,
     }
     assert str(row["journal_entry_id"]) == journal_entry_id
     [(user_id, tx_id, action, opts)] = w.match_events
@@ -395,8 +454,24 @@ class TestSettleRotRutPayoutRequestSet:
         "paymentDate": "2026-07-10",
         "bankAccount": "1930",
         "legs": [
-          {"requestId": REQUEST_ID, "requestName": "ROT 2026-07", "deductionType": "rot", "amount": 3000, "oreRounding": 0, "invoiceCount": 0},
-          {"requestId": REQUEST_ID_2, "requestName": "RUT 2026-07", "deductionType": "rut", "amount": 2250, "oreRounding": 0, "invoiceCount": 0},
+          {
+            "requestId": REQUEST_ID,
+            "requestName": "ROT 2026-07",
+            "deductionType": "rot",
+            "amount": 3000,
+            "oreRounding": 0,
+            "invoiceCount": 0,
+            "recognition": None,
+          },
+          {
+            "requestId": REQUEST_ID_2,
+            "requestName": "RUT 2026-07",
+            "deductionType": "rut",
+            "amount": 2250,
+            "oreRounding": 0,
+            "invoiceCount": 0,
+            "recognition": None,
+          },
         ],
       }
     ]

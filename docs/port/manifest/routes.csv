@@ -516,8 +516,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,done,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
 /api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,,196,done,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring; ported early by invoicing.delta.03
 /api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,done,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action; brought to head early by invoicing.delta.02
-/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
-/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,delta,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
+/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,done,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
+/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,done,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
 /api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,todo,
 /api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,todo,
 /api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,todo,
@@ -705,13 +705,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/vat-declaration/settlement-proposal,GET,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,reports,,route_context,,84,todo,
 /api/reports/vat-declaration/xlsx,GET,src/app/api/reports/vat-declaration/xlsx/route.ts,reports,,route_context,,96,todo,
 /api/rot-rut/beslut/import,POST,src/app/api/rot-rut/beslut/import/route.ts,invoicing,,route_context,,44,done,POST /rot-rut/beslut/import
-/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,,51,delta,delta b0b481b9d..f55bc8614: +7/-10; GET /rot-rut/eligible
-/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,,86,delta,delta b0b481b9d..f55bc8614: +12/-26; POST /rot-rut/payout-file
-/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,101,delta,delta b0b481b9d..f55bc8614: +20/-7; GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
-/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,,63,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /rot-rut/payout-requests/{request_id}/reclaim
+/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,,51,done,delta b0b481b9d..f55bc8614: +7/-10; GET /rot-rut/eligible
+/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,,86,done,delta b0b481b9d..f55bc8614: +12/-26; POST /rot-rut/payout-file
+/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,101,done,delta b0b481b9d..f55bc8614: +20/-7; GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
+/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,,63,done,delta b0b481b9d..f55bc8614: +0/-3; POST /rot-rut/payout-requests/{request_id}/reclaim
 /api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,done,PATCH /rot-rut/payout-requests/{request_id}
-/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +2/-5; POST /rot-rut/payout-requests/{request_id}/settle
-/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
+/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,,74,done,delta b0b481b9d..f55bc8614: +2/-5; POST /rot-rut/payout-requests/{request_id}/settle
+/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,done,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
 /api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,83,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
 /api/rules/blocks/[ruleId],DELETE,src/app/api/rules/blocks/[ruleId]/route.ts,bookkeeping,,route_context,,38,done,services/api/src/api/bookkeeping/rules_endpoints.py (DELETE /rules/blocks/{rule_id})
 /api/rules/blocks,GET POST,src/app/api/rules/blocks/route.ts,bookkeeping,,route_context,,50,done,services/api/src/api/bookkeeping/rules_endpoints.py (GET and POST /rules/blocks)
@@ -759,11 +759,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,39,delta,delta b0b481b9d..f55bc8614: +2/-1; GET /salary/tax-tables/status (no TS test; 4 cases in test_tax_table_routes.py)
 /api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,todo,
 /api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,todo,
-/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
-/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
+/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
+/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
 /api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,done,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}; brought to head early by invoicing.delta.02
-/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/transition
-/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
+/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,,21,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/transition
+/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,done,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,153,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,,1224,todo,
 /api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,334,done,"delta b0b481b9d..f55bc8614: +90/-35; services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id} at f55bc8614 (findManageableKey, writes anchored on the key's company with the api_keys_update predicate in SQL, 403 key_company_admin_required, uuidParams NOT_FOUND inlined; DECISIONS 2026-12-05)"

@@ -20,6 +20,7 @@ from api.invoices.customer_share import invoice_customer_outstanding
 from api.invoices.editor_payment_summary import build_editor_payment_summary, describe_editor_payment_summary, payment_reason, payment_terms_texts
 from api.invoices.editor_voucher_preview import propose_credit_note_send_lines, propose_draft_send_lines
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
+from api.invoices.gron_teknik_file import build_gron_teknik_file
 from api.invoices.late_payment_interest import calculate_late_payment_interest
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.quote_status import effective_quote_status, format_quote_number, is_quote_expired
@@ -39,7 +40,7 @@ STALE_PIN = "invoicing fixture recorded at b0b481b9d; currency-utils is at the f
 
 def _notice_at_fixture_pin(notice: str | None) -> str | None:
   """The two export notices of the f55bc8614 pin as the one notice the b0b481b9d fixtures were recorded with, until the
-  chunks that own build-invoice-write.ts and self-billed-sale.ts re-record them."""
+  chunk that owns build-invoice-write.ts re-records them."""
   return LEGACY_EXPORT_NOTICE_SV if notice in (EXPORT_GOODS_NOTICE_SV, EXPORT_SERVICES_NOTICE_SV) else notice
 
 
@@ -93,8 +94,8 @@ def _wire(value: Any) -> Any:
 
 
 def test_self_billed_sale_draft(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
-  """resolveSelfBilledSaleDraft over 3,000 seeded drafts: per-line roundOre VAT, the double-summed subtotal, the total,
-  the mixed-rate vat_rate and convertToSEK of subtotal / VAT / total, or the same refusal; the customer row and the
+  """resolveSelfBilledSaleDraft over 3,000 seeded drafts: the VAT per rate on the summed base or as stated, spread
+  over the lines, the total, the mixed-rate vat_rate and sekOfForeign of subtotal / VAT / total, or the same refusal; the customer row and the
   invoice-date rate are the case's. The vat country-code helpers are vat stubs, run as their TS behavior while they
   are."""
   install_owner_fakes(monkeypatch)
@@ -138,7 +139,7 @@ def test_self_billed_sale_draft(parity_fixture, assert_parity, monkeypatch: pyte
           "currency": d.currency,
           "vatTreatment": d.vat_treatment,
           "momsRuta": d.moms_ruta,
-          "reverseChargeText": _notice_at_fixture_pin(d.reverse_charge_text),
+          "reverseChargeText": d.reverse_charge_text,
           "vatRate": d.vat_rate,
         },
       }
@@ -256,6 +257,16 @@ def test_rot_rut_file(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyP
   assert_parity(
     lambda params: _wire(build_rot_rut_file(type_=params["type"], name=params["name"], invoices=params["invoices"], today=params["today"])),
     parity_fixture("invoicing/rot_rut_file.expected.json.gz"),
+    args=lambda a: [_doubles(a[0])],
+  )
+
+
+def test_gron_teknik_file(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """buildGronTeknikFile over 600 seeded files: the ärenden per installation type, the XML, blockers and warnings."""
+  install_owner_fakes(monkeypatch)
+  assert_parity(
+    lambda params: _wire(build_gron_teknik_file(name=params["name"], utforare=params["utforare"], invoices=params["invoices"], today=params["today"])),
+    parity_fixture("invoicing/gron_teknik_file.expected.json.gz"),
     args=lambda a: [_doubles(a[0])],
   )
 

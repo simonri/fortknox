@@ -85,12 +85,12 @@ def rot(id_: str = "inv-rot") -> dict[str, Any]:
 
 
 class TestHusFile:
-  def test_evaluating_a_gron_teknik_invoice_as_rot_or_rut_points_at_the_gron_teknik_e_tjanst(self) -> None:
+  def test_evaluating_a_gron_teknik_invoice_as_rot_or_rut_points_at_the_gron_teknik_file(self) -> None:
     for type_ in ("rot", "rut"):
       result = evaluate_invoice_for_file(type_, gron(), TODAY)
       assert result["ok"] is False
       assert result["blocker"]["code"] == "NO_DEDUCTION_OF_TYPE"
-      assert "e-tjänst för grön teknik" in result["blocker"]["message"]
+      assert "fil för grön teknik" in result["blocker"]["message"]
 
   def test_build_rot_rut_file_produces_no_file_for_gron_teknik_invoices_even_alongside_a_rot_one(self) -> None:
     only_gron = build_rot_rut_file(type_="rot", name="ROT", invoices=[gron()], today=TODAY)

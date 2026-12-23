@@ -1,6 +1,7 @@
-"""src/lib/invoices/rot-rut-payout-recognition.ts, in part (ported early by invoicing.delta.03): what the ledger holds of
-Skatteverket's deduction share on an invoice whose customer paid under kontantmetoden. getPayoutRecognition, the revenue
-and moms a payout books, comes with invoicing.api.26.
+"""src/lib/invoices/rot-rut-payout-recognition.ts (ported early by invoicing.delta.03 and invoicing.delta.05): bokslutsmetodens
+second step at Skatteverket's payout. Which invoices of a begäran still have their deduction share unbooked and the
+försäljning and utgående moms the payout books for them (get_payout_recognition), and what the ledger holds of the share
+when such an invoice is credited (get_deduction_share_booked_by_payout).
 
 Under kontantmetoden the customer's payment books only the customer's share: the deduction is a fordran kontantmetoden
 does not book, so it is received, and its moms reported, when Skatteverket pays (ML 2023:200 7 kap. 16 §; Skatteverket,
@@ -10,7 +11,8 @@ An invoice's share is unbooked (deferred) only on positive evidence: the company
 verifikat link of its own (a year-end carry or a registration would have put the share on 1513), it has a live kontantmetod
 payment verifikat, and none of its payment verifikat carries a 1513 line. A payment verifikat dated before the payout's
 räkenskapsår also keeps the 1513 path: the share was an unpaid fordran at that year's end, which the year-end carry books
-on 1513."""
+on 1513. A credited invoice keeps it too: its kreditfaktura reversed what the ledger held, so what Skatteverket pays on it
+afterwards is owed back, not a sale."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -21,7 +23,11 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.invoice_lines import build_deduction_recognition_lines, split_deduction_share
+from api.bookkeeping.rows import pg_row
+from api.companies.entity_type import resolve_company_entity_type
 from api.invoices.apply_invoice_payment import ROT_RUT_RECEIVABLE_ACCOUNT
+from api.invoices.rows import ITEMS_JSON
 from api.money import equal_ore, round_ore
 
 _CASH_PAYMENT_SOURCE = "invoice_cash_payment"
@@ -90,6 +96,106 @@ def _paid_per_invoice(items: Sequence[Mapping[str, Any]], requested_total: Decim
     key = str(item["invoice_id"])
     paid[key] = round_ore(paid.get(key, Decimal(0)) + item[column])
   return paid if equal_ore(sum(paid.values(), Decimal(0)), paid_amount) else None
+
+
+@dataclass(frozen=True, slots=True)
+class PayoutRecognition:
+  """The part of one begäran's payout booked as revenue and moms, not against 1513: `amount` (moms included), its credit
+  `lines`, and the `invoices` recognised ({invoiceId, paid})."""
+
+  amount: Decimal
+  lines: list[dict[str, Any]]
+  invoices: list[dict[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class PayoutRecognitionResult:
+  """PayoutRecognitionResult: ok with the `recognition` (None: the payout clears 1513), or a refusal's `code` and `details`."""
+
+  recognition: PayoutRecognition | None = None
+  code: str | None = None
+  details: dict[str, Any] | None = None
+
+
+async def get_payout_recognition(
+  session: AsyncSession, company_id: UUID | str, request: Mapping[str, Any], paid_amount: Any, payment_date: str
+) -> PayoutRecognitionResult:
+  """getPayoutRecognition: the försäljning and moms the payout of `request` (id, requested_total) books on `payment_date`
+  for the invoices whose customer payment left Skatteverket's share unbooked. A failed read raises."""
+  settings = (
+    (await session.execute(text("SELECT accounting_method, entity_type FROM company_settings WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)}))
+    .mappings()
+    .first()
+  )
+  if settings is None or settings["accounting_method"] != "cash":
+    return PayoutRecognitionResult()
+  entity_type = await resolve_company_entity_type(session, company_id, settings["entity_type"])
+
+  request_id = str(request["id"])
+  items = (
+    (
+      await session.execute(
+        text(
+          "SELECT invoice_id, requested_amount, decided_amount FROM rot_rut_payout_request_items WHERE request_id = CAST(:r AS uuid) ORDER BY created_at, id"
+        ),
+        {"r": request_id},
+      )
+    )
+    .mappings()
+    .all()
+  )
+  if not items:
+    return PayoutRecognitionResult()
+  # No räkenskapsår for the date: the voucher cannot post either.
+  period_start = await _period_start_of(session, company_id, payment_date)
+  if not period_start:
+    return PayoutRecognitionResult()
+
+  invoices = [
+    pg_row(row)
+    for row in (
+      await session.execute(
+        text(f"SELECT i.*, {ITEMS_JSON} AS items FROM invoices i WHERE i.company_id = CAST(:c AS uuid) AND i.id = ANY(CAST(:ids AS uuid[])) ORDER BY i.id"),
+        {"c": str(company_id), "ids": list(dict.fromkeys(str(item["invoice_id"]) for item in items))},
+      )
+    )
+    .mappings()
+    .all()
+  ]
+  unbooked = await _invoices_with_unbooked_share(session, company_id, invoices, period_start)
+  deferred: list[dict[str, Any]] = []
+  for invoice in invoices:
+    if str(invoice["id"]) not in unbooked or invoice["status"] == "credited":
+      continue
+    invoice["items"] = sorted(invoice["items"] or [], key=lambda item: item.get("sort_order") or 0)
+    if split_deduction_share(invoice["items"], invoice["currency"]) is not None:
+      deferred.append(invoice)
+  if not deferred:
+    return PayoutRecognitionResult()
+
+  paid = _paid_per_invoice(items, round_ore(request["requested_total"]), round_ore(paid_amount))
+  if paid is None:
+    return PayoutRecognitionResult(code="ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN", details={"request_id": request_id, "reason": "per_invoice_amounts_unknown"})
+
+  lines: list[dict[str, Any]] = []
+  recognised: list[dict[str, Any]] = []
+  for invoice in deferred:
+    invoice_id = str(invoice["id"])
+    amount = round_ore(paid.get(invoice_id, Decimal(0)))
+    if amount <= 0:
+      continue
+    built = build_deduction_recognition_lines(invoice, entity_type, amount)
+    # More paid than the invoice's deduction: the begäran and the invoice disagree, and no rule says which share is which.
+    if built is None or not equal_ore(built["totalSek"], amount):
+      return PayoutRecognitionResult(
+        code="ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN",
+        details={"request_id": request_id, "invoice_id": invoice_id, "reason": "paid_exceeds_deduction"},
+      )
+    lines.extend(built["lines"])
+    recognised.append({"invoiceId": invoice_id, "paid": amount})
+  if not recognised:
+    return PayoutRecognitionResult()
+  return PayoutRecognitionResult(recognition=PayoutRecognition(amount=sum((r["paid"] for r in recognised), Decimal(0)), lines=lines, invoices=recognised))
 
 
 async def get_deduction_share_booked_by_payout(

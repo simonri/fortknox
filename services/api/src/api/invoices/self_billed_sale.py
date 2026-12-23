@@ -24,15 +24,18 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.invoice_entries import create_invoice_journal_entry
+from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.rows import pg_error_code, pg_error_message
+from api.companies.accounting_method import SettingsRead, check_accounting_method
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency import riksbanken
+from api.currency.currency_utils import sek_of_foreign
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices.insert_row import insert_returning
 from api.invoices.rows import select_invoice_with_customer_and_items, select_one
+from api.invoices.self_billed_amounts import self_billed_sale_amounts
 from api.invoices.vat_rules import get_permitted_vat_rates, get_vat_rules
-from api.money import round_ore_double, to_double
 
 log = structlog.get_logger("self-billed-sale")
 
@@ -89,32 +92,28 @@ async def resolve_self_billed_sale_draft(session: AsyncSession, company_id: Any,
   permitted = get_permitted_vat_rates(customer["customer_type"], validated, customer.get("country"))
   allowed_rates = list(dict.fromkeys(r.rate for r in permitted))
 
-  items: list[dict[str, Any]] = []
-  vat_amount = 0.0
-  for i, item in enumerate(input_["items"]):
+  for item in input_["items"]:
     item_rate = item["vat_rate"] if item.get("vat_rate") is not None else vat_rules.rate
     if item_rate not in allowed_rates:
       return _failure("vat_rule_violation", attemptedRate=item_rate, allowedRates=allowed_rates, customerType=customer["customer_type"])
-    line_total = to_double(item["quantity"]) * to_double(item["unit_price"])
-    line_vat = round_ore_double(line_total * to_double(item_rate) / 100)
-    vat_amount += line_vat
-    items.append(
-      {
-        "sort_order": i,
-        "description": item["description"],
-        "quantity": item["quantity"],
-        "unit": item["unit"],
-        "unit_price": item["unit_price"],
-        "line_total": line_total,
-        "vat_rate": item_rate,
-        "vat_amount": line_vat,
-      }
-    )
 
-  subtotal = 0.0
-  for item in input_["items"]:
-    subtotal += to_double(item["quantity"]) * to_double(item["unit_price"])
-  total = round_ore_double(subtotal + vat_amount)
+  # Whole-öre line nets, and the customer's document's VAT per rate: on the summed base, or the figure the document states
+  # (vat_breakdown), spread over the lines (crm#1367).
+  amounts = self_billed_sale_amounts(input_["items"], vat_rules.rate, input_.get("vat_breakdown"))
+  if not amounts.ok:
+    return _failure("vat_breakdown_mismatch", details=amounts.details)
+  items = [
+    {
+      "sort_order": i,
+      "description": item["description"],
+      "quantity": item["quantity"],
+      "unit": item["unit"],
+      "unit_price": item["unit_price"],
+      **amounts.lines[i],
+    }
+    for i, item in enumerate(input_["items"])
+  ]
+  subtotal, vat_amount, total = amounts.subtotal, amounts.vat_amount, amounts.total
 
   unique_rates = list(dict.fromkeys(item["vat_rate"] if item.get("vat_rate") is not None else vat_rules.rate for item in input_["items"]))
   vat_rate = None if len(unique_rates) > 1 else (unique_rates[0] if unique_rates else vat_rules.rate)
@@ -131,9 +130,9 @@ async def resolve_self_billed_sale_draft(session: AsyncSession, company_id: Any,
       return _failure("fx_rate_unavailable", currency=input_["currency"], invoiceDate=input_["invoice_date"])
     exchange_rate = rate_data["rate"]
     exchange_rate_date = rate_data["date"]
-    subtotal_sek = riksbanken.convert_to_sek(subtotal, exchange_rate)
-    vat_amount_sek = riksbanken.convert_to_sek(vat_amount, exchange_rate)
-    total_sek = riksbanken.convert_to_sek(total, exchange_rate)
+    subtotal_sek = sek_of_foreign(subtotal, exchange_rate)
+    vat_amount_sek = sek_of_foreign(vat_amount, exchange_rate)
+    total_sek = sek_of_foreign(total, exchange_rate)
 
   return SelfBilledResult(
     ok=True,
@@ -229,9 +228,17 @@ async def create_self_billed_sale_invoice(session: AsyncSession, company_id: Any
       settings = await select_one(
         session, "SELECT accounting_method, entity_type FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": str(company_id)}
       )
-  except DBAPIError:
-    settings = None
-  accounting_method = (settings or {}).get("accounting_method") or "accrual"
+    settings_read = SettingsRead(data=settings)
+  except DBAPIError as e:
+    settings, settings_read = None, SettingsRead(data=None, error=e)
+  # Fail closed (accounted#58): whether the sale is booked now or at payment follows the method, so an unreadable one rolls
+  # the header back instead of guessing faktureringsmetoden.
+  method = check_accounting_method(settings_read)
+  if not method.ok:
+    assert method.error is not None
+    await _delete_invoice(session, invoice["id"])
+    log.error("self-billed invoice refused: accounting method unavailable; rolled back", error=repr(method.error), invoiceId=invoice["id"])
+    raise method.error
   entity_type = await resolve_company_entity_type(session, company_id, (settings or {}).get("entity_type"))
 
   try:
@@ -241,7 +248,7 @@ async def create_self_billed_sale_invoice(session: AsyncSession, company_id: Any
     complete = None
 
   # Faktureringsmetoden: book the registration entry now. Kontantmetoden: leave unbooked until payment.
-  if accounting_method == "accrual":
+  if method.accounting_method == "accrual":
     if complete is None:
       await _delete_invoice(session, invoice["id"])
       log.error("self-billed invoice re-fetch returned no row before booking; rolled back", invoiceId=invoice["id"])
@@ -255,7 +262,12 @@ async def create_self_billed_sale_invoice(session: AsyncSession, company_id: Any
           complete,
           entity_type,
           draft.customer["name"],
-          {"descriptionPrefix": "Självfaktura", "numberOverride": input_["external_invoice_number"]},
+          {
+            "descriptionPrefix": "Självfaktura",
+            "numberOverride": input_["external_invoice_number"],
+            # The person (or the API client) registered the received självfaktura.
+            "posting": lambda: {"linkBasis": link_basis_columns("user_created")},
+          },
         )
     except Exception as err:
       await _delete_invoice(session, invoice["id"])

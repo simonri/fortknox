@@ -1,7 +1,7 @@
 /**
  * Oracle for invoicing.api.02's early port of lib/invoices/self-billed-sale.ts: resolveSelfBilledSaleDraft, the draft
  * a received self-billing invoice is costed into (per-line roundOre VAT, the double-summed subtotal, the total, the
- * mixed-rate vat_rate, convertToSEK of subtotal / VAT / total). Its reads are the customer row and the invoice-date
+ * mixed-rate vat_rate, sekOfForeign of subtotal / VAT / total). Its reads are the customer row and the invoice-date
  * rate, so the oracle hands it a one-row Supabase double and swaps `@/lib/currency/riksbanken` for
  * invoicing_self_billed_riksbanken_stand_in.ts (a module.registerHooks resolve hook, installed before the module
  * loads). Each call returns {result, rateAskedFor}: the TS result as it is and the Date the rate was asked for.

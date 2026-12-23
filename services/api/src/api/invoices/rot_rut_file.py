@@ -5,9 +5,8 @@ ported early by invoicing.api.02).
 Generates the HUS XML file (schema V6) that is uploaded manually on Skatteverkets e-tjänst "Rot och rut: företag" ->
 "Begär utbetalning via fil". There is no submission API: the upload and the signature stay with the user.
 
-ROT and RUT only. Skattereduktion för grön teknik is requested in its own e-tjänst with its own schema, so a grön
-teknik line never enters this file: evaluate_invoice_for_file refuses it with a pointer (gron_teknik_claim evaluates
-those invoices).
+ROT and RUT only. Skattereduktion för grön teknik is requested in its own e-tjänst with its own file
+(gron_teknik_file), so a grön teknik line never enters this file: evaluate_invoice_for_file refuses it with a pointer.
 
 Hard schema facts honoured here:
   - Rot and rut never mix in one file (RotBegaran | HushallBegaran): one file per deduction type.
@@ -153,6 +152,12 @@ def read_claim_payment(invoice: Mapping[str, Any], today: str | None = None) -> 
   return {"ok": True, "value": paid_date}
 
 
+def file_faktura_nr(invoice_number: Any) -> str | None:
+  """The FakturaNr a begäran file states for an invoice: both schemas take at most 20 characters. The beslut import
+  matches Skatteverket's fakturanummer against this, not the full invoice number."""
+  return js_slice(str(invoice_number), 20) if invoice_number else None
+
+
 def read_claim_buyer(invoice: Mapping[str, Any]) -> ClaimStep:
   """The buyer (Kopare) as the 12-digit personnummer a claim reports."""
   encrypted = invoice.get("deduction_personnummer_encrypted")
@@ -199,7 +204,7 @@ def read_claim_property(lines: Sequence[Mapping[str, Any]], missing_message: str
   return _fail("MISSING_PROPERTY", missing_message)
 
 
-GRON_TEKNIK_ELSEWHERE = "Fakturans skattereduktion är grön teknik: den begärs i Skatteverkets e-tjänst för grön teknik, inte med en ROT- eller RUT-fil."
+GRON_TEKNIK_ELSEWHERE = "Fakturans skattereduktion är grön teknik: den begärs med en fil för grön teknik, inte med en ROT- eller RUT-fil."
 
 
 def _blocker(invoice: Mapping[str, Any], code: str, message: str) -> dict[str, Any]:
@@ -243,7 +248,7 @@ def evaluate_invoice_for_file(type_: str, invoice: Mapping[str, Any], today: str
   if gron_teknik_lines:
     return block(
       "MIXED_DEDUCTION_TYPES",
-      "Fakturan blandar ROT/RUT-rader med grön teknik. Grön teknik begärs i Skatteverkets e-tjänst för grön teknik: dela upp i separata fakturor.",
+      "Fakturan blandar ROT/RUT-rader med grön teknik. Grön teknik begärs med en egen fil: dela upp i separata fakturor.",
     )
 
   # Header/lines integrity: the lines claim a deduction the header never recorded, so it was never booked to 1513.
@@ -311,22 +316,23 @@ def evaluate_invoice_for_file(type_: str, invoice: Mapping[str, Any], today: str
     )
 
   # PrisForArbete = arbetskostnad inkl moms for the flagged lines; BegartBelopp mirrors the deduction the invoice
-  # credited (1513), truncated DOWN to whole kronor (the Skatteverket-bound amount rule: never above the cap);
-  # BetaltBelopp = what the buyer paid for the work.
+  # credited (1513); BetaltBelopp = what the buyer paid for the work. Each drops its öre: "Uppgifter om belopp ska anges
+  # i hela krontal så att öretal faller bort" (lag 2009:194, 5 §). Betalt is not pris - begärt: a credit with öre (a
+  # foreign invoice) would state a krona never paid. Begärt + betalt never exceeds PrisForArbete, as the e-tjänst requires.
   pris_sum = 0.0
   for line in type_lines:
     pris_sum = pris_sum + to_sek(num(line.get("line_total"))) + to_sek(num(line.get("vat_amount")))
-  pris_for_arbete = js_math_round(pris_sum)
+  pris_for_arbete = _whole(truncate_to_whole_kronor(pris_sum))
   begart_sum = 0.0
   for line in type_lines:
     begart_sum = begart_sum + to_sek(num(line.get("deduction_amount")))
   begart_belopp = _whole(truncate_to_whole_kronor(begart_sum))
-  betalt_belopp = pris_for_arbete - begart_belopp
+  betalt_belopp = _whole(truncate_to_whole_kronor(pris_sum - begart_sum))
   if pris_for_arbete < 2:
     return block("PRICE_BELOW_MINIMUM", "Arbetskostnaden måste vara minst 2 kr (Skatteverkets filformat).")
   if begart_belopp < 1:
     return block("ZERO_DEDUCTION", "Fakturans ROT/RUT-avdrag är 0 kr: det finns inget belopp att begära.")
-  # With begärt floored this only catches corrupted deduction data (BetaltBelopp could even go negative).
+  # With both floored this only catches corrupted deduction data (BetaltBelopp could even go negative).
   if begart_belopp > betalt_belopp:
     return block(
       "DEDUCTION_EXCEEDS_PAYMENT",
@@ -347,7 +353,7 @@ def evaluate_invoice_for_file(type_: str, invoice: Mapping[str, Any], today: str
         "begart_belopp": begart_belopp,
       },
       "kopare": kopare,
-      "fakturaNr": js_slice(str(invoice_number), 20) if invoice_number else None,
+      "fakturaNr": file_faktura_nr(invoice_number),
       "property": property_,
       "work": work,
     },

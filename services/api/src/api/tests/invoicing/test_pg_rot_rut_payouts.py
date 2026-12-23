@@ -318,6 +318,39 @@ class TestLinkRotRutPayoutVoucher:
       assert (await link(session, company.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
     assert (await request_row(session, request_id))["settlement_journal_entry_id"] is None
 
+  async def test_links_a_kontantmetod_payout_booked_by_hand_as_the_shares_revenue_and_moms_and_nothing_alike(
+    self, session: AsyncSession, seed_voucher: Vouchers
+  ) -> None:
+    company = await seed_company(session)
+    request_id = await seed_request(session, company, [3750])
+    share = (Line("3001", credit_amount=3000), Line("2611", credit_amount=750))
+    two_step = await seed_voucher(session, company, (Line("1930", debit_amount=3750), *share))
+    set_method = text("""
+      INSERT INTO company_settings (company_id, user_id, accounting_method) VALUES (:c, :u, :m)
+      ON CONFLICT (company_id) DO UPDATE SET accounting_method = EXCLUDED.accounting_method
+    """)
+    # Faktureringsmetoden never books the share as revenue at the payout.
+    await session.execute(set_method, {"c": company.company_id, "u": company.user_id, "m": "accrual"})
+    assert (await link(session, company.company_id, [request_id], two_step))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
+    await session.execute(set_method, {"c": company.company_id, "u": company.user_id, "m": "cash"})
+
+    own_source = await seed_voucher(session, company, (Line("1930", debit_amount=3750), *share), "invoice_cash_payment")
+    other_account = await seed_voucher(session, company, (Line("1930", debit_amount=3750), Line("3001", credit_amount=3000), Line("2440", credit_amount=750)))
+    other_amount = await seed_voucher(session, company, (Line("1930", debit_amount=3749), Line("3740", debit_amount=1), *share))
+    for voucher_id in (own_source, other_account, other_amount):
+      assert (await link(session, company.company_id, [request_id], voucher_id))["code"] == "ROT_RUT_LINK_AMOUNT_MISMATCH"
+
+    result = await link(session, company.company_id, [request_id], two_step)
+    assert {k: result[k] for k in ("ok", "voucher_1513_credit", "share_credit", "bank_amount", "rounding")} == {
+      "ok": True,
+      "voucher_1513_credit": 0,
+      "share_credit": 3750,
+      "bank_amount": 3750,
+      "rounding": 0,
+    }
+    row = await request_row(session, request_id)
+    assert (row["status"], row["settlement_journal_entry_id"]) == ("paid", two_step)
+
   async def test_refuses_cancelled_begaran_and_reversed_or_storno_verifikat(self, session: AsyncSession, seed_voucher: Vouchers) -> None:
     company = await seed_company(session)
     cancelled = await seed_request(session, company, [1000], status="cancelled")

@@ -3,7 +3,7 @@
 invoices router and mounted minus /api:
 
   GET   /rot-rut/eligible                         invoices for the begäran dialog: eligible, blocked, other kinds
-  POST  /rot-rut/payout-file                      generate the HUS begäran XML, record the request, archive the file
+  POST  /rot-rut/payout-file                      generate the begäran XML (HUS or grön teknik), record the request, archive the file
   GET   /rot-rut/payout-requests                  request history (all statuses), newest first, with per-invoice items
   PATCH /rot-rut/payout-requests/{id}             advance the begäran lifecycle (submitted, Skatteverkets beslut)
   POST  /rot-rut/payout-requests/{id}/settle      book Skatteverkets utbetalning (Debit 19xx / Credit 1513)
@@ -12,7 +12,7 @@ invoices router and mounted minus /api:
 
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
@@ -21,7 +21,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
-from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.common.api_schemas.invoices import (
   RotRutBeslutFileSchema,
@@ -35,15 +34,15 @@ from api.common.errors import error_response, error_response_from_code
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_body, validate_json
-from api.common.zod import ZodModel, zod_output
+from api.common.validate import ValidationFailed, validate_body
+from api.common.zod import zod_output
 from api.invoices.endpoints import router
 from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
 from api.invoices.rot_rut_link_voucher import link_rot_rut_payout_voucher, list_rot_rut_payout_voucher_candidates
 from api.invoices.rot_rut_receivable import get_payout_ore_rounding
 from api.invoices.rot_rut_reclaim import reclaim_rot_rut_refusal
 from api.invoices.rot_rut_rules import is_deduction_type
-from api.invoices.rot_rut_service import create_rot_rut_payout_request, list_gron_teknik_candidates, list_rot_rut_candidates
+from api.invoices.rot_rut_service import archive_rot_rut_payout_file, create_rot_rut_payout_request, list_gron_teknik_candidates, list_rot_rut_candidates
 from api.invoices.rot_rut_settle import settle_rot_rut_payout_request
 from api.invoices.rows import select_one
 
@@ -68,8 +67,8 @@ def _json(data: Any) -> JSONResponse:
 async def list_eligible_invoices(request: Request, ctx: RouteContext) -> Response:
   """`?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
   `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
-  file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
-  for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet)."""
+  file generator), or counted in `other_type_counts` when its deduction goes in another kind of file and e-tjänst.
+  Grön teknik lists invoices for the grön teknik Begaran file, uploaded in Skatteverkets e-tjänst Grön teknik: företag."""
   type_param = request.query_params.get("type")
   type_ = "rut" if type_param == "rut" else "gron_teknik" if type_param == "gron_teknik" else "rot"
 
@@ -85,24 +84,16 @@ async def list_eligible_invoices(request: Request, ctx: RouteContext) -> Respons
   return _json({"data": {"type": type_, "eligible": result["eligible"], "blocked": result["blocked"], "other_type_counts": result["other_type_counts"]}})
 
 
-class _HusPayoutFileKind(ZodModel):
-  deduction_type: Literal["rot", "rut"]
-
-
 @router.post("/rot-rut/payout-file", summary="Generate a ROT/RUT payout request file", response_model=None)
 @with_route_context("rot_rut.payout_file", require_write=True)
 async def create_payout_file(request: Request, ctx: RouteContext) -> Response:
-  """The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
-  gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
-  The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
-  räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
-  requires): it only exists to be uploaded by hand on skatteverket.se."""
+  """The begäran-om-utbetalning XML for the selected invoices: the HUS file (schema V6) for rot and rut, the grön teknik
+  Begaran file for gron_teknik. An invoice of another kind than the file's is blocked, never moved. All-or-nothing: any
+  ineligible invoice rejects the request with per-invoice blockers. The begäran is recorded (one active begäran per
+  invoice, DB-enforced) and the file archived as räkenskapsinformation, best-effort. The XML is returned inline (it embeds
+  the buyers' personnummer, as the schema requires): it only exists to be uploaded by hand on skatteverket.se."""
   try:
     input_ = zod_output(await validate_body(request, RotRutPayoutFileSchema))
-    # Bridge (platform.delta.03): RotRutPayoutFileSchema takes gron_teknik at the f55bc8614 pin (its Begaran file);
-    # this route builds the HUS file only, so a gron_teknik request is still the previous pin's 400 until invoicing
-    # brings the route there.
-    validate_json({"deduction_type": input_["deduction_type"]}, _HusPayoutFileKind)
   except ValidationFailed as failed:
     return failed.response
 
@@ -125,20 +116,8 @@ async def create_payout_file(request: Request, ctx: RouteContext) -> Response:
   # re-generate; a failed archive must not orphan the begäran.
   file_document_id: str | None = None
   try:
-    async with ctx.session.begin_nested():
-      doc = await document_service.upload_document(
-        ctx.session, ctx.user.id, ctx.company_id, {"name": file["file_name"], "buffer": file["xml"].encode("utf-8")}, {"upload_source": "system"}
-      )
-    file_document_id = str(doc["id"])
-    try:
-      async with ctx.session.begin_nested():
-        await ctx.session.execute(
-          text("UPDATE rot_rut_payout_requests SET file_document_id = CAST(:d AS uuid) WHERE id = CAST(:id AS uuid)"),
-          {"d": file_document_id, "id": result["request"]["id"]},
-        )
-    except DBAPIError as e:
-      # The Supabase update's error was never read: the response still names the archived document.
-      ctx.log.warning("failed to record the rot/rut payout file document", message=pg_error_message(e))
+    archived = await archive_rot_rut_payout_file(ctx.session, ctx.user.id, ctx.company_id, result["request"]["id"], file)
+    file_document_id = archived.document_id
   except Exception as doc_error:
     ctx.log.error("failed to archive rot/rut payout file document", error=repr(doc_error))
 
@@ -169,7 +148,7 @@ async def list_payout_requests(request: Request, ctx: RouteContext) -> Response:
   type_filter = request.query_params.get("type")
   type_clause = ""
   values: dict[str, Any] = {"c": str(ctx.company_id)}
-  # gron_teknik is a valid filter (the column allows it); it lists nothing until the grön teknik file records rows.
+  # Any deduction kind filters: rot and rut (HUS file), gron_teknik (its own Begaran file).
   if is_deduction_type(type_filter):
     type_clause = " AND r.deduction_type = :t"
     values["t"] = type_filter
@@ -315,7 +294,7 @@ async def patch_payout_request(request: Request, ctx: RouteContext, request_id: 
 @router.post("/rot-rut/payout-requests/{request_id}/settle", summary="Book Skatteverket's ROT/RUT payout", response_model=None)
 @with_route_context("rot_rut.requests.settle", require_write=True)
 async def settle_payout_request(request: Request, ctx: RouteContext, request_id: str) -> Response:
-  """Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+  """Books Skatteverkets utbetalning for a begäran: Debit 19xx / Credit 1513. The amount defaults to
   decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
   partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
   journal entry is the accounting record, so an engine failure blocks the operation."""
@@ -358,22 +337,27 @@ async def settle_payout_request(request: Request, ctx: RouteContext, request_id:
 @with_route_context("rot_rut.requests.link_voucher_candidates")
 async def list_link_voucher_candidates(ctx: RouteContext, request_id: str) -> Response:
   """Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
-  another begäran."""
+  another begäran. Under kontantmetoden also a payout booked by hand the two-step way (revenue and moms instead of 1513)
+  whose money in is exactly the begäran's expected payout."""
   try:
     async with ctx.session.begin_nested():
       payout_request = await select_one(
         ctx.session,
-        "SELECT id, created_at FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
+        "SELECT id, created_at, requested_total, decided_total FROM rot_rut_payout_requests "
+        + "WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
         {"c": str(ctx.company_id), "id": request_id},
       )
+      settings = await select_one(ctx.session, "SELECT accounting_method FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": str(ctx.company_id)})
   except DBAPIError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   if payout_request is None:
     return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
+  expected = payout_request["decided_total"] if payout_request["decided_total"] is not None else payout_request["requested_total"]
+  two_step_amount = expected if settings and settings["accounting_method"] == "cash" else None
   try:
     async with ctx.session.begin_nested():
-      data = await list_rot_rut_payout_voucher_candidates(ctx.session, ctx.company_id, str(payout_request["created_at"])[:10])
+      data = await list_rot_rut_payout_voucher_candidates(ctx.session, ctx.company_id, str(payout_request["created_at"])[:10], two_step_amount=two_step_amount)
   except DBAPIError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": data})

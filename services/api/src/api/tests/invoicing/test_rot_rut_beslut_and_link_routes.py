@@ -1,5 +1,5 @@
 """Ports of src/app/api/rot-rut/beslut/__tests__/route.test.ts (POST /rot-rut/beslut/import, 4 cases) and
-payout-requests/[id]/link-voucher/__tests__/route.test.ts (GET/POST link-voucher, 9 cases) over real begäran rows and
+payout-requests/[id]/link-voucher/__tests__/route.test.ts (GET/POST link-voucher, 10 cases) over real begäran rows and
 posted verifikat. Where the TS mocked linkRotRutPayoutVoucher, the case reaches the same outcome through the real
 link_rot_rut_payout_voucher port (an unknown request, a voucher in use, a mismatching 1513 credit)."""
 
@@ -173,3 +173,16 @@ class TestLinkVoucherGet:
     # A begäran created the day after the voucher sees none.
     await session.execute(text("UPDATE rot_rut_payout_requests SET created_at = '2020-06-16' WHERE id = :id"), {"id": REQUEST_ID})
     assert (await client.get(URL)).json()["data"] == []
+
+  async def test_under_kontantmetoden_also_offers_two_step_payouts_of_the_expected_amount(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    lines = [("1930", 3000, 0), ("3001", 0, 2400), ("2611", 0, 600)]
+    voucher = await posted_entry(session, company, user, lines)
+    await insert_request(session, company, user, created_at=date(2020, 6, 15), requested_total=3750, decided_total=3000)
+    await upsert_settings(session, company, user.id, accounting_method="accrual")
+    assert (await client.get(URL)).json()["data"] == []
+    # The beslut's 3 000 kr, not the requested 3 750.
+    await upsert_settings(session, company, user.id, accounting_method="cash")
+    data = (await client.get(URL)).json()["data"]
+    assert [(c["journal_entry_id"], c["share_credit"], c["receivable_credit"]) for c in data] == [(str(voucher), 3000, 0)]
