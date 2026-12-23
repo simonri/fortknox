@@ -422,7 +422,7 @@ src/app/api/bank/connections/[id]/ledgers/route.ts,route,api,43,banking,banking.
 src/app/api/bank/open-payments/__tests__/invites.test.ts,test,api,138,banking,banking.api.10,done,services/api/src/api/tests/banking/test_open_payments_invites_route.py
 src/app/api/bank/open-payments/__tests__/routes.test.ts,test,api,291,banking,banking.api.10,done,services/api/src/api/tests/banking/test_open_payments_routes.py
 src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,test,api,84,banking,banking.api.10,done,services/api/src/api/tests/banking/test_open_payments_routes.py
-src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,api,183,banking,banking.api.10,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron
+src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,test,api,183,banking,banking.api.10,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; test_unended_consents_cron.py
 src/app/api/bank/open-payments/banks/[bic]/route.ts,route,api,27,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py get_bank
 src/app/api/bank/open-payments/banks/route.ts,route,api,25,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py list_banks
 src/app/api/bank/open-payments/connections/[id]/poll/route.ts,route,api,49,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/bank_feed_endpoints.py poll_connection

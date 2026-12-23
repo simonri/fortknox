@@ -76,6 +76,7 @@ from api.transactions.payments.schemas import (
   StartVerificationSchema,
   UnapprovePaymentOrdersSchema,
 )
+from api.transactions.search_params import search_param
 
 
 def _op(ctx: RouteContext) -> OperationContext:
@@ -144,11 +145,10 @@ async def list_giro_numbers(ctx: RouteContext) -> Response:
 async def list_orders(request: Request, ctx: RouteContext) -> Response:
   """The company's orders, newest first (200 at most), narrowed by ?status (comma-separated; an unknown status is
   dropped), ?supplier_invoice_id and ?salary_run_id."""
-  query = request.query_params
-  wanted = [js_trim(part) for part in query.get("status", "").split(",")]
+  wanted = [js_trim(part) for part in (search_param(request, "status") or "").split(",")]
 
   def uuid_of(name: str) -> str | None:
-    value = query.get(name)
+    value = search_param(request, name)
     return value if value and safe_parse(Uuid, value).success else None
 
   return _data(
@@ -355,7 +355,7 @@ async def start_second_signature(request: Request, ctx: RouteContext, batch_id: 
 @with_route_context("payments.usage")
 async def get_usage(request: Request, ctx: RouteContext) -> Response:
   """?period=YYYY-MM, the current month without one (or with anything else)."""
-  period = request.query_params.get("period")
+  period = search_param(request, "period")
   return _data(await usage.get_bank_payments_usage(ctx.session, ctx.company_id, period if usage.is_usage_period(period) else None))
 
 
@@ -363,7 +363,7 @@ async def get_usage(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("payments.verification_status")
 async def get_verification(request: Request, ctx: RouteContext) -> Response:
   """?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open."""
-  refresh = request.query_params.get("refresh") == "1"
+  refresh = search_param(request, "refresh") == "1"
   return _answer(await order_availability.get_company_payment_verification(_op(ctx), refresh=refresh), ctx)
 
 

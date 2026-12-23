@@ -58,6 +58,7 @@ from api.transactions.bank_return_bounce import RETURN_BOUNCE_TARGET_PARAM, is_r
 from api.transactions.endpoints import router
 from api.transactions.operation_context import OperationContext
 from api.transactions.payments.order_request_signer import signer_from_request
+from api.transactions.search_params import search_param
 
 _BIC = compile_js_regex(BIC_PATTERN)
 
@@ -300,7 +301,7 @@ async def bank_return(request: Request, session: DBSession) -> Response:
   on to the page the signing started from with the bank's parameters. No session is read (the browser may have none on
   this origin): a target that is no trusted origin or no signing page answers the canonical home."""
   fallback = RedirectResponse(f"{trusted_origin.get_canonical_app_origin()}/", status_code=303)
-  target = url_href(request.query_params.get(RETURN_BOUNCE_TARGET_PARAM) or "")
+  target = url_href(search_param(request, RETURN_BOUNCE_TARGET_PARAM) or "")
   origin = url_origin(target) if target is not None else None
   if target is None or origin is None:
     return fallback

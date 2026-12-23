@@ -66,3 +66,10 @@ async def test_lands_on_the_start_page_without_a_target_or_with_one_that_is_not_
   assert await call(public, None) == "https://app.accounted.se/"
   assert await call(public, "not a url") == "https://app.accounted.se/"
   assert trusted.calls == []
+
+
+async def test_reads_the_first_target_when_it_is_repeated(public: httpx.AsyncClient, trusted: AsyncSpy) -> None:
+  """URLSearchParams.get. Not in the TS."""
+  trusted.answer = "https://brand.accounted.se"
+  res = await public.get("/bank/return", params=[("to", "https://brand.accounted.se/payments?signing=b1"), ("to", "https://brand.accounted.se/login")])
+  assert res.headers["location"] == "https://brand.accounted.se/payments?signing=b1"

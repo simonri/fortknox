@@ -1231,8 +1231,8 @@ tests,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,"services/api
 files,src/app/api/bank/open-payments/__tests__/routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
 tests,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py; cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)
 files,src/app/api/bank/open-payments/__tests__/switch-routes.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py
-tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; cases 1/5; dropped 1: CRON_SECRET (PLAN 4.5); the 3 cases that drive the real runUnendedConsentCron and revoke wait for the library, FOLLOWUPS banking.api.12"
-files,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron
+tests,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,"services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron (1) and test_unended_consents_cron.py (3, needs_stub api.transactions.bank_feed_cron.run_unended_consent_cron); cases 4/5; dropped 1: CRON_SECRET (PLAN 4.5)"
+files,src/app/api/bank/open-payments/__tests__/unended-consents-cron.test.ts,done,services/api/src/api/tests/banking/test_open_payments_routes.py TestUnendedConsentsCron; test_unended_consents_cron.py
 tests,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py; cases 5/5
 files,src/app/api/bank/return/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_bank_return_route.py
 tests,src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,done,services/api/src/api/tests/banking/test_cash_account_archive_route.py; cases 8/8

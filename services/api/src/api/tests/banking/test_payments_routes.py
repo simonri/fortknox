@@ -37,6 +37,7 @@ from api.transactions.payments import (
   initiation_provider,
   order_availability,
   order_lifecycle,
+  order_list,
   order_prepare,
   order_prepare_skattekonto,
   order_signing_links,
@@ -242,6 +243,24 @@ class TestListOrders:
     assert not {"idempotency_key", "provider_payment_id", "company_id", "debtor_snapshot"} & set(data[0])
     assert data[0]["supplier_invoice"] is None
     assert [o["status"] for o in (await client.get("/payments/orders?status=bogus")).json()["data"]] == ["approved", "draft", "draft"]
+
+  async def test_reads_the_first_value_of_a_repeated_parameter(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, account: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """URLSearchParams.get, which Starlette's QueryParams.get is not. Not in the TS."""
+    await insert_order(session, company, user.id, account, day=1)
+    await insert_order(session, company, user.id, account, day=2, status="approved")
+    listed = (await client.get("/payments/orders?status=draft&status=approved")).json()["data"]
+    assert [o["status"] for o in listed] == ["draft"]
+    orders = install(monkeypatch, order_list, "list_payment_orders", answer=[])["list_payment_orders"]
+    await client.get(f"/payments/orders?supplier_invoice_id={INVOICE}&supplier_invoice_id={ORDER}&salary_run_id={ACCOUNT}&salary_run_id={ORDER}")
+    assert (orders.calls[-1][1]["supplier_invoice_id"], orders.calls[-1][1]["salary_run_id"]) == (INVOICE, ACCOUNT)
+    used = install(monkeypatch, usage, "get_bank_payments_usage", answer={})["get_bank_payments_usage"]
+    await client.get("/payments/usage?period=2026-09&period=2026-10")
+    assert used.last[2] == "2026-09"
+    verified = install(monkeypatch, order_availability, "get_company_payment_verification", answer=ok({}))["get_company_payment_verification"]
+    await client.get("/payments/verification?refresh=1&refresh=0")
+    assert verified.calls[-1][1] == {"refresh": True}
 
   async def test_brings_what_the_invoices_document_states_and_narrows_by_invoice(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, account: UUID
