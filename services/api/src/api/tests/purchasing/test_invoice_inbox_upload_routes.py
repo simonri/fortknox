@@ -125,9 +125,7 @@ class TestDetectedReceiptMimePropagation:
 
 class TestTheMailADocumentCameWithReachesItsReading:
   @pytest.mark.parametrize("deferred", [False, True])
-  async def test_passes_the_subject_and_received_time_to_the_extraction(
-    self, session: AsyncSession, company: UUID, user: User, ai: Ai, deferred: bool
-  ) -> None:
+  async def test_passes_the_subject_and_received_time_to_the_extraction(self, session: AsyncSession, company: UUID, user: User, ai: Ai, deferred: bool) -> None:
     file = {"name": "invoice.jpg", "buffer": receipt_image("jpeg"), "type": "image/jpeg"}
     mail = {"from": "billing@example.com", "subject": "Your invoice of Nov 7, 2026", "receivedAt": "2026-11-07T07:41:00.000Z"}
     await pipeline.upload_and_extract(session, str(user.id), str(company), file, "email", mail, None, {"deferExtraction": deferred})
