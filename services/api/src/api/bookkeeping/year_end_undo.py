@@ -198,7 +198,7 @@ _PERIOD_COLUMNS = """
 """
 
 
-async def _reverse_through_port(session: AsyncSession, company_id: str, user_id: str, entry_id: str) -> Entry:
+async def reverse_through_port(session: AsyncSession, company_id: str, user_id: str, entry_id: str) -> Entry:
   """reverseThroughPort: the storno of one verifikat through the posting port: reverseEntry gets the call it always
   got, and while POSTING_EVENTS is on the storno's event (reopenStornoBusinessEvent: the period as subject, today in
   Stockholm, basis user_created) is linked before its number, as the in-app reopen records it.
@@ -462,7 +462,7 @@ async def undo_year_end_closing(
   result.superseded_version_ids = [v["id"] for v in superseded]
 
   async def storno(entry: dict[str, Any]) -> dict[str, Any]:
-    reversal = await _reverse_through_port(session, company_id, user_id, entry["id"])
+    reversal = await reverse_through_port(session, company_id, user_id, entry["id"])
     await checkpoint()
     result.storno_ids.append(str(reversal["id"]))
     return dict(reversal)

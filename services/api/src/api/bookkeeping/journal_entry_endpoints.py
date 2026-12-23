@@ -41,12 +41,13 @@ from api.common.api_schemas.periods import SaveGapExplanationSchema, VoucherGapQ
 from api.common.dates import today_iso_stockholm
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.http import PRIVATE_NO_STORE_HEADERS
 from api.common.invariants.uuid import is_uuid
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body, validate_query
-from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, zod_output
+from api.common.zod import OMIT, ZBool, ZodModel, ZString, js_trim, max_len, safe_parse, uuid, zod_output
 from api.dimensions import service as dimensions
 from api.events.bus import event_bus
 from api.events.types import JournalEntryDeleted, event
@@ -198,6 +199,27 @@ async def delete_journal_entry(ctx: RouteContext, entry_id: str) -> Response:
     session=session,
   )
   return JSONResponse({"data": data})
+
+
+# ── GET /bookkeeping/journal-entries/{id}/decision-receipts ──────────────────────────────────────────────────
+
+
+@router.get(f"{_PREFIX}/{{entry_id}}/decision-receipts", summary='What "Därför bokades den så" shows for one verifikat', response_model=None)
+@with_route_context("bookkeeping.journal_entry.decision_receipts")
+async def get_decision_receipts(ctx: RouteContext, entry_id: str) -> Response:
+  """The entry's commit actor (committed_actor_*, commit_method, the entry's user), its decisions (the newest receipt in
+  full, up to 10 others as when, who and source, and the total; null when they could not be read) and the people the
+  view names. The verifikat page and the Inkorg read it. Read-only: nothing is written to the entry.
+
+  Private, no-store: the payload carries names and accounts."""
+  if not safe_parse(Annotated[ZString, uuid()], entry_id).success:
+    return error_response_from_code(
+      "VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": "id", "message": "Journal entry id must be a UUID."}
+    )
+  data = await operations.get_booking_why_data(ctx.session, ctx.company_id, entry_id, log=ctx.log)
+  if not data:
+    return error_response_from_code("JOURNAL_ENTRY_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  return JSONResponse({"data": data}, headers=PRIVATE_NO_STORE_HEADERS)
 
 
 # ── PATCH /bookkeeping/journal-entries/{id} ──────────────────────────────────────────────────────────────────

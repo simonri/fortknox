@@ -1454,3 +1454,45 @@ files,src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,done,serv
 tests,src/app/api/bookkeeping/inventory-counts/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 8/8
 files,src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 17/17
 tests,src/app/api/bookkeeping/inventory-counts/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_stock_count_routes.py; cases 17/17
+files,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/from-roles/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); the roster's rules are ported ahead in api/corporate/roster.py and gate.py, the registers are stubs of corporate and closing"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/from-roles/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); the roster's rules are ported ahead in api/corporate/roster.py and gate.py, the registers are stubs of corporate and closing"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/[versionId]/signing-request/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (POST); the signing service is closing's stub; no TS test, own cases in tests/bookkeeping/test_bokslut_routes.py"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/[versionId]/signing-request/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (POST); the signing service is closing's stub; no TS test, own cases in tests/bookkeeping/test_bokslut_routes.py"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/deferred-tax/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PUT); api.closing.deferred_tax stub"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/deferred-tax/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PUT); api.closing.deferred_tax stub"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/route.ts,done,services/api/src/api/bookkeeping/bokslut_endpoints.py (GET); api.closing.ne_declaration_inputs stub
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/route.ts,done,services/api/src/api/bookkeeping/bokslut_endpoints.py (GET); api.closing.ne_declaration_inputs stub
+files,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/inputs/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PUT); api.closing.ne_declaration_inputs stub"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/inputs/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PUT); api.closing.ne_declaration_inputs stub"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/forenklat-arsbokslut/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PATCH); api.closing.forenklat_arsbokslut stub"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/forenklat-arsbokslut/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, PATCH); api.closing.forenklat_arsbokslut stub"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/forenklat-arsbokslut/pdf/route.ts,done,services/api/src/api/bookkeeping/bokslut_endpoints.py (GET); api.closing.forenklat_arsbokslut stub
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/forenklat-arsbokslut/pdf/route.ts,done,services/api/src/api/bookkeeping/bokslut_endpoints.py (GET); api.closing.forenklat_arsbokslut stub
+files,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/sie-file/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); api.sie.service stubs"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/sie-file/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); api.sie.service stubs"
+files,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); service bookkeeping/fiscal_year_reopen.py"
+routes,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/route.ts,done,"services/api/src/api/bookkeeping/bokslut_endpoints.py (GET, POST); service bookkeeping/fiscal_year_reopen.py"
+files,src/app/api/bookkeeping/journal-entries/[id]/decision-receipts/route.ts,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (GET); api.agent.service.get_booking_why_data stub
+routes,src/app/api/bookkeeping/journal-entries/[id]/decision-receipts/route.ts,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py (GET); api.agent.service.get_booking_why_data stub
+files,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/from-roles/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 3/3
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/from-roles/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 3/3
+files,src/app/api/bookkeeping/fiscal-periods/__tests__/deferred-tax-route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 6/6
+tests,src/app/api/bookkeeping/fiscal-periods/__tests__/deferred-tax-route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 6/6
+files,src/app/api/bookkeeping/fiscal-periods/__tests__/forenklat-arsbokslut-route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 5/5
+tests,src/app/api/bookkeeping/fiscal-periods/__tests__/forenklat-arsbokslut-route.test.ts,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 5/5
+files,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_ef_declaration_routes.py; cases 17/17
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_ef_declaration_routes.py; cases 17/17
+files,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/inputs/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_ef_declaration_routes.py; cases 14/14
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/ef-declaration/inputs/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_ef_declaration_routes.py; cases 14/14
+files,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/sie-file/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_opening_balance_sie_file_route.py; cases 17/17
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/opening-balance-review/sie-file/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_opening_balance_sie_file_route.py; cases 17/17
+files,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_reopen_route.py; cases 11/11
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_reopen_route.py; cases 11/11
+files,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/bookkeeping/test_reopen_route.py; cases 1/5; 4 needs_stub(api.bookkeeping.posting_mode) wait for bookkeeping.api.18
+tests,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.test.ts,done,services/api/src/api/tests/bookkeeping/test_reopen_route.py; cases 1/5; 4 needs_stub(api.bookkeeping.posting_mode) wait for bookkeeping.api.18
+files,src/app/api/bookkeeping/journal-entries/[id]/decision-receipts/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_decision_receipts_route.py; cases 4/11; 6 needs_stub(api.agent.service.get_booking_why_data); 1 has no counterpart (no service client to fail)
+tests,src/app/api/bookkeeping/journal-entries/[id]/decision-receipts/__tests__/route.test.ts,done,services/api/src/api/tests/bookkeeping/test_decision_receipts_route.py; cases 4/11; 6 needs_stub(api.agent.service.get_booking_why_data); 1 has no counterpart (no service client to fail)
+files,src/lib/core/bookkeeping/__tests__/fiscal-year-reopen.test.ts,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_reopen.py; cases 15/15; ported early by bookkeeping.api.13
+tests,src/lib/core/bookkeeping/__tests__/fiscal-year-reopen.test.ts,done,services/api/src/api/tests/bookkeeping/test_fiscal_year_reopen.py; cases 15/15; ported early by bookkeeping.api.13
+files,src/lib/core/bookkeeping/fiscal-year-reopen.ts,done,ported early by bookkeeping.api.13: services/api/src/api/bookkeeping/fiscal_year_reopen.py
+files,src/app/api/bookkeeping/fiscal-periods/[id]/reopen/__tests__/route.engine-input.json,done,services/api/src/api/tests/bookkeeping/fixtures/reopen_route.engine-input.json

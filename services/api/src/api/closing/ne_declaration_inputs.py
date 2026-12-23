@@ -26,6 +26,16 @@ class NePeriodiseringsfondSchema(ZodModel):
   balance: Annotated[ZMoney, gt(0)]
 
 
+def _one_fund_per_year(fonder: list[Any]) -> bool:
+  """Runs on the raw rows too, once a row's own range check failed (Zod's refine does); a row of the wrong shape aborts
+  the array in Zod, so it passes here."""
+  if any(isinstance(f, dict) for f in fonder):
+    if not all(isinstance(f, dict) and set(f) == {"cohort_year", "balance"} and all(type(v) in (int, float) for v in f.values()) for f in fonder):
+      return True
+    return len({f["cohort_year"] for f in fonder}) == len(fonder)
+  return len({f.cohort_year for f in fonder}) == len(fonder)
+
+
 class NeDeclarationInputsSchema(ZodModel):
   """The year-end preview's input. An absent figure is not entered, never 0."""
 
@@ -41,7 +51,7 @@ class NeDeclarationInputsSchema(ZodModel):
   pfondExistingFonder: Annotated[
     list[NePeriodiseringsfondSchema],
     max_len(10, "Högst 10 periodiseringsfonder"),
-    refine(lambda fonder: len({fond.cohort_year for fond in fonder}) == len(fonder), "Ett år kan bara ha en periodiseringsfond"),
+    refine(_one_fund_per_year, "Ett år kan bara ha en periodiseringsfond"),
   ] = OMIT
   expansionsfondExistingBalance: Annotated[ZMoney, gte(0)] = OMIT
   expansionsfondDesiredChange: ZMoney = OMIT

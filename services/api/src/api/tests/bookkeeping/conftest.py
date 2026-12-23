@@ -23,6 +23,7 @@ from api.common.js_error import UNDEFINED
 from api.common.route_context import request_user
 from api.models.user import User
 from api.tests.bookkeeping.invoice_fakes import Captured, make_captured
+from api.tests.fixtures.pg import insert_company, insert_user
 from api.tests.tenancy.conftest import fake_while_stubbed, make_company
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -94,6 +95,13 @@ async def insert_period(
     },
   )
   return period_id
+
+
+@pytest_asyncio.fixture
+async def other_company_period(session: AsyncSession, company: UUID) -> UUID:
+  """The 2025 of a company the test user is not a member of."""
+  owner = await insert_user(session)
+  return await insert_period(session, await insert_company(session, owner), owner, "2025-01-01", "2025-12-31", name="2025")
 
 
 async def period_row(session: AsyncSession, period_id: UUID | str) -> Any:
