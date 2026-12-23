@@ -18,7 +18,10 @@ import { bankNetAccountTest, isCashLedger } from "@/lib/bookkeeping/bank-leg";
 import { mergeDimensionBags } from "@/lib/bookkeeping/dimension-resolver";
 import { applyTemplate } from "@/lib/bookkeeping/template-library";
 import { roundOre } from "@/lib/money";
-import type { BankNetMismatch, BulkBookInput } from "@/lib/transactions/bulk-book";
+import type {
+  BankNetMismatch,
+  BulkBookInput,
+} from "@/lib/transactions/bulk-book";
 import type { BookingTemplateLibraryLine } from "@/types";
 
 interface ComputedLine {
@@ -153,25 +156,36 @@ export function bulkBook(
 /** bankNetMismatch, verbatim: its module imports server-only, which the recorder cannot load. */
 export function bankNetMismatch(
   rows: ReadonlyArray<{ ledger: string; amount: number }>,
-  lines: ReadonlyArray<{ account_number: string; debit_amount: number | string; credit_amount: number | string }>,
+  lines: ReadonlyArray<{
+    account_number: string;
+    debit_amount: number | string;
+    credit_amount: number | string;
+  }>,
 ): BankNetMismatch | null {
   const net = (test: (account: string) => boolean) =>
     roundOre(
       lines
         .filter((l) => test(String(l.account_number)))
-        .reduce((s, l) => s + Number(l.debit_amount) - Number(l.credit_amount), 0),
-    )
-  const txSum = roundOre(rows.reduce((s, r) => s + r.amount, 0))
-  const linesBankNet = net(bankNetAccountTest(rows.map((r) => r.ledger)))
-  const base = { tx_sum: txSum, lines_bank_net: linesBankNet }
-  const ledgers = Array.from(new Set(rows.map((r) => r.ledger))).sort()
+        .reduce(
+          (s, l) => s + Number(l.debit_amount) - Number(l.credit_amount),
+          0,
+        ),
+    );
+  const txSum = roundOre(rows.reduce((s, r) => s + r.amount, 0));
+  const linesBankNet = net(bankNetAccountTest(rows.map((r) => r.ledger)));
+  const base = { tx_sum: txSum, lines_bank_net: linesBankNet };
+  const ledgers = Array.from(new Set(rows.map((r) => r.ledger))).sort();
   const offLedger = ledgers.flatMap((ledger) => {
-    const ledgerSum = roundOre(rows.filter((r) => r.ledger === ledger).reduce((s, r) => s + r.amount, 0))
-    const ledgerNet = net((account) => account === ledger)
-    return Math.abs(ledgerNet - ledgerSum) > 0.005 ? [{ account: ledger, account_tx_sum: ledgerSum, account_net: ledgerNet }] : []
-  })
+    const ledgerSum = roundOre(
+      rows.filter((r) => r.ledger === ledger).reduce((s, r) => s + r.amount, 0),
+    );
+    const ledgerNet = net((account) => account === ledger);
+    return Math.abs(ledgerNet - ledgerSum) > 0.005
+      ? [{ account: ledger, account_tx_sum: ledgerSum, account_net: ledgerNet }]
+      : [];
+  });
   if (Math.abs(linesBankNet - txSum) > 0.005) {
-    if (offLedger.length > 0) return { ...base, ...offLedger[0]! }
+    if (offLedger.length > 0) return { ...base, ...offLedger[0]! };
     // Each ledger moves by its own rows: what is left is another of the
     // company's cash accounts, the other end of a transfer.
     const transfer = Array.from(
@@ -180,8 +194,10 @@ export function bankNetMismatch(
           .map((l) => String(l.account_number))
           .filter((a) => isCashLedger(a) && !ledgers.includes(a)),
       ),
-    ).sort()
-    return transfer.length > 0 ? { ...base, transfer_accounts: transfer } : base
+    ).sort();
+    return transfer.length > 0
+      ? { ...base, transfer_accounts: transfer }
+      : base;
   }
-  return offLedger.length > 0 ? { ...base, ...offLedger[0]! } : null
+  return offLedger.length > 0 ? { ...base, ...offLedger[0]! } : null;
 }
