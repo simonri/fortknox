@@ -2,9 +2,11 @@
 reads a balance the same way.
 """
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import DBAPIError
@@ -16,7 +18,7 @@ from api.bookkeeping.rows import pg_error_message
 from api.common.account_ib_floor import account_ib_floor
 from api.common.js_error import error_message
 from api.common.logger import create_logger
-from api.money import round_ore
+from api.money import round_ore, to_double
 
 log = create_logger("reconciliation/gl-balance")
 
@@ -24,6 +26,16 @@ LEDGER_BALANCE_STATUSES = ("posted", "reversed")
 """The journal_entries statuses that make up a ledger balance. Storno keeps the original entry in the books with status
 'reversed' and posts a separate reversal ('posted'), so a balance counts BOTH: summing 'posted' alone excludes the
 reversed original while including its reversal, which misstates the account by the reversed amount."""
+
+
+def net_debit_minus_credit(rows: Iterable[Mapping[str, Any]]) -> Decimal:
+  """`sum += Number(debit || 0) - Number(credit || 0)` over the rows in order, then roundOre: in doubles, as the TS
+  sums. The line amounts are unbounded numeric, so an exact Decimal sum of sub-öre lines can round to another öre;
+  pinned by tests/parity/reconciliation/gl_balance.expected.json.gz."""
+  total = 0.0
+  for r in rows:
+    total += to_double(r["debit_amount"] or 0) - to_double(r["credit_amount"] or 0)
+  return round_ore(total)
 
 
 async def sum_account_balance(
@@ -70,11 +82,7 @@ async def sum_account_balance(
       },
     )
     return None
-  # Summed in doubles, as the TS: the line amounts are unbounded numeric, so sub-öre lines can round to another öre.
-  total = 0.0
-  for row in rows:
-    total += (row["debit_amount"] or 0) - (row["credit_amount"] or 0)
-  return round_ore(total)
+  return net_debit_minus_credit(rows)
 
 
 @dataclass(frozen=True, slots=True)

@@ -50,7 +50,6 @@ import {
   bankConnectionSyncList,
   bankLink,
   bankRun,
-  bankStatus,
   bankSyncCount,
   basCatalog,
   basLookup,
@@ -706,7 +705,6 @@ import type {
   BankConnectionSyncListData,
   BankLinkData,
   BankRunData,
-  BankStatusData,
   BankSyncCountData,
   BasCatalogData,
   BasLookupData,
@@ -12804,8 +12802,8 @@ export const attachmentFileOptions = (options: Options<AttachmentFileData>) =>
  *
  * Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so
  * bank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the
- * owner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become
- * Swedish here.
+ * owner/admin role, the manual/import precondition, a bank-line check, no bank link, a date on the fiscal year's first
+ * day and the period lock; its errors become Swedish here.
  */
 export const markOpeningBalanceMutation = (
   options?: Partial<Options<MarkOpeningBalanceData>>,
@@ -12941,8 +12939,9 @@ export const ignoreItemMutation = (
 /**
  * Link outside rows to verifikat
  *
- * "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), or one bank transaction to several
- * verifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).
+ * "Koppla" and "Koppla N föreslagna": outside rows to existing verifikat (N:1), one bank transaction to several
+ * verifikat (1:N, with optional allocations), or, with no outside row, verifikat on a bank account that take each other
+ * out. A human clicked, so this applies directly (dry_run: true previews).
  */
 export const createLinksMutation = (
   options?: Partial<Options<CreateLinksData>>,
@@ -12967,7 +12966,8 @@ export const createLinksMutation = (
 /**
  * Clear one row's link
  *
- * "Koppla bort" (linkId = the row id). The verifikat is untouched.
+ * "Koppla bort": clears the link on one outside row (linkId = the row id), or undoes verifikat settled against each
+ * other on a bank account (linkId = the settlement_id). The verifikat are untouched.
  */
 export const deleteLinkMutation = (
   options?: Partial<Options<DeleteLinkData>>,
@@ -13141,7 +13141,8 @@ export const confirmSuggestionsMutation = (
  * Link a bank transaction to verifikat
  *
  * One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the
- * transaction.
+ * transaction. The person picked the verifikat (Matcha mot verifikat, the duplicate guard's match), so the row's
+ * underlag goes onto it (crm#1101).
  */
 export const bankLinkMutation = (
   options?: Partial<Options<BankLinkData>>,
@@ -13190,34 +13191,6 @@ export const bankRunMutation = (
   return mutationOptions;
 };
 
-export const bankStatusQueryKey = (options?: Options<BankStatusData>) =>
-  createQueryKey("bankStatus", options);
-
-/**
- * Bank reconciliation status
- *
- * ?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.
- * Only the primary account claims unassigned rows.
- */
-export const bankStatusOptions = (options?: Options<BankStatusData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof bankStatusQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await bankStatus({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: bankStatusQueryKey(options),
-  });
-
 export const unmatchedEntriesQueryKey = (
   options?: Options<UnmatchedEntriesData>,
 ) => createQueryKey("unmatchedEntries", options);
@@ -13228,8 +13201,8 @@ export const unmatchedEntriesQueryKey = (
  * Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,
  * ?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for
  * that bank transaction (no candidates when it does not resolve in the company), widened to the account's
- * same-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the
- * account's currency cannot express, come with a not_rankable_reason.
+ * same-currency sibling ledgers the row may move to (#1643). A transaction in another currency gets no candidates, and
+ * lines booked in kronor only on a foreign account are listed last without a score: both with a not_rankable_reason.
  */
 export const unmatchedEntriesOptions = (
   options?: Options<UnmatchedEntriesData>,

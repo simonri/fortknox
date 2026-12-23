@@ -1,4 +1,4 @@
-"""Port of src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts (5 cases).
+"""Port of src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts (9 cases).
 
 The mark_entry_as_opening_balance RPC is import_export's (api.sie.service, a stub until that module lands, RULINGS 14);
 the cases replace it as the TS queued the RPC's answer, raising the ported RPCs' error shape (message + sqlstate).
@@ -47,6 +47,38 @@ class TestMarkOpeningBalanceRoute:
     res = await client.post(URL, json={"journal_entry_id": JE_ID})
     assert res.status_code == 400
     assert res.json()["error"] == "Perioden är låst. Lås upp perioden innan du ändrar verifikationen."
+
+  async def test_refuses_a_mid_year_verifikat_with_400_and_a_swedish_message(self, client: httpx.AsyncClient, tenant: Seeded, rpc: Recorder) -> None:
+    """Agent feedback seq 878478."""
+    rpc.result = RpcError(
+      "Only an entry dated on the first day of its fiscal period can be re-tagged as opening balance (entry date 2026-09-21, period start 2026-01-01)"
+    )
+    res = await client.post(URL, json={"journal_entry_id": JE_ID})
+    assert res.status_code == 400
+    assert res.json()["error"] == (
+      "Bara en verifikation daterad på räkenskapsårets första dag kan markeras som ingående balans. "
+      + "En verifikation under året är en händelse i perioden: koppla den mot banken eller rätta den i stället."
+    )
+
+  async def test_names_a_bank_link_as_the_reason_a_verifikat_cannot_be_an_ib(self, client: httpx.AsyncClient, tenant: Seeded, rpc: Recorder) -> None:
+    rpc.result = RpcError("Entry has linked bank transactions; unlink them before re-tagging as opening balance")
+    res = await client.post(URL, json={"journal_entry_id": JE_ID})
+    assert res.status_code == 400
+    assert res.json()["error"] == (
+      "Verifikationen är kopplad till en banktransaktion och kan därför inte vara en ingående balans. Ta bort kopplingen först om den är fel."
+    )
+
+  async def test_falls_back_to_a_generic_swedish_400_for_an_unrecognised_rpc_error(self, client: httpx.AsyncClient, tenant: Seeded, rpc: Recorder) -> None:
+    rpc.result = RpcError("something unexpected")
+    res = await client.post(URL, json={"journal_entry_id": JE_ID})
+    assert res.status_code == 400
+    assert res.json()["error"] == "Kunde inte markera verifikationen som ingående balans."
+
+  async def test_translates_a_missing_verifikat_to_swedish(self, client: httpx.AsyncClient, tenant: Seeded, rpc: Recorder) -> None:
+    rpc.result = RpcError("Journal entry not found")
+    res = await client.post(URL, json={"journal_entry_id": JE_ID})
+    assert res.status_code == 400
+    assert res.json()["error"] == "Verifikationen kunde inte hittas."
 
   async def test_marks_the_entry_as_opening_balance_via_the_rpc(self, client: httpx.AsyncClient, tenant: Seeded, rpc: Recorder) -> None:
     res = await client.post(URL, json={"journal_entry_id": JE_ID})

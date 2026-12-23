@@ -3,11 +3,9 @@ BAS literal onto an account role keep the exact literal they had, so every booki
 reads them is unchanged.
 
 needs_stub: the constants of modules not ported at the pin wait for their owners, imported inside the case so the
-file collects meanwhile. VAT_SETTLEMENT_ACCOUNT, VAT_REFUND_ACCOUNT and VAT_ROUNDING_ACCOUNT are reports'
-lib/reports/vat-settlement.ts and KPI_DEFINITIONS its lib/reports/kpi-definitions.ts.
+file collects meanwhile. KPI_DEFINITIONS is reports' lib/reports/kpi-definitions.ts; FX_GAIN_ACCOUNT and
+FX_LOSS_ACCOUNT are the head additions to bookkeeping's lib/bookkeeping/ore-rounding.ts (its delta row).
 """
-
-from typing import Any
 
 import pytest
 from api.accounts.account_roles import PINNED_JURISDICTION, AccountRole, resolve_account_role
@@ -16,25 +14,18 @@ from api.invoices.apply_invoice_payment import ROT_RUT_RECEIVABLE_ACCOUNT
 from api.money import ORE_ROUNDING_ACCOUNT
 from api.reconciliation.cash_account_scope import DEFAULT_SETTLEMENT_ACCOUNT
 from api.reconciliation.manual_reconciliation import SPECIFICATION_PROVIDERS
+from api.reports import vat_settlement
 
-VAT_SETTLEMENT = pytest.mark.needs_stub("src/lib/reports/vat-settlement.ts (reports)")
 KPI = pytest.mark.needs_stub("src/lib/reports/kpi-definitions.ts:KPI_DEFINITIONS (reports)")
-
-
-def _vat_settlement(name: str) -> Any:
-  from api.reports import vat_settlement  # type: ignore[attr-defined]
-
-  return getattr(vat_settlement, name)
 
 
 class TestSitesMovedOntoAccountRolesKeepTheirAccount:
   def test_default_settlement_account_reconciliation_default(self) -> None:
     assert DEFAULT_SETTLEMENT_ACCOUNT == "1930"
 
-  @VAT_SETTLEMENT
   @pytest.mark.parametrize(("name", "literal"), [("VAT_SETTLEMENT_ACCOUNT", "2650"), ("VAT_REFUND_ACCOUNT", "1650"), ("VAT_ROUNDING_ACCOUNT", "3740")])
   def test_vat_settlement_constant(self, name: str, literal: str) -> None:
-    assert _vat_settlement(name) == literal
+    assert getattr(vat_settlement, name) == literal
 
   def test_the_manual_reconciliation_still_specifies_1510_and_2440_from_the_reskontra(self) -> None:
     assert SPECIFICATION_PROVIDERS["1510"]["key"] == "ar"

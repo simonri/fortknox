@@ -1,0 +1,53 @@
+"""The unexplained queue (port of src/lib/unexplained/index.ts; see registry.py): differences that should be zero, each
+read from the report a person sees, explained down to the items behind it."""
+
+from api.reconciliation.unexplained.registry import (
+  BRIEFING_TOP,
+  CHECK_DEFINITIONS,
+  DEFAULT_ITEM_LIMIT,
+  MAX_ITEM_LIMIT,
+  MAX_LIST_ROWS,
+  REGISTERED_CHECK_IDS,
+  UnexplainedAnswer,
+  UnexplainedBriefing,
+  UnexplainedCheck,
+  UnexplainedExplanation,
+  UnexplainedList,
+  UnexplainedOutcome,
+  UnexplainedRefusal,
+  UnexplainedRow,
+  explain_unexplained,
+  get_check_definition,
+  get_unexplained_check,
+  list_unexplained,
+  summarize_unexplained,
+)
+from api.reconciliation.unexplained.types import CHECK_IDS, SUBJECT_PARAM_KEYS, CheckId, CheckStatus, CheckSubjectParams, is_check_id
+
+__all__ = [
+  "BRIEFING_TOP",
+  "CHECK_DEFINITIONS",
+  "CHECK_IDS",
+  "DEFAULT_ITEM_LIMIT",
+  "MAX_ITEM_LIMIT",
+  "MAX_LIST_ROWS",
+  "REGISTERED_CHECK_IDS",
+  "SUBJECT_PARAM_KEYS",
+  "CheckId",
+  "CheckStatus",
+  "CheckSubjectParams",
+  "UnexplainedAnswer",
+  "UnexplainedBriefing",
+  "UnexplainedCheck",
+  "UnexplainedExplanation",
+  "UnexplainedList",
+  "UnexplainedOutcome",
+  "UnexplainedRefusal",
+  "UnexplainedRow",
+  "explain_unexplained",
+  "get_check_definition",
+  "get_unexplained_check",
+  "is_check_id",
+  "list_unexplained",
+  "summarize_unexplained",
+]

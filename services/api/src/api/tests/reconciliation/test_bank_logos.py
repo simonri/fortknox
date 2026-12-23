@@ -1,4 +1,4 @@
-"""Port of src/lib/reconciliation/__tests__/bank-logos.test.ts (3 cases)."""
+"""Port of src/lib/cash-accounts/__tests__/bank-logos.test.ts (3 cases)."""
 
 from pathlib import Path
 

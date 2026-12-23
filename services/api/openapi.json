@@ -13260,7 +13260,7 @@
           "reconciliation"
         ],
         "summary": "Mark a bank voucher as the opening balance",
-        "description": "Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so\nbank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the\nowner/admin role, the manual/import precondition, a bank-line check and the period lock; its errors become\nSwedish here.",
+        "description": "Re-tag a posted manual/import voucher on a bank account as an opening balance (source_type='opening_balance') so\nbank reconciliation stops counting it as a phantom difference. The mark_entry_as_opening_balance RPC enforces the\nowner/admin role, the manual/import precondition, a bank-line check, no bank link, a date on the fiscal year's first\nday and the period lock; its errors become Swedish here.",
         "operationId": "mark_opening_balance",
         "responses": {
           "200": {
@@ -13457,7 +13457,7 @@
           "reconciliation"
         ],
         "summary": "Link outside rows to verifikat",
-        "description": "\"Koppla\" and \"Koppla N f\u00f6reslagna\": outside rows to existing verifikat (N:1), or one bank transaction to several\nverifikat (1:N, with optional allocations). A human clicked, so this applies directly (dry_run: true previews).",
+        "description": "\"Koppla\" and \"Koppla N f\u00f6reslagna\": outside rows to existing verifikat (N:1), one bank transaction to several\nverifikat (1:N, with optional allocations), or, with no outside row, verifikat on a bank account that take each other\nout. A human clicked, so this applies directly (dry_run: true previews).",
         "operationId": "create_links",
         "security": [
           {
@@ -13503,7 +13503,7 @@
           "reconciliation"
         ],
         "summary": "Clear one row's link",
-        "description": "\"Koppla bort\" (linkId = the row id). The verifikat is untouched.",
+        "description": "\"Koppla bort\": clears the link on one outside row (linkId = the row id), or undoes verifikat settled against each\nother on a bank account (linkId = the settlement_id). The verifikat are untouched.",
         "operationId": "delete_link",
         "security": [
           {
@@ -13774,7 +13774,7 @@
           "reconciliation"
         ],
         "summary": "Link a bank transaction to verifikat",
-        "description": "One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the\ntransaction.",
+        "description": "One verifikat: the plain link. Several (allocations): the 1:N split (#1553), all or nothing, slices summing to the\ntransaction. The person picked the verifikat (Matcha mot verifikat, the duplicate guard's match), so the row's\nunderlag goes onto it (crm#1101).",
         "operationId": "bank_link",
         "responses": {
           "200": {
@@ -13818,38 +13818,13 @@
         ]
       }
     },
-    "/reconciliation/bank/status": {
-      "get": {
-        "tags": [
-          "reconciliation"
-        ],
-        "summary": "Bank reconciliation status",
-        "description": "?date_from, ?date_to, ?account_number (default 1930): the bank side vs the ledger, in the account's currency.\nOnly the primary account claims unassigned rows.",
-        "operationId": "bank_status",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/reconciliation/bank/unmatched-entries": {
       "get": {
         "tags": [
           "reconciliation"
         ],
         "summary": "Bank match candidates",
-        "description": "Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,\n?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for\nthat bank transaction (no candidates when it does not resolve in the company), widened to the account's\nsame-currency sibling ledgers the row may move to (#1643); a transaction in another currency, or lines the\naccount's currency cannot express, come with a not_rankable_reason.",
+        "description": "Candidate verifikat lines on a REGISTERED cash account (?account_number, default 1930, 400 otherwise; ?date_from,\n?date_to; ?include_matched=true adds vouchers already settled here). With ?transaction_id the list is ranked for\nthat bank transaction (no candidates when it does not resolve in the company), widened to the account's\nsame-currency sibling ledgers the row may move to (#1643). A transaction in another currency gets no candidates, and\nlines booked in kronor only on a foreign account are listed last without a score: both with a not_rankable_reason.",
         "operationId": "unmatched_entries",
         "responses": {
           "200": {

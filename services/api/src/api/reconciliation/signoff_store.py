@@ -16,12 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.money import round_ore
 from api.reconciliation import db
 
-# The INSERT and UPDATE policies' writer predicate (an owner, admin or member of the company); a session without a user
-# is the service role, which RLS did not filter (PLAN 4.2 permission checks, as attachments_store).
-_WRITER_COMPANIES = """
-  SELECT cm.company_id FROM company_members cm
-   WHERE cm.user_id = app.current_user_id() AND cm.role = ANY (ARRAY['owner', 'admin', 'member'])
-"""
 _RLS_INSERT_MESSAGE = 'new row violates row-level security policy for table "account_reconciliations"'
 
 _COLUMNS = (
@@ -131,7 +125,7 @@ async def insert_signoff(session: AsyncSession, company_id: Any, input_: dict[st
   allowed = await session.execute(
     text(f"""
       SELECT app.current_user_id() IS NULL
-        OR (CAST(CAST(:by AS text) AS uuid) = app.current_user_id() AND CAST(CAST(:c AS text) AS uuid) IN ({_WRITER_COMPANIES}))
+        OR (CAST(CAST(:by AS text) AS uuid) = app.current_user_id() AND CAST(CAST(:c AS text) AS uuid) IN ({db.WRITER_COMPANIES}))
     """),
     {"by": str(input_["signed_by"]), "c": str(company_id)},
   )
@@ -179,7 +173,7 @@ async def stamp_reopen(session: AsyncSession, company_id: Any, signoff_id: str, 
         f"""
         UPDATE account_reconciliations SET reopened_at = :now, reopened_by = CAST(:by AS uuid), reopen_reason = :reason
          WHERE company_id = CAST(:c AS uuid) AND id = CAST(:id AS uuid) AND reopened_at IS NULL
-           AND (app.current_user_id() IS NULL OR company_id IN ({_WRITER_COMPANIES}))
+           AND (app.current_user_id() IS NULL OR company_id IN ({db.WRITER_COMPANIES}))
         RETURNING {_COLUMNS}
         """,
         {"now": now, "by": str(reopened_by), "reason": reason, "c": str(company_id), "id": signoff_id},

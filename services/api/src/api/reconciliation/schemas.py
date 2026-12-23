@@ -15,7 +15,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
-from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, regex, uuid, zod_refine
+from pydantic import Field
+
+from api.common.zod import OMIT, RefineCtx, ZBool, ZNumber, ZodModel, ZString, compile_js_regex, gte, lte, max_len, min_len, refine, regex, uuid, zod_refine
+from api.reconciliation.limits import MAX_BANK_ROW_SPLIT, MAX_LINK_REQUEST_ENTRIES
 
 ACCOUNT_KEY_REGEX = r"^(bank:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|skattekonto|manual:\d{4})$"
 _ACCOUNT_KEY = compile_js_regex(ACCOUNT_KEY_REGEX)
@@ -39,13 +42,36 @@ class ReconciliationAllocation(ZodModel):
 
 
 class ReconciliationPairSchema(ZodModel):
-  """One link request: outside rows against verifikat (N:1), or a bank 1:N with allocations."""
+  """One link request: outside rows against verifikat (N:1, on the skattekonto optionally with a remainder), one row
+  against several verifikat (1:N: bank with optional allocations, skattekonto at the open amounts), or, on a bank
+  account, NO outside rows and two or more verifikat that take each other out on the account (a wrong verifikat and the
+  rättelse booked by hand)."""
 
-  external_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
-  journal_entry_ids: Annotated[list[_Uuid], min_len(1), max_len(50)]
-  # Bank 1:N only: the signed slice per verifikat (transaction sign convention). Omitted: each slice defaults to the
-  # voucher's bank line.
-  allocations: Annotated[list[ReconciliationAllocation], min_len(2), max_len(50)] = OMIT
+  # Empty or omitted only for the ledger-only shape.
+  external_ids: Annotated[list[_Uuid], max_len(50)] = Field(default_factory=list)
+  # Up to MAX_BANK_ROW_SPLIT for a bank 1:N split; the other shapes carry one verifikat, or are capped by their engine.
+  journal_entry_ids: Annotated[list[_Uuid], min_len(1), max_len(MAX_BANK_ROW_SPLIT)]
+  # 1:N only: the signed slice per verifikat (the row's sign convention). Bank, omitted: each slice defaults to the
+  # voucher's bank line. Skattekonto: must equal each verifikat's open amount on 1630.
+  allocations: Annotated[list[ReconciliationAllocation], min_len(2), max_len(MAX_BANK_ROW_SPLIT)] = OMIT
+  # Skattekonto only: link although the rows do not settle the verifikat's 1630 movement; what they do not explain
+  # stays on the verifikat as its remainder.
+  allow_remainder: ZBool = OMIT
+
+  @zod_refine
+  def _refine(self) -> "ReconciliationPairSchema":
+    ctx = RefineCtx()
+    if not self.external_ids and len(self.journal_entry_ids) < 2:
+      ctx.add("Ange minst en händelse i external_ids, eller minst två verifikat i journal_entry_ids som tar ut varandra på kontot.", ["external_ids"])
+    ctx.done()
+    return self
+
+
+def _within_link_request_entries(pairs: list[Any]) -> bool:
+  # A pair that failed its own validation arrives here raw; the count is only asked of a body that parsed, as in Zod.
+  if not all(isinstance(p, ReconciliationPairSchema) for p in pairs):
+    return True
+  return sum(len(p.journal_entry_ids) for p in pairs) <= MAX_LINK_REQUEST_ENTRIES
 
 
 LINKS_BODY_REFINEMENT_MESSAGE = "Ange pairs eller use_proposals: true."
@@ -55,7 +81,11 @@ class ReconciliationLinksBodyFields(ZodModel):
   """`reconciliationLinksBodyFields` with `reconciliationLinksBodyRefinement`: the links body must carry explicit pairs
   or opt into the persisted proposals."""
 
-  pairs: Annotated[list[ReconciliationPairSchema], max_len(200)] = OMIT
+  pairs: Annotated[
+    list[ReconciliationPairSchema],
+    max_len(200),
+    refine(_within_link_request_entries, f"Högst {MAX_LINK_REQUEST_ENTRIES} verifikat per anrop, sammanlagt över alla par."),
+  ] = OMIT
   use_proposals: ZBool = OMIT
   confidence_threshold: Annotated[ZNumber, gte(0), lte(1)] = OMIT
 
@@ -171,6 +201,10 @@ class ReconciliationAccount(TypedDict):
   superseded_by: str | None
   # through_date of the latest active sign-off, None when the account was never signed off.
   signed_off_through: NotRequired[str | None]
+  # The outside balance: the bank-reported one of a cash account, Skatteverket's saldo on the skattekonto.
+  balance: NotRequired[Decimal | None]
+  # ISO timestamp of that balance; None when unknown.
+  balance_at: NotRequired[str | None]
 
 
 class BridgeLine(TypedDict):
@@ -185,8 +219,12 @@ class BridgeLine(TypedDict):
   items_bucket: str | None
 
 
-type ReconciliationItemBucket = Literal["proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming"]
-RECONCILIATION_ITEM_BUCKETS: tuple[str, ...] = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming")
+type ReconciliationItemBucket = Literal["proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming", "before_history"]
+"""before_history only when asked for by name: rows dated before history_start, outside the bridge and its counts.
+Skattekonto: open rows (not linked, not ignored) the 1630 ingående balans carries (crm#1153). Bank: verifikat with no
+bank link dated before the first day the bank side covers (crm#1221)."""
+
+RECONCILIATION_ITEM_BUCKETS: tuple[str, ...] = ("proposed", "unmatched_external", "unmatched_ledger", "matched", "ignored", "upcoming", "before_history")
 
 type ReconciliationItemAction = Literal["match", "unmatch", "book", "ignore", "unignore", "review"]
 
@@ -213,7 +251,8 @@ class ReconciliationProposal(TypedDict):
   entry_status: EntryStatus
   confidence: float
   reasons: list[str]
-  # An explaining SET of unlinked verifikat whose bank legs sum exactly to the row (#2293): apply with explicit pairs.
+  # An explaining SET of unlinked verifikat whose bank legs sum exactly to the row (#2293): apply with explicit pairs or
+  # use_proposals (crm#1668).
   vouchers: NotRequired[list[ReconciliationProposalVoucher]]
   # Skattekonto only: every row id of a group that settles this verifikat together (crm#128); applied as ONE pair.
   external_ids: NotRequired[list[str]]
@@ -226,6 +265,44 @@ class LinkedEntry(TypedDict):
   description: str
 
 
+class SettlementCounterpart(TypedDict):
+  journal_entry_id: str
+  voucher_series: str | None
+  voucher_number: int | None
+  entry_date: str | None
+  # What it was settled at, debit positive.
+  amount: Decimal
+
+
+class ReconciliationSettlement(TypedDict):
+  """A ledger-only settlement a verifikat belongs to: verifikat on the account that take each other out (a wrong
+  verifikat and its hand-made rättelse)."""
+
+  # Undo with DELETE .../links/{settlement_id}, or reconcile_unmatch with settlement_id.
+  settlement_id: str
+  # settled: it holds and the verifikat is listed under matched. broken: another verifikat of it has since been linked
+  # to a bank row, makulerat or changed, so this one is unmatched again until the settlement is undone.
+  state: Literal["settled", "broken"]
+  settled_at: str
+  settled_by: str
+  counterparts: list[SettlementCounterpart]
+
+
+class PartiallyLinked(TypedDict):
+  # The verifikat's whole net on 1630.
+  entry_amount: Decimal
+  # Sum of the Skatteverket rows linked to it.
+  linked_amount: Decimal
+  linked_count: int
+
+
+class HeldByUncountedRows(TypedDict):
+  count: int
+  amount: Decimal
+  # At most 20 of them.
+  external_ids: list[str]
+
+
 class ReconciliationItem(TypedDict):
   # Qualified id of the row on its side: skattekonto_transaction_id, transaction_id or journal_entry_id.
   item_id: str
@@ -234,8 +311,10 @@ class ReconciliationItem(TypedDict):
   bucket: ReconciliationItemBucket
   date: str
   description: str
-  # Signed amount in the account's natural direction (debit positive on the ledger side).
+  # Signed amount in the account's natural direction (debit positive on the ledger side), in `currency`.
   amount: Decimal
+  # A bank row is in the account's currency. A verifikat on a foreign account is too when its lines state their amount
+  # in it; otherwise it is listed in SEK and says so.
   currency: str
   voucher_number: NotRequired[int | None]
   voucher_series: NotRequired[str | None]
@@ -245,17 +324,55 @@ class ReconciliationItem(TypedDict):
   link_problem: NotRequired[Literal["entry_reversed", "entry_draft", "entry_missing"] | None]
   proposal: NotRequired[ReconciliationProposal | None]
   awaiting_external: NotRequired[bool]
+  # Bank ledger rows: the verifikat could be the account's opening balance (booked manually or by import, dated on its
+  # fiscal year's first day, no bank link), so "Märk som IB" applies.
+  ib_eligible: NotRequired[bool]
+  # Skattekonto ledger rows: Skatteverket rows are linked to this verifikat without explaining all of it. `amount` is
+  # then what remains: entry_amount - linked_amount, in ledger sign, of either sign.
+  partially_linked: NotRequired[PartiallyLinked]
+  # Skattekonto ledger rows: Skatteverket rows point at this verifikat without being counted in the comparison yet (an
+  # upcoming row booked ahead, or a row dated after the fetched saldo), so `amount` does not subtract them.
+  held_by_uncounted_rows: NotRequired[HeldByUncountedRows]
+  # Skattekonto outside rows: the event is already in the ledger through verifikat on 1630 that no row is linked to
+  # (skattekonto.covered). Link it; booking it would record it a second time.
+  covered_by_ledger: NotRequired[bool]
+  # Bucket before_history: the row counts in no bridge line.
+  before_history: NotRequired[bool]
+  # Ledger rows: the settlement the verifikat is part of, when any (bank, and the skattekonto's 1:N links).
+  settlement: NotRequired[ReconciliationSettlement | None]
   actions: list[ReconciliationItemAction]
+
+
+class SkattekontoCovered(TypedDict):
+  """Unbooked Skatteverket rows that are already in the ledger through verifikat on 1630 no row is linked to: every open
+  row dated on or before through_date. events_equal: those verifikat sum exactly to the rows. ledger_agrees: 1630
+  already equals Skatteverket at that date, so what the verifikat hold beyond the rows is the opening difference.
+  Booking such a row records it twice: link the rows to the verifikat instead."""
+
+  through_date: str
+  kind: Literal["events_equal", "ledger_agrees"]
+  event_count: int
+  event_total: Decimal
+  # The unlinked verifikat on 1630 up to through_date, largest first (at most 10).
+  journal_entry_ids: list[str]
+  entry_count: int
 
 
 class SkattekontoStatusBlock(TypedDict):
   saldo_skatteverket: Decimal | None
+  # Why the saldo is None: no Skatteverket connection (a saldo fetched before a disconnect is no reading either,
+  # crm#1701), or none fetched yet. None when the saldo is known.
+  saldo_missing_reason: NotRequired[Literal["not_connected", "not_fetched"] | None]
   fetched_at: str | None
   history_start: str | None
   opening_difference: Decimal | None
   upcoming_count: int
   upcoming_total: Decimal
   ledger_balance_before_start: Decimal | None
+  # What the item bucket before_history lists: outside every bridge line and count, and out of Att göra (crm#1153).
+  before_history_count: NotRequired[int]
+  before_history_total: NotRequired[Decimal]
+  covered: NotRequired[SkattekontoCovered | None]
 
 
 class ManualSpecification(TypedDict):

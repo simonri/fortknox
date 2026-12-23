@@ -144,6 +144,8 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
       bound = _signature.bind(*args, **kwargs)
       bound.apply_defaults()
       body = {f"p_{name}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
+      # Accounted's doors name the event parameters only when they send events.
+      body = {k: v for k, v in body.items() if v is not None or k not in ("p_event_ids", "p_event_mode")}
       actor = get_actor()
       body["p_actor_type"] = actor.type if actor else None
       body["p_actor_label"] = actor.label if actor else None

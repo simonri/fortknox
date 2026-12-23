@@ -20,10 +20,12 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
 from api.reconciliation import db
 
-DEFAULT_SETTLEMENT_ACCOUNT = "1930"
-"""The settlement account the reconciliation defaults to when a caller does not name one. Always a string."""
+DEFAULT_SETTLEMENT_ACCOUNT = resolve_account_role(PINNED_JURISDICTION, "bank")
+"""The settlement account the reconciliation defaults to when a caller does not name one: the bank account role (BAS 1930
+in the SE pack). Always a string."""
 
 
 @dataclass(frozen=True, slots=True)

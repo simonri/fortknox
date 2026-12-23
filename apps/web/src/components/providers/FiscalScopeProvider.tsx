@@ -1,5 +1,14 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
+import { STORAGE_KEY_PREFIX } from "@/components/common/fiscal-year-storage";
+import { useCompanyOptional } from "@/contexts/CompanyContext";
 import { markPortStub } from "@/lib/port-stub";
+import {
+  type EffectiveScopeOptions,
+  effectiveFiscalScope,
+  prepareFiscalPeriods,
+  resolveAppFiscalChoice,
+} from "@/lib/reference-data/fiscal-scope";
+import { useFiscalPeriods } from "@/lib/reference-data/hooks";
 import type { FiscalPeriod } from "@/types";
 
 /**
@@ -11,12 +20,6 @@ export function FiscalScopeProvider({ children }: { children: ReactNode }) {
     "src/components/providers/FiscalScopeProvider.tsx:FiscalScopeProvider",
   );
   return <>{children}</>;
-}
-
-/** Accounted's EffectiveScopeOptions (src/lib/reference-data/fiscal-scope.ts). */
-interface EffectiveScopeOptions {
-  allowAll?: boolean;
-  hideFuture?: boolean;
 }
 
 export interface FiscalScope {
@@ -32,23 +35,37 @@ export interface FiscalScope {
 }
 
 /**
- * Non-throwing stub of useFiscalScope (bookkeeping.delta.01, the årsredovisning page calls it on every render): no
- * app-wide year is chosen and the scope never reads as ready, so a page holds its first fetch as it does while the
- * periods load.
+ * Behaving stub of the same file's useFiscalScope (import_export.web.06), needed by reconciliation.delta.01: the year
+ * this company last chose (the persisted app-wide choice, else the newest started one) under the page's constraints.
+ * Without the provider's state the setter does nothing, and a choice made while the page is open is not followed.
  */
 export function useFiscalScope(
-  _options: EffectiveScopeOptions = {},
+  options: EffectiveScopeOptions = {},
 ): FiscalScope {
   markPortStub(
     "src/components/providers/FiscalScopeProvider.tsx:useFiscalScope",
   );
-  return {
-    periodId: null,
-    period: null,
-    periods: [],
-    ready: false,
-    setPeriodId: () => {},
-  };
+  const companyId = useCompanyOptional()?.company?.id ?? null;
+  const { periods: cached, isLoading } = useFiscalPeriods();
+  const { allowAll, hideFuture } = options;
+  const ready = companyId !== null && !isLoading;
+  const periods = useMemo(() => prepareFiscalPeriods(cached, false), [cached]);
+  const pick = useMemo(() => {
+    let stored: string | null = null;
+    try {
+      stored = companyId
+        ? window.localStorage.getItem(STORAGE_KEY_PREFIX + companyId)
+        : null;
+    } catch {
+      // Storage blocked (private mode, a sandboxed frame): the default year.
+    }
+    return effectiveFiscalScope(
+      periods,
+      ready ? resolveAppFiscalChoice(periods, stored) : null,
+      { allowAll, hideFuture },
+    );
+  }, [companyId, periods, ready, allowAll, hideFuture]);
+  return { ...pick, periods, ready, setPeriodId: () => {} };
 }
 
 /**

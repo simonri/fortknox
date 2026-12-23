@@ -24,7 +24,7 @@ class TestFindExactCoveringSet:
     assert ids(find_exact_covering_set(1000, [c("a", 999), c("b", 1000), c("c", 1)])) == ["b"]
 
   def test_finds_the_bankgirot_aggregate_two_vouchers_that_sum_to_the_row(self) -> None:
-    # gecko's case: 62 500 + 25 750 booked by hand, one 88 250 bank row.
+    # The reported case: 62 500 + 25 750 booked by hand, one 88 250 bank row.
     found = ids(find_exact_covering_set(88250, [c("A57", 62500), c("A58", 25750), c("A56", 150)]))
     assert found is not None
     assert sorted(found) == ["A57", "A58"]

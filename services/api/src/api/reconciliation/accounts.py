@@ -9,20 +9,23 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.dates import days_between_iso, to_iso_date
+from api.cash_accounts.twins import superseded_twins
+from api.common.dates import days_between_iso, today_iso_stockholm
 from api.common.logger import create_logger
 from api.money import round_ore
+from api.reconciliation import bank_balance_check, db, manual_reconciliation, signoff_store
 from api.reconciliation import bank_reconciliation as bank
-from api.reconciliation import db, manual_reconciliation, signoff_store
 from api.reconciliation import skattekonto_reconciliation as skattekonto
 from api.reconciliation.bank_logos import bank_logo_url
+from api.reconciliation.manual_reconciliation import BalanceSheetSnapshot
 from api.reconciliation.schemas import SKATTEKONTO_ACCOUNT_KEY, STALE_AFTER_DAYS, bank_account_key, parse_account_key
 
 log = create_logger("reconciliation/service")
 
-_CASH_COLUMNS = (
-  "id, name, ledger_account, currency, iban, enabled, is_primary, source, bank_connection_id, balance, available_balance, balance_updated_at, updated_at"
-)
+_CASH_COLUMNS = """
+  id, name, ledger_account, currency, iban, enabled, is_primary, source, bank_connection_id, balance, available_balance,
+  balance_updated_at, balance_reference, created_at
+"""
 
 
 def _now_iso() -> str:
@@ -102,6 +105,19 @@ def _bank_bridge(status: dict[str, Any], account_number: str) -> list[dict[str, 
         "items_bucket": "unmatched_ledger",
       }
     )
+  # Verifikat settled against a verifikat dated outside the window (a wrong booking corrected the month after):
+  # explained, so not in the line above, but their amounts are still part of this period's difference.
+  if (status.get("settled_gl_entry_count") or 0) > 0:
+    lines.append(
+      {
+        "key": "settled_ledger",
+        "label_sv": f"Verifikationer på {account_number} kopplade mot verifikat utanför perioden",
+        "label_en": f"Vouchers on {account_number} settled against vouchers outside the period",
+        "amount": status["settled_gl_line_total"],
+        "count": status["settled_gl_entry_count"],
+        "items_bucket": "matched",
+      }
+    )
   if status["ignored_transaction_count"] > 0:
     lines.append(
       {
@@ -113,11 +129,14 @@ def _bank_bridge(status: dict[str, Any], account_number: str) -> list[dict[str, 
         "items_bucket": "ignored",
       }
     )
+  # Verifikat dated before the bank's history are outside the comparison (crm#1221): the ledger side then starts where
+  # the bank's does. They are no bridge line; the bank block carries their count and total.
+  from_ = status["history_start"] if (status.get("before_history_count") or 0) > 0 else None
   lines.append(
     {
       "key": "ledger_balance",
-      "label_sv": f"Bokfört på {account_number} i perioden",
-      "label_en": f"Booked on {account_number} in the period",
+      "label_sv": f"Bokfört på {account_number} från {from_}" if from_ else f"Bokfört på {account_number} i perioden",
+      "label_en": f"Booked on {account_number} from {from_}" if from_ else f"Booked on {account_number} in the period",
       "amount": status["gl_1930_period_movement"],
       "count": None,
       "items_bucket": None,
@@ -127,17 +146,19 @@ def _bank_bridge(status: dict[str, Any], account_number: str) -> list[dict[str, 
 
 
 async def _bank_status(
-  session: AsyncSession, company_id: Any, account: dict[str, Any], window: dict[str, str], today: str, connection_synced_at: Any = ...
+  session: AsyncSession, company_id: Any, account: dict[str, Any], window: dict[str, str], today: str, synced_at: str | None
 ) -> dict[str, Any]:
   currency = account.get("currency") or "SEK"
   raw = await bank.get_reconciliation_status(
     session, company_id, window["from"], window["to"], account["ledger_account"], currency, account["id"], bool(account.get("is_primary"))
   )
-  synced_at = await _latest_bank_sync_at(session, company_id, account, connection_synced_at)
   # The bank-reported balance lives only in the bank block, never in external_balance (PR #2118); exposed only with
   # its timestamp.
   reported = None if account.get("balance") is None or account.get("balance_updated_at") is None else db.num(account["balance"])
   available = None if reported is None or account.get("available_balance") is None else db.num(account["available_balance"])
+  # No bank row at all on the account, from any source (the feed, a bank file, the API): there is no outside side to
+  # compare with, so nothing is avstämt, however equal two zeros are (PH 195).
+  no_bank_rows = raw.get("history_start") is None and raw.get("bank_transaction_count") == 0 and raw["ignored_transaction_count"] == 0
   return {
     "account_key": bank_account_key(account["id"]),
     "kind": "bank",
@@ -150,7 +171,7 @@ async def _bank_status(
     "ledger_balance": raw["gl_1930_period_movement"],
     "difference": raw["difference"],
     "unexplained_difference": raw["unexplained_difference"],
-    "is_reconciled": raw["is_reconciled"],
+    "is_reconciled": raw["is_reconciled"] and not no_bank_rows,
     "bridge": _bank_bridge(raw, account["ledger_account"]),
     "counts": {
       "proposed": 0,
@@ -165,6 +186,8 @@ async def _bank_status(
       "bank_reported_balance": reported,
       "bank_reported_available_balance": available,
       "bank_balance_updated_at": None if reported is None else account.get("balance_updated_at"),
+      # The page says this instead of a verdict (PH 195).
+      "no_bank_rows": no_bank_rows,
     },
   }
 
@@ -193,11 +216,13 @@ async def list_reconciliation_accounts(
   with_status: bool = True,
   window_from: str | None = None,
   window_to: str | None = None,
+  balance_sheet: BalanceSheetSnapshot | None = None,
 ) -> list[dict[str, Any]]:
   """listReconciliationAccounts: the enabled cash accounts (primary first, then ledger order), the skattekonto when it
   is configured, then the manual balance accounts. A failed status, skattekonto or manual read costs only that part,
-  never the list."""
-  today = today or to_iso_date(datetime.now(UTC))
+  never the list. `balance_sheet`: the balances through window_to when the caller has read
+  them, for the manual accounts."""
+  today = today or today_iso_stockholm()
   window = {"from": window_from or _default_window(today)["from"], "to": window_to or _default_window(today)["to"]}
 
   try:
@@ -210,19 +235,9 @@ async def list_reconciliation_accounts(
   except Exception as err:
     raise RuntimeError(f"Kunde inte hämta kassakonton: {err}") from err
 
-  # Reconnect duplicates: the most recently updated row of an (IBAN, currency) pair is live, the others superseded.
-  superseded_by: dict[str, str] = {}
-  by_iban: dict[str, list[dict[str, Any]]] = {}
-  for a in cash_accounts:
-    if not a.get("iban"):
-      continue
-    by_iban.setdefault(f"{a['iban']}|{a.get('currency') or 'SEK'}", []).append(a)
-  for group in by_iban.values():
-    if len(group) < 2:
-      continue
-    ordered = sorted(group, key=lambda x: x.get("updated_at") or "", reverse=True)
-    for other in ordered[1:]:
-      superseded_by[other["id"]] = bank_account_key(ordered[0]["id"])
+  # Reconnect duplicates: a rail folds the superseded row away, never drops it silently, it may still hold unlinked rows.
+  twins = await superseded_twins(session, company_id, cash_accounts)
+  superseded_by = {row_id: bank_account_key(keeper) for row_id, keeper in twins.items()}
 
   signoffs: dict[str, dict[str, Any]] = {}
   try:
@@ -253,16 +268,14 @@ async def list_reconciliation_accounts(
   for a in cash_accounts:
     status = None
     connection_synced_at = synced_at_by_connection.get(a["bank_connection_id"]) if a.get("bank_connection_id") else None
+    # One read of the sync time serves both the status and the row.
+    synced_at = await _latest_bank_sync_at(session, company_id, a, connection_synced_at)
     if with_status:
       try:
         async with session.begin_nested():
-          status = await _bank_status(session, company_id, a, window, today, connection_synced_at)
+          status = await _bank_status(session, company_id, a, window, today, synced_at)
       except Exception as err:
         log.warn("bank status failed for account", {"companyId": str(company_id), "cashAccountId": a["id"], "error": str(err)})
-    try:
-      synced_at = await _latest_bank_sync_at(session, company_id, a, connection_synced_at)
-    except Exception:
-      synced_at = None
     key = bank_account_key(a["id"])
     bank_accounts.append(
       {
@@ -281,6 +294,8 @@ async def list_reconciliation_accounts(
         "status": _state_of(status),
         "superseded_by": superseded_by.get(a["id"]),
         "signed_off_through": (signoffs.get(key) or {}).get("through_date"),
+        "balance": None if a.get("balance") is None else db.num(a["balance"]),
+        "balance_at": a.get("balance_updated_at"),
       }
     )
 
@@ -298,11 +313,15 @@ async def list_reconciliation_accounts(
         "account_number": s["account_number"],
         "name": "Skattekonto",
         "currency": "SEK",
-        "logo_url": "/logos/skatteverket_color.svg",
+        # Skatteverket's API terms forbid its logo: the row shows a monogram.
+        "logo_url": None,
         "source": {"type": "skatteverket_api", "synced_at": fetched_at, "stale": s["stale"]},
         "status": state if fetched_at else {**(state or {}), "state": "not_configured"},
         "superseded_by": None,
         "signed_off_through": (signoffs.get(SKATTEKONTO_ACCOUNT_KEY) or {}).get("through_date"),
+        # Skatteverket's saldo: the skattekonto has no cash account to read it from.
+        "balance": s.get("external_balance"),
+        "balance_at": fetched_at,
       }
   except Exception as err:
     log.warn("skattekonto status failed", {"companyId": str(company_id), "error": str(err)})
@@ -310,16 +329,31 @@ async def list_reconciliation_accounts(
   manual_accounts: list[dict[str, Any]] = []
   try:
     exclude = {a["ledger_account"] for a in cash_accounts}
-    if skattekonto_account:
-      exclude.add(skattekonto_account["account_number"])
     async with session.begin_nested():
       manual_accounts = await manual_reconciliation.list_manual_accounts(
-        session, company_id, as_of=window["to"], exclude=exclude, signoffs=dict(signoffs), with_status=with_status
+        session, company_id, as_of=window["to"], exclude=exclude, signoffs=dict(signoffs), with_status=with_status, balance_sheet=balance_sheet
       )
+    # The skattekonto row owns its own account.
+    if skattekonto_account:
+      manual_accounts = [a for a in manual_accounts if a["account_number"] != skattekonto_account["account_number"]]
   except Exception as err:
     log.warn("manual accounts failed", {"companyId": str(company_id), "error": str(err)})
 
   return [*bank_accounts, *([skattekonto_account] if skattekonto_account else []), *manual_accounts]
+
+
+async def _balance_check(session: AsyncSession, company_id: Any, account: dict[str, Any], on: str | None) -> dict[str, Any]:
+  """The bank's balance against the books on the bank's own day (or on `on`), beside the movement bridge
+  (bank_balance_check.py). Read for one account only: the rail stays one status read per account. A failed read costs
+  this block, never the status."""
+  options = {"on": on} if on else {}
+  try:
+    async with session.begin_nested():
+      result = await bank_balance_check.check_bank_balance(session, company_id, account, **options)
+  except Exception as err:
+    log.warn("bank balance check failed", {"companyId": str(company_id), "cashAccountId": account["id"], "error": str(err)})
+    return {"balance_check": None, "balance_check_refusal": None}
+  return {"balance_check": result["check"], "balance_check_refusal": result["refusal"]}
 
 
 async def get_account_status(
@@ -330,13 +364,16 @@ async def get_account_status(
   today: str | None = None,
   window_from: str | None = None,
   window_to: str | None = None,
+  balance_check_on: str | None = None,
 ) -> dict[str, Any] | None:
   """getAccountStatus: one account's bridge (for the skattekonto with the item buckets the page renders under it),
-  with its latest active sign-off. None for an unknown key or an account the company does not have."""
+  with its latest active sign-off. None for an unknown key or an account the company does not have. `balance_check_on`:
+  a bank account's balance_check is read at the end of this day instead of the bank's own day for its last balance (a
+  sign-off's through_date)."""
   parsed = parse_account_key(account_key)
   if not parsed:
     return None
-  today = today or to_iso_date(datetime.now(UTC))
+  today = today or today_iso_stockholm()
 
   status: dict[str, Any] | None = None
   if parsed.kind == "skattekonto":
@@ -355,7 +392,9 @@ async def get_account_status(
     if not found:
       return None
     window = {"from": window_from or _default_window(today)["from"], "to": window_to or _default_window(today)["to"]}
-    status = await _bank_status(session, company_id, found[0], window, today)
+    account = found[0]
+    status = await _bank_status(session, company_id, account, window, today, await _latest_bank_sync_at(session, company_id, account))
+    status["bank"] = {**status["bank"], **await _balance_check(session, company_id, account, balance_check_on)}
   if parsed.kind == "manual":
     status = await manual_reconciliation.get_manual_reconciliation_status(
       session, company_id, parsed.account_number or "", today=today, as_of=window_to or today

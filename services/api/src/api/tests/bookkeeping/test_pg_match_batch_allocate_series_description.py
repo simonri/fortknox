@@ -11,9 +11,9 @@ settings route supplier_invoice_paid to E and for a batch that settled ONE invoi
 - the staged preview (build_batch_allocation_preview) states the same wording, without the invoice number and
   counterparty (GDPR Art. 25).
 
-match_batch_allocate is reconciliation's and build_batch_allocation_preview invoicing's (its transaction currency, which
-f55bc8614 no longer takes, leaves with invoicing.delta.13). Accounted rolled each RPC call back (withUserContext), so one
-seeded transaction could be booked again under other settings; here each call runs in a savepoint that is rolled back.
+The resolve_default_series_for_source halves of the series cases also run on their own, as twins. Accounted rolled
+each RPC call back (withUserContext), so one seeded transaction could be booked again under other settings; here each
+call runs in a savepoint that is rolled back.
 """
 
 import json
@@ -170,6 +170,12 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
     # The engine's rule on the same settings row gives the same letter.
     assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "E"
 
+  async def test_the_engine_rule_routes_supplier_invoice_paid_to_e_on_the_standard_settings_row(self, session: AsyncSession) -> None:
+    """The resolve_default_series_for_source half of the case above."""
+    s = await seed_company(session)
+    await insert_settings(session, s)
+    assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "E"
+
   async def test_books_a_one_invoice_customer_batch_in_the_invoice_paid_series(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s)
@@ -190,6 +196,12 @@ class TestMatchBatchAllocateVoucherSeriesFromCompanySettings:
     assert result["voucher_series"] == "A"
     assert entry["voucher_series"] == "A"
     assert resolve_default_series_for_source(None, "supplier_invoice_paid") == "A"
+
+  async def test_the_engine_rule_falls_back_to_a_without_a_settings_row(self, session: AsyncSession) -> None:
+    """The resolve_default_series_for_source half of the case above."""
+    s = await seed_company(session)
+    assert await read_settings_row(session, s) is None
+    assert resolve_default_series_for_source(await read_settings_row(session, s), "supplier_invoice_paid") == "A"
 
   async def test_answers_exactly_what_resolve_default_series_for_source_answers_for_every_settings_shape(self, session: AsyncSession) -> None:
     s = await seed_company(session)

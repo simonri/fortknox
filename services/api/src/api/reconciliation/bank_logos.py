@@ -1,8 +1,8 @@
-"""Bank logos for the reconciliation rail (port of src/lib/reconciliation/bank-logos.ts).
+"""Bank logos for the reconciliation rail (port of src/lib/cash-accounts/bank-logos.ts).
 
 Resolved by name (the connection's bank_name from the connect flow, falling back to the account name) against the brand
-icons under apps/web/public/logos/banks/: the set covers every bank with a live connection in Accounted's prod as of
-2026-08-24. No match (the small sparbanker, file-imported accounts) falls back to the monogram; that is a presentation
+icons under apps/web/public/logos/banks/: the set covers every bank with a live connection in Accounted's production as
+of 2026-08-24. No match (the small sparbanker, file-imported accounts) falls back to the monogram; that is a presentation
 default, never an error.
 
 The patterns are JS regexes without the u flag, so `\\b` is ASCII (re.ASCII): "Åseb" still has a word boundary before

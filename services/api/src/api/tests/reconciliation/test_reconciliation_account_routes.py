@@ -1,6 +1,6 @@
 """Ports of the account-keyed route tests under src/app/api/reconciliation/accounts/__tests__/:
 
-- route.test.ts (7 cases): accounts list, status, items, links, unlink, ignore;
+- route.test.ts (14 cases): accounts list, status, items, links, settlements, unlink, ignore;
 - residual-route.test.ts (4 cases);
 - signoff-route.test.ts (9 cases).
 
@@ -16,6 +16,7 @@ from api.reconciliation import accounts, actions, items, residual, signoff, sign
 from api.reconciliation.actions import MatchPairsResult
 from api.reconciliation.residual import ReconciliationResidualError
 from api.reconciliation.signoff import ReconciliationSignoffError
+from api.skatteverket.service import SkattekontoLinkError
 from api.tests.fixtures.pg import Seeded
 from api.tests.reconciliation.conftest import Recorder, anonymous, make_viewer
 from fastapi import FastAPI
@@ -149,7 +150,97 @@ class TestDashboardReconciliationRoutes:
     ignored = await client.post(f"/reconciliation/accounts/skattekonto/items/{ROW}/ignore", json={"ignored": False})
     assert ignored.status_code == 200
     args, _ = mocks.ignore.calls[0]
-    assert args[1:] == (tenant.company_id, "skattekonto", ROW, False)
+    assert args[1:] == (tenant.company_id, "skattekonto", ROW, False, tenant.user_id)
+
+  async def test_links_forwards_set_confidence_threshold_and_rejects_one_above_1(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
+    """crm#1668."""
+    url = f"/reconciliation/accounts/bank:{CASH}/links"
+    res = await client.post(url, json={"use_proposals": True, "set_confidence_threshold": 0.9})
+    assert res.status_code == 200
+    args, kwargs = mocks.match.calls[0]
+    assert args[1:] == (tenant.company_id, tenant.user_id, f"bank:{CASH}", {"use_proposals": True, "set_confidence_threshold": 0.9})
+    assert kwargs == {"dry_run": False}
+    assert (await client.post(url, json={"use_proposals": True, "set_confidence_threshold": 1.5})).status_code == 400
+
+  async def test_koppla_bort_on_a_bank_row_booked_from_itself_answers_its_swedish_refusal(
+    self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks
+  ) -> None:
+    """PH 194: not a 500."""
+    sv = "Transaktionen är bokförd med verifikatet, inte bara kopplad till det, så kopplingen kan inte tas bort."
+    mocks.unmatch.queued.append(SkattekontoLinkError(sv, "LINK_IS_BOOKING"))
+    res = await client.delete(f"/reconciliation/accounts/bank:{CASH}/links/{ROW}")
+    assert res.status_code == 400
+    assert res.json() == {"error": sv, "code": "LINK_IS_BOOKING"}
+
+
+SETTLEMENT_ID = "66666666-6666-4666-8666-666666666666"
+LEDGER_ONLY = {"pairs": [{"journal_entry_ids": [ENTRY, ENTRY_2]}]}
+
+
+class TestLinksWithoutAnOutsideRow:
+  """route.test.ts: verifikat settled against each other (crm#1074)."""
+
+  URL = f"/reconciliation/accounts/bank:{CASH}/links"
+
+  async def test_401_when_unauthenticated_403_for_a_viewer(
+    self, app: FastAPI, client: httpx.AsyncClient, session: AsyncSession, tenant: Seeded, mocks: Mocks
+  ) -> None:
+    assert (await anonymous(app, "POST", self.URL, json=LEDGER_ONLY)).status_code == 401
+    await make_viewer(session, tenant)
+    assert (await client.post(self.URL, json=LEDGER_ONLY)).status_code == 403
+    assert mocks.match.calls == []
+
+  async def test_400_for_one_verifikat_with_no_outside_row(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
+    for pair in ({"journal_entry_ids": [ENTRY]}, {"external_ids": [], "journal_entry_ids": [ENTRY]}, {"external_ids": [], "journal_entry_ids": []}):
+      assert (await client.post(self.URL, json={"pairs": [pair]})).status_code == 400
+    assert mocks.match.calls == []
+
+  async def test_404_for_a_malformed_account_key_and_an_unknown_account(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
+    assert (await client.post("/reconciliation/accounts/bank:nope/links", json=LEDGER_ONLY)).status_code == 404
+    assert mocks.match.calls == []
+    mocks.match.queued.append(None)
+    assert (await client.post(self.URL, json=LEDGER_ONLY)).status_code == 404
+
+  async def test_forwards_two_verifikat_with_external_ids_defaulting_to_empty(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
+    settlement = {
+      "settlement_id": SETTLEMENT_ID,
+      "account_number": "1930",
+      "entries": [
+        {"journal_entry_id": ENTRY, "voucher_series": "A", "voucher_number": 12, "entry_date": "2026-03-18", "amount": -1250},
+        {"journal_entry_id": ENTRY_2, "voucher_series": "A", "voucher_number": 31, "entry_date": "2026-04-21", "amount": 1250},
+      ],
+    }
+    mocks.match.result = MatchPairsResult(dry_run=False, considered=1, settled=[settlement])
+    res = await client.post(self.URL, json=LEDGER_ONLY)
+    assert res.status_code == 200
+    args, kwargs = mocks.match.calls[0]
+    forwarded = (tenant.company_id, tenant.user_id, f"bank:{CASH}", {"pairs": [{"external_ids": [], "journal_entry_ids": [ENTRY, ENTRY_2]}]})
+    assert args[1:] == forwarded
+    assert kwargs == {"dry_run": False}
+    assert res.json()["data"]["settled"] == [settlement]
+    assert res.json()["data"]["applied"] == []
+
+    await client.post(self.URL, json={"pairs": [{"external_ids": [], "journal_entry_ids": [ENTRY, ENTRY_2]}], "dry_run": True})
+    args, kwargs = mocks.match.calls[-1]
+    assert args[1:] == forwarded
+    assert kwargs == {"dry_run": True}
+
+  async def test_delete_with_the_settlement_id_undoes_it(self, client: httpx.AsyncClient, tenant: Seeded, mocks: Mocks) -> None:
+    mocks.unmatch.result = {
+      "external_id": SETTLEMENT_ID,
+      "previous_journal_entry_id": None,
+      "settlement_id": SETTLEMENT_ID,
+      "journal_entry_ids": [ENTRY, ENTRY_2],
+    }
+    res = await client.delete(f"{self.URL}/{SETTLEMENT_ID}")
+    assert res.status_code == 200
+    args, _ = mocks.unmatch.calls[0]
+    assert args[1:] == (tenant.company_id, tenant.user_id, f"bank:{CASH}", SETTLEMENT_ID)
+    assert res.json()["data"]["settlement_id"] == SETTLEMENT_ID
+    assert res.json()["data"]["journal_entry_ids"] == [ENTRY, ENTRY_2]
+    assert (await client.delete(f"{self.URL}/not-a-uuid")).status_code == 404
+    mocks.unmatch.queued.append(None)
+    assert (await client.delete(f"{self.URL}/{SETTLEMENT_ID}")).status_code == 404
 
 
 RESIDUAL_KEY = "bank:11111111-1111-4111-8111-111111111111"
