@@ -86,9 +86,9 @@ async def transactions_without_documents(session: Any, company_id: Any, since: d
 async def count_unbooked_bank_transactions(session: Any, company_id: Any, *, from_date: str | None = None, to_date: str | None = None) -> dict[str, int]:
   """src/lib/transactions/unbooked.ts countUnbookedBankTransactions: the company's bank transactions (inside the
   inclusive date range on transactions.date) that still owe a verifikation, as {total, untriaged, business_unbooked}.
-  untriaged: is_business IS NULL and not is_ignored; business_unbooked: is_business true, not ignored, and anchored to
-  no verifikat (journal_entry_id, transaction_voucher_links, invoice_payments, supplier_invoice_payments). Raises on
-  any query failure, so a caller can fail closed (api.transactions.unbooked, banking.api.09)."""
+  untriaged: is_business IS NULL; business_unbooked: is_business true; both among open_bank_rows (neither ignored nor
+  private, and anchored to no live verifikat). Raises on any query failure, so a caller can fail closed
+  (api.transactions.unbooked)."""
   return dict(await unbooked.count_unbooked_bank_transactions(session, company_id, from_date=from_date, to_date=to_date))
 
 
