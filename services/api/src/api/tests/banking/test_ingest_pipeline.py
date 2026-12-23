@@ -211,13 +211,13 @@ async def test_returns_zero_totals_for_an_empty_input_array(world: IngestWorld) 
   assert await world.ingest([]) == {
     "imported": 0,
     "duplicates": 0,
+    "duplicates_by_reason": {"external_id_match": 0, "content_match_booked": 0, "content_match_unbooked": 0},
+    "skipped": [],
     "reconciled": 0,
     "auto_categorized": 0,
     "auto_matched_invoices": 0,
     "errors": 0,
     "transaction_ids": [],
-    "shadow_scope_drift_candidates": 0,
-    "shadow_date_drift_candidates": 0,
   }
 
 

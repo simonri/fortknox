@@ -13,8 +13,9 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 from api.cash_accounts.service import CashAccountServiceError
+from api.common.db_error import DatabaseError
 from api.models.user import User
-from api.tests.banking.ingest_world import IngestWorld, install, make_raw, statements
+from api.tests.banking.ingest_world import IngestWorld, failing_statement, install, make_raw, statements
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -433,48 +434,10 @@ async def test_excludes_account_incompatible_hand_rows_from_the_symmetry_count_n
   assert str((await world.row(m1))["cash_account_id"]) == acct_b
 
 
-# ── 2c-shadow. Same-feed scope drift: measured, never acted on ──
+# ── 2c. A genuinely new sibling of a re-delivered row ──
 
 
-async def test_shadow_flags_a_same_feed_scope_drift_re_import_but_still_imports_it_no_behavior_change(world: IngestWorld) -> None:
-  connection = await world.connection()
-  ca = await world.cash("1930")
-  await world.stored(
-    original_description="LOAN PAYMENT 19", description="LOAN PAYMENT 19", import_source="enable_banking", bank_connection_id=connection,
-    cash_account_id=ca, external_id="eb_SE_OLD_2024-06-15_-25000_0",
-  )  # fmt: skip
-  raw = make_raw(
-    date="2024-06-15", amount=-250, description="TELENOR SVERIGE", external_id="eb_SE_NEW_2024-06-15_-25000_0", import_source="enable_banking",
-    bank_connection_id=connection,
-  )  # fmt: skip
-  result = await world.ingest([raw], {"settlementAccount": "1930"})
-  assert result["imported"] == 1
-  assert result["duplicates"] == 0
-  assert result["shadow_scope_drift_candidates"] == 1
-
-
-async def test_does_not_shadow_flag_an_asymmetric_same_feed_bucket_counts_differ(world: IngestWorld) -> None:
-  await world.stored(original_description="OCR 9988", description="OCR 9988", import_source="enable_banking", external_id="eb_OLD_x")
-  rows = [
-    make_raw(date="2024-06-15", amount=-250, description="BETALNING A", external_id="eb_NEW_a", import_source="enable_banking"),
-    make_raw(date="2024-06-15", amount=-250, description="BETALNING B", external_id="eb_NEW_b", import_source="enable_banking"),
-  ]
-  result = await world.ingest(rows)
-  assert result["imported"] == 2
-  assert result["duplicates"] == 0
-  assert result["shadow_scope_drift_candidates"] == 0
-
-
-async def test_does_not_shadow_flag_when_the_stored_twin_is_on_a_different_known_cash_account(world: IngestWorld) -> None:
-  await world.stored(original_description="OCR", description="OCR", import_source="enable_banking", cash_account_id=uuid4(), external_id="eb_OLD_acctA")
-  await world.cash("1931")
-  raw = make_raw(date="2024-06-15", amount=-250, description="TELENOR", external_id="eb_NEW_acctB", import_source="enable_banking")
-  result = await world.ingest([raw], {"settlementAccount": "1931"})
-  assert result["imported"] == 1
-  assert result["shadow_scope_drift_candidates"] == 0
-
-
-async def test_does_not_shadow_flag_a_genuinely_new_row_when_the_stored_sibling_id_re_arrives_not_drift(world: IngestWorld) -> None:
+async def test_imports_a_genuinely_new_same_day_same_amount_row_when_the_stored_sibling_id_re_arrives(world: IngestWorld) -> None:
   await world.stored(original_description="COFFEE STARBUCKS", description="COFFEE STARBUCKS", import_source="enable_banking", external_id="eb_X_0")
   rows = [
     make_raw(date="2024-06-15", amount=-250, description="COFFEE STARBUCKS", external_id="eb_X_0", import_source="enable_banking"),
@@ -483,7 +446,6 @@ async def test_does_not_shadow_flag_a_genuinely_new_row_when_the_stored_sibling_
   result = await world.ingest(rows)
   assert result["duplicates"] == 1  # eb_X_0 deduped by Layer 1
   assert result["imported"] == 1  # eb_X_1 (genuine new) imported
-  assert result["shadow_scope_drift_candidates"] == 0  # and NOT shadow-flagged
 
 
 # ── 2d-2f. Description drift, order independence, counting ──
@@ -567,6 +529,18 @@ async def test_reserves_an_id_matched_stored_row_even_when_a_new_bridging_row_co
   assert result["imported"] == 1
 
 
+async def test_refuses_the_batch_inserting_nothing_when_the_stored_external_id_read_fails(world: IngestWorld) -> None:
+  await world.stored(booked=True, tx_date="2026-04-07", amount=-100, original_description="ICA", import_source="camt053", external_id="camt053_REF1")
+  rows = [
+    make_raw(date="2026-04-07", amount=-100, description="ICA", external_id="camt053_REF2", import_source="camt053"),
+    make_raw(date="2026-04-07", amount=-100, description="ICA", external_id="camt053_REF1", import_source="camt053"),
+  ]
+  async with failing_statement(world.session, "external_id = ANY", "Request-URI Too Large"):
+    with pytest.raises(DatabaseError, match="Stored external_id read failed: Request-URI Too Large"):
+      await world.ingest(rows)
+  assert (await world.session.execute(text("SELECT count(*) FROM transactions WHERE company_id = :c"), {"c": world.company})).scalar_one() == 1
+
+
 async def test_imports_a_late_identical_description_twin_that_an_id_match_already_accounted_for(world: IngestWorld) -> None:
   def sid(n: int) -> str:
     return f"eb_SE47_2026-09-21_-5000_{n}"
@@ -605,13 +579,10 @@ async def test_dedupes_a_bridging_twin_on_the_same_cash_account(world: IngestWor
   assert result["imported"] == 0
 
 
-# ── 2h-shadow. Date drift: measured, never acted on ──
+# ── 2h. Twins one day apart are two movements ──
 
 
-async def test_shadow_flags_an_eb_eb_twin_one_day_apart_with_a_bridging_description_but_still_imports_it(
-  world: IngestWorld, monkeypatch: pytest.MonkeyPatch
-) -> None:
-  world.widen(monkeypatch, "2024-06-15")
+async def test_imports_a_same_feed_twin_one_day_apart_with_a_bridging_description(world: IngestWorld) -> None:
   connection = await world.connection()
   ca = await world.cash("1930")
   await world.stored(
@@ -622,14 +593,9 @@ async def test_shadow_flags_an_eb_eb_twin_one_day_apart_with_a_bridging_descript
   result = await world.ingest([raw], {"settlementAccount": "1930"})
   assert result["imported"] == 1
   assert result["duplicates"] == 0
-  assert result["shadow_date_drift_candidates"] == 1
-  assert result["shadow_scope_drift_candidates"] == 0
 
 
-async def test_shadow_flags_a_csv_eb_twin_one_day_apart_via_cross_channel_symmetry_when_descriptions_do_not_bridge(
-  world: IngestWorld, monkeypatch: pytest.MonkeyPatch
-) -> None:
-  world.widen(monkeypatch, "2024-06-16")
+async def test_imports_a_csv_eb_twin_one_day_apart_even_when_the_channels_are_count_symmetric(world: IngestWorld) -> None:
   await world.stored(
     tx_date="2024-06-16", amount=-2500, original_description="Reimbursement", description="Reimbursement", import_source="enable_banking",
     bank_connection_id=await world.connection(), external_id="eb_SE_2024-06-16_-250000_0",
@@ -638,85 +604,6 @@ async def test_shadow_flags_a_csv_eb_twin_one_day_apart_via_cross_channel_symmet
   result = await world.ingest([raw])
   assert result["imported"] == 1
   assert result["duplicates"] == 0
-  assert result["shadow_date_drift_candidates"] == 1
-
-
-async def test_does_not_shadow_flag_a_date_drift_twin_on_a_different_known_cash_account(world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-  world.widen(monkeypatch, "2024-06-15")
-  await world.stored(
-    tx_date="2024-06-15", original_description="Hotel expense", description="Hotel expense", import_source="enable_banking", cash_account_id=uuid4(),
-    external_id="eb_acctA_2024-06-15_-25000_0",
-  )  # fmt: skip
-  await world.cash("1931")
-  raw = make_raw(date="2024-06-16", amount=-250, description="Hotel expense", external_id="eb_acctB_2024-06-16_-25000_0", import_source="enable_banking")
-  result = await world.ingest([raw], {"settlementAccount": "1931"})
-  assert result["imported"] == 1
-  assert result["shadow_date_drift_candidates"] == 0
-
-
-async def test_does_not_shadow_flag_a_twin_two_days_away_outside_the_window(world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-  world.widen(monkeypatch, "2024-06-15")
-  await world.stored(
-    tx_date="2024-06-15",
-    original_description="Hotel expense",
-    description="Hotel expense",
-    import_source="enable_banking",
-    external_id="eb_2024-06-15_-25000_0",
-  )
-  raw = make_raw(date="2024-06-17", amount=-250, description="Hotel expense", external_id="eb_2024-06-17_-25000_0", import_source="enable_banking")
-  result = await world.ingest([raw])
-  assert result["imported"] == 1
-  assert result["shadow_date_drift_candidates"] == 0
-
-
-async def test_does_not_shadow_flag_two_genuinely_distinct_same_amount_rows_a_day_apart_non_bridging_same_feed(
-  world: IngestWorld, monkeypatch: pytest.MonkeyPatch
-) -> None:
-  world.widen(monkeypatch, "2024-06-15")
-  await world.stored(
-    tx_date="2024-06-15",
-    original_description="COFFEE STARBUCKS",
-    description="COFFEE STARBUCKS",
-    import_source="enable_banking",
-    external_id="eb_2024-06-15_-25000_0",
-  )
-  raw = make_raw(date="2024-06-16", amount=-250, description="LUNCH RESTAURANG", external_id="eb_2024-06-16_-25000_0", import_source="enable_banking")
-  result = await world.ingest([raw])
-  assert result["imported"] == 1
-  assert result["shadow_date_drift_candidates"] == 0
-
-
-async def test_does_not_double_count_an_exact_date_layer_2_dedupe_is_not_also_a_date_drift_candidate(
-  world: IngestWorld, monkeypatch: pytest.MonkeyPatch
-) -> None:
-  world.widen(monkeypatch, "2024-06-16")
-  await world.stored(tx_date="2024-06-15", original_description="KAFFE", description="KAFFE", import_source="enable_banking", external_id="eb_old_0615")
-  await world.stored(tx_date="2024-06-16", original_description="KAFFE", description="KAFFE", import_source="enable_banking", external_id="eb_old_0616")
-  raw = make_raw(date="2024-06-15", amount=-250, description="KAFFE", external_id="eb_new_2024-06-15_-25000_0", import_source="enable_banking")
-  result = await world.ingest([raw])
-  assert result["duplicates"] == 1
-  assert result["imported"] == 0
-  assert result["shadow_date_drift_candidates"] == 0
-
-
-async def test_never_lets_the_date_drift_measurement_break_an_import_malformed_date_is_fail_safe(world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-  # The TS's mocked insert accepted the malformed date; Postgres refuses 'not-a-date' for a date column, so the
-  # pipeline is observed up to the insert: the measurement must not throw, and the row reaches the insert.
-  from api.transactions import ingest
-
-  reached: list[str] = []
-  real = ingest._insert_transaction
-
-  async def insert(session: AsyncSession, payload: dict) -> dict:
-    reached.append(payload["date"])
-    return await real(session, {**payload, "date": "2024-06-15"})
-
-  monkeypatch.setattr(ingest, "_insert_transaction", insert)
-  raw = make_raw(date="not-a-date", amount=-250, description="Hotel expense", external_id="eb_bad_date_0", import_source="enable_banking")
-  result = await world.ingest([raw])
-  assert reached == ["not-a-date"]
-  assert result["imported"] == 1
-  assert result["shadow_date_drift_candidates"] == 0
 
 
 # ── Twin cash accounts: the account guard compares the physical account, not the row id ──
@@ -792,15 +679,6 @@ class TestAccountGuardAcrossTwinCashAccounts:
     result = await world.ingest([_incoming_on_b()], {"settlementAccount": "1931"})
     assert result["duplicates"] == 0
     assert result["imported"] == 1
-
-  async def test_shadow_flags_a_date_drift_twin_stored_on_the_iban_twin(self, world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-    world.widen(monkeypatch, "2026-06-24")
-    acct_a = await world.cash("1930", IBAN)
-    await world.cash("1931", IBAN)
-    await _stored_on_a(world, acct_a, booked=False)  # unbooked: one day earlier, on twin A
-    result = await world.ingest([_incoming_on_b(date="2026-06-25")], {"settlementAccount": "1931"})
-    assert result["imported"] == 1
-    assert result["shadow_date_drift_candidates"] == 1
 
 
 # ── Content dedup against booked rows (cross-source duplicates) ──

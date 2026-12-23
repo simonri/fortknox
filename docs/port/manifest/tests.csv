@@ -4697,12 +4697,12 @@ src/lib/transactions/__tests__/inbox-scope.test.ts,test,banking,15,154,done,"cas
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,banking,16,494,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 16/16 (services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py)
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,banking,38,720,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 38/38 (services/api/src/api/tests/banking/test_inbox_underlag_lib.py)
 src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,banking,9,941,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 9/9 (services/api/src/api/tests/banking/test_ingest_characterisation.py; strict behind_pin on ingest.ts until banking.delta.18)
-src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,banking,27,632,todo,
+src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,banking,27,632,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 27/27 (services/api/src/api/tests/banking/test_ingest_identical_rows.py)
 src/lib/transactions/__tests__/ingest-matcher.test.ts,test,banking,5,131,todo,
-src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,banking,6,149,todo,
+src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,banking,6,149,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 6/6 (services/api/src/api/tests/banking/test_ingest_not_booked_stored.py)
 src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,banking,6,95,todo,
-src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,banking,3,136,todo,
-src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,banking,7,104,todo,
+src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,banking,3,136,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 3/3 (services/api/src/api/tests/banking/test_ingest_redated_entry.py)
+src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,banking,7,104,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: cases 7/7 (services/api/src/api/tests/banking/test_ingest_stored_id_slices.py; the ids are one bound array here, so the request sizes are not ported)"
 src/lib/transactions/__tests__/ingest.test.ts,test,banking,114,3599,delta,"delta b0b481b9d..f55bc8614: +949/-309; cases 87/87 (test_ingest_lib.py, test_ingest_pipeline.py; 3 needs_stub on invoicing's findSupplierInvoiceMatch / findRotRutPayoutMatch / findRotRutPayoutSetMatch, which the TS ran unmocked)"
 src/lib/transactions/__tests__/invoice-combination.test.ts,test,banking,20,235,todo,
 src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,banking,6,45,todo,

@@ -9,14 +9,15 @@ ingest_transactions handles, for bank file import and Enable Banking PSD2 sync a
 2. the insert (or the checked insert_bank_transaction boundary for a bank route), with the SEK conversion;
 3. invoice, supplier-invoice and ROT/RUT payout suggestions;
 4. mapping-rule auto-categorization, development and testing only.
-Two shadow-only measurements (same-feed scope drift, ±1-day date drift) log and count without changing what is
-inserted.
+Whether a row is already stored is one decision (decide_ingest_row), shared with the read-only previews of
+api.transactions.dedup_preview; every skipped row is named in the result (`skipped`, `duplicates_by_reason`). The dedup
+half of ingest.ts is at the f55bc8614 pin (banking.delta.13); the matchers, the split and the re-read enrichment follow
+with banking.delta.18.
 
 Collaborators are called through their modules (invoices_service.get_best_invoice_match, riksbanken.fetch_exchange_rate,
 ...), looked up at call time, so the owner stubs and the tests' seams resolve to whatever the module holds then.
 """
 
-import os
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,11 +34,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping import counterparty_templates, mapping_engine, transaction_entries
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.dates import add_days_iso
+from api.common.db_error import db_error
 from api.common.js_error import database_error_fields, error_message
 from api.common.js_json import js_stringify, to_js_value
-from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
-from api.common.shared_types import IngestOptions, IngestResult, RawTransaction
+from api.common.shared_types import IngestOptions, IngestResult, IngestSkippedRow, IngestSkipReason, RawTransaction
 from api.common.zod import js_trim
 from api.companies import entity_type as entity_type_module
 from api.currency import riksbanken
@@ -45,7 +47,13 @@ from api.invoices import service as invoices_service
 from api.money import from_double, js_round2, to_double
 from api.settings import Environment, settings
 from api.transactions import transaction_method
-from api.transactions.external_id import content_bucket_key, descriptions_bridge, normalize_imported_description, reconcile_stable_external_ids, shift_iso_date
+from api.transactions.external_id import (
+  BANK_REDATE_MAX_DAYS,
+  content_bucket_key,
+  descriptions_bridge,
+  normalize_imported_description,
+  reconcile_stable_external_ids,
+)
 from api.transactions.origin import is_imported_transaction
 
 
@@ -61,6 +69,10 @@ class BucketEntry(TypedDict):
   isImportFeed: bool
   currency: str | None
   externalId: str | None
+  # With `source` the row's feed: a provider's ids are often minted per connection.
+  bankConnectionId: str | None
+  # The bank's own id for the row, when the feed sent one.
+  providerTransactionId: str | None
   # The batch's feed reads the stored row as not booked (IngestOptions.isNotBooked): id re-keying never gives it an incoming
   # row, and it is no cross-channel mirror twin. Absent for every other row.
   notBooked: NotRequired[bool]
@@ -102,6 +114,8 @@ def _add_to_bucket(
   is_import_feed: bool,
   currency: str | None,
   external_id: str | None,
+  bank_connection_id: str | None,
+  provider_transaction_id: str | None,
   not_booked: bool,
 ) -> str:
   """addToBucket: push a row into its (date, öre) bucket; the description is lowercased and trimmed."""
@@ -114,6 +128,8 @@ def _add_to_bucket(
     "isImportFeed": is_import_feed,
     "currency": currency,
     "externalId": external_id,
+    "bankConnectionId": bank_connection_id,
+    "providerTransactionId": provider_transaction_id,
   }
   if not_booked:
     entry["notBooked"] = True
@@ -137,7 +153,9 @@ def consume_by_external_id(maps: ExistingTransactionMaps, external_id: str) -> N
         return
 
 
-_STORED_COLUMNS = "id, date, amount, original_description, description, cash_account_id, import_source, bank_connection_id, currency, external_id"
+_STORED_COLUMNS = (
+  "id, date, amount, original_description, description, cash_account_id, import_source, bank_connection_id, currency, external_id, provider_transaction_id"
+)
 
 
 async def _stored_rows(session: AsyncSession, where: str, params: dict[str, Any]) -> list[dict[str, Any]] | None:
@@ -178,10 +196,20 @@ def _fill(bucket: DescBucket, by_external_id: dict[str, str], rows: list[dict[st
       is_imported_transaction({"import_source": tx["import_source"], "bank_connection_id": tx["bank_connection_id"]}),
       tx["currency"],
       tx["external_id"],
+      _text(tx["bank_connection_id"]),
+      js_trim(tx["provider_transaction_id"] or "") or None,
       is_not_booked is not None and is_not_booked(original_text) is True,
     )
     if tx["external_id"]:
       by_external_id[tx["external_id"]] = key
+
+
+def _widen(day: str, days: int) -> str:
+  """A date that is no real date stays as sent, so the read filters on it as before the window was widened."""
+  try:
+    return add_days_iso(day, days)
+  except ValueError:
+    return day
 
 
 async def build_existing_transaction_maps(
@@ -191,14 +219,16 @@ async def build_existing_transaction_maps(
   is_not_booked: Callable[[str], bool] | None = None,
 ) -> ExistingTransactionMaps:
   """buildExistingTransactionMaps: the (date, öre)-bucketed maps of the company's already-stored transactions in the
-  batch's date range, the stored-row universe every content-dedup layer works against. A refused map query leaves
-  that map empty (non-critical: that dedup layer is skipped). `is_not_booked` (IngestOptions.isNotBooked) marks the stored
+  batch's date range, the stored-row universe every content-dedup layer works against. The range reaches
+  BANK_REDATE_MAX_DAYS beyond the batch on both sides, so the stored row of an entry the bank has since re-dated is there
+  for the bank-id pairing; no other layer reads those extra days. A refused map query leaves that map empty
+  (non-critical: that dedup layer is skipped). `is_not_booked` (IngestOptions.isNotBooked) marks the stored
   rows the batch's feed reads as not booked, by their bank text."""
   maps = ExistingTransactionMaps()
   if not raw_transactions:
     return maps
   dates = sorted(t["date"] for t in raw_transactions)
-  params = {"c": company_id, "f": dates[0], "t": dates[-1]}
+  params = {"c": company_id, "f": _widen(dates[0], -BANK_REDATE_MAX_DAYS), "t": _widen(dates[-1], BANK_REDATE_MAX_DAYS)}
 
   booked = await _stored_rows(session, "journal_entry_id IS NOT NULL", params)
   if booked is not None:
@@ -218,12 +248,7 @@ async def build_existing_transaction_maps(
 # per-bucket currency gate cannot be evaluated there, so the mirror is disabled for that bucket.
 _MIXED_CURRENCIES: Any = object()
 
-# The date-drift shadow's window (±1 day, the only gap observed).
-DATE_DRIFT_WINDOW_DAYS = 1
-
 _RATE_FETCH_CONCURRENCY = 4
-
-_ISO_DATE = js_re(r"^\d{4}-\d{2}-\d{2}$")
 
 log = structlog.get_logger("transactions.ingest")
 
@@ -298,36 +323,9 @@ def _is_external_id_conflict(error: _Refusal | None) -> bool:
   return error is not None and error["code"] == "23505" and "idx_transactions_company_external_id" in (error["message"] or "")
 
 
-def _shadow_enabled(name: str) -> bool:
-  """`process.env.<name> !== 'off'`, read as FORTKNOX_<name> (default on)."""
-  return os.environ.get(f"FORTKNOX_{name}") != "off"
-
-
 def _auto_book_enabled() -> bool:
   """`NODE_ENV === 'development' || NODE_ENV === 'test'`: auto-booking never runs on the deployed app."""
   return settings.ENV in (Environment.development, Environment.testing)
-
-
-async def _existing_external_ids(session: AsyncSession, company_id: UUID | str, external_ids: list[Any]) -> set[str]:
-  """The batch's ids already stored for the company, read in chunks of 500. A refused chunk reads as none stored
-  (the TS's `data?.forEach`)."""
-  existing: set[str] = set()
-  for i in range(0, len(external_ids), 500):
-    chunk = [e for e in external_ids[i : i + 500] if e is not None]
-    if not chunk:
-      continue
-    try:
-      async with session.begin_nested():
-        rows = (
-          await session.execute(
-            text("SELECT external_id FROM transactions WHERE company_id = :c AND external_id = ANY(CAST(:ids AS text[]))"),
-            {"c": company_id, "ids": chunk},
-          )
-        ).all()
-    except DBAPIError:
-      continue
-    existing.update(r.external_id for r in rows)
-  return existing
 
 
 async def _unpaid_supplier_invoices(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
@@ -408,8 +406,271 @@ async def _insert_transaction(session: AsyncSession, payload: Mapping[str, Any])
   return _row(row)
 
 
+@dataclass
+class BatchCashAccount:
+  """The cash account a batch settles on, plus every row's physical key (IBAN + currency; rows without one omitted)."""
+
+  cash_account_id: str | None = None
+  bound_row: dict[str, Any] | None = None
+  physical_key_by_id: dict[str, str] = field(default_factory=dict)
+  error: BaseException | None = None
+
+
+async def read_batch_cash_account(session: AsyncSession, company_id: UUID | str, settlement_account: str | None) -> BatchCashAccount:
+  """readBatchCashAccount: READ-ONLY; the commit re-enables a disabled account afterwards, a preview never does. A miss
+  leaves the rows unbound. Without a settlement account the account guard never rejects, so the read is skipped."""
+  account = BatchCashAccount()
+  if not settlement_account:
+    return account
+  rows, account.error = await _cash_account_rows(session, company_id)
+  for row in rows:
+    # cash_accounts.ledger_account is unique per company.
+    if row["ledger_account"] == settlement_account:
+      account.cash_account_id = row["id"]
+      account.bound_row = row
+    key = cash_accounts_service.physical_account_key(row)
+    if key:
+      account.physical_key_by_id[row["id"]] = key
+  return account
+
+
+async def _rows_by_external_id(session: AsyncSession, company_id: UUID | str, columns: str, external_ids: Sequence[str], context: str) -> list[dict[str, Any]]:
+  ids = [e for e in external_ids if e is not None]
+  if not ids:
+    return []
+  try:
+    async with session.begin_nested():
+      rows = await session.execute(
+        text(f"SELECT {columns} FROM transactions WHERE company_id = :c AND external_id = ANY(CAST(:ids AS text[]))"), {"c": company_id, "ids": ids}
+      )
+      return [_row(r) for r in rows.mappings()]
+  except DBAPIError as e:
+    raise db_error(e, context) from e
+
+
+async def fetch_stored_external_ids(session: AsyncSession, company_id: UUID | str, external_ids: Sequence[str]) -> dict[str, str | None]:
+  """fetchStoredExternalIds: which of these external_ids are already stored for the company (Layer 1), mapped to the
+  stored row's id. Raises when they cannot be read, before any row is decided: a genuinely new row could otherwise be
+  taken for a stored twin Layer 1 should have reserved, and never be imported. The TS read in slices sized for the gateway's
+  URL limit, which a bound array does not have."""
+  rows = await _rows_by_external_id(session, company_id, "id, external_id", external_ids, "Stored external_id read failed")
+  return {r["external_id"]: r["id"] for r in rows}
+
+
+async def fetch_stored_enrichment_rows(session: AsyncSession, company_id: UUID | str, external_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
+  """fetchStoredEnrichmentRows: the stored rows the batch's external ids name, whole, for the update on re-read. Raises
+  like fetch_stored_external_ids."""
+  rows = await _rows_by_external_id(session, company_id, "*", external_ids, "Stored row read for the re-read failed")
+  return {r["external_id"]: r for r in rows if r["external_id"]}
+
+
 def _bucket_count(counts: dict[str, int], key: str) -> None:
   counts[key] = counts.get(key, 0) + 1
+
+
+def rekey_incoming_external_ids(
+  rows: Sequence[Mapping[str, Any]], existing_maps: ExistingTransactionMaps, stable_external_ids: bool = False
+) -> list[dict[str, Any]]:
+  """rekeyIncomingExternalIds: stable (date, öre, index) ids name a transaction only while its bucket's set of rows never
+  changes, so they are re-keyed against the stored rows before any dedup layer runs (reconcile_stable_external_ids). The
+  rows in input order. An id that IS the booking's identity (IngestOptions.stableExternalIds) is never re-keyed: pairing
+  it with a stored row by description would turn a new booking into a Layer-1 hit."""
+  if stable_external_ids:
+    return [dict(raw) for raw in rows]
+  stored_entries = [entry for bucket in (existing_maps.booked, existing_maps.unbooked_imported) for entries in bucket.values() for entry in entries]
+  reconciled = reconcile_stable_external_ids(
+    [
+      {
+        "external_id": raw.get("external_id"),
+        "description": normalize_imported_description(raw.get("description")),
+        "source": raw.get("import_source"),
+        "bankConnectionId": raw.get("bank_connection_id"),
+        "providerTransactionId": raw.get("provider_transaction_id"),
+      }
+      for raw in rows
+    ],
+    stored_entries,
+  )
+  return [dict(raw) if new_id == raw.get("external_id") else {**raw, "external_id": new_id} for raw, new_id in zip(rows, reconciled, strict=True)]
+
+
+@dataclass
+class IngestDedupState:
+  """Everything decide_ingest_row needs, fixed before the first row is decided. The per-bucket counts are filled for
+  import-feed batches only."""
+
+  existing_maps: ExistingTransactionMaps
+  # Stored external_id -> stored row id, for the ids this batch carries.
+  stored_external_ids: Mapping[str, str | None]
+  cash_account_id: str | None
+  physical_key_by_id: Mapping[str, str]
+  # The first row's import_source: every row in one call shares a channel.
+  batch_source: str | None
+  batch_is_import_feed: bool
+  # IngestOptions.stableExternalIds: the batch's ids identify bookings.
+  stable_external_ids: bool
+  incoming_by_bucket: dict[str, int] = field(default_factory=dict)
+  # Stored rows from a DIFFERENT feed.
+  cross_source_stored_by_bucket: dict[str, int] = field(default_factory=dict)
+  # Incoming rows Layer 1 will not reconcile.
+  unmatched_incoming_by_bucket: dict[str, int] = field(default_factory=dict)
+  # Guarded booked hand-entered candidates.
+  booked_hand_entered_by_bucket: dict[str, int] = field(default_factory=dict)
+
+  def same_account(self, entry: BucketEntry) -> bool:
+    return cash_accounts_service.same_cash_account(self.cash_account_id, entry["cashAccountId"], self.physical_key_by_id)
+
+
+def build_ingest_dedup_state(
+  rows: Sequence[Mapping[str, Any]],
+  existing_maps: ExistingTransactionMaps,
+  stored_external_ids: Mapping[str, str | None],
+  account: BatchCashAccount,
+  stable_external_ids: bool = False,
+) -> IngestDedupState:
+  """buildIngestDedupState: the per-batch facts the row decisions depend on, over rows already re-keyed. It mutates
+  `existing_maps` once, to reserve the stored rows Layer 1 accounts for.
+
+  A cross-channel mirror is a (date, öre) bucket where the incoming rows equal the stored rows from a DIFFERENT feed: the
+  same real transactions arriving once per channel, whose descriptions need not agree. The same symmetry runs against
+  BOOKED hand-entered rows (the user booked by hand before the feed delivered), counted separately so a hand-entered twin
+  never breaks the feeds' symmetry."""
+  batch_source = rows[0].get("import_source") if rows else None
+  state = IngestDedupState(
+    existing_maps=existing_maps,
+    stored_external_ids=stored_external_ids,
+    cash_account_id=account.cash_account_id,
+    physical_key_by_id=account.physical_key_by_id,
+    batch_source=batch_source,
+    batch_is_import_feed=is_imported_transaction({"import_source": batch_source}),
+    stable_external_ids=stable_external_ids,
+  )
+  currency_by_bucket: dict[str, Any] = {}
+  if state.batch_is_import_feed:
+    for raw in rows:
+      k = content_bucket_key(raw["date"], raw["amount"])
+      _bucket_count(state.incoming_by_bucket, k)
+      currency = raw.get("currency")
+      if currency_by_bucket.setdefault(k, currency) != currency:
+        currency_by_bucket[k] = _MIXED_CURRENCIES
+    for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
+      for k, entries in bucket.items():
+        for entry in entries:
+          # A row the feed reads as not booked is no mirror twin.
+          if entry["isImportFeed"] and entry["source"] != batch_source and not entry.get("notBooked"):
+            _bucket_count(state.cross_source_stored_by_bucket, k)
+
+  # A stored row an incoming id names is accounted for by Layer 1: take it out of the content buckets BEFORE any row is
+  # decided, so counting semantics hold across both layers, independent of batch order.
+  for raw in rows:
+    if raw.get("external_id") in stored_external_ids:
+      consume_by_external_id(existing_maps, raw["external_id"])
+
+  if not state.batch_is_import_feed:
+    return state
+
+  # The honest per-bucket count of rows reaching the content layer: a Layer-1 duplicate must not inflate the
+  # hand-entered mirror's symmetry.
+  for raw in rows:
+    if raw.get("external_id") not in stored_external_ids:
+      _bucket_count(state.unmatched_incoming_by_bucket, content_bucket_key(raw["date"], raw["amount"]))
+
+  # Booked-hand-entered mirror candidates, counted with the SAME guards the consume step applies (account
+  # compatibility + currency), so an unconsumable twin can never switch the mirror on.
+  for k, entries in existing_maps.booked.items():
+    # No incoming rows in this bucket, or they disagree on currency: the hand-entered mirror stays off there.
+    if k not in currency_by_bucket or currency_by_bucket[k] is _MIXED_CURRENCIES:
+      continue
+    bucket_currency = currency_by_bucket[k]
+    for entry in entries:
+      if entry["isImportFeed"] or not state.same_account(entry):
+        continue
+      if entry["currency"] is not None and bucket_currency is not None and entry["currency"] != bucket_currency:
+        continue
+      _bucket_count(state.booked_hand_entered_by_bucket, k)
+  return state
+
+
+def is_other_booking_of_same_feed(state: IngestDedupState, raw: Mapping[str, Any], entry: BucketEntry) -> bool:
+  """isOtherBookingOfSameFeed: identity beats content. True when the ids alone prove that a stored row is a DIFFERENT
+  booking than the incoming one: the feed stated that its external_ids are per-booking references
+  (IngestOptions.stableExternalIds), and the same feed (import_source and bank connection) named the stored row under
+  another id. Where the ids cannot speak (another channel, a stored row without an id, no statement, no feed label) this is
+  False and content plus count decide."""
+  if not state.stable_external_ids:
+    return False
+  feed = raw.get("import_source")
+  if not is_imported_transaction({"import_source": feed}):
+    return False
+  return (
+    entry["source"] == feed
+    and entry["bankConnectionId"] == _text(raw.get("bank_connection_id"))
+    and entry["externalId"] is not None
+    and entry["externalId"] != raw.get("external_id")
+  )
+
+
+@dataclass(frozen=True)
+class IngestRowSkip:
+  reason: IngestSkipReason
+  # The stored row that stands for the incoming one.
+  matched_external_id: str | None
+  matched_transaction_id: str | None
+  # The consumed content twin; None for an external_id match.
+  twin: BucketEntry | None
+
+
+def decide_ingest_row(state: IngestDedupState, raw: Mapping[str, Any], description: str) -> IngestRowSkip | None:
+  """decideIngestRow: skip one incoming row as already stored, or None to insert it. Rows are decided in input order,
+  each exactly once: a content match CONSUMES its stored twin (N stored twins dedup exactly N incoming rows).
+  `description` is the row's normalized description.
+
+  Layer 1: the external_id is stored. Layer 2, against booked rows (any source) and then unbooked import-feed rows of the
+  same (date, öre) bucket: a bridging description (longest first), else the cross-channel mirror, else the
+  booked-hand-entered mirror. All three sit behind the account, currency (a null on either side stays compatible) and
+  identity guards."""
+  external_id = raw.get("external_id")
+  if external_id in state.stored_external_ids:
+    return IngestRowSkip("external_id_match", external_id, state.stored_external_ids[external_id], None)
+
+  bucket_key = content_bucket_key(raw["date"], raw["amount"])
+  currency = raw.get("currency")
+  cross_count = state.cross_source_stored_by_bucket.get(bucket_key, 0)
+  cross_source_mirror = state.batch_is_import_feed and cross_count > 0 and state.incoming_by_bucket.get(bucket_key) == cross_count
+  hand_count = state.booked_hand_entered_by_bucket.get(bucket_key, 0)
+  hand_entered_mirror = state.batch_is_import_feed and hand_count > 0 and state.unmatched_incoming_by_bucket.get(bucket_key) == hand_count
+
+  def consume_bridging_twin(bucket: DescBucket) -> BucketEntry | None:
+    entries = bucket.get(bucket_key)
+    if not entries:
+      return None
+    best_idx = -1
+    best_len = -1
+    cross_idx = -1
+    hand_idx = -1
+    for i, entry in enumerate(entries):
+      if not state.same_account(entry):
+        continue
+      # The bucket key carries no currency: a known mismatch means two different movements.
+      if not (entry["currency"] is None or currency is None or entry["currency"] == currency):
+        continue
+      if is_other_booking_of_same_feed(state, raw, entry):
+        continue
+      if descriptions_bridge(description, entry["desc"]) and _js_len(entry["desc"]) > best_len:
+        best_idx = i
+        best_len = _js_len(entry["desc"])
+      if cross_idx == -1 and cross_source_mirror and entry["isImportFeed"] and entry["source"] != state.batch_source and not entry.get("notBooked"):
+        cross_idx = i
+      if hand_idx == -1 and hand_entered_mirror and not entry["isImportFeed"]:
+        hand_idx = i
+    idx = best_idx if best_idx != -1 else cross_idx if cross_idx != -1 else hand_idx
+    return None if idx == -1 else entries.pop(idx)
+
+  if (twin := consume_bridging_twin(state.existing_maps.booked)) is not None:
+    return IngestRowSkip("content_match_booked", twin["externalId"], twin["id"], twin)
+  if (twin := consume_bridging_twin(state.existing_maps.unbooked_imported)) is not None:
+    return IngestRowSkip("content_match_unbooked", twin["externalId"], twin["id"], twin)
+  return None
 
 
 async def ingest_transactions(
@@ -420,10 +681,10 @@ async def ingest_transactions(
   options: IngestOptions | Mapping[str, Any] | None = None,
 ) -> IngestResult:
   """ingestTransactions: dedupe, insert, suggest matches and (development/testing only) auto-categorize a batch of
-  raw transactions; the IngestResult totals. Raises for a bank route that does not match the batch, a cash-account
-  read or route check that fails on the bank route, a refused re-enable of the settlement account, and a refused bank
-  adoption. A refused insert is counted in `errors` (the first one in `first_error`); an external_id another writer
-  stored mid-batch counts as a duplicate."""
+  raw transactions; the IngestResult totals. Raises for a bank route that does not match the batch, a refused read of the
+  stored external_ids, a cash-account read or route check that fails on the bank route, a refused re-enable of the
+  settlement account, and a refused bank adoption. A refused insert is counted in `errors` (the first one in
+  `first_error`); an external_id another writer stored mid-batch counts as a duplicate."""
   opts: Mapping[str, Any] = options or {}
   raws: list[dict[str, Any]] = [dict(r) for r in raw_transactions]
   route = opts.get("bankRoute")
@@ -433,56 +694,35 @@ async def ingest_transactions(
       for raw in raws
     ):
       raise RuntimeError("Bank ingest context does not match the fetched batch")
+  duplicates_by_reason: dict[IngestSkipReason, int] = {"external_id_match": 0, "content_match_booked": 0, "content_match_unbooked": 0}
+  skipped: list[IngestSkippedRow] = []
   result: IngestResult = {
     "imported": 0,
     "duplicates": 0,
+    "duplicates_by_reason": duplicates_by_reason,
+    "skipped": skipped,
     "reconciled": 0,
     "auto_categorized": 0,
     "auto_matched_invoices": 0,
     "errors": 0,
     "transaction_ids": [],
-    "shadow_scope_drift_candidates": 0,
-    "shadow_date_drift_candidates": 0,
   }
+
+  def record_skip(external_id: str, reason: IngestSkipReason, matched_external_id: str | None, matched_transaction_id: str | None) -> None:
+    """Every row judged already stored goes through here, so the count, the per-reason split and the per-row list never
+    disagree. `external_id` is the id the caller sent (before re-keying)."""
+    result["duplicates"] += 1
+    duplicates_by_reason[reason] += 1
+    skipped.append({"external_id": external_id, "reason": reason, "matched_external_id": matched_external_id, "matched_transaction_id": matched_transaction_id})
+
   ingest_log = log.bind(companyId=str(company_id))
-  # SHADOW-ONLY instrumentation (never changes what is inserted): the same-feed scope-drift bridge and the date-drift
-  # bridge. Default on; FORTKNOX_DEDUP_SCOPE_DRIFT_MODE / FORTKNOX_DEDUP_DATE_DRIFT_MODE = off silence them.
-  scope_drift_shadow = _shadow_enabled("DEDUP_SCOPE_DRIFT_MODE")
-  date_drift_shadow = _shadow_enabled("DEDUP_DATE_DRIFT_MODE")
 
   existing_maps = await build_existing_transaction_maps(session, company_id, raws, opts.get("isNotBooked"))
 
-  # Stable (date, öre, index) ids name a transaction only while its bucket's set of rows never changes: re-key them
-  # against the stored rows before any dedup layer runs.
-  stored_entries = [entry for bucket in (existing_maps.booked, existing_maps.unbooked_imported) for entries in bucket.values() for entry in entries]
-  reconciled_ids = reconcile_stable_external_ids(
-    [{"external_id": raw.get("external_id"), "description": normalize_imported_description(raw.get("description"))} for raw in raws],
-    stored_entries,
-  )
-  raws = [raw if reconciled_ids[i] == raw.get("external_id") else {**raw, "external_id": reconciled_ids[i]} for i, raw in enumerate(raws)]
-
-  # Every row in one ingest call shares an import_source, so the first row's source identifies the batch's channel
-  # (the cross-channel mirror: equal incoming and other-feed stored counts in a (date, öre) bucket).
-  batch_source = raws[0].get("import_source") if raws else None
-  batch_is_import_feed = is_imported_transaction({"import_source": batch_source})
-  incoming_by_bucket: dict[str, int] = {}
-  cross_source_stored_by_bucket: dict[str, int] = {}
-  incoming_currency_by_bucket: dict[str, Any] = {}
-  if batch_is_import_feed:
-    for raw in raws:
-      k = content_bucket_key(raw["date"], raw["amount"])
-      _bucket_count(incoming_by_bucket, k)
-      cur = raw.get("currency")
-      if k not in incoming_currency_by_bucket:
-        incoming_currency_by_bucket[k] = cur
-      elif incoming_currency_by_bucket[k] != cur:
-        incoming_currency_by_bucket[k] = _MIXED_CURRENCIES
-    for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
-      for k, entries in bucket.items():
-        for entry in entries:
-          # A row the feed reads as not booked is no mirror twin.
-          if entry["isImportFeed"] and entry["source"] != batch_source and not entry.get("notBooked"):
-            _bucket_count(cross_source_stored_by_bucket, k)
+  # The ids the caller sent are kept for the per-row report.
+  submitted_external_ids = [raw.get("external_id") for raw in raws]
+  stable_external_ids = opts.get("stableExternalIds") is True
+  raws = rekey_incoming_external_ids(raws, existing_maps, stable_external_ids)
 
   # rawInsertOnly (viewer imports) skips the supplier-invoice and ROT/RUT pools and the exchange rates.
   unpaid_supplier_invoices: list[dict[str, Any]] = []
@@ -493,106 +733,30 @@ async def ingest_transactions(
     open_rot_rut_payout_requests = list(await invoices_service.load_open_rot_rut_payout_requests(session, company_id))
     exchange_rates_by_date = await _exchange_rates_by_date(session, raws)
 
-  # Layer 1 pre-fetch. A stored row an incoming id names is accounted for by Layer 1: take it out of the content
-  # buckets BEFORE the loop, so counting semantics hold across both layers, independent of batch order.
-  external_ids = [raw.get("external_id") for raw in raws]
-  existing_external_ids = await _existing_external_ids(session, company_id, external_ids)
-  for raw in raws:
-    if raw.get("external_id") in existing_external_ids:
-      consume_by_external_id(existing_maps, raw["external_id"])
+  stored_external_ids = await fetch_stored_external_ids(session, company_id, [raw.get("external_id") for raw in raws])
 
-  # The cash account this batch settled on (cash_accounts.ledger_account is unique per company), and every row's
-  # physical key (IBAN + currency) for the account guard. A miss leaves the rows unbound; nothing is created here.
-  cash_account_id: str | None = None
-  physical_key_by_id: dict[str, str] = {}
-  settlement_account = opts.get("settlementAccount")
-  if settlement_account:
-    cash_rows, cash_error = await _cash_account_rows(session, company_id)
-    if cash_error is not None and route:
-      raise RuntimeError(f"Bank ingest account read failed: {_refusal(cash_error)['message']}")
-    bound_row: dict[str, Any] | None = None
-    for row in cash_rows:
-      if row["ledger_account"] == settlement_account:
-        cash_account_id = row["id"]
-        bound_row = row
-      key = cash_accounts_service.physical_account_key(row)
-      if key:
-        physical_key_by_id[row["id"]] = key
+  # The cash account this batch settled on, resolved once.
+  account = await read_batch_cash_account(session, company_id, opts.get("settlementAccount"))
+  if account.error is not None and route:
+    raise RuntimeError(f"Bank ingest account read failed: {_refusal(account.error)['message']}")
+  cash_account_id = account.cash_account_id
+  if opts.get("settlementAccount"):
     # An account the company turned off as unused comes back on before rows land on it (no-op for an enabled account
     # and one a bank connection holds; refuses a disabled invoice payee).
     if route:
       if cash_account_id != route["cashAccountId"]:
         raise RuntimeError("Bank ingest account changed; reload the route")
-    elif bound_row is not None:
-      await cash_accounts_service.reenable_if_unused(session, company_id, bound_row)
+    elif account.bound_row is not None:
+      await cash_accounts_service.reenable_if_unused(session, company_id, account.bound_row)
 
-  def same_account(entry_account: str | None) -> bool:
-    return cash_accounts_service.same_cash_account(cash_account_id, entry_account, physical_key_by_id)
-
-  # Incoming rows Layer 1 will NOT reconcile, per bucket: the honest count of rows reaching the content layer (the
-  # hand-entered mirror and the scope-drift shadow compare against it).
-  incoming_id_set = set(external_ids)
-  unmatched_incoming_by_bucket: dict[str, int] = {}
-  if batch_is_import_feed:
-    for raw in raws:
-      if raw.get("external_id") not in existing_external_ids:
-        _bucket_count(unmatched_incoming_by_bucket, content_bucket_key(raw["date"], raw["amount"]))
-
-  # Booked-hand-entered mirror candidates, counted with the SAME guards the consume step applies (account
-  # compatibility + currency), so an unconsumable twin can never switch the mirror on.
-  booked_hand_entered_by_bucket: dict[str, int] = {}
-  if batch_is_import_feed:
-    for k, entries in existing_maps.booked.items():
-      # No incoming rows in this bucket, or they disagree on currency: the currency gate cannot be evaluated
-      # per-bucket, so the hand-entered mirror stays off there (conservative: the row inserts).
-      if k not in incoming_currency_by_bucket or incoming_currency_by_bucket[k] is _MIXED_CURRENCIES:
-        continue
-      bucket_currency = incoming_currency_by_bucket[k]
-      for entry in entries:
-        if entry["isImportFeed"]:
-          continue
-        if not same_account(entry["cashAccountId"]):
-          continue
-        if entry["currency"] is not None and bucket_currency is not None and entry["currency"] != bucket_currency:
-          continue
-        _bucket_count(booked_hand_entered_by_bucket, k)
-
-  drift_candidate_stored_by_bucket: dict[str, int] = {}
-  if batch_is_import_feed and scope_drift_shadow:
-    account_incompatible_drift_rows = 0
-    for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
-      for k, entries in bucket.items():
-        for entry in entries:
-          same_feed = entry["isImportFeed"] and entry["source"] == batch_source
-          account_compatible = same_account(entry["cashAccountId"])
-          id_orphaned = entry["externalId"] is not None and entry["externalId"] not in incoming_id_set
-          if same_feed and account_compatible and id_orphaned:
-            _bucket_count(drift_candidate_stored_by_bucket, k)
-          elif same_feed and id_orphaned:
-            account_incompatible_drift_rows += 1
-    if account_incompatible_drift_rows > 0:
-      ingest_log.info(
-        "import dedup shadow: account-incompatible same-feed orphaned ids",
-        decision="same-feed-scope-drift-cross-account",
-        mode="shadow",
-        count=account_incompatible_drift_rows,
-        cashAccountId=cash_account_id,
-        batchSource=batch_source,
-      )
-
-  # Date-drift snapshot: a COPY of each stored bucket, taken before Layer 2's splices.
-  stored_by_bucket_for_drift: dict[str, list[BucketEntry]] = {}
-  if batch_is_import_feed and date_drift_shadow:
-    for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
-      for k, entries in bucket.items():
-        stored_by_bucket_for_drift.setdefault(k, []).extend(entries)
+  dedup = build_ingest_dedup_state(raws, existing_maps, stored_external_ids, account, stable_external_ids)
 
   # Invoices already suggested within this batch, so one invoice is never suggested for two transactions.
   matched_invoice_ids: set[str] = set()
   matched_supplier_invoice_ids: set[str] = set()
   matched_rot_rut_request_ids: set[str] = set()
 
-  for raw in raws:
+  for index, raw in enumerate(raws):
     # The normalized FULL source title: the content-dedup key and original_description. The working title is the
     # classifier's displayTitle (the trailing channel phrase stripped), a prefix of it.
     description = normalize_imported_description(raw.get("description"))
@@ -614,55 +778,21 @@ async def ingest_transactions(
       method = classified["method"]
       display_title = classified["displayTitle"]
 
-    # 1. Layer 1: external_id (batch pre-fetched).
-    if raw.get("external_id") in existing_external_ids:
-      result["duplicates"] += 1
-      continue
-
-    # 1b/1c. Layer 2: the content-dedup bridge against booked rows (any source), then unbooked import-feed rows: a
-    # bridging description (longest first), else the cross-channel mirror, else the booked-hand-entered mirror, all
-    # behind the account and currency guards, consumed with COUNTING semantics.
+    # 1 + 1b/1c. Already stored? Decided by the function the previews share.
     bucket_key = content_bucket_key(raw["date"], raw["amount"])
     raw_currency = raw.get("currency")
-    cross_count = cross_source_stored_by_bucket.get(bucket_key, 0)
-    cross_source_mirror = batch_is_import_feed and cross_count > 0 and incoming_by_bucket.get(bucket_key) == cross_count
-    hand_count = booked_hand_entered_by_bucket.get(bucket_key, 0)
-    hand_entered_mirror = batch_is_import_feed and hand_count > 0 and unmatched_incoming_by_bucket.get(bucket_key) == hand_count
-
-    def consume_bridging_twin(bucket: DescBucket) -> BucketEntry | None:
-      entries = bucket.get(bucket_key)  # noqa: B023
-      if not entries:
-        return None
-      best_idx = -1
-      best_len = -1
-      cross_idx = -1
-      hand_idx = -1
-      for i, entry in enumerate(entries):
-        if not same_account(entry["cashAccountId"]):
-          continue
-        # Currency guard, shared by all three match paths: the bucket key carries no currency.
-        if not (entry["currency"] is None or raw_currency is None or entry["currency"] == raw_currency):  # noqa: B023
-          continue
-        if descriptions_bridge(description, entry["desc"]) and _js_len(entry["desc"]) > best_len:  # noqa: B023
-          best_idx = i
-          best_len = _js_len(entry["desc"])
-        if cross_idx == -1 and cross_source_mirror and entry["isImportFeed"] and entry["source"] != batch_source and not entry.get("notBooked"):  # noqa: B023
-          cross_idx = i
-        if hand_idx == -1 and hand_entered_mirror and not entry["isImportFeed"]:  # noqa: B023
-          hand_idx = i
-      idx = best_idx if best_idx != -1 else cross_idx if cross_idx != -1 else hand_idx
-      if idx == -1:
-        return None
-      return entries.pop(idx)
-
-    consumed_twin = consume_bridging_twin(existing_maps.booked) or consume_bridging_twin(existing_maps.unbooked_imported)
-    if consumed_twin:
-      result["duplicates"] += 1
-      # The only per-row record of WHICH affärshändelse this judgement call dropped, and against what.
+    skip = decide_ingest_row(dedup, raw, description)
+    if skip is not None:
+      record_skip(cast(str, submitted_external_ids[index]), skip.reason, skip.matched_external_id, skip.matched_transaction_id)
+      consumed_twin = skip.twin
+      if consumed_twin is None:
+        continue
+      # The operator's per-row record of WHICH affärshändelse this judgement call dropped, and against what.
       ingest_log.info(
         "import dedup: content-bridge duplicate skipped",
         decision="content-bridge",
         mode="enforced",
+        reason=skip.reason,
         bucket=bucket_key,
         incomingExternalId=raw.get("external_id"),
         incomingDescription=description,
@@ -672,6 +802,7 @@ async def ingest_transactions(
         cashAccountId=cash_account_id,
         matchedStoredId=consumed_twin["id"],
         matchedStoredExternalId=consumed_twin["externalId"],
+        matchedStoredSource=consumed_twin["source"],
         matchedStoredDescription=consumed_twin["desc"],
         matchedStoredCurrency=consumed_twin["currency"],
         matchedStoredCashAccountId=consumed_twin["cashAccountId"],
@@ -715,95 +846,6 @@ async def ingest_transactions(
           )
       continue
 
-    # SHADOW-ONLY: same-feed scope drift. This row survived Layers 1 and 2 and WILL insert; record it when its bucket
-    # is a symmetric same-feed drift mirror. No effect on imported/duplicates.
-    if scope_drift_shadow and batch_is_import_feed:
-      drift_count = drift_candidate_stored_by_bucket.get(bucket_key, 0)
-      unmatched_count = unmatched_incoming_by_bucket.get(bucket_key, 0)
-      if drift_count > 0 and unmatched_count == drift_count:
-        matched: BucketEntry | None = None
-        for bucket in (existing_maps.booked, existing_maps.unbooked_imported):
-          bucket_entries = bucket.get(bucket_key)
-          if not bucket_entries:
-            continue
-          matched = next(
-            (
-              e
-              for e in bucket_entries
-              if e["isImportFeed"]
-              and e["source"] == batch_source
-              and e["externalId"] is not None
-              and e["externalId"] not in incoming_id_set
-              and same_account(e["cashAccountId"])
-            ),
-            None,
-          )
-          if matched:
-            break
-        if matched:
-          result["shadow_scope_drift_candidates"] = result.get("shadow_scope_drift_candidates", 0) + 1
-          ingest_log.info(
-            "import dedup shadow: same-feed scope-drift candidate",
-            decision="same-feed-scope-drift",
-            mode="shadow",
-            bucket=bucket_key,
-            unmatchedIncoming=unmatched_count,
-            driftCandidates=drift_count,
-            incomingExternalId=raw.get("external_id"),
-            incomingDescription=description,
-            incomingAmount=raw["amount"],
-            incomingSource=raw.get("import_source"),
-            cashAccountId=cash_account_id,
-            matchedStoredExternalId=matched["externalId"],
-            matchedStoredDescription=matched["desc"],
-            matchedStoredCashAccountId=matched["cashAccountId"],
-          )
-
-    # SHADOW-ONLY: date drift. Look ±1 day for an account-compatible stored twin that bridges by description or is a
-    # cross-feed count-symmetric mirror displaced by a day. A malformed date skips detection (fail-safe).
-    if date_drift_shadow and batch_is_import_feed and isinstance(raw["date"], str) and _ISO_DATE.search(raw["date"]):
-      drift_match: tuple[BucketEntry, int, str] | None = None
-      incoming_here = incoming_by_bucket.get(bucket_key, 0)
-      delta = 1
-      while delta <= DATE_DRIFT_WINDOW_DAYS and not drift_match:
-        for sign in (-1, 1):
-          adj_key = content_bucket_key(shift_iso_date(raw["date"], sign * delta), raw["amount"])
-          adj_entries = stored_by_bucket_for_drift.get(adj_key)
-          if not adj_entries:
-            continue
-          adj_cross_feed = len([e for e in adj_entries if e["isImportFeed"] and e["source"] != batch_source and same_account(e["cashAccountId"])])
-          mirror_symmetric = adj_cross_feed > 0 and incoming_here == adj_cross_feed
-          for entry in adj_entries:
-            if not same_account(entry["cashAccountId"]):
-              continue
-            if descriptions_bridge(description, entry["desc"]):
-              drift_match = (entry, sign * delta, "desc")
-              break
-            if mirror_symmetric and entry["isImportFeed"] and entry["source"] != batch_source:
-              drift_match = (entry, sign * delta, "cross-channel")
-              break
-          if drift_match:
-            break
-        delta += 1
-      if drift_match:
-        result["shadow_date_drift_candidates"] = result.get("shadow_date_drift_candidates", 0) + 1
-        ingest_log.info(
-          "import dedup shadow: date-drift candidate",
-          decision="date-drift",
-          mode="shadow",
-          signal=drift_match[2],
-          dayGap=drift_match[1],
-          bucket=bucket_key,
-          incomingExternalId=raw.get("external_id"),
-          incomingDescription=description,
-          incomingAmount=raw["amount"],
-          incomingSource=raw.get("import_source"),
-          cashAccountId=cash_account_id,
-          matchedStoredExternalId=drift_match[0]["externalId"],
-          matchedStoredDescription=drift_match[0]["desc"],
-          matchedStoredCashAccountId=drift_match[0]["cashAccountId"],
-        )
-
     # 2. Insert (with the SEK conversion for foreign currencies).
     rate_info = exchange_rates_by_date.get(f"{raw.get('currency')}|{raw['date']}") if raw.get("currency") and raw.get("currency") != "SEK" else None
     amount_sek = js_round2(to_double(_amount(raw["amount"])) * to_double(rate_info["rate"])) if rate_info else None
@@ -838,6 +880,7 @@ async def ingest_transactions(
       "end_to_end_id": _or_null(raw.get("end_to_end_id")),
       "provider_transaction_id": _or_null(raw.get("provider_transaction_id")),
       "raw_document_id": _or_null(raw.get("raw_document_id")),
+      "balance_after": raw.get("balance_after"),
     }
     # supabase-js drops undefined keys, so PostgREST left those columns to their defaults (currency 'SEK').
     for key in ("external_id", "currency"):
@@ -864,7 +907,7 @@ async def ingest_transactions(
       # Layer 1 settled by the unique index instead of the pre-fetch: another writer of the same feed committed this
       # external_id after the batch read the stored ids. A duplicate, not a failed batch.
       if _is_external_id_conflict(insert_error):
-        result["duplicates"] += 1
+        record_skip(cast(str, submitted_external_ids[index]), "external_id_match", raw.get("external_id"), None)
         ingest_log.warning(
           "import dedup: external_id stored concurrently, skipped as duplicate",
           decision="external-id-conflict",
@@ -1006,7 +1049,7 @@ async def ingest_transactions(
             company_id,
             new_transaction,
             await entity_type_module.resolve_company_entity_type(session, company_id),
-            settlement_account,
+            opts.get("settlementAccount"),
           )
           if mapping_result["confidence"] >= 0.8 and not mapping_result.get("requires_review"):
             journal_entry = await transaction_entries.create_transaction_journal_entry(session, company_id, user_id, new_transaction, mapping_result)

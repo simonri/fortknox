@@ -10736,12 +10736,12 @@ src/lib/transactions/__tests__/inbox-scope.test.ts,test,api,154,banking,banking.
 src/lib/transactions/__tests__/inbox-underlag-reconcile.test.ts,test,api,494,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_reconcile_lib.py
 src/lib/transactions/__tests__/inbox-underlag.test.ts,test,api,720,banking,banking.api.08,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_inbox_underlag_lib.py
 src/lib/transactions/__tests__/ingest-characterisation.test.ts,test,api,941,banking,banking.delta.13,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_characterisation.py (harness ingest_characterisation_world.py, the TS snapshot in snapshots/ingest_characterisation.json); strict behind_pin on ingest.ts until banking.delta.18"
-src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,api,632,banking,banking.delta.13,todo,
+src/lib/transactions/__tests__/ingest-identical-rows.test.ts,test,api,632,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_identical_rows.py
 src/lib/transactions/__tests__/ingest-matcher.test.ts,test,api,131,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,api,149,banking,banking.delta.13,todo,
+src/lib/transactions/__tests__/ingest-not-booked-stored.test.ts,test,api,149,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_not_booked_stored.py
 src/lib/transactions/__tests__/ingest-package-gate.test.ts,test,api,95,banking,banking.api.18,todo,
-src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,api,136,banking,banking.delta.13,todo,
-src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,api,104,banking,banking.delta.13,todo,
+src/lib/transactions/__tests__/ingest-redated-entry.test.ts,test,api,136,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_redated_entry.py
+src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,test,api,104,banking,banking.delta.13,done,delta b0b481b9d..f55bc8614 ported by banking.delta.13: services/api/src/api/tests/banking/test_ingest_stored_id_slices.py
 src/lib/transactions/__tests__/ingest.test.ts,test,api,3599,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +949/-309; services/api/src/api/tests/banking/test_ingest_lib.py, services/api/src/api/tests/banking/test_ingest_pipeline.py"
 src/lib/transactions/__tests__/invoice-combination.test.ts,test,api,235,banking,banking.api.18,todo,
 src/lib/transactions/__tests__/invoice-document-refusal.test.ts,test,api,45,banking,banking.api.18,todo,
@@ -10806,7 +10806,7 @@ src/lib/transactions/category-suggestions.ts,lib,api,580,banking,banking.api.07,
 src/lib/transactions/channel-twins.ts,lib,api,309,banking,banking.api.18,todo,
 src/lib/transactions/clearing-proposals.ts,lib,api,325,banking,banking.api.18,todo,
 src/lib/transactions/columns-v2.ts,lib,api,40,banking,banking.api.07,done,apps/web/src/lib/transactions/columns-v2.ts (verbatim; browser-only: the transactions page and inbox cards)
-src/lib/transactions/dedup-preview.ts,lib,api,161,banking,banking.api.07,delta,"delta b0b481b9d..f55bc8614: +118/-106; services/api/src/api/transactions/dedup_preview.py (preview_duplicates; ingest.ts' buildExistingTransactionMaps / consumeByExternalId ported early to api/transactions/ingest.py, external-id.ts' helpers to external_id.py). Its caller, the check-duplicates route, lands with import_export"
+src/lib/transactions/dedup-preview.ts,lib,api,161,banking,banking.api.07,done,"delta b0b481b9d..f55bc8614 ported early by banking.delta.13: services/api/src/api/transactions/dedup_preview.py (preview_ingest_dedup, preview_duplicates over ingest.py's decision). Its callers, the check-duplicates route and the v1 dry run, land with import_export and public_api"
 src/lib/transactions/deposit-split-booking.ts,lib,api,35,banking,banking.api.18,todo,
 src/lib/transactions/detail-columns.ts,lib,api,41,banking,banking.api.18,todo,
 src/lib/transactions/direct-booking-settings.ts,lib,api,29,banking,banking.api.18,done,ported early by banking.delta.03: services/api/src/api/transactions/direct_booking_settings.py
@@ -10825,7 +10825,7 @@ src/lib/transactions/inbox-underlag.ts,lib,api,685,banking,banking.api.08,done,d
 src/lib/transactions/ingest-feed.ts,lib,api,38,banking,banking.api.18,todo,
 src/lib/transactions/ingest-matcher.ts,lib,api,190,banking,banking.api.18,todo,
 src/lib/transactions/ingest-package-gate.ts,lib,api,74,banking,banking.api.18,todo,
-src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +1252/-694; services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py; isNotBooked and the value_date/end_to_end_id/provider_transaction_id/raw_document_id columns ported early by banking.delta.08"
+src/lib/transactions/ingest.ts,lib,api,1896,banking,banking.api.08,delta,"delta b0b481b9d..f55bc8614: +1252/-694; services/api/src/api/transactions/ingest.py (ingest_transactions; the maps by banking.api.07), behind api.transactions.service.ingest_transactions; the bank-route RPCs in services/api/src/api/open_banking/ingest_route.py; isNotBooked and the value_date/end_to_end_id/provider_transaction_id/raw_document_id columns ported early by banking.delta.08; the dedup half (ExistingTransactionMaps to isOtherBookingOfSameFeed, fetchStoredExternalIds, fetchStoredEnrichmentRows, the skipped report, no drift shadows) at the pin by banking.delta.13"
 src/lib/transactions/invoice-combination.ts,lib,api,262,banking,banking.api.18,todo,
 src/lib/transactions/invoice-document-refusal.ts,lib,api,53,banking,banking.api.18,done,ported early by banking.delta.02: services/api/src/api/transactions/invoice_document_refusal.py (tests/banking/test_customer_bank_match_libs.py)
 src/lib/transactions/invoice-match-side.ts,lib,api,20,banking,banking.api.18,done,ported early by banking.delta.09: services/api/src/api/transactions/invoice_match_side.py

@@ -6,8 +6,7 @@ transactions rows of the company. A booked row is one with a journal_entry_id (w
 TS's `journal_entry_id: 'je-1'`). The pagination case keeps its scenario (1000 stored filler rows ahead of the twin)
 although a direct query has no page cap.
 
-At the f55bc8614 pin the preview runs ingest's own decision (decideIngestRow), mirrors included; the two mirror cases
-are strict behind_pin on dedup-preview.ts (banking.delta.17, over ingest.ts of banking.delta.18).
+The preview runs ingest's own decision (decideIngestRow), mirrors included.
 """
 
 from datetime import date
@@ -18,14 +17,11 @@ from uuid import UUID, uuid4
 import pytest
 from api.models.user import User
 from api.tests.banking.conftest import insert_transaction, replica
-from api.tests.port_manifest import behind_pin
 from api.transactions.dedup_preview import preview_duplicates
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-mirror = behind_pin("files", "src/lib/transactions/dedup-preview.ts", "the preview runs decideIngestRow, with the cross-channel mirror")
 
 
 def make_preview_row(**overrides: Any) -> dict[str, Any]:
@@ -154,7 +150,6 @@ async def feed_twin(session: AsyncSession, company: UUID, user: User) -> None:
   )
 
 
-@mirror
 async def test_flags_a_cross_channel_mirror_twin_whose_description_does_not_bridge(session: AsyncSession, company: UUID, user: User) -> None:
   await feed_twin(session, company, user)
   raw = make_preview_row(description="TELENOR", import_source="csv_lunar")
@@ -165,7 +160,6 @@ async def test_flags_a_cross_channel_mirror_twin_whose_description_does_not_brid
   assert result["by_reason"] == {"external_id": 0, "content_bridge": 1}
 
 
-@mirror
 async def test_flags_a_re_import_of_a_seb_file_whose_rows_were_stored_under_the_lansforsakringar_id(session: AsyncSession, company: UUID, user: User) -> None:
   # crm#1491: the earlier import read the SEB file as Länsförsäkringar, so its rows (booked since) carry the Typ word as
   # description and another id.

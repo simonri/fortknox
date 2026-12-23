@@ -100,18 +100,6 @@ class IngestWorld:
     """A cash_accounts row of the company (the TS's cashAccountRows entry)."""
     return str(await insert_cash_account(self.session, self.company, ledger_account=ledger_account, currency=currency, iban=iban, **columns))
 
-  def widen(self, monkeypatch: pytest.MonkeyPatch, *dates: str) -> None:
-    """The TS's map mock served rows whatever the batch's date range; the real map queries are bounded by it. Read
-    the maps over the batch plus `dates`, so a stored twin just outside the range is served as the case served it."""
-    from api.transactions import ingest
-
-    real = ingest.build_existing_transaction_maps
-
-    async def widened(session: AsyncSession, company_id: Any, raw_transactions: Any, *rest: Any) -> Any:
-      return await real(session, company_id, [*raw_transactions, *({"date": d} for d in dates)], *rest)
-
-    monkeypatch.setattr(ingest, "build_existing_transaction_maps", widened)
-
   async def connection(self) -> str:
     return str(await insert_bank_connection(self.session, self.company, self.user.id))
 
@@ -208,13 +196,15 @@ async def refuse_insert(session: AsyncSession, message: str, errcode: str = "235
 
 
 @asynccontextmanager
-async def failing_statement(session: AsyncSession, needle: str, message: str = "boom") -> AsyncIterator[None]:
+async def failing_statement(session: AsyncSession, needle: str, message: str = "boom", errcode: str = "P0001") -> AsyncIterator[None]:
   """The TS's queued read `{ error: { message } }`: every statement containing `needle` is wrapped in a filter on an
   IMMUTABLE function that raises `message`, which the planner folds (and so raises) before reading a row. The caller
   sees a real driver error for that read alone."""
   fn = f"refuse_read_{uuid4().hex[:12]}"
   quoted = message.replace("'", "''")
-  await session.execute(text(f"CREATE FUNCTION {fn}() RETURNS boolean IMMUTABLE LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '{quoted}'; END $$"))
+  await session.execute(
+    text(f"CREATE FUNCTION {fn}() RETURNS boolean IMMUTABLE LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '{quoted}' USING ERRCODE = '{errcode}'; END $$")
+  )
   engine = _engine(session)
 
   def rewrite(_conn: Any, _cursor: Any, statement: str, parameters: Any, _context: Any, _many: bool) -> tuple[str, Any]:
