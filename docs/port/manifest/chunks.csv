@@ -538,7 +538,7 @@ banking.tests.05,banking,tests,2,10,3266,tests/pg/bank-rows-booked-twice.pg.test
 banking.tests.06,banking,tests,2,4,960,tests/pg/correction-meets-open-bank-row.pg.test.ts,tests/pg/transactions-is-booked.pg.test.ts,todo,
 billing.tests.02,billing,tests,5,2,373,tests/pg/building-tax-plan.pg.test.ts,tests/pg/rls-initplan-hot-tables.pg.test.ts,todo,
 bookkeeping.tests.04,bookkeeping,tests,1,10,3337,tests/pg/accrual-installment-commit.pg.test.ts,tests/pg/event-log-first-use-period-lock.pg.test.ts,done,10 of 10 file rows closed (5 by part 1; 5 by part 2); cases 91/93 (part 1: 49/51; part 2: 42/42 run); 1 grants case and 1 duplicate service_role case dropped; one case needs_stub api.reports.service.generate_trial_balance
-bookkeeping.tests.05,bookkeeping,tests,1,10,3172,tests/pg/fiscal-period-close-lock-owner.pg.test.ts,tests/pg/journal-entry-followups.pg.test.ts,todo,
+bookkeeping.tests.05,bookkeeping,tests,1,10,3172,tests/pg/fiscal-period-close-lock-owner.pg.test.ts,tests/pg/journal-entry-followups.pg.test.ts,done,10/10 files; part 1 (4) and part 2 (6)
 bookkeeping.tests.06,bookkeeping,tests,1,8,2906,tests/pg/journal-entry-verified-principal.pg.test.ts,tests/pg/redate-fiscal-period-ink3.pg.test.ts,todo,
 bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg.test.ts,tests/pg/voucher-vat-impact-shapes.pg.test.ts,todo,
 channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
