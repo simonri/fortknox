@@ -9183,7 +9183,7 @@
           "cash-accounts"
         ],
         "summary": "Create a manual bank account",
-        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee.",
+        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee. With kind 'card': a company card (f\u00f6retagskort)\non a liability account (2480-2489, 2890, 2894, 2896, 2899), the suggested one unless given; also owner/admin only.",
         "operationId": "create_cash_account",
         "responses": {
           "200": {

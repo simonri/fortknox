@@ -871,7 +871,7 @@ files,tests/pg/archive-cash-account.pg.test.ts,done,ported early by banking.delt
 tests,tests/pg/archive-cash-account.pg.test.ts,done,ported early by banking.delta.09: cases 10/10 (test_pg_archive_cash_account.py; the anon case is a context without a user)
 db_objects,function:archive_cash_account,done,ported by banking.delta.09: services/api/src/api/cash_accounts/manage.py archive_cash_account_rpc
 files,src/app/api/cash-accounts/__tests__/create-card-route.test.ts,done,ported early by banking.delta.09: services/api/src/api/tests/banking/test_cash_account_create_card_route.py
-tests,src/app/api/cash-accounts/__tests__/create-card-route.test.ts,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py and 1 guard case)
+tests,src/app/api/cash-accounts/__tests__/create-card-route.test.ts,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py; plus the it.each of 10 rows)
 stubs,api.cash_accounts.card_ledger.CARD_LEDGER_PATTERN,done,ported by banking.delta.09
 stubs,api.tax.service.is_swedish_holiday_iso,done,implemented ahead by banking.delta.09 over api.tax.swedish_holidays; tax.api.03 owns the rest of swedish-holidays.ts
 chunks,banking.delta.09,done,33 of 33 file rows closed in two parts

@@ -232,7 +232,7 @@ src/app/api/cash-accounts/[id]/__tests__/delete-route.test.ts,test,banking,10,16
 src/app/api/cash-accounts/[id]/__tests__/route.test.ts,test,banking,24,315,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 24/24 (test_cash_account_update_route.py)
 src/app/api/cash-accounts/[id]/archive/__tests__/route.test.ts,test,banking,8,152,todo,
 src/app/api/cash-accounts/[id]/primary/__tests__/route.test.ts,test,banking,10,163,done,cases 10/10 (test_cash_account_primary_route.py)
-src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py and 1 guard case)
+src/app/api/cash-accounts/__tests__/create-card-route.test.ts,test,banking,8,177,done,ported early by banking.delta.09: cases 8/8 (test_cash_account_create_card_route.py; plus the it.each of 10 rows)
 src/app/api/cash-accounts/__tests__/create-route.test.ts,test,banking,4,112,done,cases 4/4 (test_cash_account_create_and_payee_routes.py TestCreate)
 src/app/api/cash-accounts/ledger-suggestions/__tests__/route.test.ts,test,banking,6,168,todo,
 src/app/api/cash-accounts/payee-defaults/__tests__/route.test.ts,test,banking,8,145,done,cases 8/8 (test_cash_account_create_and_payee_routes.py TestPayeeDefaults)

@@ -6496,7 +6496,8 @@ export const listCashAccounts = <ThrowOnError extends boolean = false>(
  * Create a manual bank account
  *
  * Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency
- * unless one is given. Owner/admin only: it becomes a printable payee.
+ * unless one is given. Owner/admin only: it becomes a printable payee. With kind 'card': a company card (företagskort)
+ * on a liability account (2480-2489, 2890, 2894, 2896, 2899), the suggested one unless given; also owner/admin only.
  */
 export const createCashAccount = <ThrowOnError extends boolean = false>(
   options?: Options<CreateCashAccountData, ThrowOnError>,
