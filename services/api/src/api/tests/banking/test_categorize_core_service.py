@@ -646,9 +646,9 @@ class TestTheReverseChargeBoxAtAnAgentOrApiDoor:
     assert_refused(await door.call(SOFTWARE, tx_id, **API), SELLER_VAT, document_id=document_id, reason="not_confirmed")
 
   async def test_refuses_a_reverse_charge_when_the_underlag_cannot_be_read_never_taking_it_for_none(self, door: Service) -> None:
-    item_id, _ = await door.item({})
+    # The caller names no item, so the read that fails is the one of the items matched to the row.
     tx_id = await door.row()
-    input_ = {**SOFTWARE, "inbox_item_id": item_id, "reverse_charge_kind": "eu_services"}
+    input_ = {**SOFTWARE, "reverse_charge_kind": "eu_services"}
     async with failing_statement(door.core.session, "invoice_inbox_items", "timeout"):
       outcome = await door.call(input_, tx_id, on_booked="refuse", reverse_charge_box_param="reverse_charge_kind")
     assert_refused(outcome, "INTERNAL_ERROR")
