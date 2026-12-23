@@ -1,10 +1,13 @@
 """Port of src/lib/transactions/__tests__/ingest-package-gate.test.ts (6)."""
 
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from api.common.switches import _env
 from api.common.composition.ingest_matchers import INGEST_MATCHERS
 from api.companies.modules import packages_off
+from api.settings import Settings, settings
 from api.transactions.ingest_matcher import INGEST_POOL_OWNERS
 from api.transactions.ingest_package_gate import RUN_EVERY_MATCHER, gate_ingest_matchers, ingest_package_gating_enabled, read_ingest_package_gate
 
@@ -32,14 +35,25 @@ def ids(matchers: Any) -> list[str]:
 
 
 def test_gating_is_off_unless_the_variable_is_true_or_1(monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.delenv("FORTKNOX_INGEST_PACKAGE_GATING", raising=False)
+  monkeypatch.setattr(settings, "INGEST_PACKAGE_GATING", "")
   assert ingest_package_gating_enabled() is False
   for value in ("", "false", "0", "yes", "on"):
-    monkeypatch.setenv("FORTKNOX_INGEST_PACKAGE_GATING", value)
+    monkeypatch.setattr(settings, "INGEST_PACKAGE_GATING", value)
     assert ingest_package_gating_enabled() is False, value
   for value in ("true", "TRUE", "1", " true "):
-    monkeypatch.setenv("FORTKNOX_INGEST_PACKAGE_GATING", value)
+    monkeypatch.setattr(settings, "INGEST_PACKAGE_GATING", value)
     assert ingest_package_gating_enabled() is True, value
+
+
+@pytest.mark.parametrize("source", ["env_file", "environment"])
+def test_the_documented_variable_switches_gating_on(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, source: str) -> None:
+  monkeypatch.delenv("FORTKNOX_INGEST_PACKAGE_GATING", raising=False)
+  env_file = tmp_path / ".env"
+  env_file.write_text("FORTKNOX_INGEST_PACKAGE_GATING=true\n" if source == "env_file" else "")
+  if source == "environment":
+    monkeypatch.setenv("FORTKNOX_INGEST_PACKAGE_GATING", "true")
+  monkeypatch.setattr(_env, "settings", Settings(_env_file=env_file))  # ty: ignore[unknown-argument]
+  assert ingest_package_gating_enabled() is True
 
 
 @pytest.mark.asyncio

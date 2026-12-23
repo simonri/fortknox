@@ -516,8 +516,19 @@ async def test_continues_normally_when_booked_transaction_map_query_fails(world:
   assert result["duplicates"] == 0
 
 
-async def test_prices_a_foreign_row_at_its_date_rate_in_doubles(world: IngestWorld) -> None:
-  # The insert half of the FX case: amount_sek = Math.round(amount * rate * 100) / 100, and the rate's value and date.
+@pytest.mark.parametrize(
+  ("amount", "rate", "amount_sek"),
+  [(33.33, "11.5", "383.30"), (30, "10.9455", "328.37"), (-1.5, "11.23", "-16.85"), (-250.5, "11.05", "-2768.03")],
+)
+async def test_rounds_a_half_ore_conversion_away_from_zero(world: IngestWorld, amount: float, rate: str, amount_sek: str) -> None:
+  world.rate = {"currency": "EUR", "rate": Decimal(rate), "date": "2026-05-07"}
+  result = await world.ingest([make_raw(amount=amount, currency="EUR", date="2026-05-07")])
+  [row] = await world.inserted(result)
+  assert row["amount_sek"] == Decimal(amount_sek)
+
+
+async def test_prices_a_foreign_row_at_its_date_rate(world: IngestWorld) -> None:
+  # The insert half of the FX case: amount_sek = sekOfForeign(amount, rate), and the rate's value and date.
   world.rate = {"currency": "USD", "rate": Decimal("10.4567"), "date": "2026-05-06"}
   result = await world.ingest([make_raw(amount=-123.45, currency="USD", date="2026-05-07")])
   [row] = await world.inserted(result)

@@ -6,13 +6,13 @@ matcher runs for every company. A package that is winding down (something still 
 switch skips nothing.
 """
 
-import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.switches._env import process_env
 from api.common.zod import js_trim
 from api.companies.modules import packages_off
 from api.companies.modules.manifest import ModuleId
@@ -21,8 +21,8 @@ from api.transactions.ingest_matcher import IngestMatcher
 
 
 def ingest_package_gating_enabled() -> bool:
-  """Read per batch, from the environment. Off unless `true` or `1`."""
-  return js_trim(os.environ.get("FORTKNOX_INGEST_PACKAGE_GATING") or "").lower() in ("true", "1")
+  """Read per batch, from the settings. Off unless `true` or `1`."""
+  return js_trim(process_env(None).get("INGEST_PACKAGE_GATING") or "").lower() in ("true", "1")
 
 
 @dataclass(frozen=True, slots=True)

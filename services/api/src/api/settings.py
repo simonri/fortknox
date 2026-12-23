@@ -373,6 +373,8 @@ class Settings(BaseSettings):
   COUNTERPARTY_RESOLVER_MODE: str = ""
   # The vendor-logo cron fetches vendors' icons from their own websites. On for `1` or `true`; unset, no site is contacted.
   VENDOR_LOGOS_FETCH: str = ""
+  # Bank ingest skips the matchers of a switched-off package (api.transactions.ingest_package_gate). On for `1` or `true`.
+  INGEST_PACKAGE_GATING: str = ""
 
   # Rollout switches (api.common.switches), read at call time as Accounted read process.env (same names, FORTKNOX_
   # prefix). Per-company lists: unset or empty is nobody, `*` every company, else comma-separated company ids:

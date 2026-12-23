@@ -50,9 +50,10 @@ from api.common.shared_types import IngestOptions, IngestResult, IngestSkippedRo
 from api.common.zod import js_trim
 from api.companies import entity_type as entity_type_module
 from api.currency import riksbanken
+from api.currency.currency_utils import sek_of_foreign
 from api.invoices import service as invoices_service
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
-from api.money import from_double, js_round2, to_double
+from api.money import from_double, to_double
 from api.settings import Environment, settings
 from api.transactions import parts_apply, transaction_method
 from api.transactions.external_id import (
@@ -1137,7 +1138,7 @@ async def ingest_transactions(
 
     # 2. Insert (with the SEK conversion for foreign currencies).
     rate_info = exchange_rates_by_date.get(f"{raw.get('currency')}|{raw['date']}") if raw.get("currency") and raw.get("currency") != "SEK" else None
-    amount_sek = js_round2(to_double(_amount(raw["amount"])) * to_double(rate_info["rate"])) if rate_info else None
+    amount_sek = sek_of_foreign(_amount(raw["amount"]), rate_info["rate"]) if rate_info else None
     # A purchase made in another currency than the account's (the bank's enrichment): the instructed amount and currency
     # travel on any account; the bank's rate only on a SEK account, where exchange_rate has no Riksbanken meaning.
     raw_code = raw["currency"].upper() if raw.get("currency") else None

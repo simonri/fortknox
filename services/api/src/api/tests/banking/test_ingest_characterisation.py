@@ -19,6 +19,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.models.user import User
+from api.settings import settings
 from api.tests.banking.ingest_characterisation_world import (
   ARCIM_INVOICE,
   ARCIM_ORDER,
@@ -42,7 +43,7 @@ RAW_OPTIONS = {**OPTIONS, "rawInsertOnly": True}
 
 @pytest_asyncio.fixture
 async def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> CharacterisationWorld:
-  monkeypatch.delenv("FORTKNOX_INGEST_PACKAGE_GATING", raising=False)
+  monkeypatch.setattr(settings, "INGEST_PACKAGE_GATING", "")
   return CharacterisationWorld(session, company, user, monkeypatch)
 
 
@@ -417,7 +418,7 @@ def pass_line(recorded: Recording) -> tuple[list[str], Any]:
 class TestPackageGate:
   @pytest.fixture
   def gate(self, monkeypatch: pytest.MonkeyPatch) -> Any:
-    return lambda: monkeypatch.setenv("FORTKNOX_INGEST_PACKAGE_GATING", "true")
+    return lambda: monkeypatch.setattr(settings, "INGEST_PACKAGE_GATING", "true")
 
   @pytest.mark.parametrize(
     ("setup", "options"),

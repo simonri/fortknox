@@ -1074,3 +1074,4 @@ stubs,api.invoices.rot_rut_ingest_matchers.ROT_RUT_PAYOUT_SET_INGEST_MATCHER,don
 stubs,api.invoices.collections_ingest_matcher.COLLECTIONS_SWEEP_INGEST_MATCHER,done,ported by banking.delta.18
 stubs,files:src/lib/transactions/ingest.ts,done,ported by banking.delta.18
 chunks,banking.delta.18,done,all file rows closed
+env,INGEST_PACKAGE_GATING,done,"FORTKNOX_INGEST_PACKAGE_GATING (api.settings, read by api.transactions.ingest_package_gate), closed by banking.delta.18"
