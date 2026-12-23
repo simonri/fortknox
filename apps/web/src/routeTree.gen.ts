@@ -53,7 +53,6 @@ import { Route as AppCustomersIdRouteImport } from './routes/_app/customers/$id'
 import { Route as AppDimensionsIndexRouteImport } from './routes/_app/dimensions/index'
 import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensions/tagging'
 import { Route as AppExpensesIndexRouteImport } from './routes/_app/expenses/index'
-import { Route as AppExpensesNewRouteImport } from './routes/_app/expenses/new'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
 import { Route as AppInvoicesIndexRouteImport } from './routes/_app/invoices/index'
 import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices/new'
@@ -337,11 +336,6 @@ const AppDimensionsTaggingRoute = AppDimensionsTaggingRouteImport.update({
 const AppExpensesIndexRoute = AppExpensesIndexRouteImport.update({
   id: '/expenses/',
   path: '/expenses/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppExpensesNewRoute = AppExpensesNewRouteImport.update({
-  id: '/expenses/new',
-  path: '/expenses/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExtensionsIndexRoute = AppExtensionsIndexRouteImport.update({
@@ -714,7 +708,6 @@ export interface FileRoutesByFullPath {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
-  '/expenses/new': typeof AppExpensesNewRoute
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
@@ -823,7 +816,6 @@ export interface FileRoutesByTo {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
-  '/expenses/new': typeof AppExpensesNewRoute
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
@@ -935,7 +927,6 @@ export interface FileRoutesById {
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
-  '/_app/expenses/new': typeof AppExpensesNewRoute
   '/_app/invoices/new': typeof AppInvoicesNewRoute
   '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
@@ -1047,7 +1038,6 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
-    | '/expenses/new'
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
@@ -1156,7 +1146,6 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
-    | '/expenses/new'
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
@@ -1267,7 +1256,6 @@ export interface FileRouteTypes {
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
-    | '/_app/expenses/new'
     | '/_app/invoices/new'
     | '/_app/invoices/recurring'
     | '/_app/invoices/rot-rut'
@@ -1670,13 +1658,6 @@ declare module '@tanstack/react-router' {
       path: '/expenses'
       fullPath: '/expenses/'
       preLoaderRoute: typeof AppExpensesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/expenses/new': {
-      id: '/_app/expenses/new'
-      path: '/expenses/new'
-      fullPath: '/expenses/new'
-      preLoaderRoute: typeof AppExpensesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/extensions/': {
@@ -2211,7 +2192,6 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
-  AppExpensesNewRoute: typeof AppExpensesNewRoute
   AppInvoicesNewRoute: typeof AppInvoicesNewRoute
   AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
   AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
@@ -2281,7 +2261,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
-  AppExpensesNewRoute: AppExpensesNewRoute,
   AppInvoicesNewRoute: AppInvoicesNewRoute,
   AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
   AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,

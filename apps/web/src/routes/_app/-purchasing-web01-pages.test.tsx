@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { IntlProvider } from "use-intl";
@@ -12,8 +18,12 @@ import { Route as MileageRoute } from "@/routes/_app/mileage";
 
 /**
  * purchasing.web.01 (Accounted has no test rendering these pages): /expenses and /mileage mount against the API reads
- * that replaced their fetch('/api/...') calls and list what those reads return.
+ * that replaced their fetch('/api/...') calls and list what those reads return. purchasing.delta.01 adds the pages at
+ * f55bc8614: awaits_payout and the salary run on a claim, the receipt upload without the AI capability, the credit
+ * account per legal form and the push of trips to a payroll run.
  */
+
+const testState = vi.hoisted(() => ({ entityType: "aktiebolag", ai: true }));
 
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/extensions/api-fetch", () => ({
@@ -24,11 +34,11 @@ vi.mock("@/lib/extensions/api-fetch", () => ({
 vi.mock("@/contexts/CompanyContext", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/contexts/CompanyContext")>();
-  const value = {
+  const value = () => ({
     company: {
       id: "11111111-1111-4111-8111-111111111111",
       name: "Testbolaget AB",
-      entity_type: "aktiebolag",
+      entity_type: testState.entityType,
     },
     role: "owner",
     companies: [],
@@ -36,11 +46,12 @@ vi.mock("@/contexts/CompanyContext", async (importOriginal) => {
     team: null,
     isSandbox: false,
     capabilities: [],
-  };
+  });
   return {
     ...actual,
-    useCompany: () => value,
-    useCompanyOptional: () => value,
+    useCompany: value,
+    useCompanyOptional: value,
+    useCapability: () => testState.ai,
   };
 });
 vi.mock("@/components/auth/HrefLink", () => ({
@@ -69,6 +80,9 @@ const CLAIM = {
   expense_account: "5800",
   liability_account: "2893",
   status: "registered",
+  created_at: "2026-03-05T10:00:00+00:00",
+  awaits_payout: true,
+  salary_run: null,
   journal_entry_id: "je-1",
   document: null,
   batch: null,
@@ -118,7 +132,40 @@ function mount(Page: React.ComponentType) {
 afterEach(() => {
   cleanup();
   apiFetch.mockReset();
+  testState.entityType = "aktiebolag";
+  testState.ai = true;
 });
+
+function answer(overrides: Record<string, unknown> = {}) {
+  apiFetch.mockImplementation(
+    async (path: string) =>
+      new Response(JSON.stringify(overrides[path] ?? respond(path)), {
+        status: 200,
+      }),
+  );
+}
+
+async function open(route: { options: { component?: unknown } }) {
+  const Page = route.options.component as
+    | (React.ComponentType & { preload?: () => Promise<unknown> })
+    | undefined;
+  if (!Page) throw new Error("the route has no component");
+  await Page.preload?.();
+  mount(Page);
+}
+
+function sentTo(path: string): { method?: string; body?: unknown } | null {
+  const call = apiFetch.mock.calls.find(([p]) => String(p) === path);
+  return (call?.[1] as { method?: string; body?: unknown }) ?? null;
+}
+
+async function chooseFromMenu(label: string) {
+  const trigger = await screen.findByRole("button", {
+    name: sv.common.more_options,
+  });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: label }));
+}
 
 describe("/expenses", () => {
   it("lists the claims GET /expense-claims returns, with the outstanding sum per claimant", async () => {
@@ -155,6 +202,72 @@ describe("/expenses", () => {
     mount(Page);
     expect(await screen.findByText(sv.expense_claims.load_failed)).toBeTruthy();
   });
+
+  it("sums one person's claims awaiting payout, whatever case the name was typed in", async () => {
+    answer({
+      "/expense-claims": {
+        data: [
+          CLAIM,
+          { ...CLAIM, id: "c2", claimant_name: "anna ägare", amount_sek: 50 },
+          { ...CLAIM, id: "c3", amount_sek: 999, awaits_payout: false },
+        ],
+      },
+    });
+    await open(ExpensesRoute);
+    const owed = await screen.findByTitle(
+      sv.expense_claims.outstanding_select_hint,
+    );
+    expect(owed.textContent).toContain("Anna Ägare");
+    expect(owed.textContent).toMatch(/500\skr/);
+  });
+
+  it("links a claim on a salary run to that run and offers no payout for it", async () => {
+    answer({
+      "/expense-claims": {
+        data: [
+          {
+            ...CLAIM,
+            awaits_payout: false,
+            salary_run: { salary_run_id: "run-1", payment_date: "2026-03-25" },
+          },
+        ],
+      },
+    });
+    await open(ExpensesRoute);
+    await screen.findByText("Tågbiljett Göteborg");
+    expect(
+      document.querySelector('a[href="/salary/runs/run-1"]')?.textContent,
+    ).toMatch(/25/);
+    // Only the select-all box is left, with nothing to select.
+    const row = screen.getByText("Tågbiljett Göteborg").closest("tr");
+    expect(row?.querySelector('[role="checkbox"]')).toBeNull();
+  });
+
+  it("stores the receipt as a plain document for a company without the AI capability", async () => {
+    testState.ai = false;
+    answer({ "/documents": { data: { id: "doc-1" } } });
+    await open(ExpensesRoute);
+    await screen.findByText("Tågbiljett Göteborg");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: sv.expense_claims.new_claim })[0],
+    );
+    const input = await waitFor(() => {
+      const found = document.querySelector('input[type="file"]');
+      if (!found) throw new Error("no file input");
+      return found;
+    });
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["x"], "kvitto.pdf", { type: "application/pdf" })],
+      },
+    });
+    expect(
+      await screen.findByText(sv.expense_claims.upload_uploaded),
+    ).toBeTruthy();
+    expect(sentTo("/documents")?.method).toBe("POST");
+    const paths = apiFetch.mock.calls.map(([p]) => String(p));
+    expect(paths.some((p) => p.includes("/invoice-inbox/"))).toBe(false);
+  });
 });
 
 describe("/mileage", () => {
@@ -176,5 +289,85 @@ describe("/mileage", () => {
       ),
     );
     expect(screen.getByText(/Kontoret – Kunden i Borås/)).toBeTruthy();
+  });
+
+  it("says in the page that the trips could not load", async () => {
+    apiFetch.mockImplementation(
+      async () => new Response("{}", { status: 500 }),
+    );
+    await open(MileageRoute);
+    expect(await screen.findByText(sv.mileage.load_error)).toBeTruthy();
+  });
+
+  it.each([
+    ["enskild_firma", "2018"],
+    ["aktiebolag", "2820"],
+  ])("books %s owner trips against %s by default", async (form, account) => {
+    testState.entityType = form;
+    answer({
+      "/mileage/book": {
+        data: {
+          voucher_series: "A",
+          voucher_number: 1,
+          trip_count: 1,
+          total_amount: 105,
+        },
+      },
+    });
+    await open(MileageRoute);
+    await screen.findByText("Kundmöte");
+    await chooseFromMenu(sv.mileage.book_period);
+    fireEvent.click(
+      await screen.findByRole("button", { name: sv.mileage.confirm_book }),
+    );
+    await waitFor(() => expect(sentTo("/mileage/book")).not.toBeNull());
+    expect(
+      JSON.parse(String(sentTo("/mileage/book")?.body)).counter_account,
+    ).toBe(account);
+  });
+
+  it("pushes the drafts to the one open payroll run and its one employee", async () => {
+    answer({
+      "/salary/runs": {
+        data: [
+          {
+            id: "run-0",
+            period_year: 2026,
+            period_month: 2,
+            status: "booked",
+          },
+          { id: "run-1", period_year: 2026, period_month: 3, status: "draft" },
+        ],
+      },
+      "/salary/runs/run-1": {
+        data: {
+          employees: [
+            {
+              employee_id: "emp-1",
+              employee: { first_name: "Sam", last_name: "Anställd" },
+            },
+          ],
+        },
+      },
+      "/mileage/salary-push": { data: { trip_count: 1, total_amount: 105 } },
+    });
+    await open(MileageRoute);
+    await screen.findByText("Kundmöte");
+    await chooseFromMenu(sv.mileage.push_to_salary);
+    const confirm = await screen.findByRole("button", {
+      name: sv.mileage.confirm_push,
+    });
+    await waitFor(() =>
+      expect((confirm as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(confirm);
+    await waitFor(() => expect(sentTo("/mileage/salary-push")).not.toBeNull());
+    expect(
+      JSON.parse(String(sentTo("/mileage/salary-push")?.body)),
+    ).toMatchObject({
+      run_id: "run-1",
+      employee_id: "emp-1",
+      include_unassigned: true,
+    });
   });
 });
