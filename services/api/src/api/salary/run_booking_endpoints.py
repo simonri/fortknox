@@ -8,21 +8,30 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from api.bookkeeping.line_balance import line_balance
 from api.bookkeeping.service import bookkeeping_error_response, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_primary_bank_account
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
-from api.money import from_double, round_ore_double, to_double
+from api.money import to_double
 from api.salary.book_run import book_paid_salary_run
 from api.salary.correct_run import correct_salary_run
 from api.salary.payment_endpoints import js_json, payment_date_ahead_confirmed
 from api.salary.posted_run_entries import PostedSalaryEntriesReadError, load_posted_salary_run_entries
 from api.salary.router import router
-from api.salary.rows import attempt, json_row, json_rows
+from api.salary.rows import attempt, db_message, json_row, json_rows
 from api.salary.run_calculation import run_salary_calculation
-from api.salary.salary_entries import SalaryRunPartiallyBookedError, build_salary_run_entry_lines, salary_run_data_from_rows, salary_run_description
+from api.salary.salary_entries import (
+  SalaryRunPartiallyBookedError,
+  build_salary_run_entry_lines,
+  plan_run_vacation_remeasure,
+  salary_run_data_from_rows,
+  salary_run_description,
+  vacation_voucher_description,
+)
+from api.salary.vacation_liability_method import run_remeasures_vacation_liability
 
 NOT_BOOKED_MESSAGE = "Kan bara korrigera bokförda lönekörningar"
 PERIOD_CONFLICT_MESSAGE = "Det finns redan en aktiv lönekörning för denna period. Ta bort den först."
@@ -118,7 +127,7 @@ async def preview_run(ctx: RouteContext, run_id: str) -> Response:
     """
       SELECT to_jsonb(sre) || jsonb_build_object(
         'employee', (SELECT jsonb_build_object('employment_type', e.employment_type, 'default_dimensions', e.default_dimensions,
-                     'f_skatt_status', e.f_skatt_status) FROM employees e WHERE e.id = sre.employee_id),
+                     'personnel_category', e.personnel_category, 'f_skatt_status', e.f_skatt_status) FROM employees e WHERE e.id = sre.employee_id),
         'line_items', coalesce((SELECT jsonb_agg(to_jsonb(li) ORDER BY li.ctid) FROM salary_line_items li
                                 WHERE li.salary_run_employee_id = sre.id), '[]'::jsonb)
       ) AS row
@@ -128,32 +137,34 @@ async def preview_run(ctx: RouteContext, run_id: str) -> Response:
     """,
     {"id": run_id, "c": ctx.company_id},
   )
-  employees = [r["row"] for r in json_rows(employees_result)] if employees_result.error is None else []
+  # A failed read must not masquerade as "run without employees".
+  if employees_result.error is not None:
+    ctx.log.error("salary run preview: roster read failed", salaryRunId=run_id, message=db_message(employees_result.error))
+    return JSONResponse({"error": "Kunde inte läsa lönekörningens anställda"}, status_code=500)
+  employees = [r["row"] for r in json_rows(employees_result)]
+  # A run without employees is valid (the nolldeklaration month) and books nothing: the empty preview.
   if not employees:
-    return JSONResponse({"error": "Inga beräknade resultat: kör beräkning först"}, status_code=400)
+    return js_json({"data": {"balanced": True, "salaryEntry": None, "avgifterEntry": None, "vacationEntry": None, "pensionEntry": None}})
 
   desc = salary_run_description(run)
+  # Under 'remeasure' the vacation voucher is the semesterlöneskuld remeasurement the booking computes the same way, as
+  # of the payment date with this run counted as booked.
+  remeasure = run_remeasures_vacation_liability(run["calculation_params"])
+  remeasure_lines = (await plan_run_vacation_remeasure(ctx.session, ctx.company_id, run))["lines"] if remeasure else None
   built = build_salary_run_entry_lines(
-    salary_run_data_from_rows(run, employees), desc, await resolve_primary_bank_account(ctx.session, ctx.company_id, ctx.log)
+    salary_run_data_from_rows(run, employees), desc, await resolve_primary_bank_account(ctx.session, ctx.company_id, ctx.log), remeasure_lines
   )
 
   def to_entry(description: str, lines: list[dict[str, Any]]) -> dict[str, Any] | None:
     if all(to_double(li["debit_amount"]) == 0 and to_double(li["credit_amount"]) == 0 for li in lines):
       return None
-    debit = 0.0
-    credit = 0.0
-    for li in lines:
-      debit += to_double(li["debit_amount"])
-      credit += to_double(li["credit_amount"])
-    total_debit = round_ore_double(debit)
-    total_credit = round_ore_double(credit)
-    difference = round_ore_double(total_debit - total_credit)
-    return {"description": description, "lines": lines, "balanced": difference == 0, "difference": from_double(difference)}
+    balance = line_balance(lines)
+    return {"description": description, "lines": lines, "balanced": balance.balanced, "difference": balance.difference}
 
   entries = {
     "salaryEntry": to_entry(desc, built["salaryLines"]),
     "avgifterEntry": to_entry(f"{desc}: Arbetsgivaravgifter", built["avgifterLines"]),
-    "vacationEntry": to_entry(f"{desc}: Semesteravsättning", built["vacationLines"]),
+    "vacationEntry": to_entry(vacation_voucher_description(desc, remeasure), built["vacationLines"]) if built["vacationLines"] else None,
     "pensionEntry": to_entry(f"{desc}: Pensionsavsättning", built["pensionLines"]),
   }
   return js_json({"data": {"balanced": all(e is None or e["balanced"] for e in entries.values()), **entries}})

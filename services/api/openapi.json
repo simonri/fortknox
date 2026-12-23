@@ -19542,7 +19542,7 @@
           "salary"
         ],
         "summary": "One employee's payslip PDF in a salary run",
-        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member\nwho may write the run issues it on that download (section-snapshot); a viewer only reads.",
+        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who\nmay write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer\nlooking at that copy first: it renders what the employee would get and never issues the run, whoever asks.",
         "operationId": "get_run_payslip_pdf",
         "security": [
           {
@@ -19678,8 +19678,8 @@
         "tags": [
           "salary"
         ],
-        "summary": "Email every employee a secure link to their payslip",
-        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation).",
+        "summary": "Send the run's employees their payslips",
+        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the\nPDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`\n(employees.id, all on the run) limits the send to those employees (crm#1658).",
         "operationId": "send_run_payslips",
         "security": [
           {
@@ -21000,6 +21000,7 @@
           "salary"
         ],
         "summary": "Send a draft run to review",
+        "description": "draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,\nthe rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one\nwould be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.",
         "operationId": "review_run",
         "security": [
           {
@@ -21684,30 +21685,6 @@
         ],
         "summary": "Municipalities with their tax table numbers",
         "operationId": "kommuner",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/salary/tax-tables/lookup": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "Look up the tax withholding for an income",
-        "operationId": "lookup",
         "responses": {
           "200": {
             "description": "Successful Response",

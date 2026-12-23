@@ -2,7 +2,7 @@
 route.ts), the payslip PDF (runs/[id]/payslips/[employeeId]/pdf/route.ts), the public payslip link's PDF
 (src/app/api/payslip/[token]/pdf/route.ts) and the payslip send (runs/[id]/payslips/send/route.ts)."""
 
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import Request
@@ -15,19 +15,20 @@ from api.common.content_disposition import content_disposition
 from api.common.db.context import DBContext, set_session_context
 from api.common.db_error import db_error
 from api.common.errors import error_response_from_code
+from api.common.file_response import file_response
+from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.token_rate_limit import create_token_rate_limiter
+from api.common.zod import OMIT, ZodModel, ZString, min_len, safe_parse, uuid, zod_output
 from api.companies import capabilities
-from api.companies import context as companies_context
 from api.companies.entitlement_keys import CAPABILITY
 from api.postgres import DBSession
 from api.salary.payment_endpoints import js_json
 from api.salary.payslips import links
-from api.salary.payslips.build_payslip_data import build_payslip_data, parse_payslip_audience_param, payslip_file_name
+from api.salary.payslips.build_payslip_data import parse_payslip_audience_param, parse_payslip_preview_param
 from api.salary.payslips.links import is_valid_payslip_token_format
 from api.salary.payslips.load_payslip import PayslipLoadFailure, SectionsUnavailable, load_payslip, prepare_payslip
 from api.salary.payslips.payslip_pdf import render_payslip_pdf
-from api.salary.payslips.section_snapshot import issue_payslip_sections
 from api.salary.payslips.send import send_payslips
 from api.salary.router import router
 from api.salary.rows import attempt, json_row
@@ -42,10 +43,14 @@ async def get_run_underlag_pdf(ctx: RouteContext, run_id: str) -> Response:
   if not result["ok"]:
     return error_response_from_code(result["code"], ctx.log, request_id=ctx.request_id)
   pdf = await render_run_underlag_pdf(result["data"])
-  return Response(
-    pdf,
-    headers={"Content-Type": "application/pdf", "Content-Disposition": content_disposition("inline", salary_run_underlag_file_name(result["data"]))},
-  )
+  return file_response(pdf, filename=salary_run_underlag_file_name(result["data"]), content_type="application/pdf", disposition="inline")
+
+
+_LOAD_FAILURE_MESSAGES = {
+  "run_not_found": "Lönekörning hittades inte",
+  "employee_not_found": "Anställd hittades inte i lönekörningen",
+  "company_not_found": "Företag hittades inte",
+}
 
 
 def _sections_unavailable(ctx: RouteContext, cause: Any) -> Response:
@@ -61,39 +66,12 @@ def _sections_unavailable(ctx: RouteContext, cause: Any) -> Response:
   )
 
 
-async def load_payslip_sources(ctx: RouteContext, run_id: str, employee_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-  """The run (company-scoped) and the run employee with its employee embed and line items, `.single()` each."""
-  run_result = await attempt(
-    ctx.session, "SELECT * FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": run_id, "c": ctx.company_id}
-  )
-  run = json_row(run_result.rows[0]) if run_result.error is None and len(run_result.rows) == 1 else None
-  if run is None:
-    return None, None
-  sre_result = await attempt(
-    ctx.session,
-    """
-      SELECT to_jsonb(sre) || jsonb_build_object(
-        'employee', (SELECT jsonb_build_object('first_name', e.first_name, 'last_name', e.last_name, 'personnummer', e.personnummer,
-                     'personnummer_last4', e.personnummer_last4, 'employment_type', e.employment_type, 'tax_table_number', e.tax_table_number,
-                     'tax_column', e.tax_column, 'clearing_number', e.clearing_number, 'bank_account_number', e.bank_account_number)
-                     FROM employees e WHERE e.id = sre.employee_id),
-        'line_items', coalesce((SELECT jsonb_agg(to_jsonb(li) ORDER BY li.ctid) FROM salary_line_items li
-                                WHERE li.salary_run_employee_id = sre.id), '[]'::jsonb)
-      ) AS row
-      FROM salary_run_employees sre
-      WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.employee_id = CAST(CAST(:e AS text) AS uuid) AND sre.company_id = :c
-    """,
-    {"id": run_id, "e": employee_id, "c": ctx.company_id},
-  )
-  sre = sre_result.rows[0]["row"] if sre_result.error is None and len(sre_result.rows) == 1 else None
-  return run, sre
-
-
 @router.get("/salary/runs/{run_id}/payslips/{employee_id}/pdf", summary="One employee's payslip PDF in a salary run", response_model=None)
 @with_route_context("salary.run.payslip.pdf")
 async def get_run_payslip_pdf(request: Request, ctx: RouteContext, run_id: str, employee_id: str) -> Response:
-  """The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
-  who may write the run issues it on that download (section-snapshot); a viewer only reads."""
+  """The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who
+  may write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer
+  looking at that copy first: it renders what the employee would get and never issues the run, whoever asks."""
   audience_kind = parse_payslip_audience_param(request.query_params.get("audience"))
   if not audience_kind:
     return error_response_from_code(
@@ -104,48 +82,32 @@ async def get_run_payslip_pdf(request: Request, ctx: RouteContext, run_id: str, 
       message_en="Invalid payslip audience: use employer or employee.",
       details={"field": "audience"},
     )
-
-  run, sre = await load_payslip_sources(ctx, run_id, employee_id)
-  if run is None:
-    return JSONResponse({"error": "Lönekörning hittades inte"}, status_code=404)
-  if sre is None:
-    return JSONResponse({"error": "Anställd hittades inte i lönekörningen"}, status_code=404)
-  company_result = await attempt(ctx.session, "SELECT name, org_number FROM companies WHERE id = :c", {"c": ctx.company_id})
-  company = json_row(company_result.rows[0]) if company_result.error is None and len(company_result.rows) == 1 else None
-  if company is None:
-    return JSONResponse({"error": "Företag hittades inte"}, status_code=404)
-  emp = sre["employee"]
-  # The employer name follows the current company name, not the onboarding companies.name.
-  display_name = await companies_context.get_company_display_name(ctx.session, ctx.company_id)
-
-  audience: dict[str, Any] = {"kind": "employer"}
-  render_run = run
-  if audience_kind == "employee":
-    settings_result = await attempt(
-      ctx.session, "SELECT salary_payslip_show_employer_cost, salary_payslip_show_breakdown FROM company_settings WHERE company_id = :c", {"c": ctx.company_id}
+  preview = parse_payslip_preview_param(request.query_params.get("preview"))
+  if preview is None or (preview and audience_kind != "employee"):
+    return error_response_from_code(
+      "VALIDATION_ERROR",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv="Ogiltig förhandsvisning av lönespecifikationen",
+      message_en="Invalid payslip preview: use preview=1 together with audience=employee.",
+      details={"field": "preview"},
     )
-    # Fail closed: a failed read must not fall back to the defaults and print hidden sections.
-    if settings_result.error is not None:
-      return _sections_unavailable(ctx, settings_result.error)
-    section_settings = dict(settings_result.rows[0]) if len(settings_result.rows) == 1 else None
-    audience = {"kind": "employee", "settings": section_settings}
-    # Only a member who may write the run issues it; a viewer renders from the run as stored.
-    write_check = await require_write_permission(ctx.session, ctx.user.id, company_id=ctx.company_id)
-    if write_check.ok:
-      issued = await issue_payslip_sections(ctx.session, company_id=ctx.company_id, run=run, settings=section_settings)
-      if not issued.ok:
-        return _sections_unavailable(ctx, issued.error)
-      render_run = {**run, **issued.snapshot}
 
-  data = build_payslip_data(
-    run=render_run,
-    sre=sre,
-    employee=emp,
-    company={"name": display_name if display_name is not None else company["name"], "org_number": company["org_number"]},
-    audience=audience,
+  loaded = await load_payslip(ctx.session, company_id=ctx.company_id, salary_run_id=run_id, employee_id=employee_id)
+  if isinstance(loaded, PayslipLoadFailure):
+    if loaded.reason == "db_error":
+      return error_response_from_code("INTERNAL_ERROR", ctx.log, request_id=ctx.request_id, reason=str(db_error(loaded.error, "payslip load failed")))
+    return JSONResponse({"error": _LOAD_FAILURE_MESSAGES[loaded.reason]}, status_code=404)
+
+  # Only a member who may write the run issues it, and only when handing the copy out.
+  may_issue = (
+    audience_kind == "employee" and not preview and (await require_write_permission(ctx.session, ctx.user.id, company_id=ctx.company_id, role=ctx.role)).ok
   )
-  pdf = await render_payslip_pdf(data)
-  return Response(pdf, headers={"Content-Type": "application/pdf", "Content-Disposition": content_disposition("inline", payslip_file_name(run, emp))})
+  prepared = await prepare_payslip(ctx.session, loaded, company_id=ctx.company_id, audience=audience_kind, may_issue=may_issue)
+  if isinstance(prepared, SectionsUnavailable):
+    return _sections_unavailable(ctx, prepared.error)
+  pdf = await render_payslip_pdf(prepared.data)
+  return Response(pdf, headers={"Content-Type": "application/pdf", "Content-Disposition": content_disposition("inline", prepared.file_name)})
 
 
 # 20 requests per minute per token, process-local (same limiter as the calendar feed).
@@ -256,12 +218,44 @@ async def get_public_payslip_pdf(session: DBSession, token: str) -> Response:
   )
 
 
-@router.post("/salary/runs/{run_id}/payslips/send", summary="Email every employee a secure link to their payslip", response_model=None)
+class SendPayslipsBody(ZodModel):
+  channel: Literal["email", "kivra", "billo"] = OMIT
+  employee_ids: Annotated[list[Annotated[ZString, uuid()]], min_len(1)] = OMIT
+
+
+@router.post("/salary/runs/{run_id}/payslips/send", summary="Send the run's employees their payslips", response_model=None)
 @with_route_context("salary_run.payslips_send", require_write=True)
-async def send_run_payslips(ctx: RouteContext, run_id: str) -> Response:
+async def send_run_payslips(request: Request, ctx: RouteContext, run_id: str) -> Response:
   """Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
-  (lib: api.salary.payslips.send, shared with the v1 operation)."""
-  outcome = await send_payslips(ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log, salary_run_id=run_id)
+  (lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the
+  PDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`
+  (employees.id, all on the run) limits the send to those employees (crm#1658)."""
+
+  def invalid(field: str) -> Response:
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"field": field})
+
+  text = (await request.body()).decode("utf-8", errors="replace")
+  raw: Any = {}
+  if text.strip():
+    try:
+      raw = json_parse(text)
+    except (ValueError, RecursionError):
+      return invalid("body")
+  parsed = safe_parse(SendPayslipsBody, raw)
+  if parsed.error is not None:
+    path = parsed.error.issues[0].path
+    return invalid("employee_ids" if path and path[0] == "employee_ids" else "channel")
+  body = zod_output(parsed.data)
+
+  outcome = await send_payslips(
+    ctx.session,
+    company_id=ctx.company_id,
+    user_id=ctx.user.id,
+    log=ctx.log,
+    salary_run_id=run_id,
+    channel=body.get("channel"),
+    employee_ids=body.get("employee_ids"),
+  )
   if not outcome.ok:
     if outcome.code == "SALARY_PAYSLIPS_SEND_SANDBOX" and outcome.sandbox_response is not None:
       return outcome.sandbox_response
@@ -271,7 +265,7 @@ async def send_run_payslips(ctx: RouteContext, run_id: str) -> Response:
   if outcome.dry_run:
     return js_json({"data": outcome.preview})
   data = outcome.data or {}
-  body = {"sent": data["sent"], "skipped": data["skipped"], "total": data["total"]}
+  answer = {"sent": data["sent"], "skipped": data["skipped"], "total": data["total"]}
   if data["errors"]:
-    body = {"sent": data["sent"], "skipped": data["skipped"], "errors": data["errors"], "total": data["total"]}
-  return js_json({"data": body})
+    answer = {"sent": data["sent"], "skipped": data["skipped"], "errors": data["errors"], "total": data["total"]}
+  return js_json({"data": answer})

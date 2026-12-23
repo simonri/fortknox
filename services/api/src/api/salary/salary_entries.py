@@ -6,6 +6,7 @@ Computed on the TS's doubles; each line's amounts are the öre-rounded Decimal o
 credit_natural, or from_double of a roundOre / Math.round(x*100)/100), which js_stringify writes as the TS's number.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -27,6 +28,7 @@ from api.salary.declared_avgifter import compute_declared_avgifter_with_override
 from api.salary.lonevaxling import calculate_lone_vaxling_pension_provision
 from api.salary.rows import attempt, db_message, insert_many_returning, json_rows
 from api.salary.text_rows import is_text_row
+from api.salary.vacation_liability_remeasure import plan_vacation_liability_remeasure
 
 BENEFIT_TYPES = ("benefit_car", "benefit_housing", "benefit_meals", "benefit_wellness", "benefit_bike", "benefit_other")
 
@@ -360,9 +362,31 @@ def _build_pension_lines(run: dict[str, Any], desc: str, total_slp: float) -> li
   return lines
 
 
-def build_salary_run_entry_lines(run: dict[str, Any], desc: str, bank_account: str) -> dict[str, list[dict[str, Any]]]:
+def vacation_voucher_description(desc: str, remeasure: bool) -> str:
+  """The vacation verifikat's text: the accrual, or the remeasurement under 'remeasure'."""
+  return f"{desc}: Semesterlöneskuld" if remeasure else f"{desc}: Semesteravsättning"
+
+
+async def plan_run_vacation_remeasure(session: AsyncSession, company_id: Any, run: Mapping[str, Any]) -> dict[str, Any]:
+  """The remeasurement a run calculated under 'remeasure' books: as of its payment date, counting the run itself as
+  booked. Shared by the booking and the journal preview route, so the previewed vacation verifikat is the one that posts
+  on unchanged books."""
+  planned = await plan_vacation_liability_remeasure(session, company_id, run["payment_date"], in_flight_run_id=run["id"])
+  if not planned["ok"]:
+    raise SalaryEntriesError(
+      f"Ingen räkenskapsperiod täcker {run['payment_date']}, så semesterlöneskulden kan inte räknas om."
+      if planned["code"] == "VALIDATION_ERROR"
+      else "Semesterlöneskulden kunde inte räknas om. Försök igen."
+    )
+  return planned["data"]
+
+
+def build_salary_run_entry_lines(
+  run: dict[str, Any], desc: str, bank_account: str, vacation_remeasure_lines: list[dict[str, Any]] | None = None
+) -> dict[str, list[dict[str, Any]]]:
   """The four salary vouchers' lines: salary (on `bank_account`, the company's resolved bank account), avgifter,
-  vacation and pension (each empty when it has nothing to post)."""
+  vacation and pension (each empty when it has nothing to post). `vacation_remeasure_lines` are the remeasurement's
+  lines under 'remeasure' (plan_run_vacation_remeasure); absent, the vacation voucher books the accrual."""
   posting = _resolve_lone_vaxling_pension(run)
   employees = posting["employees"]
 
@@ -379,7 +403,11 @@ def build_salary_run_entry_lines(run: dict[str, Any], desc: str, bank_account: s
   return {
     "salaryLines": _build_salary_lines(posting, desc, bank_account),
     "avgifterLines": _build_avgifter_lines(posting, desc),
-    "vacationLines": _build_vacation_lines(posting, desc, total_vacation, total_vacation_avgifter) if total_vacation > 0 or total_vacation_avgifter > 0 else [],
+    "vacationLines": vacation_remeasure_lines
+    if vacation_remeasure_lines is not None
+    else _build_vacation_lines(posting, desc, total_vacation, total_vacation_avgifter)
+    if total_vacation > 0 or total_vacation_avgifter > 0
+    else [],
     "pensionLines": _build_pension_lines(posting, desc, total_slp) if total_pension > 0 else [],
   }
 

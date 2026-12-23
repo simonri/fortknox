@@ -33,6 +33,7 @@ from api.common.zod import zod_output
 from api.companies.org_number import company_redovisare
 from api.money import from_double, to_double
 from api.salary import payslip_lines, run_status_recall
+from api.salary.calculation_state import roster_rows_without_calculation, run_calculation_state
 from api.salary.delete_run import delete_draft_salary_run
 from api.salary.mark_paid import mark_salary_run_paid
 from api.salary.payment_endpoints import payment_date_ahead_confirmed
@@ -42,6 +43,7 @@ from api.salary.rows import attempt, json_row, json_rows, update_returning
 from api.salary.update_run import update_draft_salary_run
 
 RUN_NOT_FOUND = "Lönekörning hittades inte"
+NOT_DRAFT = "Lönekörningen måste vara i utkaststatus"
 
 _RUN_ID = {"run_id": "SALARY_RUN_NOT_FOUND"}
 _RUN_LINE = {**_RUN_ID, "line_id": "SALARY_LINE_NOT_FOUND"}
@@ -233,21 +235,58 @@ async def delete_run(ctx: RouteContext, run_id: str) -> Response:
 @router.post("/salary/runs/{run_id}/review", summary="Send a draft run to review", response_model=None)
 @with_route_context("salary.run.review", require_write=True)
 async def review_run(ctx: RouteContext, run_id: str) -> Response:
-  # The TS read relied on RLS for the company; here the read is scoped explicitly (PLAN §4.2). The error was not read.
-  employees = await attempt(
+  """draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,
+  the rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one
+  would be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal."""
+  scope = {"id": run_id, "c": ctx.company_id}
+  drafts = await attempt(
     ctx.session,
-    "SELECT e.first_name, e.last_name, e.f_skatt_status FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
-    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c",
-    {"id": run_id, "c": ctx.company_id},
+    "SELECT id, status, calculation_params FROM salary_runs WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c AND status = 'draft'",
+    scope,
   )
+  if drafts.error is not None or not drafts.rows:
+    return _error(NOT_DRAFT, 400)
+
+  # The error was not read: a failed roster read is an empty roster.
+  roster_result = await attempt(
+    ctx.session,
+    "SELECT sre.employee_id::text AS employee_id, sre.calculation_breakdown, e.first_name, e.last_name, e.f_skatt_status "
+    + "FROM salary_run_employees sre LEFT JOIN employees e ON e.id = sre.employee_id "
+    + "WHERE sre.salary_run_id = CAST(CAST(:id AS text) AS uuid) AND sre.company_id = :c ORDER BY sre.created_at, sre.ctid",
+    scope,
+  )
+  roster = [dict(r) for r in roster_result.rows] if roster_result.error is None else []
+
+  state = run_calculation_state(drafts.rows[0], roster)
+  if state == "not_calculated":
+    return error_response_from_code(
+      "SALARY_RUN_NOT_CALCULATED",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv="Lönekörningen är inte beräknad: beräkna den innan den skickas till granskning.",
+      message_en="The run has not been calculated: calculate it before sending it for review.",
+    )
+  if state == "stale":
+    names = [f"{r['first_name'] or ''} {r['last_name'] or ''}".strip() or r["employee_id"] for r in roster_rows_without_calculation(roster)]
+    listed = ", ".join(names)
+    return error_response_from_code(
+      "SALARY_RUN_NOT_CALCULATED",
+      ctx.log,
+      request_id=ctx.request_id,
+      message_sv=f"Beräkningen är inte aktuell för {listed}: beräkna om lönekörningen innan den skickas till granskning.",
+      message_en=f"The calculation is out of date for {listed}: recalculate the run before sending it for review.",
+      details={"employees": names},
+    )
+
   warnings = [
-    f"{emp['first_name']} {emp['last_name']}: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)"
-    for emp in (employees.rows if employees.error is None else [])
-    if emp.get("f_skatt_status") == "not_verified"
+    f"{r['first_name']} {r['last_name']}: F-skatt ej verifierad: 30% skatteavdrag och fulla avgifter tillämpas (f-skatt.md)"
+    for r in roster
+    if r["f_skatt_status"] == "not_verified"
   ]
+  # Optimistic lock on status='draft': a concurrent step that advanced the run since the read fails this write.
   updated = await update_returning(ctx.session, "salary_runs", {"status": "review"}, {"id": run_id, "company_id": ctx.company_id, "status": "draft"})
   if updated.error is not None or len(updated.rows) != 1:
-    return _error("Lönekörningen måste vara i utkaststatus", 400)
+    return _error(NOT_DRAFT, 400)
   body: dict[str, Any] = {"data": json_rows(updated)[0]}
   if warnings:
     body["warnings"] = warnings

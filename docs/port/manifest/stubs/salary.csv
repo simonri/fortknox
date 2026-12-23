@@ -23,3 +23,12 @@ web:apps/web/src/lib/digital-mailboxes/sending-status.ts fetchActiveSendingProvi
 api.cash_accounts.paying_account.resolve_paying_account,banking,salary.delta.02,"src/lib/payments/paying-account.ts:resolvePayingAccount,payingAccountMissingSv,payingAccountMissingEn,derivedBicWarningSv,payingAccountSummary (banking.api.17; api.salary.payment.build_payment_file falls back to the company_settings debtor on PortStub: delete _settings_debtor and its branch when it lands)"
 api.cash_accounts.initiating_party.resolve_bank_file_ids,banking,salary.delta.02,src/lib/payments/initiating-party.ts:resolveBankFileIds (banking.api.14; api.salary.payment.build_payment_file)
 api.cash_accounts.nordea.NORDEA_SIGNER_ID_MISSING_SV,banking,salary.delta.02,"src/lib/payments/nordea.ts:NORDEA_SIGNER_ID_MISSING_SV, NORDEA_AGREEMENT_ID_MISSING_SV (values)"
+api.salary.vacation_liability_remeasure.plan_vacation_liability_remeasure,salary,salary.delta.03,"src/lib/salary/vacation-liability-remeasure.ts:planVacationLiabilityRemeasure (salary.api.13; api.salary.salary_entries.plan_run_vacation_remeasure, reached only by a run calculated under 'remeasure', which run-calculation.ts first freezes in salary.delta.15)"
+api.notifications.digital_mailboxes.get_connection,channels,salary.delta.03,src/lib/digital-mailboxes/connections.ts:getConnection (api.salary.payslips.send_digital_mailbox)
+api.notifications.digital_mailboxes.is_active_sender,channels,salary.delta.03,src/lib/digital-mailboxes/sending-not-active.ts:isActiveSender
+api.notifications.digital_mailboxes.sending_not_active_refusal,channels,salary.delta.03,src/lib/digital-mailboxes/sending-not-active.ts:sendingNotActiveRefusal
+api.notifications.digital_mailboxes.personnummer12,channels,salary.delta.03,src/lib/digital-mailboxes/identifiers.ts:personnummer12
+api.notifications.digital_mailboxes.payslip_employer_contact,channels,salary.delta.03,src/lib/digital-mailboxes/identifiers.ts:payslipEmployerContact
+api.notifications.digital_mailboxes.phone_to_e164,channels,salary.delta.03,src/lib/digital-mailboxes/identifiers.ts:phoneToE164
+api.billing.service.billed_usage_kinds,billing,salary.delta.03,src/lib/usage/kinds.ts:billedUsageKinds (api.salary.payslips.send)
+api.billing.service.usage_gate_refusal,billing,salary.delta.03,src/lib/usage/gate.ts:usageGateRefusal (api.salary.payslips.send)

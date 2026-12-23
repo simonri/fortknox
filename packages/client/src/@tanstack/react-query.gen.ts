@@ -393,7 +393,6 @@ import {
   listWorkedHours,
   lockFiscalPeriod,
   logout,
-  lookup,
   makePrimary,
   manifest,
   markInvoicePaid,
@@ -1219,7 +1218,6 @@ import type {
   LockFiscalPeriodData,
   LockFiscalPeriodError,
   LogoutData,
-  LookupData,
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
@@ -17725,8 +17723,9 @@ export const getRunPayslipPdfQueryKey = (
 /**
  * One employee's payslip PDF in a salary run
  *
- * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
- * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who
+ * may write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer
+ * looking at that copy first: it renders what the employee would get and never issues the run, whoever asks.
  */
 export const getRunPayslipPdfOptions = (
   options: Options<GetRunPayslipPdfData>,
@@ -17815,10 +17814,12 @@ export const getPublicPayslipPdfOptions = (
   });
 
 /**
- * Email every employee a secure link to their payslip
+ * Send the run's employees their payslips
  *
  * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
- * (lib: api.salary.payslips.send, shared with the v1 operation).
+ * (lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the
+ * PDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`
+ * (employees.id, all on the run) limits the send to those employees (crm#1658).
  */
 export const sendRunPayslipsMutation = (
   options?: Partial<Options<SendRunPayslipsData>>,
@@ -18611,6 +18612,10 @@ export const updateRunMutation = (
 
 /**
  * Send a draft run to review
+ *
+ * draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,
+ * the rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one
+ * would be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.
  */
 export const reviewRunMutation = (
   options?: Partial<Options<ReviewRunData>>,
@@ -19014,31 +19019,6 @@ export const kommunerOptions = (options?: Options<KommunerData>) =>
       return data;
     },
     queryKey: kommunerQueryKey(options),
-  });
-
-export const lookupQueryKey = (options?: Options<LookupData>) =>
-  createQueryKey("lookup", options);
-
-/**
- * Look up the tax withholding for an income
- */
-export const lookupOptions = (options?: Options<LookupData>) =>
-  queryOptions<
-    unknown,
-    DefaultError,
-    unknown,
-    ReturnType<typeof lookupQueryKey>
-  >({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await lookup({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: lookupQueryKey(options),
   });
 
 export const statusQueryKey = (options?: Options<StatusData>) =>

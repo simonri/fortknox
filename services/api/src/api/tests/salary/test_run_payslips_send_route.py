@@ -1,9 +1,10 @@
-"""Port of src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts (13 cases).
+"""Port of src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts (22 cases).
 
 The TS mocked the email service, the brand sender, the sandbox guard, hasCapability and rotateLinkForEmployee, and
 queued the run, company, roster, switches and snapshot reads. Here the email service, the brand sender and the
 capability answer are faked the same way; the run, roster, links, deliveries and the section snapshot are rows, and
-the link is rotated for real (the case reads its hash back instead of a fixed token)."""
+the link is rotated for real (the case reads its hash back instead of a fixed token). The mailbox half
+(send_digital_mailbox) and the usage gate are faked, as the TS did."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +18,7 @@ from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.salary.payslips import send as send_module
+from api.salary.payslips import send_digital_mailbox
 from api.salary.payslips.links import hash_payslip_token
 from api.tests.banking.conftest import replica
 from api.tests.ledger import owner_fakes as ledger_fakes
@@ -91,6 +93,13 @@ async def employee_on(session: AsyncSession, user: User, company: UUID, run_id: 
   eid = await insert_employee(session, company, user.id, first_name="Anna", last_name="A", email=email)
   await insert_run_employee(session, company, run_id, eid)
   return eid
+
+
+async def two_on(session: AsyncSession, user: User, company: UUID, run_id: UUID) -> tuple[UUID, UUID]:
+  anna = await employee_on(session, user, company, run_id, "anna@example.test")
+  bo = await insert_employee(session, company, user.id, personnummer="199001011002", first_name="Bo", last_name="B", email="bo@example.test")
+  await insert_run_employee(session, company, run_id, bo)
+  return anna, bo
 
 
 async def deliveries(session: AsyncSession, run_id: UUID) -> list[Any]:
@@ -280,3 +289,155 @@ class TestPayslipSectionsFixedAtFirstSend:
     res = await client.post(URL.format(run_id))
     assert res.status_code == 200
     assert (await row(session, "salary_runs", run_id))["payslip_sections_issued_at"] is None
+
+
+@dataclass
+class Mailbox:
+  block: dict[str, Any] | None
+  delivered: list[dict[str, Any]]
+  sends: list[dict[str, Any]]
+  gate: dict[str, Any] | None
+  gate_calls: list[tuple[Any, str, int]]
+  billed: set[str]
+
+
+class TestDigitalMailboxChannel:
+  @pytest.fixture
+  def mailbox(self, monkeypatch: pytest.MonkeyPatch) -> Mailbox:
+    m = Mailbox(block=None, delivered=[], sends=[], gate=None, gate_calls=[], billed=set())
+
+    async def block(_session: Any, _company: Any, _provider: str) -> dict[str, Any] | None:
+      return m.block
+
+    async def deliver(_session: Any, **kwargs: Any) -> list[dict[str, Any]]:
+      m.sends.append(kwargs)
+      return m.delivered
+
+    async def gate(_session: Any, company_id: Any, kind: str, *, requested: int = 1) -> dict[str, Any] | None:
+      m.gate_calls.append((company_id, kind, requested))
+      return m.gate
+
+    monkeypatch.setattr(send_digital_mailbox, "payslip_mailbox_block", block)
+    monkeypatch.setattr(send_digital_mailbox, "deliver_payslips_to_mailbox", deliver)
+    monkeypatch.setattr(send_module.billing, "usage_gate_refusal", gate)
+    monkeypatch.setattr(send_module.billing, "billed_usage_kinds", lambda: m.billed)
+    return m
+
+  async def test_stops_a_kivra_run_at_what_the_month_includes_counting_everyone_on_the_run(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World, mailbox: Mailbox
+  ) -> None:
+    mailbox.billed = {"kivra_send"}
+    mailbox.gate = {
+      "code": "USAGE_LIMIT_REACHED",
+      "details": {"kind": "kivra_send", "period": "2026-11", "used": 0, "included": 0, "requested": 2, "unit_price_ore": 300},
+      "messageSv": "Utskick till Kivra kostar 3,00 kr st och faktureras i efterskott.",
+    }
+    run_id = await approved_run(session, user, company)
+    await two_on(session, user, company, run_id)
+    res = await client.post(URL.format(run_id), json={"channel": "kivra"})
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert (error["code"], error["details"]["included"], error["details"]["unit_price_ore"]) == ("USAGE_LIMIT_REACHED", 0, 300)
+    assert error["message"] == mailbox.gate["messageSv"]
+    assert mailbox.gate_calls == [(company, "kivra_send", 2)]
+    assert mailbox.sends == []
+    assert world.email.calls == []
+
+  async def test_never_asks_the_gate_about_a_channel_that_is_not_billed(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World, mailbox: Mailbox
+  ) -> None:
+    mailbox.billed = {"kivra_send"}
+    run_id = await approved_run(session, user, company)
+    eid = await employee_on(session, user, company, run_id, "anna@example.test")
+    mailbox.delivered = [{"employee_id": str(eid), "status": "sent", "error": None}]
+    assert (await client.post(URL.format(run_id), json={"channel": "billo"})).status_code == 200
+    assert mailbox.gate_calls == []
+    assert len(mailbox.sends) == 1
+
+  async def test_returns_400_for_an_unknown_channel(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World) -> None:
+    run_id = await approved_run(session, user, company)
+    for body in (b'{"channel": "fax"}', b'{"channel": null}', b"[]"):
+      res = await client.post(URL.format(run_id), content=body)
+      assert res.status_code == 400
+      assert res.json()["error"]["details"] == {"field": "channel"}
+
+  async def test_refuses_a_mailbox_channel_whose_sending_is_not_active_saying_where_it_stands(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World, mailbox: Mailbox
+  ) -> None:
+    message = "Utskick via Billo är påslaget men väntar på att Billo godkänner det: företaget skickar redan via Billo."
+    mailbox.block = {"code": "DIGITAL_MAILBOX_SENDING_NOT_ACTIVE", "details": {"state": "pending"}, "messageSv": message, "messageEn": "Waits for Billo."}
+    run_id = await approved_run(session, user, company)
+    res = await client.post(URL.format(run_id), json={"channel": "billo"})
+    assert res.status_code == 409
+    error = res.json()["error"]
+    assert (error["code"], error["details"]) == ("DIGITAL_MAILBOX_SENDING_NOT_ACTIVE", {"channel": "billo", "state": "pending"})
+    assert error["message"] == message
+    assert mailbox.sends == []
+
+  async def test_sends_to_the_mailbox_first_and_emails_a_link_only_to_whoever_it_did_not_reach(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World, mailbox: Mailbox
+  ) -> None:
+    run_id = await approved_run(session, user, company)
+    anna, bo = await two_on(session, user, company, run_id)
+    mailbox.delivered = [
+      {"employee_id": str(anna), "status": "sent", "error": None},
+      {"employee_id": str(bo), "status": "failed", "error": "provider down"},
+    ]
+    res = await client.post(URL.format(run_id), json={"channel": "billo"})
+    assert res.status_code == 200
+    assert (res.json()["data"]["sent"], res.json()["data"]["total"]) == (2, 2)
+    [asked] = mailbox.sends
+    assert (asked["company_id"], asked["user_id"], asked["provider"], asked["salary_run_id"]) == (company, user.id, "billo", str(run_id))
+    assert asked["period"] == {"year": 2026, "month": 6, "paymentDate": "2026-06-25"}
+    # The personnummer the mailbox is addressed by is read for this channel only.
+    assert all(e["employee"]["personnummer"] for e in asked["employees"])
+    assert [m.to for m in world.email.calls] == ["bo@example.test"]
+
+
+class TestEmployeeIds:
+  """crm#1658: hourly staff paid early in the month and monthly staff on the 26th each get theirs on their own payout day."""
+
+  async def test_emails_only_the_named_employee_and_rotates_only_their_link(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World
+  ) -> None:
+    run_id = await approved_run(session, user, company)
+    _anna, bo = await two_on(session, user, company, run_id)
+    res = await client.post(URL.format(run_id), json={"employee_ids": [str(bo)]})
+    assert res.status_code == 200
+    assert (res.json()["data"]["sent"], res.json()["data"]["total"]) == (1, 1)
+    assert [m.to for m in world.email.calls] == ["bo@example.test"]
+    links = (await session.execute(text("SELECT employee_id FROM salary_payslip_links WHERE salary_run_id = :r"), {"r": run_id})).scalars().all()
+    assert list(links) == [bo]
+
+  async def test_without_employee_ids_still_emails_everyone_on_the_run(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World
+  ) -> None:
+    run_id = await approved_run(session, user, company)
+    await two_on(session, user, company, run_id)
+    res = await client.post(URL.format(run_id), json={})
+    assert res.status_code == 200
+    assert (res.json()["data"]["sent"], res.json()["data"]["total"]) == (2, 2)
+    assert len(world.email.calls) == 2
+
+  async def test_refuses_an_id_not_on_the_run_sending_nothing(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, world: World
+  ) -> None:
+    run_id = await approved_run(session, user, company)
+    anna, _bo = await two_on(session, user, company, run_id)
+    stranger = "33333333-3333-4333-8333-333333333333"
+    res = await client.post(URL.format(run_id), json={"employee_ids": [str(anna), stranger]})
+    assert res.status_code == 400
+    error = res.json()["error"]
+    assert (error["code"], error["details"]) == ("SALARY_PAYSLIPS_EMPLOYEE_NOT_ON_RUN", {"employee_ids": [stranger]})
+    assert world.email.calls == []
+    assert await count(session, "SELECT count(*) FROM salary_payslip_links WHERE salary_run_id = :r", r=run_id) == 0
+
+  @pytest.mark.parametrize(
+    "ids", [pytest.param([], id="empty"), pytest.param(["emp-1"], id="no uuid"), pytest.param("11111111-1111-4111-8111-111111111111", id="no array")]
+  )
+  async def test_returns_400_on_malformed_employee_ids(self, client: httpx.AsyncClient, company: UUID, world: World, ids: Any) -> None:
+    # Before the run is read: an unknown run id does not turn it into a 404.
+    res = await client.post(URL.format("00000000-0000-0000-0000-000000000001"), json={"employee_ids": ids})
+    assert res.status_code == 400
+    assert (res.json()["error"]["code"], res.json()["error"]["details"]["field"]) == ("VALIDATION_ERROR", "employee_ids")
+    assert world.email.calls == []

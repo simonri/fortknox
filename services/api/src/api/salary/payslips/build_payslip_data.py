@@ -30,6 +30,16 @@ def parse_payslip_audience_param(value: str | None) -> str | None:
   return None
 
 
+def parse_payslip_preview_param(value: str | None) -> bool | None:
+  """`?preview=`: the employer looking at the employee copy before handing it out, which never issues the run. Absent
+  is no preview; anything but the listed values is None, so the route can refuse it."""
+  if value is None or value in ("", "0", "false"):
+    return False
+  if value in ("1", "true"):
+    return True
+  return None
+
+
 def issued_payslip_sections(run: dict[str, Any] | None) -> dict[str, bool] | None:
   """The sections fixed on a run when its payslips were issued, or None before that."""
   if not run or not run.get("payslip_sections_issued_at"):

@@ -13662,20 +13662,6 @@ export type KommunerResponses = {
   200: unknown;
 };
 
-export type LookupData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/salary/tax-tables/lookup";
-};
-
-export type LookupResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type StatusData = {
   body?: never;
   path?: never;

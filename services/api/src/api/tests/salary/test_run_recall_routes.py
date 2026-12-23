@@ -1,21 +1,21 @@
-"""Port of src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts (8 cases): POST /salary/runs/{id}/unapprove.
+"""Port of src/app/api/salary/runs/[id]/unapprove/__tests__/route.test.ts (13 cases): POST /salary/runs/{id}/unapprove.
 The revert route had no test of its own; two cases pin its transition and refusal.
 
 sessionFailureResponse is the agent stub; the ledger owner fake (its TS body) answers while the stub raises. The
 emitted event is captured from the real bus.
 """
 
-from typing import Any
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
 import pytest
 from api.agent import service as agent_service
-from api.events.bus import event_bus
 from api.models.user import User
 from api.tests.ledger import owner_fakes as ledger_fakes
-from api.tests.salary.conftest import anonymous, count, insert_row, insert_run, row, skip_writes
+from api.tests.salary.conftest import anonymous, count, insert_row, insert_run, rename_table, row, skip_writes
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -26,20 +26,7 @@ def _session_failure(monkeypatch: pytest.MonkeyPatch) -> None:
   ledger_fakes.fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", ledger_fakes.session_failure_response)
 
 
-@pytest.fixture
-def emitted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  events: list[dict[str, Any]] = []
-  original = event_bus.emit
-
-  async def emit(evt: Any, *, session: Any) -> None:
-    events.append({"type": evt.type, "payload": evt.payload.to_wire()})
-    await original(evt, session=session)
-
-  monkeypatch.setattr(event_bus, "emit", emit)
-  return events
-
-
-async def agi(session: AsyncSession, company: UUID, user: User, run_id: UUID, status: str) -> UUID:
+async def agi(session: AsyncSession, company: UUID, user: User, run_id: UUID, status: str, month: int = 7) -> UUID:
   return await insert_row(
     session,
     "agi_declarations",
@@ -48,7 +35,7 @@ async def agi(session: AsyncSession, company: UUID, user: User, run_id: UUID, st
       "user_id": user.id,
       "salary_run_id": run_id,
       "period_year": 2026,
-      "period_month": 7,
+      "period_month": month,
       "xml_content": "<x/>",
       "individuppgifter": "[]",
       "status": status,
@@ -84,11 +71,56 @@ class TestUnapprove:
     assert "Skatteverket" in res.json()["error"]["message"]
     assert emitted == []
 
+  async def test_refuses_with_500_and_writes_nothing_when_the_agi_declaration_read_fails(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, emitted: list
+  ) -> None:
+    """accounted#58: whether the AGI is filed is unknown, so the recall refuses."""
+    run_id = await insert_run(session, company, user.id, status="approved")
+    await rename_table(session, "agi_declarations")
+    res = await client.post(f"/salary/runs/{run_id}/unapprove")
+    assert res.status_code == 500
+    assert res.json()["error"]["code"] == "SALARY_RUN_UNAPPROVE_FAILED"
+    assert (await row(session, "salary_runs", run_id))["status"] == "approved"
+    assert emitted == []
+
+  async def test_returns_409_when_any_of_several_agi_declarations_is_filed(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await insert_run(session, company, user.id, status="approved")
+    await agi(session, company, user, run_id, "generated")
+    await agi(session, company, user, run_id, "pending_signature", month=8)
+    res = await client.post(f"/salary/runs/{run_id}/unapprove")
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "SALARY_RUN_UNAPPROVE_AGI_FILED"
+    assert (await row(session, "salary_runs", run_id))["status"] == "approved"
+
+  async def test_recalls_a_run_with_several_unfiled_declarations_and_deletes_none(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    run_id = await insert_run(session, company, user.id, status="approved")
+    await agi(session, company, user, run_id, "generated")
+    await agi(session, company, user, run_id, "generated", month=8)
+    assert (await client.post(f"/salary/runs/{run_id}/unapprove")).status_code == 200
+    assert await count(session, "SELECT count(*) FROM agi_declarations WHERE salary_run_id = :r", r=run_id) == 2
+
+  async def test_returns_409_when_a_bank_payment_of_the_run_is_live(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id, status="approved")
+    # salary_run_recall_guard_bank_payments' refusal; the guard itself is pinned by its integrity test.
+    await session.execute(
+      text(
+        "CREATE FUNCTION pg_temp.in_bank() RETURNS trigger LANGUAGE plpgsql AS "
+        + "$$ BEGIN RAISE EXCEPTION 'salary run has bank payments' USING ERRCODE = 'check_violation', HINT = 'salary_run_in_bank_payment'; END $$"
+      )
+    )
+    await session.execute(text("CREATE TRIGGER in_bank BEFORE UPDATE ON salary_runs FOR EACH ROW EXECUTE FUNCTION pg_temp.in_bank()"))
+    res = await client.post(f"/salary/runs/{run_id}/unapprove")
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "SALARY_RUN_IN_BANK_PAYMENT"
+    assert "Lönen betalas via banken" in res.json()["error"]["message"]
+
   async def test_returns_409_when_the_run_is_stamped_agi_submitted_at(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
-    from datetime import UTC, datetime
-
     run_id = await insert_run(session, company, user.id, status="approved", agi_submitted_at=datetime(2026, 7, 1, 10, tzinfo=UTC))
     assert (await client.post(f"/salary/runs/{run_id}/unapprove")).status_code == 409
 
@@ -134,6 +166,21 @@ class TestUnapprove:
     assert emitted[0]["type"] == "salary_run.approval_reverted"
     assert emitted[0]["payload"]["deletedAgiDeclarationId"] == str(agi_id)
     assert await count(session, "SELECT count(*) FROM agi_declarations WHERE id = :id", id=agi_id) == 0
+
+  async def test_keeps_a_correction_runs_unfiled_declaration(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, emitted: list
+  ) -> None:
+    """It is the period's row, taken over from the original, and carries its tax payment tracking."""
+    run_id = await insert_run(session, company, user.id, status="approved", is_correction=True, agi_generated_at=datetime(2026, 7, 1, 10, tzinfo=UTC))
+    agi_id = await agi(session, company, user, run_id, "generated")
+    res = await client.post(f"/salary/runs/{run_id}/unapprove")
+    assert res.status_code == 200
+    assert res.json()["data"]["status"] == "review"
+    assert await count(session, "SELECT count(*) FROM agi_declarations WHERE id = :id", id=agi_id) == 1
+    # Cleared, so the panel and the submit regenerate its XML.
+    assert (await row(session, "salary_runs", run_id))["agi_generated_at"] is None
+    assert emitted[0]["type"] == "salary_run.approval_reverted"
+    assert emitted[0]["payload"]["deletedAgiDeclarationId"] is None
 
 
 class TestRevert:

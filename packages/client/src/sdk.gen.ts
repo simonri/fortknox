@@ -976,8 +976,6 @@ import type {
   LockFiscalPeriodResponses,
   LogoutData,
   LogoutResponses,
-  LookupData,
-  LookupResponses,
   MakePrimaryData,
   MakePrimaryErrors,
   MakePrimaryResponses,
@@ -12321,8 +12319,9 @@ export const getRunUnderlagPdf = <ThrowOnError extends boolean = false>(
 /**
  * One employee's payslip PDF in a salary run
  *
- * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member
- * who may write the run issues it on that download (section-snapshot); a viewer only reads.
+ * The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who
+ * may write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer
+ * looking at that copy first: it renders what the employee would get and never issues the run, whoever asks.
  */
 export const getRunPayslipPdf = <ThrowOnError extends boolean = false>(
   options: Options<GetRunPayslipPdfData, ThrowOnError>,
@@ -12383,10 +12382,12 @@ export const getPublicPayslipPdf = <ThrowOnError extends boolean = false>(
   >({ url: "/payslip/{token}/pdf", ...options });
 
 /**
- * Email every employee a secure link to their payslip
+ * Send the run's employees their payslips
  *
  * Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log
- * (lib: api.salary.payslips.send, shared with the v1 operation).
+ * (lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the
+ * PDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`
+ * (employees.id, all on the run) limits the send to those employees (crm#1658).
  */
 export const sendRunPayslips = <ThrowOnError extends boolean = false>(
   options: Options<SendRunPayslipsData, ThrowOnError>,
@@ -12920,6 +12921,10 @@ export const updateRun = <ThrowOnError extends boolean = false>(
 
 /**
  * Send a draft run to review
+ *
+ * draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,
+ * the rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one
+ * would be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.
  */
 export const reviewRun = <ThrowOnError extends boolean = false>(
   options: Options<ReviewRunData, ThrowOnError>,
@@ -13190,18 +13195,6 @@ export const kommuner = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<KommunerResponses, unknown, ThrowOnError>({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/salary/tax-tables/kommuner",
-    ...options,
-  });
-
-/**
- * Look up the tax withholding for an income
- */
-export const lookup = <ThrowOnError extends boolean = false>(
-  options?: Options<LookupData, ThrowOnError>,
-): RequestResult<LookupResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<LookupResponses, unknown, ThrowOnError>({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/salary/tax-tables/lookup",
     ...options,
   });
 
