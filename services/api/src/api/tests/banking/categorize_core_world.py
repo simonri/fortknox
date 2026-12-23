@@ -14,17 +14,30 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.bookkeeping.service import TransactionMissingSekValueError
 from api.events.bus import event_bus
 from api.models.user import User
 from api.public_v1 import service as public_v1
 from api.tests.banking.categorize_fakes import install_invoicing_fakes, posted_entry, set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.port_manifest import behind_pin
 from api.transactions import booking_duplicate
 from api.transactions import categorize_core as core_module
 from sqlalchemy.ext.asyncio import AsyncSession
 
-__all__ = ["Core", "core", "set_settings", "tx"]
+__all__ = ["Core", "behind_categorize_core", "core", "missing_sek_value_error", "set_settings", "tx"]
+
+
+def behind_categorize_core(reason: str) -> pytest.MarkDecorator:
+  """A case of the pin whose subject lands with the rest of categorize-core.ts (banking.delta.17)."""
+  return behind_pin("files", "src/lib/transactions/categorize-core.ts", reason)
+
+
+def missing_sek_value_error() -> TransactionMissingSekValueError:
+  """new TransactionMissingSekValueError(...): the class is bookkeeping's stub, whose constructor raises PortStub until
+  bookkeeping.delta.20 lands, so the instance is made past it."""
+  return TransactionMissingSekValueError.__new__(TransactionMissingSekValueError)
 
 
 @dataclass

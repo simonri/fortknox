@@ -1,7 +1,7 @@
 """Re-record banking.api.02's bulk-book parity fixture from Accounted (PLAN §6.2, the samlingsverifikat lines).
 
   docs/port/tools/parity/setup.sh                                  # once: the Accounted copy and node_modules
-  python3 docs/port/tools/parity/record_banking_bulk_book.py      # writes bulk_book_lines.expected.json.gz
+  python3 docs/port/tools/parity/record_banking_bulk_book.py      # writes bulk_book_{lines,bank_net}.expected.json.gz
 
 Covers, through banking_bulk_book_oracle.ts (bulkBookTransactions' own statements past its reads): the manual_lines
 path (roundOre of the amounts around .xx5 ties and three-decimal input, line_description present or not, the per-line
@@ -10,7 +10,9 @@ taken in doubles, one_line_per_tx at each |amount|; VAT lines on ordinary and re
 business lines with ratios that drop a line to zero or go negative; the '<label>: <txTag>' line_description from
 description.slice(0, 40).trim() over empty, blank, long, surrogate-cut and JS-whitespace-edged descriptions, labels
 missing, empty or set), and the dry-run preview (tx_sum / tx_sum_abs summed in doubles, mixed signs, link_existing,
-force). The inputs are seeded, so a re-record against the same Accounted commit reproduces the file byte for byte.
+force, the rows' dates, direction and first counterparty text). bulk_book_bank_net is bankNetMismatch: rows on one or
+several ledgers against lines that match, miss, split wrongly or transfer. The inputs are seeded, so a re-record against
+the same Accounted commit reproduces the file byte for byte.
 """
 
 import json
@@ -71,6 +73,10 @@ def _txs(rng: random.Random, signs: str) -> list[dict[str, object]]:
     if signs == "expense" or (signs == "mixed" and rng.random() < 0.5):
       amount = -amount
     out.append({"id": f"00000000-0000-4000-8000-{i:012d}", "amount": amount, "description": rng.choice(DESCRIPTIONS)})
+  dates = random.Random(rng.random())
+  for row in out:
+    row["date"] = dates.choice(("2026-05-30", "2026-05-30", "2026-05-29", "2026-06-02"))
+    row["merchant_name"] = dates.choice((None, None, *DESCRIPTIONS))
   return out
 
 
@@ -135,7 +141,26 @@ def _case(rng: random.Random) -> list[object]:
   force = rng.choice((None, None, True, False))
   if force is not None:
     body["force"] = force
-  return [body, txs, template_lines]
+  return [body, txs, template_lines, "2026-05-30" if path == "existing" else None]
+
+
+def _bank_net_case(rng: random.Random) -> list[object]:
+  ledgers = rng.choice((["1930"], ["1930"], ["1930", "1931"], ["1930", "1686"], ["1686"], ["2820", "1930"]))
+  rows = [{"ledger": rng.choice(ledgers), "amount": _amount(rng) * rng.choice((1, -1))} for _ in range(rng.choice((1, 1, 2, 3)))]
+  lines: list[dict[str, object]] = []
+
+  def add(account: str, signed: float) -> None:
+    value: object = abs(signed)
+    if rng.random() < 0.3:
+      value = str(value)
+    lines.append({"account_number": account, "debit_amount": value if signed > 0 else 0, "credit_amount": 0 if signed > 0 else value})
+
+  for row in rows:
+    ledger = str(row["ledger"]) if rng.random() < 0.8 else rng.choice(("1930", "1931", "1686", "1940"))
+    amount = float(row["amount"]) + rng.choice((0, 0, 0, 0, 0.004, 0.005, 0.01, -100))  # type: ignore[arg-type]
+    add(ledger, amount)
+    add(rng.choice(("6570", "3001", "1931", "1940", "1686", "2820")), -amount)
+  return [rows, lines]
 
 
 def main() -> None:
@@ -145,6 +170,13 @@ def main() -> None:
   with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
     json.dump({"cases": [{"args": args} for args in cases]}, f, ensure_ascii=False)
   subprocess.run(["node", str(RUN), ORACLE, "bulkBook", f.name, "--out", str(BANKING / "bulk_book_lines.expected.json.gz")], check=True)
+  net_cases = [_bank_net_case(rng) for _ in range(1000)]
+  with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+    json.dump({"cases": [{"args": args} for args in net_cases]}, f, ensure_ascii=False)
+  subprocess.run(
+    ["node", str(RUN), ORACLE, "bankNetMismatch", f.name, "--out", str(BANKING / "bulk_book_bank_net.expected.json.gz")],
+    check=True,
+  )
 
 
 if __name__ == "__main__":

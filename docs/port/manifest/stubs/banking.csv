@@ -143,3 +143,9 @@ api.mcp.service.has_signing_credentials,mcp,banking.delta.08,src/lib/connect/ups
 api.billing.service.bank_accounts_selection_refusal,billing,banking.delta.09,src/lib/usage/gate.ts:bankAccountsSelectionRefusal (save_bank_account_selection asks it only while bank_account is billed)
 api.billing.service.billed_usage_kinds,billing,banking.delta.09,"src/lib/usage/kinds.ts:billedUsageKinds (implemented ahead with USAGE_KINDS and the priced kinds, RULINGS ruling 1; pinned by tests/banking/test_cash_account_configuration_lib.py)"
 api.invoices.service.invoices_named_by_reference,invoicing,banking.delta.09,"src/lib/invoices/ocr-keys.ts:invoicesNamedByReference (first tier only: the length-digit OCR reading is invoicing.delta.15)"
+api.bookkeeping.bank_leg.bank_net_account_test,bookkeeping,banking.delta.11,src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest (implemented ahead with bookkeeping's own text; its delta port replaces the file)
+api.bookkeeping.ledger_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/ledger-coverage.ts (verbatim from port/bookkeeping, whole file: the bulk door's BULK_BOOK_LEDGER_DAY_COVERED)"
+api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/feed-row-coverage.ts (verbatim from port/bookkeeping, whole file)"
+api.bookkeeping.migration_coverage_end,bookkeeping,banking.delta.11,"src/lib/bookkeeping/migration-coverage-end.ts (verbatim from port/bookkeeping, whole file)"
+api.bookkeeping.sie_import_in_place,bookkeeping,banking.delta.11,"src/lib/bookkeeping/sie-import-in-place.ts (verbatim from port/bookkeeping, whole file)"
+api.transactions.bank_link.is_bank_movement_entry,reconciliation,banking.delta.11,src/lib/transactions/bank-link.ts:isBankMovementEntry (the whole core is on port/reconciliation)

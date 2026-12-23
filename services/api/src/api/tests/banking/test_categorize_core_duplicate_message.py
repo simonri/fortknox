@@ -1,4 +1,4 @@
-"""Port of src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts (7): the duplicate-guard refusal
+"""Port of src/lib/transactions/__tests__/categorize-core.duplicate-message.test.ts (9): the duplicate-guard refusal
 message of categorize_matched_transaction and build_duplicate_booking_claim.
 
 The number the message labels "kr" is ALWAYS the candidate's SEK figure (`dup.amount`), never the raw foreign
@@ -7,6 +7,7 @@ value cannot be determined. The candidate is the faked detector's answer; the tr
 """
 
 import re
+from datetime import date
 from typing import Any
 
 import pytest
@@ -112,3 +113,45 @@ def test_claim_attributes_the_missing_rate_to_the_target_transaction_in_the_unve
   claim = build_duplicate_booking_claim({"amount": 98565, "currency": None, "amount_in_currency": None, "amount_verified": False}, "EUR")
   assert f"bokför {sv(98565)} kr" in claim
   assert "transaktionen är i EUR utan växelkurs" in claim
+
+
+def test_claim_names_a_covering_samlingsverifikat_as_such_with_what_it_books_and_what_is_unlinked() -> None:
+  claim = build_duplicate_booking_claim(
+    {
+      "amount": 2785,
+      "currency": None,
+      "amount_in_currency": None,
+      "amount_verified": True,
+      "account_number": "1686",
+      "covering": {"booked": 2785, "held": 98, "unlinked": 2687},
+    },
+    "SEK",
+  )
+  assert "samlingsverifikat" in claim
+  assert f"{sv(2785)} kr på 1686" in claim
+  assert f"{sv(2687)} kr av det är inte kopplat" in claim
+  # Not the same-movement claim: the row's amount is not what it books.
+  assert "bokför redan" not in claim
+
+
+@pytest.mark.asyncio
+async def test_agent_message_for_a_covering_samlingsverifikat_asks_to_link_or_ignore_the_row(core: Core) -> None:
+  core.duplicate = candidate(
+    transaction_id=None,
+    journal_entry_id="je-sam",
+    voucher_label="A13",
+    entry_date="2026-10-17",
+    amount=2785,
+    account_number="1686",
+    covering={"booked": 2785, "held": 98, "unlinked": 2687},
+  )
+  result = await refuse(core, amount=49, tx_date=date(2026, 10, 8))
+
+  assert result["status"] == 409
+  assert result["errorCode"] == "TRANSACTION_BOOK_POSSIBLE_DUPLICATE"
+  assert result["data"] == {"candidate": core.duplicate}
+  assert "verifikat A13 (2026-10-17) är ett samlingsverifikat" in result["error"]
+  assert "gnubok_reconcile_match" in result["error"]
+  assert "gnubok_ignore_transaction" in result["error"]
+  assert "allow_duplicate=true" in result["error"]
+  assert core.created == []

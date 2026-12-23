@@ -531,7 +531,6 @@ class TestDuplicateGuard:
     assert (target["id"], target["date"], target["amount"]) == (str(t1), "2026-06-05", 100)
     assert opts == {"excludeTransactionIds": [str(t1), str(t2)], "excludeJournalEntryIds": [str(je)]}
 
-  @bulk_book_behind("the duplicate guard is handed each row's provider identity")
   async def test_passes_each_row_s_provider_identity_so_two_stripe_bookings_with_different_ids_never_pair(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:

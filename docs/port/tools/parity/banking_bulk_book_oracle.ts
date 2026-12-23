@@ -8,14 +8,17 @@
  * run: the lines are recorded as they enter it (no account dimension rules), which is also what the preview answers
  * when the company has none. Returns the RPC's p_new_entry as built (raw, so undefined and -0 are kept) and the
  * preview as its wire JSON (JSON.parse(JSON.stringify(preview))), as the client reads it.
+ * At the pin the preview's lines also carry the chart's account names (withAccountNames, a read): left out here, and
+ * existing_entry_date is the linked verifikat's, an argument.
  * (parseFloat is spelled Number.parseFloat for the linter: the same function.)
  * Recorded by docs/port/tools/parity/record_banking_bulk_book.py.
  */
 
+import { bankNetAccountTest, isCashLedger } from "@/lib/bookkeeping/bank-leg";
 import { mergeDimensionBags } from "@/lib/bookkeeping/dimension-resolver";
 import { applyTemplate } from "@/lib/bookkeeping/template-library";
 import { roundOre } from "@/lib/money";
-import type { BulkBookInput } from "@/lib/transactions/bulk-book";
+import type { BankNetMismatch, BulkBookInput } from "@/lib/transactions/bulk-book";
 import type { BookingTemplateLibraryLine } from "@/types";
 
 interface ComputedLine {
@@ -28,7 +31,13 @@ interface ComputedLine {
   dimensions?: Record<string, string>;
 }
 
-type SelectedTx = { id: string; amount: number; description: string | null };
+type SelectedTx = {
+  id: string;
+  date: string;
+  amount: number;
+  description: string | null;
+  merchant_name: string | null;
+};
 
 const wire = (body: unknown): unknown => JSON.parse(JSON.stringify(body));
 
@@ -36,6 +45,7 @@ export function bulkBook(
   body: BulkBookInput,
   txs: SelectedTx[],
   templateLines: BookingTemplateLibraryLine[] | null,
+  existingEntryDate: string | null,
 ): unknown {
   const txTyped = txs;
   const currency = "SEK";
@@ -108,14 +118,25 @@ export function bulkBook(
   }
 
   const txSum = roundOre(txTyped.reduce((s, t) => s + t.amount, 0));
+  const first = txTyped.find((t) => t.id === body.tx_ids[0]) ?? txTyped[0]!;
+  const dates = Array.from(new Set(txTyped.map((t) => t.date))).sort();
   const preview = {
     mode: body.existing_journal_entry_id ? "link_existing" : "create_new",
     tx_count: txTyped.length,
+    tx_date: dates.length > 1 ? dates[0]! : first.date,
+    ...(dates.length > 1 ? { tx_date_to: dates[dates.length - 1]! } : {}),
+    direction: first.amount > 0 ? "income" : "expense",
+    lead_description: String(first.merchant_name || first.description || "")
+      .trim()
+      .slice(0, 40),
     tx_sum: txSum,
     tx_sum_abs: Math.abs(txSum),
     currency,
     ...(body.existing_journal_entry_id
-      ? { existing_journal_entry_id: body.existing_journal_entry_id }
+      ? {
+          existing_journal_entry_id: body.existing_journal_entry_id,
+          existing_entry_date: existingEntryDate,
+        }
       : {}),
     ...(newEntryPayload
       ? {
@@ -127,4 +148,40 @@ export function bulkBook(
     note: "The RPC re-checks date, direction, balance, period locks and not-already-booked at commit.",
   };
   return { payload: newEntryPayload, preview: wire(preview) };
+}
+
+/** bankNetMismatch, verbatim: its module imports server-only, which the recorder cannot load. */
+export function bankNetMismatch(
+  rows: ReadonlyArray<{ ledger: string; amount: number }>,
+  lines: ReadonlyArray<{ account_number: string; debit_amount: number | string; credit_amount: number | string }>,
+): BankNetMismatch | null {
+  const net = (test: (account: string) => boolean) =>
+    roundOre(
+      lines
+        .filter((l) => test(String(l.account_number)))
+        .reduce((s, l) => s + Number(l.debit_amount) - Number(l.credit_amount), 0),
+    )
+  const txSum = roundOre(rows.reduce((s, r) => s + r.amount, 0))
+  const linesBankNet = net(bankNetAccountTest(rows.map((r) => r.ledger)))
+  const base = { tx_sum: txSum, lines_bank_net: linesBankNet }
+  const ledgers = Array.from(new Set(rows.map((r) => r.ledger))).sort()
+  const offLedger = ledgers.flatMap((ledger) => {
+    const ledgerSum = roundOre(rows.filter((r) => r.ledger === ledger).reduce((s, r) => s + r.amount, 0))
+    const ledgerNet = net((account) => account === ledger)
+    return Math.abs(ledgerNet - ledgerSum) > 0.005 ? [{ account: ledger, account_tx_sum: ledgerSum, account_net: ledgerNet }] : []
+  })
+  if (Math.abs(linesBankNet - txSum) > 0.005) {
+    if (offLedger.length > 0) return { ...base, ...offLedger[0]! }
+    // Each ledger moves by its own rows: what is left is another of the
+    // company's cash accounts, the other end of a transfer.
+    const transfer = Array.from(
+      new Set(
+        lines
+          .map((l) => String(l.account_number))
+          .filter((a) => isCashLedger(a) && !ledgers.includes(a)),
+      ),
+    ).sort()
+    return transfer.length > 0 ? { ...base, transfer_accounts: transfer } : base
+  }
+  return offLedger.length > 0 ? { ...base, ...offLedger[0]! } : null
 }

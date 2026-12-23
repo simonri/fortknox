@@ -13,6 +13,17 @@ duplicate guard per row unless force=true (then each dismissed candidate is reco
 lines only on active accounts of the company's chart; a template the caller can see; the dimension policy. The RPC
 re-checks tenant scope, date, direction, balance, periods and not-already-booked, all inside one savepoint.
 
+A dry run runs every rule above, then the RPC's refusals the rows already show (a booked or zero row, two dates, two
+directions, a link target that is missing or not posted, manual lines that do not balance or carry an empty line, a bank
+net that is not the rows' sum: bank_net_mismatch), and answers the lines the verifikat would carry, with the account
+names. It writes nothing. Staging runs the dry run, so an approval never meets a refusal the rows and lines already showed
+(crm#1501). A transfer between two of the company's own cash accounts is such a refusal: the bank net counts every 19xx
+line, so its other end cancels the row's own; the refusal names the doors that book it.
+
+At f55bc8614 since banking.delta.11: the refusals before the RPC and the dry run. The rest of the file's upstream change
+(the commit side, booking review rules, importmoms without a base, dimensions on business lines only, the skattekonto
+template) is banking.delta.16's.
+
 The RPC wrote journal_entries in SQL; here the samlingsverifikat is drafted and committed through api.bookkeeping.engine
 (the only journal writer, PLAN 4.3) after the RPC's own refusals, so a refusal still writes nothing (DECISIONS
 banking.api.02).
@@ -21,19 +32,26 @@ banking.api.02).
 import re
 from collections.abc import Mapping, Sequence
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.accounts.bas_reference import get_bas_reference
 from api.bookkeeping import engine
+from api.bookkeeping.bank_leg import bank_net_account_test, is_cash_ledger
+from api.bookkeeping.feed_row_coverage import covered_day_message, covered_feed_rows, is_feed_connector_row
+from api.bookkeeping.line_balance import line_balance
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.template_library import apply_template
 from api.common.db import current_db_context
 from api.common.error_messages import get_error_message
+from api.common.format import format_currency
 from api.common.js_error import js_slice
+from api.common.structured_errors import get_error_entry
 from api.common.zod import js_trim
 from api.dimensions import resolver as dimension_resolver
 from api.dimensions import rules as dimension_rules
@@ -41,8 +59,9 @@ from api.events.bus import event_bus
 from api.events.types import TransactionReconciled, event
 from api.invoices.service import OperationOutcome
 from api.money import round_ore, to_double
-from api.transactions import booking_duplicate, inbox_underlag
+from api.transactions import booking_duplicate, inbox_underlag, is_booked
 from api.transactions.bank_booking_state import RpcError, capture_bank_booking_context, lock_cash_account_booking_state
+from api.transactions.bank_link import is_bank_movement_entry
 
 _ZERO = Decimal(0)
 _TOLERANCE = Decimal("0.005")
@@ -263,7 +282,7 @@ async def _bulk_book(
     if not isinstance(entry_lines, list) or len(entry_lines) < 2:
       return _refused("BULK_BOOK_NO_LINES")
 
-    submitted = sorted({line.get("account_number") for line in entry_lines if isinstance(line, Mapping)} - {None})
+    submitted = sorted({str(line["account_number"]) for line in entry_lines if isinstance(line, Mapping) and line.get("account_number") is not None})
     active = {
       r[0]
       for r in (
@@ -401,8 +420,8 @@ def _parse_float(value: Any) -> float:
   return parsed or 0.0
 
 
-def _failure(code: str, details: Any = None, error: BaseException | None = None) -> OperationOutcome:
-  return OperationOutcome(ok=False, code=code, details=details, error=error)
+def _failure(code: str, details: Any = None, error: BaseException | None = None, message_sv: str | None = None) -> OperationOutcome:
+  return OperationOutcome(ok=False, code=code, details=details, error=error, message_sv=message_sv)
 
 
 def _with_optional(line: dict[str, Any], **optional: Any) -> dict[str, Any]:
@@ -477,14 +496,31 @@ def template_entry_lines(
 
 
 def dry_run_preview(
-  txs: Sequence[Mapping[str, Any]], currency: str, existing_je: str | None, new_entry: Mapping[str, Any] | None, force: Any
+  tx_ids: Sequence[str],
+  txs: Sequence[Mapping[str, Any]],
+  currency: str,
+  existing_je: str | None,
+  existing_entry_date: str | None,
+  new_entry: Mapping[str, Any] | None,
+  force: Any,
 ) -> dict[str, Any]:
-  """A dry run's preview: the signed SEK sum of the rows (roundOre, summed in doubles) and its magnitude, the lines the
-  verifikat would carry, and what the RPC still re-checks."""
+  """A dry run's preview: the rows' date (the earliest and the latest when a link spans several), direction and first
+  counterparty text, their signed SEK sum (roundOre, summed in doubles) and its magnitude, the lines the verifikat would
+  carry, and what the RPC still re-checks."""
   tx_sum = _tx_sum(txs, magnitude=False)
+  first = next((t for t in txs if str(t["id"]) == tx_ids[0]), txs[0])
+  dates = sorted({t["date"] for t in txs})
   preview: dict[str, Any] = {
     "mode": "link_existing" if existing_je else "create_new",
     "tx_count": len(txs),
+    "tx_date": dates[0] if len(dates) > 1 else first["date"],
+  }
+  if len(dates) > 1:
+    preview["tx_date_to"] = dates[-1]
+  preview |= {
+    "direction": "income" if first["amount"] > 0 else "expense",
+    # The first row's counterparty text, for a title the approver recognises.
+    "lead_description": js_slice(js_trim(first.get("merchant_name") or first.get("description") or ""), 40),
     # Signed SEK sum of the selected rows (this path is SEK-only).
     "tx_sum": tx_sum,
     "tx_sum_abs": abs(tx_sum),
@@ -492,6 +528,7 @@ def dry_run_preview(
   }
   if existing_je:
     preview["existing_journal_entry_id"] = existing_je
+    preview["existing_entry_date"] = existing_entry_date
   if new_entry is not None:
     preview["entry_description"] = new_entry["description"]
     preview["lines"] = new_entry["lines"]
@@ -499,6 +536,195 @@ def dry_run_preview(
     preview["duplicate_guard"] = "bypassed (force=true)"
   preview["note"] = "The RPC re-checks date, direction, balance, period locks and not-already-booked at commit."
   return preview
+
+
+def _has_voucher_links(tx: Mapping[str, Any]) -> bool:
+  return bool(tx.get("transaction_voucher_links"))
+
+
+def row_shape_refusal(tx_ids: Sequence[str], txs: Sequence[Mapping[str, Any]], *, link_existing: bool) -> OperationOutcome | None:
+  """The first refusal the RPC would give that the selected rows already show: a row with a verifikat, a zero row, two
+  dates or two directions (BFL 5 kap 6 § allows one gemensam verifikation only for likartade affärshändelser of one day).
+  Two dates are refused only for a new samlingsverifikat: a link to an existing verifikat records which rows settle it,
+  and one document can be settled by rows of several days. Checked in the caller's order, like the RPC's first offender."""
+  by_id = {str(t["id"]): t for t in txs}
+  ordered = [by_id[i] for i in tx_ids if i in by_id]
+  if not ordered:
+    return None
+  for tx in ordered:
+    if tx.get("journal_entry_id"):
+      return _failure("BULK_BOOK_TX_ALREADY_BOOKED", {"tx_id": tx["id"]})
+  # The RPC refuses a voucher link of any role, on a row with no pointer.
+  for tx in ordered:
+    if _has_voucher_links(tx):
+      return _failure("BULK_BOOK_TX_ALREADY_BOOKED", {"tx_id": tx["id"], "via": "transaction_voucher_links"})
+  for tx in ordered:
+    if tx["amount"] == 0:
+      return _failure("BULK_BOOK_TX_ZERO_AMOUNT", {"tx_id": tx["id"]})
+  first_date = ordered[0]["date"]
+  other_date = None if link_existing else next((t for t in ordered if t["date"] != first_date), None)
+  if other_date is not None:
+    return _failure("BULK_BOOK_DATE_MISMATCH", {"first_date": first_date, "other_date": other_date["date"]})
+  income = ordered[0]["amount"] > 0
+  other = next((t for t in ordered if (t["amount"] < 0 if income else t["amount"] > 0)), None)
+  if other is not None:
+    return _failure("BULK_BOOK_DIRECTION_MISMATCH", {"expected": "income" if income else "expense", "tx_id": other["id"]})
+  return None
+
+
+def manual_lines_refusal(lines: Sequence[Mapping[str, Any]]) -> OperationOutcome | None:
+  """Manual lines that the RPC would refuse or that are no bokföringspost: a line with neither a debit nor a credit (BFL 5
+  kap 6 §), or debits and credits that do not balance, each line rounded as it is stored."""
+  empty = next((i for i, line in enumerate(lines) if round_ore(line["debit_amount"]) == 0 and round_ore(line["credit_amount"]) == 0), None)
+  if empty is not None:
+    return _failure(
+      "VALIDATION_ERROR",
+      {"issues": [{"field": f"manual_lines.{empty}", "message": "debit_amount och credit_amount kan inte båda vara noll."}]},
+      message_sv=f"manual_lines.{empty}: en verifikationsrad måste ha ett belopp i debet eller kredit (BFL 5 kap 6 §).",
+    )
+  balance = line_balance(lines)
+  if not balance.balanced:
+    return _failure(
+      "BULK_BOOK_UNBALANCED",
+      {"total_debit": balance.total_debit, "total_credit": balance.total_credit},
+      message_sv=f"Verifikationen balanserar inte ({format_currency(balance.total_debit)} debet vs {format_currency(balance.total_credit)} kredit).",
+    )
+  return None
+
+
+async def _settlement_ledgers_by_row(session: AsyncSession, company_id: Any, txs: Sequence[Mapping[str, Any]], log: Any) -> dict[str, str]:
+  """The ledger each selected row settles on, by row id: its cash account's ledger, or for a row without one the
+  company's only enabled account in its currency, else 1930 (the answer capture_bank_booking_context gives the RPC). One
+  read per cash account. Raises on a failed cash account lookup (nothing is written yet)."""
+  by_cash_account: dict[Any, str] = {}
+  for tx in txs:
+    cash_account_id = tx.get("cash_account_id")
+    if cash_account_id not in by_cash_account:
+      by_cash_account[cash_account_id] = await resolve_settlement_account(session, company_id, cash_account_id, log)
+  return {tx["id"]: by_cash_account[tx.get("cash_account_id")] for tx in txs}
+
+
+class BankNetMismatch(TypedDict):
+  """A bank net the RPC refuses: the rows' sum against what the lines move on their ledgers."""
+
+  tx_sum: Decimal
+  lines_bank_net: Decimal
+  # The first ledger, in account order, that does not move by its own rows' sum.
+  account: NotRequired[str]
+  account_tx_sum: NotRequired[Decimal]
+  account_net: NotRequired[Decimal]
+  # A transfer between own cash accounts: every row's own ledger moves by its rows' sum, and these other 19xx accounts
+  # move too. The RPC counts them into the bank net (the whole 1900-1999 range), so it refuses.
+  transfer_accounts: NotRequired[list[str]]
+
+
+def bank_net_mismatch(rows: Sequence[Mapping[str, Any]], lines: Sequence[Mapping[str, Any]]) -> BankNetMismatch | None:
+  """bankNetMismatch: the bank net bulk_book_transactions measures before it posts a new verifikat or links rows ({ledger,
+  amount}) to a posted one: the lines on the rows' ledgers (bank_net_account_test) must move by the rows' signed sum
+  (BULK_BOOK_AMOUNT_MISMATCH), and each ledger by its own rows' sum (BANK_BOOKING_SETTLEMENT_CHANGED). The dry run, which
+  staging runs, asks this so nothing reaches an approval that the RPC refuses at commit (crm#1501). None when the lines
+  pass."""
+
+  def net(test: Any) -> Decimal:
+    total = 0.0
+    for line in lines:
+      if test(str(line["account_number"])):
+        total = total + to_double(line["debit_amount"]) - to_double(line["credit_amount"])
+    return round_ore(total)
+
+  def off(a: Decimal, b: Decimal) -> bool:
+    return abs(to_double(a) - to_double(b)) > 0.005
+
+  tx_sum = _tx_sum(rows, magnitude=False)
+  lines_bank_net = net(bank_net_account_test([r["ledger"] for r in rows]))
+  base: BankNetMismatch = {"tx_sum": tx_sum, "lines_bank_net": lines_bank_net}
+  ledgers = sorted({r["ledger"] for r in rows})
+  for ledger in ledgers:
+    ledger_sum = _tx_sum([r for r in rows if r["ledger"] == ledger], magnitude=False)
+    ledger_net = net(lambda account, own=ledger: account == own)
+    if off(ledger_net, ledger_sum):
+      return {**base, "account": ledger, "account_tx_sum": ledger_sum, "account_net": ledger_net}
+  if not off(lines_bank_net, tx_sum):
+    return None
+  # Each ledger moves by its own rows: what is left is another of the company's cash accounts, the other end of a transfer.
+  transfer = sorted({a for a in (str(line["account_number"]) for line in lines) if is_cash_ledger(a) and a not in ledgers})
+  return {**base, "transfer_accounts": transfer} if transfer else base
+
+
+def bank_net_refusal(mismatch: BankNetMismatch, ledgers: Sequence[str], link_existing: bool) -> OperationOutcome:
+  """The Swedish refusal for a bank net mismatch: naming the account and both amounts, or for a transfer between own cash
+  accounts the two doors that book it (crm#1501: categorize the row with the other account as motkonto, then link the
+  other account's row to that verifikat)."""
+  bank_accounts = sorted(set(ledgers))
+  details: dict[str, Any] = {**mismatch, "bank_accounts": bank_accounts}
+  if link_existing:
+    details["link_existing"] = True
+  if mismatch.get("transfer_accounts"):
+    own, other = ", ".join(bank_accounts), ", ".join(mismatch["transfer_accounts"])
+    if link_existing:
+      message = f"Verifikationen är en överföring mellan egna konton ({own} och {other}), som samlingskopplingen inte tar. "
+      message += "Koppla raden till verifikationen en och en (link_transaction_to_journal_entry)."
+    else:
+      message = f"En överföring mellan egna konton ({own} och {other}) kan inte bokföras som samlingsverifikation. "
+      message += f"Bokför raden på {own} med motkonto {other} (categorize_transaction med account_override {other}) "
+      message += f"och koppla sedan raden på {other} till samma verifikation (link_transaction_to_journal_entry)."
+    return _failure("BULK_BOOK_AMOUNT_MISMATCH", details, message_sv=message)
+  account = mismatch.get("account") or ", ".join(bank_accounts)
+  expected, moved = mismatch.get("account_tx_sum", mismatch["tx_sum"]), mismatch.get("account_net", mismatch["lines_bank_net"])
+  return _failure(
+    "BULK_BOOK_AMOUNT_MISMATCH",
+    details,
+    message_sv=f"Verifikationen ska röra bankradernas konto {account} med {format_currency(expected)}, men raderna rör det med {format_currency(moved)}.",
+  )
+
+
+async def _chart_check(session: AsyncSession, company_id: Any, accounts: Sequence[str], log: Any) -> OperationOutcome | None:
+  """The accounts of a new verifikat's lines (manual or from a template) must be active in the company's chart: the RPC
+  refuses any other with BULK_BOOK_INVALID_ACCOUNT at commit, so staging refuses it first, saying which are deactivated
+  and which are not in the chart at all. None when every account is active."""
+  account_numbers = list(dict.fromkeys(accounts))
+  try:
+    async with session.begin_nested():
+      rows = await session.execute(
+        text("SELECT account_number, is_active FROM chart_of_accounts WHERE company_id = :c AND account_number = ANY(:n)"),
+        {"c": company_id, "n": account_numbers},
+      )
+      in_chart = {r.account_number: r.is_active is not False for r in rows}
+  except DBAPIError as e:
+    log.error("chart_of_accounts lookup failed", error=str(e.orig))  # noqa: TRY400
+    return _failure("BULK_BOOK_RPC_FAILED", {"message": get_error_message(e)})
+  inactive = [n for n in account_numbers if in_chart.get(n) is False]
+  missing = [n for n in account_numbers if n not in in_chart]
+  if not inactive and not missing:
+    return None
+  details: dict[str, Any] = {"invalid_accounts": sorted([*inactive, *missing])}
+  if inactive:
+    details["inactive_accounts"] = inactive
+  if missing:
+    details["not_in_chart"] = missing
+  return _failure("BULK_BOOK_INVALID_ACCOUNT", details)
+
+
+async def _with_account_names(session: AsyncSession, company_id: Any, lines: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """The lines as the approver reads them: each account with its name from the company's chart, else the BAS reference
+  name."""
+  try:
+    async with session.begin_nested():
+      rows = await session.execute(
+        text("SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = :c AND account_number = ANY(:n)"),
+        {"c": company_id, "n": list(dict.fromkeys(line["account_number"] for line in lines))},
+      )
+      names = {r.account_number: r.account_name or "" for r in rows}
+  except DBAPIError:
+    names = {}
+
+  def name(account: str) -> str | None:
+    if account in names:
+      return names[account]
+    reference = get_bas_reference(account)
+    return reference["account_name"] if reference else None
+
+  return [{**line, "account_name": name(line["account_number"])} for line in lines]
 
 
 async def enforce_bulk_book_dimension_policy(session: AsyncSession, company_id: Any, lines: list[dict[str, Any]], log: Any = None) -> list[dict[str, Any]]:
@@ -536,6 +762,30 @@ async def _template_visible(session: AsyncSession, company_id: Any, user_id: Any
   return owned is not None
 
 
+async def _link_target(session: AsyncSession, company_id: Any, journal_entry_id: str) -> dict[str, Any] | None:
+  """The verifikat the rows would be linked to, with its lines."""
+  async with session.begin_nested():
+    row = (
+      (
+        await session.execute(
+          text("""
+            SELECT id, status, entry_date, source_type FROM journal_entries
+            WHERE id = CAST(:id AS uuid) AND company_id = :c
+          """),
+          {"id": journal_entry_id, "c": company_id},
+        )
+      )
+      .mappings()
+      .first()
+    )
+    if row is None:
+      return None
+    lines = await session.execute(
+      text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid)"), {"id": journal_entry_id}
+    )
+    return {**pg_row(row), "journal_entry_lines": [dict(line) for line in lines.mappings()]}
+
+
 async def bulk_book_transactions(
   session: AsyncSession, company_id: Any, user_id: Any, log: Any, body: Mapping[str, Any], *, dry_run: bool = False, via: str | None = None
 ) -> OperationOutcome:
@@ -543,6 +793,12 @@ async def bulk_book_transactions(
   op_log = log.bind(txCount=len(body["tx_ids"]))
   tx_ids = [str(i) for i in body["tx_ids"]]
   existing_je = str(body["existing_journal_entry_id"]) if body.get("existing_journal_entry_id") else None
+
+  # Manual lines the RPC would refuse, answered from the input alone.
+  if dry_run and body.get("manual_lines"):
+    line_refusal = manual_lines_refusal(body["manual_lines"])
+    if line_refusal is not None:
+      return line_refusal
 
   # The selected rows, once, for every path: the template branch needs the amounts, every branch the currencies.
   try:
@@ -552,8 +808,12 @@ async def bulk_book_transactions(
         for r in (
           await session.execute(
             text("""
-              SELECT id, amount, currency, description, date, amount_sek, exchange_rate, cash_account_id
-              FROM transactions WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = :c
+              SELECT t.id, t.amount, t.currency, t.description, t.merchant_name, t.original_description, t.date, t.amount_sek, t.exchange_rate,
+                     t.cash_account_id, t.journal_entry_id, t.is_ignored, t.external_id, t.import_source, t.bank_connection_id,
+                     t.provider_transaction_id, t.bank_file_import_id,
+                     (SELECT coalesce(jsonb_agg(jsonb_build_object('journal_entry_id', l.journal_entry_id)), '[]'::jsonb)
+                        FROM transaction_voucher_links l WHERE l.transaction_id = t.id) AS transaction_voucher_links
+              FROM transactions t WHERE t.id = ANY(CAST(:ids AS uuid[])) AND t.company_id = :c
             """),
             {"ids": tx_ids, "c": company_id},
           )
@@ -562,11 +822,12 @@ async def bulk_book_transactions(
         .all()
       ]
   except DBAPIError:
-    txs = []
-  if not txs:
     return _failure("BULK_BOOK_TXS_NOT_FOUND")
   if len(txs) != len(tx_ids):
-    return _failure("BULK_BOOK_TXS_NOT_FOUND", {"expected": len(tx_ids), "found": len(txs)})
+    # Which ids, so the caller can drop or correct them instead of guessing.
+    found = {t["id"] for t in txs}
+    missing = list(dict.fromkeys(i for i in tx_ids if i.lower() not in found))
+    return _failure("BULK_BOOK_TXS_NOT_FOUND", {"expected": len(tx_ids), "found": len(txs), "missing_tx_ids": missing})
 
   # Currency homogeneity (BFL 4 kap 6 §: one redovisningsvaluta). NULL is the legacy spelling of the default 'SEK'.
   currencies = {t["currency"] if t["currency"] is not None else "SEK" for t in txs}
@@ -576,26 +837,45 @@ async def bulk_book_transactions(
   if currency != "SEK":
     return _failure("BULK_BOOK_FOREIGN_CURRENCY", {"currency": currency})
 
+  # An ignored row can carry no verifikat: one row fails on the row's CHECK in the RPC, and several were booked through
+  # their links, still ignored.
+  ignored = next((t for t in txs if t["is_ignored"]), None)
+  if ignored is not None:
+    return _failure("BANK_ROW_IGNORED", {"tx_id": ignored["id"]})
+
+  # A new samlingsverifikat on a row a posted verifikat already books, though no pointer or link says so (its claim never
+  # landed): the gate's answer (is_booked.py). A link to an existing verifikat books nothing new, and a pointer or link is
+  # the RPC's own refusal.
+  if existing_je is None:
+    # In the caller's order, like the RPC's first offender; ids as stored.
+    stored = {t["id"]: t for t in txs}
+    selected = [stored[i] for i in dict.fromkeys(i.lower() for i in tx_ids) if i in stored]
+    unanchored = [t["id"] for t in selected if not t["journal_entry_id"] and not _has_voucher_links(t)]
+    named = await is_booked.read_named_bank_rows(session, company_id, unanchored)
+    if named == "read_error":
+      return _failure("BANK_ROW_READ_FAILED")
+    first_named = next((i for i in unanchored if i in named), None)
+    if first_named is not None:
+      booking = named[first_named]
+      return _failure(
+        "BULK_BOOK_TX_ALREADY_BOOKED",
+        {"tx_id": first_named, "via": "named", "journal_entry_id": booking["journalEntryId"], "voucher": booking["voucher"]},
+      )
+
+  # The RPC's own refusals the rows already show, answered on the dry run so a staged booking never waits for an approval
+  # that cannot post. The RPC re-checks all of them under its row locks.
+  if dry_run:
+    row_refusal = row_shape_refusal(tx_ids, txs, link_existing=existing_je is not None)
+    if row_refusal is not None:
+      return row_refusal
+
   # Booking-time duplicate guard, parity with /categorize and /book. The OTHER selected rows and the link target are
   # the batch's own, so they never flag. Checked in tx_ids order; a detection failure never blocks.
-  tx_by_id = {str(t["id"]): t for t in txs}
+  tx_by_id = {t["id"]: t for t in txs}
   exclusions = {"excludeTransactionIds": tx_ids, "excludeJournalEntryIds": [existing_je] if existing_je else []}
 
   async def detect_for(tx: Mapping[str, Any]) -> Any:
-    return await booking_duplicate.detect_booking_duplicate(
-      session,
-      company_id,
-      {
-        "id": str(tx["id"]),
-        "date": tx["date"],
-        "amount": tx["amount"],
-        "currency": tx.get("currency"),
-        "amount_sek": tx.get("amount_sek"),
-        "exchange_rate": tx.get("exchange_rate"),
-        "cash_account_id": tx.get("cash_account_id"),
-      },
-      exclusions,
-    )
+    return await booking_duplicate.detect_booking_duplicate(session, company_id, booking_duplicate.booking_target(tx), exclusions)
 
   if body.get("force") is not True:
     for tx_id in tx_ids:
@@ -608,7 +888,10 @@ async def bulk_book_transactions(
       except Exception as err:
         op_log.warning("bulk-book duplicate detection failed (continuing)", err=str(err), txId=tx_id)
       if candidate:
-        return _failure("TRANSACTION_BOOK_POSSIBLE_DUPLICATE", {"candidate": candidate, "transaction_id": tx_id})
+        # Names the verifikat, so the approver and the dialog see which.
+        entry = get_error_entry("TRANSACTION_BOOK_POSSIBLE_DUPLICATE")
+        message = f"{entry.message_sv if entry else ''} (verifikat {candidate['voucher_label']}, {candidate['entry_date']})".strip()
+        return _failure("TRANSACTION_BOOK_POSSIBLE_DUPLICATE", {"candidate": candidate, "transaction_id": tx_id}, message_sv=message)
   elif not dry_run:
     # force=true bypassed the guard: every dismissed candidate gets a durable behandlingshistorik record (BFNAR 2013:2
     # kap 8). Best-effort.
@@ -630,25 +913,9 @@ async def bulk_book_transactions(
   new_entry: dict[str, Any] | None = None
   manual_lines = body.get("manual_lines")
   if manual_lines and body.get("entry_description"):
-    # Every account exists and is active in THIS company's chart.
-    account_numbers = list(dict.fromkeys(line["account_number"] for line in manual_lines))
-    try:
-      async with session.begin_nested():
-        known = {
-          r[0]
-          for r in (
-            await session.execute(
-              text("SELECT account_number FROM chart_of_accounts WHERE company_id = :c AND is_active = true AND account_number = ANY(:n)"),
-              {"c": company_id, "n": account_numbers},
-            )
-          ).all()
-        }
-    except DBAPIError as e:
-      op_log.error("chart_of_accounts lookup failed", error=str(e.orig))
-      return _failure("BULK_BOOK_RPC_FAILED", {"message": get_error_message(e)})
-    invalid = [n for n in account_numbers if n not in known]
-    if invalid:
-      return _failure("BULK_BOOK_INVALID_ACCOUNT", {"invalid_accounts": invalid})
+    chart = await _chart_check(session, company_id, [line["account_number"] for line in manual_lines], op_log)
+    if chart is not None:
+      return chart
     new_entry = {"description": body["entry_description"], "lines": manual_entry_lines(manual_lines, body.get("default_dimensions"))}
   elif body.get("template_id") and body.get("mode") and body.get("entry_description"):
     try:
@@ -673,7 +940,36 @@ async def bulk_book_transactions(
       return _failure("BULK_BOOK_TEMPLATE_NOT_FOUND", {"reason": "template_inactive"})
 
     lines = template_entry_lines(body["mode"], template["lines"] or [], txs, currency, body.get("default_dimensions"))
+    # A template's accounts meet the manual lines' rule, here and not first at approval.
+    chart = await _chart_check(session, company_id, [line["account_number"] for line in lines], op_log)
+    if chart is not None:
+      return chart
     new_entry = {"description": body["entry_description"], "lines": lines}
+
+  ledger_by_row: dict[str, str] | None = None
+
+  # A new samlingsverifikat over feed rows (Stripe) on days the books already hold books that money twice (accounted#101);
+  # linking them to the existing verifikat stays open. Bank rows are never read for. One verifikat is all or nothing, so the
+  # whole call is refused; the answer names every covered row, the day, what holds it, and the rows a retry may carry
+  # (crm#1901).
+  if new_entry is not None and any(is_feed_connector_row(t) for t in txs):
+    ledger_by_row = await _settlement_ledgers_by_row(session, company_id, txs, op_log)
+    covered = await covered_feed_rows(session, company_id, txs, ledger_by_row.get)
+    if covered:
+      covered_ids = list(dict.fromkeys(i for c in covered for i in c["transaction_ids"]))
+      return _failure(
+        "BULK_BOOK_LEDGER_DAY_COVERED",
+        {
+          # The first covered row; coverage lists every one.
+          "transaction_id": covered[0]["transaction_ids"][0],
+          "covered_through": covered[0]["covered_through"],
+          "settlement_account": covered[0]["settlement_account"],
+          "transaction_ids": covered_ids,
+          "uncovered_transaction_ids": [t["id"] for t in txs if t["id"] not in covered_ids],
+          "coverage": covered,
+        },
+        message_sv=covered_day_message(covered, len(txs))["sv"],
+      )
 
   # Dimension policy: the RPC bypasses the engine's policy, so it runs here.
   if new_entry is not None:
@@ -686,7 +982,37 @@ async def bulk_book_transactions(
       raise
 
   if dry_run:
-    preview = dry_run_preview(txs, currency, existing_je, new_entry, body.get("force"))
+    # The link target: there, posted, and its date (the later of the two dates is the one whose period must be open).
+    existing_entry_date: str | None = None
+    # The lines whose bank net the RPC measures: the new verifikat's, or the posted one's the rows link to.
+    bank_net_lines: Sequence[Mapping[str, Any]] = new_entry["lines"] if new_entry is not None else []
+    if existing_je:
+      try:
+        target = await _link_target(session, company_id, existing_je)
+      except DBAPIError as err:
+        return _failure("UNKNOWN_ERROR", error=err)
+      if target is None:
+        return _failure("BULK_BOOK_VOUCHER_NOT_FOUND")
+      if target["status"] != "posted":
+        return _failure("BULK_BOOK_VOUCHER_NOT_POSTED", {"status": target["status"]})
+      # As on the other link doors: the database refuses this write too.
+      if not is_bank_movement_entry(target):
+        return _failure("LINK_TX_JE_NOT_BANK_MOVEMENT", {"source_type": target["source_type"]})
+      existing_entry_date = target["entry_date"]
+      bank_net_lines = target["journal_entry_lines"]
+    # The RPC's bank net, asked here so staging refuses what the approval could never post (crm#1501).
+    if ledger_by_row is None:
+      try:
+        ledger_by_row = await _settlement_ledgers_by_row(session, company_id, txs, op_log)
+      except Exception as err:
+        return _failure("UNKNOWN_ERROR", error=err)
+    bank_rows = [{"ledger": ledger_by_row[t["id"]], "amount": t["amount"]} for t in txs]
+    mismatch = bank_net_mismatch(bank_rows, bank_net_lines)
+    if mismatch is not None:
+      return bank_net_refusal(mismatch, [r["ledger"] for r in bank_rows], existing_je is not None)
+    if new_entry is not None:
+      new_entry["lines"] = await _with_account_names(session, company_id, new_entry["lines"])
+    preview = dry_run_preview(tx_ids, txs, currency, existing_je, existing_entry_date, new_entry, body.get("force"))
     return OperationOutcome(ok=True, dry_run=True, preview=preview)
 
   try:

@@ -196,27 +196,63 @@ async def _read_posted_anchors(
   return pointer, linked, set(ids)
 
 
-async def _read_naming_entries(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any], checked: set[str]) -> list[dict[str, Any]]:
-  """The verifikat that book the row as the row they were booked from (source_type 'bank_transaction', the row as
-  source_id): the posted ones, lowest voucher number first, then the standing correction of each reversed one not in
-  `checked`. A door posts the verifikat and claims the row in a second write; when the claim and its compensating storno
-  both fail, only the verifikat says the row is booked."""
+async def _read_booked_from_rows(
+  session: AsyncSession, company_id: UUID | str, transaction_ids: Sequence[Any], checked: set[str] | frozenset[str] = frozenset()
+) -> dict[str, list[dict[str, Any]]]:
+  """readBookedFromRows: the verifikat that book each bank row as the row they were booked from (source_type
+  'bank_transaction', the row as source_id), in one read, keyed by the row's lowercase id: the posted ones, lowest voucher
+  number first, then the standing correction of each reversed one not in `checked`. A door posts the verifikat and claims
+  the row in a second write; when the claim and its compensating storno both fail, only the verifikat says the row is
+  booked. A storno opens the row again, a correction does not."""
+  ids = list(dict.fromkeys(str(i) for i in transaction_ids if i))
+  by_row: dict[str, list[dict[str, Any]]] = {}
+  if not ids:
+    return by_row
   found = await _gate_read(
     session,
     text(f"""
       SELECT {_ANCHOR} FROM journal_entries
-      WHERE company_id = :c AND source_type = 'bank_transaction' AND source_id = CAST(:t AS uuid) AND status IN ('posted', 'reversed')
+      WHERE company_id = :c AND source_type = 'bank_transaction' AND source_id = ANY(:ids) AND status IN ('posted', 'reversed')
       ORDER BY voucher_number NULLS LAST, id
-    """),
-    {"c": company_id, "t": str(tx["id"])},
+    """).bindparams(_IDS),
+    {"c": company_id, "ids": ids},
   )
-  naming = [entry for entry in found if entry["status"] == "posted"]
+  for entry in found:
+    if entry["status"] == "posted":
+      by_row.setdefault(entry["source_id"].lower(), []).append(entry)
   for entry in found:
     if entry["status"] == "reversed" and entry["id"] not in checked:
       correction = await _standing_correction_of(session, company_id, entry["id"])
       if correction is not None:
-        naming.append(correction)
-  return naming
+        by_row.setdefault(entry["source_id"].lower(), []).append(correction)
+  return by_row
+
+
+async def _read_naming_entries(session: AsyncSession, company_id: UUID | str, tx: Mapping[str, Any], checked: set[str]) -> list[dict[str, Any]]:
+  """_read_booked_from_rows for one row."""
+  return (await _read_booked_from_rows(session, company_id, [tx["id"]], checked)).get(str(tx["id"]).lower(), [])
+
+
+class NamedBankRow(TypedDict):
+  journalEntryId: str
+  voucher: str | None
+
+
+async def read_named_bank_rows(
+  session: AsyncSession, company_id: UUID | str, transaction_ids: Sequence[Any]
+) -> dict[str, NamedBankRow] | Literal["read_error"]:
+  """readNamedBankRows: for a door that books a new verifikat on several rows at once (bulk-book's samlingsverifikat), the
+  first posted verifikat booked from each row, keyed by the row's lowercase id. Rows nothing names are left out. Ask it
+  only for rows no pointer or link anchors: those are the door's own refusal."""
+  try:
+    by_row = await _read_booked_from_rows(session, company_id, transaction_ids)
+  except _ReadError:
+    return "read_error"
+  return {row: {"journalEntryId": entries[0]["id"], "voucher": _anchor_voucher_label(entries[0])} for row, entries in by_row.items()}
+
+
+def _anchor_voucher_label(entry: Mapping[str, Any]) -> str | None:
+  return format_voucher(entry) if entry["voucher_number"] else None
 
 
 def bank_row_refusal_code(refusal: Mapping[str, Any], already_booked_code: str) -> str:
@@ -243,8 +279,7 @@ async def decide_bank_row_rebooking(session: AsyncSession, company_id: UUID | st
     return {"outcome": "refuse", "via": "ignored", "journalEntryId": None, "voucher": None, "replaceable": False, "undo": "restore"}
 
   def refuse(via: Any, entry: Mapping[str, Any], undo: BankRowUndo, replaceable: bool = False) -> BankRowRebooking:
-    voucher = format_voucher(entry) if entry["voucher_number"] else None
-    return {"outcome": "refuse", "via": via, "journalEntryId": entry["id"], "voucher": voucher, "replaceable": replaceable, "undo": undo}
+    return {"outcome": "refuse", "via": via, "journalEntryId": entry["id"], "voucher": _anchor_voucher_label(entry), "replaceable": replaceable, "undo": undo}
 
   try:
     pointer, linked, checked = await _read_posted_anchors(session, company_id, tx)

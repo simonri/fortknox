@@ -15,7 +15,8 @@ Accounted's, verbatim: they reach approvers through pending-operation results an
 """
 
 import calendar
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
@@ -31,7 +32,7 @@ from api.bookkeeping.counterparty_templates import upsert_counterparty_template
 from api.bookkeeping.mapping_engine import apply_settlement_account
 from api.bookkeeping.period_service import get_earliest_fiscal_period_start
 from api.bookkeeping.rows import pg_row
-from api.bookkeeping.service import is_bookkeeping_error
+from api.bookkeeping.service import TransactionMissingSekValueError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
 from api.bookkeeping.transaction_entries import create_transaction_journal_entry
 from api.cash_accounts.service import guard_counter_legs
@@ -46,7 +47,7 @@ from api.documents.channel_context_notes import render_channel_context_notes
 from api.events.bus import event_bus
 from api.events.types import TransactionCategorized, event
 from api.public_v1 import service as public_v1
-from api.transactions import booking_duplicate
+from api.transactions import booking_duplicate, skattekonto_tax_double
 from api.transactions.inbox_underlag import propagate_underlag_for_booked_transaction
 from api.transactions.is_booked import assert_transaction_bookable
 
@@ -79,6 +80,8 @@ class CategorizeMatchedTransactionOpts(TypedDict, total=False):
   allowDuplicate: bool | None
   dimensions: dict[str, str] | None
   accountOverride: str | None
+  # A bulk door: the person books without seeing this booking's review.
+  withoutReview: bool
 
 
 # ── Helper: duplicate-guard claim text ───────────────────────────────────────────────────────────────────────────
@@ -94,7 +97,16 @@ def build_duplicate_booking_claim(dup: Mapping[str, Any], transaction_currency: 
   """buildDuplicateBookingClaim: what the candidate verifikat already books on the bank account. Shared by the
   categorize refusal below and the MCP gnubok_categorize_transaction guard. `amount` None: a foreign sibling that
   matched exactly in its own currency with no stored rate, stated in that currency; verified: the candidate's SEK
-  figure; unverified with a kr figure: the leg's own SEK amount, with no comparison possible against the target."""
+  figure; unverified with a kr figure: the leg's own SEK amount, with no comparison possible against the target. A covering
+  samlingsverifikat (issue #101) is not the same movement, so it gets its own claim: what it books on the account and how
+  much of that no transaction is linked to."""
+  covering = dup.get("covering")
+  if covering:
+    account = dup.get("account_number")
+    return (
+      f"är ett samlingsverifikat som bokför {_format_prose_amount(covering['booked'])} kr på {account if account is not None else 'kontot'} "
+      + f"för en period som omfattar transaktionens dag, och {_format_prose_amount(covering['unlinked'])} kr av det är inte kopplat till någon transaktion"
+    )
   if dup.get("amount") is None:
     in_currency = dup.get("amount_in_currency")
     return (
@@ -107,6 +119,66 @@ def build_duplicate_booking_claim(dup: Mapping[str, Any], transaction_currency: 
     f"bokför {_format_prose_amount(dup['amount'])} kr på bankkontot, och beloppen kunde inte jämföras: "
     + f"transaktionen är i {js_str(transaction_currency)} utan växelkurs, så vi kan inte avgöra om det är samma affärshändelse"
   )
+
+
+def agent_duplicate_message(candidate: Mapping[str, Any], transaction_currency: str | None) -> str:
+  """agentDuplicateMessage: the duplicate refusal as the agent doors word it: what the candidate already books, and the
+  allow_duplicate they rerun with."""
+  # Issue #50: the tax is already booked through the skattekonto; the fix is booking the bank line on the skattekonto
+  # account, not linking it.
+  if skattekonto_tax_double.is_skattekonto_tax_double(candidate):
+    return skattekonto_tax_double.skattekonto_tax_double_agent_message(candidate)  # type: ignore[arg-type]
+  voucher = f"verifikat {candidate['voucher_label']}" if candidate.get("voucher_label") else "en befintlig verifikation"
+  claim = build_duplicate_booking_claim(candidate, transaction_currency)
+  opening = f"Möjlig dubblettbokföring: {voucher} ({js_str(candidate.get('entry_date'))}) {claim}. "
+  if candidate.get("covering"):
+    # Issue #101: the row's day is already in a samlingsverifikat. Linking books the row through it; ignoring leaves it
+    # out of the books.
+    return (
+      opening
+      + "Transaktionen ingår troligen redan i det samlingsverifikatet: länka den till verifikationen "
+      + "(gnubok_reconcile_match) eller ignorera den (gnubok_ignore_transaction) i stället för att bokföra den igen. "
+      + "Om den verkligen inte ingår, kör om med allow_duplicate=true."
+    )
+  return (
+    opening
+    + "Den här affärshändelsen ser redan ut att vara bokförd: länka transaktionen till den befintliga "
+    + "verifikationen i stället för att bokföra den igen. Om banktransaktionen verkligen är en separat "
+    + "affärshändelse, kör om med allow_duplicate=true."
+  )
+
+
+def categorize_input_from_staged(opts: CategorizeMatchedTransactionOpts) -> dict[str, Any]:
+  """categorizeInputFromStaged: the staged categorize_transaction as the service's input. Keys the TS left `undefined` are
+  left out."""
+  fields = {
+    "is_business": opts["category"] != "private",
+    "category": opts["category"],
+    "vat_treatment": opts.get("vatTreatment"),
+    "reverse_charge_kind": opts.get("reverseChargeKind"),
+    "vat_amount": opts.get("vatAmount"),
+    "account_override": opts.get("accountOverride"),
+    "dimensions": opts.get("dimensions"),
+    "notes": opts.get("notes"),
+    "allow_duplicate": opts.get("allowDuplicate"),
+  }
+  return {key: value for key, value in fields.items() if value is not None}
+
+
+def _matched_transaction_options(opts: CategorizeMatchedTransactionOpts, exclude: Mapping[str, Sequence[str]] | None) -> dict[str, Any]:
+  """matchedTransactionOptions: the service options (categorize_transaction's keywords) categorize_matched_transaction books
+  with. A dry run of the same booking (the filed-momsperiod question of Inkorgen's Bokför valda) takes them from here, so
+  it builds the lines the booking posts."""
+  options: dict[str, Any] = {"on_booked": "refuse", "exclude": exclude, "invoice_match_intercept": False}
+  if opts.get("withoutReview"):
+    options["without_review"] = True
+  return options
+
+
+def _registry_refusal(code: str) -> CategorizeCoreResult:
+  """coreResultFromRefusal: a registry refusal in the executor's shape."""
+  entry = get_error_entry(code)
+  return {"error": entry.message_sv if entry else code, "errorCode": code, "status": entry.http_status if entry else 400}
 
 
 # ── Helper: ensure a fiscal period covers the date ──────────────────────────────────────────────────────────────
@@ -225,19 +297,6 @@ async def _company_settings(session: AsyncSession, company_id: UUID | str) -> di
   return dict(rows[0]) if len(rows) == 1 else None
 
 
-def _booking_target(tx_id: str, transaction: Mapping[str, Any]) -> dict[str, Any]:
-  return {
-    "id": tx_id,
-    "date": transaction["date"],
-    "amount": transaction["amount"],
-    # `amount` is denominated in `currency`; the ledger legs the guard compares it against are always SEK.
-    "currency": transaction.get("currency"),
-    "amount_sek": transaction.get("amount_sek"),
-    "exchange_rate": transaction.get("exchange_rate"),
-    "cash_account_id": transaction.get("cash_account_id"),
-  }
-
-
 async def _cas_update(
   session: AsyncSession, company_id: UUID | str, tx_id: str, values: dict[str, Any], expected_pointer: str | None
 ) -> tuple[list[dict[str, Any]] | None, DBAPIError | None]:
@@ -314,11 +373,11 @@ async def categorize_matched_transaction(
     },
   )
   if not bookable["ok"]:
-    return {"error": "Transaction already has a journal entry: it was categorized in the meantime.", "status": 409}
+    return _registry_refusal(bookable["code"])
 
   # Booking-time duplicate guard, parity with the /categorize route. Fail closed; the caller re-runs with
   # allowDuplicate=True after the user confirms a genuinely separate event. A detection error fails open.
-  target = _booking_target(tx_id, transaction)
+  target = booking_duplicate.booking_target(transaction)
   if allow_duplicate is not True:
     dup = None
     try:
@@ -326,17 +385,9 @@ async def categorize_matched_transaction(
     except Exception as err:
       log.warning("booking-time duplicate detection failed (continuing)", error=repr(err))
     if dup:
-      voucher = f"verifikat {dup['voucher_label']}" if dup.get("voucher_label") else "en befintlig verifikation"
-      claim = build_duplicate_booking_claim(dup, transaction.get("currency"))
-      return {
-        "error": (
-          f"Möjlig dubblettbokföring: {voucher} ({js_str(dup.get('entry_date'))}) {claim}. "
-          + "Den här affärshändelsen ser redan ut att vara bokförd: länka transaktionen till den befintliga "
-          + "verifikationen i stället för att bokföra den igen. Om banktransaktionen verkligen är en separat "
-          + "affärshändelse, kör om med allow_duplicate=true."
-        ),
-        "status": 409,
-      }
+      # The candidate rides along: the app's approval shows it to the person instead of the agent wording.
+      refusal = _registry_refusal("TRANSACTION_BOOK_POSSIBLE_DUPLICATE")
+      return {**refusal, "error": agent_duplicate_message(dup, transaction.get("currency")), "data": {"candidate": dup}}
   else:
     # Booking over a possible double-booking leaves a durable behandlingshistorik record (BFNAR 2013:2 p. 9.16);
     # best-effort, never blocking a legitimate booking.
@@ -436,6 +487,11 @@ async def categorize_matched_transaction(
     journal_entry = await create_transaction_journal_entry(session, company_id, user_id, transaction, mapping_result, notes)
     if journal_entry:
       journal_entry_id = str(journal_entry["id"])
+  except TransactionMissingSekValueError as err:
+    # Agent feedback seq 887729: a foreign row with no SEK value would post the foreign figure as kronor. A coded refusal,
+    # not a rethrow the approval executor would turn into an uncoded one.
+    log.warning("categorize refused: foreign transaction has no SEK value", txId=tx_id, currency=transaction.get("currency"))
+    return _registry_refusal(err.code)
   except Exception as err:
     if is_bookkeeping_error(err):
       raise
@@ -522,8 +578,35 @@ class BulkBookInboxInput(TypedDict):
 
 
 class BulkBookInboxResult(TypedDict):
+  """`warning` rides with a skip of reason filed_vat_period: what the person is asked to confirm."""
+
   booked: list[dict[str, Any]]
   skipped: list[dict[str, Any]]
+
+
+type AskFiledVat = Callable[[str, dict[str, Any], dict[str, Any]], Awaitable[Mapping[str, Any] | None]]
+"""(transaction id, the booking's categorize input, the options it is booked with) -> the VoucherWarning, or None."""
+
+
+@dataclass(frozen=True, slots=True)
+class BulkBookInboxFiledVatQuestion:
+  """The dashboard door's question about a momsdeklaration already filed, asked per underlag before it is booked. An
+  underlag whose booking changes the underlag for a filed declaration is held back, skipped with reason filed_vat_period
+  and the warning, until the person has confirmed; booked past it, the booking is recorded on its verifikat (`record`,
+  called with the verifikat and the warning). The approval executor leaves it off: it has nobody to ask."""
+
+  # The person has read the warning and books anyway.
+  confirmed: bool
+  ask: AskFiledVat
+  record: Callable[[str, Mapping[str, Any]], Awaitable[None]]
+
+
+@dataclass(frozen=True, slots=True)
+class BulkBookInboxFiledVatAskOnly:
+  """The same question with nothing booked: every item is prepared as it would be booked and asked, and the ones whose
+  booking would change the underlag for a filed declaration come back skipped with the warning."""
+
+  ask: AskFiledVat
 
 
 async def _inbox_item(session: AsyncSession, company_id: UUID | str, item_id: str) -> dict[str, Any] | None:
@@ -551,6 +634,12 @@ def _skip_reason(result: CategorizeCoreResult) -> str:
   code = result.get("errorCode")
   if code in ("PERIOD_LOCKED", "TX_CATEGORIZE_PRIVATE_PERIOD_LOCKED", "NO_OPEN_PERIOD_FOR_DATE"):
     return "no_open_period"
+  # A foreign row with no SEK value is not a mapping problem: the repair is fetching its exchange rate.
+  if code == "TX_MISSING_SEK_VALUE":
+    return "missing_sek_value"
+  # A booking review rule matches (accounted#130): a person books it from its review.
+  if code in ("TX_CATEGORIZE_REVIEW_REQUIRED", "BOOKING_REVIEW_REQUIRED"):
+    return "booking_review_required"
   status = result.get("status")
   if status == 404:
     return "transaction_not_found"
@@ -561,7 +650,14 @@ def _skip_reason(result: CategorizeCoreResult) -> str:
   return "error"
 
 
-async def bulk_book_matched_inbox_items(session: AsyncSession, user_id: UUID | str, company_id: UUID | str, input_: BulkBookInboxInput) -> BulkBookInboxResult:
+async def bulk_book_matched_inbox_items(
+  session: AsyncSession,
+  user_id: UUID | str,
+  company_id: UUID | str,
+  input_: BulkBookInboxInput,
+  *,
+  filed_vat: BulkBookInboxFiledVatQuestion | BulkBookInboxFiledVatAskOnly | None = None,
+) -> BulkBookInboxResult:
   """bulkBookMatchedInboxItems: book each selected inbox item against its matched bank transaction with one shared
   category + VAT treatment. Items not found, still mid AI extraction ('processing'), already booked, linked to a
   leverantörsfaktura, or without a matched transaction are skipped, never an error ("Bokför valda hoppar över"); a
@@ -606,23 +702,32 @@ async def bulk_book_matched_inbox_items(session: AsyncSession, user_id: UUID | s
     item_notes = " · ".join(parts) or None
 
     matched_tx_id = str(item["matched_transaction_id"])
+    booking: CategorizeMatchedTransactionOpts = {
+      "category": category,
+      "vatTreatment": input_.get("vat_treatment"),
+      "vatAmount": input_.get("vat_amount"),
+      "notes": item_notes,
+      "allowDuplicate": input_.get("allow_duplicate"),
+      "dimensions": input_.get("dimensions"),
+      "withoutReview": True,
+    }
+    # Snapshot copies so the guard sees only the prior bookings of this batch.
+    exclude = {"excludeTransactionIds": list(booked_transaction_ids), "excludeJournalEntryIds": list(booked_journal_entry_ids)}
+
+    # A booking that changes the underlag for a momsdeklaration already filed waits for the person's word (the dashboard
+    # door only). Asked on the confirmed send too, so the booking made past it is known as one.
+    warning: Mapping[str, Any] | None = None
+    if filed_vat is not None:
+      warning = await filed_vat.ask(matched_tx_id, categorize_input_from_staged(booking), _matched_transaction_options(booking, exclude))
+      ask_only = isinstance(filed_vat, BulkBookInboxFiledVatAskOnly)
+      if warning and (ask_only or not filed_vat.confirmed):  # type: ignore[union-attr]
+        skipped.append({"item_id": item_id, "reason": "filed_vat_period", "detail": warning["message_sv"], "warning": warning})
+        continue
+      if ask_only:
+        continue
+
     try:
-      result = await categorize_matched_transaction(
-        session,
-        user_id,
-        company_id,
-        matched_tx_id,
-        {
-          "category": category,
-          "vatTreatment": input_.get("vat_treatment"),
-          "vatAmount": input_.get("vat_amount"),
-          "notes": item_notes,
-          "allowDuplicate": input_.get("allow_duplicate"),
-          "dimensions": input_.get("dimensions"),
-        },
-        # Snapshot copies so the guard sees only the prior bookings of this batch.
-        {"excludeTransactionIds": list(booked_transaction_ids), "excludeJournalEntryIds": list(booked_journal_entry_ids)},
-      )
+      result = await categorize_matched_transaction(session, user_id, company_id, matched_tx_id, booking, exclude)
     except Exception as err:
       # Caught per item (typed bookkeeping errors included) so the batch keeps going; the message carries the
       # actionable detail (e.g. which BAS accounts to activate).
@@ -638,6 +743,8 @@ async def bulk_book_matched_inbox_items(session: AsyncSession, user_id: UUID | s
     if booked_je_id:
       booked_journal_entry_ids.append(booked_je_id)
     booked.append({"item_id": item_id, "transaction_id": matched_tx_id, "journal_entry_id": booked_je_id})
+    if warning and booked_je_id and isinstance(filed_vat, BulkBookInboxFiledVatQuestion):
+      await filed_vat.record(booked_je_id, warning)
 
   return {"booked": booked, "skipped": skipped}
 
