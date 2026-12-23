@@ -16327,7 +16327,7 @@
           "invoices"
         ],
         "summary": "Convert a proforma or an accepted quote to an invoice",
-        "description": "Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new\ninvoice links back through converted_from_id.",
+        "description": "Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new\ninvoice links back through converted_from_id. Optional body (quotes only, crm#1196): {percent} or {amount} invoices\nthat part of the quote's net; without a body the invoice bills everything not yet invoiced.",
         "operationId": "convert_invoice",
         "security": [
           {
@@ -16419,7 +16419,7 @@
           "invoices"
         ],
         "summary": "Mark an invoice paid by an existing verifikat",
-        "description": "Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no\nnew journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly\n(1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.",
+        "description": "Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no\nnew journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly\n(1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first. A deferring\ncompany's unbooked invoice (defer_invoice_booking) gets its sale booked first by the Bokf\u00f6r step.\n\n`amount` states the share of the voucher that is this invoice's when the voucher settles several invoices; the rest of\nit stays available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused.",
         "operationId": "link_invoice_to_voucher",
         "security": [
           {
@@ -17382,6 +17382,50 @@
         ],
         "summary": "Mark an invoice as paid",
         "operationId": "mark_invoice_paid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "What a payment of the invoice clears on 1510",
+        "description": "`carried_sek`, or null when the remaining is what a payment clears. An invoice the payment books the sale of first\n(defer_invoice_booking) clears what that sale leaves on 1510, which the ledger does not carry yet: a sale that books the\n\u00f6resavrundning leaves the rounded \"Att betala\", and rows at the reskontra's \u00f6re total are refused. That figure for a\nkronor invoice, as settle_invoice_payment plans the rows; carried_sek_of for every other invoice. Reads only. A sale the\nBokf\u00f6r step would refuse answers carried_sek_of: the payment itself is refused with the Bokf\u00f6r code.",
+        "operationId": "get_invoice_mark_paid_carried",
         "security": [
           {
             "HTTPBearer": []

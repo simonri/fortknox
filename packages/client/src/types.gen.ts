@@ -10952,6 +10952,35 @@ export type MarkInvoiceSentResponses = {
   200: unknown;
 };
 
+export type GetInvoiceMarkPaidCarriedData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/mark-paid";
+};
+
+export type GetInvoiceMarkPaidCarriedErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetInvoiceMarkPaidCarriedError =
+  GetInvoiceMarkPaidCarriedErrors[keyof GetInvoiceMarkPaidCarriedErrors];
+
+export type GetInvoiceMarkPaidCarriedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkInvoicePaidData = {
   body?: never;
   path: {

@@ -475,8 +475,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,todo,
 /api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,todo,
 /api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,done,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
-/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,delta,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
-/api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,delta,delta b0b481b9d..f55bc8614: +189/-56; POST /invoices/{invoice_id}/mark-paid
+/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,done,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
+/api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,done,delta b0b481b9d..f55bc8614: +189/-56; POST and GET /invoices/{invoice_id}/mark-paid
 /api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,,248,delta,delta b0b481b9d..f55bc8614: +81/-143; POST /invoices/{invoice_id}/mark-sent
 /api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,delta,delta b0b481b9d..f55bc8614: +1/-1; GET /invoices/{invoice_id}/pdf
 /api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,,41,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /invoices/{invoice_id}/peppol/deliveries

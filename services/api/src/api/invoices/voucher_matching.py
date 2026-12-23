@@ -39,6 +39,7 @@ from api.bookkeeping.rows import pg_error_message
 from api.common.db.context import current_db_context
 from api.common.format import format_amount
 from api.common.js_error import js_str
+from api.common.port_stub import PortStub
 from api.dimensions.service import coerce_dimensions_bag
 from api.integrations.js_date import js_date_ms
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
@@ -871,10 +872,15 @@ class LinkOutcome:
 
 
 async def link_invoice_to_voucher(
-  session: AsyncSession, user_id: Any, company_id: Any, *, invoice_id: str, journal_entry_id: str, notes: str | None = None
+  session: AsyncSession, user_id: Any, company_id: Any, *, invoice_id: str, journal_entry_id: str, notes: str | None = None, amount: Any = None
 ) -> LinkOutcome:
   """Atomically link an existing posted verifikat to an invoice (the RPC), emit invoice.paid when the link settles it in
-  full, anchor the invoice PDF as underlag, auto-reconcile the bank row and retire stale suggestions."""
+  full, anchor the invoice PDF as underlag, auto-reconcile the bank row and retire stale suggestions.
+
+  `amount` is the share of the voucher that is this invoice's (crm#1434): the RPC here is still the previous pin's, which
+  settles from the whole voucher, so a stated share is a stub (stubs/invoicing.csv)."""
+  if amount is not None:
+    raise PortStub("src/lib/invoices/voucher-matching.ts:linkInvoiceToVoucher amount")
   try:
     rpc = await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)
   except DBAPIError as e:

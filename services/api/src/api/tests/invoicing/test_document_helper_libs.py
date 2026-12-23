@@ -1,4 +1,4 @@
-"""Ports of src/lib/invoices/__tests__/rounding.test.ts (18), customer-greeting-name.test.ts (6),
+"""Ports of src/lib/invoices/__tests__/rounding.test.ts (21, at head in src/lib/bookkeeping), customer-greeting-name.test.ts (6),
 ocr-reference.test.ts (6), build-credit-note.test.ts (5), build-credit-note-item.test.ts (2) and
 email-recipients.test.ts (10): the pure helpers preview-email ported early."""
 
@@ -16,7 +16,7 @@ from api.invoices.email_recipients import (
   resolve_invoice_reply_to,
 )
 from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_shows_ocr_reference
-from api.invoices.rounding import get_amount_to_pay, get_display_total
+from api.invoices.rounding import get_amount_to_pay, get_display_total, has_ore_to_round
 
 
 def inv(total: Any, currency: str = "SEK", **extra: Any) -> dict[str, Any]:
@@ -115,6 +115,26 @@ class TestGetAmountToPay:
 def customer(**overrides: Any) -> dict[str, Any]:
   """makeCustomer's greeting fields."""
   return {"name": "Test AB", "customer_type": "swedish_business", "contact_person": None, **overrides}
+
+
+class TestCreditNotesAndOreToRound:
+  def test_applies_no_deduction_to_a_credit_note_linked_or_imported_without_a_link(self) -> None:
+    assert get_amount_to_pay(inv(-1000, credited_invoice_id="inv-0", deduction_total=300), co(True)).deduction_applies is False
+    assert get_amount_to_pay(inv(-1000, deduction_total=300), co(True)).deduction_applies is False
+
+  def test_a_kronor_total_with_ore_of_an_invoice_or_a_credit_note_and_a_numeric_string(self) -> None:
+    for document in ({"currency": "SEK", "total": 999.75}, {"currency": None, "total": -999.75}, {"currency": "sek", "total": "1000.40"}):
+      assert has_ore_to_round(document) is True, document
+
+  def test_not_a_whole_krona_total_a_foreign_currency_or_a_row_without_its_total(self) -> None:
+    for document in (
+      {"currency": "SEK", "total": 1000},
+      {"currency": "SEK", "total": 1000.001},
+      {"currency": "EUR", "total": 999.75},
+      {"currency": "SEK", "total": None},
+      {"currency": "SEK"},
+    ):
+      assert has_ore_to_round(document) is False, document
 
 
 class TestCustomerGreetingName:

@@ -265,6 +265,7 @@ import {
   getInvoice,
   getInvoiceCollectionCases,
   getInvoiceDeductionFacts,
+  getInvoiceMarkPaidCarried,
   getInvoicePdf,
   getInvoiceRegisterCoverage,
   getInvoiceRegisterFacts,
@@ -1038,6 +1039,8 @@ import type {
   GetInvoiceData,
   GetInvoiceDeductionFactsData,
   GetInvoiceError,
+  GetInvoiceMarkPaidCarriedData,
+  GetInvoiceMarkPaidCarriedError,
   GetInvoicePdfData,
   GetInvoicePdfError,
   GetInvoiceRegisterCoverageData,
@@ -15246,7 +15249,8 @@ export const refreshInvoiceExchangeRateMutation = (
  * Convert a proforma or an accepted quote to an invoice
  *
  * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
- * invoice links back through converted_from_id.
+ * invoice links back through converted_from_id. Optional body (quotes only, crm#1196): {percent} or {amount} invoices
+ * that part of the quote's net; without a body the invoice bills everything not yet invoiced.
  */
 export const convertInvoiceMutation = (
   options?: Partial<Options<ConvertInvoiceData>>,
@@ -15308,7 +15312,11 @@ export const listInvoiceVoucherCandidatesOptions = (
  *
  * Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
  * new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
- * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.
+ * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first. A deferring
+ * company's unbooked invoice (defer_invoice_booking) gets its sale booked first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher settles several invoices; the rest of
+ * it stays available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused.
  */
 export const linkInvoiceToVoucherMutation = (
   options?: Partial<Options<LinkInvoiceToVoucherData>>,
@@ -16120,6 +16128,40 @@ export const markInvoiceSentMutation = (
   };
   return mutationOptions;
 };
+
+export const getInvoiceMarkPaidCarriedQueryKey = (
+  options: Options<GetInvoiceMarkPaidCarriedData>,
+) => createQueryKey("getInvoiceMarkPaidCarried", options);
+
+/**
+ * What a payment of the invoice clears on 1510
+ *
+ * `carried_sek`, or null when the remaining is what a payment clears. An invoice the payment books the sale of first
+ * (defer_invoice_booking) clears what that sale leaves on 1510, which the ledger does not carry yet: a sale that books the
+ * öresavrundning leaves the rounded "Att betala", and rows at the reskontra's öre total are refused. That figure for a
+ * kronor invoice, as settle_invoice_payment plans the rows; carried_sek_of for every other invoice. Reads only. A sale the
+ * Bokför step would refuse answers carried_sek_of: the payment itself is refused with the Bokför code.
+ */
+export const getInvoiceMarkPaidCarriedOptions = (
+  options: Options<GetInvoiceMarkPaidCarriedData>,
+) =>
+  queryOptions<
+    unknown,
+    GetInvoiceMarkPaidCarriedError,
+    unknown,
+    ReturnType<typeof getInvoiceMarkPaidCarriedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceMarkPaidCarried({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceMarkPaidCarriedQueryKey(options),
+  });
 
 /**
  * Mark an invoice as paid

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts (34): POST /invoices/{id}/mark-paid.
+"""Port of src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts (51): POST /invoices/{id}/mark-paid.
 
 The TS mocked createInvoicePaymentJournalEntry, createInvoiceCashEntry, createJournalEntry and findFiscalPeriod and
 queued every Supabase read. Here the route, settle_invoice_payment and the duplicate guard run against the database:
@@ -16,14 +16,18 @@ import httpx
 import pytest
 import pytest_asyncio
 from api.bookkeeping import engine, invoice_entries
+from api.common import dates
 from api.events.bus import event_bus
 from api.invoices import payment_endpoints
 from api.invoices import service as invoices_service
 from api.models.user import User
+from api.public_v1 import service as public_v1
+from api.settings import settings as app_settings
 from api.tests.bookkeeping import invoice_fakes
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs, insert_accounts
 from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, upsert_settings
+from api.tests.invoicing.owner_fakes import PUBLIC_V1_FAKES
 from api.tests.ledger.conftest import anonymous
 from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.tenancy.conftest import make_company
@@ -60,7 +64,7 @@ async def company(session: AsyncSession, user: User) -> UUID:
   """The test user's active company (an enskild firma, as the TS settings mock said), with the accounts the cases
   book on and open 2025 and 2026 fiscal periods."""
   company_id = await make_company(session, user, entity_type="enskild_firma")
-  await insert_accounts(session, company_id, user.id, "1510", "1513", "1920", "1930", "2611", "3001", "3740", "3960", "7960")
+  await insert_accounts(session, company_id, user.id, "1510", "1513", "1920", "1930", "1931", "1935", "2611", "3001", "3740", "3960", "7960")
   await insert_fiscal_period(session, user.id, company_id)
   await insert_fiscal_period(session, user.id, company_id, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
   return company_id
@@ -71,6 +75,10 @@ async def settings(session: AsyncSession, w: World, method: str = "accrual") -> 
 
 
 async def posted_voucher(session: AsyncSession, w: World, amount: Decimal = Decimal(12500)) -> str:
+  return await posted_entry(session, w, Line("1930", debit_amount=amount), Line("1510", credit_amount=amount))
+
+
+async def posted_entry(session: AsyncSession, w: World, *entry_lines: Line) -> str:
   period = (
     await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c AND :d BETWEEN period_start AND period_end"), {"c": w.company, "d": TODAY})
   ).scalar_one()
@@ -82,7 +90,7 @@ async def posted_voucher(session: AsyncSession, w: World, amount: Decimal = Deci
     Seeded(w.user_id, w.company, period),
     voucher_number=number,
     entry_date=TODAY,
-    lines=(Line("1930", debit_amount=amount), Line("1510", credit_amount=amount)),
+    lines=entry_lines,
   )
   return str(entry)
 
@@ -97,6 +105,8 @@ async def w(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUI
     ("get_display_total", invoice_fakes.get_display_total),
   ):
     fake_if_stubbed(monkeypatch, invoices_service, name, fake)
+
+  fake_if_stubbed(monkeypatch, public_v1, "check_period_lock", PUBLIC_V1_FAKES["check_period_lock"])
 
   real_payment = invoice_entries.create_invoice_payment_journal_entry
   real_cash = invoice_entries.create_invoice_cash_entry
@@ -168,6 +178,22 @@ async def bank_row(session: AsyncSession, w: World, *, amount: Any, description:
   return tx_id
 
 
+async def cash_account(session: AsyncSession, w: World, ledger: str, **columns: Any) -> None:
+  """One of the company's own enabled SEK cash accounts."""
+  values: dict[str, Any] = {
+    "company_id": w.company,
+    "name": f"Konto {ledger}",
+    "bank_name": "Testbanken",
+    "currency": "SEK",
+    "ledger_account": ledger,
+    "enabled": True,
+    "is_primary": False,
+    "source": "manual",
+    **columns,
+  }
+  await session.execute(text(f"INSERT INTO cash_accounts ({', '.join(values)}) VALUES ({', '.join(f':{k}' for k in values)})"), values)
+
+
 def lines(*specs: tuple[str, Any, Any]) -> list[dict[str, Any]]:
   return [{"account_number": a, "debit_amount": d, "credit_amount": c} for a, d, c in specs]
 
@@ -216,13 +242,60 @@ async def test_returns_400_when_invoice_is_credited(client: httpx.AsyncClient, s
   assert (await mark_paid(client, inv)).status_code == 400
 
 
-async def test_rejects_a_sent_credit_note_before_booking_a_payment(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
-  original = await invoice(session, w, invoice_number="F-2024000")
-  inv = await invoice(session, w, credited_invoice_id=original, invoice_number="F-2024002")
-  res = await mark_paid(client, inv)
-  assert res.status_code == 400
-  assert res.json()["error"]["code"] == "INVOICE_PAID_NOT_PAYABLE"
-  assert w.payment_calls == [] and w.cash_calls == [] and w.created == []
+async def credited_pair(session: AsyncSession, w: World, *, paid: int = 10500) -> tuple[UUID, UUID]:
+  """An original of 10 500 kr with `paid` received, and the issued credit note of all of it, whose verifikat credited 1510."""
+  original = await invoice(session, w, invoice_number="F-2024000", status="credited", total=Decimal(10500), paid_amount=paid, remaining_amount=10500 - paid)
+  note = await invoice(session, w, invoice_number="F-2024002", total=Decimal(-10500), remaining_amount=Decimal(0), credited_invoice_id=original)
+  verifikat = await posted_voucher(session, w, Decimal(10500))
+  await session.execute(text("UPDATE invoices SET journal_entry_id = :je WHERE id = :id"), {"je": verifikat, "id": note})
+  return original, note
+
+
+async def test_records_the_refund_of_a_credit_note_paid_back_from_the_primary_bank_account(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  await settings(session, w)
+  await cash_account(session, w, "1931", is_primary=True)
+  _, note = await credited_pair(session, w)
+  res = await mark_paid(client, note, {"payment_date": "2026-10-20"})
+  assert res.status_code == 200, res.text
+  body = res.json()
+  assert {k: body[k] for k in ("success", "refund", "status", "refunded_amount", "paid_amount", "owed_after", "paid_at", "journal_entry_id")} == {
+    "success": True,
+    "refund": True,
+    "status": "sent",
+    "refunded_amount": 10500,
+    "paid_amount": -10500,
+    "owed_after": 0,
+    "paid_at": "2026-10-20T12:00:00Z",
+    "journal_entry_id": w.created_ids[0],
+  }
+  [created] = w.created
+  assert (created["entry_date"], created["source_type"], created["source_id"]) == ("2026-10-20", "invoice_paid", str(note))
+  assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in created["lines"]] == [("1510", 10500, 0), ("1931", 0, 10500)]
+  [row] = (await session.execute(text("SELECT * FROM invoice_payments WHERE invoice_id = :i"), {"i": note})).mappings().all()
+  assert (row["amount"], str(row["journal_entry_id"]), row["source"], row["link_basis"]) == (Decimal(-10500), w.created_ids[0], "manual", "user_created")
+  stored = await invoice_row(session, note)
+  assert (stored["status"], stored["paid_amount"]) == ("sent", Decimal(-10500))
+  # Refunded once: the credit is gone.
+  again = await mark_paid(client, note, {"payment_date": "2026-10-20"})
+  assert (again.status_code, again.json()["error"]["code"]) == (409, "CREDIT_NOTE_REFUND_NOTHING_OWED")
+  assert w.paid_events() == []
+
+
+async def test_answers_a_refused_refund_with_its_registered_code(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  _, note = await credited_pair(session, w, paid=0)
+  res = await mark_paid(client, note)
+  assert res.status_code == 409
+  error = res.json()["error"]
+  assert (error["code"], error["details"]) == ("CREDIT_NOTE_REFUND_NOTHING_OWED", {"refunded": 0, "credit_used": 0})
+  assert w.created == []
+
+
+async def test_refuses_an_exchange_difference_on_a_credit_note_refund(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  _, note = await credited_pair(session, w)
+  res = await mark_paid(client, note, {"exchange_rate_difference": 12})
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "CREDIT_NOTE_REFUND_UNSUPPORTED"
+  assert w.created == []
 
 
 async def test_rejects_an_original_invoice_while_an_active_credit_note_draft_exists(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
@@ -230,7 +303,26 @@ async def test_rejects_an_original_invoice_while_an_active_credit_note_draft_exi
   await invoice(session, w, status="draft", invoice_number=None, credited_invoice_id=inv, creation_complete=True)
   res = await mark_paid(client, inv)
   assert res.status_code == 400
+  error = res.json()["error"]
+  assert (error["code"], error["details"]) == ("INVOICE_PAID_NOT_PAYABLE", {"reason": "active_credit_note"})
+  assert w.payment_calls == []
+
+
+async def test_refuses_a_foljesedel_it_has_no_payment_lifecycle(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  await settings(session, w)
+  inv = await invoice(session, w, document_type="delivery_note", invoice_number="FS-1")
+  res = await mark_paid(client, inv)
+  assert res.status_code == 400
   assert res.json()["error"]["code"] == "INVOICE_PAID_NOT_PAYABLE"
+  assert (await invoice_row(session, inv))["status"] == "sent"
+
+
+async def test_refuses_a_payment_date_ahead_of_today(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  await settings(session, w)
+  inv = await invoice(session, w)
+  res = await mark_paid(client, inv, {"payment_date": "2099-01-01"})
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "PAYMENT_DATE_IN_FUTURE"
   assert w.payment_calls == []
 
 
@@ -239,6 +331,7 @@ async def test_rejects_an_original_invoice_while_an_active_credit_note_draft_exi
 
 async def test_marks_sent_invoice_as_paid_with_accrual_method(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
   await settings(session, w)
+  await cash_account(session, w, "1931", is_primary=True)
   inv = await invoice(session, w)
   res = await mark_paid(client, inv, {"payment_date": "2026-05-12"})
   assert res.status_code == 200, res.text
@@ -270,10 +363,12 @@ async def test_marks_sent_invoice_as_paid_with_accrual_method(client: httpx.Asyn
     "2026-05-12T12:00:00Z",
   )
   [call] = w.payment_calls
-  _, company_arg, user_arg, inv_arg, date_arg, fx_diff, customer_name, payment_amount, settlement = call
+  _, company_arg, user_arg, inv_arg, date_arg, fx_diff, customer_name, payment_amount, settlement, bank_transaction, posting = call
   assert (str(company_arg), str(user_arg), inv_arg["id"], date_arg) == (str(w.company), str(w.user_id), str(inv), "2026-05-12")
   assert (fx_diff, customer_name, payment_amount) == (None, "Test AB", None)  # full settle
-  assert settlement == "1930"  # no chosen payee account, so the default
+  assert settlement == "1931"  # no chosen payee account, so the primary
+  assert bank_transaction is None
+  assert callable(posting)  # the posting port's context, read only while POSTING_EVENTS is on
 
 
 async def test_refuses_to_mark_paid_invoice_paid_book_failed_when_no_payment_journal_entry_is_produced(
@@ -291,21 +386,25 @@ async def test_refuses_to_mark_paid_invoice_paid_book_failed_when_no_payment_jou
 
 async def test_marks_overdue_invoice_as_paid_with_cash_method(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
   await settings(session, w, "cash")
+  await cash_account(session, w, "1931", is_primary=True)
   inv = await invoice(session, w, status="overdue")
   res = await mark_paid(client, inv)
   assert res.status_code == 200, res.text
   body = res.json()
   assert body["success"] is True
   [call] = w.cash_calls
-  _, company_arg, user_arg, inv_arg, _date, entity_type, customer_name, settlement = call
+  _, company_arg, user_arg, inv_arg, _date, entity_type, customer_name, settlement, bank_transaction, overpayment, posting, options = call
   assert (str(company_arg), str(user_arg), inv_arg["id"], entity_type, customer_name, settlement) == (
     str(w.company),
     str(w.user_id),
     str(inv),
     "enskild_firma",
     "Test AB",
-    "1930",
+    "1931",
   )
+  assert (bank_transaction, overpayment) == (None, None)
+  assert callable(posting)
+  assert options == {"deferDeductionShare": True}  # kontantmetoden: a ROT/RUT invoice's two steps
   # The kontantmetoden verifikat the cash helper posted (revenue + moms recognised at payment).
   entry_id = (await session.execute(text("SELECT journal_entry_id FROM invoice_payments WHERE invoice_id = :i"), {"i": inv})).scalar_one()
   assert body["journal_entry_id"] == str(entry_id)
@@ -322,6 +421,161 @@ async def test_returns_500_when_journal_entry_creation_fails_invoice_not_marked_
   res = await mark_paid(client, inv)
   assert res.status_code == 500
   assert (await invoice_row(session, inv))["status"] == "sent"
+
+
+# ── payment_account (crm#1823): a company that receives customer payments on another account than the primary ──
+
+
+async def three_cash_accounts(session: AsyncSession, w: World) -> None:
+  await settings(session, w)
+  await cash_account(session, w, "1930", is_primary=True)
+  await cash_account(session, w, "1931")
+  await cash_account(session, w, "1935")
+
+
+async def test_debits_the_named_cash_account_instead_of_the_primary(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  await three_cash_accounts(session, w)
+  inv = await invoice(session, w)
+  res = await mark_paid(client, inv, {"payment_date": "2026-05-12", "payment_account": "1935"})
+  assert res.status_code == 200, res.text
+  assert w.payment_calls[0][8] == "1935"
+  assert [line["account_number"] for line in w.created[0]["lines"] if line["debit_amount"]] == ["1935"]
+
+
+async def test_refuses_an_account_that_is_not_one_of_the_companys_cash_accounts_and_books_nothing(
+  client: httpx.AsyncClient, session: AsyncSession, w: World
+) -> None:
+  await three_cash_accounts(session, w)
+  inv = await invoice(session, w)
+  res = await mark_paid(client, inv, {"payment_date": "2026-05-12", "payment_account": "1940"})
+  assert res.status_code == 400
+  error = res.json()["error"]
+  assert error["code"] == "INVOICE_PAID_PAYMENT_ACCOUNT_INVALID"
+  assert error["details"] == {"payment_account": "1940", "reason": "not_found", "available_payment_accounts": ["1930", "1931", "1935"]}
+  assert w.payment_calls == []
+  assert (await invoice_row(session, inv))["status"] == "sent"
+
+
+async def test_returns_400_for_an_account_outside_19xx(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  inv = await invoice(session, w)
+  res = await mark_paid(client, inv, {"payment_account": "1686"})
+  assert res.status_code == 400
+  assert w.payment_calls == []
+
+
+# ── kontantmetoden: the rest of a part-paid never-booked invoice ──
+
+
+async def part_paid(session: AsyncSession, w: World) -> UUID:
+  """1 000 + 250 moms, 500 already paid: "Markera som betald" pays the 750 left."""
+  await settings(session, w, "cash")
+  await cash_account(session, w, "1931", is_primary=True)
+  inv = await invoice(
+    session,
+    w,
+    status="partially_paid",
+    subtotal=Decimal(1000),
+    vat_amount=Decimal(250),
+    total=Decimal(1250),
+    paid_amount=Decimal(500),
+    remaining_amount=Decimal(750),
+  )
+  await session.execute(
+    text("""
+      INSERT INTO invoice_items (invoice_id, sort_order, description, quantity, unit, unit_price, line_total, vat_rate, vat_amount)
+      VALUES (:i, 0, 'Konsult', 1, 'st', 1000, 1000, 25, 250)
+    """),
+    {"i": inv},
+  )
+  return inv
+
+
+async def test_the_rest_is_refused_in_the_words_it_always_had_while_cash_partial_payments_enabled_is_unset(
+  client: httpx.AsyncClient, session: AsyncSession, w: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  monkeypatch.setattr(app_settings, "CASH_PARTIAL_PAYMENTS_ENABLED", "")
+  inv = await part_paid(session, w)
+  res = await mark_paid(client, inv)
+  assert res.status_code == 400
+  error = res.json()["error"]
+  assert error["code"] == "INVOICE_PAID_CASH_PARTIAL_UNSUPPORTED"
+  assert error["message"] == (
+    "Kontantmetoden kan inte bokföra delbetalningar av en obokförd faktura automatiskt: hela fakturan bokförs vid betalning. "
+    + "Ta emot hela beloppet i en betalning, byt till faktureringsmetoden eller bokför betalningen manuellt som verifikation."
+  )
+  assert error["details"] == {"reason": "previously_partially_paid", "payment_amount": 750, "paid_amount": 500, "invoice_total": 1250}
+  assert w.cash_calls == [] and w.created == []
+  assert (await invoice_row(session, inv))["status"] == "partially_paid"
+
+
+async def test_books_the_rest_pro_rata_once_cash_partial_payments_enabled_is_set(
+  client: httpx.AsyncClient, session: AsyncSession, w: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  # The earlier installment is on the ledger, booked by the pro-rata rule: the rest is checked against it.
+  monkeypatch.setattr(app_settings, "CASH_PARTIAL_PAYMENTS_ENABLED", "1")
+  inv = await part_paid(session, w)
+  first = await engine.create_journal_entry(
+    session,
+    w.company,
+    w.user_id,
+    {
+      "fiscal_period_id": await engine.find_fiscal_period(session, w.company, "2026-05-12"),
+      "entry_date": "2026-05-12",
+      "description": "Kontant delbetalning",
+      "source_type": "invoice_cash_payment",
+      "source_id": str(inv),
+      "lines": lines(("1931", 500, 0), ("3001", 0, 400), ("2611", 0, 100)),
+    },
+  )
+  await session.execute(
+    text("""
+      INSERT INTO invoice_payments (user_id, company_id, invoice_id, payment_date, amount, currency, journal_entry_id)
+      VALUES (:u, :c, :i, '2026-05-12', 500, 'SEK', :je)
+    """),
+    {"u": w.user_id, "c": w.company, "i": inv, "je": first["id"]},
+  )
+  res = await mark_paid(client, inv)
+  assert res.status_code == 200, res.text
+  body = res.json()
+  assert (body["status"], body["journal_entry_id"]) == ("paid", w.created_ids[-1])
+  assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in w.created[-1]["lines"]] == [
+    ("1931", 750, 0),
+    ("3001", 0, 600),
+    ("2611", 0, 150),
+  ]
+  assert w.cash_calls == []
+
+
+# ── the accounting method cannot be read (accounted#58): never guessed ──
+
+
+async def test_refuses_with_503_settings_accounting_method_unreadable_and_books_nothing_on_a_failed_read(
+  client: httpx.AsyncClient, session: AsyncSession, w: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  inv = await invoice(session, w)
+  real = payment_endpoints.select_one
+
+  async def select_one(s: Any, sql: str, params: Any) -> Any:
+    return await real(s, sql.replace("FROM company_settings", "FROM company_settings_gone"), params)
+
+  monkeypatch.setattr(payment_endpoints, "select_one", select_one)
+  res = await mark_paid(client, inv)
+  assert res.status_code == 503, res.text
+  assert res.json()["error"]["code"] == "SETTINGS_ACCOUNTING_METHOD_UNREADABLE"
+  assert w.payment_calls == [] and w.cash_calls == []
+  assert (await session.execute(text("SELECT count(*) FROM invoice_payments WHERE invoice_id = :i"), {"i": inv})).scalar_one() == 0
+  assert (await invoice_row(session, inv))["status"] == "sent"
+
+
+async def test_refuses_with_409_settings_accounting_method_missing_when_the_settings_row_is_missing(
+  client: httpx.AsyncClient, session: AsyncSession, w: World
+) -> None:
+  inv = await invoice(session, w)
+  await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": w.company})
+  res = await mark_paid(client, inv)
+  assert res.status_code == 409, res.text
+  assert res.json()["error"]["code"] == "SETTINGS_ACCOUNTING_METHOD_MISSING"
+  assert w.payment_calls == [] and w.cash_calls == []
 
 
 # ── custom lines ──
@@ -358,6 +612,16 @@ async def test_returns_400_when_custom_lines_are_unbalanced(client: httpx.AsyncC
   await settings(session, w)
   inv = await invoice(session, w, customer=False)
   res = await mark_paid(client, inv, {"payment_date": "2025-03-17", "lines": lines(("1920", 12500, 0), ("1510", 0, 10000))})
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "INVOICE_PAID_LINES_UNBALANCED"
+  assert w.created == []
+
+
+async def test_returns_400_when_custom_lines_balance_only_before_each_line_is_rounded(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
+  await settings(session, w)
+  inv = await invoice(session, w, customer=False)
+  body = {"payment_date": "2025-03-17", "lines": lines(("1920", 100.004, 0), ("1930", 100.004, 0), ("1510", 0, 200.01))}
+  res = await mark_paid(client, inv, body)
   assert res.status_code == 400
   assert res.json()["error"]["code"] == "INVOICE_PAID_LINES_UNBALANCED"
   assert w.created == []
@@ -643,6 +907,35 @@ async def test_leaves_a_rate_less_eur_invoice_payable_when_no_custom_lines_are_s
   assert (body["status"], body["paid_amount"], body["remaining_amount"]) == ("paid", 1000, 0)
 
 
+# ── SEK lines against what 1510 carries: a NOK invoice, where one öre is more than a cent ──
+
+
+@pytest.mark.parametrize(
+  ("total", "rate", "carried", "sek", "paid", "left"),
+  [
+    # 120.23 / 0.9512 is 126.40, over the 126.39 owed: at the rate it read as an overpayment.
+    pytest.param("126.39", "0.9512", "120.23", 120.23, 126.39, 0, id="pays_the_whole_remainder_when_the_rows_clear_the_ledger_figure"),
+    # 126.37 / 0.9512 is 132.85, a cent under the 132.86 owed.
+    pytest.param("132.86", "0.9512", "126.37", 126.37, 132.86, 0, id="pays_the_whole_remainder_when_the_rate_reads_a_cent_short"),
+    # A rättelse left 5 750 on 1510 for 500 NOK at 11: half of that is 250 NOK, not 261.36.
+    pytest.param("500", "11", "5750", 2875, 250, 250, id="takes_rows_short_of_the_ledger_as_their_share_of_it"),
+    pytest.param("500", "11", None, 2750, 250, 250, id="reads_the_rows_at_the_rate_when_the_ledger_cannot_say"),
+  ],
+)
+async def test_sek_lines_against_what_1510_carries(
+  client: httpx.AsyncClient, session: AsyncSession, w: World, total: str, rate: str, carried: str | None, sek: float, paid: float, left: float
+) -> None:
+  await settings(session, w)
+  inv = await invoice(session, w, currency="NOK", exchange_rate=Decimal(rate), total=Decimal(total), remaining_amount=Decimal(total))
+  if carried is not None:
+    issue = await posted_entry(session, w, Line("1510", debit_amount=Decimal(carried)), Line("3001", credit_amount=Decimal(carried)))
+    await session.execute(text("UPDATE invoices SET journal_entry_id = :je WHERE id = :id"), {"je": issue, "id": inv})
+  res = await mark_paid(client, inv, {"lines": lines(("1930", sek, 0), ("1510", 0, sek))})
+  assert res.status_code == 200, res.text
+  body = res.json()
+  assert (body["status"], body["paid_amount"], body["remaining_amount"]) == ("partially_paid" if left else "paid", paid, left)
+
+
 async def test_refuses_to_mark_a_quote_paid_an_offert_is_not_a_claim(client: httpx.AsyncClient, session: AsyncSession, w: World) -> None:
   quote = await invoice(session, w, document_type="quote", quote_status="accepted", invoice_number="O-1")
   res = await mark_paid(client, quote)
@@ -673,3 +966,17 @@ async def test_records_the_manual_payment_in_invoice_payments_with_the_voucher_a
   )
   assert str(row["journal_entry_id"]) == res.json()["journal_entry_id"]
   assert row["transaction_id"] is None
+
+
+async def test_defaults_the_payment_date_to_the_swedish_calendar_day_not_the_utc_one(
+  client: httpx.AsyncClient, session: AsyncSession, w: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  # 00:30 in Stockholm on 15 June is still 14 June in UTC.
+  real = dates.today_iso_stockholm
+  monkeypatch.setattr(payment_endpoints, "today_iso_stockholm", lambda: real(datetime(2026, 6, 14, 22, 30, tzinfo=UTC)))
+  await settings(session, w, "cash")
+  inv = await invoice(session, w)
+  res = await mark_paid(client, inv)
+  assert res.status_code == 200, res.text
+  payment_date = (await session.execute(text("SELECT payment_date FROM invoice_payments WHERE invoice_id = :i"), {"i": inv})).scalar_one()
+  assert payment_date == date(2026, 6, 15)

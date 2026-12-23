@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts (4): POST /invoices/{id}/link-to-voucher,
+"""Port of src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts (7): POST /invoices/{id}/link-to-voucher,
 plus GET /invoices/{id}/voucher-candidates (no TS route test; two cases pin the route's own branches).
 
 The TS mocked linkInvoiceToVoucher; here the shared helper is spied (to assert the route's call) or runs for real
@@ -13,6 +13,7 @@ from uuid import UUID
 import httpx
 import pytest
 from api.invoices import voucher_matching
+from api.invoices.voucher_matching import LinkOutcome
 from api.models.user import User
 from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.invoicing.conftest import insert_invoice, invoice_row
@@ -96,7 +97,7 @@ async def test_links_a_real_invoice_through_the_shared_helper(
 
   res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": str(voucher)})
   assert res.status_code == 200
-  assert calls == [(user.id, company, {"invoice_id": str(INVOICE_ID), "journal_entry_id": str(voucher), "notes": None})]
+  assert calls == [(user.id, company, {"invoice_id": str(INVOICE_ID), "journal_entry_id": str(voucher), "notes": None, "amount": None})]
   data = res.json()["data"]
   assert data["invoice_status"] == "paid"
   assert data["payment_amount"] == 12500
@@ -105,6 +106,50 @@ async def test_links_a_real_invoice_through_the_shared_helper(
   row = await invoice_row(session, INVOICE_ID)
   assert row["status"] == "paid"
   assert row["paid_amount"] == Decimal(12500)
+
+
+# crm#1434: one verifikat that settles several invoices is linked with each invoice's share.
+async def test_passes_a_stated_share_to_the_helper_and_answers_with_what_the_verifikat_has_left(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, status="sent", invoice_number="F001")
+  result = {
+    "paymentId": "pay-1",
+    "invoiceStatus": "paid",
+    "paidAmount": 1500,
+    "remainingAmount": 0,
+    "paymentAmount": 1500,
+    "journalEntryId": JE,
+    "reconciledTransactionId": None,
+    "saleJournalEntryId": None,
+    "voucherRemaining": 4573,
+  }
+  calls = spy_link(monkeypatch, LinkOutcome(ok=True, result=result))
+  res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": JE, "amount": 1500})
+  assert res.status_code == 200, res.text
+  assert calls == [(user.id, company, {"invoice_id": str(INVOICE_ID), "journal_entry_id": JE, "notes": None, "amount": 1500})]
+  data = res.json()["data"]
+  assert (data["payment_amount"], data["voucher_remaining"]) == (1500, 4573)
+  assert "sale_journal_entry_id" not in data
+
+
+async def test_returns_400_for_a_share_that_is_not_a_positive_number(client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
+  calls = spy_link(monkeypatch, LinkOutcome(ok=False, code="LINK_VOUCHER_DB_ERROR"))
+  for amount in (0, -5, "1500"):
+    res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": JE, "amount": amount})
+    assert res.status_code == 400, amount
+  assert calls == []
+
+
+async def test_maps_a_refusal_of_the_share_to_its_registered_status(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  await insert_invoice(session, company, user.id, id=INVOICE_ID, status="sent", invoice_number="F001")
+  details = {"amount": 1500, "available": 1000, "ar_credit": 6073, "already_linked": 5073}
+  spy_link(monkeypatch, LinkOutcome(ok=False, code="LINK_VOUCHER_AMOUNT_EXCEEDS_VOUCHER", details=details))
+  res = await client.post(f"/invoices/{INVOICE_ID}/link-to-voucher", json={"journal_entry_id": JE, "amount": 1500})
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "LINK_VOUCHER_AMOUNT_EXCEEDS_VOUCHER"
 
 
 async def test_voucher_candidates_returns_no_candidates_for_an_invoice_that_is_not_open(

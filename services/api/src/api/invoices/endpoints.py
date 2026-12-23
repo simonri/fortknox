@@ -639,7 +639,11 @@ async def list_invoice_voucher_candidates(ctx: RouteContext, invoice_id: str) ->
 async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
   """Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
   new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
-  (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first."""
+  (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first. A deferring
+  company's unbooked invoice (defer_invoice_booking) gets its sale booked first by the Bokför step.
+
+  `amount` states the share of the voucher that is this invoice's when the voucher settles several invoices; the rest of
+  it stays available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused."""
   op_log = ctx.log.bind(invoiceId=invoice_id)
   try:
     body = zod_output(await validate_body(request, LinkInvoiceToVoucherSchema, log=op_log, operation="invoice.link_to_voucher"))
@@ -662,7 +666,13 @@ async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_i
     return error_response_from_code("MATCH_INVOICE_NOT_INVOICE_TYPE", op_log, request_id=ctx.request_id, details={"documentType": doc_type})
 
   outcome = await voucher_matching.link_invoice_to_voucher(
-    ctx.session, ctx.user.id, ctx.company_id, invoice_id=invoice_id, journal_entry_id=body["journal_entry_id"], notes=body.get("notes")
+    ctx.session,
+    ctx.user.id,
+    ctx.company_id,
+    invoice_id=invoice_id,
+    journal_entry_id=body["journal_entry_id"],
+    notes=body.get("notes"),
+    amount=body.get("amount"),
   )
   if not outcome.ok:
     return error_response_from_code(outcome.code or "LINK_VOUCHER_DB_ERROR", op_log, request_id=ctx.request_id, details=outcome.details)
@@ -676,7 +686,10 @@ async def link_invoice_to_voucher(request: Request, ctx: RouteContext, invoice_i
         "payment_amount": result["paymentAmount"],
         "payment_id": result["paymentId"],
         "journal_entry_id": result["journalEntryId"],
+        "voucher_remaining": result.get("voucherRemaining"),
         "reconciled_transaction_id": result["reconciledTransactionId"],
+        # The sale verifikat this link booked first (defer_invoice_booking).
+        **({"sale_journal_entry_id": result["saleJournalEntryId"]} if result.get("saleJournalEntryId") else {}),
       }
     }
   )

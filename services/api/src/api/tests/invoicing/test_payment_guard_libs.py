@@ -12,6 +12,7 @@ import pytest
 from api.invoices.apply_invoice_payment import (
   PAYMENT_OVERSHOOT_TOLERANCE,
   derive_customer_settlement_amount,
+  paid_lines_ore_left,
   plan_invoice_payment,
   plan_invoice_payment_for_lines,
 )
@@ -377,6 +378,103 @@ class TestPlanInvoicePaymentForLines:
   def test_without_lines_it_behaves_exactly_like_the_strict_plan(self) -> None:
     assert plan_invoice_payment_for_lines(INV, 1234.75, None, "SEK")["ok"] is True
     assert plan_invoice_payment_for_lines(INV, 1235, None, "SEK")["ok"] is False
+
+
+# 999,75 issued as Dr 1510 1 000 / Cr 3740 0,25: 1510 carries 1 000.
+UP = {"total": 999.75, "paid_amount": 0, "remaining_amount": 999.75}
+# 1 000,40 issued as Dr 1510 1 000 / Dr 3740 0,40: 1510 carries 1 000.
+DOWN = {"total": 1000.4, "paid_amount": 0, "remaining_amount": 1000.4}
+
+
+class TestTheIssueVerifikatBookedTheOresavrundning:
+  """A settlement in full clears what 1510 carries."""
+
+  def refused(self, code: str, invoice: dict[str, object], paid: float, *rows: tuple[str, float, float], carried: float = 1000) -> dict[str, object]:
+    r = plan_invoice_payment_for_lines(invoice, paid, lines(*rows), "SEK", carried)
+    assert (r["ok"], r.get("code")) == (False, code)
+    return r["details"]
+
+  def settles(self, invoice: dict[str, object], paid: float, *rows: tuple[str, float, float], carried: float | None = 1000) -> None:
+    r = plan_invoice_payment_for_lines(invoice, paid, lines(*rows), "SEK", carried)
+    assert r["ok"], r
+    assert (r["plan"]["newStatus"], r["plan"]["newPaidAmount"], r["plan"]["newRemaining"]) == ("paid", invoice["total"], 0)
+
+  def test_lines_clearing_what_1510_carries_with_no_3740_settle_in_full_crm_1553(self) -> None:
+    self.settles(INV, 1235, ("1930", 1235, 0), ("1510", 0, 1235), carried=1235)
+    # Without the ledger figure the same lines are a sub-krona overshoot, refused.
+    assert plan_invoice_payment_for_lines(INV, 1235, lines(("1930", 1235, 0), ("1510", 0, 1235)), "SEK")["ok"] is False
+
+  def test_refuses_lines_that_clear_only_the_reskontra_figure(self) -> None:
+    details = self.refused("INVOICE_PAID_ORE_LEFT", UP, 999.75, ("1930", 999.75, 0), ("1510", 0, 999.75))
+    assert details == {"carried": 1000, "cleared": 999.75, "left": 0.25}
+
+  def test_refuses_any_other_figure_inside_the_ore_band_of_what_1510_carries(self) -> None:
+    self.refused("INVOICE_PAID_ORE_LEFT", UP, 999.75, ("1930", 999.75, 0), ("1510", 0, 999.7), ("3740", 0, 0.05))
+
+  def test_rounded_down_refuses_lines_that_credit_1510_the_ore_total(self) -> None:
+    details = self.refused("INVOICE_PAID_ORE_LEFT", DOWN, 1000.4, ("1930", 1000.4, 0), ("1510", 0, 1000.4))
+    assert details == {"carried": 1000, "cleared": Decimal("1000.4"), "left": Decimal("-0.4")}
+    self.refused("INVOICE_PAID_ORE_LEFT", DOWN, 1000.4, ("1930", 1000, 0), ("3740", 0.4, 0), ("1510", 0, 1000.4))
+
+  def test_lines_that_clear_what_1510_carries_settle_in_full_whatever_reached_the_bank(self) -> None:
+    self.settles(UP, 1000, ("1930", 1000, 0), ("1510", 0, 1000))
+    # The customer paid the exact total, not "Att betala": 3740 takes the öre back. The doors pay what the rows debit,
+    # 3740 included (1 000).
+    for paid in (1000, 999.75):
+      self.settles(UP, paid, ("1930", 999.75, 0), ("3740", 0.25, 0), ("1510", 0, 1000))
+    down = plan_invoice_payment_for_lines(DOWN, 1000.4, lines(("1930", 1000.4, 0), ("1510", 0, 1000), ("3740", 0, 0.4)), "SEK", 1000)
+    assert down["plan"]["newStatus"] == "paid"
+    assert plan_invoice_payment_for_lines(DOWN, 1000, lines(("1930", 1000, 0), ("1510", 0, 1000)), "SEK", 1000)["plan"]["newStatus"] == "paid"
+
+  def test_a_part_payment_is_planned_as_before_the_last_payment_clears_the_rest_of_what_1510_carries(self) -> None:
+    p = plan_invoice_payment_for_lines(UP, 500, lines(("1930", 500, 0), ("1510", 0, 500)), "SEK", 1000)["plan"]
+    assert (p["newStatus"], p["newRemaining"]) == ("partially_paid", 499.75)
+    rest = {"total": 999.75, "paid_amount": 500, "remaining_amount": 499.75}
+    self.settles(rest, 500, ("1930", 499.75, 0), ("1510", 0, 500), ("3740", 0.25, 0), carried=500)
+    details = self.refused("INVOICE_PAID_ORE_LEFT", rest, 499.75, ("1930", 499.75, 0), ("1510", 0, 499.75), carried=500)
+    assert details == {"carried": 500, "cleared": 499.75, "left": 0.25}
+
+  def test_lines_that_pay_a_krona_or_more_off_the_remainder_are_planned_as_before(self) -> None:
+    self.refused("MATCH_AMOUNT_EXCEEDS_REMAINING", UP, 1500, ("1930", 1500, 0), ("1510", 0, 1000), ("2420", 0, 500))
+
+  def test_a_krona_or_more_on_3740_is_not_oresavrundning(self) -> None:
+    self.refused("MATCH_AMOUNT_EXCEEDS_REMAINING", UP, 1000, ("1930", 1, 0), ("3740", 999, 0), ("1510", 0, 1000))
+
+  def test_1513_skatteverkets_share_is_not_what_the_customer_clears(self) -> None:
+    self.refused("INVOICE_PAID_ORE_LEFT", UP, 999.75, ("1930", 999.75, 0), ("1513", 0, 0.25), ("1510", 0, 999.75))
+
+  def test_an_invoice_whose_1510_carries_its_remainder_is_planned_exactly_as_before(self) -> None:
+    for carried in (None, 999.75):
+      self.settles(UP, 999.75, ("1930", 999.75, 0), ("1510", 0, 999.75), carried=carried)
+
+  def test_a_gap_of_a_krona_or_more_is_not_rounding_and_is_planned_as_before(self) -> None:
+    self.settles(UP, 999.75, ("1930", 999.75, 0), ("1510", 0, 998.75), ("3010", 0, 1))
+
+
+class TestPaidLinesOreLeft:
+  def test_rows_at_the_reskontra_figure_leave_the_ore_the_issue_verifikat_put_on_1510(self) -> None:
+    up = paid_lines_ore_left(UP, lines(("1930", 1000, 0), ("1510", 0, 999.75), ("3740", 0, 0.25)), "SEK", 1000)
+    assert up == {"carried": 1000, "cleared": 999.75, "left": 0.25}
+    down = paid_lines_ore_left(DOWN, lines(("1930", 1000, 0), ("3740", 0.4, 0), ("1510", 0, 1000.4)), "SEK", 1000)
+    assert down == {"carried": 1000, "cleared": Decimal("1000.4"), "left": Decimal("-0.4")}
+
+  def test_rows_that_clear_what_1510_carries_leave_nothing(self) -> None:
+    assert paid_lines_ore_left(UP, lines(("1930", 1000, 0), ("1510", 0, 1000)), "SEK", 1000) is None
+    assert paid_lines_ore_left(UP, lines(("1930", 999.75, 0), ("3740", 0.25, 0), ("1510", 0, 1000)), "SEK", 1000) is None
+
+  def test_sums_what_each_row_stores_to_the_ore_not_the_raw_amounts(self) -> None:
+    # 333,334 x 3 reads 1 000 raw; journal_entry_lines stores 333,33 x 3.
+    rows = lines(("1930", 1000, 0), ("1510", 0, 333.334), ("1510", 0, 333.334), ("1510", 0, 333.332), ("3740", 0, 0.01))
+    assert paid_lines_ore_left(UP, rows, "SEK", 1000) == {"carried": 1000, "cleared": Decimal("999.99"), "left": Decimal("0.01")}
+
+  def test_1513_is_never_what_the_rows_clear_for_the_customer(self) -> None:
+    assert paid_lines_ore_left(UP, lines(("1930", 1000.25, 0), ("1510", 0, 1000), ("1513", 0, 0.25)), "SEK", 1000) is None
+
+  def test_answers_nothing_when_1510_carries_the_remainder_the_ledger_cannot_say_or_the_invoice_is_foreign(self) -> None:
+    rows = lines(("1930", 1000, 0), ("1510", 0, 999.75), ("3740", 0, 0.25))
+    assert paid_lines_ore_left(UP, rows, "SEK", 999.75) is None
+    assert paid_lines_ore_left(UP, rows, "SEK", None) is None
+    assert paid_lines_ore_left(UP, rows, "EUR", 1000) is None
 
 
 ROT_CASH_LINES = lines(("1930", 86800, 0), ("1513", 37200, 0), ("3001", 0, 99200), ("2611", 0, 24800))

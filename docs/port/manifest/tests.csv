@@ -436,10 +436,10 @@ src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,invoicing,6,232,done,cases 6/6 (test_deliveries_route.py; the it.each runs its 4 rows)
 src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,test,invoicing,6,98,todo,
 src/app/api/invoices/[id]/finalize/__tests__/route.test.ts,test,invoicing,9,255,done,delta b0b481b9d..f55bc8614: +63/-0; cases 10/10 (test_finalize_route.py)
-src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,7,152,delta,delta b0b481b9d..f55bc8614: +57/-0; cases 4/4 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
-src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,test,invoicing,8,173,todo,
-src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,51,1705,delta,delta b0b481b9d..f55bc8614: +483/-14; cases 34/34 (test_mark_paid_route.py)
-src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,test,invoicing,4,187,todo,
+src/app/api/invoices/[id]/link-to-voucher/__tests__/route.test.ts,test,invoicing,7,152,done,delta b0b481b9d..f55bc8614: +57/-0; cases 7/7 (test_link_to_voucher_route.py; plus 2 voucher-candidates cases)
+src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,test,invoicing,8,173,done,cases 8/8 (test_mark_paid_carried.py)
+src/app/api/invoices/[id]/mark-paid/__tests__/route.test.ts,test,invoicing,51,1705,done,delta b0b481b9d..f55bc8614: +483/-14; cases 51/51 (test_mark_paid_route.py)
+src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,test,invoicing,4,187,done,cases 4/4 (test_mark_paid_sale_first.py; plus 2 over the ledger)
 src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts,test,invoicing,28,925,delta,delta b0b481b9d..f55bc8614: +308/-1; cases 19/19 (test_mark_sent_route.py; issuance and the credit note run for real)
 src/app/api/invoices/[id]/pdf/__tests__/route.test.ts,test,invoicing,18,348,delta,delta b0b481b9d..f55bc8614: +4/-4; cases 18/18 (test_pdf_route.py; the template is a spy there and pinned by tests/parity/invoicing/test_parity_invoice_pdf.py)
 src/app/api/invoices/[id]/peppol/__tests__/route.test.ts,test,invoicing,18,418,delta,delta b0b481b9d..f55bc8614: +121/-0; cases 12/12 (test_peppol_route.py; the stage RPC runs as its SQL body while it is peppol's stub)
@@ -2506,7 +2506,7 @@ src/lib/bookkeeping/__tests__/invoice-entries.test.ts,test,bookkeeping,99,2235,d
 src/lib/bookkeeping/__tests__/invoice-line-amounts.test.ts,test,invoicing,12,216,delta,"delta b0b481b9d..f55bc8614: +52/-9; renamed upstream from src/lib/invoices/__tests__/line-amounts.test.ts (b0b481b9d..f55bc8614, similarity 72%); cases 8/8 (test_api07_early_lib_tests.py)"
 src/lib/bookkeeping/__tests__/invoice-payment-entries.engine-input.test.ts,test,bookkeeping,5,590,done,"services/api/src/api/tests/bookkeeping/test_invoice_payment_entries_engine_input.py; cases 5/5, the shadow and strict ones through the posting port since bookkeeping.api.18"
 src/lib/bookkeeping/__tests__/invoice-payment-lines.test.ts,test,bookkeeping,47,804,done,"delta b0b481b9d..f55bc8614: +224/-26; services/api/src/api/tests/bookkeeping/test_invoice_payment_lines.py; cases 47/47; every call names the settlement account (explicit 1930) as at head; 13 of the 15 new cases (overpayment_account crm#253, fee_account crm#1364, carried_sek crm#1553, the 1510 leg's foreign figures crm#1590) behind_pin strict xfail on invoice-payment-lines.ts (bookkeeping.delta.21), the two that hold at the old pin run; bookkeeping.delta.12; bookkeeping.delta.21 part 1 lifted the marks on its files"
-src/lib/bookkeeping/__tests__/invoice-rounding.test.ts,test,invoicing,21,149,delta,"delta b0b481b9d..f55bc8614: +22/-1; renamed upstream from src/lib/invoices/__tests__/rounding.test.ts (b0b481b9d..f55bc8614, similarity 79%); cases 18/18 (test_document_helper_libs.py)"
+src/lib/bookkeeping/__tests__/invoice-rounding.test.ts,test,invoicing,21,149,done,delta b0b481b9d..f55bc8614: +22/-1; cases 21/21 (test_document_helper_libs.py)
 src/lib/bookkeeping/__tests__/journal-entry-batch.test.ts,test,bookkeeping,16,254,done,"delta b0b481b9d..f55bc8614: +47/-0; services/api/src/api/tests/bookkeeping/test_journal_entry_batch.py; cases 16/16; the periodisering refusal and the two business-event link cases behind_pin strict xfail on journal-entry-batch.ts (bookkeeping.delta.21; the link is the positional options dict {""businessEvent"": link}), the four-argument draft case runs; bookkeeping.delta.12; bookkeeping.delta.21 part 1 lifted the marks on its files"
 src/lib/bookkeeping/__tests__/journal-entry-notes-immutability.pg.test.ts,pg_test,bookkeeping,6,139,done,services/api/src/api/tests/bookkeeping/test_pg_journal_entry_triggers_api02.py; cases 6/6
 src/lib/bookkeeping/__tests__/kontantmetod-carry-guard.test.ts,test,bookkeeping,12,281,done,"services/api/src/api/tests/bookkeeping/test_kontantmetod_carry_guard.py; cases 12/12, on real rows"
@@ -2671,7 +2671,7 @@ src/lib/cash-accounts/__tests__/file-account.test.ts,test,banking,23,192,todo,
 src/lib/cash-accounts/__tests__/heal-twins.test.ts,test,banking,16,129,done,"cases 16/16 (33 rows; test_cash_account_heal_twins_lib.py; the four RPCs replaced on their modules, the receipt read on a real processing_history row; plus non-TS cases for non-uuid report ids and a trailing-newline fingerprint)"
 src/lib/cash-accounts/__tests__/invoice-payee-candidates.test.ts,test,banking,7,91,todo,
 src/lib/cash-accounts/__tests__/invoice-payee.test.ts,test,banking,18,282,delta,delta b0b481b9d..f55bc8614: +68/-10; cases 12/12 (test_cash_account_invoice_payee_lib.py; the write cases on real rows)
-src/lib/cash-accounts/__tests__/invoice-payment-accounts.test.ts,test,invoicing,22,365,delta,"delta b0b481b9d..f55bc8614: +17/-4; renamed upstream from src/lib/invoices/__tests__/payment-accounts.test.ts (b0b481b9d..f55bc8614, similarity 93%); cases 21/21 (test_api07_early_lib_tests.py)"
+src/lib/cash-accounts/__tests__/invoice-payment-accounts.test.ts,test,invoicing,22,365,done,delta b0b481b9d..f55bc8614: +17/-4; cases 22/22 (test_api07_early_lib_tests.py)
 src/lib/cash-accounts/__tests__/labels.test.ts,test,banking,10,82,delta,delta b0b481b9d..f55bc8614: +14/-0; cases 8/8 (vitest apps/web/src/lib/cash-accounts/labels.test.ts)
 src/lib/cash-accounts/__tests__/ledger-change-client.test.ts,test,banking,2,56,todo,
 src/lib/cash-accounts/__tests__/ledger-change.busy-retry.test.ts,test,banking,4,139,todo,
@@ -3330,11 +3330,11 @@ src/lib/invariants/__tests__/org-number.test.ts,test,platform,36,306,done,"delta
 src/lib/invariants/__tests__/personal-number-shape.test.ts,test,parties,23,195,done,"delta b0b481b9d..f55bc8614: +76/-14; renamed upstream from src/lib/customers/__tests__/personal-number-shape.test.ts (b0b481b9d..f55bc8614, similarity 57%); cases 23/23; services/api/src/api/tests/parties/test_customer_lib.py; also vitest apps/web/src/lib/customers/personal-number-shape.test.ts; at the pin (parties.delta.03 part 1)"
 src/lib/invariants/__tests__/uuid.test.ts,test,platform,3,24,done,services/api/src/api/tests/platform/test_invariants.py; cases 3/3
 src/lib/invariants/__tests__/vat-number.test.ts,test,platform,4,40,done,services/api/src/api/tests/platform/test_invariants_vat_reference.py and apps/web/src/lib/invariants/vat-number.test.ts; cases 4/4
-src/lib/invoices/__tests__/active-credit-note.test.ts,test,invoicing,4,40,todo,
+src/lib/invoices/__tests__/active-credit-note.test.ts,test,invoicing,4,40,done,cases 4/4 (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,invoicing,22,317,delta,delta b0b481b9d..f55bc8614: +7/-0; cases 21/21 (test_already_explained_guard.py; the detectors are mocked as in the TS; the record is the real processing_history row)
 src/lib/invoices/__tests__/amount-due.test.ts,test,invoicing,13,106,delta,delta b0b481b9d..f55bc8614: +10/-0; cases 12/12 (test_amount_due.py)
 src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,invoicing,7,64,todo,
-src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,43,533,delta,delta b0b481b9d..f55bc8614: +205/-0; cases 27/27 (test_payment_guard_libs.py)
+src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,invoicing,43,533,done,delta b0b481b9d..f55bc8614: +205/-0; cases 43/43 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,invoicing,14,526,delta,delta b0b481b9d..f55bc8614: +22/-0; cases 13/13 (test_apply_recurring_schedule_update.py)
 src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,invoicing,40,456,delta,delta b0b481b9d..f55bc8614: +5/-1; cases 40/40 (test_apply_supplier_payment.py)
 src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,invoicing,5,109,todo,
@@ -3369,7 +3369,7 @@ src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,invoicing,2
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,invoicing,5,131,done,delta b0b481b9d..f55bc8614: +23/-0; cases 5/5 (apps/web/src/lib/invoices/copy-invoice.test.ts)
 src/lib/invoices/__tests__/credit-invoice.test.ts,test,invoicing,24,710,todo,
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,3,77,delta,delta b0b481b9d..f55bc8614: +16/-0; cases 2/2 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
-src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,invoicing,19,170,todo,
+src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,invoicing,19,170,done,cases 18/18 (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,done,cases 2/2 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,delta,delta b0b481b9d..f55bc8614: +4/-4; cases 6/6 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,invoicing,6,142,todo,
@@ -3387,7 +3387,7 @@ src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,38,delta,delta b0b48
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,done,cases 4/4 (apps/web/src/lib/invoices/draft-download-decision.test.ts)
 src/lib/invoices/__tests__/due-date.test.ts,test,invoicing,10,76,todo,
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,189,done,cases 18/18 (test_payment_guard_libs.py)
-src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,8,273,delta,delta b0b481b9d..f55bc8614: +53/-0; cases 7/7 (test_duplicate_guard_history.py)
+src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,8,273,done,delta b0b481b9d..f55bc8614: +53/-0; cases 8/8 (test_duplicate_guard_history.py)
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,invoicing,27,582,delta,delta b0b481b9d..f55bc8614: +5/-5; cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent)
 src/lib/invoices/__tests__/duplicate-payment-candidates.tool.test.ts,test,invoicing,5,267,done,cases 4/5 (test_duplicate_payment_candidates.py; the PostgREST grammar self-test (a malformed or= is PGRST100) has no counterpart: no PostgREST)
 src/lib/invoices/__tests__/duplicate-payment-detection.test.ts,test,invoicing,46,1117,delta,delta b0b481b9d..f55bc8614: +280/-19; cases 34/34 (test_duplicate_payment_detection.py)
@@ -3423,9 +3423,9 @@ src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts,pg_test,invoi
 src/lib/invoices/__tests__/invoice-number-nullable.pg.test.ts,pg_test,invoicing,4,84,done,cases 4/4 (test_pg_invoice_schema.py)
 src/lib/invoices/__tests__/invoice-number-paste.test.ts,test,invoicing,27,321,todo,
 src/lib/invoices/__tests__/invoice-parties.test.ts,test,invoicing,31,231,todo,
-src/lib/invoices/__tests__/invoice-payable.test.ts,test,invoicing,10,71,todo,
-src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,20,286,delta,delta b0b481b9d..f55bc8614: +124/-12; cases 10/10 (test_api06_db_lib_tests.py)
-src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,228,delta,delta b0b481b9d..f55bc8614: +20/-1; cases 10/10 (test_api06_db_lib_tests.py)
+src/lib/invoices/__tests__/invoice-payable.test.ts,test,invoicing,10,71,done,all cases (test_credit_note_refund_libs.py)
+src/lib/invoices/__tests__/invoice-payee.test.ts,test,invoicing,20,286,done,delta b0b481b9d..f55bc8614: +124/-12; cases 20/20 (test_api06_db_lib_tests.py)
+src/lib/invoices/__tests__/invoice-payment-row.test.ts,test,invoicing,10,228,done,delta b0b481b9d..f55bc8614: +20/-1; cases 10/10 (test_api06_db_lib_tests.py)
 src/lib/invoices/__tests__/invoice-pdf-source.test.ts,test,invoicing,27,381,delta,delta b0b481b9d..f55bc8614: +100/-0; cases 19/19 (api))
 src/lib/invoices/__tests__/invoice-qr-mode-migration.test.ts,test,invoicing,6,59,replaced,cases 6/6 (schema introspection; the no-writes and PostgREST-reload cases assert the schema they left behind)
 src/lib/invoices/__tests__/invoice-search.test.ts,test,invoicing,7,56,delta,delta b0b481b9d..f55bc8614: +1/-18; cases 9/9 (invoice-search.test.ts)

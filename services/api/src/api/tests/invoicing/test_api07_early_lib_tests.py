@@ -1,5 +1,5 @@
 """Ports of seven src/lib/invoices/__tests__ files whose subjects invoicing.api.01 ported early: line-amounts.test.ts
-(8 cases), paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (21), payment-confirmation.test.ts
+(8 cases), paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (22, at head in src/lib/cash-accounts), payment-confirmation.test.ts
 (5), payment-rows.test.ts (16) and pdf-filename.test.ts (10). payment-qr.test.ts and pdf-render-helpers.test.ts have
 files of their own (test_payment_qr.py, test_pdf_render_helpers.py).
 
@@ -326,6 +326,7 @@ class TestInvoicePaymentAccounts:
   def test_requires_payment_accounts_only_for_payable_invoice_documents(self) -> None:
     assert invoice_requires_payment_account(make_invoice()) is True
     assert invoice_requires_payment_account(make_invoice(credited_invoice_id="invoice-original")) is False
+    assert invoice_requires_payment_account(make_invoice(total=-500)) is False
     for document_type in ("delivery_note", "proforma", "quote"):
       assert invoice_requires_payment_account(make_invoice(document_type=document_type)) is False
 
@@ -340,20 +341,28 @@ class TestDescribeMissingInvoicePaymentAccount:
   def test_sek_names_the_domestic_options_and_never_talks_about_currency_accounts(self) -> None:
     texts = describe_missing_invoice_payment_account("SEK")
     sv, en = texts["sv"], texts["en"]
-    for word in ("bankgiro", "plusgiro", "Swish", "Inställningar → Fakturering"):
+    for word in ("bankgiro", "plusgiro", "Swish", "Inställningar → Försäljning → Fakturor"):
       assert word in sv
     assert "valuta" not in sv.lower()
     assert "IBAN" not in sv
     assert "bankgiro" in en
-    assert "Settings → Invoicing" in en
+    assert "Settings → Sales → Invoices" in en
     assert "currency" not in en.lower()
 
   def test_eur_asks_for_an_iban_account_in_that_currency(self) -> None:
     texts = describe_missing_invoice_payment_account("EUR")
     sv, en = texts["sv"], texts["en"]
-    assert "EUR" in sv and "IBAN" in sv and "Inställningar → Fakturering" in sv
+    assert "EUR" in sv and "IBAN" in sv and "Inställningar → Försäljning → Fakturor" in sv
     assert "routing number" not in sv
     assert "EUR" in en and "IBAN" in en
+
+  def test_eur_says_a_sek_account_with_an_iban_will_do_and_names_the_setting_that_picks_it_crm_1273(self) -> None:
+    message = describe_missing_invoice_payment_account("EUR")
+    sv, en = message["sv"], message["en"]
+    # Not "a payment account for EUR": that read as an account in EUR.
+    assert "betalningskonto för EUR" not in sv
+    assert "konto i SEK" in sv and "Lägg till valuta" in sv and "Standard EUR" in sv
+    assert "SEK account" in en and "Add currency" in en and "Default EUR" in en
 
   def test_usd_gbp_also_offers_the_non_iban_routing_path(self) -> None:
     assert "routing number" in describe_missing_invoice_payment_account("USD")["sv"]

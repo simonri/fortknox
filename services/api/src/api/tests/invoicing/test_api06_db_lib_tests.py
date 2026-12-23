@@ -19,9 +19,17 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
+from api.bookkeeping.service import BookkeepingDatabaseError
 from api.invoices import payee as payee_module
 from api.invoices.invoice_payment_row import record_invoice_payment_row, remove_invoice_payment_row
-from api.invoices.payee import resolve_invoice_payee_choice, resolve_invoice_settlement_account, snapshot_invoice_payee
+from api.invoices.payee import (
+  PaymentAccountResult,
+  resolve_invoice_payee_choice,
+  resolve_invoice_payment_account,
+  resolve_invoice_settlement_account,
+  snapshot_invoice_payee,
+)
 from api.invoices.register_coverage import (
   INVOICE_ENGINE_SOURCE_TYPES,
   NO_INVOICE_REGISTER_COVERAGE,
@@ -209,6 +217,16 @@ class TestSnapshotInvoicePayee:
     assert result.ok is True
     assert statements.count(r"UPDATE invoices") == 0
 
+  async def test_skips_a_credit_note_imported_without_a_link(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
+    account = await insert_cash_account(session, company)
+    result = await snapshot_invoice_payee(
+      session,
+      company,
+      {"id": str(uuid4()), "currency": "SEK", "payment_cash_account_id": account, "credited_invoice_id": None, "total": -500, "payment_details": None},
+    )
+    assert (result.ok, result.payee) == (True, None)
+    assert statements.count(r"SELECT .* cash_accounts") == 0
+
   async def test_blocks_issue_when_the_chosen_account_can_no_longer_be_used(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
     account = await insert_cash_account(session, company, invoice_payee=False)
     result = await snapshot_invoice_payee(
@@ -220,19 +238,84 @@ class TestSnapshotInvoicePayee:
 
 @pytest.mark.asyncio
 class TestResolveInvoiceSettlementAccount:
-  async def test_defaults_to_1930_without_a_chosen_account_and_never_queries(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
-    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": None}) == "1930"
-    assert statements.count("cash_accounts") == 0
+  async def primary(self, session: AsyncSession, company: UUID) -> None:
+    await insert_cash_account(session, company, ledger_account="1931", is_primary=True)
 
-  async def test_debits_the_chosen_ledger_account_and_falls_back_to_1930(self, session: AsyncSession, company: UUID, user: User) -> None:
-    account = await insert_cash_account(session, company)
+  async def test_books_on_the_primary_bank_account_without_a_chosen_account(self, session: AsyncSession, company: UUID) -> None:
+    await self.primary(session, company)
+    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": None}) == "1931"
+
+  async def test_books_on_the_only_enabled_sek_bank_account_when_no_primary_is_usable(self, session: AsyncSession, company: UUID) -> None:
+    await insert_cash_account(session, company, ledger_account="1940")
+    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": None}) == "1940"
+
+  async def test_debits_the_chosen_accounts_ledger_account(self, session: AsyncSession, company: UUID) -> None:
+    await self.primary(session, company)
+    account = await insert_cash_account(session, company, ledger_account="1940")
+    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": account}) == "1940"
+
+  async def test_falls_back_to_the_primary_when_the_chosen_row_is_gone_disabled_or_not_a_bank_account(self, session: AsyncSession, company: UUID) -> None:
+    await self.primary(session, company)
+    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": str(uuid4())}) == "1931"
+    account = await insert_cash_account(session, company, ledger_account="1940", enabled=False)
     assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": account}) == "1931"
-    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": str(uuid4())}) == "1930"
-    await update_account(session, account, enabled=False)
-    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": account}) == "1930"
     # Stripe clearing (1686) is cleared by the payout, never by a bank transfer.
     await update_account(session, account, enabled=True, invoice_payee=False, ledger_account="1686")
-    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": account}) == "1930"
+    assert await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": account}) == "1931"
+
+  async def test_a_failed_read_raises(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
+    # A retry is cheap, a verifikat on the wrong account is a storno.
+    for chosen in (str(uuid4()), None):
+      with statements.refuse(r"cash_accounts", "boom"), pytest.raises(BookkeepingDatabaseError):
+        await resolve_invoice_settlement_account(session, company, {"payment_cash_account_id": chosen})
+
+
+@pytest.mark.asyncio
+class TestResolveInvoicePaymentAccount:
+  """crm#1823: a company with one account for customer receipts and another for expenses names the account a manual
+  payment landed on."""
+
+  @pytest_asyncio.fixture
+  async def payee_1940(self, session: AsyncSession, company: UUID) -> str:
+    """1930, 1931 (the primary) and 1935 enabled, 1686 enabled, and the disabled 1940, whose id is returned."""
+    await insert_cash_account(session, company, ledger_account="1930")
+    await insert_cash_account(session, company, ledger_account="1931", is_primary=True)
+    await insert_cash_account(session, company, ledger_account="1935")
+    await insert_cash_account(session, company, ledger_account="1686", invoice_payee=False)
+    return await insert_cash_account(session, company, ledger_account="1940", enabled=False)
+
+  async def test_without_a_named_account_answers_what_resolve_invoice_settlement_account_answers(
+    self, session: AsyncSession, company: UUID, payee_1940: str
+  ) -> None:
+    assert await resolve_invoice_payment_account(session, company, {"payment_cash_account_id": None}, None) == PaymentAccountResult(account="1931")
+    await update_account(session, payee_1940, enabled=True)
+    assert await resolve_invoice_payment_account(session, company, {"payment_cash_account_id": payee_1940}, None) == PaymentAccountResult(account="1940")
+
+  async def test_a_named_enabled_cash_account_wins_over_the_invoice_payee_and_the_primary(
+    self, session: AsyncSession, company: UUID, payee_1940: str, statements: Statements
+  ) -> None:
+    await update_account(session, payee_1940, enabled=True)
+    before = statements.count("SELECT .* cash_accounts")
+    assert await resolve_invoice_payment_account(session, company, {"payment_cash_account_id": payee_1940}, "1935") == PaymentAccountResult(account="1935")
+    # One read: neither the payee row nor the primary is asked.
+    assert statements.count("SELECT .* cash_accounts") - before == 1
+
+  @pytest.mark.parametrize(
+    ("named", "reason"),
+    [
+      pytest.param("1932", "not_found", id="an_account_the_company_holds_no_cash_account_for"),
+      pytest.param("1940", "disabled", id="a_disabled_account"),
+      pytest.param("1686", "not_cash_ledger", id="a_psp_clearing_account_even_when_the_company_has_one_enabled"),
+    ],
+  )
+  async def test_refuses_and_lists_the_ones_it_can_name(self, session: AsyncSession, company: UUID, payee_1940: str, named: str, reason: str) -> None:
+    result = await resolve_invoice_payment_account(session, company, {}, named)
+    assert (result.ok, result.code) == (False, "INVOICE_PAID_PAYMENT_ACCOUNT_INVALID")
+    assert result.details == {"payment_account": named, "reason": reason, "available_payment_accounts": ["1930", "1931", "1935"]}
+
+  async def test_a_failed_read_raises_instead_of_booking_on_a_guess(self, session: AsyncSession, company: UUID, statements: Statements) -> None:
+    with statements.refuse(r"cash_accounts", "boom"), pytest.raises(BookkeepingDatabaseError):
+      await resolve_invoice_payment_account(session, company, {}, "1931")
 
 
 # ============================================================
@@ -245,7 +328,7 @@ async def payment_row(session: AsyncSession, row_id: str) -> dict[str, Any]:
     (
       await session.execute(
         text("""SELECT user_id::text, company_id::text, invoice_id::text, payment_date::text, amount, currency, exchange_rate,
-                       journal_entry_id::text, transaction_id::text, notes
+                       journal_entry_id::text, transaction_id::text, notes, source, external_ref, link_basis, link_evidence
                   FROM invoice_payments WHERE id = :id"""),
         {"id": row_id},
       )
@@ -286,7 +369,12 @@ class TestRecordInvoicePaymentRow:
     je = await payments.entry()
     result = await record_invoice_payment_row(
       session,
-      payments.params({"id": invoice_id, "currency": "SEK", "exchange_rate": None, "paid_amount": 500}, newPaidAmount=1734.75, journalEntryId=je),
+      payments.params(
+        {"id": invoice_id, "currency": "SEK", "exchange_rate": None, "paid_amount": 500},
+        newPaidAmount=1734.75,
+        journalEntryId=je,
+        linkBasis={"basis": "user_created"},
+      ),
     )
     assert result["ok"] is True
     assert await payment_row(session, result["id"]) == {
@@ -300,6 +388,10 @@ class TestRecordInvoicePaymentRow:
       "journal_entry_id": je,
       "transaction_id": None,
       "notes": None,
+      "source": None,
+      "external_ref": None,
+      "link_basis": "user_created",
+      "link_evidence": None,
     }
 
   async def test_subtracts_the_prior_paid_amount_on_a_final_partial_rounded_to_the_ore(self, session: AsyncSession, payments: PaymentWorld) -> None:
@@ -332,6 +424,10 @@ class TestRecordInvoicePaymentRow:
         transactionId=tx_id,
         exchangeRate=10.45,
         notes="Manuell kurs 10,45",
+        linkBasis={"basis": "user_confirmed", "evidence": {"rule_id": "auto_reference", "score": 0.9}},
+        # Its provenance is the bank, so a case invoice reports it to the collections provider.
+        source="bank",
+        externalRef="bank-ref-1",
       ),
     )
     assert result["ok"] is True
@@ -347,6 +443,11 @@ class TestRecordInvoicePaymentRow:
       "journal_entry_id": je,
       "transaction_id": tx_id,
       "notes": "Manuell kurs 10,45",
+      "source": "bank",
+      "external_ref": "bank-ref-1",
+      # Why the payment is linked: the door's basis and what it saw.
+      "link_basis": "user_confirmed",
+      "link_evidence": {"rule_id": "auto_reference", "score": 0.9},
     }
 
   async def test_an_explicit_null_exchange_rate_is_stored_as_null(self, session: AsyncSession, payments: PaymentWorld) -> None:

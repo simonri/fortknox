@@ -134,7 +134,13 @@ async def w(session: AsyncSession, company: UUID, user: User, monkeypatch: pytes
 
 async def settle(w: World, invoice: dict[str, Any], **params: Any) -> dict[str, Any]:
   """BASE_PARAMS: 1 250 in the invoice currency on 2026-07-12, faktureringsmetoden, aktiebolag."""
-  base: dict[str, Any] = {"payment_amount_in_invoice_currency": 1250, "payment_date": "2026-07-12", "accounting_method": "accrual", "entity_type": "aktiebolag"}
+  base: dict[str, Any] = {
+    "payment_amount_in_invoice_currency": 1250,
+    "payment_date": "2026-07-12",
+    "accounting_method": "accrual",
+    "entity_type": "aktiebolag",
+    "settlement_account_number": "1930",
+  }
   return await settle_invoice_payment(w.session, w.company, w.user.id, invoice=invoice, **{**base, **params})
 
 
@@ -159,7 +165,10 @@ class TestSettleInvoicePayment:
     result = await settle(w, invoice, settlement_account_number="1686")
     assert (result["ok"], result["newStatus"]) == (True, "paid")
     [args] = w.payment_calls
-    assert args[1:] == (w.company, w.user.id, invoice, "2026-07-12", None, "Kund AB", None, "1686")
+    # carried_sek: a whole-kronor SEK invoice clears its remainder, so the ledger says nothing.
+    assert args[1:-1] == (w.company, w.user.id, {**invoice, "carried_sek": None}, "2026-07-12", None, "Kund AB", None, "1686", None)
+    # What the door saw, for the posting port: a person's statement, and the debt settled.
+    assert args[-1]() == {"link_basis": {"link_basis": "user_created", "link_evidence": None}, "settled_amount": 1250}
     assert result["journalEntryId"] == str((await w.payment_rows(invoice))[0]["journal_entry_id"])
 
   async def test_rejects_a_cash_method_partial_payment_on_a_never_booked_invoice_before_booking_anything(self, w: World) -> None:
@@ -182,7 +191,8 @@ class TestSettleInvoicePayment:
     result = await settle(w, invoice, accounting_method="cash", settlement_account_number="1686")
     assert result["ok"] is True
     [args] = w.cash_calls
-    assert args[1:] == (w.company, w.user.id, invoice, "2026-07-12", "aktiebolag", "Kund AB", "1686")
+    assert args[1:10] == (w.company, w.user.id, invoice, "2026-07-12", "aktiebolag", "Kund AB", "1686", None, None)
+    assert args[11] == {"deferDeductionShare": True}
     assert w.payment_calls == []
 
   async def test_absorbs_a_sub_krona_oresavrundning_overshoot_on_sek_custom_lines(self, w: World) -> None:

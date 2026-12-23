@@ -9,6 +9,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.common.shared_types import CURRENCIES
 
 INVOICE_PAYMENT_ACCOUNT_CURRENCIES: tuple[str, ...] = tuple(CURRENCIES)
@@ -150,7 +151,7 @@ def has_usable_invoice_payment_account(account: Mapping[str, Any] | None, curren
 
 def invoice_requires_payment_account(invoice: Mapping[str, Any]) -> bool:
   return (
-    not invoice.get("credited_invoice_id")
+    not is_credit_note_document(invoice)
     and invoice.get("document_type") != "delivery_note"
     and invoice.get("document_type") != "proforma"
     # A quote (offert) is never a payment request: nothing to pay to.
@@ -169,17 +170,25 @@ def describe_missing_invoice_payment_account(currency: str) -> dict[str, str]:
   if currency == "SEK":
     return {
       "sv": "Fakturan saknar betalningsuppgifter: företaget har inget bankgiro, plusgiro, Swish-nummer eller bankkonto att skriva på fakturan. "
-      + "Lägg till ett under Inställningar → Fakturering och försök igen.",
+      + "Lägg till ett under Inställningar → Försäljning → Fakturor och försök igen.",
       "en": "The invoice has no payment details: the company has no bankgiro, plusgiro, Swish number or bank account to print on the invoice. "
-      + "Add one under Inställningar → Fakturering (Settings → Invoicing) and try again.",
+      + "Add one under Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices) and try again.",
     }
-  routing_sv = f", eller med {'routing number' if currency == 'USD' else 'sort code'}, kontonummer och BIC," if is_non_iban_currency(currency) else ""
-  routing_en = f", or with {'routing number' if currency == 'USD' else 'sort code'}, account number and BIC," if is_non_iban_currency(currency) else ""
+  # The gap is almost always the choice, not a missing account (crm#1273): the company's SEK account with an IBAN can be
+  # the payee, and "a payment account for EUR" sent people looking for an account in EUR. Name the setting and each step
+  # on the way there.
+  routing = "routing number" if currency == "USD" else "sort code"
+  routing_sv = f" (eller {routing}, kontonummer och BIC)" if is_non_iban_currency(currency) else ""
+  routing_en = f" (or its {routing}, account number and BIC)" if is_non_iban_currency(currency) else ""
   return {
-    "sv": f"Fakturan är i {currency}, men företaget saknar ett betalningskonto för {currency}. "
-    + f"Lägg till ett konto med IBAN{routing_sv} för {currency} under Inställningar → Fakturering och försök igen.",
-    "en": f"The invoice is in {currency}, but the company has no {currency} payment account. "
-    + f"Add an account with an IBAN{routing_en} for {currency} under Inställningar → Fakturering (Settings → Invoicing) and try again.",
+    "sv": f"Fakturan är i {currency}, men inget bankkonto är valt för {currency}. Det kan vara företagets vanliga konto i SEK: "
+    + "kunden betalar till kontots IBAN. Gå till Inställningar → Försäljning → Fakturor, Bankkonton för kundfakturor: "
+    + f"fyll i kontots IBAN{routing_sv} om det saknas, lägg till {currency} under Lägg till valuta och välj kontot som Standard {currency}. "
+    + "Försök sedan igen.",
+    "en": f"The invoice is in {currency}, but no bank account is chosen for {currency}. It can be the company's usual SEK account: "
+    + "the customer pays to its IBAN. Go to Inställningar → Försäljning → Fakturor (Settings → Sales → Invoices), "
+    + f"Bank accounts for customer invoices: fill in the account's IBAN{routing_en} if it is missing, add {currency} under Add currency "
+    + f"and choose the account as Default {currency}. Then try again.",
   }
 
 

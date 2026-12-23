@@ -509,7 +509,7 @@ api.agent.service.insert_staged_operation,agent,bookkeeping.api.13,src/lib/pendi
 api.agent.service.staged_booking_review,agent,bookkeeping.api.13,src/lib/pending-operations/staged-booking-review.ts:stagedBookingReview,todo,
 api.agent.service.commit_pending_operation,agent,bookkeeping.api.13,src/lib/pending-operations/commit.ts:commitPendingOperation (the booking review gate before the claim),todo,
 api.agent.service.apply_company_grant,agent,bookkeeping.api.13,src/lib/grants/enforce.ts:applyCompanyGrant (no grant claims a matched booking),todo,
-api.invoices.rounding.has_ore_to_round,invoicing,bookkeeping.api.15,src/lib/bookkeeping/invoice-rounding.ts:hasOreToRound,todo,
+api.invoices.rounding.has_ore_to_round,invoicing,bookkeeping.api.15,src/lib/bookkeeping/invoice-rounding.ts:hasOreToRound,done,ported by invoicing.delta.03
 api.transactions.categorize_core.resolve_categorize_context,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:resolveCategorizeContext,todo,
 api.transactions.categorize_core.build_categorize_mapping,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:buildCategorizeMapping,todo,
 api.transactions.categorize_core.lines_not_balanced_refusal,banking,bookkeeping.api.15,src/lib/transactions/categorize-core.ts:linesNotBalancedRefusal,todo,
@@ -1059,6 +1059,8 @@ web:apps/web/src/components/collections/BulkHandoverDialog.tsx,invoicing,invoici
 web:apps/web/src/components/reminders/InvoiceListReminders.tsx,invoicing,invoicing.delta.02,"src/components/reminders/InvoiceListReminders.tsx:useInvoiceListReminders,RemindersOfferRow (invoicing.web.10; markPortStub and the neutral answer: the list shows nothing for it)",todo,
 web:apps/web/src/lib/collections/bulk-handover.ts,invoicing,invoicing.delta.02,"src/lib/collections/bulk-handover.ts, in part: bulkSendable is ported with its 2 cases; the dialog's half comes with invoicing.api.16",todo,
 api.invoices.issue_and_book.issue_and_book_invoice#paid_at_issue,invoicing,invoicing.delta.02,"src/lib/invoices/issue-and-book-invoice.ts:paidAtIssue (invoicing.delta.11: a kontantfaktura issued paid; the book and mark-sent routes validate and pass it, the issue step raises PortStub)",todo,
+api.invoices.doubtful_reserve.release_doubtful_reserve,invoicing,invoicing.delta.03,"src/lib/customer-loss/doubtful.ts:releaseDoubtfulReserve (invoicing.api.20): reached only for an invoice with an invoice_write_offs row, which only the unported kundförlust decisions write",todo,
+api.invoices.voucher_matching.link_invoice_to_voucher#amount,invoicing,invoicing.delta.03,"src/lib/invoices/voucher-matching.ts:linkInvoiceToVoucher amount, voucherRemaining and the sale booked first (delta of invoicing.api.14): a stated share raises PortStub, voucher_remaining answers null",todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,todo,
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,todo,
