@@ -38,7 +38,7 @@ def assert_nothing_ran(world: BatchWorld) -> None:
 
 
 class TestTheAgentRefusedAForeignRow:
-  @pytest.mark.needs_stub("src/lib/operations/transactions.ts:transactionsMatchBatch")
+  @pytest.mark.needs_stub("src/lib/operations/transactions.ts:transactionsMatchBatch (agent.api.11)")
   async def test_is_told_which_door_takes_it_on_either_ledger(self) -> None:
     from api.agent import transaction_operations  # type: ignore[attr-defined]
 

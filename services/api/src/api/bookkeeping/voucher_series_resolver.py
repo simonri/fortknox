@@ -6,7 +6,7 @@ STANDARD_VOUCHER_SERIES_MAP by bookkeeping.api.02, the rest by bookkeeping.api.0
 import math
 import re
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 from api.common.js_json import js_number, utf16_sort_key
 from api.common.zod import js_trim
@@ -130,15 +130,16 @@ def apply_default_series_to_map(current_map: Mapping[str, Any] | None, prev_defa
   return {key: next_default if value == prev_default else value for key, value in (current_map or {}).items()}
 
 
-def format_voucher(entry: Mapping[str, Any]) -> str:
+def format_voucher(entry: Mapping[str, Any], *, separator: Literal["", "-"] = "") -> str:
   """formatVoucher: "A12" for display, '-' while the voucher number is null or 0 (a draft). The series is lifted to
-  uppercase and falls back to 'A' when null or empty."""
+  uppercase and falls back to 'A' when null or empty. `separator="-"` gives "A-12", only for the v1 API fields that are
+  documented in that form (voucher_label on the transaction voucher link, ...)."""
   number = entry.get("voucher_number")
   if number is None or number == 0:
     return "-"
   series_raw = entry.get("voucher_series")
   series = series_raw.upper() if isinstance(series_raw, str) and series_raw else "A"
-  return f"{series}{number if isinstance(number, str) else js_number(number)}"
+  return f"{series}{separator}{number if isinstance(number, str) else js_number(number)}"
 
 
 _VOUCHER_LABEL = re.compile(r"^([A-Z])[ -]?(\d+)$", re.ASCII)

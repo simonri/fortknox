@@ -1,5 +1,5 @@
 """The one "link a bank row to a posted verifikat" core (port of src/lib/transactions/bank-link.ts, body ported ahead by
-reconciliation.delta.04 for manualLink; banking.api.18 owns it and moves linkTransactionToJournalEntry onto it).
+reconciliation.delta.04 for manualLink; banking.delta.14 moved link_transaction_to_journal_entry onto it; banking.api.18 owns it).
 
 Two doors link a bank transaction to a verifikat that already exists: manual_link (api.reconciliation.bank_reconciliation)
 and link_transaction_to_journal_entry (link_journal_entry.py). Both validate the pair with `prepare_bank_link` and write
@@ -281,10 +281,12 @@ async def write_bank_link(
   journal_entry_id: str,
   prepared: PreparedBankLink,
   link_basis: str | Mapping[str, Any],
+  fields: Mapping[str, str | None] | None = None,
 ) -> Literal["race"] | DBAPIError | None:
   """writeBankLink: write the pointer prepare_bank_link validated. The write re-checks the pointer it read (NULL, or the
   stale reversed-entry id being detached), so a concurrent re-link matches no row: "race". The database's error when it
-  refused the write, None when it is linked. `link_basis` is why the door links the pair: a door, or `{basis, evidence?}`."""
+  refused the write, None when it is linked. `link_basis` is why the door links the pair: a door, or `{basis, evidence?}`.
+  `fields` are the door's own pointers written in the same update (invoice_id, the potential_* suggestions): uuid columns."""
   basis = (
     bookkeeping.link_basis_columns(link_basis)
     if isinstance(link_basis, str)
@@ -301,6 +303,9 @@ async def write_bank_link(
     "id": transaction_id,
     "c": str(company_id),
   }
+  for column, value in (fields or {}).items():
+    sets += f", {column} = CAST(:{column} AS uuid)"
+    params[column] = value
   if prepared.repoint_cash_account_id:
     sets += ", cash_account_id = CAST(:ca AS uuid)"
     params["ca"] = prepared.repoint_cash_account_id

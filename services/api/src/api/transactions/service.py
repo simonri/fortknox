@@ -10,7 +10,7 @@ from api.common.port_stub import PortStub
 from api.transactions import bank_feed_switch_campaign, inbox_underlag, unbooked, underlag_read
 from api.transactions.bank_aggregator import OPEN_PAYMENTS_AGGREGATOR as OPEN_PAYMENTS_AGGREGATOR
 from api.transactions.is_booked import has_bank_line_junction_row as has_bank_line_junction_row
-from api.transactions.link_journal_entry import has_live_journal_entry_link as has_live_journal_entry_link
+from api.transactions.is_booked import has_live_journal_entry_link as has_live_journal_entry_link
 from api.transactions.payments.swish import is_valid_swish as is_valid_swish
 from api.transactions.payments.swish import normalise_swish as normalise_swish
 

@@ -44,7 +44,7 @@ from api.integrations.js_date import js_date_ms
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.invoice_matching import CONFIDENCE, amounts_match_exact, amounts_match_fuzzy, customer_name_matches, description_mentions_reference
 from api.invoices.paid_events import emit_invoice_paid_if_settled
-from api.money import js_round2, to_double
+from api.money import from_double, js_round2, round_ore, to_double
 from api.reconciliation.bank_reconciliation import auto_reconcile_transaction_for_linked_voucher
 
 log = structlog.get_logger("voucher-matching")
@@ -131,6 +131,32 @@ def compute_remaining(invoice: Mapping[str, Any]) -> float:
     return to_double(remaining)
   paid = _num(invoice.get("paid_amount"))
   return max(0, round2(_num(invoice.get("total")) - paid))
+
+
+def stored_remaining(invoice: Mapping[str, Any]) -> Decimal:
+  """storedRemaining (voucher-matching-shared.ts at f55bc8614, ported early by banking.delta.14): what the invoice still
+  owes when a verifikat is linked to it, as the link RPCs read it: the stored remaining_amount whenever there is one, a
+  legitimate 0 included."""
+  remaining = invoice.get("remaining_amount")
+  if remaining is not None and not isinstance(remaining, str):
+    return from_double(max(0.0, to_double(remaining)))
+  return max(Decimal(0), round_ore(_num(invoice.get("total")) - _num(invoice.get("paid_amount"))))
+
+
+def voucher_capacity(amount: Any, rows: Sequence[Mapping[str, Any]], invoice_id: Any, invoice_currency: str, *, sek_booked: bool = False) -> Decimal | None:
+  """voucherCapacity's `left` (voucher-matching-shared.ts at f55bc8614, ported early by banking.delta.14): what a voucher
+  whose settlement side books `amount` can still settle for the invoice, less every payment row ({invoice_id, amount,
+  currency}) that points at it for ANOTHER invoice. None when it is no candidate: already linked to this invoice, carrying
+  a row in another currency, read through the SEK-booked fallback while another invoice has a row on it, or nothing left."""
+  if any(str(row["invoice_id"]) == str(invoice_id) for row in rows):
+    return None
+  if sek_booked and rows:
+    return None
+  if any((row["currency"] if row["currency"] is not None else "SEK") != invoice_currency for row in rows):
+    return None
+  used = round_ore(sum(_num(row["amount"]) for row in rows))
+  left = round_ore(to_double(amount) - to_double(used))
+  return left if to_double(left) > AMOUNT_TOLERANCE else None
 
 
 async def find_matching_vouchers_for_invoice(

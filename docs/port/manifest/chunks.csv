@@ -671,7 +671,7 @@ banking.delta.10,banking,delta,2,15,3377,src/lib/payments/__tests__/batch-servic
 banking.delta.11,banking,delta,2,14,3218,src/lib/transactions/__tests__/booking-duplicate-covering.test.ts,src/lib/transactions/__tests__/categorize-core.reverse-charge-account.test.ts,done,14 of 14 file rows closed in three parts
 banking.delta.12,banking,delta,2,14,3312,src/lib/transactions/__tests__/categorize-core.service.test.ts,src/lib/transactions/__tests__/filed-vat-bulk-book.chain.test.ts,done,14 of 14 file rows closed in two parts
 banking.delta.13,banking,delta,2,8,2565,src/lib/transactions/__tests__/ignore.test.ts,src/lib/transactions/__tests__/ingest-stored-id-slices.test.ts,done,"8 test files closed; dedup-preview.ts, ignore.ts, inbox-underlag.ts, inbox-underlag-reconcile.ts and the dedup half of ingest.ts ported early"
-banking.delta.14,banking,delta,2,9,3446,src/lib/transactions/__tests__/ingest.test.ts,src/lib/transactions/__tests__/match-batch-sale-first.test.ts,todo,
+banking.delta.14,banking,delta,2,9,3446,src/lib/transactions/__tests__/ingest.test.ts,src/lib/transactions/__tests__/match-batch-sale-first.test.ts,done,9 of 9 file rows closed in two parts
 banking.delta.15,banking,delta,2,19,3306,src/lib/transactions/__tests__/match-batch-single-supplier.test.ts,src/lib/transactions/booking-duplicate-detection.ts,todo,
 banking.delta.16,banking,delta,2,2,1251,src/lib/transactions/booking-duplicate-guard.ts,src/lib/transactions/bulk-book.ts,todo,
 banking.delta.17,banking,delta,2,4,3261,src/lib/transactions/categorize-core.ts,src/lib/transactions/direct-booking.ts,todo,

@@ -4,8 +4,7 @@ doors, manual_link (api.reconciliation.bank_reconciliation) and link_transaction
 
 At the pin both run the bank link core (src/lib/transactions/bank-link.ts, banking.api.18): on the same rows they must
 accept and refuse the same pairs, and write the same pointer. The TS queued one mock per door; here both doors run on
-the same real rows, each inside a savepoint that is rolled back. The cases link_transaction_to_journal_entry
-does not meet yet are strict behind_pin, so the chunk that brings it to the pin removes the mark.
+the same real rows, each inside a savepoint that is rolled back.
 """
 
 from collections.abc import Awaitable, Callable
@@ -20,7 +19,6 @@ from api.models.user import User
 from api.reconciliation.bank_reconciliation import manual_link
 from api.tests.banking.conftest import insert_bank_connection, replica
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.rows import bank_lines, cash_account, entry, junction, transaction
 from api.transactions.link_journal_entry import link_transaction_to_journal_entry
 from sqlalchemy import text
@@ -30,10 +28,6 @@ pytestmark = pytest.mark.asyncio
 
 D = date(2026, 9, 2)
 IBAN = "SE4550000000058398257466"
-
-
-def link_door(reason: str) -> pytest.MarkDecorator:
-  return behind_pin("files", "src/lib/transactions/link-journal-entry.ts", reason)
 
 
 @pytest_asyncio.fixture
@@ -103,30 +97,23 @@ async def seed(session: AsyncSession, s: Seeded, c: Case) -> tuple[UUID, UUID]:
 
 NO_BANK_LINE = Case(codes=("NOT_SETTLED", "BANK_ANCHOR_SETTLEMENT_CHANGED"), account="1940")
 
-OPENING_OR_STORNO = "an opening balance or a storno is refused by the trigger at the write, not by name"
-BANK_LEG = "the room left on the verifikat's bank leg is not read"
-
 CASES = [
   pytest.param(
     Case(codes=None),
-    marks=link_door("the link leaves reconciliation_method NULL (PH 194)"),
     id="a free row and a verifikat with a line on 1930",
   ),
   pytest.param(
     Case(codes=("TRANSACTION_IGNORED", "LINK_TX_TX_IGNORED"), row={"is_ignored": True}),
-    marks=link_door("an ignored row is refused by the CHECK at the write, not by name"),
     id="an ignored row",
   ),
   pytest.param(NO_BANK_LINE, id="a verifikat with no line on the row's bank account"),
   pytest.param(Case(codes=("ENTRY_REVERSED", "LINK_TX_JE_NOT_POSTED"), entry={"status": "reversed"}), id="a reversed verifikat"),
   pytest.param(
     Case(codes=("ENTRY_NOT_BANK_MOVEMENT", "LINK_TX_JE_NOT_BANK_MOVEMENT"), entry={"source_type": "opening_balance"}),
-    marks=link_door(OPENING_OR_STORNO),
     id="an opening balance: it predates the feed",
   ),
   pytest.param(
     Case(codes=("ENTRY_NOT_BANK_MOVEMENT", "LINK_TX_JE_NOT_BANK_MOVEMENT"), entry={"source_type": "storno"}),
-    marks=link_door(OPENING_OR_STORNO),
     id="a storno: it cancels a verifikat",
   ),
   pytest.param(Case(codes=("ENTRY_NOT_POSTED", "LINK_TX_JE_NOT_POSTED"), entry={"status": "draft"}), id="a draft"),
@@ -137,7 +124,6 @@ CASES = [
   ),
   pytest.param(
     Case(codes=("VOUCHER_BANK_LEG_CONSUMED", "VOUCHER_BANK_LEG_CONSUMED"), consumed=True),
-    marks=link_door(BANK_LEG),
     id="a verifikat whose bank leg another row already holds in full (GitHub #3507)",
   ),
 ]
@@ -163,7 +149,6 @@ class TestBankLinkParity:
     assert manual.after == manual.before
     assert linked.after == linked.before
 
-  @link_door("a dry run does not check the verifikat's bank line")
   async def test_a_dry_run_of_link_transaction_to_journal_entry_refuses_the_voucher_with_no_bank_line_too(self, session: AsyncSession, seeded: Seeded) -> None:
     tx_id, je = await seed(session, seeded, NO_BANK_LINE)
     params = {"transactionId": str(tx_id), "journalEntryId": str(je)}
@@ -171,7 +156,6 @@ class TestBankLinkParity:
     assert (door.outcome["ok"], door.outcome.get("code")) == (False, "BANK_ANCHOR_SETTLEMENT_CHANGED")
     assert door.after == door.before
 
-  @link_door("the sibling ledgers of the row's account are not read (#1643)")
   async def test_both_doors_move_a_row_to_the_live_sibling_ledger_its_verifikat_is_booked_on_1643(self, session: AsyncSession, seeded: Seeded) -> None:
     # The row sits on an orphaned reconnect row (1931); the verifikat books the live ledger of the same physical
     # account (1940).

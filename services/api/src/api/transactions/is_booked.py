@@ -50,6 +50,24 @@ def has_bank_line_junction_row(rows: Any) -> bool:
   return any((row.get("role") or "bank_line") == "bank_line" for row in rows)
 
 
+async def has_live_journal_entry_link(session: AsyncSession, company_id: Any, journal_entry_id: Any) -> bool:
+  """Whether `journal_entry_id` references a posted verifikat. A reversed/cancelled/draft pointer counts as no live
+  link (issue #988), so the caller may overwrite it. Fails closed (True) on a read error. (bank-link.ts's, kept in this
+  leaf module: bank_link itself reaches the services that need it.)"""
+  if not journal_entry_id:
+    return False
+  try:
+    async with session.begin_nested():
+      status = (
+        await session.execute(
+          text("SELECT status FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = :c"), {"id": str(journal_entry_id), "c": company_id}
+        )
+      ).scalar_one_or_none()
+  except DBAPIError:
+    return True
+  return status == "posted"
+
+
 class TransactionBookableVerdict(TypedDict, total=False):
   """`journalEntryId` is the posted verifikat that already books the row, None when a read failed. `via` says how: the 1:1
   pointer, a bank_line link, or the verifikat itself, which names the row while no anchor does ('named', then with its
