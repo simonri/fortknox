@@ -105,11 +105,13 @@ class Quota:
 
   def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
     self.result = InboxLimitResult(ok=True)
+    # Answers for the first calls (mockResolvedValueOnce), before `result`.
+    self.results: list[InboxLimitResult] = []
     self.calls: list[Any] = []
 
     async def check(_sessionmaker: Any, company_id: Any, *, ctx: Any) -> InboxLimitResult:
       self.calls.append(company_id)
-      return self.result
+      return self.results.pop(0) if self.results else self.result
 
     monkeypatch.setattr(inbox_rate_limit, "check_inbox_upload_rate_limit", check)
 

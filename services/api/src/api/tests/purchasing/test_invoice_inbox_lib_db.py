@@ -19,7 +19,15 @@ from api.audit.processing_history import AppendEventInput
 from api.models.user import User
 from api.supplier_invoices import route_from_arkiv, upload_and_extract
 from api.supplier_invoices.extract_invoice_fields import empty_result
-from api.supplier_invoices.inbox_provisioning import compose_inbox_address, get_active_inbox, rotate_company_inbox
+from api.supplier_invoices.inbox_provisioning import (
+  InboxRenameRefused,
+  compose_inbox_address,
+  get_active_inbox,
+  inbox_receives_mail,
+  list_previous_inboxes,
+  rename_company_inbox,
+  rotate_company_inbox,
+)
 from api.supplier_invoices.inbox_sweep import PROCESSING_STUCK_MS, run_inbox_sweep
 from api.supplier_invoices.mirror_extraction import mirror_extraction_to_document
 from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, refuse, replica
@@ -174,6 +182,60 @@ class TestRotateCompanyInbox:
     async with as_user(session, user.id, company):
       with pytest.raises(RuntimeError, match="Not authorized"):
         await rotate_company_inbox(session, company)
+
+
+class TestInboxReceivesMail:
+  async def test_files_mail_for_the_active_address_and_the_previous_ones_a_rename_kept(self) -> None:
+    assert inbox_receives_mail("active") is True
+    assert inbox_receives_mail("previous") is True
+
+  async def test_refuses_retired_blocked_and_unknown_addresses(self) -> None:
+    assert inbox_receives_mail("deprecated") is False
+    assert inbox_receives_mail("blocked") is False
+    assert inbox_receives_mail(None) is False
+
+
+class TestListPreviousInboxes:
+  async def test_lists_the_local_parts_of_the_previous_addresses(self, session: AsyncSession, company: UUID, user: User) -> None:
+    other = await make_company(session, user, name="Annat AB")
+    for owner, local_part, days in ((company, "older-ab-m4tz", 1), (company, "old-ab-x7f2", 2), (other, "annat-ab-x7f2", 3)):
+      await session.execute(
+        text("""
+          INSERT INTO company_inboxes (company_id, local_part, slug_seed, status, created_at)
+          VALUES (:c, :l, 'old-ab', 'previous', now() - make_interval(days => :d))
+        """),
+        {"c": owner, "l": local_part, "d": days},
+      )
+    assert await list_previous_inboxes(session, company) == ["old-ab-x7f2", "older-ab-m4tz"]
+
+  async def test_throws_on_database_error(self, session: AsyncSession) -> None:
+    with pytest.raises(RuntimeError, match="Failed to load previous inboxes"):
+      await list_previous_inboxes(session, "company-1")
+
+
+class TestRenameCompanyInbox:
+  async def test_delegates_to_the_rename_company_inbox_rpc_and_returns_the_new_row(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await session.execute(text("UPDATE companies SET name = 'New Name AB' WHERE id = :c"), {"c": company})
+    async with as_user(session, user.id, company):
+      result = await rename_company_inbox(session, company)
+    assert result["local_part"].startswith("new-name-ab-")
+    assert (await get_active_inbox(session, company) or {})["id"] == result["id"]
+
+  async def test_names_the_refusals_the_route_answers_differently(self, session: AsyncSession, company: UUID, user: User) -> None:
+    async with as_user(session, user.id, company):
+      with pytest.raises(InboxRenameRefused) as unchanged:
+        await rename_company_inbox(session, company)
+      await session.execute(text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = :c"), {"c": company})
+      with pytest.raises(InboxRenameRefused) as missing:
+        await rename_company_inbox(session, company)
+    assert (unchanged.value.name, unchanged.value.reason) == ("InboxRenameRefused", "unchanged")
+    assert missing.value.reason == "no_active_inbox"
+
+  async def test_surfaces_any_other_rpc_error(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await set_role(session, company, user.id, "member")
+    async with as_user(session, user.id, company):
+      with pytest.raises(RuntimeError, match="Not authorized"):
+        await rename_company_inbox(session, company)
 
 
 # ── mirror-extraction.test.ts ─────────────────────────────────────────────────────────────────────────────────────

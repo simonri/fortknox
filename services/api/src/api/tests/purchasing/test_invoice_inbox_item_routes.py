@@ -1,18 +1,21 @@
 """Ports of the invoice-inbox item route suites (src/extensions/general/invoice-inbox/__tests__): items-enrichment
-(12 cases), match-transaction (7), fields-patch-merge (9), purchases-route (7) and inbound-history-route (7, the
-it.each rows parametrized).
+(23 cases at f55bc8614), match-transaction (7), fields-patch-merge (9), purchases-route (7) and inbound-history-route
+(6 at f55bc8614, the it.each rows parametrized).
 
 The TS queued Supabase rows; here a queued row is a row the case inserts, and the handlers run on the test session.
 The seams the TS vi.mock'd (the inbox-underlag resolvers, the purchases predicate) are monkeypatched on the module the
 route calls them through.
 """
 
-from datetime import UTC, datetime, timedelta
+import json
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from api.documents import inbox_bank_match
+from api.documents.inbox_bank_match import bank_match_source_key
 from api.models.user import User
 from api.supplier_invoices import inbox_item_routes
 from api.tests.banking.conftest import insert_document, insert_inbox_item, insert_transaction, replica
@@ -71,10 +74,53 @@ async def item(session: AsyncSession, company: UUID, user: User, **columns: Any)
 # ── items-enrichment.test.ts ─────────────────────────────────────────────────────────────────────────────────────
 
 
-class TestListItems:
-  async def test_returns_401_without_a_context(self) -> None:
-    assert (await route("GET", "/items")(make_request("GET", "/items"), None)).status_code == 401
+EMPTY_READING: dict[str, Any] = {"documentKind": None, "supplier": {"name": None}, "invoice": {}, "totals": {"total": None}, "lineItems": []}
 
+
+async def stamped_doc(session: AsyncSession, company: UUID, user: User, stamp: str) -> str:
+  doc_id = await doc(session, company, user)
+  await session.execute(text("UPDATE document_attachments SET extraction_model = :m WHERE id = :id"), {"m": stamp, "id": doc_id})
+  return doc_id
+
+
+async def proposed(session: AsyncSession, company: UUID, user: User, reading: dict[str, Any], tx_id: str, basis: str, level: str) -> str:
+  """An open item with a standing bank match proposal for `tx_id`."""
+  doc_id = await doc(session, company, user)
+  key = bank_match_source_key({"extracted_data": reading, "document_id": doc_id, "kind_hint": None, "matched_supplier_id": None})
+  return await item(
+    session,
+    company,
+    user,
+    document_id=doc_id,
+    extracted_data=json.dumps(reading),
+    bank_match_transaction_id=tx_id,
+    bank_match_basis=basis,
+    bank_match_evidence_level=level,
+    bank_match_source_key=key,
+  )
+
+
+async def seed_items(session: AsyncSession, company: UUID, user: User, count: int, source: str = "upload", *, booked: bool = False) -> None:
+  """`count` items, the first the newest."""
+  async with replica(session):
+    await session.execute(
+      text("""
+        INSERT INTO invoice_inbox_items (id, company_id, user_id, status, source, extracted_data, created_at, created_journal_entry_id, email_subject)
+        SELECT gen_random_uuid(), :c, :u, 'received', :s, '{}'::jsonb, now() - make_interval(secs => i), CASE WHEN :b THEN gen_random_uuid() END, 'item-' || i
+          FROM generate_series(0, :n - 1) AS i
+      """),
+      {"c": company, "u": user.id, "s": source, "b": booked, "n": count},
+    )
+
+
+async def list_data(session: AsyncSession, company: UUID, user: User, query: dict[str, str] | None = None) -> dict[str, Any]:
+  ctx, _, _ = make_ctx(session, company, user.id)
+  response = await route("GET", "/items")(make_request("GET", "/items", query=query), ctx)
+  assert response.status_code == 200
+  return body_of(response)["data"]
+
+
+class TestListItems:
   async def test_returns_500_when_the_list_query_fails(self, session: AsyncSession, company: UUID, user: User, underlag: Underlag) -> None:
     ctx, _, _ = make_ctx(session, company, user.id)
     # A SELECT cannot be refused by a trigger: a column the list names that the table lost is the real failure.
@@ -149,6 +195,138 @@ class TestListItems:
     assert by_id[routed]["extraction_skipped"] is False
     assert (by_id[bare]["extracted_data"], by_id[bare]["extraction_skipped"]) == (None, True)
 
+  async def test_says_when_the_sweep_reads_an_item_again_that_the_ai_provider_could_not_take(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag
+  ) -> None:
+    empty = json.dumps(EMPTY_READING)
+    stamps = {
+      "outage": "failed:provider_unavailable",
+      "retried": "failed:provider_unavailable:2",
+      "given-up": "failed:provider_unavailable:3",
+      "unreadable": "failed:no_raw_text",
+      "old": "failed:provider_unavailable",
+    }
+    ids = {
+      name: await item(session, company, user, document_id=await stamped_doc(session, company, user, stamp), extracted_data=empty)
+      for name, stamp in stamps.items()
+    }
+    # Outside the sweep's window (Python-only here; provider-retry.test.ts holds the TS cases).
+    await session.execute(text("UPDATE invoice_inbox_items SET created_at = now() - interval '15 days' WHERE id = :id"), {"id": ids["old"]})
+    read = json.dumps({**EMPTY_READING, "totals": {"total": 99}})
+    outage = stamps["outage"]
+    ids["read"] = await item(session, company, user, document_id=await stamped_doc(session, company, user, outage), extracted_data=read)
+    async with replica(session):
+      ids["booked"] = await item(
+        session, company, user, document_id=await stamped_doc(session, company, user, outage), extracted_data=empty, created_journal_entry_id=uuid4()
+      )
+    by_id = {i["id"]: i for i in (await list_data(session, company, user))["items"]}
+    # Nothing read or booked is asked about, though those documents carry the stamp too.
+    assert {name: by_id[item_id]["reading_retry"] for name, item_id in ids.items()} == {
+      "outage": "scheduled",
+      "retried": "scheduled_later",
+      "given-up": "exhausted",
+      "unreadable": None,
+      "old": "exhausted",
+      "read": None,
+      "booked": None,
+    }
+    # The empty reading stays the item's: only a null one is stood in for.
+    assert by_id[ids["outage"]]["extracted_data"] == EMPTY_READING
+
+  async def test_carries_the_vendors_stored_icon_resolved_from_the_supplier_as_read_and_the_sender(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    telia = await item(session, company, user, extracted_data='{"supplier": {"name": " Telia Sverige AB "}}', email_from="faktura@telia.se")
+    unknown = await item(session, company, user, email_subject="Kvitto")
+    icon = "https://db.example/storage/v1/object/public/logos/vendor-icons/abc.png"
+    asked: list[dict[str, Any]] = []
+
+    async def urls(refs: list[dict[str, Any]], **_: Any) -> dict[str, str]:
+      asked.extend(refs)
+      return {telia: icon}
+
+    monkeypatch.setattr(inbox_item_routes.vendor_logos, "vendor_logo_urls", urls)
+    by_id = {i["id"]: i for i in (await list_data(session, company, user))["items"]}
+    assert sorted(asked, key=lambda r: r["name"]) == [
+      {"key": unknown, "name": "Kvitto", "emails": [None]},
+      {"key": telia, "name": "Telia Sverige AB", "emails": ["faktura@telia.se"]},
+    ]
+    assert (by_id[telia]["logo_url"], by_id[unknown]["logo_url"]) == (icon, None)
+
+  async def test_carries_the_bank_row_each_open_item_looks_already_paid_by_read_for_the_whole_list_at_once(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    reading = {
+      "documentKind": "supplier_invoice",
+      "supplier": {"name": "Leverantören AB"},
+      "invoice": {"dueDate": "2026-10-15", "currency": "SEK"},
+      "totals": {"total": 1250},
+    }
+    row = {"amount": -1250, "tx_date": date(2026, 10, 3), "merchant_name": "LEVERANTOREN", "description": "Betalning"}
+    tx_a, tx_b = await tx(session, company, user, **row), await tx(session, company, user, **row)
+    async with replica(session):
+      await session.execute(text("UPDATE transactions SET journal_entry_id = gen_random_uuid() WHERE id = :id"), {"id": tx_b})
+    a = await proposed(session, company, user, reading, tx_a, "rule_ocr_reference", "exakt")
+    b = await proposed(session, company, user, reading, tx_b, "rule_ocr_reference", "exakt")
+    c = await item(session, company, user, extracted_data=json.dumps(reading))
+
+    reads: list[int] = []
+    real = inbox_bank_match.read_inbox_bank_matches
+
+    async def counted(s: Any, company_id: UUID, rows: Any) -> Any:
+      reads.append(len(rows))
+      return await real(s, company_id, rows)
+
+    monkeypatch.setattr(inbox_bank_match, "read_inbox_bank_matches", counted)
+    by_id = {i["id"]: i for i in (await list_data(session, company, user))["items"]}
+    match = by_id[a]["bank_match"]
+    assert (match["transaction_id"], match["amount"], match["basis"], match["evidence_level"]) == (tx_a, -1250, "rule_ocr_reference", "exakt")
+    # Booked since the proposal was written: the list says nothing.
+    assert by_id[b]["bank_match"] is None
+    assert by_id[c]["bank_match"] is None
+    # One read for the page, never one per row.
+    assert reads == [3]
+
+  async def test_still_answers_the_list_when_the_bank_rows_cannot_be_read_without_proposals(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag
+  ) -> None:
+    reading = {"documentKind": "receipt", "supplier": {"name": "Clas Ohlson"}, "totals": {"total": 499}}
+    await proposed(session, company, user, reading, await tx(session, company, user, amount=-499), "rule_amount_date", "trolig")
+
+    # The columns only the bank row read names.
+    await session.execute(text("ALTER TABLE transactions RENAME COLUMN merchant_name TO merchant_name_gone"))
+    try:
+      [only] = (await list_data(session, company, user))["items"]
+    finally:
+      await session.execute(text("ALTER TABLE transactions RENAME COLUMN merchant_name_gone TO merchant_name"))
+    assert only["bank_match"] is None
+
+  async def test_returns_every_item_past_1000_without_a_limit(self, session: AsyncSession, company: UUID, user: User, underlag: Underlag) -> None:
+    # The old cap of 500 hid open underlag behind booked items.
+    await seed_items(session, company, user, 1001)
+    data = await list_data(session, company, user)
+    assert data["count"] == len(data["items"]) == 1001
+    assert [i["email_subject"] for i in data["items"][:2]] == ["item-0", "item-1"]
+
+  async def test_answers_scope_inbox_with_what_the_inkorg_shows_and_the_doors_the_handled_items_came_through(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag
+  ) -> None:
+    opened = await item(session, company, user, source="upload", extracted_data="{}")
+    await seed_items(session, company, user, 30, "peppol", booked=True)
+    data = await list_data(session, company, user, {"scope": "inbox"})
+    assert [i["id"] for i in data["items"]] == [opened]
+    assert data["count"] == 1
+    # The Peppol door stays listed although everything that came through it is booked.
+    assert {"upload", "peppol"} <= set(data["doors"])
+
+  async def test_still_answers_a_small_explicit_limit_with_the_newest_items_only(
+    self, session: AsyncSession, company: UUID, user: User, underlag: Underlag
+  ) -> None:
+    await seed_items(session, company, user, 300)
+    items = (await list_data(session, company, user, {"limit": "100"}))["items"]
+    assert len(items) == 100
+    assert items[0]["email_subject"] == "item-0"
+
   async def test_reports_unknown_never_booked_on_a_guess_when_the_anchoring_read_could_not_classify_the_item(
     self, session: AsyncSession, company: UUID, user: User, underlag: Underlag
   ) -> None:
@@ -164,9 +342,6 @@ class TestListItems:
 class TestGetItem:
   def req(self, item_id: str | None = None) -> Any:
     return make_request("GET", f"/items/{item_id or 'x'}", query={"_id": item_id} if item_id else None)
-
-  async def test_returns_401_without_a_context(self) -> None:
-    assert (await route("GET", "/items/:id")(self.req("i1"), None)).status_code == 401
 
   async def test_returns_400_without_an_id(self, session: AsyncSession, company: UUID, user: User) -> None:
     ctx, _, _ = make_ctx(session, company, user.id)
@@ -223,6 +398,97 @@ class TestGetItem:
     data = body_of(await route("GET", "/items/:id")(self.req(i1), ctx))["data"]
     assert (data["matched_transaction_journal_entry_id"], data["underlag_status"]) == (None, None)
     assert underlag.anchoring_calls == []
+
+
+RECEIPT_READING = {
+  "documentKind": "receipt",
+  "supplier": {"name": "Kafé Exempel"},
+  "invoice": {"invoiceDate": "2026-10-02", "currency": "SEK"},
+  "totals": {"total": 148},
+}
+
+
+class TestGetItemReading:
+  """GET /items/:id?include=reading"""
+
+  async def seed(self, session: AsyncSession, company: UUID, user: User) -> str:
+    doc_id = await stamped_doc(session, company, user, "claude-sonnet-4-6")
+    await session.execute(
+      text("UPDATE document_attachments SET mime_type = 'image/jpeg', extracted_data = CAST(:d AS jsonb) WHERE id = :id"),
+      {"d": json.dumps(RECEIPT_READING), "id": doc_id},
+    )
+    return await item(session, company, user, document_id=doc_id, extracted_data=json.dumps(RECEIPT_READING))
+
+  async def get(self, session: AsyncSession, company: UUID, user: User, item_id: str, **query: str) -> Any:
+    ctx, _, _ = make_ctx(session, company, user.id)
+    return await route("GET", "/items/:id")(make_request("GET", f"/items/{item_id}", query={"_id": item_id, **query}), ctx)
+
+  async def test_leaves_the_reading_out_unless_asked(self, session: AsyncSession, company: UUID, user: User) -> None:
+    assert "reading" not in body_of(await self.get(session, company, user, await self.seed(session, company, user)))["data"]
+
+  async def test_adds_the_one_reading_each_field_with_its_source_and_evidence(self, session: AsyncSession, company: UUID, user: User) -> None:
+    i1 = await self.seed(session, company, user)
+    response = await self.get(session, company, user, i1, include="reading")
+    assert response.status_code == 200
+    reading = body_of(response)["data"]["reading"]
+    assert reading["inbox_item_id"] == i1
+    pick = lambda name: {k: reading["fields"][name][k] for k in ("value", "source", "evidence")}  # noqa: E731
+    assert pick("seller_name") == {"value": "Kafé Exempel", "source": "vision", "evidence": "trolig"}
+    assert pick("amount_due_for_payment") == {"value": 148, "source": "vision", "evidence": "trolig"}
+
+  async def test_answers_500_when_the_reading_cannot_be_read(self, session: AsyncSession, company: UUID, user: User) -> None:
+    i1 = await self.seed(session, company, user)
+    await session.execute(text("ALTER TABLE document_extractions RENAME TO document_extractions_gone"))
+    try:
+      response = await self.get(session, company, user, i1, include="reading")
+      assert (response.status_code, body_of(response)) == (500, {"error": "Kunde inte läsa underlagets fält"})
+    finally:
+      await session.execute(text("ALTER TABLE document_extractions_gone RENAME TO document_extractions"))
+
+
+class TestGetItemBankMatch:
+  """GET /items/:id bank_match"""
+
+  READING = {
+    "documentKind": "receipt",
+    "supplier": {"name": "Clas Ohlson"},
+    "invoice": {"invoiceDate": "2026-09-10", "currency": "SEK"},
+    "totals": {"total": 499},
+  }
+
+  async def get(self, session: AsyncSession, company: UUID, user: User, item_id: str) -> dict[str, Any]:
+    ctx, _, _ = make_ctx(session, company, user.id)
+    response = await route("GET", "/items/:id")(make_request("GET", f"/items/{item_id}", query={"_id": item_id}), ctx)
+    assert response.status_code == 200
+    return body_of(response)["data"]
+
+  async def bank_row(self, session: AsyncSession, company: UUID, user: User) -> str:
+    return await tx(session, company, user, amount=-499, tx_date=date(2026, 9, 12), merchant_name="CLAS OHLSON", description="Kortköp")
+
+  async def test_null_for_an_item_with_no_proposal(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await self.bank_row(session, company, user)
+    i1 = await item(session, company, user, document_id=await doc(session, company, user), extracted_data=json.dumps(self.READING))
+    assert (await self.get(session, company, user, i1))["bank_match"] is None
+
+  async def test_answers_the_proposal_re_checked_against_the_bank_row(self, session: AsyncSession, company: UUID, user: User) -> None:
+    tx_id = await self.bank_row(session, company, user)
+    i1 = await proposed(session, company, user, self.READING, tx_id, "rule_amount_date", "trolig")
+    assert (await self.get(session, company, user, i1))["bank_match"] == {
+      "transaction_id": tx_id,
+      "date": "2026-09-12",
+      "amount": -499,
+      "currency": "SEK",
+      "counterparty": "CLAS OHLSON",
+      "basis": "rule_amount_date",
+      "evidence_level": "trolig",
+    }
+
+  async def test_null_when_the_bank_row_was_booked_since_and_the_item_still_answers(self, session: AsyncSession, company: UUID, user: User) -> None:
+    tx_id = await self.bank_row(session, company, user)
+    i1 = await proposed(session, company, user, self.READING, tx_id, "rule_amount_date", "trolig")
+    async with replica(session):
+      await session.execute(text("UPDATE transactions SET journal_entry_id = gen_random_uuid() WHERE id = :id"), {"id": tx_id})
+    assert (await self.get(session, company, user, i1))["bank_match"] is None
 
 
 # ── match-transaction.test.ts ────────────────────────────────────────────────────────────────────────────────────
@@ -552,9 +818,6 @@ class TestInboundHistory:
   async def get(self, session: AsyncSession, company: UUID, user: User, query: dict[str, str] | None = None) -> Any:
     ctx, _, _ = make_ctx(session, company, user.id)
     return await route("GET", "/inbound-history")(make_request("GET", "/inbound-history", query=query), ctx)
-
-  async def test_returns_401_without_context(self) -> None:
-    assert (await route("GET", "/inbound-history")(make_request("GET", "/inbound-history"), None)).status_code == 401
 
   @pytest.mark.parametrize("days", ["0", "-1", "366", "abc", "1.5"])
   async def test_returns_400_for_days(self, session: AsyncSession, company: UUID, user: User, days: str) -> None:

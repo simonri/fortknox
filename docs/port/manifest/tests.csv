@@ -1397,13 +1397,13 @@ src/extensions/general/invoice-inbox/__tests__/fallback-kontering.test.ts,test,p
 src/extensions/general/invoice-inbox/__tests__/fields-patch-merge.test.ts,test,purchasing,9,240,done,cases 9/9 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py at f55bc8614 (purchasing.delta.05)
 src/extensions/general/invoice-inbox/__tests__/html-mail.test.ts,test,purchasing,13,129,done,cases 13/13 services/api/src/api/tests/purchasing/test_invoice_inbox_lib.py at f55bc8614 (purchasing.delta.05; 23 with the it.each rows)
 src/extensions/general/invoice-inbox/__tests__/inbound-arrival.test.ts,test,purchasing,10,347,todo,
-src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,5,287,delta,delta b0b481b9d..f55bc8614: +38/-3; cases 4/4 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
-src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,6,132,delta,delta b0b481b9d..f55bc8614: +2/-8; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
-src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,57,2138,delta,delta b0b481b9d..f55bc8614: +845/-134; cases 38/38 services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py
-src/extensions/general/invoice-inbox/__tests__/inbox-address-routes.test.ts,test,purchasing,15,279,todo,
+src/extensions/general/invoice-inbox/__tests__/inbound-history-payloads.test.ts,test,purchasing,5,287,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py; cases 5/5
+src/extensions/general/invoice-inbox/__tests__/inbound-history-route.test.ts,test,purchasing,6,132,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py; cases 6/6; the it.each rows parametrized
+src/extensions/general/invoice-inbox/__tests__/inbound-webhook.test.ts,test,purchasing,57,2138,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_inbound_webhook.py; cases 57/57
+src/extensions/general/invoice-inbox/__tests__/inbox-address-routes.test.ts,test,purchasing,15,279,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_address_routes.py; cases 15/15
 src/extensions/general/invoice-inbox/__tests__/inbox-delivery.test.ts,test,purchasing,5,154,todo,
-src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,14,165,delta,delta b0b481b9d..f55bc8614: +67/-0; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py
-src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,23,492,delta,delta b0b481b9d..f55bc8614: +262/-10; cases 12/12 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
+src/extensions/general/invoice-inbox/__tests__/inbox-provisioning.test.ts,test,purchasing,14,165,done,at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_lib_db.py; cases 14/14
+src/extensions/general/invoice-inbox/__tests__/items-enrichment.test.ts,test,purchasing,23,492,done,"at f55bc8614 (purchasing.delta.06 part 1): services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py; cases 23/23; the missing-item case asserts the real PGRST116 500, FOLLOWUPS"
 src/extensions/general/invoice-inbox/__tests__/items-pairing.test.ts,test,purchasing,13,229,todo,
 src/extensions/general/invoice-inbox/__tests__/match-transaction.test.ts,test,purchasing,8,208,delta,delta b0b481b9d..f55bc8614: +81/-11; cases 7/7 services/api/src/api/tests/purchasing/test_invoice_inbox_item_routes.py
 src/extensions/general/invoice-inbox/__tests__/never-checked.test.ts,test,purchasing,7,162,todo,
