@@ -25,7 +25,6 @@ const ALLOWED = new Set(["apps/web/src/lib/browser/download-file.ts"]);
  */
 const BEHIND_PIN = new Map<string, string>([
   ["apps/web/src/components/salary/AGIPanel.tsx", "salary.delta.03"],
-  ["apps/web/src/routes/_app/invoices/$id/index.tsx", "invoicing.delta.01"],
   ["apps/web/src/routes/_app/salary/runs/$id/index.tsx", "salary.delta.01"],
 ]);
 
