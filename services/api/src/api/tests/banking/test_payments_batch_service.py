@@ -13,9 +13,7 @@ with structlog.testing.capture_logs. The luhn, bank-account and attest-policy ow
 The paying account (crm#1483) is a real cash_accounts row: `world` seeds the company's only bank account, 1930 without an
 IBAN, which borrows the settings IBAN and BIC, as makePayingCashAccount did. Not ported: 'reads the settings again
 without the agreement id while its column is not there yet' (tolerateMissingNordeaAgreementId, a deploy-window fallback;
-Fortknox's schema has the column, and the answer it ends in is the case before it).
-
-AT_PIN marks the cases that need batch-service.ts or pain001-supplier.ts at f55bc8614."""
+Fortknox's schema has the column, and the answer it ends in is the case before it)."""
 
 import json
 import re
@@ -31,14 +29,12 @@ from api.models.user import User
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.conftest import insert_cash_account
 from api.tests.fixtures.payment_orders import InvoiceWorld, SeedStatus, create_order, move_order
-from api.tests.port_manifest import behind_pin
 from api.transactions.payments import batch_service
 from api.transactions.payments.batch_service import create_supplier_payment_batch, preview_supplier_payment_batch, render_supplier_payment_batch_file
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
-AT_PIN = behind_pin("files", "src/lib/payments/batch-service.ts", "the payment batch at f55bc8614")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SETTINGS = {
   "company_name": "Testbolaget AB",
@@ -298,7 +294,6 @@ class TestPreviewSupplierPaymentBatch:
     assert preview["total"] == Decimal("737.5")
     assert preview["debtor_ok"] is True
 
-  @AT_PIN
   async def test_excludes_an_invoice_a_bank_payment_order_still_covers_by_name(self, session: AsyncSession, world: tuple[UUID, UUID]) -> None:
     inv = await insert_invoice(session, *world)
     await bank_payment_order(session, *world, inv, "awaiting_signature")
@@ -306,7 +301,6 @@ class TestPreviewSupplierPaymentBatch:
     assert preview["eligible"] == []
     assert preview["excluded"] == [{"id": inv, "reason": "in_bank_payment"}]
 
-  @AT_PIN
   async def test_leaves_out_an_invoice_that_states_bank_details_nobody_approved_for_the_supplier_as_payee_unconfirmed(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -346,7 +340,6 @@ class TestPreviewSupplierPaymentBatch:
     assert preview["debtor_missing"] == "iban"
     assert len(preview["eligible"]) == 1
 
-  @AT_PIN
   async def test_asks_a_swedbank_company_for_the_ids_swedbank_assigns_without_blocking_the_preview(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -358,7 +351,6 @@ class TestPreviewSupplierPaymentBatch:
     # The ids lead to an ISO 2.0 file only, so the giro payees are left out already.
     assert [line["id"] for line in preview["eligible"]] == [ids[2]]
 
-  @AT_PIN
   async def test_leaves_bankgiro_and_plusgiro_payees_out_of_a_swedbank_iso_2_0_file_and_keeps_the_bank_account_payee(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -371,7 +363,6 @@ class TestPreviewSupplierPaymentBatch:
     assert preview["excluded"] == [{"id": bg, "reason": "swedbank_iso2_giro_payee"}, {"id": pg, "reason": "swedbank_iso2_giro_payee"}]
     assert preview["total"] == Decimal("737.5")
 
-  @AT_PIN
   async def test_keeps_every_payee_type_at_any_other_bank_swedbank_ids_still_saved_or_not(self, session: AsyncSession, world: tuple[UUID, UUID]) -> None:
     await set_company(session, world[0], **SWEDBANK_IDS)  # ESSESESS
     ids = await invoices_to_every_payee_type(session, *world)
@@ -381,7 +372,6 @@ class TestPreviewSupplierPaymentBatch:
     assert [line["payee"]["type"] for line in preview["eligible"]] == ["bankgiro", "plusgiro", "bank_account"]
     assert preview["excluded"] == []
 
-  @AT_PIN
   async def test_makes_a_svea_bank_company_an_lb_file_paying_bankgiro_and_plusgiro_payees_and_leaving_the_bank_account_payee_out(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -394,14 +384,12 @@ class TestPreviewSupplierPaymentBatch:
     assert [(line["id"], line["payee"]["type"]) for line in preview["eligible"]] == [(bg, "bankgiro"), (pg, "plusgiro")]
     assert preview["excluded"] == [{"id": acct, "reason": "lb_bank_account_payee"}]
 
-  @AT_PIN
   @pytest.mark.parametrize("bic", ["SVEASES1", "sveases1xxx", "SVEASESSXXX"])
   async def test_knows_svea_bank_by_its_swift_bic_and_open_payments_alike(self, session: AsyncSession, world: tuple[UUID, UUID], bic: str) -> None:
     await set_company(session, world[0], **{**SVEA, "bic": bic})
     inv = await insert_invoice(session, *world)
     assert (await preview_supplier_payment_batch(session, world[0], {"ids": [inv]}))["format"] == "bg_lb"
 
-  @AT_PIN
   async def test_asks_a_svea_bank_company_without_a_bankgiro_for_one_since_its_lb_file_is_sent_from_it(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -425,7 +413,6 @@ async def batch_writes(session: AsyncSession, company_id: UUID) -> int:
 
 @pytest.mark.asyncio
 class TestCreateSupplierPaymentBatch:
-  @AT_PIN
   async def test_refuses_an_invoice_a_bank_payment_order_still_covers_before_calling_the_rpc(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -436,7 +423,6 @@ class TestCreateSupplierPaymentBatch:
     assert result == {"ok": False, "code": "ineligible", "details": [{"id": inv, "reason": "in_bank_payment"}]}
     assert rpc.calls == []
 
-  @AT_PIN
   async def test_creates_a_batch_through_the_atomic_rpc_with_snapshotted_payee_rows_and_a_derived_msg_id(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -641,7 +627,6 @@ class TestCreateSupplierPaymentBatch:
     assert result == {"ok": False, "code": "ineligible", "details": [{"id": inv2, "reason": "foreign_currency"}]}
     assert rpc.calls == []
 
-  @AT_PIN
   async def test_refuses_a_create_naming_an_invoice_whose_stated_bank_details_a_person_rejected(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -695,7 +680,6 @@ class TestCreateSupplierPaymentBatch:
         await create(session, world, [{"supplier_invoice_id": inv}])
     assert rpc.calls == []
 
-  @AT_PIN
   async def test_fails_up_front_when_the_debtor_is_incomplete(self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch) -> None:
     await set_company(session, world[0], iban=None)
     rpc = Rpc(monkeypatch)
@@ -719,7 +703,6 @@ class TestCreateSupplierPaymentBatch:
     assert result["ok"] is True
     assert rpc.calls[0]["p_debtor_snapshot"]["bankgiro"] is None
 
-  @AT_PIN
   @pytest.mark.parametrize(
     ("company_copy", "settings_copy"),
     [
@@ -759,7 +742,6 @@ class TestCreateSupplierPaymentBatch:
     assert result == {"ok": False, "code": "debtor_incomplete", "missing": "org_number"}
     assert rpc.calls == []
 
-  @AT_PIN
   async def test_refuses_when_no_bic_is_saved_and_none_can_be_derived_the_debtor_bank_must_be_known(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -773,7 +755,6 @@ class TestCreateSupplierPaymentBatch:
     }
     assert await self._refusal(session, world, monkeypatch) == {"ok": False, "code": "debtor_incomplete", "missing": "bic", "account": account}
 
-  @AT_PIN
   async def test_derives_the_danske_bank_bic_from_the_clearing_number_when_none_is_saved_and_the_file_then_debits_the_iban(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -789,7 +770,6 @@ class TestCreateSupplierPaymentBatch:
     assert "BGNR" not in debtor_account
     assert "<BIC>DABASESX</BIC>" in content
 
-  @AT_PIN
   async def test_refuses_a_swedbank_debtor_without_both_ids_swedbank_assigns_since_swedbank_refuses_that_file(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -798,7 +778,6 @@ class TestCreateSupplierPaymentBatch:
       await set_company(session, world[0], bic="swedsessxxx", swedbank_signer_id=signer_id, swedbank_corporate_pay_id=corporate_pay_id)
       assert await self._refusal(session, world, monkeypatch) == {"ok": False, "code": "debtor_incomplete", "missing": "swedbank_ids"}
 
-  @AT_PIN
   async def test_treats_a_company_whose_paying_account_is_at_a_savings_bank_as_swedbank_when_no_bic_is_saved(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -807,7 +786,6 @@ class TestCreateSupplierPaymentBatch:
     await paying_account(session, world[0], payee_iban="SE6480000832790000012345")
     assert await self._refusal(session, world, monkeypatch) == {"ok": False, "code": "debtor_incomplete", "missing": "swedbank_ids"}
 
-  @AT_PIN
   async def test_snapshots_the_swedbank_ids_and_the_file_names_the_sender_and_the_agreement_by_them(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -823,7 +801,6 @@ class TestCreateSupplierPaymentBatch:
     assert "<Othr><Id>123456789CPO0001</Id><SchmeNm><Cd>BANK</Cd></SchmeNm></Othr>" in debtor
     assert "5566778899" not in debtor
 
-  @AT_PIN
   @pytest.mark.parametrize(
     "picked",
     [
@@ -846,7 +823,6 @@ class TestCreateSupplierPaymentBatch:
     }
     assert rpc.calls == []
 
-  @AT_PIN
   async def test_creates_a_svea_bank_companys_batch_as_an_lb_file_through_the_same_rpc(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -859,7 +835,6 @@ class TestCreateSupplierPaymentBatch:
     args = rpc.calls[0]
     assert (args["p_format"], args["p_debtor_snapshot"]["bic"], args["p_debtor_snapshot"]["bankgiro"]) == ("bg_lb", "SVEASESS", "9912346")
 
-  @AT_PIN
   async def test_refuses_a_bank_account_payee_in_a_svea_bank_lb_file_and_a_svea_bank_company_without_a_bankgiro_before_the_rpc(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -880,7 +855,6 @@ class TestCreateSupplierPaymentBatch:
     snapshot = await self._snapshot(session, world, monkeypatch)
     assert SWEDBANK_IDS.keys().isdisjoint(snapshot)
 
-  @AT_PIN
   async def test_refuses_a_nordea_debtor_without_its_signer_id_since_nordea_refuses_that_file(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -889,7 +863,6 @@ class TestCreateSupplierPaymentBatch:
       await set_company(session, world[0], bic="NDEASESS", **ids)
       assert await self._refusal(session, world, monkeypatch) == {"ok": False, "code": "debtor_incomplete", "missing": "nordea_signer_id"}
 
-  @AT_PIN
   async def test_refuses_a_nordea_debtor_with_the_signer_id_but_no_ccm_agreement_id_nordea_rejects_that_file(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -898,7 +871,6 @@ class TestCreateSupplierPaymentBatch:
       await set_company(session, world[0], bic="NDEASESS", nordea_signer_id="NB10000123456", nordea_agreement_id=agreement)
       assert await self._refusal(session, world, monkeypatch) == {"ok": False, "code": "debtor_incomplete", "missing": "nordea_agreement_id"}
 
-  @AT_PIN
   async def test_snapshots_both_nordea_ids_and_the_file_names_the_sender_by_the_signer_id_and_the_debtor_by_the_agreement_id(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -998,7 +970,6 @@ class TestTheAccountASupplierBatchPaysFrom:
     if connect_primary:
       await paying_account(session, company_id, external_uid="uid-1930", iban=self.IBAN_1930, **connected)
 
-  @AT_PIN
   async def test_snapshots_the_primary_as_debtor_not_the_savings_account_whose_iban_the_settings_mirror(
     self, session: AsyncSession, world: tuple[UUID, UUID], monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -1014,7 +985,6 @@ class TestTheAccountASupplierBatchPaysFrom:
     assert f"<IBAN>{self.IBAN_1930}</IBAN>" in element(content, "DbtrAcct")
     assert self.IBAN_1931 not in content
 
-  @AT_PIN
   async def test_names_the_account_in_the_preview_when_the_primary_has_no_iban_and_the_company_has_other_accounts(
     self, session: AsyncSession, world: tuple[UUID, UUID]
   ) -> None:
@@ -1049,7 +1019,6 @@ class TestRenderSupplierPaymentBatchFile:
     with pytest.raises(ValueError, match="Filformatet stöds inte"):
       render_supplier_payment_batch_file(batch_row(format="xml"), [])
 
-  @AT_PIN
   def test_renders_a_stored_lb_batch_from_its_rows_alone(self) -> None:
     """ISO 8859-1 text from the company bankgiro, written on the creation day."""
     batch = batch_row(
@@ -1088,12 +1057,10 @@ class TestRenderSupplierPaymentBatchFile:
     assert len(content) == len(first["content"])
     assert 0xC5 in content
 
-  @AT_PIN
   def test_refuses_to_render_an_lb_batch_that_has_no_sender_bankgiro(self) -> None:
     with pytest.raises(ValueError, match="bankgironummer"):
       render_supplier_payment_batch_file(batch_row(format="bg_lb"), [])
 
-  @AT_PIN
   def test_re_renders_a_stored_danske_bank_batch_with_the_iban_debit_msg_id_unchanged(self) -> None:
     # A batch created before the Danske rule: its snapshot carries the company bankgiro, and the file it rendered then
     # debited that bankgiro.
@@ -1120,7 +1087,6 @@ class TestRenderSupplierPaymentBatchFile:
     # The MIG 1.0 bankgiro debit it was created with.
     assert "<SchmeNm><Prtry>BGNR</Prtry></SchmeNm>" in element(content, "DbtrAcct")
 
-  @AT_PIN
   def test_re_renders_a_nordea_batch_made_before_the_signer_id_exactly_as_it_was_first_downloaded(self) -> None:
     debtor = debtor_snapshot(iban="SE4530000000031234567890", bic="NDEASESS")
     before = rendered(debtor, stored_item())

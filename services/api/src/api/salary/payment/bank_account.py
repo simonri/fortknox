@@ -11,10 +11,11 @@ together, but one without the other cannot be paid.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from api.common.zod import js_trim
 from api.payment_files import service as payment_files
 
 type BankIssueCode = Literal["clearing_format", "account_format", "account_required", "clearing_required"]
@@ -219,3 +220,24 @@ def lookup_bic_by_bank_name(name_raw: str | None) -> str | None:
   if not name:
     return None
   return next((bic for match, bic in _BANK_NAME_BIC if match in name), None)
+
+
+# Svea Bank by 8-character BIC: SVEASES1 is its SWIFT code, SVEASESS the one Open Payments addresses it by and stores on
+# its connections. Companies have saved both. Not in the tables above: a BIC is never derived for it.
+SVEA_BANK_BICS = frozenset({"SVEASES1", "SVEASESS"})
+
+
+def is_svea_bank_iban(normalized_iban: str) -> bool:
+  """Whether a normalized Swedish IBAN is a Svea Bank account, by its bank code 966 (clearing 9660-9669). For the
+  connections that store no BIC (Enable Banking) and the accounts typed in by hand, where no Svea BIC is derived."""
+  return normalized_iban.startswith("SE") and len(normalized_iban) == 24 and normalized_iban[4:7] == "966"
+
+
+def settings_bank_bic(settings: Mapping[str, Any]) -> str | None:
+  """The BIC of the bank company settings name, by the chain the payment files use: the saved BIC, else the clearing
+  number, else the bank name. None when none of them names a bank."""
+  return (
+    js_trim(settings.get("bic") or "")
+    or lookup_bic_by_clearing(normalize_bank_number(settings.get("clearing_number")))
+    or lookup_bic_by_bank_name(settings.get("bank_name"))
+  )

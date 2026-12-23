@@ -3,8 +3,7 @@ the policy requires attest for and has not got is left out (attest_required) of 
 the unattested warning follows whether the company attests at all.
 
 The policy, the settings and the invoices are rows. The attest gate's answers are purchasing's (stubs
-api.supplier_invoices.attest_policy_read), faked with the TS's reads while they are (payments_fakes). The batch service asks the gate from
-banking.delta.10 (batch-service.ts), so until that row closes the cases are expected to fail."""
+api.supplier_invoices.attest_policy_read), faked with the TS's reads while they are (payments_fakes)."""
 
 from typing import Any
 from uuid import UUID
@@ -15,13 +14,12 @@ from api.supplier_invoices import attest_policy_read
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.banking.cash_world import hidden
 from api.tests.banking.test_payments_batch_service import insert_invoice, set_company
-from api.tests.port_manifest import behind_pin
 from api.transactions.payments.batch_service import create_supplier_payment_batch, plan_supplier_payment_batch, preview_supplier_payment_batch
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, behind_pin("files", "src/lib/payments/batch-service.ts", "the payment batch asks the attest gate")]
+pytestmark = pytest.mark.asyncio
 
 
 class World:
