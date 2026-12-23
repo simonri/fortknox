@@ -99,6 +99,7 @@ invoice_inbox_extension = Extension(
     ApiRouteDefinition(method="POST", path="/items/:id/retry-extraction", handler=_writer(uploads.retry_extraction)),
     ApiRouteDefinition(method="GET", path="/inbox/address", handler=addresses.inbox_address),
     ApiRouteDefinition(method="POST", path="/inbox/rotate", handler=addresses.rotate_inbox),
+    ApiRouteDefinition(method="POST", path="/inbox/previous/stop", handler=addresses.stop_previous_address),
     ApiRouteDefinition(method="POST", path="/inbound", handler=inbound_route.inbound, skip_auth=True),
     ApiRouteDefinition(method="GET", path="/inbound-history", handler=items.inbound_history),
     ApiRouteDefinition(method="DELETE", path="/items/:id", handler=_writer(items.delete_item)),

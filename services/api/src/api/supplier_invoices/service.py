@@ -62,15 +62,9 @@ async def resolve_inbox_credit_target(session: AsyncSession, company_id: UUID, i
   return await resolve(session, company_id, item, supplier_id=supplier_id)
 
 
-async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
-  """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire the company's
-  active inbox address and create a new active `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for
-  anyone else, including a caller without a user); a signed-in caller that is not a member of the company is refused
-  first with sqlstate 42501 'caller is not a member of company ...'. Ported by purchasing.api.02: the three steps run
-  in one savepoint, so a failure on any of them leaves the company's active inbox in place."""
-  await guard_jwt_member(session, company_id)
+async def _is_owner_or_admin(session: AsyncSession, company_id: UUID) -> bool:
   user_id = session_user_id(session)
-  authorized = (
+  return (
     user_id is not None
     and (
       await session.execute(
@@ -80,7 +74,17 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
     ).scalar_one_or_none()
     is not None
   )
-  if not authorized:
+
+
+async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[str, Any]:
+  """The `rotate_company_inbox(p_company_id)` RPC (db_objects: purchasing, python_service): retire every address of the
+  company that still receives (the active one and the previous ones a rename kept) and create a new active
+  `company_inboxes` row, returned. Owner/admin only (sqlstate 42501 for anyone else, including a caller without a user); a
+  signed-in caller that is not a member of the company is refused first with sqlstate 42501 'caller is not a member of
+  company ...'. The three steps run in one savepoint, so a failure on any of them leaves the company's addresses in
+  place."""
+  await guard_jwt_member(session, company_id)
+  if not await _is_owner_or_admin(session, company_id):
     raise RpcRaise("Not authorized to rotate inbox for this company", "42501")
 
   company_name = (await session.execute(text("SELECT name FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
@@ -89,7 +93,7 @@ async def rotate_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
 
   async with session.begin_nested():
     await session.execute(
-      text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = CAST(:c AS uuid) AND status = 'active'"),
+      text("UPDATE company_inboxes SET status = 'deprecated', deprecated_at = now() WHERE company_id = CAST(:c AS uuid) AND status IN ('active', 'previous')"),
       {"c": str(company_id)},
     )
     # generate_inbox_local_part stays SQL (the helper of the kept auto_provision_company_inbox trigger).
@@ -116,8 +120,42 @@ async def rename_company_inbox(session: AsyncSession, company_id: UUID) -> dict[
   20261021001100): turn the company's active inbox address into 'previous' and create a new active one from the
   current company name, returned. Owner/admin only (42501, a non-member refused first by the tenant guard); 'Company
   not found' and 'No active inbox address to rename' are P0002; an address already carrying the name is PT409.
-  Stubbed for platform.tests.07; purchasing ports it with src/extensions/general/invoice-inbox/lib/inbox-provisioning.ts."""
-  raise PortStub("function:rename_company_inbox")
+  The steps run in one savepoint, with the active row locked, so two clicks cannot both turn it into 'previous'."""
+  await guard_jwt_member(session, company_id)
+  if not await _is_owner_or_admin(session, company_id):
+    raise RpcRaise("Not authorized to rename inbox for this company", "42501")
+
+  company_name = (await session.execute(text("SELECT name FROM companies WHERE id = CAST(:c AS uuid)"), {"c": str(company_id)})).scalar_one_or_none()
+  if company_name is None:
+    raise RpcRaise("Company not found", "P0002")
+
+  async with session.begin_nested():
+    current = (
+      await session.execute(
+        text("SELECT id, slug_seed FROM company_inboxes WHERE company_id = CAST(:c AS uuid) AND status = 'active' FOR UPDATE"), {"c": str(company_id)}
+      )
+    ).one_or_none()
+    if current is None:
+      raise RpcRaise("No active inbox address to rename", "P0002")
+    local_part, slug_seed = (
+      await session.execute(
+        text("SELECT part, regexp_replace(part, '-[^-]+$', '') FROM public.generate_inbox_local_part(CAST(:name AS text)) AS part"), {"name": company_name}
+      )
+    ).one()
+    if slug_seed == current.slug_seed:
+      raise RpcRaise("The inbox address already carries the company name", "PT409")
+    await session.execute(text("UPDATE company_inboxes SET status = 'previous' WHERE id = :id"), {"id": current.id})
+    row = (
+      (
+        await session.execute(
+          text("INSERT INTO company_inboxes (company_id, local_part, slug_seed, status) VALUES (CAST(:c AS uuid), :l, :s, 'active') RETURNING *"),
+          {"c": str(company_id), "l": local_part, "s": slug_seed},
+        )
+      )
+      .mappings()
+      .one()
+    )
+  return dict(row)
 
 
 async def fetch_own_company_identity(session: AsyncSession, company_id: str) -> dict[str, Any]:

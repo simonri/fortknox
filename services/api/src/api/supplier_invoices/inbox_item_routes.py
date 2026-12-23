@@ -11,7 +11,8 @@ import math
 import time
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 
 from starlette.requests import Request
 from starlette.responses import Response
@@ -34,15 +35,29 @@ from api.common.logger import create_logger
 from api.common.zod import ZodValidationError, js_trim, parse, zod_output
 from api.companies.entity_type import resolve_company_entity_type
 from api.currency.currency_utils import resolve_sek_amount_or_null
-from api.documents import repository
+from api.documents import inbox_bank_match, repository
 from api.documents.channel_context_notes import render_channel_context_notes
 from api.documents.inbox_convert import convert_inbox_item_to_supplier_invoice
-from api.documents.inbox_item_actions import UpdateInboxItemFieldsSchema, delete_inbox_item, unmatch_inbox_item_transaction, update_inbox_item_fields
+from api.documents.inbox_item_actions import (
+  UpdateInboxItemFieldsSchema,
+  delete_inbox_item,
+  resolve_inbox_booked_state,
+  unmatch_inbox_item_transaction,
+  update_inbox_item_fields,
+)
+from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, with_document_hold
 from api.documents.inbox_kind import resolve_inbox_kind
 from api.documents.inbox_match import match_inbox_item_supplier, match_inbox_item_transaction
+from api.documents.inkorg_decision import nothing_read
+from api.documents.inkorg_items import inbox_scope
+from api.documents.reading.load import load_document_reading
+from api.documents.reading.resolve import ReadingItemRow
+from api.documents.reading.types import DocumentReading
 from api.expenses.receipt_hunt.portal_directory import lookup_portal
 from api.integrations.types import ExtensionContext
+from api.invoices.peppol_reading import peppol_reader
 from api.money import round_ore, to_double
+from api.parties.vendor_logos import read as vendor_logos
 from api.supplier_invoices import credit_target
 from api.supplier_invoices.extract_invoice_fields import parse_extraction_schema
 from api.supplier_invoices.fallback_kontering import build_fallback_kontering_lines
@@ -58,8 +73,9 @@ from api.supplier_invoices.inbox_common import (
   unauthorized,
   zod_error_message,
 )
+from api.supplier_invoices.provider_retry import reading_retry_of
 from api.suppliers.match import match_supplier_id
-from api.transactions import categorize_core, filed_vat_categorize, inbox_underlag
+from api.transactions import categorize_core, filed_vat_categorize
 from api.transactions.purchases_without_underlag import fetch_purchases_without_underlag
 
 # Received-mail panel window (#2181): 30 days covers "the mail I sent last week"; the hard cap keeps the query bounded.
@@ -76,6 +92,8 @@ _LIST_COLUMNS = ", ".join(
     "matched_transaction_id", "created_journal_entry_id",
     "resend_email_id", "extraction_skipped", "channel_context", "kind_hint",
     "routed_to_arkiv_at", "routed_doc_type",
+    "bank_match_transaction_id", "bank_match_basis", "bank_match_evidence_level", "bank_match_source_key",
+    "bank_match_checked_at", INBOX_ITEM_DOCUMENT_HOLD,
   ]
 )  # fmt: skip
 
@@ -97,10 +115,6 @@ async def _parsed(request: Request, schema: Any) -> Any:
     raise BodyError(zod_error_message(e)) from e
 
 
-def _unstamped(row: dict[str, Any]) -> bool:
-  return not row.get("created_journal_entry_id") and not row.get("created_supplier_invoice_id")
-
-
 # ── GET /items ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -109,65 +123,123 @@ async def list_items(request: Request, ctx: ExtensionContext | None) -> Response
     return unauthorized()
 
   status = request.query_params.get("status")
-  # The inbox is a workqueue and booked items drop out of the default view client-side, so a low cap silently hid
-  # active underlag behind older booked ones. 500 covers realistic single-company volumes.
+  # The inbox is a workqueue and booked items drop out of the view client-side, so any cap on the read hides open
+  # underlag behind older booked ones (it was 50, then 500). Without ?limit every item is read; ?limit asks for the
+  # newest N only (at most 1,000).
   raw_limit = request.query_params.get("limit")
   wanted = js_to_number(raw_limit) if raw_limit is not None else 0.0
-  limit = min(max(1, wanted if wanted == wanted and wanted != 0 else 50), 500)
+  limit = min(int(wanted), 1000) if math.isfinite(wanted) and wanted == int(wanted) and wanted >= 1 else None
 
-  params: dict[str, Any] = {"c": ctx.company_id, "n": int(limit)}
-  where = "company_id = CAST(:c AS uuid)"
+  company_id = UUID(ctx.company_id)
+  params: dict[str, Any] = {"c": ctx.company_id}
+  sql = f"SELECT {_LIST_COLUMNS} FROM invoice_inbox_items WHERE company_id = CAST(:c AS uuid)"
   if status:
-    where += " AND status = :status"
+    sql += " AND status = :status"
     params["status"] = status
-  fetched = await repository.fetch(ctx.session, f"SELECT {_LIST_COLUMNS} FROM invoice_inbox_items WHERE {where} ORDER BY created_at DESC LIMIT :n", params)
+  sql += " ORDER BY created_at DESC, id ASC"
+  if limit is not None:
+    sql += " LIMIT :n"
+    params["n"] = limit
+  fetched = await repository.fetch(ctx.session, sql, params)
   if fetched.error is not None:
     return respond({"error": _message(fetched.error)}, 500)
 
-  # Enrich matched-but-unstamped items with the verifikat that anchors their transaction, when it is already booked:
-  # the stamp is UNIQUE per verifikat, so on a samlingsverifikat only one of N items can carry it.
-  rows = [pg_row(r) for r in fetched.rows]
-  unresolved = [r for r in rows if r.get("matched_transaction_id") and _unstamped(r)]
-  unresolved_tx_ids = list(dict.fromkeys(r["matched_transaction_id"] for r in unresolved))
-  booked_by_tx = await inbox_underlag.resolve_booked_journal_entry_ids(ctx.session, ctx.company_id, unresolved_tx_ids)
-  # Per-item honesty (#1548): the transaction being booked says a verifikat exists, not that THIS item's underlag
-  # reached it.
-  anchoring = await inbox_underlag.resolve_underlag_anchoring(
-    ctx.session,
-    ctx.company_id,
-    [
-      {"id": r["id"], "document_id": r.get("document_id"), "journalEntryId": booked_by_tx[r["matched_transaction_id"]]}
-      for r in unresolved
-      if r["matched_transaction_id"] in booked_by_tx
-    ],
-  )
-  items: list[dict[str, Any]] = []
-  for r in rows:
-    derived_entry_id = booked_by_tx.get(r["matched_transaction_id"]) if r.get("matched_transaction_id") else None
-    # Absent from the anchoring map means the document row could not be read: 'unknown', never booked on a guess.
-    verdict = anchoring.get(r["id"])
-    underlag_status = (verdict["status"] if verdict is not None else "unknown") if derived_entry_id and _unstamped(r) else None
-    items.append({**r, "matched_transaction_journal_entry_id": derived_entry_id, "underlag_status": underlag_status})
+  # Matched-but-unstamped items carry the verifikat that books their transaction, and whether this item's underlag
+  # reached it: the same enrichment as v1.
+  rows = [with_document_hold(pg_row(r)) for r in fetched.rows]
+  booked_state = await resolve_inbox_booked_state(ctx.session, ctx.company_id, rows)
 
-  # A receipt routed here before its reading landed: the document's own reading stands in for the item's.
-  unread = [i["document_id"] for i in items if i.get("extracted_data") is None and i.get("document_id")]
+  # Match on arrival, for the whole list in a few reads (never one per item): the bank row each open item looks already
+  # paid by, checked again now. Read from the rows as stored, before the document's reading stands in.
+  bank_matches: dict[str, inbox_bank_match.BankMatch] = {}
+  try:
+    bank_matches = await inbox_bank_match.read_inbox_bank_matches(ctx.session, company_id, rows)
+  except Exception as err:
+    extension_log.warn("inbox list bank match read failed", {"err": error_message(err)})
+
+  items: list[dict[str, Any]] = [
+    {
+      **r,
+      "matched_transaction_journal_entry_id": booked_state[r["id"]]["journal_entry_id"],
+      "underlag_status": booked_state[r["id"]]["underlag"],
+      "bank_match": bank_matches.get(r["id"]),
+      "reading_retry": None,
+    }
+    for r in rows
+  ]
+
+  # A receipt routed here before its reading landed: the document's own reading stands in for the item's. The same read
+  # gives an open item whose reading came back empty its document's stamp: when the AI provider could not take the call
+  # (failed:provider_unavailable), reading_retry says whether the sweep reads it again, so the Inkorg shows an outage as
+  # one instead of as a document nobody read.
+  unread = [
+    i["document_id"]
+    for i in items
+    if i.get("document_id")
+    and (
+      i.get("extracted_data") is None
+      or (
+        i.get("extraction_skipped") is not True
+        and not i.get("created_supplier_invoice_id")
+        and not i.get("created_journal_entry_id")
+        and nothing_read(i["extracted_data"])
+      )
+    )
+  ]
   if unread:
     docs = await repository.fetch(
       ctx.session,
-      "SELECT id, extracted_data FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = CAST(:c AS uuid)",
+      "SELECT id, extracted_data, extraction_model FROM document_attachments WHERE id = ANY(CAST(:ids AS uuid[])) AND company_id = CAST(:c AS uuid)",
       {"ids": unread, "c": ctx.company_id},
     )
     if docs.error is not None:
       return respond({"error": _message(docs.error)}, 500)
     reading_of = {str(d["id"]): d["extracted_data"] for d in docs.rows if d.get("extracted_data")}
+    stamp_of = {str(d["id"]): d["extraction_model"] for d in docs.rows}
+    now = time.time() * 1000
     for item in items:
-      if item.get("extracted_data") is None and item.get("document_id") and item["document_id"] in reading_of:
-        item["extracted_data"] = reading_of.get(item["document_id"])
+      document_id = item.get("document_id")
+      if not document_id:
+        continue
+      if item.get("extracted_data") is None and document_id in reading_of:
+        item["extracted_data"] = reading_of[document_id]
         item["extraction_skipped"] = False
+      item["reading_retry"] = reading_retry_of(stamp_of.get(document_id), item["created_at"], now)
+
+  # The vendor's own icon, when the logo cron stored one, resolved from the supplier as read and the sender. No icon is
+  # no logo_url.
+  logos = await vendor_logos.vendor_logo_urls(
+    [{"key": i["id"], "name": _supplier_name(i.get("extracted_data")) or i.get("email_subject") or None, "emails": [i.get("email_from")]} for i in items],
+    session=ctx.session,
+  )
+  items = [{**i, "logo_url": logos.get(i["id"])} for i in items]
 
   # arkiv_section: whether the Dokument section is open for this company, so the "routed to the archive" line links
   # there only when the link leads somewhere.
-  return respond({"data": {"items": items, "count": len(items), "arkiv_section": arkiv.is_arkiv_section_enabled(ctx.company_id)}})
+  arkiv_section = arkiv.is_arkiv_section_enabled(ctx.company_id)
+  # ?scope=inbox (the Inkorg): only the rows it shows, cut after every reading above was worked out on the whole list,
+  # with the doors and the mailbox provider it reads off the rest.
+  if request.query_params.get("scope") == "inbox":
+    scoped = inbox_scope(items)
+    return respond(
+      {
+        "data": {
+          "items": scoped["items"],
+          "count": len(scoped["items"]),
+          "doors": scoped["doors"],
+          "mail_provider": scoped["mail_provider"],
+          "arkiv_section": arkiv_section,
+        }
+      }
+    )
+  return respond({"data": {"items": items, "count": len(items), "arkiv_section": arkiv_section}})
+
+
+def _supplier_name(reading: Any) -> str | None:
+  """The supplier as read, trimmed: `(typeof name === 'string' && name.trim())`."""
+  supplier = reading.get("supplier") if isinstance(reading, Mapping) else None
+  name = supplier.get("name") if isinstance(supplier, Mapping) else None
+  return js_trim(name) if isinstance(name, str) else None
 
 
 # ── GET /items/:id/history ────────────────────────────────────────────────────────────────────────────────────────
@@ -256,7 +328,7 @@ async def get_item(request: Request, ctx: ExtensionContext | None) -> Response:
 
   fetched = await repository.fetch(
     ctx.session,
-    "SELECT * FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
+    f"SELECT *, {INBOX_ITEM_DOCUMENT_HOLD} FROM invoice_inbox_items WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
     {"id": item_id, "c": ctx.company_id},
   )
   # `.single()`: no row is PostgREST's PGRST116 error, which this route answers as a 500 like any other.
@@ -266,18 +338,25 @@ async def get_item(request: Request, ctx: ExtensionContext | None) -> Response:
     return respond({"error": SINGLE_ROW_MESSAGE}, 500)
 
   # Same enrichment as the list: the detail rail must not offer to book a matched transaction that is booked.
-  row = pg_row(fetched.rows[0])
-  matched_entry_id: str | None = None
-  underlag_status: str | None = None
-  if row.get("matched_transaction_id") and _unstamped(row):
-    booked_by_tx = await inbox_underlag.resolve_booked_journal_entry_ids(ctx.session, ctx.company_id, [row["matched_transaction_id"]])
-    matched_entry_id = booked_by_tx.get(row["matched_transaction_id"])
-    if matched_entry_id:
-      anchoring = await inbox_underlag.resolve_underlag_anchoring(
-        ctx.session, ctx.company_id, [{"id": row["id"], "document_id": row.get("document_id"), "journalEntryId": matched_entry_id}]
-      )
-      verdict = anchoring.get(row["id"])
-      underlag_status = verdict["status"] if verdict is not None else "unknown"
+  row = with_document_hold(pg_row(fetched.rows[0]))
+  booked_state = (await resolve_inbox_booked_state(ctx.session, ctx.company_id, [row]))[row["id"]]
+
+  # ?include=reading: the one reading (api.documents.reading), each field with its source and evidence level. Read from
+  # the row as stored, before the document's reading stands in below.
+  document_reading: DocumentReading | None = None
+  if request.query_params.get("include") == "reading":
+    try:
+      document_reading = await load_document_reading(ctx.session, UUID(ctx.company_id), {"item": cast(ReadingItemRow, dict(row))}, peppol_reader)
+    except Exception as err:
+      extension_log.warn("inbox item reading failed", {"inboxItemId": item_id, "err": error_message(err)})
+      return respond({"error": "Kunde inte läsa underlagets fält"}, 500)
+
+  # Match on arrival: the bank row it looks already paid by, checked again now. A proposal, never a booking.
+  bank_match: inbox_bank_match.BankMatch | None = None
+  try:
+    bank_match = await inbox_bank_match.read_inbox_bank_match(ctx.session, UUID(ctx.company_id), dict(row))
+  except Exception as err:
+    extension_log.warn("inbox item bank match read failed", {"inboxItemId": item_id, "err": error_message(err)})
 
   if row.get("extracted_data") is None and row.get("document_id"):
     doc = (
@@ -292,7 +371,15 @@ async def get_item(request: Request, ctx: ExtensionContext | None) -> Response:
       row["extracted_data"] = reading
       row["extraction_skipped"] = False
 
-  return respond({"data": {**row, "matched_transaction_journal_entry_id": matched_entry_id, "underlag_status": underlag_status}})
+  data: dict[str, Any] = {
+    **row,
+    "matched_transaction_journal_entry_id": booked_state["journal_entry_id"],
+    "underlag_status": booked_state["underlag"],
+    "bank_match": bank_match,
+  }
+  if document_reading is not None:
+    data["reading"] = document_reading
+  return respond({"data": data})
 
 
 # ── PATCH /items/:id/fields ───────────────────────────────────────────────────────────────────────────────────────

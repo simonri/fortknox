@@ -18,8 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_outage_stamps = pytest.mark.needs_stub("api.supplier_invoices.mirror_extraction.provider_unavailable_stamp")
-
 
 async def stamped(session: AsyncSession, document_id: Any) -> dict[str, Any]:
   found = await row(session, "SELECT extracted_data, extraction_model, extracted_at FROM document_attachments WHERE id = :d", d=document_id)
@@ -53,14 +51,12 @@ class TestMirrorExtractionToDocument:
     u = await stamped(session, doc)
     assert (u["extracted_data"], u["extraction_model"]) == (None, "failed:no_raw_text")
 
-  @needs_outage_stamps
   async def test_stamps_a_provider_outage_distinctly_never_as_failed_no_raw_text(self, session: AsyncSession, seeded: Seeded) -> None:
     doc = await insert_doc(session, seeded)
     await mirror_extraction_to_document(session, str(doc), {"data": {}, "rawText": None, "failure": "provider_unavailable"})
     u = await stamped(session, doc)
     assert (u["extracted_data"], u["extraction_model"]) == (None, "failed:provider_unavailable")
 
-  @needs_outage_stamps
   async def test_records_the_attempt_of_a_retried_provider_outage_in_the_stamp(self, session: AsyncSession, seeded: Seeded) -> None:
     doc = await insert_doc(session, seeded)
     await mirror_extraction_to_document(session, str(doc), {"data": {}, "rawText": None, "failure": "provider_unavailable", "attempt": 3})
@@ -81,12 +77,10 @@ class TestMirrorExtractionToDocument:
 
 
 class TestExtractionStamps:
-  @needs_outage_stamps
   async def test_a_skip_wins_over_a_failure_and_a_reading_over_both(self) -> None:
     assert extraction_stamp({"data": {}, "rawText": None, "skipped": "sandbox", "failure": "provider_unavailable"}) == "skipped:sandbox"
     assert extraction_stamp({"data": {}, "rawText": "{}", "model": "m", "failure": "error"}) == "m"
 
-  @needs_outage_stamps
   async def test_round_trips_the_attempt_through_the_stamp(self) -> None:
     assert provider_unavailable_stamp(1) == "failed:provider_unavailable"
     assert provider_unavailable_stamp(2) == "failed:provider_unavailable:2"
