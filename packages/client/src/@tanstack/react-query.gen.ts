@@ -143,6 +143,7 @@ import {
   createRecurringLine,
   createRecurringSchedule,
   createRunRoute,
+  createSalaryPain001Version,
   createSelfBilledInvoice,
   createSignoff,
   createStockCount,
@@ -834,6 +835,8 @@ import type {
   CreateRecurringLineError,
   CreateRecurringScheduleData,
   CreateRunRouteData,
+  CreateSalaryPain001VersionData,
+  CreateSalaryPain001VersionError,
   CreateSelfBilledInvoiceData,
   CreateSignoffData,
   CreateSignoffError,
@@ -17572,6 +17575,37 @@ export const getSalaryPain001Options = (
     },
     queryKey: getSalaryPain001QueryKey(options),
   });
+
+/**
+ * Make a new version of the salary run's pain.001 payment file
+ *
+ * New message and transaction ids, so the bank takes the file although an earlier one for the run reached it
+ * (crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every
+ * later GET returns this version.
+ */
+export const createSalaryPain001VersionMutation = (
+  options?: Partial<Options<CreateSalaryPain001VersionData>>,
+): UseMutationOptions<
+  unknown,
+  CreateSalaryPain001VersionError,
+  Options<CreateSalaryPain001VersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateSalaryPain001VersionError,
+    Options<CreateSalaryPain001VersionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSalaryPain001Version({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getSalaryBgLbQueryKey = (options: Options<GetSalaryBgLbData>) =>
   createQueryKey("getSalaryBgLb", options);

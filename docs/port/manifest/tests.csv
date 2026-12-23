@@ -634,10 +634,10 @@ src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/route.test.ts,test,salary,
 src/app/api/salary/runs/[id]/lines/[lineId]/__tests__/sparse-patch.test.ts,test,salary,9,134,done,cases 9/9 (test_run_lines_routes.py TestSparsePatch)
 src/app/api/salary/runs/[id]/lines/__tests__/route.test.ts,test,salary,18,383,done,cases 18/18 (test_run_lines_routes.py)
 src/app/api/salary/runs/[id]/paid/__tests__/route.test.ts,test,salary,7,148,done,cases 7/7 (test_run_paid_route.py)
-src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,6,140,delta,delta b0b481b9d..f55bc8614: +31/-1; cases 5/5 (test_payment_routes.py TestBankList)
-src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,delta,delta b0b481b9d..f55bc8614: +2/-2; cases 5/5 (test_payment_routes.py TestBankListPdf; the rendered PDF's text is read back with pypdfium2)
-src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,7,192,delta,"delta b0b481b9d..f55bc8614: +25/-1; cases 6/6 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
-src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,15,371,delta,delta b0b481b9d..f55bc8614: +214/-8; cases 6/6 (test_payment_routes.py TestPain001; the real generator runs and its bytes are pinned by tests/parity/salary/pain001)
+src/app/api/salary/runs/[id]/payment/bank-list/__tests__/route.test.ts,test,salary,6,140,done,cases 6/6 (test_payment_routes.py TestBankList; the paying account refusal is needs_stub api.cash_accounts.paying_account.resolve_paying_account)
+src/app/api/salary/runs/[id]/payment/bank-list/pdf/__tests__/route.test.ts,test,salary,5,100,done,cases 5/5 (test_payment_routes.py TestBankListPdf; the rendered PDF's text is read back with pypdfium2)
+src/app/api/salary/runs/[id]/payment/bg-lb/__tests__/route.test.ts,test,salary,7,192,done,"cases 7/7 (test_payment_routes.py TestBgLb; the TS mocked validateBankgiroNumber true, so the cases use a bankgiro with a valid check digit; the generator's arguments are read back from the file it wrote)"
+src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,test,salary,15,371,done,"cases 17/17 (test_payment_routes.py TestPain001, TestPain001NewVersion; 4 cases and the Signer ID assertion of a fifth are needs_stub on banking resolve_paying_account and resolve_bank_file_ids; the real generator runs)"
 src/app/api/salary/runs/[id]/payment/pay-via-bank/__tests__/route.test.ts,test,salary,7,118,todo,
 src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/__tests__/route.test.ts,test,salary,19,513,delta,delta b0b481b9d..f55bc8614: +117/-2; services/api/src/api/tests/salary/test_run_payslip_pdf_route.py cases 14/14
 src/app/api/salary/runs/[id]/payslips/send/__tests__/route.test.ts,test,salary,22,673,delta,delta b0b481b9d..f55bc8614: +243/-2; services/api/src/api/tests/salary/test_run_payslips_send_route.py cases 13/13
@@ -4371,7 +4371,7 @@ src/lib/salary/__tests__/payslip-zip-report.test.ts,test,salary,12,112,done,case
 src/lib/salary/__tests__/personnummer-in-text.test.ts,test,salary,9,49,todo,
 src/lib/salary/__tests__/personnummer-key-derivation.test.ts,test,salary,3,59,todo,
 src/lib/salary/__tests__/personnummer.test.ts,test,salary,52,491,delta,delta b0b481b9d..f55bc8614: +85/-2; cases 43/43 (test_personnummer.py; the IDENTITET sweep imports the generator's exported pattern instead of reading its source)
-src/lib/salary/__tests__/posted-run-entries.test.ts,test,salary,6,85,todo,
+src/lib/salary/__tests__/posted-run-entries.test.ts,test,salary,6,85,done,"cases 6/6 (test_posted_run_entries.py, real rows)"
 src/lib/salary/__tests__/premium-rule-draft.test.ts,test,salary,11,183,todo,
 src/lib/salary/__tests__/preview-line-texts.test.ts,test,salary,3,33,todo,
 src/lib/salary/__tests__/rates-calendar.test.ts,test,salary,5,69,delta,"delta b0b481b9d..f55bc8614: +15/-3; cases 4/4 (test_rates_calendar.py; the tripwire runs on the real clock: red from 2026-12-15 without 2027 PRISBASBELOPP_HALVES, 2026-12-20 without 2027 fallback tables)"
@@ -4448,7 +4448,7 @@ src/lib/salary/payment/__tests__/effective-net.test.ts,test,salary,4,29,done,cas
 src/lib/salary/payment/__tests__/instruction-bank.test.ts,test,salary,5,53,todo,
 src/lib/salary/payment/__tests__/pay-via-bank.test.ts,test,salary,18,479,todo,
 src/lib/salary/payment/__tests__/payable-account-contract.test.ts,test,salary,4,250,delta,delta b0b481b9d..f55bc8614: +28/-5; cases 5/5 (test_payable_account_contract.py; the it.each over the 221 shapes is one parametrized case per shape)
-src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,todo,
+src/lib/salary/payment/__tests__/payable.test.ts,test,salary,13,175,done,cases 13/13 (test_payable.py; the chain reads run over real rows)
 src/lib/salary/payment/__tests__/payment-format.test.ts,test,salary,5,30,done,cases 5/5 (vitest; expected URLs are the Fortknox paths without /api)
 src/lib/salary/payment/__tests__/seb-bank-instructions.test.ts,test,salary,4,51,todo,
 src/lib/salary/payslips/__tests__/build-payslip-data.test.ts,test,salary,36,576,delta,delta b0b481b9d..f55bc8614: +147/-0; cases 26/26 (test_build_payslip_data.py; the personnummer vi.mock replaced at the import site; parity test_parity_salary_api06.py)

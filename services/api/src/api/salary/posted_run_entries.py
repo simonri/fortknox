@@ -3,10 +3,13 @@ src/lib/salary/posted-run-entries.ts, ported early by salary.api.01). The run pa
 print these, never a recomputed projection: an immutable voucher booked under earlier rules must not be
 contradicted by today's."""
 
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.correction_bank_leg import is_bank_ledger_account
+from api.money import to_double
 from api.salary.rows import attempt, json_rows
 
 
@@ -23,6 +26,27 @@ ENTRY_KEYS = (
   ("vacationEntry", "vacation_entry_id"),
   ("pensionEntry", "pension_entry_id"),
 )
+
+
+def posted_net_pay_account(entry: Mapping[str, Any] | None) -> str | None:
+  """The bank account a posted salary verifikat credits the net pay on: its credit on a bank account
+  (is_bank_ledger_account, the rättelse paths' own definition). None when it credits no bank account. Should a rättelse
+  have spread the net pay over several bank accounts, the account carrying the largest credit is the answer."""
+  if not entry:
+    return None
+  credit_by_account: dict[str, float] = {}
+  for line in entry["lines"]:
+    number = line["account_number"]
+    if not is_bank_ledger_account(number, ()):
+      continue
+    credit = to_double(line["credit_amount"] or 0) - to_double(line["debit_amount"] or 0)
+    credit_by_account[number] = credit_by_account.get(number, 0.0) + credit
+  account: str | None = None
+  largest = 0.0
+  for candidate, credit in credit_by_account.items():
+    if credit > largest:
+      account, largest = candidate, credit
+  return account
 
 
 async def load_posted_salary_run_entries(session: AsyncSession, company_id: Any, run: dict[str, Any]) -> dict[str, dict[str, Any] | None]:
@@ -66,3 +90,12 @@ async def load_posted_salary_run_entries(session: AsyncSession, company_id: Any,
     }
 
   return {key: to_entry(run.get(column)) for key, column in ENTRY_KEYS}
+
+
+async def booked_net_pay_account(session: AsyncSession, company_id: Any, run: dict[str, Any]) -> str | None:
+  """The bank account a booked run's net pay was credited on: what its payment file pays from. None for a run that is
+  not booked yet, which books on the primary bank account, and for a booked run without a salary verifikat (a
+  nollkörning). Raises PostedSalaryEntriesReadError like load_posted_salary_run_entries."""
+  if run["status"] != "booked" or not run.get("salary_entry_id"):
+    return None
+  return posted_net_pay_account((await load_posted_salary_run_entries(session, company_id, run))["salaryEntry"])

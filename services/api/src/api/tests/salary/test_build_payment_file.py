@@ -187,7 +187,7 @@ class TestBuildSalaryPaymentFile:
     run_id = await run_of(session, company, user)
     await set_company(session, company, settings={"iban": "  "})
     no_iban = await build(session, company, user, run_id, "pain001")
-    assert (no_iban["code"], no_iban["details"]) == ("IBAN_MISSING", {"field": "iban"})
+    assert (no_iban["code"], no_iban["details"]["field"]) == ("IBAN_MISSING", "iban")
 
     await set_company(session, company, settings={"bic": None, "clearing_number": None, "bank_name": "Okänd Bank"})
     assert (await build(session, company, user, run_id, "pain001"))["code"] == "BIC_MISSING"

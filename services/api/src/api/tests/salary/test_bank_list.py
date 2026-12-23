@@ -93,7 +93,9 @@ class TestPain001:
 
   async def test_names_the_payer_as_the_file_does(self, session: AsyncSession, user: User, company: UUID) -> None:
     file = await build(session, company, user, await world(session, company, user), "pain001")
-    assert file["payer"] == {"name": "Testbolaget AB", "orgNumber": "556000-0000", "account": "SE4550000000058398257466"}
+    # The cash account is None until banking's resolve_paying_account answers it.
+    payer = {k: file["payer"][k] for k in ("name", "orgNumber", "account")}
+    assert payer == {"name": "Testbolaget AB", "orgNumber": "556000-0000", "account": "SE4550000000058398257466"}
     assert f"<IBAN>{file['payer']['account']}</IBAN>" in file["content"]
 
 

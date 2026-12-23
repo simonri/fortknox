@@ -9,10 +9,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from api.common.content_disposition import content_disposition
+from api.common.api_schemas.salary import NewSalaryPaymentFileVersionSchema
+from api.common.file_response import file_response
 from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_query
+from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.salary.payment.bank_list import (
   SalaryBankListQuery,
   build_salary_bank_list,
@@ -21,11 +22,13 @@ from api.salary.payment.bank_list import (
   salary_bank_list_file_name,
 )
 from api.salary.payment.build_payment_file import build_salary_payment_file, node_buffer
+from api.salary.payment.in_bank_payment import SALARY_IN_BANK_PAYMENT_FILE_SV
+from api.salary.payment.payable import CORRECTION_NOTHING_TO_PAY_SV
 from api.salary.router import router
 
 # The settings overview shows a bankgiro from the Bolagsverket snapshot, which is display data only; point at the
 # field the LB route reads.
-BANKGIRO_MISSING_MESSAGE = "Företagets bankgironummer är inte ifyllt. Fyll i det under Inställningar → Fakturering för att skapa Bankgirot LB-fil."
+BANKGIRO_MISSING_MESSAGE = "Företagets bankgironummer är inte ifyllt. Fyll i det under Inställningar → Fakturor för att skapa Bankgirot LB-fil."
 SETTINGS_MISSING_MESSAGE = "Företagsinställningar saknas"
 
 
@@ -56,6 +59,10 @@ def _common_refusal(result: dict[str, Any]) -> JSONResponse | None:
     return _error("Betalfil kan bara genereras efter godkännande", 400)
   if code == "COMPANY_NOT_FOUND":
     return _error("Företag hittades inte", 404)
+  if code == "IN_BANK_PAYMENT":
+    return _error(SALARY_IN_BANK_PAYMENT_FILE_SV, 409)
+  if code == "NOTHING_TO_PAY":
+    return _error(CORRECTION_NOTHING_TO_PAY_SV, 400)
   if code == "NO_EMPLOYEES":
     return _error("Inga anställda i lönekörningen", 400)
   if code == "EMPLOYEE_BANK_MISSING":
@@ -98,10 +105,13 @@ def _pain001_error(result: dict[str, Any]) -> JSONResponse:
   code = result["code"]
   if code == "SETTINGS_MISSING":
     return _error(SETTINGS_MISSING_MESSAGE, 400)
-  if code == "IBAN_MISSING":
-    return _error("Företagets IBAN saknas i företagsinställningar. Fyll i det under Inställningar → Fakturering för att skapa betalfil (ISO 20022).", 400)
-  if code == "BIC_MISSING":
-    return _error("Företagsbankens BIC saknas och kunde inte härledas. Fyll i BIC under Inställningar → Fakturering för att skapa betalfil.", 400)
+  if code in ("IBAN_MISSING", "BIC_MISSING", "SWEDBANK_IDS_MISSING", "NORDEA_SIGNER_ID_MISSING", "NORDEA_AGREEMENT_ID_MISSING"):
+    # Names the paying account, or the ids its bank requires, and where they are entered.
+    return _error(result["details"]["message"], 400)
+  if code == "NEW_VERSION_UNCONFIRMED":
+    return _error("Bekräfta att den tidigare betalfilen inte har godkänts i banken innan du skapar en ny version.", 400)
+  if code == "NEW_VERSION_UNSUPPORTED":
+    return _error("Bara en ISO 20022-fil (pain.001) kan få en ny version.", 400)
   if code == "DB_ERROR":
     stage = result.get("stage")
     if stage == "run":
@@ -110,19 +120,44 @@ def _pain001_error(result: dict[str, Any]) -> JSONResponse:
       return _error("Företag hittades inte", 404)
     if stage == "settings":
       return _error(SETTINGS_MISSING_MESSAGE, 400)
+    if stage == "account":
+      return _error("Kunde inte läsa bankkontot som betalfilen betalar från. Försök igen.", 500)
     return _error("Inga anställda i lönekörningen", 400)
   return _error("Betalfilen kunde inte skapas", 400)
+
+
+def _pain001_response(result: dict[str, Any]) -> Response:
+  if not result["ok"]:
+    return _pain001_error(result)
+  return file_response(node_buffer(result["content"], "utf-8"), filename=result["filename"], content_type="application/xml; charset=utf-8")
 
 
 @router.get("/salary/runs/{run_id}/payment/pain001", summary="Download the salary run's pain.001 payment file", response_model=None)
 @with_route_context("salary.run.payment.pain001", require_write=True)
 async def get_salary_pain001(ctx: RouteContext, run_id: str) -> Response:
-  result = await build_salary_payment_file(ctx.session, company_id=ctx.company_id, run_id=run_id, user_id=ctx.user.id, file_format="pain001")
-  if not result["ok"]:
-    return _pain001_error(result)
-  return Response(
-    node_buffer(result["content"], "utf-8"),
-    headers={"Content-Type": "application/xml; charset=utf-8", "Content-Disposition": f'attachment; filename="{result["filename"]}"'},
+  return _pain001_response(await build_salary_payment_file(ctx.session, company_id=ctx.company_id, run_id=run_id, user_id=ctx.user.id, file_format="pain001"))
+
+
+@router.post("/salary/runs/{run_id}/payment/pain001", summary="Make a new version of the salary run's pain.001 payment file", response_model=None)
+@with_route_context("salary.run.payment.pain001.new_version", require_write=True)
+async def create_salary_pain001_version(request: Request, ctx: RouteContext, run_id: str) -> Response:
+  """New message and transaction ids, so the bank takes the file although an earlier one for the run reached it
+  (crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every
+  later GET returns this version."""
+  try:
+    body = await validate_body(request, NewSalaryPaymentFileVersionSchema, log=ctx.log, operation="salary.run.payment.pain001.new_version")
+  except ValidationFailed as failed:
+    return failed.response
+  return _pain001_response(
+    await build_salary_payment_file(
+      ctx.session,
+      company_id=ctx.company_id,
+      run_id=run_id,
+      user_id=ctx.user.id,
+      file_format="pain001",
+      new_version=True,
+      confirm_previous_not_approved=body.confirm_previous_not_approved,
+    )
   )
 
 
@@ -133,10 +168,7 @@ async def get_salary_bg_lb(ctx: RouteContext, run_id: str) -> Response:
   if not result["ok"]:
     return _bg_lb_error(result)
   # ISO 8859-1: the JS string re-encoded to Latin-1 bytes.
-  return Response(
-    node_buffer(result["content"], "iso-8859-1"),
-    headers={"Content-Type": "text/plain; charset=iso-8859-1", "Content-Disposition": f'attachment; filename="{result["filename"]}"'},
-  )
+  return file_response(node_buffer(result["content"], "iso-8859-1"), filename=result["filename"], content_type="text/plain; charset=iso-8859-1")
 
 
 @router.get("/salary/runs/{run_id}/payment/bank-list", summary="The salary run's bank list (payments in the file)", response_model=None)
@@ -165,7 +197,4 @@ async def get_salary_bank_list_pdf(request: Request, ctx: RouteContext, run_id: 
   now = datetime.now(UTC)
   generated_at = now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
   pdf = await render_bank_list_pdf(result["list"], generated_at)
-  return Response(
-    pdf,
-    headers={"Content-Type": "application/pdf", "Content-Disposition": content_disposition("inline", salary_bank_list_file_name(result["list"]))},
-  )
+  return file_response(pdf, filename=salary_bank_list_file_name(result["list"]), content_type="application/pdf", disposition="inline")

@@ -718,7 +718,7 @@ purchasing.delta.09,purchasing,delta,3,30,3373,src/lib/mileage/__tests__/mileage
 purchasing.delta.10,purchasing,delta,3,26,3484,src/lib/supplier-invoices/__tests__/create.test.ts,src/lib/supplier-invoices/__tests__/uncredit-restore.test.ts,todo,
 purchasing.delta.11,purchasing,delta,3,33,2883,src/lib/supplier-invoices/book-service.ts,supplier_invoice.received,todo,
 salary.delta.01,salary,delta,3,23,3467,scripts/salary/recalculate-draft-run.ts,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,done,"all 23 rows closed over three parts (22 done, scripts/salary/recalculate-draft-run.ts dropped with upstream); the libs the routes call came with them, their rows closed as ported early"
-salary.delta.02,salary,delta,3,37,3482,src/app/api/salary/employees/[id]/recurring-lines/route.ts,src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,todo,
+salary.delta.02,salary,delta,3,37,3482,src/app/api/salary/employees/[id]/recurring-lines/route.ts,src/app/api/salary/runs/[id]/payment/pain001/__tests__/route.test.ts,done,"all 37 rows closed over three parts; pain001/route.ts and the libs the payment routes call came with them, noted as ported early"
 salary.delta.03,salary,delta,3,31,3363,src/app/api/salary/runs/[id]/payment/pain001/route.ts,src/components/salary/OpeningBalancesPanel.tsx,todo,
 salary.delta.04,salary,delta,3,19,2655,src/components/salary/PaymentBankList.tsx,src/lib/salary/__tests__/account-mapping.test.ts,todo,
 salary.delta.05,salary,delta,3,7,3203,src/lib/salary/__tests__/agi-generate-declaration.test.ts,src/lib/salary/__tests__/calculated-line-items.test.ts,todo,

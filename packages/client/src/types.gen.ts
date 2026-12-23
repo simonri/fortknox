@@ -12151,6 +12151,35 @@ export type GetSalaryPain001Responses = {
   200: unknown;
 };
 
+export type CreateSalaryPain001VersionData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/salary/runs/{run_id}/payment/pain001";
+};
+
+export type CreateSalaryPain001VersionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateSalaryPain001VersionError =
+  CreateSalaryPain001VersionErrors[keyof CreateSalaryPain001VersionErrors];
+
+export type CreateSalaryPain001VersionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetSalaryBgLbData = {
   body?: never;
   path: {

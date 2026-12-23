@@ -741,10 +741,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/runs/[id]/lines/[lineId],DELETE PATCH,src/app/api/salary/runs/[id]/lines/[lineId]/route.ts,salary,,route_context,,67,done,PATCH/DELETE /salary/runs/{run_id}/lines/{line_id}; at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/lines,POST,src/app/api/salary/runs/[id]/lines/route.ts,salary,,route_context,,39,done,POST /salary/runs/{run_id}/lines; at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/paid,POST,src/app/api/salary/runs/[id]/paid/route.ts,salary,,route_context,,27,done,POST /salary/runs/{run_id}/paid over api.salary.mark_paid; at f55bc8614 by salary.delta.02
-/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,47,delta,delta b0b481b9d..f55bc8614: +9/-8; GET /salary/runs/{run_id}/payment/bank-list/pdf
+/api/salary/runs/[id]/payment/bank-list/pdf,GET,src/app/api/salary/runs/[id]/payment/bank-list/pdf/route.ts,salary,,route_context,,47,done,GET /salary/runs/{run_id}/payment/bank-list/pdf; at f55bc8614 by salary.delta.02
 /api/salary/runs/[id]/payment/bank-list,GET,src/app/api/salary/runs/[id]/payment/bank-list/route.ts,salary,,route_context,,33,done,GET /salary/runs/{run_id}/payment/bank-list
-/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,,100,delta,delta b0b481b9d..f55bc8614: +9/-10; GET /salary/runs/{run_id}/payment/bg-lb
-/api/salary/runs/[id]/payment/pain001,GET POST,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,,142,delta,delta b0b481b9d..f55bc8614: +63/-16; GET /salary/runs/{run_id}/payment/pain001
+/api/salary/runs/[id]/payment/bg-lb,GET,src/app/api/salary/runs/[id]/payment/bg-lb/route.ts,salary,,route_context,,100,done,GET /salary/runs/{run_id}/payment/bg-lb; at f55bc8614 by salary.delta.02
+/api/salary/runs/[id]/payment/pain001,GET POST,src/app/api/salary/runs/[id]/payment/pain001/route.ts,salary,,route_context,,142,done,"GET/POST /salary/runs/{run_id}/payment/pain001; at f55bc8614, ported early by salary.delta.02 (its tests are in that chunk)"
 /api/salary/runs/[id]/payment/pay-via-bank,POST,src/app/api/salary/runs/[id]/payment/pay-via-bank/route.ts,salary,,route_context,,51,todo,
 /api/salary/runs/[id]/payslips/[employeeId]/pdf,GET,src/app/api/salary/runs/[id]/payslips/[employeeId]/pdf/route.ts,salary,,route_context,,121,delta,delta b0b481b9d..f55bc8614: +52/-93; GET /salary/runs/{run_id}/payslips/{employee_id}/pdf
 /api/salary/runs/[id]/payslips/send,POST,src/app/api/salary/runs/[id]/payslips/send/route.ts,salary,,route_context,,81,delta,delta b0b481b9d..f55bc8614: +35/-6; POST /salary/runs/{run_id}/payslips/send

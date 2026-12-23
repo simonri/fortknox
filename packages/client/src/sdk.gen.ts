@@ -345,6 +345,9 @@ import type {
   CreateRecurringScheduleResponses,
   CreateRunRouteData,
   CreateRunRouteResponses,
+  CreateSalaryPain001VersionData,
+  CreateSalaryPain001VersionErrors,
+  CreateSalaryPain001VersionResponses,
   CreateSelfBilledInvoiceData,
   CreateSelfBilledInvoiceResponses,
   CreateSignoffData,
@@ -12204,6 +12207,32 @@ export const getSalaryPain001 = <ThrowOnError extends boolean = false>(
   (options.client ?? client).get<
     GetSalaryPain001Responses,
     GetSalaryPain001Errors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/salary/runs/{run_id}/payment/pain001",
+    ...options,
+  });
+
+/**
+ * Make a new version of the salary run's pain.001 payment file
+ *
+ * New message and transaction ids, so the bank takes the file although an earlier one for the run reached it
+ * (crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every
+ * later GET returns this version.
+ */
+export const createSalaryPain001Version = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<CreateSalaryPain001VersionData, ThrowOnError>,
+): RequestResult<
+  CreateSalaryPain001VersionResponses,
+  CreateSalaryPain001VersionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateSalaryPain001VersionResponses,
+    CreateSalaryPain001VersionErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],

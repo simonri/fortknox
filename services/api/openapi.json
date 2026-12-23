@@ -19309,6 +19309,50 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Make a new version of the salary run's pain.001 payment file",
+        "description": "New message and transaction ids, so the bank takes the file although an earlier one for the run reached it\n(crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every\nlater GET returns this version.",
+        "operationId": "create_salary_pain001_version",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/salary/runs/{run_id}/payment/bg-lb": {
