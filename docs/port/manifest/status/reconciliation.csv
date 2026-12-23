@@ -269,3 +269,10 @@ files,tests/pg/foreign-row-match-dialog.pg.test.ts,done,services/api/src/api/tes
 tests,tests/pg/bank-reconciliation-facts.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_facts.py; cases 32/32 (the previous SQL bodies run as pg_temp twins, accounted_bank_facts.sql); get_unexplained_bank_legs is a stub in api.transactions.unexplained_bank_legs (banking), its cases run Accounted's SQL until it lands"
 tests,tests/pg/bank-reconciliation-floor-and-window.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_bank_reconciliation_floor_and_window.py; cases 8/8
 tests,tests/pg/foreign-row-match-dialog.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_foreign_row_match_dialog.py; cases 1/1
+files,tests/pg/match-batch-allocate-booked-ore.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_booked_ore.py; cases 9/9 (the staged preview of each settlement in its own 13 cases, 7 of them behind_pin on batch-allocation-preview.ts, invoicing.delta.13)"
+tests,tests/pg/match-batch-allocate-booked-ore.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_booked_ore.py; cases 9/9 (7 preview cases behind_pin, invoicing.delta.13)"
+files,tests/pg/match-batch-allocate-cash-lines.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_cash_lines.py; cases 3/3
+tests,tests/pg/match-batch-allocate-cash-lines.pg.test.ts,done,services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_cash_lines.py; cases 3/3
+files,tests/pg/match-batch-allocate-debt-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_debt_lines.py; cases 8/8 (the preview half of the first case behind_pin on batch-allocation-preview.ts, invoicing.delta.13)"
+tests,tests/pg/match-batch-allocate-debt-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_debt_lines.py; cases 8/8 (one preview half behind_pin, invoicing.delta.13)"
+chunks,reconciliation.tests.02,done,9 of 9 rows closed

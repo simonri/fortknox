@@ -2,6 +2,7 @@
 through the test's session as Accounted's superuser pool wrote them."""
 
 import itertools
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -136,6 +137,15 @@ async def fetch_lines(session: AsyncSession, journal_entry_id: Any) -> list[dict
     {"je": str(journal_entry_id)},
   )
   return [dict(r) for r in rows.mappings().all()]
+
+
+def line_shapes(lines: Iterable[Mapping[str, Any]]) -> list[str]:
+  """`1930 D8500 K0` per line, the amounts as JS prints them."""
+
+  def num(value: Any) -> str:
+    return f"{Decimal(str(value)).normalize():f}"
+
+  return [f"{line['account_number']} D{num(line['debit_amount'])} K{num(line['credit_amount'])}" for line in lines]
 
 
 async def one(session: AsyncSession, sql: str, **params: Any) -> dict[str, Any]:
