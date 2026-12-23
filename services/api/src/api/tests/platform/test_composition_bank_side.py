@@ -56,7 +56,6 @@ class TestOpenInvoices:
   async def test_is_frozen(self) -> None:
     assert is_frozen(OPEN_INVOICES)
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_reads_the_customer_invoice_pool_with_load_invoice_match_pool(self, monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib
 
@@ -67,7 +66,6 @@ class TestOpenInvoices:
     assert await OPEN_INVOICES.load_customer_invoice_pool(SESSION, "company-1") is pool
     load.assert_awaited_once_with(SESSION, "company-1")
 
-  @pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
   async def test_suggests_split_parts_with_suggest_part_invoices(self, monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib
 

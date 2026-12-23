@@ -31,11 +31,10 @@ from api.tests.banking.ingest_characterisation_world import (
   comparable,
   expected_recording,
 )
-from api.tests.banking.ingest_world import INGEST_TS, failing_statement
-from api.tests.port_manifest import behind_pin
+from api.tests.banking.ingest_world import failing_statement
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, behind_pin("files", INGEST_TS, "the suggestion passes, re-read enrichment, the split and the package gate")]
+pytestmark = pytest.mark.asyncio
 
 OPTIONS = {"settlementAccount": "1930"}
 RAW_OPTIONS = {**OPTIONS, "rawInsertOnly": True}

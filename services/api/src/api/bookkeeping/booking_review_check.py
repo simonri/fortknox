@@ -29,6 +29,17 @@ async def match_booking_of_rows(
   raise PortStub("src/lib/booking-review/check.ts:matchBookingOfRows")
 
 
+async def unattended_settlement_may_match(session: AsyncSession, company_id: UUID | str, invoice: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+  """unattendedSettlementMayMatch: whether settling this supplier invoice without a person may book what a block holds
+  (accounted#145). Only a settlement that books the purchase itself can: an invoice with no registration verifikat. `invoice` has
+  its supplier and items. Stubbed for banking.delta.18's payment orders."""
+  if invoice.get("registration_journal_entry_id"):
+    return False
+  if not await load_active_booking_review_rules(session, company_id):
+    return False
+  raise PortStub("src/lib/booking-review/check.ts:unattendedSettlementMayMatch")
+
+
 def is_person_review(actor: CommitActor | None) -> bool:
   """isPersonReview: whether the commit actor is a person booking from the review: what a matched booking needs."""
   return actor is not None and actor.type == "user" and not actor.without_review

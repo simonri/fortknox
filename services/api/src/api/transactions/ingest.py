@@ -7,20 +7,21 @@ ingest_transactions handles, for bank file import and Enable Banking PSD2 sync a
 1b/1c. content dedup (date + öre + bridging description, the cross-channel mirror and the booked-hand-entered mirror)
    against booked rows of any source and unbooked import-feed rows (Layer 2), with the account and currency guards;
 2. the insert (or the checked insert_bank_transaction boundary for a bank route), with the SEK conversion;
-3. invoice, supplier-invoice and ROT/RUT payout suggestions;
+3. the Bankgirot split a row carries, then the suggestion passes: the ingest matchers of api.common.composition.ingest_matchers
+   (customer invoice, payment order, supplier invoice, ROT/RUT payout), behind the package gate;
 4. mapping-rule auto-categorization, development and testing only.
 Whether a row is already stored is one decision (decide_ingest_row), shared with the read-only previews of
 api.transactions.dedup_preview; every skipped row is named in the result (`skipped`, `duplicates_by_reason`). An Open
 Payments row already stored that arrives richer updates the stored row's enrichable fields (enrichment_patch), counted in
-`enriched_updated`. At the f55bc8614 pin but for the matchers (also on a re-read row), the Bankgirot split and the package
-gate, which follow with banking.delta.18.
+`enriched_updated`, and a still-open one whose matching keys changed gets the matchers that take a re-read. At the f55bc8614 pin
+(banking.delta.18).
 
-Collaborators are called through their modules (invoices_service.get_best_invoice_match, riksbanken.fetch_exchange_rate,
-...), looked up at call time, so the owner stubs and the tests' seams resolve to whatever the module holds then.
+Collaborators are called through their modules (mapping_engine.evaluate_mapping_rules, riksbanken.fetch_exchange_rate, ...),
+looked up at call time, so the tests' seams resolve to whatever the module holds then.
 """
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -36,7 +37,10 @@ from api.bookkeeping import counterparty_templates, mapping_engine, transaction_
 from api.bookkeeping import service as bookkeeping_service
 from api.cash_accounts import service as cash_accounts_service
 from api.cash_accounts.manage import CashAccountRpcError
+from api.common.composition.deposit_split_booking import DEPOSIT_SPLIT_BOOKING
 from api.common.composition.ingest_feeds import INGEST_FEEDS
+from api.common.composition.ingest_matchers import INGEST_MATCHERS
+from api.common.composition.open_invoices import OPEN_INVOICES
 from api.common.dates import add_days_iso
 from api.common.db_error import DatabaseError, db_error
 from api.common.js_error import database_error_fields, error_message
@@ -50,7 +54,7 @@ from api.invoices import service as invoices_service
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.money import from_double, js_round2, to_double
 from api.settings import Environment, settings
-from api.transactions import transaction_method
+from api.transactions import parts_apply, transaction_method
 from api.transactions.external_id import (
   BANK_REDATE_MAX_DAYS,
   amount_to_ore,
@@ -59,7 +63,9 @@ from api.transactions.external_id import (
   normalize_imported_description,
   reconcile_stable_external_ids,
 )
-from api.transactions.ingest_feed import feed_rereads_stored_rows
+from api.transactions.ingest_feed import feed_carries_splits, feed_rereads_stored_rows
+from api.transactions.ingest_matcher import INGEST_POOL_OWNERS, IngestBatch, IngestClaims, IngestMatcherRun, IngestPools, IngestRow, PassOutcome
+from api.transactions.ingest_package_gate import RUN_EVERY_MATCHER, gate_ingest_matchers, ingest_package_gating_enabled, read_ingest_package_gate
 from api.transactions.origin import is_imported_transaction
 
 
@@ -298,6 +304,11 @@ def _is_positive(value: Any) -> bool:
 
 def _is_negative(value: Any) -> bool:
   return value is not None and _amount(value) < 0
+
+
+def _is_undecided(tx: Mapping[str, Any]) -> bool:
+  """Whether a person has not yet decided the stored row: unbooked, unlinked and not ignored."""
+  return not (tx.get("journal_entry_id") or tx.get("invoice_id") or tx.get("supplier_invoice_id") or tx.get("is_ignored"))
 
 
 def _row(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -815,13 +826,54 @@ async def ingest_transactions(
   stable_external_ids = opts.get("stableExternalIds") is True
   raws = rekey_incoming_external_ids(raws, existing_maps, stable_external_ids)
 
-  # rawInsertOnly (viewer imports) skips the supplier-invoice and ROT/RUT pools and the exchange rates.
-  unpaid_supplier_invoices: list[dict[str, Any]] = []
-  open_rot_rut_payout_requests: list[dict[str, Any]] = []
+  # Behind FORTKNOX_INGEST_PACKAGE_GATING (off: no read, every matcher runs): the packages switched off with nothing open skip
+  # their matchers, and the pools only those matchers read stay empty.
+  gate = await read_ingest_package_gate(session, company_id, INGEST_MATCHERS) if ingest_package_gating_enabled() else RUN_EVERY_MATCHER
+  # The open customer invoices, read once for the batch on the first income row (an all-expense batch never reads them). A failed
+  # read is not kept: the next income row tries again.
+  customer_invoice_pool: Mapping[str, Any] | None = {"invoices": []} if gate.skips(INGEST_POOL_OWNERS["customer_invoices"]) else None
+
+  async def customer_invoices() -> Mapping[str, Any]:
+    nonlocal customer_invoice_pool
+    if customer_invoice_pool is None:
+      customer_invoice_pool = await OPEN_INVOICES.load_customer_invoice_pool(session, company_id)
+    return cast(Mapping[str, Any], customer_invoice_pool)
+
+  async def update_transaction(transaction_id: str, values: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    return await _update_transaction(session, transaction_id, values)
+
+  async def log_match(transaction_id: str, action: str, match_opts: Mapping[str, Any]) -> None:
+    await invoices_service.log_match_event(session, user_id, transaction_id, action, match_opts)
+
+  # What each suggestion pass did in this batch: counts only, never ids or amounts.
+  pass_hits: dict[str, dict[str, int]] = {}
+
+  def tally_pass(pass_: str, outcome: PassOutcome) -> None:
+    pass_hits.setdefault(pass_, {"explained": 0, "hinted": 0, "failed": 0})[outcome] += 1
+
+  reread_passes = 0
+  # What each row claimed, so no two rows are offered the same invoice, order or begäran, and the open invoice pools.
+  claims = IngestClaims()
+  batch = IngestBatch(
+    session=session,
+    company_id=company_id,
+    user_id=user_id,
+    options=opts,
+    log=ingest_log,
+    result=result,
+    claims=claims,
+    pools=IngestPools(customer_invoices=customer_invoices, supplier_invoices=[]),
+    update_transaction=update_transaction,
+    log_match=log_match,
+  )
+  matchers = IngestMatcherRun(gate_ingest_matchers(INGEST_MATCHERS, gate), batch, tally_pass)
+
+  # rawInsertOnly (viewer imports) skips the supplier-invoice pool, the matchers' reads and the exchange rates.
   exchange_rates_by_date: dict[str, dict[str, Any]] = {}
   if not opts.get("rawInsertOnly"):
-    unpaid_supplier_invoices = await _unpaid_supplier_invoices(session, company_id)
-    open_rot_rut_payout_requests = list(await invoices_service.load_open_rot_rut_payout_requests(session, company_id))
+    if not gate.skips(INGEST_POOL_OWNERS["supplier_invoices"]):
+      batch.pools.supplier_invoices = await _unpaid_supplier_invoices(session, company_id)
+    await matchers.prepare()
     exchange_rates_by_date = await _exchange_rates_by_date(session, raws)
 
   stored_external_ids = await fetch_stored_external_ids(session, company_id, [raw.get("external_id") for raw in raws])
@@ -866,29 +918,124 @@ async def ingest_transactions(
       default_cash_account_ids[key] = default["id"] if default else None
     return default_cash_account_ids[key]
 
-  async def enrich_stored_row(stored: Mapping[str, Any], raw: Mapping[str, Any]) -> None:
-    """An Open Payments re-read of a stored row: write what the bank added and count it. Best effort: a refused update
-    leaves the row as it was and never fails the batch."""
-    patch, keys_changed = enrichment_patch(stored, raw, _now_iso())
-    if patch is None:
-      return
-    update_error = await _update_transaction(session, stored["id"], patch)
-    if update_error is not None:
-      ingest_log.warning("enrichment on re-read not stored; row kept as it was", transactionId=stored["id"], columns=list(patch), error=update_error["message"])
-      return
-    result["enriched_updated"] = result.get("enriched_updated", 0) + 1
-    if keys_changed:
-      ingest_log.info(
-        "enrichment on re-read: matching keys changed",
-        transactionId=stored["id"],
-        columns=list(patch),
-        booked=bool(stored["journal_entry_id"] or stored["invoice_id"] or stored["supplier_invoice_id"]),
-      )
+  # The company's auto_book_customer_payments switch, read on the batch's first deposit split it could book (crm#2226).
+  auto_book_switch: bool | None = None
 
-  # Invoices already suggested within this batch, so one invoice is never suggested for two transactions.
-  matched_invoice_ids: set[str] = set()
-  matched_supplier_invoice_ids: set[str] = set()
-  matched_rot_rut_request_ids: set[str] = set()
+  async def customer_payment_auto_book() -> bool:
+    nonlocal auto_book_switch
+    if auto_book_switch is None:
+      try:
+        async with session.begin_nested():
+          auto_book_switch = await DEPOSIT_SPLIT_BOOKING.is_on(session, company_id)
+      except PortStub:
+        raise
+      except Exception as err:
+        ingest_log.warning("auto-book switch unreadable; deposit splits stay suggestions", error=error_message(err))
+        auto_book_switch = False
+    return auto_book_switch
+
+  async def auto_book_split(
+    tx: Mapping[str, Any], parts: Sequence[Mapping[str, Any]], suggestions: Sequence[Mapping[str, Any]], invoices: Sequence[Mapping[str, Any]]
+  ) -> None:
+    """Book a complete deposit split whose every part names its invoice by OCR, as one samlingsverifikat nobody confirmed, when the
+    company asked for it. A refusal or a failure leaves the split's suggestion as it is."""
+    try:
+      async with session.begin_nested():
+        allocations = DEPOSIT_SPLIT_BOOKING.allocations(parts, suggestions, invoices)
+        if not allocations or not await customer_payment_auto_book():
+          return
+        booked = await DEPOSIT_SPLIT_BOOKING.book({"session": session, "company_id": company_id, "user_id": user_id, "log": ingest_log}, tx["id"], allocations)
+    except PortStub:
+      raise
+    except Exception as err:
+      ingest_log.warning("deposit split auto-booking failed; the suggestion stands", transactionId=tx["id"], error=error_message(err))
+      return
+    if booked["ok"]:
+      result["auto_booked_payments"] = result.get("auto_booked_payments", 0) + 1
+      ingest_log.info("deposit split booked by its OCR references", transactionId=tx["id"], journalEntryId=booked["journalEntryId"], parts=len(allocations))
+    else:
+      ingest_log.info("deposit split left as a suggestion", transactionId=tx["id"], code=booked["code"])
+
+  async def store_parts_for_row(tx: Mapping[str, Any], raw: Mapping[str, Any]) -> bool:
+    """The Bankgirot split of an Open Payments row (raw.parts): stored beside the row, replacing what it had, with the open invoice
+    behind each part suggested for a row a person has not yet decided. True exactly when the split explains the whole row, so the
+    caller skips the single-invoice passes and the mapping engine. A deposit whose every part names its invoice by OCR is booked as
+    one samlingsverifikat when the company switched auto_book_customer_payments on; everything else is a suggestion. A failure leaves
+    the row as it was and never fails the batch."""
+    parts = raw.get("parts")
+    if not parts or not feed_carries_splits(INGEST_FEEDS, raw.get("import_source")):
+      return False
+    try:
+      async with session.begin_nested():
+        inbound, outbound = _is_positive(tx["amount"]), _is_negative(tx["amount"])
+        is_open = not opts.get("rawInsertOnly") and _is_undecided(tx)
+        customer_pool = (await customer_invoices())["invoices"] if is_open and inbound else None
+        pools: dict[str, Any] | None = None
+        if is_open:
+          excluded: Collection[str] = claims.ids("customer_invoice" if inbound else "supplier_invoice")
+          pools = {
+            "customerInvoices": customer_pool or [],
+            "supplierInvoices": batch.pools.supplier_invoices if outbound else [],
+            "excludeInvoiceIds": excluded,
+          }
+        split = await parts_apply.apply_transaction_split(session, {"companyId": company_id, "userId": user_id, "tx": tx, "parts": parts, "pools": pools})
+        suggestions = split["suggestions"]
+        if not split["complete"] or not suggestions:
+          return False
+    except PortStub:
+      raise
+    except Exception as err:
+      tally_pass("bankgiro-split", "failed")
+      ingest_log.warning("bank transaction parts not stored; the row keeps no split", transactionId=tx["id"], parts=len(parts), error=error_message(err))
+      return False
+    # The split claims its invoices for the batch: no other row's single hint may name them, and a supplier invoice leaves the
+    # heuristics' pool.
+    for suggestion in suggestions:
+      if suggestion["suggested_invoice_id"]:
+        claims.add("customer_invoice", suggestion["suggested_invoice_id"])
+      if suggestion["suggested_supplier_invoice_id"]:
+        claims.add("supplier_invoice", suggestion["suggested_supplier_invoice_id"])
+        batch.pools.drain_supplier_invoice(suggestion["suggested_supplier_invoice_id"])
+    result["auto_matched_invoices"] += 1
+    tally_pass("bankgiro-split", "explained")
+    if customer_pool is not None:
+      await auto_book_split(tx, parts, suggestions, customer_pool)
+    return True
+
+  async def enrich_stored_row(stored: Mapping[str, Any], raw: Mapping[str, Any]) -> None:
+    """An Open Payments re-read of a stored row: write what the bank added, count it, store the split it carries, and give a
+    still-open row whose matching keys changed the matchers that take a re-read. Best effort: a failure leaves the row as it was and
+    never fails the batch."""
+    nonlocal reread_passes
+    patch, keys_changed = enrichment_patch(stored, raw, _now_iso())
+    merged: Mapping[str, Any] = stored
+    if patch is not None:
+      update_error = await _update_transaction(session, stored["id"], patch)
+      if update_error is not None:
+        ingest_log.warning(
+          "enrichment on re-read not stored; row kept as it was", transactionId=stored["id"], columns=list(patch), error=update_error["message"]
+        )
+        return
+      result["enriched_updated"] = result.get("enriched_updated", 0) + 1
+      merged = {**stored, **patch}
+    # The split travels with the re-read whether or not the row's own fields changed: the parts mirror the bank's latest word.
+    complete_split = await store_parts_for_row(merged, raw)
+    if patch is None or not keys_changed:
+      return
+    ingest_log.info(
+      "enrichment on re-read: matching keys changed",
+      transactionId=stored["id"],
+      columns=list(patch),
+      booked=bool(stored["journal_entry_id"] or stored["invoice_id"] or stored["supplier_invoice_id"]),
+    )
+    # The passes only for a row a person has not yet decided, and not a viewer's raw import. A complete split explained it already.
+    if opts.get("rawInsertOnly") or complete_split or not _is_undecided(merged):
+      return
+    reread_passes += 1
+    await matchers.match(IngestRow(tx=merged, raw=raw, reread=True))
+
+  # Inserted inbound rows, for the matchers' finish (the collections sweep).
+  inbound_ids: list[str] = []
 
   for index, raw in enumerate(raws):
     # The normalized FULL source title: the content-dedup key and original_description. The working title is the
@@ -922,7 +1069,12 @@ async def ingest_transactions(
       if consumed_twin is None:
         stored_row = enrichable.get(raw.get("external_id") or "")
         if stored_row is not None:
-          await enrich_stored_row(stored_row, raw)
+          try:
+            await enrich_stored_row(stored_row, raw)
+          except PortStub:
+            raise
+          except Exception as err:
+            ingest_log.warning("enrichment on re-read failed; the batch continues", transactionId=stored_row["id"], error=error_message(err))
         continue
       # The operator's per-row record of WHICH affärshändelse this judgement call dropped, and against what.
       ingest_log.info(
@@ -1085,113 +1237,20 @@ async def ingest_transactions(
     result["imported"] += 1
     result["transaction_ids"].append(new_transaction["id"])
 
-    if opts.get("rawInsertOnly"):
+    if _is_positive(new_transaction.get("amount")):
+      inbound_ids.append(new_transaction["id"])
+
+    # The Bankgirot split, when the row carries one: stored beside the row whatever follows.
+    complete_split = await store_parts_for_row(new_transaction, raw)
+    # A complete split explains the row: a single-invoice hint or an auto-categorised voucher would contradict it.
+    if opts.get("rawInsertOnly") or complete_split:
       continue
 
     # Reconciliation against existing GL lines is intentionally NOT run on import (a manual operation now).
 
-    # 3. Income: invoice matching (OCR/reference first, inside get_best_invoice_match).
-    if _is_positive(new_transaction.get("amount")):
-      try:
-        async with session.begin_nested():
-          best_match = await invoices_service.get_best_invoice_match(session, company_id, new_transaction, 0.50)
-          if best_match and best_match["invoice"]["id"] not in matched_invoice_ids:
-            await _update_transaction(session, new_transaction["id"], {"potential_invoice_id": best_match["invoice"]["id"]})
-            await invoices_service.log_match_event(
-              session,
-              user_id,
-              new_transaction["id"],
-              "auto_suggested",
-              {"invoiceId": best_match["invoice"]["id"], "matchConfidence": best_match.get("confidence"), "matchMethod": best_match.get("matchReason")},
-            )
-            matched_invoice_ids.add(best_match["invoice"]["id"])
-            result["auto_matched_invoices"] += 1
-            # Skip the mapping engine: an auto-categorized verifikat would conflict with the invoice payment entry.
-            continue
-      except PortStub:
-        raise
-      except Exception:
-        pass  # Non-critical: continue processing
-
-    # 3b. Expense: supplier invoice matching, ALWAYS a suggestion (potential_supplier_invoice_id), never a hard link.
-    if _is_negative(new_transaction.get("amount")) and unpaid_supplier_invoices:
-      try:
-        async with session.begin_nested():
-          match = invoices_service.find_supplier_invoice_match(new_transaction, unpaid_supplier_invoices)
-          if match and match["supplierInvoice"]["id"] not in matched_supplier_invoice_ids:
-            await _update_transaction(session, new_transaction["id"], {"potential_supplier_invoice_id": match["supplierInvoice"]["id"]})
-            await invoices_service.log_match_event(
-              session,
-              user_id,
-              new_transaction["id"],
-              "auto_suggested",
-              {"supplierInvoiceId": match["supplierInvoice"]["id"], "matchConfidence": match.get("confidence"), "matchMethod": match.get("matchMethod")},
-            )
-            if match["confidence"] >= 0.85 and not match.get("ambiguous"):
-              # High-confidence unambiguous hit: drain the pool, skip the mapping engine.
-              unpaid_supplier_invoices = [inv for inv in unpaid_supplier_invoices if inv["id"] != match["supplierInvoice"]["id"]]
-              matched_supplier_invoice_ids.add(match["supplierInvoice"]["id"])
-              result["auto_matched_invoices"] += 1
-              continue
-            # Lower confidence (0.70-0.85) or ambiguous: tentative, the pool is not drained.
-      except PortStub:
-        raise
-      except Exception:
-        pass  # Non-critical: continue processing
-
-    # 3c. Income without an invoice hint: ROT/RUT payout matching (Skatteverket's lump sum for an open begäran),
-    # always a suggestion (potential_rot_rut_payout_request_id).
-    if _is_positive(new_transaction.get("amount")) and open_rot_rut_payout_requests:
-      try:
-        async with session.begin_nested():
-          rot_match = invoices_service.find_rot_rut_payout_match(new_transaction, open_rot_rut_payout_requests)
-          if rot_match and rot_match["request"]["id"] not in matched_rot_rut_request_ids:
-            # A hint that never persisted must not drain the pool or count as a match.
-            await session.execute(
-              text("UPDATE transactions SET potential_rot_rut_payout_request_id = :r WHERE id = :id"),
-              {"r": rot_match["request"]["id"], "id": new_transaction["id"]},
-            )
-            await invoices_service.log_match_event(
-              session,
-              user_id,
-              new_transaction["id"],
-              "auto_suggested",
-              {
-                "matchConfidence": rot_match.get("confidence"),
-                "matchMethod": rot_match.get("matchMethod"),
-                "newState": {"rot_rut_payout_request_id": rot_match["request"]["id"]},
-              },
-            )
-            matched_rot_rut_request_ids.add(rot_match["request"]["id"])
-            open_rot_rut_payout_requests = [req for req in open_rot_rut_payout_requests if req["id"] != rot_match["request"]["id"]]
-            result["auto_matched_invoices"] += 1
-            continue
-          # 3d. No single begäran equals the row: Skatteverket bundles the beslut it pays that day into one transfer,
-          # so try the exact covering set (#2239). A set has no hint column, but the row still skips the mapping
-          # engine and drains the pool.
-          if not rot_match:
-            payout_set = invoices_service.find_rot_rut_payout_set_match(new_transaction, open_rot_rut_payout_requests)
-            if payout_set and len(payout_set["requests"]) > 1:
-              request_ids = [req["id"] for req in payout_set["requests"]]
-              await invoices_service.log_match_event(
-                session,
-                user_id,
-                new_transaction["id"],
-                "auto_suggested",
-                {
-                  "matchConfidence": payout_set.get("confidence"),
-                  "matchMethod": payout_set.get("matchMethod"),
-                  "newState": {"rot_rut_payout_request_ids": request_ids},
-                },
-              )
-              matched_rot_rut_request_ids.update(request_ids)
-              open_rot_rut_payout_requests = [req for req in open_rot_rut_payout_requests if req["id"] not in request_ids]
-              result["auto_matched_invoices"] += 1
-              continue
-      except PortStub:
-        raise
-      except Exception:
-        pass  # Non-critical: continue processing
+    # 3. The suggestion passes, in their order. A row one of them explains skips the mapping engine.
+    if await matchers.match(IngestRow(tx=new_transaction, raw=raw, reread=False)):
+      continue
 
     # 4. Mapping rules for auto-categorization: development and testing only (users book each transaction explicitly
     # on the deployed app).
@@ -1206,12 +1265,16 @@ async def ingest_transactions(
             opts.get("settlementAccount"),
           )
           if mapping_result["confidence"] >= 0.8 and not mapping_result.get("requires_review"):
-            journal_entry = await transaction_entries.create_transaction_journal_entry(session, company_id, user_id, new_transaction, mapping_result)
+            # Booked on arrival by a confident mapping rule: nobody chose it.
+            rule_id = (mapping_result.get("rule") or {}).get("id")
+            basis = bookkeeping_service.link_basis_columns(
+              "system_derived", {**({"rule_id": rule_id} if rule_id else {}), "score": mapping_result["confidence"]}
+            )
+            # The business event (posting port pilot) carries the basis the row is stamped with. No category: booked without one.
+            journal_entry = await transaction_entries.create_transaction_journal_entry(
+              session, company_id, user_id, new_transaction, mapping_result, options={"businessEvent": {"linkBasis": basis}}
+            )
             if journal_entry:
-              # Booked on arrival by a confident mapping rule: nobody chose it.
-              basis = bookkeeping_service.link_basis_columns(
-                "system_derived", {"rule_id": (mapping_result.get("rule") or {}).get("id"), "score": mapping_result["confidence"]}
-              )
               await _update_transaction(
                 session, new_transaction["id"], {"journal_entry_id": journal_entry["id"], "is_business": not mapping_result.get("default_private"), **basis}
               )
@@ -1224,11 +1287,26 @@ async def ingest_transactions(
               except Exception:
                 pass  # Non-critical
               result["auto_categorized"] += 1
+              tally_pass("mapping-rule", "explained")
       except PortStub:
         raise
       except Exception:
-        pass  # Non-critical: continue processing
+        # Non-critical: continue processing
+        tally_pass("mapping-rule", "failed")
 
+  # One line per batch that reached the passes (never a raw insert).
+  if not opts.get("rawInsertOnly") and (result["imported"] > 0 or reread_passes > 0 or pass_hits):
+    ingest_log.info(
+      "ingest suggestion passes",
+      rows=len(raws),
+      imported=result["imported"],
+      rereads=reread_passes,
+      passes=pass_hits,
+      **({"packagesOff": sorted(gate.off)} if gate.off else {}),
+    )
+
+  # After the last row: the matchers' finish (the collections sweep of the inbound rows), for every batch.
+  matchers.finish(inbound_ids)
   return result
 
 

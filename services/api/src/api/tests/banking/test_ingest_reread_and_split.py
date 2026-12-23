@@ -2,8 +2,7 @@
 Payments re-read, the Bankgirot split): ingest_transactions (api.transactions.ingest) against the migrated database (see
 ingest_world.py; parts 1 and 2 are test_ingest_lib.py and test_ingest_pipeline.py).
 
-The matchers and the split come with the rest of ingest.ts, so the cases about them are strict ingest_head. The TS mocked the
-settle, the invoice scorer and the split's booking and ran the order matcher, the part suggestions and the part store for
+The TS mocked the settle, the invoice scorer and the split's booking and ran the order matcher, the part suggestions and the part store for
 real; so do these. `updates['transactions']` and `inserts[...]` are what the rows hold afterwards. What the hints point at
 are real invoices, for the foreign keys.
 """
@@ -16,7 +15,7 @@ import pytest
 import pytest_asyncio
 from api.models.user import User
 from api.tests.banking.conftest import refuse
-from api.tests.banking.ingest_world import Bag, IngestLog, IngestWorld, failing_statement, ingest_head, install, make_raw, seam, statements
+from api.tests.banking.ingest_world import Bag, IngestLog, IngestWorld, failing_statement, install, make_raw, seam, statements
 from api.tests.banking.match_fakes import insert_customer, insert_invoice, insert_supplier, insert_supplier_invoice
 from api.tests.banking.test_ingest_characterisation import payment_order
 from api.transactions import ingest
@@ -27,10 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 ORDER_E2E = "ACC00000000000000000000000000000001"
 NOW = "2026-10-13T05:00:00.000Z"
 STORED_ID = "eb_SE1_2026-10-12_125000_0"
-
-matchers = ingest_head("the suggestion passes are the ingest matchers")
-split = ingest_head("the Bankgirot split is stored and suggested")
-part_suggestions = pytest.mark.needs_stub("api.invoices.bank_open_invoices.BANK_OPEN_INVOICES")
 
 
 @pytest_asyncio.fixture
@@ -91,7 +86,6 @@ def assert_settled(world: IngestWorld, order: dict[str, Any], tx_id: str, confid
 
 @pytest.mark.asyncio
 class TestPaymentOrderDebit:
-  @matchers
   async def test_books_the_invoice_of_the_bank_payment_whose_end_to_end_id_the_debit_carries_case_insensitively_before_any_heuristic(
     self, world: IngestWorld
   ) -> None:
@@ -107,7 +101,6 @@ class TestPaymentOrderDebit:
     assert not world.called("evaluate_mapping_rules")
     assert not world.called("create_transaction_journal_entry")
 
-  @matchers
   async def test_books_the_swedbank_debit_of_an_executed_order_which_carries_no_end_to_end_id_by_amount_account_date_and_the_zero_padded_bankgiro(
     self, world: IngestWorld
   ) -> None:
@@ -120,7 +113,6 @@ class TestPaymentOrderDebit:
     assert row["potential_supplier_invoice_id"] is None
     assert not world.called("evaluate_mapping_rules")
 
-  @matchers
   async def test_keeps_the_suggestion_when_the_orders_debit_cannot_be_booked_a_locked_period_as_before(self, world: IngestWorld) -> None:
     order = await executed_order(world)
     world.payment_orders = [order]
@@ -142,7 +134,6 @@ class TestPaymentOrderDebit:
     assert not world.called("evaluate_mapping_rules")
     assert not world.called("create_transaction_journal_entry")
 
-  @matchers
   async def test_reads_the_open_orders_once_per_batch_never_for_a_raw_insert_and_runs_the_heuristics_for_a_debit_no_order_explains(
     self, world: IngestWorld
   ) -> None:
@@ -284,7 +275,6 @@ def enriched_columns(row: dict[str, Any]) -> dict[str, Any]:
 
 @pytest.mark.asyncio
 class TestUpdateOnReread:
-  @matchers
   async def test_updates_a_stored_unbooked_row_with_the_new_reference_and_payer_counts_it_and_runs_the_customer_invoice_pass_on_it(
     self, world: IngestWorld
   ) -> None:
@@ -325,7 +315,6 @@ class TestUpdateOnReread:
     assert line["msg"] == "stored rows of the re-read unreadable: the re-read rows stay as stored"
     assert line["storedIds"] == 1
 
-  @matchers
   async def test_keeps_the_hint_a_row_already_carries_unless_the_re_read_brings_a_reference_match(self, world: IngestWorld) -> None:
     old = await insert_invoice(world.session, world.company, world.user.id, invoice_number="1000")
     other = await insert_invoice(world.session, world.company, world.user.id, invoice_number="1002")
@@ -348,7 +337,6 @@ class TestUpdateOnReread:
     assert not world.called("load_invoice_match_pool")
     assert not world.called("best_invoice_match")
 
-  @matchers
   async def test_books_the_debit_of_an_executed_payment_order_once_the_re_read_brings_the_end_to_end_id(self, world: IngestWorld) -> None:
     order = await executed_order(world)
     world.payment_orders, world.settle = [order], SETTLED
@@ -476,8 +464,6 @@ async def deposit(world: IngestWorld) -> Split:
 
 @pytest.mark.asyncio
 class TestBankgirotSplit:
-  @part_suggestions
-  @split
   async def test_stores_the_parts_of_a_deposit_on_insert_with_the_invoice_behind_each_marks_the_complete_split_and_skips_the_single_invoice_pass(
     self, world: IngestWorld, deposit: Split
   ) -> None:
@@ -507,8 +493,6 @@ class TestBankgirotSplit:
     assert not world.called("best_invoice_match")
     assert not world.called("evaluate_mapping_rules")
 
-  @pytest.mark.needs_stub("api.invoices.customer_payment_auto_book.DEPOSIT_SPLIT_BOOKING")
-  @split
   async def test_books_a_complete_split_whose_every_part_names_its_invoice_by_ocr_where_the_company_switched_auto_booking_on_crm_2226(
     self, world: IngestWorld, deposit: Split, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -537,8 +521,6 @@ class TestBankgirotSplit:
     assert "auto_booked_payments" not in suggested
     assert len(world.called("book_split")) == 1
 
-  @part_suggestions
-  @split
   async def test_stores_a_single_part_without_a_split_marker_and_keeps_the_single_invoice_path(self, world: IngestWorld, deposit: Split) -> None:
     world.invoice_pools = [await deposit.pool("1001")]
     world.invoice_match = {"invoice": Bag(id=str(deposit.ids["1001"])), "confidence": 0.99, "matchReason": "OCR-referens matchar fakturanummer 1001"}
@@ -549,8 +531,6 @@ class TestBankgirotSplit:
     assert marker(row) == (None, None, deposit.ids["1001"], None)
     assert len(world.called("best_invoice_match")) == 1
 
-  @part_suggestions
-  @split
   async def test_stores_the_parts_of_a_payout_against_the_supplier_pool(self, world: IngestWorld, deposit: Split) -> None:
     """The second half of 'stores a single part without a split marker ... and the parts of a payout against the supplier
     pool': the parts resolve against the batch's open supplier invoices."""
@@ -569,8 +549,6 @@ class TestBankgirotSplit:
     assert marker(row) == MARKED
     assert not world.called("load_invoice_match_pool")
 
-  @part_suggestions
-  @split
   async def test_replaces_the_parts_on_an_open_payments_re_read_and_clears_the_single_hint_the_split_contradicts(
     self, world: IngestWorld, deposit: Split
   ) -> None:
@@ -595,7 +573,6 @@ class TestBankgirotSplit:
     assert await deposit.parts(row["id"]) == []
     assert marker(row) == (None, None, None, None)
 
-  @split
   async def test_stores_a_booked_rows_parts_unsuggested_and_without_a_marker(self, world: IngestWorld, deposit: Split) -> None:
     raw = split_deposit()
     booked = await store(world, **ENRICHED, external_id=raw["external_id"], amount=Decimal(1500), ledger="1930")
@@ -605,8 +582,6 @@ class TestBankgirotSplit:
     assert marker(await world.row(booked)) == (None, None, None, None)
     assert not world.called("load_invoice_match_pool")
 
-  @part_suggestions
-  @split
   async def test_drops_a_stale_marker_when_the_split_no_longer_explains_the_row(self, world: IngestWorld, deposit: Split) -> None:
     """The second half of 'stores a booked row's parts unsuggested ...': invoice 1002 got paid another way, so the second
     part finds nothing, the row's marker goes and the parts stay."""
@@ -620,8 +595,6 @@ class TestBankgirotSplit:
     assert marker(await world.row(stored)) == (None, None, None, None)
     assert not world.called("best_invoice_match")
 
-  @part_suggestions
-  @split
   async def test_never_fails_the_batch_on_a_refused_parts_write_the_row_is_imported_and_gets_the_single_invoice_pass(
     self, world: IngestWorld, deposit: Split
   ) -> None:

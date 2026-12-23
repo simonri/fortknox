@@ -266,7 +266,7 @@ def install(world: IngestWorld, monkeypatch: pytest.MonkeyPatch) -> None:
   seam(monkeypatch, "api.transactions.payments.order_auto_settle", "load_open_payment_orders", load_open_payment_orders)
   seam(monkeypatch, "api.transactions.payments.order_auto_settle", "settle_order_with_debit", settle_order_with_debit)
   monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch_exchange_rate)
-  monkeypatch.setattr(invoices_service, "load_open_rot_rut_payout_requests", load_open_rot_rut_payout_requests)
+  seam(monkeypatch, "api.invoices.rot_rut_payout_candidates", "load_open_rot_rut_payout_requests", load_open_rot_rut_payout_requests)
   monkeypatch.setattr(counterparty_templates, "upsert_counterparty_template", upsert_counterparty_template)
 
 

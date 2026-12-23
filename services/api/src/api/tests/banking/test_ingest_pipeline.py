@@ -3,8 +3,7 @@ auto-categorization, totals, rawInsertOnly, the checked bank-route boundary, exc
 ingest_transactions (api.transactions.ingest) against the migrated database (see ingest_world.py). Part 1 is
 test_ingest_lib.py, part 3 (payment orders, the Open Payments re-read and the Bankgirot split) test_ingest_reread_and_split.py.
 
-The open invoices are scored one pool a batch once the matchers land (ingest.ts), so what a case says of the pool is strict
-ingest_head; what it says of the outcome holds now.
+The open invoices are scored one pool a batch.
 """
 
 from datetime import date
@@ -21,7 +20,6 @@ from api.tests.banking.ingest_world import (
   Bag,
   IngestWorld,
   failing_statement,
-  ingest_head,
   install,
   make_mapping_result,
   make_raw,
@@ -93,7 +91,6 @@ async def test_auto_matches_invoices_for_income_transactions(world: IngestWorld)
   assert result["auto_matched_invoices"] == 1
 
 
-@ingest_head("the open invoices are one pool, read once a batch")
 async def test_scores_an_income_row_against_the_batchs_open_invoice_pool(world: IngestWorld) -> None:
   """The pool half of 'auto-matches invoices for income transactions'."""
   world.invoice_match = {"invoice": await _open_invoice(world), "confidence": 0.95, "matchReason": "OCR reference match"}
@@ -105,7 +102,6 @@ async def test_scores_an_income_row_against_the_batchs_open_invoice_pool(world: 
   assert float(min_confidence) == 0.50
 
 
-@ingest_head("the open invoices are one pool, read once a batch")
 async def test_reads_the_open_invoices_once_for_a_batch_not_once_per_income_row(world: IngestWorld) -> None:
   pool = world.invoice_pools[0]
   result = await world.ingest(
@@ -122,7 +118,6 @@ async def test_reads_the_open_invoices_once_for_a_batch_not_once_per_income_row(
   assert [call[1] is pool for call in world.called("best_invoice_match")] == [True, True, True]
 
 
-@ingest_head("the open invoices are one pool, read once a batch")
 async def test_reads_the_open_invoices_again_on_the_next_income_row_when_a_read_fails(world: IngestWorld) -> None:
   world.invoice_pools = [RuntimeError("Network error"), Bag(invoices=[])]
   result = await world.ingest([make_raw(amount=1000, description="Inbetalning ett"), make_raw(amount=2000, description="Inbetalning två")])
@@ -212,14 +207,13 @@ async def test_auto_categorizes_when_mapping_confidence_is_at_least_0_8(world: I
   assert row["link_evidence"] == {"score": 0.85}
 
 
-@ingest_head("the posting's business event carries the row's link basis")
 async def test_hands_the_posting_the_link_basis_the_row_is_stamped_with(world: IngestWorld) -> None:
   """The business event half of 'auto-categorizes when mapping confidence >= 0.8' (the posting port pilot)."""
   world.mapping = make_mapping_result(confidence=0.85, requires_review=False)
   world.journal_entry = {"id": str(uuid4())}
   await world.ingest([make_raw(amount=-500, mcc_code=5411, merchant_name="ICA")])
   [(*_, options)] = world.called("create_transaction_journal_entry")
-  assert options["business_event"]["linkBasis"]["link_basis"] == "system_derived"
+  assert options["options"]["businessEvent"]["linkBasis"]["link_basis"] == "system_derived"
 
 
 async def test_skips_auto_categorization_when_confidence_is_below_0_8(world: IngestWorld) -> None:
