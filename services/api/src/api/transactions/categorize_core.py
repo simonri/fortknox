@@ -759,7 +759,8 @@ async def categorize_transaction(
   on_booked: str,
   dry_run: bool = False,
   invoice_match_intercept: bool = True,
+  reverse_charge_box_param: str | None = None,
 ) -> dict[str, Any]:
   """categorizeTransaction: `{ok: True, dryRun: False, booked: {journal_entry_id, ...}}`, a dry-run preview, or a
-  refusal `{ok: False, code, details?}`. Stub (PLAN 4.10), needed by platform.tests.04; banking.delta.17 ports it."""
+  refusal `{ok: False, code, details?, message?: {sv, en?}}`. Stub (PLAN 4.10), needed by platform.tests.04; banking.delta.17 ports it."""
   raise PortStub("src/lib/transactions/categorize-core.ts:categorizeTransaction")
