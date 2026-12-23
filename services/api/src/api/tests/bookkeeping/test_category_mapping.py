@@ -3,7 +3,7 @@
 Owner stubs (ledger's resolveSekAmount, buildCurrencyMetadata and dimension resolver) are faked with their TS bodies
 while they are stubs. The "category default -> leaf account" cases read the BAS reference: the TS collected the
 "(gruppkonto)" numbers of BAS_REFERENCE, these look each resolved account up with ledger's getBASReference (the same
-answer, account numbers being unique in BAS_REFERENCE), and are needs_stub until ledger lands.
+answer, account numbers being unique in BAS_REFERENCE).
 """
 
 import re
@@ -24,8 +24,6 @@ from api.money import js_round2
 from api.reports.service import rutor_from_totals
 from api.tests.bookkeeping.counterparty_fakes import fake_counterparty_owner_stubs
 from api.tests.fixtures.accounted_rows import make_transaction
-
-BAS_REFERENCE_STUB = "api.accounts.service.get_bas_reference"
 
 
 @pytest.fixture(autouse=True)
@@ -462,13 +460,11 @@ def _is_group_account(account_number: str) -> bool:
 
 
 class TestLeafAccountGuarantee:
-  @pytest.mark.needs_stub(BAS_REFERENCE_STUB)
   @pytest.mark.parametrize("category", GUARDED_CATEGORIES)
   def test_default_does_not_resolve_to_a_gruppkonto(self, category: str) -> None:
     for entity_type in ("enskild_firma", "aktiebolag", "ideell_forening"):
       assert _is_group_account(get_default_account_for_category(category, entity_type)) is False
 
-  @pytest.mark.needs_stub(BAS_REFERENCE_STUB)
   def test_uncategorized_positive_amount_does_not_credit_a_gruppkonto(self) -> None:
     result = get_category_account_mapping("uncategorized", 1000, True, "enskild_firma")
     assert _is_group_account(result["creditAccount"]) is False

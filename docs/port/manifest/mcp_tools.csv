@@ -215,9 +215,9 @@ gnubok_deactivate_accounts,src/lib/operations/accounts.ts,vat,,todo,
 gnubok_delete_account,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_set_oss_account_countries,src/lib/operations/accounts.ts,agent,,todo,
 gnubok_update_account,src/lib/operations/accounts.ts,agent,,todo,
-gnubok_cancel_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
-gnubok_create_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
-gnubok_replan_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,
+gnubok_cancel_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/accrual-schedules.ts (agent.api.17) over bookkeeping's ported services (RULINGS 14)"
+gnubok_create_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/accrual-schedules.ts (agent.api.17) over bookkeeping's ported services (RULINGS 14)"
+gnubok_replan_accrual_schedule,src/lib/operations/accrual-schedules.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/accrual-schedules.ts (agent.api.17) over bookkeeping's ported services (RULINGS 14)"
 gnubok_mark_agi_period_filed,src/lib/operations/agi-filings.ts,salary,,todo,
 gnubok_add_arsredovisning_signature,src/lib/operations/arsredovisning.ts,closing,,todo,
 gnubok_create_arsredovisning_version,src/lib/operations/arsredovisning.ts,closing,,todo,
@@ -310,9 +310,9 @@ gnubok_list_corporate_meetings,src/lib/operations/corporate-meetings.ts,agent,,t
 gnubok_record_corporate_decision,src/lib/operations/corporate-meetings.ts,agent,,todo,
 gnubok_update_corporate_meeting,src/lib/operations/corporate-meetings.ts,agent,,todo,
 gnubok_book_counterparty_setoff,src/lib/operations/counterparty-setoff.ts,parties,,todo,"blocked by open stub agent:src/lib/operations/counterparty-setoff.ts operations (agent, wave 6): defined in src/lib/operations/counterparty-setoff.ts (agent.api.19) over parties' api.parties.setoff_rpc and invoicing's counterparty_setoff library (RULINGS 14)"
-gnubok_get_counterparty_balance,src/lib/operations/counterparty-setoff.ts,bookkeeping,,todo,
-gnubok_rename_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,
-gnubok_update_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,
+gnubok_get_counterparty_balance,src/lib/operations/counterparty-setoff.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/counterparty-setoff.ts (agent.api.19) (RULINGS 14)"
+gnubok_rename_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/counterparty-templates.ts (agent.api.19) over bookkeeping's ported services (RULINGS 14)"
+gnubok_update_counterparty_template,src/lib/operations/counterparty-templates.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/counterparty-templates.ts (agent.api.19) over bookkeeping's ported services (RULINGS 14)"
 gnubok_record_customer_loss,src/lib/operations/customer-loss.ts,parties,,todo,"blocked by open stub agent:src/lib/operations/customer-loss.ts operations (agent, wave 6): defined in src/lib/operations/customer-loss.ts (agent.api.19) over invoicing's customer_loss library (RULINGS 14)"
 gnubok_merge_customers,src/lib/operations/customers.ts,parties,,todo,"blocked by open stub agent:src/lib/operations/customers.ts operations (agent, wave 6): defined in src/lib/operations/customers.ts (agent.api.19) over parties' ported customer merge (api.customers) (RULINGS 14)"
 gnubok_complete_deadline,src/lib/operations/deadlines.ts,tax,,todo,
@@ -348,7 +348,7 @@ gnubok_get_ne_bilaga,src/lib/operations/filing-reports.ts,tax,,todo,
 gnubok_get_periodisk_sammanstallning,src/lib/operations/filing-reports.ts,agent,,todo,
 gnubok_close_fiscal_period_external,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_create_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
-gnubok_delete_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,
+gnubok_delete_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_reopen_fiscal_period_external,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
 gnubok_unlock_period,src/lib/operations/fiscal-periods.ts,mcp,,todo,
 gnubok_update_fiscal_period,src/lib/operations/fiscal-periods.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations/fiscal-periods.ts and journal-entries.ts operations (agent, not on master): defined in src/lib/operations/fiscal-periods.ts (agent.api.08) over bookkeeping's ported services (RULINGS 14)"
@@ -378,7 +378,7 @@ gnubok_get_rattelse_log,src/lib/operations/journal-entries.ts,bookkeeping,,todo,
 gnubok_mark_no_document_required,src/lib/operations/journal-entries.ts,documents,,todo,"blocked by open stub agent:src/lib/operations/journal-entries.ts operations (agent, wave 6)"
 gnubok_redate_entry,src/lib/operations/journal-entries.ts,agent,,todo,
 gnubok_set_voucher_note,src/lib/operations/journal-entries.ts,bookkeeping,,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tool registry (mcp, not on master): defined in server.ts (mcp.api.04); the services it calls are bookkeeping's, ported (RULINGS 14)"
-gnubok_commit_k3_transition,src/lib/operations/k3.ts,bookkeeping,,todo,
+gnubok_commit_k3_transition,src/lib/operations/k3.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/k3.ts (agent.api.21) (RULINGS 14)"
 gnubok_delete_k3_transition,src/lib/operations/k3.ts,agent,,todo,
 gnubok_get_k3_transition,src/lib/operations/k3.ts,agent,,todo,
 gnubok_post_asset_value_adjustment,src/lib/operations/k3.ts,assets,,todo,
@@ -418,7 +418,7 @@ gnubok_send_invoice_peppol,src/lib/operations/peppol.ts,invoicing,,todo,"blocked
 gnubok_book_pos_sales_day,src/lib/operations/pos-sales.ts,agent,,todo,
 gnubok_connect_pos_venue,src/lib/operations/pos-sales.ts,mcp,,todo,
 gnubok_disconnect_pos_connection,src/lib/operations/pos-sales.ts,mcp,,todo,
-gnubok_get_pos_clearing_balance,src/lib/operations/pos-sales.ts,bookkeeping,,todo,
+gnubok_get_pos_clearing_balance,src/lib/operations/pos-sales.ts,bookkeeping,,todo,"blocked by open stub agent:src/lib/operations accrual-schedules, counterparty-setoff, counterparty-templates, k3 and pos-sales operations (agent, not on master): defined in src/lib/operations/pos-sales.ts (agent.api.22) (RULINGS 14)"
 gnubok_get_pos_sales_day,src/lib/operations/pos-sales.ts,agent,,todo,
 gnubok_list_pos_connections,src/lib/operations/pos-sales.ts,agent,,todo,
 gnubok_list_pos_sales_days,src/lib/operations/pos-sales.ts,agent,,todo,

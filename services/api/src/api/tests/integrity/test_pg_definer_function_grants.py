@@ -14,7 +14,7 @@ delivery-note and article counters untouched after a refusal' and 'refuses an an
 but no sub'. An anon-key request has no Fortknox counterpart: a request without a user never reaches these services
 with a company of its choosing.
 
-Kept: the trusted server path still numbers (the invoicing numbering RPCs are ported; needs_stub on the purchasing port), and the inbox quota
+Kept: the trusted server path still numbers (the invoicing and purchasing numbering RPCs), and the inbox quota
 refuses a signed-in non-member and counts for a member and for the server path (api.rate_limit.inbox, ported).
 """
 
@@ -38,7 +38,6 @@ DAY_MAX = 500
 
 
 class TestNumberingRpcGuards:
-  @pytest.mark.needs_stub("api.supplier_invoices.service.get_next_arrival_number")
   async def test_still_trusts_a_direct_database_connection_with_no_jwt_at_all(self, session: AsyncSession) -> None:
     # Service-role, cron and seed paths reach these functions without a user. They stay trusted: tightening the
     # guard must not break the numbering that runs from the API-key and MCP surfaces.

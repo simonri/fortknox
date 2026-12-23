@@ -53,10 +53,8 @@ class ClaimOptions:
   # Stamp even when a supplier invoice holds the item. Only for a door that posts nothing itself (the v1 stamp of an
   # existing verifikat); a booking door never sets this.
   ignore_supplier_invoice: bool = False
-  # The posting port's event for the storno a lost claim makes, from a door that posted its verifikat through the
-  # port. reverse_orphaned_journal_entry takes it with bookkeeping.delta.18 (stubs/documents.csv); until then the
-  # storno runs through the engine as before, which is what POSTING_EVENTS off (the default) does.
-  storno_event: Callable[[], Any] | None = None
+  # The posting port's event for the storno a lost claim makes, from a door that posted its verifikat through the port.
+  storno_event: Callable[[], dict[str, Any]] | None = None
 
 
 def _id(value: Any) -> str | None:
@@ -142,7 +140,7 @@ async def claim_inbox_item_or_reverse_entry(
     "inbox item claim lost; reversing the verifikat posted for it",
     {"companyId": str(company_id), "inboxItemId": inbox_item_id, "journalEntryId": journal_entry_id, "outcome": claim["status"]},
   )
-  await cancel_orphaned_entry.reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, LOSER_GAP_EXPLANATION)
+  await cancel_orphaned_entry.reverse_orphaned_journal_entry(session, company_id, user_id, journal_entry_id, LOSER_GAP_EXPLANATION, opts.storno_event)
   return claim
 
 

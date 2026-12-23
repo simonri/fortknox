@@ -83,7 +83,6 @@ from api.bookkeeping.validate_period_duration import validate_period_duration as
 from api.common.database_refusal import database_refusal
 from api.common.js_error import UNDEFINED
 from api.common.js_json import js_number, js_to_number, utf16_sort_key
-from api.common.port_stub import PortStub
 from api.common.structured_errors import conflict_code, get_error_entry
 
 
@@ -1636,7 +1635,20 @@ async def list_verifikat_missing_underlag(
   limit: int | None = 50,
   offset: int | None = 0,
 ) -> dict[str, Any]:
-  """The `list_verifikat_missing_underlag(...)` RPC (crm#1390): the verifikat list's "saknar underlag" filter, the
-  missing-document predicate narrowed by the list's filters; answers `{ok, total_count, ids, ...}`. Stub (PLAN 4.10),
-  needed by documents.delta.03 (tests/pg/document-surfaces-unification)."""
-  raise PortStub("function:list_verifikat_missing_underlag")
+  """The `list_verifikat_missing_underlag(...)` RPC (api.bookkeeping.verifikat_list_rpc)."""
+  from api.bookkeeping.verifikat_list_rpc import list_verifikat_missing_underlag as port
+
+  return await port(
+    session,
+    company_id,
+    period_id=str(period_id) if period_id is not None else None,
+    series=series,
+    date_from=date_from,
+    date_to=date_to,
+    search_pattern=search_pattern,
+    search_voucher_series=search_voucher_series,
+    search_voucher_number=search_voucher_number,
+    order=order,
+    limit=limit,
+    offset=offset,
+  )

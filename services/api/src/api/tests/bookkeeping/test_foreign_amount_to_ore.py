@@ -5,10 +5,9 @@ The pairs are real production amounts and rates, every one an exact half öre or
 wrong side of; `sek` is what SELECT round(a * b, 2) answers.
 
 The doors are other chunks' ports. The accrual hint is a web component (resolveAccrualAmountSek): its case is
-apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. underlagTotalSek (documents.api.06) and
-invoiceTotalSek (purchasing.api.09) are not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub:
-their cases are needs_stub. The single-match and batch doors whose old-pin port still rounds on the double are strict
-xfails behind the delta chunk that brings them to f55bc8614.
+apps/web/src/components/bookkeeping/accrual-k2-hint-foreign-ore.test.ts. invoiceTotalSek (purchasing.api.09) is
+not ported yet, and sekBookedSettlement (invoicing.delta.18) is a PortStub: their cases are needs_stub. The
+single-match and batch doors whose old-pin port still rounds on the double are strict xfails behind the delta chunk that brings them to f55bc8614.
 """
 
 from decimal import Decimal
@@ -23,7 +22,6 @@ from api.invoices.batch_allocation_preview import build_batch_allocation_preview
 from api.money import js_math_round, multiply_ore
 from api.tests.port_manifest import behind_pin
 
-UNDERLAG_TOTAL_SEK = "api.documents.underlag_bank_candidates.underlag_total_sek"
 INVOICE_TOTAL_SEK = "api.supplier_invoices.attest_policy.invoice_total_sek"
 SEK_BOOKED_SETTLEMENT = "api.invoices.sek_booked_settlement.sek_booked_settlement"
 SUPPLIER_PAYMENT_HEAD = behind_pin("files", "src/lib/invoices/apply-supplier-payment.ts", "2440 cleared at sekOfForeign of the remaining")
@@ -84,7 +82,6 @@ class TestAForeignAmountInOre:
     twins = supplier_invoice_sek_amounts({"rate": rate, "date": None, "source": "manual"}, subtotal=amount, vat_amount=0, total=amount)  # type: ignore[typeddict-item]
     assert ore(twins["total_sek"]) == ore(sek)
 
-  @pytest.mark.needs_stub(UNDERLAG_TOTAL_SEK)
   @pytest.mark.parametrize(("amount", "rate", "sek"), pairs())
   def test_on_the_underlag_beside_the_bank_rows(self, amount: float, rate: float, sek: float) -> None:
     from api.documents.underlag_bank_candidates import underlag_total_sek

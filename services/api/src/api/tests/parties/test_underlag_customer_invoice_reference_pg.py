@@ -9,7 +9,7 @@ was matched to afterwards keeps its own source_type and must be resolved from th
 entry.
 
 The surfaces are api.bookkeeping.verifikat_without_documents (ported early by bookkeeping.tests.03) and
-api.transactions.service.transactions_without_documents; the list filter case needs bookkeeping's
+api.transactions.service.transactions_without_documents; the list filter case reads bookkeeping's
 list_verifikat_missing_underlag. Accounted built the scenario once in beforeAll; here each test builds it in its
 own transaction (`world`), with the same entries and links.
 """
@@ -186,7 +186,6 @@ class TestCustomerInvoiceHanvisning:
     ids = await verifikat_surface(session, world.company_id)
     assert sorted(ids) == sorted([world.je_import_loose, world.je_import_foreign_link, world.je_manual_cancelled_link, world.je_import_cancelled_payment])
 
-  @pytest.mark.needs_stub("api.bookkeeping.service.list_verifikat_missing_underlag")
   async def test_the_verifikat_list_filter_reaches_the_same_verdict(self, session: AsyncSession, world: World) -> None:
     """list_verifikat_missing_underlag (crm#1390)."""
     r = await bookkeeping_service.list_verifikat_missing_underlag(session, world.company_id, limit=1000)

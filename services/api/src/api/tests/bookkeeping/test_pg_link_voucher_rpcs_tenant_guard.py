@@ -4,8 +4,7 @@ user, so the guard admits a signed-in caller only to its own companies, while th
 session, Accounted's service role and superuser) is untouched. For a signed-in caller its own user, not p_user_id, is
 the payment row's user (GDPR Art. 32).
 
-Both RPCs are other modules' python_service (invoicing's and purchasing's PortStubs until those land), so every case
-is needs_stub with its full scenario. Accounted's withUserContext is as_user here.
+Both RPCs are other modules' python_service (invoicing's and purchasing's). Accounted's withUserContext is as_user here.
 """
 
 import random
@@ -23,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 needs_link_invoice = pytest.mark.usefixtures()  # api.invoices.service.link_invoice_to_voucher is ported (invoicing.api.01)
-needs_link_supplier_invoice = pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
 
 _arrival_seq = 0
 
@@ -115,7 +113,6 @@ class TestVoucherLinkWriteRpcsTenantGuard:
       payments = (await session.execute(text("SELECT user_id FROM invoice_payments WHERE invoice_id = :id"), {"id": invoice_id})).scalars().all()
       assert payments == [a.user_id]
 
-  @needs_link_supplier_invoice
   async def test_blocks_a_signed_in_non_member_from_linking_another_companys_supplier_invoice(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     b = await seed_company(session)

@@ -1,11 +1,8 @@
 """Port of src/lib/bookkeeping/__tests__/form-accounts.test.ts (2 cases; form-accounts.ts was ported early by
-bookkeeping.api.03). Both read ledger's BAS reference, so they wait for getBASReference (needs_stub)."""
+bookkeeping.api.03), on ledger's BAS reference."""
 
-import pytest
 from api.accounts import service as accounts
 from api.bookkeeping.form_accounts import FORM_SEEDED_ACCOUNTS, get_form_seeded_account
-
-pytestmark = pytest.mark.needs_stub("api.accounts.service.get_bas_reference")
 
 
 class TestFormSeededAccounts:

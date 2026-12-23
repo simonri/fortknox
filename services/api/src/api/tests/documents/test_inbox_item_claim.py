@@ -44,8 +44,8 @@ class FetchSpy:
 def reversals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
   calls: list[tuple[Any, ...]] = []
 
-  async def reverse(session: AsyncSession, company_id: Any, user_id: Any, journal_entry_id: str, gap_explanation: str) -> None:
-    calls.append((company_id, user_id, journal_entry_id, gap_explanation))
+  async def reverse(session: AsyncSession, company_id: Any, user_id: Any, journal_entry_id: str, gap_explanation: str, storno_event: Any = None) -> None:
+    calls.append((company_id, user_id, journal_entry_id, gap_explanation, storno_event))
 
   monkeypatch.setattr(cancel_orphaned_entry, "reverse_orphaned_journal_entry", reverse)
   return calls
@@ -145,7 +145,7 @@ class TestClaimInboxItemOrReverseEntry:
     item = await _item(session, s, created_journal_entry_id=winner)
     spy = FetchSpy(monkeypatch)
     assert await claim_inbox_item_or_reverse_entry(session, s.company_id, s.user_id, str(item), str(loser)) == {"status": "taken"}
-    assert reversals == [(s.company_id, s.user_id, str(loser), reversals[0][3])]
+    assert reversals == [(s.company_id, s.user_id, str(loser), reversals[0][3], None)]
     assert isinstance(reversals[0][3], str) and reversals[0][3]
     # Nothing to release: the row holds someone else's stamp.
     assert len(spy.statements("UPDATE invoice_inbox_items")) == 1
@@ -164,6 +164,18 @@ class TestClaimInboxItemOrReverseEntry:
     assert "AND created_journal_entry_id = " in release[0]
     assert len(reversals) == 1
     assert await _pointer(session, item) == old
+
+  async def test_a_lost_claims_storno_carries_the_doors_own_event(self, session: AsyncSession, reversals: list[tuple[Any, ...]]) -> None:
+    s = await seed(session)
+    winner, loser = await _entry(session, s, 1), await _entry(session, s, 2)
+    item = await _item(session, s, created_journal_entry_id=winner)
+
+    def event() -> dict[str, Any]:
+      return {"type": "ledger.storno"}
+
+    options = ClaimOptions(storno_event=event)
+    assert await claim_inbox_item_or_reverse_entry(session, s.company_id, s.user_id, str(item), str(loser), options) == {"status": "taken"}
+    assert reversals[0][4] is event
 
 
 class TestReadInboxItemBookingState:

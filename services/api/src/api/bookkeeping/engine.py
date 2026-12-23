@@ -20,6 +20,7 @@ goes on (each PostgREST call was a transaction of its own).
 import dataclasses
 import json
 from collections.abc import Awaitable, Callable, Mapping
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
@@ -406,7 +407,7 @@ async def create_draft_entry(
             "source_type": input_["source_type"],
             "source_id": str(input_["source_id"]) if input_.get("source_id") else None,
             "notes": input_.get("notes") or None,
-            "bbc": json.dumps(bank_booking_context, default=str) if bank_booking_context else None,
+            "bbc": json.dumps(bank_booking_context, default=lambda x: to_double(x) if isinstance(x, Decimal) else str(x)) if bank_booking_context else None,
           },
         )
       ).scalar_one()

@@ -2,7 +2,7 @@
 
 - run: the four salary_line_items.source_expense_claim_id cases (the expense_reimbursement item type, one payslip
   line per claim, the tenant-scoped composite FK, ON DELETE RESTRICT on booked and draft runs).
-- needs_stub: the four settle_expense_claims_via_salary_run cases. The RPC is purchasing's python_service, so they
+- run: the four settle_expense_claims_via_salary_run cases. The RPC is purchasing's python_service, so they
   call api.expenses.service.settle_expense_claims_via_salary_run with every expected value kept. Accounted's asUser
   (a committed transaction, so a retry sees the first call) and withUserContext both become as_user: the test is one
   transaction, so the retry sees the first call's writes anyway.
@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-SETTLE_STUB = pytest.mark.needs_stub("api.expenses.service.settle_expense_claims_via_salary_run")
 
 _personnummer = itertools.count(1000)
 
@@ -228,7 +227,6 @@ class TestSourceExpenseClaimId:
     assert await row_count(session, "expense_claims", claim_id) == 0
 
 
-@SETTLE_STUB
 class TestSettleExpenseClaimsViaSalaryRun:
   async def test_marks_the_claims_paid_with_one_batch_per_person_pointing_at_the_salary_verifikat(self, session: AsyncSession) -> None:
     s = await seed_company(session)
