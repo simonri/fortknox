@@ -276,3 +276,6 @@ tests,tests/pg/match-batch-allocate-cash-lines.pg.test.ts,done,services/api/src/
 files,tests/pg/match-batch-allocate-debt-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_debt_lines.py; cases 8/8 (the preview half of the first case behind_pin on batch-allocation-preview.ts, invoicing.delta.13)"
 tests,tests/pg/match-batch-allocate-debt-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_debt_lines.py; cases 8/8 (one preview half behind_pin, invoicing.delta.13)"
 chunks,reconciliation.tests.02,done,9 of 9 rows closed
+files,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_receivable_lines.py; cases 10/10 (the preview half of the first case behind_pin on batch-allocation-preview.ts, invoicing.delta.13)"
+tests,tests/pg/match-batch-allocate-receivable-lines.pg.test.ts,done,"services/api/src/api/tests/reconciliation/test_pg_match_batch_allocate_receivable_lines.py; cases 10/10 (one preview half behind_pin, invoicing.delta.13)"
+chunks,reconciliation.tests.03,done,1 of 1 rows closed
