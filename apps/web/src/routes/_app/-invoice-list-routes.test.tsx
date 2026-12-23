@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { type ComponentType, type ReactNode, Suspense } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InvoicesLoading } from "@/components/invoices/InvoicesLoading";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
 import sv from "@/messages/sv.json";
 import { makeQueryClient } from "@/providers/react-query";
 import { Route as InvoicesRoute } from "@/routes/_app/invoices/index";
@@ -151,8 +151,8 @@ describe("invoice list routes", () => {
         "/sales-orders/$id/edit",
       ]),
     );
-    expect(InvoicesRoute.options.pendingComponent).toBe(InvoicesLoading);
-    expect(QuotesRoute.options.pendingComponent).toBe(InvoicesLoading);
+    expect(InvoicesRoute.options.pendingComponent).toBe(ListPageSkeleton);
+    expect(QuotesRoute.options.pendingComponent).toBe(ListPageSkeleton);
     expect(OrdersRoute.options.pendingComponent).toBeDefined();
   });
 });
